@@ -46,7 +46,7 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 	screen.free()
 
 
-func test_tap_a_population_then_a_lit_neighbor_spreads() -> void:
+func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	var game := GameState.new_game(42, true)
 	game.populations = {0: 10}
 	game.evolution_points = 3
@@ -55,10 +55,46 @@ func test_tap_a_population_then_a_lit_neighbor_spreads() -> void:
 	board.region_tapped.emit(0)
 	assert_eq(board.selected, 0)
 	assert_eq(board.lit, RegionMap.neighbors_of(0))
+	assert_true(not screen.get_node("%ActionBar").visible, "no buttons before a target")
 	board.region_tapped.emit(1)
+	assert_eq(game.populations, {0: 10}, "tapping a neighbor only shows the buttons")
+	assert_true(screen.get_node("%ActionBar").visible, "buttons for the target")
+	assert_eq(screen.get_node("%SpreadButton").text, "Spread (3)")
+	assert_eq(screen.get_node("%MoveButton").text, "Move (1)")
+	screen.get_node("%SpreadButton").pressed.emit()
 	assert_eq(game.populations, {0: 5, 1: 5})
 	assert_eq(game.evolution_points, 0)
 	assert_eq(board.selected, -1)
+	assert_true(not screen.get_node("%ActionBar").visible, "buttons hide after acting")
+	screen.free()
+
+
+func test_move_button_moves_the_whole_population() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {0: 10}
+	game.evolution_points = 1
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	board.region_tapped.emit(1)
+	screen.get_node("%MoveButton").pressed.emit()
+	assert_eq(game.populations, {1: 10})
+	assert_eq(game.evolution_points, 0)
+	screen.free()
+
+
+func test_unaffordable_buttons_are_disabled_with_the_reason() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {0: 10}
+	game.evolution_points = 1
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	board.region_tapped.emit(1)
+	assert_true(screen.get_node("%SpreadButton").disabled, "1 EP is too few to spread")
+	assert_true(not screen.get_node("%MoveButton").disabled, "1 EP is enough to move")
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("Spread needs 2 more EP."), info)
 	screen.free()
 
 
@@ -71,6 +107,11 @@ func test_tap_without_points_lights_nothing_and_says_why() -> void:
 	assert_eq(board.lit, [] as Array[int])
 	assert_true(screen.get_node("%Info").text.contains("To spread"), screen.get_node("%Info").text)
 	board.region_tapped.emit(1)
+	assert_true(screen.get_node("%SpreadButton").disabled, "spread disabled")
+	assert_true(screen.get_node("%MoveButton").disabled, "move disabled")
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("Move needs 1 more EP."), info)
+	screen.get_node("%MoveButton").pressed.emit()
 	assert_eq(game.populations, {0: 10})
 	screen.free()
 

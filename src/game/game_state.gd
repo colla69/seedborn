@@ -33,6 +33,8 @@ const BASE_POINTS := 2
 const PRESSURE_DIVISOR := 3
 ## Evolution points one spread costs.
 const SPREAD_COST := 3
+## Evolution points one move costs.
+const MOVE_COST := 1
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4
 ## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
@@ -117,6 +119,31 @@ func can_spread(from_id: int, to_id: int) -> bool:
 	)
 
 
+## Moves the whole population of from_id into the neighbor to_id, up to MAX_POPULATION
+## there, and pays MOVE_COST. What does not fit stays behind. Returns false and changes
+## nothing when can_move() says no.
+func move(from_id: int, to_id: int) -> bool:
+	if not can_move(from_id, to_id):
+		return false
+	var moving := mini(populations[from_id], _room_in(to_id))
+	populations[to_id] = populations.get(to_id, 0) + moving
+	populations[from_id] -= moving
+	if populations[from_id] == 0:
+		populations.erase(from_id)
+	evolution_points -= MOVE_COST
+	return true
+
+
+## A move into a full region would only cost points, so it is refused.
+func can_move(from_id: int, to_id: int) -> bool:
+	return (
+		populations.get(from_id, 0) > 0
+		and evolution_points >= MOVE_COST
+		and _room_in(to_id) > 0
+		and region_map.regions[from_id]["neighbors"].has(to_id)
+	)
+
+
 ## "" when the species can unlock the trait now, or else the reason it cannot, for the
 ## player to read.
 func can_unlock(trait_id: String) -> String:
@@ -172,6 +199,10 @@ func total_population() -> int:
 	for size: int in populations.values():
 		total += size
 	return total
+
+
+func _room_in(region_id: int) -> int:
+	return MAX_POPULATION - populations.get(region_id, 0)
 
 
 ## Why the unlocked traits do not open this one yet, or close it.

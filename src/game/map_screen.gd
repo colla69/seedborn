@@ -1,6 +1,7 @@
-## The main screen of chapter 1: the region map, where the player spreads the species
-## from hex to hex and ends turns. Tap a populated hex to select it, then a lit neighbor
-## to spread there. Tapping any hex tells why it is good or bad for the species.
+## The main screen of chapter 1: the region map, where the player spreads or moves the
+## species from hex to hex and ends turns. Tap a populated hex to select it, then a
+## neighbor to choose Spread or Move there. Tapping any hex tells why it is good or bad
+## for the species.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -14,10 +15,14 @@ const FIRST_GAME_MILD := true
 
 var _game: RefCounted
 var _selected := -1
+## The neighbor of _selected the action buttons act on, or -1 when they are hidden.
+var _target := -1
 var _biome_names: Dictionary = {}
 
 @onready var _board: Control = %Board
 @onready var _info: Label = %Info
+@onready var _spread_button: Button = %SpreadButton
+@onready var _move_button: Button = %MoveButton
 
 
 ## Call before the screen enters the tree; without it the screen starts a new game.
@@ -36,27 +41,39 @@ func _ready() -> void:
 	_board.region_tapped.connect(_on_region_tapped)
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_info.text = "Tap a hex with a population to spread from it."
+	_spread_button.text = "Spread (%d)" % GameState.SPREAD_COST
+	_move_button.text = "Move (%d)" % GameState.MOVE_COST
+	_spread_button.pressed.connect(_on_action_pressed.bind(_game.spread))
+	_move_button.pressed.connect(_on_action_pressed.bind(_game.move))
+	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 
 
 func _on_end_turn_pressed() -> void:
 	_game.end_turn()
 	_selected = -1
+	_target = -1
 	_show_game(true)
 
 
 func _on_region_tapped(region_id: int) -> void:
-	if _selected >= 0 and _game.spread(_selected, region_id):
-		_selected = -1
-		_show_game(true)
+	_target = -1
+	if _selected >= 0 and _is_neighbor_of_selected(region_id):
+		_target = region_id
 	elif _game.populations.has(region_id) and region_id != _selected:
 		_selected = region_id
-		_show_selection()
 	else:
 		_selected = -1
-		_show_selection()
+	_show_selection()
 	_info.text = _region_info(region_id)
+
+
+## action is the game's spread or move.
+func _on_action_pressed(action: Callable) -> void:
+	if action.call(_selected, _target):
+		_selected = -1
+		_target = -1
+		_show_game(true)
 
 
 func _on_debug_pressed() -> void:
@@ -96,9 +113,17 @@ func _show_selection() -> void:
 	var lit: Array[int] = []
 	if _selected >= 0:
 		for neighbor: int in _game.region_map.regions[_selected]["neighbors"]:
-			if _game.can_spread(_selected, neighbor):
+			if _game.can_spread(_selected, neighbor) or _game.can_move(_selected, neighbor):
 				lit.append(neighbor)
 	_board.show_selection(_selected, lit)
+	%ActionBar.visible = _target >= 0
+	if _target >= 0:
+		_spread_button.disabled = not _game.can_spread(_selected, _target)
+		_move_button.disabled = not _game.can_move(_selected, _target)
+
+
+func _is_neighbor_of_selected(region_id: int) -> bool:
+	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
 
 
 func _region_info(region_id: int) -> String:
@@ -120,8 +145,27 @@ func _region_info(region_id: int) -> String:
 	if region_id == _selected and _board.lit.is_empty():
 		lines.append(
 			(
-				"To spread: %d EP and a population of %d."
-				% [GameState.SPREAD_COST, GameState.SPREAD_MIN_POPULATION]
+				"To spread: %d EP and a population of %d. To move: %d EP."
+				% [GameState.SPREAD_COST, GameState.SPREAD_MIN_POPULATION, GameState.MOVE_COST]
 			)
 		)
+	if region_id == _target:
+		lines.append_array(_blocked_reasons())
 	return "\n".join(lines)
+
+
+## Why each disabled action button cannot act on _target.
+func _blocked_reasons() -> Array[String]:
+	var reasons: Array[String] = []
+	var points: int = _game.evolution_points
+	if _spread_button.disabled:
+		if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
+			reasons.append("Spread needs a population of %d." % GameState.SPREAD_MIN_POPULATION)
+		else:
+			reasons.append("Spread needs %d more EP." % (GameState.SPREAD_COST - points))
+	if _move_button.disabled:
+		if points < GameState.MOVE_COST:
+			reasons.append("Move needs %d more EP." % (GameState.MOVE_COST - points))
+		else:
+			reasons.append("Move: this region is full.")
+	return reasons

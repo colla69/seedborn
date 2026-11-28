@@ -156,6 +156,55 @@ func test_spread_that_is_not_allowed_changes_nothing() -> void:
 		assert_eq(game.evolution_points, entry["points"], entry["why"])
 
 
+func test_move_empties_the_source_and_fills_the_neighbor() -> void:
+	var game := _game_with_traits([{"requires": {}}])
+	game.populations = {0: 9}
+	game.evolution_points = 2
+	assert_true(game.move(0, 6), "0 and 6 are neighbors")
+	assert_eq(game.populations, {6: 9})
+	assert_eq(game.evolution_points, 1)
+
+
+func test_move_into_a_population_leaves_behind_what_does_not_fit() -> void:
+	var game := _game_with_traits([{"requires": {}}])
+	game.populations = {0: 9, 1: 95}
+	game.evolution_points = 1
+	assert_true(game.move(0, 1), "move into 1")
+	assert_eq(game.populations, {0: 4, 1: 100})
+	assert_eq(game.evolution_points, 0)
+
+
+func test_move_that_is_not_allowed_changes_nothing() -> void:
+	var cases := [
+		{"why": "not a neighbor", "from": 0, "to": 2, "populations": {0: 10}, "points": 1},
+		{"why": "too few points", "from": 0, "to": 1, "populations": {0: 10}, "points": 0},
+		{"why": "no population", "from": 7, "to": 1, "populations": {0: 10}, "points": 1},
+		{"why": "target full", "from": 0, "to": 1, "populations": {0: 10, 1: 100}, "points": 1},
+	]
+	for entry: Dictionary in cases:
+		var game := _game_with_traits([{"requires": {}}])
+		game.populations = entry["populations"].duplicate()
+		game.evolution_points = entry["points"]
+		assert_true(not game.move(entry["from"], entry["to"]), entry["why"])
+		assert_eq(game.populations, entry["populations"], entry["why"])
+		assert_eq(game.evolution_points, entry["points"], entry["why"])
+
+
+func test_same_seed_and_same_moves_give_the_same_game() -> void:
+	var games: Array[RefCounted] = [GameState.new_game(42, true), GameState.new_game(42, true)]
+	for game: RefCounted in games:
+		game.evolution_points = 10
+		var start: int = game.populations.keys()[0]
+		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
+		assert_true(game.move(start, neighbor), "move to the first neighbor")
+		game.end_turn()
+		assert_true(game.move(neighbor, start), "move back")
+		game.end_turn()
+	assert_eq(games[0].populations, games[1].populations)
+	assert_eq(games[0].evolution_points, games[1].evolution_points)
+	assert_eq(games[0].turn, games[1].turn)
+
+
 ## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
 	var game := GameState.new_game(3, true)
