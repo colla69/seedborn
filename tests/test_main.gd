@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const MainScene := preload("res://src/main.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 
 
 func test_entering_a_seed_shows_its_planet() -> void:
@@ -39,6 +40,19 @@ func test_invalid_seed_keeps_the_current_planet() -> void:
 	assert_eq(screen.get_node("%SeedEdit").text, "42")
 	assert_eq(_dial_texts(screen), _expected_texts(42, false))
 	screen.free()
+
+
+func test_screen_lists_possible_and_starting_traits() -> void:
+	var screen := _open_screen()
+	_enter_seed(screen, "42")
+	var planet := PlanetGenerator.generate(42, false)
+	assert_eq(screen.get_node("%PossibleTraits").text, "possible: %s" % _names(TraitPicker.possible_traits(planet)))
+	assert_eq(screen.get_node("%StartingTraits").text, "starting: %s" % _names(TraitPicker.starting_traits(42, planet)))
+	screen.free()
+
+
+func _names(traits: Array) -> String:
+	return ", ".join(traits.map(func(entry: Dictionary) -> String: return entry["name"]))
 
 
 func _open_screen() -> Control:
