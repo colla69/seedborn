@@ -4,6 +4,7 @@ const MainScene := preload("res://src/main.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
+const DragInput := preload("res://tests/ui/drag_input.gd")
 
 
 func test_entering_a_seed_shows_its_planet() -> void:
@@ -92,6 +93,18 @@ func test_globe_then_back_keeps_the_seed_and_the_mild_setting() -> void:
 	screen.free()
 	preview.free()
 	back.free()
+
+
+func test_a_drag_that_starts_on_a_button_scrolls_and_does_not_press_it() -> void:
+	var screen := _open_screen()
+	_enter_seed(screen, "42")
+	await DragInput.lay_out()
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var start := (screen.get_node("%NewSeedButton") as Control).get_global_rect().get_center()
+	await DragInput.drag(start, start + Vector2(0, -200))
+	assert_eq(scroll.scroll_vertical, 200)
+	assert_eq(screen.get_node("%SeedEdit").text, "42", "New seed not pressed")
+	screen.free()
 
 
 func _names(traits: Array) -> String:
