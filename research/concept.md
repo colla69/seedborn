@@ -138,10 +138,19 @@ The player guides a population, not a single creature.
   - **Spread:** expand into a neighbouring region, and fight native rivals for it.
   - **Feed:** choose what the species lives on in a region, such as iron-rich ground for
     iron life or volcanic vents for sulfur life.
+  - **Move:** the whole population leaves a region for a neighbour. Cheaper than
+    Spread, but the empty region gives no base point and can be lost to others.
   - **Evolve:** unlock a trait in the skill tree (see below).
 - **Pressure:** seeded planet events (an ice age, a radiation storm, a volcano) change
-  regions. Populations without the right traits suffer. Native rival species, grown
-  from the same seed, compete for space.
+  the dials of regions for a few turns, so the fit there drops. Native rival species,
+  grown from the same seed, compete for space.
+- **Planet events** come from the planet: volcanoes only on hot planets or ones rich in
+  sulfur or silicon, radiation storms more often where radiation is high. Small
+  regional events come every few turns; one big global event (an ice age for the whole
+  planet) comes every 20–30 turns. Every event is announced 2–3 turns ahead, with the
+  regions it will hit, so the player can plan: flee with Move, stay and suffer for
+  pressure points, or evolve a trait that protects in time. Populations that survive
+  an event get extra evolution points. Decided on 28 Nov 2026.
 - **Evolution points** come mostly from pressure, as in nature: a small base from the
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
@@ -206,6 +215,8 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
+- Can planet events change the map for good, such as a lava flow that turns plains into
+  a lava field? Left for later: it makes the map alive, but harder to plan.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
 - How do war, rivals and the endgame work in chapter 3?
