@@ -1,6 +1,7 @@
 ## The story of a seed: its planet, what its life is built from, then each starting trait,
-## each with the cause behind it. Every cause comes from a "requires" in data/traits.json
-## or data/chemistries.json, so the story changes only when the generators or the data change.
+## each with the cause behind it. tell_tree lists the game's whole skill tree the same way.
+## Every cause comes from a "requires" in data/traits.json or data/chemistries.json, so the
+## story changes only when the generators or the data change.
 ##
 ##   for line in Story.tell(42, true): print(line)
 extends RefCounted
@@ -10,6 +11,8 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 
 ## One word per level, from LEVEL_MIN to LEVEL_MAX.
 const LEVEL_WORDS := {
@@ -28,6 +31,8 @@ const LIQUID_WORDS := {
 }
 const ANYWHERE := "possible anywhere"
 const NOTHING_ELSE_FITS := "because no other chemistry fits the planet"
+## Every tree line has a "because", so the review can check them all the same way.
+const TREE_ANYWHERE := "because it needs nothing from the planet"
 
 
 static func tell(world_seed: int, mild: bool) -> PackedStringArray:
@@ -38,6 +43,72 @@ static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 	for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
 		lines.append(_trait_line(entry, planet, chemistry_id))
 	return lines
+
+
+## This game's skill tree, one line per trait, by tier and then by id:
+##   T2 Plated Hide (body) — after Rock Licker — because gravity is 2 (needs 3 or less).
+static func tell_tree(world_seed: int, mild: bool) -> PackedStringArray:
+	var planet := PlanetGenerator.generate(world_seed, mild)
+	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
+	var tree := SkillTree.build(planet, chemistry_id)
+	tree.sort_custom(_before_in_tree)
+	var names := {}
+	for entry: Dictionary in tree:
+		names[entry["id"]] = entry["name"]
+	var biome_names := _biome_names()
+	var lines := PackedStringArray()
+	for entry: Dictionary in tree:
+		lines.append(_tree_line(entry, names, biome_names, planet, chemistry_id))
+	return lines
+
+
+static func _before_in_tree(a: Dictionary, b: Dictionary) -> bool:
+	if int(a["tier"]) != int(b["tier"]):
+		return int(a["tier"]) < int(b["tier"])
+	return str(a["id"]) < str(b["id"])
+
+
+## names holds only the traits of this tree, so parents and closed traits outside it drop out.
+static func _tree_line(
+	entry: Dictionary,
+	names: Dictionary,
+	biome_names: Dictionary,
+	planet: Planet,
+	chemistry_id: String
+) -> String:
+	var parts := PackedStringArray(
+		["T%d %s (%s)" % [int(entry["tier"]), entry["name"], entry["kind"]]]
+	)
+	var parents := _names_in(entry.get("after", []), names)
+	if not parents.is_empty():
+		parts.append("after %s" % " or ".join(parents))
+	var closed := _names_in(entry.get("excludes", []), names)
+	if not closed.is_empty():
+		parts.append("closes %s" % ", ".join(closed))
+	var regions := _names_in(entry.get("needs_region", []), biome_names)
+	if not regions.is_empty():
+		parts.append("needs %s" % " or ".join(regions).to_lower())
+	var requires: Dictionary = entry["requires"]
+	if requires.is_empty():
+		parts.append(TREE_ANYWHERE)
+	else:
+		parts.append("because %s" % _causes(requires, planet, chemistry_id))
+	return "%s." % " — ".join(parts)
+
+
+static func _names_in(ids: Array, names: Dictionary) -> PackedStringArray:
+	var found := PackedStringArray()
+	for id: String in ids:
+		if names.has(id):
+			found.append(names[id])
+	return found
+
+
+static func _biome_names() -> Dictionary:
+	var names := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		names[biome["id"]] = biome["name"]
+	return names
 
 
 static func _planet_line(planet: Planet) -> String:
