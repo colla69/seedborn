@@ -47,9 +47,8 @@ func test_each_chemistry_appears_often() -> void:
 	for mild: bool in [true, false]:
 		var counts := {}
 		for world_seed: int in SEED_COUNT:
-			var id: String = (
-				ChemistryPicker.chemistry(world_seed, PlanetGenerator.generate(world_seed, mild))["id"]
-			)
+			var planet := PlanetGenerator.generate(world_seed, mild)
+			var id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 			counts[id] = counts.get(id, 0) + 1
 		for id: String in IDS:
 			assert_true(
