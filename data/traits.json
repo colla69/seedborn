@@ -1,0 +1,142 @@
+[
+  {
+    "id": "glow_eyes",
+    "name": "Glow Eyes",
+    "description": "Big shining eyes that drink in a bright sky.",
+    "kind": "sense",
+    "requires": {"light": {"min": 2}}
+  },
+  {
+    "id": "tremor_whiskers",
+    "name": "Tremor Whiskers",
+    "description": "Long whiskers that feel every footstep in the dark.",
+    "kind": "sense",
+    "requires": {"light": {"max": 1}}
+  },
+  {
+    "id": "heat_pits",
+    "name": "Heat Pits",
+    "description": "Warm-seeing dimples that spot prey on a cold night.",
+    "kind": "sense",
+    "requires": {"temperature": {"max": 1}}
+  },
+  {
+    "id": "spark_feelers",
+    "name": "Spark Feelers",
+    "description": "Antennae that taste the crackle of radiation in the air.",
+    "kind": "sense",
+    "requires": {"radiation": {"min": 3}}
+  },
+  {
+    "id": "echo_horn",
+    "name": "Echo Horn",
+    "description": "A hollow horn that hoots and listens for the bounce.",
+    "kind": "sense",
+    "requires": {"atmosphere": {"min": 2}, "light": {"max": 2}}
+  },
+  {
+    "id": "drift_fronds",
+    "name": "Drift Fronds",
+    "description": "Feathery fronds that read the tide in still ammonia seas.",
+    "kind": "sense",
+    "requires": {"liquid": {"in": ["ammonia"]}}
+  },
+  {
+    "id": "squat_shell",
+    "name": "Squat Shell",
+    "description": "A low, heavy dome that laughs at crushing gravity.",
+    "kind": "body",
+    "requires": {"gravity": {"min": 3}}
+  },
+  {
+    "id": "stilt_legs",
+    "name": "Stilt Legs",
+    "description": "Tall, spindly legs that only light gravity can carry.",
+    "kind": "body",
+    "requires": {"gravity": {"max": 1}}
+  },
+  {
+    "id": "glider_flaps",
+    "name": "Glider Flaps",
+    "description": "Skin flaps that ride a thick, heavy sky.",
+    "kind": "body",
+    "requires": {"atmosphere": {"min": 3}, "gravity": {"max": 2}}
+  },
+  {
+    "id": "fin_tail",
+    "name": "Fin Tail",
+    "description": "A wide paddle tail for zipping through open water.",
+    "kind": "body",
+    "requires": {"liquid": {"in": ["water", "ammonia"]}}
+  },
+  {
+    "id": "dust_scales",
+    "name": "Dust Scales",
+    "description": "Dry, rattling scales that keep a body whole on a planet with no seas.",
+    "kind": "body",
+    "requires": {"liquid": {"in": ["none"]}}
+  },
+  {
+    "id": "fluff_coat",
+    "name": "Fluff Coat",
+    "description": "A puffy coat that traps heat on a frozen world.",
+    "kind": "body",
+    "requires": {"temperature": {"max": 1}}
+  },
+  {
+    "id": "mirror_hide",
+    "name": "Mirror Hide",
+    "description": "A shiny skin that bounces harsh rays away.",
+    "kind": "body",
+    "requires": {"radiation": {"min": 2}, "light": {"min": 3}}
+  },
+  {
+    "id": "sun_sail",
+    "name": "Sun Sail",
+    "description": "A back fin that soaks up sunlight like a leaf.",
+    "kind": "metabolism",
+    "requires": {"light": {"min": 3}}
+  },
+  {
+    "id": "rad_belly",
+    "name": "Rad Belly",
+    "description": "A glowing gut that eats radiation for breakfast.",
+    "kind": "metabolism",
+    "requires": {"radiation": {"min": 3}}
+  },
+  {
+    "id": "lava_gut",
+    "name": "Lava Gut",
+    "description": "A furnace stomach that burns hot rocks for food.",
+    "kind": "metabolism",
+    "requires": {"temperature": {"min": 3}}
+  },
+  {
+    "id": "slow_burner",
+    "name": "Slow Burner",
+    "description": "A sleepy body that lives for ages on a thin, cold breath.",
+    "kind": "metabolism",
+    "requires": {"atmosphere": {"max": 1}, "temperature": {"max": 2}}
+  },
+  {
+    "id": "air_sipper",
+    "name": "Air Sipper",
+    "description": "Frilly gills that pull food straight from a rich sky.",
+    "kind": "metabolism",
+    "requires": {"atmosphere": {"min": 2}}
+  },
+  {
+    "id": "brine_filter",
+    "name": "Brine Filter",
+    "description": "Comb-like teeth that sieve tiny morsels from the sea.",
+    "kind": "metabolism",
+    "requires": {"liquid": {"in": ["water"]}}
+  },
+  {
+    "id": "rock_licker",
+    "name": "Rock Licker",
+    "description": "A rough tongue that scrapes minerals off bare stone.",
+    "kind": "metabolism",
+    "requires": {}
+  }
+]
