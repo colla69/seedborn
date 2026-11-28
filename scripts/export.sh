@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Builds the game for one platform into build/.
+# Usage: ./scripts/export.sh web|android
+# Android needs ANDROID_HOME, JAVA_HOME and a keystore in SEEDBORN_KEYSTORE
+# (path), SEEDBORN_KEYSTORE_USER and SEEDBORN_KEYSTORE_PASSWORD.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+platform="${1:?Usage: ./scripts/export.sh web|android}"
+version="$(sed -n 's/^GODOT_VERSION="\(.*\)"$/\1/p' scripts/godot.sh)"
+templates="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${version/-/.}"
+
+need=(version.txt)
+case "$platform" in
+  web) need+=(web_nothreads_debug.zip web_nothreads_release.zip); preset="Web"; out="build/web/index.html" ;;
+  android) need+=(android_debug.apk android_release.apk); preset="Android"; out="build/android/seedborn.apk" ;;
+  *) echo "Unknown platform: $platform" >&2; exit 2 ;;
+esac
+
+mkdir -p "$templates"
+missing=()
+for file in "${need[@]}"; do [[ -f "$templates/$file" ]] || missing+=("$file"); done
+if (( ${#missing[@]} )); then
+  python3 scripts/install_templates.py "$version" "$templates" "${missing[@]}"
+fi
+
+if [[ "$platform" == android ]]; then
+  : "${ANDROID_HOME:?ANDROID_HOME must point to the Android SDK}"
+  : "${JAVA_HOME:?JAVA_HOME must point to JDK 17}"
+  : "${SEEDBORN_KEYSTORE:?SEEDBORN_KEYSTORE must point to the signing keystore}"
+  # Godot reads the SDK and JDK from its editor settings, not from the environment.
+  settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+  mkdir -p "$settings_dir"
+  # The file name has changed between Godot versions, so write both names.
+  minor="$(cut -d. -f1,2 <<<"$version")"
+  for settings in "$settings_dir/editor_settings-${minor%%.*}.tres" "$settings_dir/editor_settings-$minor.tres"; do
+    if [[ ! -f "$settings" ]] || ! grep -q android_sdk_path "$settings"; then
+      printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+        "$ANDROID_HOME" "$JAVA_HOME" > "$settings"
+    fi
+  done
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$SEEDBORN_KEYSTORE"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${SEEDBORN_KEYSTORE_USER:?}"
+  export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${SEEDBORN_KEYSTORE_PASSWORD:?}"
+fi
+
+mkdir -p "$(dirname "$out")"
+./scripts/godot.sh --headless --path . --import >/dev/null 2>&1 || true
+./scripts/godot.sh --headless --path . --export-release "$preset" "$out"
+[[ -s "$out" ]] || { echo "Export produced no $out" >&2; exit 1; }
+ls -la "$(dirname "$out")"

@@ -1,0 +1,88 @@
+name: Phone builds
+
+# Every push to dev publishes a web build and an Android APK to GitHub Pages:
+# the game at the site's root, the APK at /seedborn.apk.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: phone-builds
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/seedborn/godot
+            ~/.local/share/godot/export_templates
+          key: export-web-${{ hashFiles('scripts/godot.sh', 'scripts/export.sh') }}
+      - run: ./scripts/export.sh web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/web
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/seedborn/godot
+            ~/.local/share/godot/export_templates
+          key: export-android-${{ hashFiles('scripts/godot.sh', 'scripts/export.sh') }}
+      - name: Build APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SEEDBORN_KEYSTORE_BASE64 }}
+          SEEDBORN_KEYSTORE_PASSWORD: ${{ secrets.SEEDBORN_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" ]]; then
+            echo "::warning::No signing key yet. Run ./scripts/make_signing_key.sh to get an APK."
+            exit 0
+          fi
+          export SEEDBORN_KEYSTORE="$RUNNER_TEMP/signing.keystore"
+          export SEEDBORN_KEYSTORE_USER=seedborn
+          base64 -d <<<"$KEYSTORE_BASE64" > "$SEEDBORN_KEYSTORE"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          ./scripts/export.sh android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: build/android/seedborn.apk
+          if-no-files-found: ignore
+
+  deploy:
+    needs: [web, android]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: site
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: android
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
