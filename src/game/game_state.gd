@@ -17,6 +17,8 @@ const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const EventCatalog := preload("res://src/world/event_catalog.gd")
+const EventSchedule := preload("res://src/world/event_schedule.gd")
 
 # First guesses, to tune by play.
 const START_POPULATION := 10
@@ -45,6 +47,13 @@ const TIER_COSTS := {1: 5, 2: 10, 3: 20}
 ## Each trait unlocked after the starting ones makes every later trait cost this much more,
 ## so a large species with a high income still has to choose.
 const COST_PER_UNLOCK := 1
+## Turns of planet events new_game() schedules.
+const SCHEDULE_TURNS := 200
+## How many turns before its start the player learns of an event.
+const ANNOUNCE_TURNS := 3
+## Evolution points each region hit by an event gives when it still has a population
+## at the event's end.
+const EVENT_SURVIVAL_POINTS := 4
 
 var world_seed: int
 var mild: bool
@@ -62,6 +71,11 @@ var evolution_points: int = 0
 var last_base_points: int = 0
 var last_regions_held: int = 0
 var last_pressure_points: int = 0
+var last_survival_points: int = 0
+## The planet events of event_schedule.gd, in start order.
+var events: Array = []
+## Event id → the level dial modifiers of that event.
+var event_modifiers: Dictionary = {}
 ## Region id → population size.
 var populations: Dictionary = {}
 
@@ -80,6 +94,9 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.starting_count = game.unlocked.size()
 	var start := RegionMap.start_region(seed_value, game.planet, game.region_map)
 	game.populations[start] = START_POPULATION
+	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)
+	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
+		game.event_modifiers[event["id"]] = event["modifiers"]
 	return game
 
 
@@ -98,7 +115,8 @@ func end_turn() -> void:
 	last_regions_held = populations.size()
 	last_base_points = BASE_POINTS + last_regions_held
 	last_pressure_points = pressure
-	evolution_points += last_base_points + last_pressure_points
+	last_survival_points = _survival_points()
+	evolution_points += last_base_points + last_pressure_points + last_survival_points
 	turn += 1
 
 
@@ -250,12 +268,37 @@ func fit(region_id: int) -> int:
 	var traits := species_traits()
 	if traits.is_empty():
 		return 0
-	var dials: Dictionary = region_map.regions[region_id]["dials"].duplicate()
-	dials[Conditions.CHEMISTRY_DIAL] = chemistry["id"]
+	var region_dials := dials(region_id)
+	region_dials[Conditions.CHEMISTRY_DIAL] = chemistry["id"]
 	var met := traits.filter(
-		func(entry: Dictionary) -> bool: return Conditions.meets(dials, entry["requires"])
+		func(entry: Dictionary) -> bool: return Conditions.meets(region_dials, entry["requires"])
 	)
 	return floori(met.size() * FIT_MAX / float(traits.size()))
+
+
+## The region's dials with the modifiers of every event that hits it this turn added.
+## The modifiers are summed before the clamp to Planet.LEVEL_MIN..LEVEL_MAX, so two
+## events on one dial add up.
+func dials(region_id: int) -> Dictionary:
+	var region_dials: Dictionary = region_map.regions[region_id]["dials"].duplicate(true)
+	for event: Dictionary in events:
+		if not _is_active(event) or not event["regions"].has(region_id):
+			continue
+		var modifiers: Dictionary = event_modifiers[event["event_id"]]
+		for dial: String in modifiers:
+			region_dials[dial] = int(region_dials[dial]) + int(modifiers[dial])
+	for dial: String in Planet.LEVEL_DIALS:
+		region_dials[dial] = clampi(region_dials[dial], Planet.LEVEL_MIN, Planet.LEVEL_MAX)
+	return region_dials
+
+
+## The events, with their regions, that start after this turn and at most turns_ahead
+## turns from now, in start order.
+func upcoming(turns_ahead: int) -> Array:
+	return events.filter(
+		func(event: Dictionary) -> bool:
+			return turn < event["start_turn"] and event["start_turn"] <= turn + turns_ahead
+	)
 
 
 func total_population() -> int:
@@ -263,6 +306,23 @@ func total_population() -> int:
 	for size: int in populations.values():
 		total += size
 	return total
+
+
+func _is_active(event: Dictionary) -> bool:
+	return event["start_turn"] <= turn and turn <= event["end_turn"]
+
+
+## EVENT_SURVIVAL_POINTS for each region, of an event that ends this turn, that still
+## has a population.
+func _survival_points() -> int:
+	var points := 0
+	for event: Dictionary in events:
+		if event["end_turn"] != turn:
+			continue
+		for region_id: int in event["regions"]:
+			if populations.has(region_id):
+				points += EVENT_SURVIVAL_POINTS
+	return points
 
 
 func _room_in(region_id: int) -> int:
