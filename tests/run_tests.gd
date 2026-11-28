@@ -18,7 +18,8 @@ func _run_all() -> void:
 			if not name.begins_with("test_"):
 				continue
 			var test_case: RefCounted = script.new()
-			test_case.call(name)
+			# Awaited, so a test can wait for frames, such as for a layout.
+			await test_case.call(name)
 			if test_case.failures.is_empty():
 				passed += 1
 			else:

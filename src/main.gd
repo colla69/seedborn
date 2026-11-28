@@ -7,6 +7,7 @@ const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Planet := preload("res://src/world/planet.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
 # Loaded on press, not preloaded: the preview loads this scene too, and two preloads
 # would form a cycle.
 const GLOBE_PREVIEW_PATH := "res://src/render/globe_preview.tscn"
@@ -55,6 +56,7 @@ func keep_game(game: RefCounted) -> void:
 
 func _ready() -> void:
 	_mild_toggle.button_pressed = _start_mild
+	DragScroll.attach(%Scroll)
 	%BackButton.pressed.connect(_on_back_pressed)
 	_seed_edit.text_submitted.connect(_on_seed_submitted)
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))

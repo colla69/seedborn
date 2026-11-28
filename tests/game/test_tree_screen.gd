@@ -2,8 +2,10 @@ extends "res://tests/test_case.gd"
 
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
+const DragInput := preload("res://tests/ui/drag_input.gd")
 
 const TOUCH_MIN := 48.0
+const START_TEXT := "Tap a trait to see what it does and what it costs."
 
 
 func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
@@ -131,6 +133,52 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 	assert_true(button.text.ends_with("Unlocked"), button.text)
 	for node: Node in [screen, map, again]:
 		node.free()
+
+
+func test_a_drag_that_starts_on_a_trait_scrolls_and_does_not_open_it() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	await DragInput.lay_out()
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var start := _lower_button(screen).get_global_rect().get_center()
+	await DragInput.drag(start, start + Vector2(0, -200))
+	assert_eq(scroll.scroll_vertical, 200)
+	assert_eq(screen.get_node("%Details").text, START_TEXT, "no trait opened")
+	screen.free()
+
+
+func test_a_tap_on_a_trait_opens_it() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	await DragInput.lay_out()
+	var button := _lower_button(screen)
+	DragInput.tap(button.get_global_rect().get_center())
+	assert_true(screen.get_node("%Details").text.begins_with(button.text.get_slice("\n", 0)))
+	assert_eq(screen.get_node("%Scroll").scroll_vertical, 0)
+	screen.free()
+
+
+func test_the_tree_glides_on_after_a_fast_drag() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	await DragInput.lay_out()
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var start := _lower_button(screen).get_global_rect().get_center()
+	await DragInput.drag(start, start + Vector2(0, -100))
+	var drag_scroll: Node = scroll.get_node("DragScroll")
+	var last := scroll.scroll_vertical
+	for frame: int in 5:
+		drag_scroll.glide(DragInput.STEP_SECONDS)
+		assert_true(scroll.scroll_vertical > last, "frame %d at %d" % [frame, last])
+		last = scroll.scroll_vertical
+	screen.free()
+
+
+## A trait button in the lower half of the scroll area, so the tree can scroll under it.
+func _lower_button(screen: Control) -> Button:
+	var area := (screen.get_node("%Scroll") as Control).get_global_rect()
+	for button: Button in screen.get_node("%Canvas").get_children():
+		var center := button.get_global_rect().get_center()
+		if center.y > area.get_center().y and area.has_point(center):
+			return button
+	return null
 
 
 func _entry(id: String, tier: int, excludes: Array) -> Dictionary:
