@@ -4,8 +4,9 @@ extends SceneTree
 
 const Story := preload("res://src/evolution/story.gd")
 
-## Picked once so their planets lie far apart from each other. Keep the list fixed,
-## so stories from two commits can be compared line by line.
+## Picked once so their planets lie far apart from each other and every chemistry shows
+## at least twice (tests/tools/test_print_stories.gd). Keep the list fixed, so stories
+## from two commits can be compared line by line.
 const MILD_SEEDS: Array[int] = [1, 44, 4, 16, 5, 64, 210, 204, 318, 8]
 const WILD_SEEDS: Array[int] = [1, 141, 580, 993, 47, 227, 688, 275, 14, 326]
 

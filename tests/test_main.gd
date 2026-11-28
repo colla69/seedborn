@@ -59,6 +59,22 @@ func test_screen_lists_possible_and_starting_traits() -> void:
 	screen.free()
 
 
+func test_screen_shows_the_chemistry_and_the_possible_ones() -> void:
+	var screen := _open_screen()
+	_enter_seed(screen, "42")
+	var planet := PlanetGenerator.generate(42, false)
+	var chemistry := ChemistryPicker.chemistry(42, planet)
+	assert_eq(
+		screen.get_node("%Chemistry").text,
+		"chemistry: %s — %s" % [chemistry["name"], chemistry["description"]]
+	)
+	assert_eq(
+		screen.get_node("%PossibleChemistries").text,
+		"possible chemistries: %s" % _names(ChemistryPicker.possible_chemistries(planet))
+	)
+	screen.free()
+
+
 func _names(traits: Array) -> String:
 	return ", ".join(traits.map(func(entry: Dictionary) -> String: return entry["name"]))
 
