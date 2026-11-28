@@ -1,0 +1,122 @@
+## The handmade traits that evolution picks from, loaded from data/traits.json.
+## A trait's "requires" names planet dials: a numeric dial takes "min" and "max",
+## the liquid dial takes "in" with the liquids it allows.
+##
+##   var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
+extends RefCounted
+
+const DEFAULT_PATH := "res://data/traits.json"
+const NUMERIC_DIALS: Array[String] = ["temperature", "light", "gravity", "radiation", "atmosphere"]
+const LIQUID_DIAL := "liquid"
+const LIQUIDS: Array[String] = ["water", "ammonia", "none"]
+const KINDS: Array[String] = ["sense", "body", "metabolism"]
+
+var traits: Array[Dictionary] = []
+var errors: Array[String] = []
+
+
+static func load_file(path: String) -> RefCounted:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		return _failed("cannot read %s" % path)
+	var data: Variant = JSON.parse_string(text)
+	if data == null:
+		return _failed("%s is not valid JSON" % path)
+	return from_data(data)
+
+
+## Builds a catalog from parsed JSON and records every problem in errors.
+static func from_data(data: Variant) -> RefCounted:
+	var catalog: RefCounted = load("res://src/evolution/trait_catalog.gd").new()
+	if not data is Array:
+		catalog.errors.append("the catalog must be a list of traits")
+		return catalog
+	var seen_ids := {}
+	for entry in data:
+		if not entry is Dictionary:
+			catalog.errors.append("a trait must be an object, got %s" % entry)
+			continue
+		var trait_errors := _check_trait(entry, seen_ids)
+		catalog.errors.append_array(trait_errors)
+		if trait_errors.is_empty():
+			catalog.traits.append(entry)
+		seen_ids[str(entry.get("id", ""))] = true
+	return catalog
+
+
+static func all_dials() -> Array[String]:
+	var dials: Array[String] = NUMERIC_DIALS.duplicate()
+	dials.append(LIQUID_DIAL)
+	return dials
+
+
+## The dials that at least one trait requires.
+func used_dials() -> Array[String]:
+	var used: Array[String] = []
+	for entry in traits:
+		for dial in entry["requires"]:
+			if not used.has(dial):
+				used.append(dial)
+	return used
+
+
+static func _failed(message: String) -> RefCounted:
+	var catalog: RefCounted = load("res://src/evolution/trait_catalog.gd").new()
+	catalog.errors.append(message)
+	return catalog
+
+
+static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	var id := str(entry.get("id", "")).strip_edges()
+	var label := id if not id.is_empty() else "a trait without id"
+	if id.is_empty():
+		found.append("a trait has an empty id")
+	elif seen_ids.has(id):
+		found.append("%s: the id is used twice" % label)
+	for field in ["name", "description"]:
+		if str(entry.get(field, "")).strip_edges().is_empty():
+			found.append("%s: %s is empty" % [label, field])
+	if not KINDS.has(entry.get("kind")):
+		found.append("%s: kind must be one of %s" % [label, KINDS])
+	var requires: Variant = entry.get("requires")
+	if not requires is Dictionary:
+		found.append("%s: requires must be an object" % label)
+		return found
+	for dial in requires:
+		found.append_array(_check_condition(label, dial, requires[dial]))
+	return found
+
+
+static func _check_condition(label: String, dial: String, condition: Variant) -> Array[String]:
+	if not condition is Dictionary or condition.is_empty():
+		return ["%s: the %s condition must be a non-empty object" % [label, dial]]
+	if NUMERIC_DIALS.has(dial):
+		return _check_numeric(label, dial, condition)
+	if dial == LIQUID_DIAL:
+		return _check_liquid(label, condition)
+	return ["%s: unknown dial %s" % [label, dial]]
+
+
+static func _check_numeric(label: String, dial: String, condition: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	for key in condition:
+		if key != "min" and key != "max":
+			found.append("%s: %s takes min and max, not %s" % [label, dial, key])
+		elif not (condition[key] is float or condition[key] is int):
+			found.append("%s: %s %s must be a number" % [label, dial, key])
+	if found.is_empty() and condition.has("min") and condition.has("max") and condition["min"] > condition["max"]:
+		found.append("%s: %s min is above max, so the trait can never appear" % [label, dial])
+	return found
+
+
+static func _check_liquid(label: String, condition: Dictionary) -> Array[String]:
+	var allowed: Variant = condition.get("in")
+	if condition.size() != 1 or not allowed is Array or allowed.is_empty():
+		return ["%s: liquid takes only \"in\" with a list of liquids" % label]
+	var found: Array[String] = []
+	for liquid in allowed:
+		if not LIQUIDS.has(liquid):
+			found.append("%s: unknown liquid %s" % [label, liquid])
+	return found

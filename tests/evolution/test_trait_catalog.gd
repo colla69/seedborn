@@ -1,0 +1,86 @@
+extends "res://tests/test_case.gd"
+
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+
+
+func _trait(overrides: Dictionary) -> Dictionary:
+	var entry := {
+		"id": "test_fin",
+		"name": "Test Fin",
+		"description": "A made-up fin.",
+		"kind": "body",
+		"requires": {"light": {"min": 2}},
+	}
+	entry.merge(overrides, true)
+	return entry
+
+
+func test_shipped_catalog_loads_without_errors() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	assert_eq(catalog.errors, [] as Array[String])
+	assert_true(catalog.traits.size() >= 15 and catalog.traits.size() <= 20, "got %d traits" % catalog.traits.size())
+
+
+func test_shipped_catalog_uses_every_dial() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	var used: Array[String] = catalog.used_dials()
+	for dial in TraitCatalog.all_dials():
+		assert_true(used.has(dial), "no trait requires %s" % dial)
+
+
+func test_shipped_catalog_has_traits_that_need_low_values() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	var low_count := 0
+	for entry in catalog.traits:
+		for dial in entry["requires"]:
+			if entry["requires"][dial].has("max"):
+				low_count += 1
+	assert_true(low_count >= 3, "only %d conditions need low values" % low_count)
+
+
+func test_valid_trait_has_no_errors() -> void:
+	var catalog := TraitCatalog.from_data([_trait({})])
+	assert_eq(catalog.errors, [] as Array[String])
+	assert_eq(catalog.traits.size(), 1)
+
+
+func test_unknown_dial_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"requires": {"humidity": {"min": 1}}})])
+	assert_eq(catalog.errors.size(), 1)
+	assert_true("unknown dial humidity" in catalog.errors[0], str(catalog.errors))
+	assert_eq(catalog.traits.size(), 0)
+
+
+func test_empty_id_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"id": ""})])
+	assert_eq(catalog.errors, ["a trait has an empty id"] as Array[String])
+
+
+func test_duplicate_id_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({}), _trait({})])
+	assert_eq(catalog.errors, ["test_fin: the id is used twice"] as Array[String])
+
+
+func test_unknown_kind_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"kind": "magic"})])
+	assert_eq(catalog.errors.size(), 1)
+
+
+func test_unknown_liquid_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"requires": {"liquid": {"in": ["lava"]}}})])
+	assert_eq(catalog.errors, ["test_fin: unknown liquid lava"] as Array[String])
+
+
+func test_unknown_condition_key_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"requires": {"light": {"above": 2}}})])
+	assert_eq(catalog.errors.size(), 1)
+
+
+func test_min_above_max_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"requires": {"light": {"min": 3, "max": 1}}})])
+	assert_eq(catalog.errors.size(), 1)
+
+
+func test_missing_file_is_an_error() -> void:
+	var catalog := TraitCatalog.load_file("res://data/no_such_file.json")
+	assert_eq(catalog.errors.size(), 1)
