@@ -4,6 +4,7 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SEED_COUNT := 1000
 const MIN_TREE_SIZE := 12
@@ -13,13 +14,35 @@ const TOP_TIER := 3
 func test_every_game_has_a_big_tree_with_a_top_tier_and_an_exclusive_pair() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
-			var planet := PlanetGenerator.generate(world_seed, mild)
-			var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-			var tree := SkillTree.build(planet, chemistry_id)
-			var label := "seed %d mild %s %s" % [world_seed, mild, chemistry_id]
+			var tree := _game_tree(world_seed, mild)
+			var label := "seed %d mild %s" % [world_seed, mild]
 			assert_true(tree.size() >= MIN_TREE_SIZE, "%s: %d traits" % [label, tree.size()])
 			assert_true(_tiers(tree).has(TOP_TIER), "%s: no tier %d" % [label, TOP_TIER])
 			assert_true(_has_exclusive_pair(tree), "%s: no exclusive pair" % label)
+
+
+func test_every_trait_of_a_game_tree_can_be_reached() -> void:
+	for world_seed: int in SEED_COUNT:
+		for mild: bool in [true, false]:
+			var planet := PlanetGenerator.generate(world_seed, mild)
+			var biomes := _biomes_on(RegionMap.generate(world_seed, planet))
+			var tree := _game_tree(world_seed, mild)
+			var ids := _ids(tree)
+			for entry: Dictionary in tree:
+				var label := "seed %d mild %s: %s" % [world_seed, mild, entry["id"]]
+				var needed: Array = entry.get("needs_region", [])
+				assert_true(
+					(
+						needed.is_empty()
+						or needed.any(func(id: String) -> bool: return biomes.has(id))
+					),
+					"%s needs a region that is not on the map" % label
+				)
+				var parents: Array = entry.get("after", [])
+				assert_true(
+					parents.is_empty() or parents.any(func(id: String) -> bool: return ids.has(id)),
+					"%s has no parent in the tree" % label
+				)
 
 
 func test_starting_traits_are_tier_one_traits_of_the_tree() -> void:
@@ -27,7 +50,7 @@ func test_starting_traits_are_tier_one_traits_of_the_tree() -> void:
 		for mild: bool in [true, false]:
 			var planet := PlanetGenerator.generate(world_seed, mild)
 			var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-			var tree := SkillTree.build(planet, chemistry_id)
+			var tree := _game_tree(world_seed, mild)
 			for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
 				var label := "seed %d mild %s: %s" % [world_seed, mild, entry["id"]]
 				assert_eq(int(entry["tier"]), 1, label)
@@ -45,6 +68,32 @@ func test_a_trait_needs_one_reached_parent() -> void:
 		_node("bound", 3, ["leap"]),
 	]
 	assert_eq(_ids(SkillTree.reachable(possible)), ["legs", "leap", "bound"])
+
+
+func test_a_trait_fits_a_map_with_one_of_its_biomes() -> void:
+	var biomes := {"plains": true, "shallows": true}
+	assert_true(SkillTree.fits_map({"id": "legs"}, biomes), "no needs_region")
+	assert_true(
+		SkillTree.fits_map({"id": "gills", "needs_region": ["open_sea", "shallows"]}, biomes),
+		"one of two biomes on the map"
+	)
+	assert_true(
+		not SkillTree.fits_map({"id": "abyss", "needs_region": ["open_sea"]}, biomes),
+		"its only biome is not on the map"
+	)
+
+
+func _game_tree(world_seed: int, mild: bool) -> Array:
+	var planet := PlanetGenerator.generate(world_seed, mild)
+	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
+	return SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
+
+
+func _biomes_on(map: RefCounted) -> Dictionary:
+	var biomes := {}
+	for region: Dictionary in map.regions:
+		biomes[region["biome"]] = true
+	return biomes
 
 
 func _node(id: String, tier: int, after: Array) -> Dictionary:
