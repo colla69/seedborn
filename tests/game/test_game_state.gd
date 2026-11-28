@@ -61,27 +61,42 @@ func test_same_seed_stays_equal_over_twenty_turns() -> void:
 	assert_eq(first.turn, 21)
 
 
-func test_evolution_points_follow_total_population() -> void:
+func test_new_game_gets_three_base_points_in_its_first_turn() -> void:
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	assert_eq(game.populations.size(), 1)
+	assert_eq(game.last_regions_held, 1)
+	assert_eq(game.last_base_points, 3)
+
+
+func test_five_regions_held_give_seven_base_points() -> void:
 	var game := _game_with_traits([{"requires": {}}])
-	game.populations[0] = 30
-	game.populations[1] = 20
+	game.populations = {0: 10, 1: 10, 2: 10, 3: 10, 4: 10}
 	game.end_turn()
-	# 30 grows by 18 to 48, 20 grows by 12 to 32: 80 in total, 80 / 40 = 2.
-	assert_eq(game.total_population(), 80)
-	assert_eq(game.evolution_points, 2)
-	game.end_turn()
-	# 48 → 76, 32 → 51: 127 in total, 127 / 40 = 3.
-	assert_eq(game.evolution_points, 5)
+	assert_eq(game.last_regions_held, 5)
+	assert_eq(game.last_base_points, 7)
+	assert_eq(game.evolution_points, 7)
+
+
+func test_base_points_ignore_population_size() -> void:
+	var small := _game_with_traits([{"requires": {}}])
+	small.populations = {0: 1}
+	var full := _game_with_traits([{"requires": {}}])
+	full.populations = {0: 100}
+	small.end_turn()
+	full.end_turn()
+	assert_eq(small.last_base_points, 3)
+	assert_eq(full.last_base_points, 3)
 
 
 func test_full_fit_gives_only_base_points() -> void:
 	var game := _game_with_traits([{"requires": {}}])
 	game.populations[0] = 50
 	game.end_turn()
-	# 50 grows to 80: 80 / 40 = 2.
-	assert_eq(game.last_base_points, 2)
+	# One region held: 2 + 1 = 3.
+	assert_eq(game.last_base_points, 3)
 	assert_eq(game.last_pressure_points, 0)
-	assert_eq(game.evolution_points, 2)
+	assert_eq(game.evolution_points, 3)
 
 
 func test_low_fit_that_survives_gives_pressure_points() -> void:
@@ -90,11 +105,11 @@ func test_low_fit_that_survives_gives_pressure_points() -> void:
 	assert_eq(game.fit(0), 25)
 	game.populations[0] = 100
 	game.end_turn()
-	# 100 shrinks by 35 to 65. Base 65 / 40 = 1. Pressure 65 * 25 / 100 = 16, 16 / 3 = 5.
+	# 100 shrinks by 35 to 65. Base 2 + 1 region = 3. Pressure 65 * 25 / 100 = 16, 16 / 3 = 5.
 	assert_eq(game.populations[0], 65)
-	assert_eq(game.last_base_points, 1)
+	assert_eq(game.last_base_points, 3)
 	assert_eq(game.last_pressure_points, 5)
-	assert_eq(game.evolution_points, 6)
+	assert_eq(game.evolution_points, 8)
 
 
 func test_population_that_dies_gives_no_pressure_points() -> void:
@@ -103,7 +118,8 @@ func test_population_that_dies_gives_no_pressure_points() -> void:
 	game.end_turn()
 	assert_eq(game.populations, {})
 	assert_eq(game.last_pressure_points, 0)
-	assert_eq(game.evolution_points, 0)
+	# No region held: only BASE_POINTS.
+	assert_eq(game.evolution_points, 2)
 
 
 func test_spread_moves_half_to_a_neighbor_and_pays() -> void:
