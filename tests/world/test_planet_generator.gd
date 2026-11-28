@@ -41,6 +41,21 @@ func test_mild_planets_stay_in_mild_range() -> void:
 		)
 
 
+func test_mild_planet_is_the_wild_planet_softened() -> void:
+	for seed_value in 1000:
+		var wild := PlanetGenerator.generate(seed_value, false)
+		var mild := PlanetGenerator.generate(seed_value, true)
+		var label := "seed %d: wild %s mild %s" % [seed_value, wild.to_dict(), mild.to_dict()]
+		for dial: String in Planet.LEVEL_DIALS:
+			assert_eq(mild.get(dial), clampi(wild.get(dial), 1, 3), label)
+		assert_eq(mild.geology, wild.geology, label)
+		if wild.liquid in ["water", "ammonia", "methane"]:
+			assert_eq(mild.liquid, wild.liquid, label)
+		else:
+			# Water fits every mild temperature and comes first, so it replaces lava and none.
+			assert_eq(mild.liquid, "water", label)
+
+
 func test_every_liquid_fits_its_temperature() -> void:
 	var allowed := {
 		"methane": [0, 1],
@@ -104,10 +119,10 @@ func test_output_is_pinned() -> void:
 		PlanetGenerator.generate(42, true).to_dict(),
 		{
 			"temperature": 1,
-			"light": 1,
+			"light": 3,
 			"gravity": 1,
 			"radiation": 1,
-			"atmosphere": 2,
+			"atmosphere": 3,
 			"liquid": "methane",
 			"geology": ["sulfur", "silicon", "iron"],
 		}

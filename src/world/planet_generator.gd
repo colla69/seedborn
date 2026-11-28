@@ -20,21 +20,11 @@ const LIQUID_TEMPERATURES := {
 
 
 ## Example: var planet = PlanetGenerator.generate(42, true)
-## The draw order below is part of every shared seed: append new draws, never reorder.
+## Mild softens the wild planet of the same seed, so both show one world.
 static func generate(world_seed: int, mild: bool) -> Planet:
-	var rng := SeedRng.new(SeedRng.derive(world_seed, "planet"))
-	var low := MILD_LEVEL_MIN if mild else Planet.LEVEL_MIN
-	var high := MILD_LEVEL_MAX if mild else Planet.LEVEL_MAX
-	var planet := Planet.new()
-	planet.temperature = rng.next_range(low, high)
-	planet.light = rng.next_range(low, high)
-	planet.gravity = rng.next_range(low, high)
-	planet.radiation = rng.next_range(low, high)
-	planet.atmosphere = rng.next_range(low, high)
-	planet.liquid = rng.pick(
-		liquids_at(planet.temperature, MILD_LIQUIDS if mild else Planet.LIQUIDS)
-	)
-	planet.geology = _draw_geology(rng)
+	var planet := _draw_wild(world_seed)
+	if mild:
+		_soften(planet)
 	return planet
 
 
@@ -46,6 +36,28 @@ static func liquids_at(temperature: int, candidates: Array[String]) -> Array[Str
 		if temperature >= span[0] and temperature <= span[1]:
 			fitting.append(liquid)
 	return fitting
+
+
+## The draw order below is part of every shared seed: append new draws, never reorder.
+static func _draw_wild(world_seed: int) -> Planet:
+	var rng := SeedRng.new(SeedRng.derive(world_seed, "planet"))
+	var planet := Planet.new()
+	planet.temperature = rng.next_range(Planet.LEVEL_MIN, Planet.LEVEL_MAX)
+	planet.light = rng.next_range(Planet.LEVEL_MIN, Planet.LEVEL_MAX)
+	planet.gravity = rng.next_range(Planet.LEVEL_MIN, Planet.LEVEL_MAX)
+	planet.radiation = rng.next_range(Planet.LEVEL_MIN, Planet.LEVEL_MAX)
+	planet.atmosphere = rng.next_range(Planet.LEVEL_MIN, Planet.LEVEL_MAX)
+	planet.liquid = rng.pick(liquids_at(planet.temperature, Planet.LIQUIDS))
+	planet.geology = _draw_geology(rng)
+	return planet
+
+
+## Makes no random draw, so the mild planet stays the wild one with its extremes cut off.
+static func _soften(planet: Planet) -> void:
+	for dial: String in Planet.LEVEL_DIALS:
+		planet.set(dial, clampi(planet.get(dial), MILD_LEVEL_MIN, MILD_LEVEL_MAX))
+	if not planet.liquid in MILD_LIQUIDS:
+		planet.liquid = liquids_at(planet.temperature, MILD_LIQUIDS)[0]
 
 
 static func _draw_geology(rng: SeedRng) -> Array[String]:

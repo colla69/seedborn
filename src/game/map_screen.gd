@@ -9,7 +9,7 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
-## The first game draws from the milder range while the player learns.
+## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
 
 var _game: RefCounted

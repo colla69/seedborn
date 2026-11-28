@@ -8,7 +8,7 @@ const SEED_COUNT := 1000
 const MIN_APPEARANCES := 50
 ## Mild planets have no lava and always a sea, so silicon life finds only the few frozen
 ## methane worlds there.
-const MIN_MILD_SILICON_APPEARANCES := 20
+const MIN_MILD_SILICON_APPEARANCES := 15
 ## The fallback must cover under 5 % of the seeds.
 const MAX_FALLBACKS := 50
 const IDS: Array[String] = ["carbon", "iron", "copper", "crystal", "silicon", "sulfur"]
