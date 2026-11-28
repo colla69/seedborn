@@ -14,7 +14,12 @@ const LIGHT_KEYS: Array[String] = ["sun_energy"]
 
 
 func _process(delta: float) -> void:
-	($Globe as MeshInstance3D).rotate_y(SPIN_SPEED * delta)
+	turn(SPIN_SPEED * delta)
+
+
+## Turns the globe around its axis, such as when the player drags it.
+func turn(radians: float) -> void:
+	($Globe as MeshInstance3D).rotate_y(radians)
 
 
 ## Works before the globe enters the tree too, so a caller can set it up first.
