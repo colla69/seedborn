@@ -142,9 +142,8 @@ func _show_details() -> void:
 	_unlock_button.visible = false
 	if _selected == "":
 		return
-	var entry: Dictionary = _game.tree.filter(
-		func(candidate: Dictionary) -> bool: return candidate["id"] == _selected
-	)[0]
+	var is_selected := func(candidate: Dictionary) -> bool: return candidate["id"] == _selected
+	var entry: Dictionary = _game.tree.filter(is_selected)[0]
 	var cause := Story.trait_cause(entry, _game.planet, _game.chemistry["id"])
 	var lines: Array[String] = [
 		"%s (%s, tier %d)" % [entry["name"], entry["kind"], entry["tier"]],
