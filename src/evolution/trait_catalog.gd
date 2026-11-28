@@ -3,6 +3,9 @@
 ## the liquid dial takes "in" with the liquids it allows, and the geology dial takes
 ## "any" with materials, of which the planet must be rich in at least one. The chemistry
 ## condition takes "any" with ids from data/chemistries.json, one of which life must be.
+## A trait is a node of the skill tree: "tier" is 1, 2 or 3, "after" lists the parents
+## (one of them unlocks it), "excludes" the traits it closes for good, and "needs_region"
+## the biomes from data/biomes.json of which the population must live in one.
 ##
 ##   var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
@@ -12,7 +15,10 @@ const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const DEFAULT_PATH := "res://data/traits.json"
+const BIOMES_PATH := "res://data/biomes.json"
 const KINDS: Array[String] = ["sense", "body", "metabolism"]
+const TIERS: Array[int] = [1, 2, 3]
+const LINK_FIELDS: Array[String] = ["after", "excludes", "needs_region"]
 
 var traits: Array[Dictionary] = []
 var errors: Array[String] = []
@@ -44,7 +50,48 @@ static func from_data(data: Variant) -> RefCounted:
 		if trait_errors.is_empty():
 			catalog.traits.append(entry)
 		seen_ids[_id_of(entry)] = true
+	catalog.errors.append_array(_check_links(catalog.traits))
 	return catalog
+
+
+## The tree problems that only show across traits: unknown ids, parents of a tier that is
+## not lower, and an "excludes" that the other trait does not return.
+static func _check_links(entries: Array[Dictionary]) -> Array[String]:
+	var by_id := {}
+	for entry: Dictionary in entries:
+		by_id[entry["id"]] = entry
+	var regions := _biome_ids()
+	var found: Array[String] = []
+	for entry: Dictionary in entries:
+		var id: String = entry["id"]
+		var tier := int(entry["tier"])
+		var parents: Array = entry.get("after", [])
+		if tier == 1 and not parents.is_empty():
+			found.append("%s: a tier 1 trait cannot have parents" % id)
+		elif tier > 1 and parents.is_empty():
+			found.append("%s: a tier %d trait needs a parent" % [id, tier])
+		for parent: String in parents:
+			if not by_id.has(parent):
+				found.append("%s: unknown parent %s" % [id, parent])
+			elif int(by_id[parent]["tier"]) >= tier:
+				found.append("%s: parent %s is not of a lower tier" % [id, parent])
+		for other: String in entry.get("excludes", []):
+			if not by_id.has(other):
+				found.append("%s: excludes unknown trait %s" % [id, other])
+			elif not by_id[other].get("excludes", []).has(id):
+				found.append("%s: excludes %s, but %s does not exclude it" % [id, other, other])
+		for region: String in entry.get("needs_region", []):
+			if not regions.has(region):
+				found.append("%s: unknown region %s" % [id, region])
+	return found
+
+
+## Read from the file, because preloading biome_catalog.gd here would be circular.
+static func _biome_ids() -> Array:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(BIOMES_PATH))
+	if not data is Array:
+		return []
+	return data.map(func(entry: Dictionary) -> String: return str(entry.get("id", "")))
 
 
 static func all_dials() -> Array[String]:
@@ -87,7 +134,21 @@ static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 	if not KINDS.has(entry.get("kind")):
 		found.append("%s: kind must be one of %s" % [label, KINDS])
 	found.append_array(check_requires(label, entry.get("requires")))
+	if not _is_tier(entry.get("tier")):
+		found.append("%s: tier must be one of %s" % [label, TIERS])
+	for field: String in LINK_FIELDS:
+		if not _is_id_list(entry.get(field, [])):
+			found.append("%s: %s must be a list of ids" % [label, field])
 	return found
+
+
+## JSON gives every number as a float, so 2.0 counts as tier 2 and 2.5 does not.
+static func _is_tier(value: Variant) -> bool:
+	return (value is int or value is float) and int(value) == value and TIERS.has(int(value))
+
+
+static func _is_id_list(value: Variant) -> bool:
+	return value is Array and value.all(func(item: Variant) -> bool: return item is String)
 
 
 ## The problems in a "requires" object, each starting with label. Biomes use it too.

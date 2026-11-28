@@ -4,6 +4,8 @@
     "name": "Glow Eyes",
     "description": "Big shining eyes that drink in a bright sky.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"light": {"min": 2}}
   },
   {
@@ -11,6 +13,8 @@
     "name": "Tremor Whiskers",
     "description": "Long whiskers that feel every footstep in the dark.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"light": {"max": 1}}
   },
   {
@@ -18,6 +22,8 @@
     "name": "Heat Pits",
     "description": "Warm-seeing dimples that spot prey on a cold night.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"temperature": {"max": 1}}
   },
   {
@@ -25,6 +31,8 @@
     "name": "Spark Feelers",
     "description": "Antennae that taste the crackle of radiation in the air.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"radiation": {"min": 3}}
   },
   {
@@ -32,6 +40,8 @@
     "name": "Echo Horn",
     "description": "A hollow horn that hoots and listens for the bounce.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"atmosphere": {"min": 2}, "light": {"max": 2}}
   },
   {
@@ -39,6 +49,8 @@
     "name": "Drift Fronds",
     "description": "Feathery fronds that read the tide in still ammonia seas.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"liquid": {"in": ["ammonia"]}}
   },
   {
@@ -46,6 +58,8 @@
     "name": "Squat Shell",
     "description": "A low, heavy dome that laughs at crushing gravity.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"gravity": {"min": 3}}
   },
   {
@@ -53,6 +67,8 @@
     "name": "Stilt Legs",
     "description": "Tall, spindly legs that only light gravity can carry.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"gravity": {"max": 1}}
   },
   {
@@ -60,6 +76,8 @@
     "name": "Glider Flaps",
     "description": "Skin flaps that ride a thick, heavy sky.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {
       "atmosphere": {"min": 3},
       "gravity": {"max": 2},
@@ -71,6 +89,8 @@
     "name": "Fin Tail",
     "description": "A wide paddle tail for zipping through open water.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"liquid": {"in": ["water", "ammonia"]}}
   },
   {
@@ -78,6 +98,8 @@
     "name": "Dust Scales",
     "description": "Dry, rattling scales that keep a body whole on a planet with no seas.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"liquid": {"in": ["none"]}}
   },
   {
@@ -85,6 +107,8 @@
     "name": "Fluff Coat",
     "description": "A puffy coat that traps heat on a frozen world.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {
       "temperature": {"max": 1},
       "chemistry": {"any": ["carbon", "iron", "copper", "sulfur"]}
@@ -95,6 +119,8 @@
     "name": "Mirror Hide",
     "description": "A shiny skin that bounces harsh rays away.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"radiation": {"min": 2}, "light": {"min": 3}}
   },
   {
@@ -102,6 +128,8 @@
     "name": "Sun Sail",
     "description": "A back fin that soaks up sunlight like a leaf.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"light": {"min": 3}}
   },
   {
@@ -109,6 +137,8 @@
     "name": "Rad Belly",
     "description": "A glowing gut that eats radiation for breakfast.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"radiation": {"min": 3}}
   },
   {
@@ -116,6 +146,8 @@
     "name": "Lava Gut",
     "description": "A furnace stomach that burns hot rocks for food.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"temperature": {"min": 3}}
   },
   {
@@ -123,6 +155,8 @@
     "name": "Slow Burner",
     "description": "A sleepy body that lives for ages on a thin, cold breath.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"atmosphere": {"max": 1}, "temperature": {"max": 2}}
   },
   {
@@ -130,6 +164,8 @@
     "name": "Air Sipper",
     "description": "Frilly gills that pull food straight from a rich sky.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"atmosphere": {"min": 2}}
   },
   {
@@ -137,6 +173,8 @@
     "name": "Brine Filter",
     "description": "Comb-like teeth that sieve tiny morsels from the sea.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"liquid": {"in": ["water"]}}
   },
   {
@@ -144,6 +182,8 @@
     "name": "Rock Licker",
     "description": "A rough tongue that scrapes minerals off bare stone.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {}
   },
   {
@@ -151,6 +191,8 @@
     "name": "Scent Tendrils",
     "description": "Soft tendrils that sniff out food on the wind.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -158,6 +200,8 @@
     "name": "Jelly Body",
     "description": "A wobbly, squishy body that squeezes through any crack.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["carbon"]}, "gravity": {"max": 2}}
   },
   {
@@ -165,6 +209,8 @@
     "name": "Quick Gut",
     "description": "A fast, hungry gut that eats almost anything.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"min": 1}}
   },
   {
@@ -172,6 +218,8 @@
     "name": "Magnet Sense",
     "description": "An inner compass that always knows where north is.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
   },
   {
@@ -179,6 +227,8 @@
     "name": "Plated Hide",
     "description": "Overlapping iron plates, heavy as a knight's armor.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["iron"]}, "gravity": {"max": 3}}
   },
   {
@@ -186,6 +236,8 @@
     "name": "Rust Lungs",
     "description": "Lungs that rust the air and live on the heat it gives.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["iron"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -193,6 +245,8 @@
     "name": "Spark Talk",
     "description": "Little zaps that pass the news from one creature to the next.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -200,6 +254,8 @@
     "name": "Coil Tail",
     "description": "A springy coil tail that stores a shock for enemies.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["copper"]}, "radiation": {"min": 1}}
   },
   {
@@ -207,6 +263,8 @@
     "name": "Current Sipper",
     "description": "A body that drinks the tiny currents in a salty sea.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {
       "chemistry": {"any": ["copper"]},
       "liquid": {"in": ["water", "ammonia", "methane"]}
@@ -217,6 +275,8 @@
     "name": "Prism Eyes",
     "description": "Crystal eyes that split light into every color.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["crystal"]}, "light": {"min": 2}}
   },
   {
@@ -224,6 +284,8 @@
     "name": "Facet Shell",
     "description": "A glittering shell that nothing can scratch.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["crystal"]}, "temperature": {"max": 3}}
   },
   {
@@ -231,6 +293,8 @@
     "name": "Light Lattice",
     "description": "A see-through body that stores sunlight for the long night.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["crystal"]}, "light": {"min": 1}}
   },
   {
@@ -238,6 +302,8 @@
     "name": "Heat Shimmer",
     "description": "Skin that feels the shimmer of heat rising from the ground.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["silicon"]}, "temperature": {"min": 3}}
   },
   {
@@ -245,6 +311,8 @@
     "name": "Magma Crust",
     "description": "A crust of rock that heals itself in a dip of lava.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -252,6 +320,8 @@
     "name": "Lava Lungs",
     "description": "Glowing lungs that breathe the fumes of a lava sea.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -259,6 +329,8 @@
     "name": "Frost Chimes",
     "description": "Glassy spines that ring when something walks the methane shore.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["methane"]}}
   },
   {
@@ -266,6 +338,8 @@
     "name": "Dust Grinder",
     "description": "A stone gizzard that grinds the dust of a dry world into food.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["none"]}}
   },
   {
@@ -273,6 +347,8 @@
     "name": "Vent Feelers",
     "description": "Feelers that find warm vents in the pitch dark.",
     "kind": "sense",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 1}}
   },
   {
@@ -280,6 +356,8 @@
     "name": "Acid Spit",
     "description": "A sour gob that melts through any shell.",
     "kind": "body",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["sulfur"]}, "temperature": {"min": 1}}
   },
   {
@@ -287,6 +365,579 @@
     "name": "Stink Belly",
     "description": "A smelly gut that burns sulfur for food.",
     "kind": "metabolism",
+    "tier": 1,
+    "after": [],
     "requires": {"chemistry": {"any": ["sulfur"]}, "atmosphere": {"min": 1}}
+  },
+  {
+    "id": "thorn_hide",
+    "name": "Thorn Hide",
+    "description": "The soft skin toughens into a hide of sharp thorns, heavy but safe.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["jelly_body", "fluff_coat", "dust_scales", "squat_shell", "rock_licker"],
+    "excludes": ["spring_limbs"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
+  },
+  {
+    "id": "briar_back",
+    "name": "Briar Back",
+    "description": "The thorns grow into a thicket on the back that no jaw can bite through.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["thorn_hide"],
+    "needs_region": ["plains", "highlands"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
+  },
+  {
+    "id": "spring_limbs",
+    "name": "Spring Limbs",
+    "description": "Rubbery, coiled limbs that fling the body far in one hop.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["jelly_body", "stilt_legs", "fin_tail", "rock_licker", "quick_gut"],
+    "excludes": ["thorn_hide"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
+  },
+  {
+    "id": "bound_runner",
+    "name": "Bound Runner",
+    "description": "The springy limbs carry the whole herd across a plain in one day.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["spring_limbs"],
+    "needs_region": ["plains", "dust_desert"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
+  },
+  {
+    "id": "clam_shell",
+    "name": "Clam Shell",
+    "description": "Minerals from the sea harden the soft body into two shells that snap shut.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["jelly_body", "fin_tail", "brine_filter", "squat_shell", "rock_licker"],
+    "excludes": ["dart_fins"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
+  },
+  {
+    "id": "reef_fortress",
+    "name": "Reef Fortress",
+    "description": "The shells grow together into a reef that the whole colony lives inside.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["clam_shell"],
+    "needs_region": ["shallows"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
+  },
+  {
+    "id": "dart_fins",
+    "name": "Dart Fins",
+    "description": "Stiff little fins that shoot a light body through the sea.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["fin_tail", "jelly_body", "stilt_legs", "rock_licker", "quick_gut"],
+    "excludes": ["clam_shell"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
+  },
+  {
+    "id": "wave_racer",
+    "name": "Wave Racer",
+    "description": "The fins grow long and strong enough to race across a whole ocean.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["dart_fins"],
+    "needs_region": ["open_sea"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
+  },
+  {
+    "id": "scent_map",
+    "name": "Scent Map",
+    "description": "A nose so sharp that it remembers every smell on the way home.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["scent_tendrils", "echo_horn", "tremor_whiskers", "glow_eyes", "heat_pits"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
+  },
+  {
+    "id": "mind_bloom",
+    "name": "Mind Bloom",
+    "description": "A swollen brain that turns the smells it remembers into plans.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["scent_map"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
+  },
+  {
+    "id": "ground_ears",
+    "name": "Ground Ears",
+    "description": "Flat pads on the feet that hear every step through the rock, where no air carries sound.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["tremor_whiskers", "glow_eyes", "heat_pits", "echo_horn"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 1}}
+  },
+  {
+    "id": "quake_map",
+    "name": "Quake Map",
+    "description": "Remembers how every footstep shakes the ground, so it knows who walks where.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["ground_ears"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 1}}
+  },
+  {
+    "id": "gut_garden",
+    "name": "Gut Garden",
+    "description": "The hungry gut keeps tiny helpers that digest what nothing else can.",
+    "kind": "metabolism",
+    "tier": 2,
+    "after": ["quick_gut", "rock_licker", "brine_filter"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"max": 3}}
+  },
+  {
+    "id": "seed_pouch",
+    "name": "Seed Pouch",
+    "description": "The gut helpers grow food in a belly pouch, so the young never starve.",
+    "kind": "metabolism",
+    "tier": 3,
+    "after": ["gut_garden"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"max": 3}}
+  },
+  {
+    "id": "ironclad",
+    "name": "Ironclad",
+    "description": "The plates fuse into one thick shell. Nothing bites through it, but it walks slowly.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["plated_hide", "squat_shell", "rock_licker"],
+    "excludes": ["wire_limbs"],
+    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "bastion_back",
+    "name": "Bastion Back",
+    "description": "A shell so wide and heavy that the whole family sleeps under it.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["ironclad"],
+    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "spike_shell",
+    "name": "Spike Shell",
+    "description": "Iron spikes grow out of the shell, so a biter gets a mouth full of nails.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["ironclad"],
+    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "wire_limbs",
+    "name": "Wire Limbs",
+    "description": "Thin iron rods for legs, light, strong and quick.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["plated_hide", "stilt_legs", "rust_lungs", "rock_licker"],
+    "excludes": ["ironclad"],
+    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "rail_stride",
+    "name": "Rail Stride",
+    "description": "The iron legs take long strides that never tire on hard ground.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["wire_limbs"],
+    "needs_region": ["plains", "dust_desert"],
+    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "ore_sense",
+    "name": "Ore Sense",
+    "description": "The inner pull learns to point at veins of metal in the ground.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["magnet_sense", "tremor_whiskers", "heat_pits", "glow_eyes", "echo_horn"],
+    "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
+  },
+  {
+    "id": "storm_reader",
+    "name": "Storm Reader",
+    "description": "Feels the planet's magnetic storms in the metal veins, days before they come.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["ore_sense"],
+    "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
+  },
+  {
+    "id": "ore_gizzard",
+    "name": "Ore Gizzard",
+    "description": "The licked stone gathers in a gizzard that grinds rock into iron.",
+    "kind": "metabolism",
+    "tier": 2,
+    "after": ["rust_lungs", "rock_licker"],
+    "requires": {"chemistry": {"any": ["iron"]}, "temperature": {"max": 3}}
+  },
+  {
+    "id": "forge_blood",
+    "name": "Forge Blood",
+    "description": "The ground iron turns into hot, rich blood that keeps the body going in any cold.",
+    "kind": "metabolism",
+    "tier": 3,
+    "after": ["ore_gizzard"],
+    "needs_region": ["volcanic_vents"],
+    "requires": {"chemistry": {"any": ["iron"]}, "temperature": {"max": 3}}
+  },
+  {
+    "id": "verdigris_plates",
+    "name": "Verdigris Plates",
+    "description": "A green copper crust that grows thicker every year.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["coil_tail", "squat_shell", "rock_licker"],
+    "excludes": ["spark_legs"],
+    "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "grounded_shell",
+    "name": "Grounded Shell",
+    "description": "The copper crust sends any shock into the ground, so lightning cannot hurt it.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["verdigris_plates"],
+    "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "spark_legs",
+    "name": "Spark Legs",
+    "description": "Muscles laced with licked copper fire on tiny shocks, so the body darts like lightning.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["coil_tail", "stilt_legs", "glider_flaps", "spark_talk", "rock_licker"],
+    "excludes": ["verdigris_plates"],
+    "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "arc_leap",
+    "name": "Arc Leap",
+    "description": "One big spark in the legs throws the body across a whole gorge.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["spark_legs"],
+    "needs_region": ["highlands"],
+    "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "signal_web",
+    "name": "Signal Web",
+    "description": "Zaps pass the news through the whole herd, so all know what one knows.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["spark_talk", "spark_feelers", "echo_horn", "glow_eyes", "tremor_whiskers"],
+    "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"max": 3}}
+  },
+  {
+    "id": "hive_current",
+    "name": "Hive Current",
+    "description": "The herd's web of sparks grows so dense that it thinks as one big mind.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["signal_web"],
+    "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"max": 3}}
+  },
+  {
+    "id": "charge_cells",
+    "name": "Charge Cells",
+    "description": "Cells that store the current from food like a battery for lean days.",
+    "kind": "metabolism",
+    "tier": 2,
+    "after": ["current_sipper", "rad_belly", "rock_licker"],
+    "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "storm_feeder",
+    "name": "Storm Feeder",
+    "description": "The charge cells grow big enough to drink the lightning of a storm.",
+    "kind": "metabolism",
+    "tier": 3,
+    "after": ["charge_cells"],
+    "needs_region": ["highlands", "plains"],
+    "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "diamond_plates",
+    "name": "Diamond Plates",
+    "description": "The facets grow into hard, clear plates over the whole body.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["facet_shell", "squat_shell", "rock_licker"],
+    "excludes": ["glass_frame"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "geode_body",
+    "name": "Geode Body",
+    "description": "The plates close into a geode: rough stone outside, gems inside, all but unbreakable.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["diamond_plates"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "glass_frame",
+    "name": "Glass Frame",
+    "description": "A hollow, see-through body, light enough to run fast but easy to crack.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["light_lattice", "facet_shell", "rock_licker"],
+    "excludes": ["diamond_plates"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "flicker_run",
+    "name": "Flicker Run",
+    "description": "The glass body bends light around it and seems to vanish as it runs.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["glass_frame"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "rainbow_sight",
+    "name": "Rainbow Sight",
+    "description": "Eyes that see heat and rays as colors of their own.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["prism_eyes", "glow_eyes", "spark_feelers", "heat_pits", "tremor_whiskers"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "star_mapper",
+    "name": "Star Mapper",
+    "description": "The colored sight grows sharp enough to map the stars and count the seasons.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["rainbow_sight"],
+    "needs_region": ["crystal_spires", "highlands"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "layer_growth",
+    "name": "Layer Growth",
+    "description": "Grows one thin crystal layer at a time and needs almost no food for it.",
+    "kind": "metabolism",
+    "tier": 2,
+    "after": ["light_lattice", "rock_licker"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "ageless_core",
+    "name": "Ageless Core",
+    "description": "The layers close around a crystal heart that never ages and only grows.",
+    "kind": "metabolism",
+    "tier": 3,
+    "after": ["layer_growth"],
+    "needs_region": ["crystal_spires"],
+    "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "basalt_hide",
+    "name": "Basalt Hide",
+    "description": "A thick hide of cooled rock, heavy and hard.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["magma_crust", "dust_scales", "squat_shell", "rock_licker"],
+    "excludes": ["sand_skimmer"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "obsidian_shell",
+    "name": "Obsidian Shell",
+    "description": "The rock hide melts and sets again as black glass that lava cannot hurt.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["basalt_hide"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "sand_skimmer",
+    "name": "Sand Skimmer",
+    "description": "Smooth stone scales that slide fast over sand and ice.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["dust_scales", "magma_crust", "stilt_legs", "frost_chimes", "rock_licker"],
+    "excludes": ["basalt_hide"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "dune_surfer",
+    "name": "Dune Surfer",
+    "description": "The smooth scales spread into wide fins that surf down dunes and frozen slopes.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["sand_skimmer"],
+    "needs_region": ["dust_desert", "ice_sheet"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "ground_song",
+    "name": "Ground Song",
+    "description": "Feels the hum of the rock and hears a step a mile away.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["heat_shimmer", "frost_chimes", "tremor_whiskers", "heat_pits", "glow_eyes"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "deep_listener",
+    "name": "Deep Listener",
+    "description": "The hum grows clear enough to hear the core move and know a quake before it comes.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["ground_song"],
+    "needs_region": ["deep_caves"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "stone_stomach",
+    "name": "Stone Stomach",
+    "description": "A gut that slowly melts the rock it eats, with no need for air.",
+    "kind": "metabolism",
+    "tier": 2,
+    "after": ["lava_lungs", "dust_grinder", "rock_licker"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "core_tap",
+    "name": "Core Tap",
+    "description": "The stone gut sends roots deep down to drink the planet's inner heat.",
+    "kind": "metabolism",
+    "tier": 3,
+    "after": ["stone_stomach"],
+    "needs_region": ["deep_caves", "volcanic_vents"],
+    "requires": {
+      "chemistry": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
+  },
+  {
+    "id": "crust_coat",
+    "name": "Crust Coat",
+    "description": "A coat of yellow sulfur crystals that stings any biter.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["acid_spit", "fluff_coat", "squat_shell", "rock_licker"],
+    "excludes": ["puff_sacs", "fume_claws"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "fume_claws",
+    "name": "Fume Claws",
+    "description": "Hooked claws that grip the rock by the vents and tear open anything that hides there.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["acid_spit", "rock_licker"],
+    "excludes": ["crust_coat"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "acid_armor",
+    "name": "Acid Armor",
+    "description": "The crust drips acid, so a bite costs the biter its teeth.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["crust_coat"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "puff_sacs",
+    "name": "Puff Sacs",
+    "description": "Sacs that fill with gas from the sulfur it eats, so the light body floats and darts.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["stink_belly", "rock_licker", "glider_flaps", "stilt_legs"],
+    "excludes": ["crust_coat"],
+    "requires": {
+      "chemistry": {"any": ["sulfur"]},
+      "light": {"max": 2},
+      "atmosphere": {"min": 2},
+      "gravity": {"max": 2}
+    }
+  },
+  {
+    "id": "cloud_drifter",
+    "name": "Cloud Drifter",
+    "description": "The gas sacs swell until the body floats high and rides the wind.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["puff_sacs"],
+    "needs_region": ["highlands", "plains"],
+    "requires": {
+      "chemistry": {"any": ["sulfur"]},
+      "light": {"max": 2},
+      "atmosphere": {"min": 2},
+      "gravity": {"max": 2}
+    }
+  },
+  {
+    "id": "fume_tongue",
+    "name": "Fume Tongue",
+    "description": "Tastes the faintest fumes and follows them to the vent, even where eyes see nothing.",
+    "kind": "sense",
+    "tier": 2,
+    "after": [
+      "vent_feelers", "heat_pits", "tremor_whiskers", "echo_horn", "spark_feelers", "glow_eyes"
+    ],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "dark_map",
+    "name": "Dark Map",
+    "description": "Remembers every fume and warm spot, so it maps a whole cave without light.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["fume_tongue"],
+    "needs_region": ["deep_caves"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "vent_garden",
+    "name": "Vent Garden",
+    "description": "Keeps sulfur microbes in its skin that feed it near the hot vents.",
+    "kind": "metabolism",
+    "tier": 2,
+    "after": ["stink_belly", "rock_licker"],
+    "needs_region": ["volcanic_vents"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "brimstone_furnace",
+    "name": "Brimstone Furnace",
+    "description": "The microbes heat the gut until it burns raw sulfur and glows in the dark.",
+    "kind": "metabolism",
+    "tier": 3,
+    "after": ["vent_garden"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   }
 ]
