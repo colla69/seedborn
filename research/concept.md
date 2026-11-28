@@ -53,7 +53,9 @@ send the player back to chapter 1 to adapt.
   bodies.
 - Safety rules against early frustration:
   - Life is always possible. Every planet is survivable, just in different ways.
-  - The first game draws from a milder range while the player learns.
+  - The first game softens the planet while the player learns: it is the same planet
+    as the seed's wild one, with every level held to 1–3 and a mild liquid (decided
+    28 Nov 2026).
 - Idea: players could share planet seeds, like Minecraft worlds.
 
 ## Life chemistry
