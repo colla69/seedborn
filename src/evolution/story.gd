@@ -1,0 +1,60 @@
+## The story of a seed: its planet, then each starting trait with the cause behind it.
+## Every cause comes from the trait's "requires" in data/traits.json, so the story
+## changes only when the generators or the data change.
+##
+##   for line in Story.tell(42, true): print(line)
+extends RefCounted
+
+const Planet := preload("res://src/world/planet.gd")
+const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+
+## One word per level, from LEVEL_MIN to LEVEL_MAX.
+const LEVEL_WORDS := {
+	"temperature": ["frozen", "cold", "mild", "warm", "hot"],
+	"light": ["dark", "dim", "twilit", "bright", "blinding"],
+	"gravity": ["floaty", "springy", "medium", "heavy", "crushing"],
+	"radiation": ["shielded", "calm", "glowing", "harsh", "searing"],
+	"atmosphere": ["airless", "thin-aired", "fair-aired", "thick-aired", "soupy-aired"],
+}
+const LIQUID_WORDS := {"water": "water seas", "ammonia": "ammonia seas", "none": "no seas"}
+const ANYWHERE := "possible anywhere"
+
+
+static func tell(world_seed: int, mild: bool) -> PackedStringArray:
+	var planet := PlanetGenerator.generate(world_seed, mild)
+	var lines := PackedStringArray([_planet_line(planet)])
+	for entry in TraitPicker.starting_traits(world_seed, planet):
+		lines.append(_trait_line(entry, planet))
+	return lines
+
+
+static func _planet_line(planet: Planet) -> String:
+	var parts := PackedStringArray()
+	for dial in Planet.LEVEL_DIALS:
+		var level: int = planet.get(dial)
+		parts.append("%s (%s %d)" % [LEVEL_WORDS[dial][level], dial, level])
+	parts.append(LIQUID_WORDS[planet.liquid])
+	return "Planet: %s." % ", ".join(parts)
+
+
+static func _trait_line(entry: Dictionary, planet: Planet) -> String:
+	var head := "%s (%s)" % [entry["name"], entry["kind"]]
+	var requires: Dictionary = entry["requires"]
+	if requires.is_empty():
+		return "%s — %s." % [head, ANYWHERE]
+	var causes := PackedStringArray()
+	for dial in requires:
+		causes.append(_cause(dial, requires[dial], planet))
+	return "%s — because %s." % [head, " and ".join(causes)]
+
+
+static func _cause(dial: String, condition: Dictionary, planet: Planet) -> String:
+	if dial == Planet.LIQUID_DIAL:
+		return "there are no seas" if planet.liquid == "none" else "the seas are %s" % planet.liquid
+	var level: int = planet.get(dial)
+	if condition.has("min") and condition.has("max"):
+		return "%s is %d (needs %d to %d)" % [dial, level, condition["min"], condition["max"]]
+	if condition.has("min"):
+		return "%s is %d (needs %d or more)" % [dial, level, condition["min"]]
+	return "%s is %d (needs %d or less)" % [dial, level, condition["max"]]
