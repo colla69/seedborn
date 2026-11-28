@@ -1,0 +1,100 @@
+## Debug screen: shows the planet a seed produces, so the owner can check seeds by eye.
+extends Control
+
+const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const Planet := preload("res://src/world/planet.gd")
+
+const BAR_COLORS := {
+	"temperature": Color("e4572e"),
+	"light": Color("f3c623"),
+	"gravity": Color("8e6c8a"),
+	"radiation": Color("6bd425"),
+	"atmosphere": Color("4ea5d9"),
+}
+const LIQUID_COLORS := {
+	"water": Color("2e86de"),
+	"ammonia": Color("b8e986"),
+	"none": Color("8a8a8a"),
+}
+const ROW_HEIGHT := 48
+
+var _seed := 0
+
+@onready var _seed_edit: LineEdit = %SeedEdit
+@onready var _mild_toggle: CheckButton = %MildToggle
+@onready var _dials: VBoxContainer = %Dials
+
+
+func _ready() -> void:
+	_seed_edit.text_submitted.connect(_on_seed_submitted)
+	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
+	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
+	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
+	_on_new_seed_pressed()
+
+
+func _on_seed_submitted(text: String) -> void:
+	var trimmed := text.strip_edges()
+	if trimmed.is_valid_int():
+		_seed = trimmed.to_int()
+	_show_planet()
+
+
+func _on_new_seed_pressed() -> void:
+	# Picking a seed is not generation, so the global RNG is fine here: the planet itself
+	# still comes only from the seed.
+	_seed = randi()
+	_show_planet()
+
+
+func _show_planet() -> void:
+	_seed_edit.text = str(_seed)
+	for row in _dials.get_children():
+		row.free()
+	var planet := PlanetGenerator.generate(_seed, _mild_toggle.button_pressed)
+	var dials := planet.to_dict()
+	for dial in BAR_COLORS:
+		_dials.add_child(_level_row(dial, dials[dial]))
+	_dials.add_child(_liquid_row(planet.liquid))
+
+
+func _level_row(dial: String, level: int) -> Control:
+	var row := _row(dial, level)
+	var bar := ProgressBar.new()
+	bar.min_value = Planet.LEVEL_MIN
+	bar.max_value = Planet.LEVEL_MAX
+	bar.value = level
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = ROW_HEIGHT
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_theme_stylebox_override("fill", _flat(BAR_COLORS[dial]))
+	bar.add_theme_stylebox_override("background", _flat(Color(1, 1, 1, 0.1)))
+	row.add_child(bar)
+	return row
+
+
+func _liquid_row(liquid: String) -> Control:
+	var row := _row("liquid", liquid)
+	var word := Label.new()
+	word.text = liquid
+	word.custom_minimum_size.y = ROW_HEIGHT
+	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	word.add_theme_color_override("font_color", LIQUID_COLORS[liquid])
+	row.add_child(word)
+	return row
+
+
+func _row(dial: String, value: Variant) -> Control:
+	var row := VBoxContainer.new()
+	var name_label := Label.new()
+	name_label.name = "Name"
+	name_label.text = "%s: %s" % [dial, value]
+	row.add_child(name_label)
+	return row
+
+
+func _flat(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	return box
