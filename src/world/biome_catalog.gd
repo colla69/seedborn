@@ -64,18 +64,29 @@ static func _check_biome(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 		found.append("%s: the id is used twice" % label)
 	if str(entry.get("name", "")).strip_edges().is_empty():
 		found.append("%s: name is empty" % label)
-	var requires: Variant = entry.get("requires")
-	# A biome is checked against the planet alone, which has no life chemistry yet.
+	found.append_array(check_planet_requires(label, entry.get("requires")))
+	found.append_array(check_modifiers(label, entry.get("modifiers")))
+	return found
+
+
+## The problems in a "requires" that is checked against the planet alone, which has no
+## life chemistry yet. Events use it too.
+static func check_planet_requires(label: String, requires: Variant) -> Array[String]:
+	var found: Array[String] = []
 	if requires is Dictionary and requires.has(Conditions.CHEMISTRY_DIAL):
 		found.append("%s: unknown dial %s" % [label, Conditions.CHEMISTRY_DIAL])
 		requires = requires.duplicate()
 		requires.erase(Conditions.CHEMISTRY_DIAL)
+	if requires is Dictionary and requires.get(Conditions.ANY_OF) is Array:
+		for option: Variant in requires[Conditions.ANY_OF]:
+			if option is Dictionary and option.has(Conditions.CHEMISTRY_DIAL):
+				found.append("%s any_of: unknown dial %s" % [label, Conditions.CHEMISTRY_DIAL])
 	found.append_array(TraitCatalog.check_requires(label, requires))
-	found.append_array(_check_modifiers(label, entry.get("modifiers")))
 	return found
 
 
-static func _check_modifiers(label: String, modifiers: Variant) -> Array[String]:
+## The problems in a "modifiers" object, each starting with label. Events use it too.
+static func check_modifiers(label: String, modifiers: Variant) -> Array[String]:
 	if not modifiers is Dictionary:
 		return ["%s: modifiers must be an object" % label]
 	var found: Array[String] = []

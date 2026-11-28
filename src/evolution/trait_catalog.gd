@@ -3,6 +3,7 @@
 ## the liquid dial takes "in" with the liquids it allows, and the geology dial takes
 ## "any" with materials, of which the planet must be rich in at least one. The chemistry
 ## condition takes "any" with ids from data/chemistries.json, one of which life must be.
+## "any_of" takes a non-empty list of such "requires" objects, of which one must be met.
 ## A trait is a node of the skill tree: "tier" is 1, 2 or 3, "after" lists the parents
 ## (one of them unlocks it), "excludes" the traits it closes for good, and "needs_region"
 ## the biomes from data/biomes.json of which the population must live in one.
@@ -157,7 +158,19 @@ static func check_requires(label: String, requires: Variant) -> Array[String]:
 		return ["%s: requires must be an object" % label]
 	var found: Array[String] = []
 	for dial: String in requires:
-		found.append_array(_check_condition(label, dial, requires[dial]))
+		if dial == Conditions.ANY_OF:
+			found.append_array(_check_any_of(label, requires[dial]))
+		else:
+			found.append_array(_check_condition(label, dial, requires[dial]))
+	return found
+
+
+static func _check_any_of(label: String, options: Variant) -> Array[String]:
+	if not options is Array or options.is_empty():
+		return ["%s: any_of must be a non-empty list of requires objects" % label]
+	var found: Array[String] = []
+	for option: Variant in options:
+		found.append_array(check_requires("%s any_of" % label, option))
 	return found
 
 
