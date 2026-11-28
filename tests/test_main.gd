@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const MainScene := preload("res://src/main.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 
 
 func test_entering_a_seed_shows_its_planet() -> void:
@@ -46,13 +47,14 @@ func test_screen_lists_possible_and_starting_traits() -> void:
 	var screen := _open_screen()
 	_enter_seed(screen, "42")
 	var planet := PlanetGenerator.generate(42, false)
+	var chemistry_id: String = ChemistryPicker.chemistry(42, planet)["id"]
 	assert_eq(
 		screen.get_node("%PossibleTraits").text,
-		"possible: %s" % _names(TraitPicker.possible_traits(planet))
+		"possible: %s" % _names(TraitPicker.possible_traits(planet, chemistry_id))
 	)
 	assert_eq(
 		screen.get_node("%StartingTraits").text,
-		"starting: %s" % _names(TraitPicker.starting_traits(42, planet))
+		"starting: %s" % _names(TraitPicker.starting_traits(42, planet, chemistry_id))
 	)
 	screen.free()
 

@@ -4,6 +4,7 @@ extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Planet := preload("res://src/world/planet.gd")
 
 const BAR_COLORS := {
@@ -61,8 +62,11 @@ func _show_planet() -> void:
 		_dials.add_child(_level_row(dial, dials[dial]))
 	_dials.add_child(_liquid_row(planet.liquid))
 	_dials.add_child(_row(Planet.GEOLOGY_DIAL, planet.geology))
-	%PossibleTraits.text = "possible: %s" % _trait_names(TraitPicker.possible_traits(planet))
-	%StartingTraits.text = "starting: %s" % _trait_names(TraitPicker.starting_traits(_seed, planet))
+	var chemistry_id: String = ChemistryPicker.chemistry(_seed, planet)["id"]
+	var possible := TraitPicker.possible_traits(planet, chemistry_id)
+	var starting := TraitPicker.starting_traits(_seed, planet, chemistry_id)
+	%PossibleTraits.text = "possible: %s" % _trait_names(possible)
+	%StartingTraits.text = "starting: %s" % _trait_names(starting)
 
 
 func _trait_names(traits: Array) -> String:

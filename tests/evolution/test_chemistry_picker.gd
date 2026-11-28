@@ -6,6 +6,9 @@ const Planet := preload("res://src/world/planet.gd")
 
 const SEED_COUNT := 1000
 const MIN_APPEARANCES := 50
+## Mild planets have no lava and always a sea, so silicon life finds only the few frozen
+## methane worlds there.
+const MIN_MILD_SILICON_APPEARANCES := 20
 ## The fallback must cover under 5 % of the seeds.
 const MAX_FALLBACKS := 50
 const IDS: Array[String] = ["carbon", "iron", "copper", "crystal", "silicon", "sulfur"]
@@ -51,9 +54,10 @@ func test_each_chemistry_appears_often() -> void:
 			var id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 			counts[id] = counts.get(id, 0) + 1
 		for id: String in IDS:
-			assert_true(
-				counts.get(id, 0) >= MIN_APPEARANCES, "mild %s: %s in %s" % [mild, id, counts]
+			var minimum := (
+				MIN_MILD_SILICON_APPEARANCES if mild and id == "silicon" else MIN_APPEARANCES
 			)
+			assert_true(counts.get(id, 0) >= minimum, "mild %s: %s in %s" % [mild, id, counts])
 
 
 func test_fallback_is_rare() -> void:

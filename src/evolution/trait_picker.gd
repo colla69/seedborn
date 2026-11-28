@@ -1,7 +1,9 @@
-## Planet → what life can become: the catalog traits a planet allows, and the first three.
+## Planet and life chemistry → what life can become: the catalog traits they allow,
+## and the first three.
 ##
 ##   var planet := PlanetGenerator.generate(world_seed, true)
-##   var first := TraitPicker.starting_traits(world_seed, planet)
+##   var chemistry := ChemistryPicker.chemistry(world_seed, planet)
+##   var first := TraitPicker.starting_traits(world_seed, planet, chemistry["id"])
 extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
@@ -15,9 +17,10 @@ const SENSE_KIND := "sense"
 static var _catalog: RefCounted
 
 
-## Every catalog trait whose requires the planet meets, in catalog order.
-static func possible_traits(planet: Planet) -> Array:
+## Every catalog trait whose requires the planet and the chemistry meet, in catalog order.
+static func possible_traits(planet: Planet, chemistry_id: String) -> Array:
 	var dials := planet.to_dict()
+	dials[Conditions.CHEMISTRY_DIAL] = chemistry_id
 	return _shipped_catalog().traits.filter(
 		func(entry: Dictionary) -> bool: return Conditions.meets(dials, entry["requires"])
 	)
@@ -25,9 +28,9 @@ static func possible_traits(planet: Planet) -> Array:
 
 ## Three possible traits, at least one of them a sense. The same seed gives the same three.
 ## The draw order below is part of every shared seed: append new draws, never reorder.
-static func starting_traits(world_seed: int, planet: Planet) -> Array:
+static func starting_traits(world_seed: int, planet: Planet, chemistry_id: String) -> Array:
 	var rng := SeedRng.new(SeedRng.derive(world_seed, "evolution"))
-	var left := possible_traits(planet)
+	var left := possible_traits(planet, chemistry_id)
 	var senses := left.filter(func(entry: Dictionary) -> bool: return entry["kind"] == SENSE_KIND)
 	if senses.is_empty():
 		return []

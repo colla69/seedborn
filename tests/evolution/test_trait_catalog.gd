@@ -1,6 +1,11 @@
 extends "res://tests/test_case.gd"
 
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
+
+## Traits that only one chemistry can grow: 3 each, but silicon has one more for each of
+## its lava-free worlds (methane seas and dry).
+const OWN_TRAIT_COUNTS := {"silicon": 5}
 
 
 func _trait(overrides: Dictionary) -> Dictionary:
@@ -19,9 +24,20 @@ func test_shipped_catalog_loads_without_errors() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	assert_eq(catalog.errors, [] as Array[String])
 	assert_true(
-		catalog.traits.size() >= 15 and catalog.traits.size() <= 20,
+		catalog.traits.size() >= 35 and catalog.traits.size() <= 45,
 		"got %d traits" % catalog.traits.size()
 	)
+	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+		var own: Array[Dictionary] = catalog.traits.filter(
+			func(entry: Dictionary) -> bool:
+				return entry["requires"].get("chemistry", {}).get("any", []) == [chemistry["id"]]
+		)
+		var expected: int = OWN_TRAIT_COUNTS.get(chemistry["id"], 3)
+		assert_eq(own.size(), expected, "traits only for %s" % chemistry["id"])
+	for entry: Dictionary in catalog.traits:
+		var requires: Dictionary = entry["requires"]
+		if requires.has("chemistry"):
+			assert_true(requires.size() >= 2, "%s needs a planet dial or a liquid" % entry["id"])
 
 
 func test_shipped_catalog_uses_every_dial() -> void:
@@ -90,6 +106,18 @@ func test_unknown_material_is_an_error() -> void:
 	var condition := {"geology": {"any": ["gold"]}}
 	var catalog := TraitCatalog.from_data([_trait({"requires": condition})])
 	assert_eq(catalog.errors, ["test_fin: unknown material gold"] as Array[String])
+
+
+func test_chemistry_condition_takes_only_known_chemistries() -> void:
+	var known := {"chemistry": {"any": ["iron", "crystal"]}}
+	assert_eq(TraitCatalog.from_data([_trait({"requires": known})]).errors, [] as Array[String])
+	var unknown := {"chemistry": {"any": ["gold"]}}
+	assert_eq(
+		TraitCatalog.from_data([_trait({"requires": unknown})]).errors,
+		["test_fin: unknown chemistry gold"] as Array[String]
+	)
+	var without_any := {"chemistry": {"in": ["iron"]}}
+	assert_eq(TraitCatalog.from_data([_trait({"requires": without_any})]).errors.size(), 1)
 
 
 func test_geology_without_any_is_an_error() -> void:
