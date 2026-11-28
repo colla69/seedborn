@@ -66,12 +66,44 @@ func test_evolution_points_follow_total_population() -> void:
 	game.populations[0] = 30
 	game.populations[1] = 20
 	game.end_turn()
-	# 30 grows by 18 to 48, 20 grows by 12 to 32: 80 in total, 80 / 20 = 4.
+	# 30 grows by 18 to 48, 20 grows by 12 to 32: 80 in total, 80 / 40 = 2.
 	assert_eq(game.total_population(), 80)
-	assert_eq(game.evolution_points, 4)
+	assert_eq(game.evolution_points, 2)
 	game.end_turn()
-	# 48 → 76, 32 → 51: 127 in total, 127 / 20 = 6.
-	assert_eq(game.evolution_points, 10)
+	# 48 → 76, 32 → 51: 127 in total, 127 / 40 = 3.
+	assert_eq(game.evolution_points, 5)
+
+
+func test_full_fit_gives_only_base_points() -> void:
+	var game := _game_with_traits([{"requires": {}}])
+	game.populations[0] = 50
+	game.end_turn()
+	# 50 grows to 80: 80 / 40 = 2.
+	assert_eq(game.last_base_points, 2)
+	assert_eq(game.last_pressure_points, 0)
+	assert_eq(game.evolution_points, 2)
+
+
+func test_low_fit_that_survives_gives_pressure_points() -> void:
+	var never: Dictionary = {"requires": NEVER_MET}
+	var game := _game_with_traits([{"requires": {}}, never, never, never])
+	assert_eq(game.fit(0), 25)
+	game.populations[0] = 100
+	game.end_turn()
+	# 100 shrinks by 35 to 65. Base 65 / 40 = 1. Pressure 65 * 25 / 100 = 16, 16 / 3 = 5.
+	assert_eq(game.populations[0], 65)
+	assert_eq(game.last_base_points, 1)
+	assert_eq(game.last_pressure_points, 5)
+	assert_eq(game.evolution_points, 6)
+
+
+func test_population_that_dies_gives_no_pressure_points() -> void:
+	var game := _game_with_traits([{"requires": NEVER_MET}])
+	game.populations[0] = 1
+	game.end_turn()
+	assert_eq(game.populations, {})
+	assert_eq(game.last_pressure_points, 0)
+	assert_eq(game.evolution_points, 0)
 
 
 func test_spread_moves_half_to_a_neighbor_and_pays() -> void:

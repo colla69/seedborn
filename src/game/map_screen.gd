@@ -70,6 +70,9 @@ func _show_game(animate: bool) -> void:
 	%Turn.text = "Turn %d" % _game.turn
 	%Points.text = "%d EP" % _game.evolution_points
 	%Seed.text = "Seed %d" % _game.world_seed
+	%LastPoints.text = (
+		"Last turn: +%d base, +%d pressure" % [_game.last_base_points, _game.last_pressure_points]
+	)
 	_board.show_populations(_game.populations, animate)
 	_show_selection()
 

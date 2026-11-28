@@ -24,8 +24,11 @@ const GROWTH_OFFSET := 40
 ## Shrinkage per turn is size * (SHRINK_OFFSET - fit) / 100.
 const SHRINK_OFFSET := 60
 const MIN_CHANGE := 1
-## Each turn adds total population / POPULATION_PER_POINT evolution points.
-const POPULATION_PER_POINT := 20
+## Each turn adds total population / POPULATION_PER_POINT evolution points as a base.
+const POPULATION_PER_POINT := 40
+## Each turn, a population below GROWTH_FIT that survives its loss adds
+## size * (GROWTH_FIT - fit) / 100 / PRESSURE_DIVISOR pressure points.
+const PRESSURE_DIVISOR := 3
 ## Evolution points one spread costs.
 const SPREAD_COST := 3
 ## A region needs at least this population to send half of it to a neighbor.
@@ -39,6 +42,9 @@ var chemistry: Dictionary
 var traits: Array = []
 var turn: int = 1
 var evolution_points: int = 0
+## What the last end_turn() added, so the player can learn the rule.
+var last_base_points: int = 0
+var last_pressure_points: int = 0
 ## Region id → population size.
 var populations: Dictionary = {}
 
@@ -57,14 +63,20 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 
 func end_turn() -> void:
+	var pressure := 0
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
-		var next := mini(size + _change(size, fit(region_id)), MAX_POPULATION)
+		var region_fit := fit(region_id)
+		var next := mini(size + _change(size, region_fit), MAX_POPULATION)
 		if next <= 0:
 			populations.erase(region_id)
-		else:
-			populations[region_id] = next
-	evolution_points += floori(total_population() / float(POPULATION_PER_POINT))
+			continue
+		populations[region_id] = next
+		if region_fit < GROWTH_FIT:
+			pressure += floori(_percent(next, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
+	last_base_points = floori(total_population() / float(POPULATION_PER_POINT))
+	last_pressure_points = pressure
+	evolution_points += last_base_points + last_pressure_points
 	turn += 1
 
 
