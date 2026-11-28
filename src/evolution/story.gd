@@ -13,6 +13,7 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 ## One word per level, from LEVEL_MIN to LEVEL_MAX.
 const LEVEL_WORDS := {
@@ -50,7 +51,7 @@ static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 static func tell_tree(world_seed: int, mild: bool) -> PackedStringArray:
 	var planet := PlanetGenerator.generate(world_seed, mild)
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(planet, chemistry_id)
+	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
 	tree.sort_custom(_before_in_tree)
 	var names := {}
 	for entry: Dictionary in tree:

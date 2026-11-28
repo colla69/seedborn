@@ -4,6 +4,7 @@ const Story := preload("res://src/evolution/story.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SEED_COUNT := 200
 
@@ -95,7 +96,7 @@ func test_tree_has_one_line_per_trait_by_tier_then_id() -> void:
 	var chemistry_id: String = ChemistryPicker.chemistry(5, planet)["id"]
 	var keys: Array[String] = []
 	var heads := {}
-	for entry: Dictionary in SkillTree.build(planet, chemistry_id):
+	for entry: Dictionary in SkillTree.build(planet, chemistry_id, RegionMap.generate(5, planet)):
 		var key := "%d %s" % [int(entry["tier"]), entry["id"]]
 		keys.append(key)
 		heads[key] = "T%d %s (" % [int(entry["tier"]), entry["name"]]
@@ -111,7 +112,7 @@ func test_trait_that_excludes_one_in_the_tree_closes_it() -> void:
 	for world_seed: int in SEED_COUNT:
 		var planet := PlanetGenerator.generate(world_seed, false)
 		var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-		var tree := SkillTree.build(planet, chemistry_id)
+		var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
 		var ids := tree.map(func(entry: Dictionary) -> String: return entry["id"])
 		var lines := Array(Story.tell_tree(world_seed, false))
 		for entry: Dictionary in tree:

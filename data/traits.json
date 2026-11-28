@@ -737,7 +737,7 @@
     "kind": "metabolism",
     "tier": 3,
     "after": ["layer_growth"],
-    "needs_region": ["crystal_spires"],
+    "needs_region": ["crystal_spires", "deep_caves"],
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -928,7 +928,7 @@
     "kind": "metabolism",
     "tier": 2,
     "after": ["stink_belly", "rock_licker"],
-    "needs_region": ["volcanic_vents"],
+    "needs_region": ["volcanic_vents", "deep_caves"],
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
