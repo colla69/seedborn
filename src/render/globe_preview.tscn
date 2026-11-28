@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/render/globe_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" path="res://src/render/planet_globe.tscn" id="2_globe"]
+
+[sub_resource type="Theme" id="Theme_preview"]
+default_font_size = 32
+
+[node name="GlobePreview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_preview")
+script = ExtResource("1_preview")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Margin/Column"]
+layout_mode = 2
+text = "Globe preview"
+horizontal_alignment = 1
+
+[node name="GlobeView" type="SubViewportContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="Margin/Column/GlobeView"]
+handle_input_locally = false
+size = Vector2i(656, 800)
+render_target_update_mode = 4
+
+[node name="PlanetGlobe" parent="Margin/Column/GlobeView/Viewport" instance=ExtResource("2_globe")]
+unique_name_in_owner = true
+
+[node name="SeedRow" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SeedEdit" type="LineEdit" parent="Margin/Column/SeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Seed"
+virtual_keyboard_type = 2
+
+[node name="ShowButton" type="Button" parent="Margin/Column/SeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 80)
+layout_mode = 2
+text = "Show"
+
+[node name="NewSeedButton" type="Button" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+text = "New seed"
+
+[node name="MildToggle" type="CheckButton" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+text = "Mild"
