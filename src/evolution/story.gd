@@ -8,6 +8,8 @@ extends RefCounted
 const Planet := preload("res://src/world/planet.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
 
 ## One word per level, from LEVEL_MIN to LEVEL_MAX.
 const LEVEL_WORDS := {
@@ -29,9 +31,10 @@ const ANYWHERE := "possible anywhere"
 
 static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 	var planet := PlanetGenerator.generate(world_seed, mild)
+	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	var lines := PackedStringArray([_planet_line(planet)])
-	for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet):
-		lines.append(_trait_line(entry, planet))
+	for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
+		lines.append(_trait_line(entry, planet, chemistry_id))
 	return lines
 
 
@@ -44,18 +47,22 @@ static func _planet_line(planet: Planet) -> String:
 	return "Planet: %s." % ", ".join(parts)
 
 
-static func _trait_line(entry: Dictionary, planet: Planet) -> String:
+static func _trait_line(entry: Dictionary, planet: Planet, chemistry_id: String) -> String:
 	var head := "%s (%s)" % [entry["name"], entry["kind"]]
 	var requires: Dictionary = entry["requires"]
 	if requires.is_empty():
 		return "%s — %s." % [head, ANYWHERE]
 	var causes := PackedStringArray()
 	for dial: String in requires:
-		causes.append(_cause(dial, requires[dial], planet))
+		causes.append(_cause(dial, requires[dial], planet, chemistry_id))
 	return "%s — because %s." % [head, " and ".join(causes)]
 
 
-static func _cause(dial: String, condition: Dictionary, planet: Planet) -> String:
+static func _cause(
+	dial: String, condition: Dictionary, planet: Planet, chemistry_id: String
+) -> String:
+	if dial == Conditions.CHEMISTRY_DIAL:
+		return "life is built from %s" % chemistry_id
 	if dial == Planet.LIQUID_DIAL:
 		return "there are no seas" if planet.liquid == "none" else "the seas are %s" % planet.liquid
 	if dial == Planet.GEOLOGY_DIAL:

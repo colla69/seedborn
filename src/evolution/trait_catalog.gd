@@ -1,13 +1,16 @@
 ## The handmade traits that evolution picks from, loaded from data/traits.json.
 ## A trait's "requires" names planet dials: a numeric dial takes "min" and "max",
 ## the liquid dial takes "in" with the liquids it allows, and the geology dial takes
-## "any" with materials, of which the planet must be rich in at least one.
+## "any" with materials, of which the planet must be rich in at least one. The chemistry
+## condition takes "any" with ids from data/chemistries.json, one of which life must be.
 ##
 ##   var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
 extends RefCounted
 
 const Planet := preload("res://src/world/planet.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const DEFAULT_PATH := "res://data/traits.json"
 const KINDS: Array[String] = ["sense", "body", "metabolism"]
 
@@ -101,6 +104,8 @@ static func _check_condition(label: String, dial: String, condition: Variant) ->
 		return _check_liquid(label, condition)
 	if dial == Planet.GEOLOGY_DIAL:
 		return _check_geology(label, condition)
+	if dial == Conditions.CHEMISTRY_DIAL:
+		return _check_chemistry(label, condition)
 	return ["%s: unknown dial %s" % [label, dial]]
 
 
@@ -147,6 +152,20 @@ static func _check_geology(label: String, condition: Dictionary) -> Array[String
 	for material: String in wanted:
 		if not Planet.MATERIALS.has(material):
 			found.append("%s: unknown material %s" % [label, material])
+	return found
+
+
+static func _check_chemistry(label: String, condition: Dictionary) -> Array[String]:
+	var wanted: Variant = condition.get("any")
+	if condition.size() != 1 or not wanted is Array or wanted.is_empty():
+		return ['%s: chemistry takes only "any" with a list of chemistries' % label]
+	var known := ChemistryPicker.all_chemistries().map(
+		func(entry: Dictionary) -> String: return entry["id"]
+	)
+	var found: Array[String] = []
+	for chemistry: String in wanted:
+		if not known.has(chemistry):
+			found.append("%s: unknown chemistry %s" % [label, chemistry])
 	return found
 
 
