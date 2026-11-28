@@ -18,5 +18,8 @@
     }
   },
   "effortLevel": "medium",
-  "autoCompactWindow": 180000
+  "autoCompactWindow": 180000,
+  "env": {
+    "STEWARD_CHECK": "./scripts/test.sh"
+  }
 }

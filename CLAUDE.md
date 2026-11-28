@@ -2,13 +2,32 @@
 
 A mobile-first arcade evolution game: the player is a seed of life that lands on a
 random planet, evolves, builds a civilization and spreads into a universe of rivals
-that evolved by the same rules. The project is at the idea stage. No code, engine or
-build exists yet.
+that evolved by the same rules. The project is at the prototype stage. One developer
+builds it, with agents through minion-army (issues → pull requests into `dev`).
+
+## Stack
+
+- Godot 4.7.2 with GDScript, pinned in `scripts/godot.sh`, which downloads it into
+  `~/.cache/seedborn/godot/` on first use. Never call a system `godot`.
+- Mobile renderer, portrait. Gameplay is 2D. 3D only for showpieces, such as the
+  planet globe.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Test (all) | `./scripts/test.sh` |
+| Run Godot (editor, game, any flag) | `./scripts/godot.sh <args>` |
+
+A long check runs through the `marketplace-base:test-runner` agent, which runs it on
+Haiku and reports only what failed.
 
 ## Map
 
 | What | Where |
 |---|---|
+| Seeded randomness for all world generation | `src/core/seed_rng.gd` |
+| Test runner (no framework: a test is a `test_*` method) | `tests/run_tests.gd`, base `tests/test_case.gd` |
 | Pitch, pillars, chapters, world generation, risks, open questions | `research/concept.md` |
 | Competitor and market research behind "What makes it different" | `research/market-research.md` |
 
@@ -20,9 +39,19 @@ build exists yet.
 - The design is arcade, not simulation: life forms are made up, not bound to real
   science. Do not propose realism for its own sake.
 - Mobile first: weigh every design idea against a phone's screen, controls and memory.
+- Generation code is plain GDScript with no nodes or scenes, so it runs and is tested
+  headless. Scenes only draw what it produces.
+- Load scripts with `preload("res://...")`, not `class_name`: the global class cache
+  does not exist in a fresh worktree before an import.
+- Tests live in `tests/`, mirroring `src/`, as `test_<name>.gd` extending
+  `res://tests/test_case.gd`.
 
 ## Boundaries
 
+- Every random draw in generation goes through `seed_rng.gd`, with a child seed from
+  `derive(seed, "<generator>")`. Never `randi()`, `randf()` or a new
+  `RandomNumberGenerator`: the same seed must give the same world on every device.
+- Never change the pinned numbers in `test_output_is_pinned` to make a test pass. A
+  change there breaks every shared seed, and only the user decides it.
 - Do not design or build a copy of an existing game (Spore, Thrive or others). The
   research names them only to show what Seedborn does differently.
-- Do not pick an engine or write code until the user asks for it.
