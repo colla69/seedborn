@@ -14,6 +14,8 @@ const TURN_PER_PIXEL := 0.01
 var _seed := 0
 var _start_mild := false
 var _seed_given := false
+## The map screen's game, handed back to the debug screen on Back.
+var _kept_game: RefCounted
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
@@ -25,6 +27,10 @@ func start_with(world_seed: int, mild: bool) -> void:
 	_seed = world_seed
 	_start_mild = mild
 	_seed_given = true
+
+
+func keep_game(game: RefCounted) -> void:
+	_kept_game = game
 
 
 func _ready() -> void:
@@ -44,6 +50,7 @@ func _ready() -> void:
 func _on_back_pressed() -> void:
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_seed, _mild_toggle.button_pressed)
+	screen.keep_game(_kept_game)
 	ScreenSwap.replace(self, screen)
 
 
