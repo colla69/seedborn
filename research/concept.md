@@ -118,6 +118,41 @@ blob in a different color". An early prototype of step 2 should test this.
 - Navigation: tabs for now. A continuous zoom (pinch from cells out to space) may come
   later as the transition between them.
 
+## Chapter 1: the loop
+
+Decided on 28 Nov 2026. Seedborn is a **strategy game**, and it is **turn-based**: short
+turns fit a phone, the same seed and the same choices always give the same game, and
+earlier chapters can keep running in the background (one turn in chapter 2 moves
+chapter 1 a few turns on). When a turn resolves, the player watches it as an animation,
+so the game does not feel static.
+
+The player guides a population, not a single creature.
+
+- **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
+  lava), generated from the seed.
+- **Each turn:** a population grows where its traits fit the region and shrinks where
+  they do not. Its size gives evolution points, which the player spends on three
+  actions:
+  - **Spread:** expand into a neighbouring region, and fight native rivals for it.
+  - **Feed:** choose what the species lives on in a region, such as iron-rich ground for
+    iron life or volcanic vents for sulfur life.
+  - **Mutate:** pick 1 of 3 mutations, drawn from what the planet and the chemistry
+    allow.
+- **Pressure:** seeded planet events (an ice age, a radiation storm, a volcano) change
+  regions. Populations without the right traits suffer. Native rival species, grown
+  from the same seed, compete for space.
+- **Sub-species:** a population that lives apart long enough splits off. Iron life that
+  spreads into lava regions grows into its own lava branch. The evolution tree grows out
+  of play instead of a menu.
+- **Meeting again:** when branches meet, they act as in nature. Branches that are still
+  alike merge and share their traits. Branches that grew apart compete for the same
+  regions and fight, until one dominates and the others die out or hold on in a niche.
+- **Goal:** reach a threshold (enough regions and a trait tier such as "walking life")
+  to unlock chapter 2. Chapter 1 keeps running afterwards.
+- **Into chapter 2:** the branches alive at that point become the peoples of chapter 2,
+  each with its own body and so its own tech. Two peoples from one seed may work
+  together or fight.
+
 ## Tech from biology
 
 The species' biology decides which tech it can invent. Example: life from a dark
@@ -158,8 +193,8 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
-- What does the player actually do, minute to minute, in chapter 1? Three arcade
-  options (steer and eat, spread and conquer, mutation picks) didn't fit.
+- Chapter 1 details: how many regions, how many evolution points per turn, how a fight
+  is decided, and how long apart a population must live before it splits.
 - How do war, rivals and the endgame work in chapter 3?
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
