@@ -24,14 +24,14 @@ const ANYWHERE := "possible anywhere"
 static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 	var planet := PlanetGenerator.generate(world_seed, mild)
 	var lines := PackedStringArray([_planet_line(planet)])
-	for entry in TraitPicker.starting_traits(world_seed, planet):
+	for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet):
 		lines.append(_trait_line(entry, planet))
 	return lines
 
 
 static func _planet_line(planet: Planet) -> String:
 	var parts := PackedStringArray()
-	for dial in Planet.LEVEL_DIALS:
+	for dial: String in Planet.LEVEL_DIALS:
 		var level: int = planet.get(dial)
 		parts.append("%s (%s %d)" % [LEVEL_WORDS[dial][level], dial, level])
 	parts.append(LIQUID_WORDS[planet.liquid])
@@ -44,7 +44,7 @@ static func _trait_line(entry: Dictionary, planet: Planet) -> String:
 	if requires.is_empty():
 		return "%s — %s." % [head, ANYWHERE]
 	var causes := PackedStringArray()
-	for dial in requires:
+	for dial: String in requires:
 		causes.append(_cause(dial, requires[dial], planet))
 	return "%s — because %s." % [head, " and ".join(causes)]
 
