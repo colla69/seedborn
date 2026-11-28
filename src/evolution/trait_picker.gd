@@ -51,6 +51,9 @@ static func _meets(dials: Dictionary, requires: Dictionary) -> bool:
 		if dial == Planet.LIQUID_DIAL:
 			if not condition["in"].has(value):
 				return false
+		elif dial == Planet.GEOLOGY_DIAL:
+			if not condition["any"].any(func(material: String) -> bool: return value.has(material)):
+				return false
 		elif (
 			value < condition.get("min", Planet.LEVEL_MIN)
 			or value > condition.get("max", Planet.LEVEL_MAX)

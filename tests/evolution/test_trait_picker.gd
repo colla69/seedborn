@@ -74,6 +74,15 @@ func test_opposite_planets_share_fewer_than_half_their_traits() -> void:
 	)
 
 
+func test_geology_condition_needs_one_of_its_materials() -> void:
+	var planet := _planet(2, 2, 2, 2, 2, "water")
+	var requires := {"geology": {"any": ["iron", "copper"]}}
+	planet.geology = ["carbon", "copper"]
+	assert_true(TraitPicker._meets(planet.to_dict(), requires))
+	planet.geology = ["carbon", "sulfur", "crystal"]
+	assert_true(not TraitPicker._meets(planet.to_dict(), requires))
+
+
 func _planet(
 	temperature: int, light: int, gravity: int, radiation: int, atmosphere: int, liquid: String
 ) -> Planet:
