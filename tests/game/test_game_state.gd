@@ -156,8 +156,17 @@ func test_spread_that_is_not_allowed_changes_nothing() -> void:
 		assert_eq(game.evolution_points, entry["points"], entry["why"])
 
 
+## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
 	var game := GameState.new_game(3, true)
-	game.traits = traits
+	game.tree = []
+	game.unlocked = [] as Array[String]
+	for index: int in traits.size():
+		var entry: Dictionary = traits[index].duplicate()
+		entry["id"] = "trait_%d" % index
+		entry["tier"] = 1
+		game.tree.append(entry)
+		game.unlocked.append(entry["id"])
+	game.starting_count = traits.size()
 	game.populations = {0: 10}
 	return game

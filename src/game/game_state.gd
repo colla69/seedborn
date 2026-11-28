@@ -12,6 +12,8 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 
 # First guesses, to tune by play.
 const START_POPULATION := 10
@@ -33,13 +35,22 @@ const PRESSURE_DIVISOR := 3
 const SPREAD_COST := 3
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4
+## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
+const TIER_COSTS := {1: 5, 2: 10, 3: 20}
+## Each trait unlocked after the starting ones makes every later trait cost this much more,
+## so a large species with a high income still has to choose.
+const COST_PER_UNLOCK := 1
 
 var world_seed: int
 var mild: bool
 var planet: Planet
 var region_map: RefCounted
 var chemistry: Dictionary
-var traits: Array = []
+## This game's skill tree, in catalog order.
+var tree: Array = []
+## Ids of the traits the species has: the starting ones first, then in unlock order.
+var unlocked: Array[String] = []
+var starting_count: int = 0
 var turn: int = 1
 var evolution_points: int = 0
 ## What the last end_turn() added, so the player can learn the rule.
@@ -57,7 +68,11 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.planet = PlanetGenerator.generate(seed_value, is_mild)
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
-	game.traits = TraitPicker.starting_traits(seed_value, game.planet, game.chemistry["id"])
+	game.tree = SkillTree.build(game.planet, game.chemistry["id"])
+	var starting := TraitPicker.starting_traits(seed_value, game.planet, game.chemistry["id"])
+	for entry: Dictionary in starting:
+		game.unlocked.append(entry["id"])
+	game.starting_count = game.unlocked.size()
 	var start := RegionMap.start_region(seed_value, game.planet, game.region_map)
 	game.populations[start] = START_POPULATION
 	return game
@@ -102,9 +117,46 @@ func can_spread(from_id: int, to_id: int) -> bool:
 	)
 
 
+## "" when the species can unlock the trait now, or else the reason it cannot, for the
+## player to read.
+func can_unlock(trait_id: String) -> String:
+	var entry := _tree_entry(trait_id)
+	if entry.is_empty():
+		return "This trait is not in this world's skill tree."
+	if unlocked.has(trait_id):
+		return "%s is already unlocked." % entry["name"]
+	var reason := _tree_reason(entry)
+	if reason == "":
+		reason = _species_reason(entry)
+	return reason
+
+
+## Evolution points to unlock the trait now: its tier cost plus COST_PER_UNLOCK for every
+## trait unlocked after the starting ones.
+func cost(trait_id: String) -> int:
+	var tier := int(_tree_entry(trait_id)["tier"])
+	return TIER_COSTS[tier] + (unlocked.size() - starting_count) * COST_PER_UNLOCK
+
+
+## Pays cost() and adds the trait. Returns false and changes nothing when can_unlock()
+## gives a reason.
+func unlock(trait_id: String) -> bool:
+	if can_unlock(trait_id) != "":
+		return false
+	evolution_points -= cost(trait_id)
+	unlocked.append(trait_id)
+	return true
+
+
+## The unlocked traits as tree entries, in unlock order.
+func species_traits() -> Array:
+	return unlocked.map(func(id: String) -> Dictionary: return _tree_entry(id))
+
+
 ## The share of the species' traits whose requires the region meets, from 0 to FIT_MAX.
 ## A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
+	var traits := species_traits()
 	if traits.is_empty():
 		return 0
 	var dials: Dictionary = region_map.regions[region_id]["dials"].duplicate()
@@ -120,6 +172,62 @@ func total_population() -> int:
 	for size: int in populations.values():
 		total += size
 	return total
+
+
+## Why the unlocked traits do not open this one yet, or close it.
+func _tree_reason(entry: Dictionary) -> String:
+	var parents: Array = entry.get("after", [])
+	if (
+		not parents.is_empty()
+		and not parents.any(func(id: String) -> bool: return unlocked.has(id))
+	):
+		return "Unlock one of these first: %s." % _trait_names(parents)
+	for other: String in entry.get("excludes", []):
+		if unlocked.has(other):
+			return "%s closed this trait for good." % _tree_entry(other)["name"]
+	return ""
+
+
+## Why the species' home or points do not allow this trait yet.
+func _species_reason(entry: Dictionary) -> String:
+	var biomes: Array = entry.get("needs_region", [])
+	if not biomes.is_empty() and not _lives_in_any(biomes):
+		return "The species must live in one of these: %s." % _biome_names(biomes)
+	var missing := cost(entry["id"]) - evolution_points
+	if missing > 0:
+		return "You need %d more evolution points." % missing
+	return ""
+
+
+func _tree_entry(trait_id: String) -> Dictionary:
+	for entry: Dictionary in tree:
+		if entry["id"] == trait_id:
+			return entry
+	return {}
+
+
+## Only the parents in this game's tree: the others can never be unlocked.
+func _trait_names(ids: Array) -> String:
+	var names: Array[String] = []
+	for id: String in ids:
+		var entry := _tree_entry(id)
+		if not entry.is_empty():
+			names.append(entry["name"])
+	return ", ".join(names)
+
+
+func _lives_in_any(biomes: Array) -> bool:
+	return populations.keys().any(
+		func(region_id: int) -> bool: return biomes.has(region_map.regions[region_id]["biome"])
+	)
+
+
+static func _biome_names(ids: Array) -> String:
+	var names: Array[String] = []
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		if ids.has(biome["id"]):
+			names.append(biome["name"])
+	return ", ".join(names)
 
 
 func _change(size: int, region_fit: int) -> int:
