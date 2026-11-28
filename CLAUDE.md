@@ -17,6 +17,7 @@ builds it, with agents through minion-army (issues → pull requests into `dev`)
 | Task | Command |
 |---|---|
 | Test (all) | `./scripts/test.sh` |
+| Lint (format, gdlint, determinism rule) | `./scripts/lint.sh`, or `./scripts/lint.sh --fix` to format first |
 | Run Godot (editor, game, any flag) | `./scripts/godot.sh <args>` |
 
 A long check runs through the `marketplace-base:test-runner` agent, which runs it on
@@ -43,6 +44,8 @@ Haiku and reports only what failed.
   headless. Scenes only draw what it produces.
 - Load scripts with `preload("res://...")`, not `class_name`: the global class cache
   does not exist in a fresh worktree before an import.
+- Every declaration has a static type, loop variables included (`for x: int in ...`).
+  `project.godot` turns untyped, unused and shadowing warnings into errors.
 - Tests live in `tests/`, mirroring `src/`, as `test_<name>.gd` extending
   `res://tests/test_case.gd`.
 

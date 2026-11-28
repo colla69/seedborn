@@ -14,3 +14,14 @@ window/handheld/orientation=1
 [rendering]
 
 renderer/rendering_method="mobile"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unused_variable=2
+gdscript/warnings/unused_local_constant=2
+gdscript/warnings/unused_parameter=2
+gdscript/warnings/shadowed_variable=2
+gdscript/warnings/shadowed_global_identifier=2
+gdscript/warnings/unreachable_code=2
+gdscript/warnings/integer_division=2

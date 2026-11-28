@@ -21,10 +21,10 @@ static func derive(seed_value: int, label: String) -> int:
 	bytes.resize(8)
 	bytes.encode_s64(0, seed_value)
 	bytes.append_array(label.to_utf8_buffer())
-	var hash := FNV_OFFSET
+	var result := FNV_OFFSET
 	for b in bytes:
-		hash = ((hash ^ b) * FNV_PRIME) & MASK_32
-	return hash
+		result = ((result ^ b) * FNV_PRIME) & MASK_32
+	return result
 
 
 ## An integer in [0, max_exclusive).

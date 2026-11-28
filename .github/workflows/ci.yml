@@ -12,6 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/seedborn/godot
-          key: godot-${{ hashFiles('scripts/godot.sh') }}
+          path: |
+            ~/.cache/seedborn/godot
+            ~/.cache/seedborn/gdtoolkit
+          key: tools-${{ hashFiles('scripts/godot.sh', 'scripts/lint.sh') }}
+      - run: ./scripts/lint.sh
       - run: ./scripts/test.sh
