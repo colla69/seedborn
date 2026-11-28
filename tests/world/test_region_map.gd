@@ -1,0 +1,172 @@
+extends "res://tests/test_case.gd"
+
+const RegionMap := preload("res://src/world/region_map.gd")
+const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const Planet := preload("res://src/world/planet.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
+const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+
+const SEED_COUNT := 200
+
+
+func test_same_seed_gives_same_map() -> void:
+	var planet := PlanetGenerator.generate(42, false)
+	assert_eq(RegionMap.generate(42, planet).regions, RegionMap.generate(42, planet).regions)
+
+
+func test_maps_depend_on_the_seed() -> void:
+	var planet := PlanetGenerator.generate(1, true)
+	var seen := {}
+	for world_seed: int in 20:
+		seen[str(_biomes(RegionMap.generate(world_seed, planet)))] = true
+	assert_true(seen.size() > 1, "20 seeds gave one map")
+
+
+func test_grid_has_thirty_regions_with_symmetric_neighbors() -> void:
+	var map := RegionMap.generate(3, PlanetGenerator.generate(3, false))
+	assert_eq(map.regions.size(), 30)
+	for region: Dictionary in map.regions:
+		var neighbors: Array[int] = region["neighbors"]
+		assert_true(neighbors.size() >= 2 and neighbors.size() <= 6, str(region))
+		for other: int in neighbors:
+			assert_true(other != region["id"], str(region))
+			assert_true(map.regions[other]["neighbors"].has(region["id"]), str(region))
+
+
+func test_corner_and_middle_neighbors() -> void:
+	assert_eq(RegionMap.neighbors_of(0), [1, 6] as Array[int])
+	assert_eq(RegionMap.neighbors_of(8), [2, 3, 7, 9, 14, 15] as Array[int])
+	assert_eq(RegionMap.neighbors_of(14), [7, 8, 13, 15, 19, 20] as Array[int])
+
+
+func test_every_map_follows_the_rules() -> void:
+	for world_seed: int in SEED_COUNT:
+		for mild: bool in [true, false]:
+			var planet := PlanetGenerator.generate(world_seed, mild)
+			var map := RegionMap.generate(world_seed, planet)
+			var label := "seed %d mild %s" % [world_seed, mild]
+			var possible := RegionMap.possible_biomes(planet).map(
+				func(entry: Dictionary) -> String: return entry["id"]
+			)
+			var biomes := _biomes(map)
+			assert_true(biomes.size() >= 3, "%s: biomes %s" % [label, biomes])
+			for region: Dictionary in map.regions:
+				assert_true(possible.has(region["biome"]), "%s: %s" % [label, region["biome"]])
+				for dial: String in Planet.LEVEL_DIALS:
+					var level: int = region["dials"][dial]
+					assert_true(level >= Planet.LEVEL_MIN and level <= Planet.LEVEL_MAX, label)
+
+
+func test_neighbors_tend_to_share_a_biome() -> void:
+	var shared := 0
+	var pairs := 0
+	for world_seed: int in SEED_COUNT:
+		var map := RegionMap.generate(world_seed, PlanetGenerator.generate(world_seed, true))
+		for region: Dictionary in map.regions:
+			for other: int in region["neighbors"]:
+				pairs += 1
+				if map.regions[other]["biome"] == region["biome"]:
+					shared += 1
+	assert_true(shared * 2 > pairs, "%d of %d neighbor pairs share a biome" % [shared, pairs])
+
+
+func test_dials_add_the_biome_modifiers() -> void:
+	var planet := _planet(4, 0, 2, 4, 2, "molten_rock")
+	var map := RegionMap.generate(5, planet)
+	var by_id := {}
+	for entry: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		by_id[entry["id"]] = entry
+	for region: Dictionary in map.regions:
+		var modifiers: Dictionary = by_id[region["biome"]]["modifiers"]
+		for dial: String in Planet.LEVEL_DIALS:
+			var expected := clampi(planet.get(dial) + int(modifiers.get(dial, 0)), 0, 4)
+			assert_eq(region["dials"][dial], expected, "%s %s" % [region["biome"], dial])
+		assert_eq(region["dials"]["liquid"], "molten_rock")
+
+
+func test_start_region_fits_the_starting_traits_best() -> void:
+	for world_seed: int in 50:
+		var planet := PlanetGenerator.generate(world_seed, true)
+		var map := RegionMap.generate(world_seed, planet)
+		var fits := _fits(world_seed, planet, map)
+		var start := RegionMap.start_region(world_seed, planet, map)
+		var best: int = fits.max()
+		assert_eq(fits[start], best, "seed %d: %s" % [world_seed, fits])
+		assert_eq(fits.find(best), start, "seed %d: not the lowest id" % world_seed)
+
+
+func test_shipped_biomes_load_without_errors() -> void:
+	var catalog := BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH)
+	assert_eq(catalog.errors, [] as Array[String])
+	assert_true(catalog.biomes.size() >= 8 and catalog.biomes.size() <= 10)
+
+
+func test_unknown_dial_in_requires_is_an_error() -> void:
+	var catalog := BiomeCatalog.from_data([_biome({"requires": {"humidity": {"min": 1}}})])
+	assert_eq(catalog.errors, ["test_bog: unknown dial humidity"] as Array[String])
+	assert_eq(catalog.biomes.size(), 0)
+	catalog = BiomeCatalog.from_data([_biome({"requires": {"chemistry": {"any": ["iron"]}}})])
+	assert_eq(catalog.errors, ["test_bog: unknown dial chemistry"] as Array[String])
+
+
+func test_unknown_dial_in_modifiers_is_an_error() -> void:
+	var catalog := BiomeCatalog.from_data([_biome({"modifiers": {"humidity": 1}})])
+	assert_eq(catalog.errors, ["test_bog: unknown dial humidity in modifiers"] as Array[String])
+	catalog = BiomeCatalog.from_data([_biome({"modifiers": {"liquid": 1}})])
+	assert_eq(catalog.errors.size(), 1)
+
+
+func test_bad_biome_fields_are_errors() -> void:
+	assert_eq(BiomeCatalog.from_data([_biome({})]).errors, [] as Array[String])
+	assert_eq(BiomeCatalog.from_data([_biome({"modifiers": {"light": 0.5}})]).errors.size(), 1)
+	assert_eq(BiomeCatalog.from_data([_biome({"name": ""})]).errors.size(), 1)
+	assert_eq(BiomeCatalog.from_data([_biome({}), _biome({})]).errors.size(), 1)
+
+
+func _biome(overrides: Dictionary) -> Dictionary:
+	var entry := {
+		"id": "test_bog",
+		"name": "Test Bog",
+		"requires": {"light": {"max": 2}},
+		"modifiers": {"light": -1},
+	}
+	entry.merge(overrides, true)
+	return entry
+
+
+func _fits(world_seed: int, planet: Planet, map: RefCounted) -> Array[int]:
+	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
+	var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
+	var fits: Array[int] = []
+	for region: Dictionary in map.regions:
+		var dials: Dictionary = region["dials"].duplicate()
+		dials["chemistry"] = chemistry_id
+		var fit := 0
+		for entry: Dictionary in starting:
+			if Conditions.meets(dials, entry["requires"]):
+				fit += 1
+		fits.append(fit)
+	return fits
+
+
+func _biomes(map: RefCounted) -> Array:
+	var seen := {}
+	for region: Dictionary in map.regions:
+		seen[region["biome"]] = true
+	return seen.keys()
+
+
+func _planet(
+	temperature: int, light: int, gravity: int, radiation: int, atmosphere: int, liquid: String
+) -> Planet:
+	var planet := Planet.new()
+	planet.temperature = temperature
+	planet.light = light
+	planet.gravity = gravity
+	planet.radiation = radiation
+	planet.atmosphere = atmosphere
+	planet.liquid = liquid
+	planet.geology = ["iron", "crystal"]
+	return planet

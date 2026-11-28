@@ -1,0 +1,62 @@
+[
+  {
+    "id": "plains",
+    "name": "Plains",
+    "requires": {},
+    "modifiers": {}
+  },
+  {
+    "id": "highlands",
+    "name": "Highlands",
+    "requires": {},
+    "modifiers": {"light": 1, "atmosphere": -1, "temperature": -1}
+  },
+  {
+    "id": "deep_caves",
+    "name": "Deep Caves",
+    "requires": {},
+    "modifiers": {"light": -2, "radiation": -1}
+  },
+  {
+    "id": "open_sea",
+    "name": "Open Sea",
+    "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}},
+    "modifiers": {"gravity": -1, "light": -1}
+  },
+  {
+    "id": "shallows",
+    "name": "Shallows",
+    "requires": {"liquid": {"in": ["water", "ammonia", "methane"]}},
+    "modifiers": {"light": 1}
+  },
+  {
+    "id": "ice_sheet",
+    "name": "Ice Sheet",
+    "requires": {"temperature": {"max": 1}},
+    "modifiers": {"temperature": -1, "light": 1}
+  },
+  {
+    "id": "volcanic_vents",
+    "name": "Volcanic Vents",
+    "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}},
+    "modifiers": {"temperature": 1, "radiation": 1}
+  },
+  {
+    "id": "lava_field",
+    "name": "Lava Field",
+    "requires": {"temperature": {"min": 4}},
+    "modifiers": {"radiation": 1, "atmosphere": -1}
+  },
+  {
+    "id": "crystal_spires",
+    "name": "Crystal Spires",
+    "requires": {"geology": {"any": ["crystal"]}},
+    "modifiers": {"light": 1, "radiation": 1}
+  },
+  {
+    "id": "dust_desert",
+    "name": "Dust Desert",
+    "requires": {"liquid": {"in": ["none"]}},
+    "modifiers": {"temperature": 1, "atmosphere": -1}
+  }
+]

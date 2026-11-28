@@ -86,10 +86,15 @@ static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 			found.append("%s: %s is empty" % [label, field])
 	if not KINDS.has(entry.get("kind")):
 		found.append("%s: kind must be one of %s" % [label, KINDS])
-	var requires: Variant = entry.get("requires")
+	found.append_array(check_requires(label, entry.get("requires")))
+	return found
+
+
+## The problems in a "requires" object, each starting with label. Biomes use it too.
+static func check_requires(label: String, requires: Variant) -> Array[String]:
 	if not requires is Dictionary:
-		found.append("%s: requires must be an object" % label)
-		return found
+		return ["%s: requires must be an object" % label]
+	var found: Array[String] = []
 	for dial: String in requires:
 		found.append_array(_check_condition(label, dial, requires[dial]))
 	return found
