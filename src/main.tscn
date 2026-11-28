@@ -71,6 +71,12 @@ custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 text = "Mild"
 
+[node name="GlobeButton" type="Button" parent="Margin/Scroll/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+text = "Globe"
+
 [node name="Dials" type="VBoxContainer" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
 layout_mode = 2

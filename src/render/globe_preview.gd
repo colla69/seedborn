@@ -3,24 +3,48 @@
 extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const ScreenSwap := preload("res://src/render/screen_swap.gd")
+# Loaded on press, not preloaded: the debug screen loads this scene too, and two
+# preloads would form a cycle.
+const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 
 ## Radians the globe turns per pixel of horizontal drag.
 const TURN_PER_PIXEL := 0.01
 
 var _seed := 0
+var _start_mild := false
+var _seed_given := false
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
 @onready var _globe: Node3D = %PlanetGlobe
 
 
+## Call before the preview enters the tree; without it the preview starts on a new seed.
+func start_with(world_seed: int, mild: bool) -> void:
+	_seed = world_seed
+	_start_mild = mild
+	_seed_given = true
+
+
 func _ready() -> void:
+	_mild_toggle.button_pressed = _start_mild
 	_seed_edit.text_submitted.connect(_on_seed_submitted)
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
+	%BackButton.pressed.connect(_on_back_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_globe())
 	%GlobeView.gui_input.connect(_on_globe_view_input)
-	_on_new_seed_pressed()
+	if _seed_given:
+		_show_globe()
+	else:
+		_on_new_seed_pressed()
+
+
+func _on_back_pressed() -> void:
+	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
+	screen.start_with(_seed, _mild_toggle.button_pressed)
+	ScreenSwap.replace(self, screen)
 
 
 func _on_seed_submitted(text: String) -> void:

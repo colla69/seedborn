@@ -75,6 +75,25 @@ func test_screen_shows_the_chemistry_and_the_possible_ones() -> void:
 	screen.free()
 
 
+func test_globe_then_back_keeps_the_seed_and_the_mild_setting() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var screen := _open_screen()
+	_enter_seed(screen, "42")
+	screen.get_node("%MildToggle").button_pressed = true
+	screen.get_node("%GlobeButton").pressed.emit()
+	var preview: Control = root.get_node("GlobePreview")
+	assert_eq(preview.get_node("%SeedEdit").text, "42")
+	assert_true(preview.get_node("%MildToggle").button_pressed, "preview keeps Mild")
+	preview.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("Main")
+	assert_eq(back.get_node("%SeedEdit").text, "42")
+	assert_true(back.get_node("%MildToggle").button_pressed, "debug screen keeps Mild")
+	assert_eq(_dial_texts(back), _expected_texts(42, true))
+	screen.free()
+	preview.free()
+	back.free()
+
+
 func _names(traits: Array) -> String:
 	return ", ".join(traits.map(func(entry: Dictionary) -> String: return entry["name"]))
 

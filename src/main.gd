@@ -6,6 +6,10 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Planet := preload("res://src/world/planet.gd")
+const ScreenSwap := preload("res://src/render/screen_swap.gd")
+# Loaded on press, not preloaded: the preview loads this scene too, and two preloads
+# would form a cycle.
+const GLOBE_PREVIEW_PATH := "res://src/render/globe_preview.tscn"
 
 const BAR_COLORS := {
 	"temperature": Color("e4572e"),
@@ -24,18 +28,38 @@ const LIQUID_COLORS := {
 const ROW_HEIGHT := 48
 
 var _seed := 0
+var _start_mild := false
+var _seed_given := false
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
 @onready var _dials: VBoxContainer = %Dials
 
 
+## Call before the screen enters the tree; without it the screen starts on a new seed.
+func start_with(world_seed: int, mild: bool) -> void:
+	_seed = world_seed
+	_start_mild = mild
+	_seed_given = true
+
+
 func _ready() -> void:
+	_mild_toggle.button_pressed = _start_mild
 	_seed_edit.text_submitted.connect(_on_seed_submitted)
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
+	%GlobeButton.pressed.connect(_on_globe_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
-	_on_new_seed_pressed()
+	if _seed_given:
+		_show_planet()
+	else:
+		_on_new_seed_pressed()
+
+
+func _on_globe_pressed() -> void:
+	var preview: Control = (load(GLOBE_PREVIEW_PATH) as PackedScene).instantiate()
+	preview.start_with(_seed, _mild_toggle.button_pressed)
+	ScreenSwap.replace(self, preview)
 
 
 func _on_seed_submitted(text: String) -> void:
