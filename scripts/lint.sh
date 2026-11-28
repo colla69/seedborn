@@ -27,7 +27,8 @@ fi
 "$VENV/bin/gdlint" "${files[@]}"
 
 # Determinism: every random draw in generation code goes through seed_rng.gd.
-if grep -rnE '\b(randi|randf|randi_range|randf_range|randfn|randomize)\(|RandomNumberGenerator' src/ \
+# UI code, such as a "New seed" button, may pick a fresh seed with randi().
+if grep -rnE '\b(randi|randf|randi_range|randf_range|randfn|randomize)\(|RandomNumberGenerator' src/core/ src/world/ src/evolution/ \
     | grep -v '^src/core/seed_rng.gd:'; then
   echo "Determinism rule: use src/core/seed_rng.gd for randomness (see CLAUDE.md)." >&2
   exit 1

@@ -17,14 +17,14 @@ var liquid: String
 
 func levels() -> Array[int]:
 	var found: Array[int] = []
-	for dial in LEVEL_DIALS:
+	for dial: String in LEVEL_DIALS:
 		found.append(get(dial))
 	return found
 
 
 func to_dict() -> Dictionary:
 	var dict := {}
-	for dial in LEVEL_DIALS:
+	for dial: String in LEVEL_DIALS:
 		dict[dial] = get(dial)
 	dict[LIQUID_DIAL] = liquid
 	return dict

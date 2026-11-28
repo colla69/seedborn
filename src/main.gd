@@ -53,7 +53,7 @@ func _show_planet() -> void:
 		row.free()
 	var planet := PlanetGenerator.generate(_seed, _mild_toggle.button_pressed)
 	var dials := planet.to_dict()
-	for dial in BAR_COLORS:
+	for dial: String in BAR_COLORS:
 		_dials.add_child(_level_row(dial, dials[dial]))
 	_dials.add_child(_liquid_row(planet.liquid))
 

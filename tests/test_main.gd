@@ -63,6 +63,6 @@ func _dial_texts(screen: Control) -> Array[String]:
 func _expected_texts(world_seed: int, mild: bool) -> Array[String]:
 	var texts: Array[String] = []
 	var planet := PlanetGenerator.generate(world_seed, mild).to_dict()
-	for dial in planet:
+	for dial: String in planet:
 		texts.append("%s: %s" % [dial, planet[dial]])
 	return texts
