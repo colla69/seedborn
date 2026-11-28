@@ -32,6 +32,12 @@ theme_override_constants/margin_bottom = 32
 layout_mode = 2
 theme_override_constants/separation = 24
 
+[node name="BackButton" type="Button" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+text = "Back"
+
 [node name="Title" type="Label" parent="Margin/Column"]
 layout_mode = 2
 text = "Globe preview"
