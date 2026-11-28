@@ -24,8 +24,8 @@ const GROWTH_OFFSET := 40
 ## Shrinkage per turn is size * (SHRINK_OFFSET - fit) / 100.
 const SHRINK_OFFSET := 60
 const MIN_CHANGE := 1
-## Each turn adds total population / POPULATION_PER_POINT evolution points as a base.
-const POPULATION_PER_POINT := 40
+## Each turn adds BASE_POINTS plus one point for each region held as a base.
+const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
 ## size * (GROWTH_FIT - fit) / 100 / PRESSURE_DIVISOR pressure points.
 const PRESSURE_DIVISOR := 3
@@ -44,6 +44,7 @@ var turn: int = 1
 var evolution_points: int = 0
 ## What the last end_turn() added, so the player can learn the rule.
 var last_base_points: int = 0
+var last_regions_held: int = 0
 var last_pressure_points: int = 0
 ## Region id → population size.
 var populations: Dictionary = {}
@@ -74,7 +75,8 @@ func end_turn() -> void:
 		populations[region_id] = next
 		if region_fit < GROWTH_FIT:
 			pressure += floori(_percent(next, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
-	last_base_points = floori(total_population() / float(POPULATION_PER_POINT))
+	last_regions_held = populations.size()
+	last_base_points = BASE_POINTS + last_regions_held
 	last_pressure_points = pressure
 	evolution_points += last_base_points + last_pressure_points
 	turn += 1

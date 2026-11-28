@@ -27,15 +27,20 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 	game.traits = [{"requires": {}}]
 	game.populations = {0: 100}
 	var screen := _open_screen(game)
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +0 base, +0 pressure")
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: none yet")
 	screen.get_node("%EndTurnButton").pressed.emit()
-	# 100 at full fit stays at the cap: 100 / 40 = 2 base, no pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +2 base, +0 pressure")
+	# One region at full fit: 2 + 1 = 3 base, no pressure.
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +0 pressure")
 	game.traits = [{"requires": {}}, {"requires": {"light": {"min": 5}}}]
 	game.traits.append_array([game.traits[1], game.traits[1]])
 	screen.get_node("%EndTurnButton").pressed.emit()
-	# Fit 25: 100 shrinks to 65, 65 / 40 = 1 base, 65 * 25 / 100 / 3 = 5 pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +1 base, +5 pressure")
+	# Fit 25: 100 shrinks to 65, 3 base, 65 * 25 / 100 / 3 = 5 pressure.
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +5 pressure")
+	game.populations[1] = 50
+	screen.get_node("%EndTurnButton").pressed.emit()
+	assert_eq(
+		screen.get_node("%LastPoints").text, "Last turn: +4 base (2 + 2 regions), +5 pressure"
+	)
 	screen.free()
 
 
