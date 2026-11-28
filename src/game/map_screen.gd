@@ -150,6 +150,9 @@ func _region_info(region_id: int) -> String:
 		),
 		", ".join(dial_texts),
 	]
+	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
+	if not evolvable.is_empty():
+		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
 	if region_id == _selected and _board.lit.is_empty():
 		lines.append(
 			(

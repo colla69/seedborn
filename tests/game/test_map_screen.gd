@@ -125,6 +125,23 @@ func test_tapping_a_hex_shows_its_fit() -> void:
 	screen.free()
 
 
+func test_tapping_a_hex_names_the_traits_its_biome_lets_evolve() -> void:
+	var game := GameState.new_game(42, true)
+	var biome: String = game.region_map.regions[7]["biome"]
+	game.tree = [
+		{"id": "lava_lungs", "name": "Lava Lungs", "tier": 1, "needs_region": [biome]},
+		{"id": "magma_crust", "name": "Magma Crust", "tier": 1, "needs_region": ["x", biome]},
+		{"id": "elsewhere", "name": "Elsewhere", "tier": 1, "needs_region": ["x"]},
+	]
+	game.unlocked = [] as Array[String]
+	var screen := _open_screen(game)
+	screen.get_node("%Board").region_tapped.emit(7)
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("Here you can evolve: Lava Lungs, Magma Crust"), info)
+	assert_true(not info.contains("Elsewhere"), info)
+	screen.free()
+
+
 func test_a_point_on_a_hex_center_finds_that_hex() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
 	var board: Control = screen.get_node("%Board")

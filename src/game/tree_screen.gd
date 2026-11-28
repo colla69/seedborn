@@ -29,6 +29,10 @@ const STATE_COLORS := {
 }
 const CLOSED_MODULATE := Color(1, 1, 1, 0.4)
 const SELECTED_BORDER := 4
+# Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
+# back on.
+const MET_MARK := "√"
+const UNMET_MARK := "×"
 
 var _game: RefCounted
 var _selected := ""
@@ -150,12 +154,13 @@ func _show_details() -> void:
 		entry["description"],
 		"%s%s." % [cause.left(1).to_upper(), cause.substr(1)],
 	]
-	var reason: String = _game.can_unlock(_selected)
-	if not _game.unlocked.has(_selected):
-		lines.append("Cost: %d EP." % _game.cost(_selected))
-	if reason != "":
-		lines.append(reason)
+	if _game.unlocked.has(_selected):
+		lines.append(_game.can_unlock(_selected))
 	else:
+		for requirement: Dictionary in _game.requirements(_selected):
+			var mark := MET_MARK if requirement["met"] else UNMET_MARK
+			lines.append("%s %s" % [mark, requirement["text"]])
+	if _game.can_unlock(_selected) == "":
 		var closing: Array[String] = _game.closes(_selected)
 		if not closing.is_empty():
 			lines.append("Unlocking it closes for good: %s." % ", ".join(closing))

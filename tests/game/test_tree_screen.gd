@@ -43,9 +43,32 @@ func test_tapping_a_node_shows_its_cause_and_cost() -> void:
 	var screen := _open_screen(game)
 	_tap(screen, id)
 	var details: String = screen.get_node("%Details").text
-	assert_true(details.contains("Cost: %d EP." % game.cost(id)), details)
-	assert_true(details.contains(game.can_unlock(id)), details)
+	var cost_line := "Costs %d evolution points (you have 0)" % game.cost(id)
+	assert_true(details.contains(cost_line), details)
 	assert_true(not screen.get_node("%UnlockButton").visible, "no points, no Unlock")
+	screen.free()
+
+
+func test_panel_shows_one_checklist_line_per_requirement() -> void:
+	var game := GameState.new_game(42, true)
+	var home_biome: String = game.region_map.regions[0]["biome"]
+	var picky := _entry("picky", 2, [])
+	picky["needs_region"] = [home_biome]
+	game.tree = [_entry("root", 1, []), picky]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	game.populations = {0: 10}
+	game.evolution_points = 3
+	var screen := _open_screen(game)
+	_tap(screen, "picky")
+	var details: PackedStringArray = screen.get_node("%Details").text.split("\n")
+	var region_text: String = game.requirements("picky")[1]["text"]
+	for line: String in [
+		"√ After one of: Root",
+		"√ %s" % region_text,
+		"× Costs 10 evolution points (you have 3)",
+	]:
+		assert_true(details.has(line), "%s in %s" % [line, details])
 	screen.free()
 
 

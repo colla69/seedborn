@@ -18,24 +18,66 @@ func test_unlocked_trait_cannot_be_unlocked_again() -> void:
 
 func test_trait_without_an_unlocked_parent_names_the_parents() -> void:
 	var game := _game_with_tree()
-	assert_eq(game.can_unlock("grandchild"), "Unlock one of these first: Child, Rival A.")
+	assert_eq(game.can_unlock("grandchild"), "After one of: Child, Rival A")
 
 
 func test_trait_needs_the_population_in_one_of_its_biomes() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 10
 	game.populations = {}
-	assert_eq(
-		game.can_unlock("picky"), "The species must live in one of these: %s." % _biome_name(game)
-	)
+	assert_eq(game.can_unlock("picky"), "Live in a region of: %s" % _biome_name(game))
 	game.populations = {0: 10}
 	assert_eq(game.can_unlock("picky"), "")
 
 
-func test_trait_without_enough_points_says_how_many_are_missing() -> void:
+func test_trait_without_enough_points_says_what_it_costs() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 7
-	assert_eq(game.can_unlock("child"), "You need 3 more evolution points.")
+	assert_eq(game.can_unlock("child"), "Costs 10 evolution points (you have 7)")
+
+
+func test_requirements_list_parents_region_and_cost_when_all_three_fail() -> void:
+	var game := _game_with_tree()
+	game.populations = {}
+	game.evolution_points = 7
+	assert_eq(
+		game.requirements("picky_grandchild"),
+		[
+			{"text": "After one of: Child, Rival A", "met": false},
+			{"text": "Live in a region of: %s" % _biome_name(game), "met": false},
+			{"text": "Costs 20 evolution points (you have 7)", "met": false},
+		]
+	)
+
+
+func test_requirements_mark_the_met_ones() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 7
+	assert_eq(
+		game.requirements("picky"),
+		[
+			{"text": "After one of: Root", "met": true},
+			{"text": "Live in a region of: %s" % _biome_name(game), "met": true},
+			{"text": "Costs 10 evolution points (you have 7)", "met": false},
+		]
+	)
+
+
+func test_requirements_of_a_closed_trait_are_only_the_closed_line() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 1000
+	assert_true(game.unlock("rival_a"), "rival_a")
+	assert_eq(game.requirements("rival_b"), [{"text": "Closed for good by Rival A", "met": false}])
+
+
+func test_traits_evolvable_in_a_biome_skip_the_closed_and_the_unlocked() -> void:
+	var game := _game_with_tree()
+	var home_biome: String = game.region_map.regions[0]["biome"]
+	assert_eq(game.traits_evolvable_in(home_biome), ["Picky", "Picky Grandchild"] as Array[String])
+	game.evolution_points = 1000
+	assert_true(game.unlock("picky"), "picky")
+	assert_eq(game.traits_evolvable_in(home_biome), ["Picky Grandchild"] as Array[String])
+	assert_eq(game.traits_evolvable_in("no_such_biome"), [] as Array[String])
 
 
 func test_unlock_pays_the_cost_and_adds_the_trait() -> void:
@@ -87,7 +129,7 @@ func test_excluded_trait_can_never_be_unlocked() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 1000
 	assert_true(game.unlock("rival_a"), "rival_a")
-	assert_eq(game.can_unlock("rival_b"), "Rival A closed this trait for good.")
+	assert_eq(game.can_unlock("rival_b"), "Closed for good by Rival A")
 	game.unlock("child")
 	game.unlock("grandchild")
 	game.end_turn()
@@ -184,6 +226,14 @@ func _game_with_tree() -> RefCounted:
 			"name": "Grandchild",
 			"tier": 3,
 			"after": ["child", "rival_a", "not_in_this_tree"],
+			"requires": {}
+		},
+		{
+			"id": "picky_grandchild",
+			"name": "Picky Grandchild",
+			"tier": 3,
+			"after": ["child", "rival_a"],
+			"needs_region": [home_biome],
 			"requires": {}
 		},
 	]
