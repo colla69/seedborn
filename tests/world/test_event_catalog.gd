@@ -34,6 +34,22 @@ func test_unknown_dial_is_an_error() -> void:
 	assert_eq(catalog.errors, ["test_hail: unknown dial chemistry"] as Array[String])
 
 
+func test_bad_entry_inside_any_of_is_an_error() -> void:
+	var good := {"any_of": [{"temperature": {"min": 3}}, {"geology": {"any": ["sulfur"]}}]}
+	assert_eq(
+		EventCatalog.from_data([_regional({"requires": good})], BIOME_IDS).errors,
+		[] as Array[String]
+	)
+	var catalog := EventCatalog.from_data(
+		[_regional({"requires": {"any_of": [{"humidity": {"min": 1}}]}})], BIOME_IDS
+	)
+	assert_eq(catalog.errors, ["test_hail any_of: unknown dial humidity"] as Array[String])
+	catalog = EventCatalog.from_data(
+		[_regional({"requires": {"any_of": [{"chemistry": {"any": ["iron"]}}]}})], BIOME_IDS
+	)
+	assert_eq(catalog.errors, ["test_hail any_of: unknown dial chemistry"] as Array[String])
+
+
 func test_unknown_biome_is_an_error() -> void:
 	var catalog := EventCatalog.from_data([_regional({"biomes": ["test_moon"]})], BIOME_IDS)
 	assert_eq(catalog.errors, ["test_hail: unknown biome test_moon"] as Array[String])

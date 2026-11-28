@@ -77,6 +77,10 @@ static func check_planet_requires(label: String, requires: Variant) -> Array[Str
 		found.append("%s: unknown dial %s" % [label, Conditions.CHEMISTRY_DIAL])
 		requires = requires.duplicate()
 		requires.erase(Conditions.CHEMISTRY_DIAL)
+	if requires is Dictionary and requires.get(Conditions.ANY_OF) is Array:
+		for option: Variant in requires[Conditions.ANY_OF]:
+			if option is Dictionary and option.has(Conditions.CHEMISTRY_DIAL):
+				found.append("%s any_of: unknown dial %s" % [label, Conditions.CHEMISTRY_DIAL])
 	found.append_array(TraitCatalog.check_requires(label, requires))
 	return found
 

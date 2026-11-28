@@ -4,22 +4,13 @@
     "name": "Volcano",
     "description": "A mountain splits open and pours fire and ash over the land.",
     "scope": "regional",
-    "requires": {"geology": {"any": ["sulfur", "silicon"]}},
+    "requires": {
+      "any_of": [{"temperature": {"min": 3}}, {"geology": {"any": ["sulfur", "silicon"]}}]
+    },
     "modifiers": {"temperature": 2, "atmosphere": -1},
     "duration": 4,
     "biomes": ["volcanic_vents", "lava_field", "highlands", "plains"],
     "size": {"min": 2, "max": 3}
-  },
-  {
-    "id": "lava_surge",
-    "name": "Lava Surge",
-    "description": "The hot crust cracks and rivers of lava flood the lowlands.",
-    "scope": "regional",
-    "requires": {"temperature": {"min": 3}},
-    "modifiers": {"temperature": 1, "radiation": 1},
-    "duration": 3,
-    "biomes": ["lava_field", "volcanic_vents", "plains", "dust_desert"],
-    "size": {"min": 2, "max": 4}
   },
   {
     "id": "radiation_storm",
