@@ -55,6 +55,9 @@ Haiku and reports only what failed.
 
 ## Boundaries
 
+- `secrets/` holds the Android signing key. Git ignores it. Never commit, print or
+  move anything from it.
+
 - Every random draw in generation goes through `seed_rng.gd`, with a child seed from
   `derive(seed, "<generator>")`. Never `randi()`, `randf()` or a new
   `RandomNumberGenerator`: the same seed must give the same world on every device.

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Creates the Android signing key once and stores it as GitHub secrets for CI.
-# The key stays in ~/.config/seedborn/, outside the repo. Keep a backup of it:
-# without the same key, a new APK cannot update an installed one.
+# The key stays in secrets/ in the repo, which git ignores, so the owner's backups
+# of the project folder include it. Without the same key, a new APK cannot update
+# an installed one.
 # Usage: ./scripts/make_signing_key.sh owner/repo
 set -euo pipefail
 repo="${1:?Usage: ./scripts/make_signing_key.sh owner/repo}"
-dir="${XDG_CONFIG_HOME:-$HOME/.config}/seedborn"
+dir="$(cd "$(dirname "$0")/.." && pwd)/secrets"
+git -C "$dir/.." check-ignore -q "$dir/" || { echo "secrets/ is not ignored by git. Stopping." >&2; exit 1; }
 keystore="$dir/android-signing.keystore"
 
 mkdir -p "$dir" && chmod 700 "$dir"
