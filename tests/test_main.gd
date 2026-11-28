@@ -46,8 +46,14 @@ func test_screen_lists_possible_and_starting_traits() -> void:
 	var screen := _open_screen()
 	_enter_seed(screen, "42")
 	var planet := PlanetGenerator.generate(42, false)
-	assert_eq(screen.get_node("%PossibleTraits").text, "possible: %s" % _names(TraitPicker.possible_traits(planet)))
-	assert_eq(screen.get_node("%StartingTraits").text, "starting: %s" % _names(TraitPicker.starting_traits(42, planet)))
+	assert_eq(
+		screen.get_node("%PossibleTraits").text,
+		"possible: %s" % _names(TraitPicker.possible_traits(planet))
+	)
+	assert_eq(
+		screen.get_node("%StartingTraits").text,
+		"starting: %s" % _names(TraitPicker.starting_traits(42, planet))
+	)
 	screen.free()
 
 
