@@ -18,21 +18,24 @@ func _trait(overrides: Dictionary) -> Dictionary:
 func test_shipped_catalog_loads_without_errors() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	assert_eq(catalog.errors, [] as Array[String])
-	assert_true(catalog.traits.size() >= 15 and catalog.traits.size() <= 20, "got %d traits" % catalog.traits.size())
+	assert_true(
+		catalog.traits.size() >= 15 and catalog.traits.size() <= 20,
+		"got %d traits" % catalog.traits.size()
+	)
 
 
 func test_shipped_catalog_uses_every_dial() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	var used: Array[String] = catalog.used_dials()
-	for dial in TraitCatalog.all_dials():
+	for dial: String in TraitCatalog.all_dials():
 		assert_true(used.has(dial), "no trait requires %s" % dial)
 
 
 func test_shipped_catalog_has_traits_that_need_low_values() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	var low_count := 0
-	for entry in catalog.traits:
-		for dial in entry["requires"]:
+	for entry: Dictionary in catalog.traits:
+		for dial: String in entry["requires"]:
 			if entry["requires"][dial].has("max"):
 				low_count += 1
 	assert_true(low_count >= 3, "only %d conditions need low values" % low_count)

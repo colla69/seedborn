@@ -1,0 +1,42 @@
+# Seedborn review rules
+
+These rules add to the review skill. Read `CLAUDE.md` first: its Boundaries are findings
+when broken.
+
+## Always check
+
+- **Determinism.** Every random draw in `src/` goes through `src/core/seed_rng.gd`, with a
+  child seed from `derive(seed, "<generator>")`. Each generator must use its own label, so
+  a new draw in one generator never shifts another. A shared label is a finding.
+- **Pinned numbers.** If the diff changes an expected value in a test named
+  `test_output_is_pinned` or in another pinned test, give `VERDICT: OWNER`: every shared
+  seed would give a different world, and only the owner decides that.
+- **Generation stays headless.** Code in `src/world/` and `src/evolution/` uses no nodes,
+  scenes or engine singletons other than the ones `seed_rng.gd` wraps.
+- **Tests that can fail.** A test for a generator checks real values or real properties
+  over many seeds, not only that the code runs.
+- **Mobile.** A scene change keeps a portrait layout and touch targets of at least 48 px.
+
+## The story check
+
+Run it when the diff touches `src/world/`, `src/evolution/` or `data/`, and when
+`scripts/stories.sh` exists on `dev`. Without the script, skip it and say so in the review.
+
+1. Run `./scripts/stories.sh` for the stories on `dev`, and `./scripts/stories.sh <commit>`
+   for the stories of the pull request. Both print the same fixed seeds.
+2. Read every story of the pull request as a player would, and compare it with the same seed
+   on `dev`. Seedborn is arcade, not science: made-up life is fine, but each step must
+   follow from the one before it.
+3. Report these as findings, with the seed and the step:
+   - A step that does not follow from the planet or from an earlier step, such as eyes on a
+     planet with `light` 0.
+   - A contradiction inside one story, such as a heavy, low body that also flies on a
+     high-gravity planet.
+   - Stories that became more alike: two seeds with different planets now tell almost the
+     same story, or the pull request makes the stories less varied than on `dev`.
+   - A story with nothing in it: a seed whose life gets no trait that its planet explains.
+4. Give `VERDICT: CHANGES` for a clear break of logic. Give `VERDICT: OWNER` when the
+   question is taste or design, such as whether a sense or a body plan is plausible enough
+   for the game. Name the seeds the owner should read.
+5. In the review, quote two or three stories of the pull request in full, so the owner can
+   judge them without running anything.

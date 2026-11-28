@@ -17,7 +17,9 @@ static var _catalog: RefCounted
 ## Every catalog trait whose requires the planet meets, in catalog order.
 static func possible_traits(planet: Planet) -> Array:
 	var dials := planet.to_dict()
-	return _shipped_catalog().traits.filter(func(entry: Dictionary) -> bool: return _meets(dials, entry["requires"]))
+	return _shipped_catalog().traits.filter(
+		func(entry: Dictionary) -> bool: return _meets(dials, entry["requires"])
+	)
 
 
 ## Three possible traits, at least one of them a sense. The same seed gives the same three.
@@ -43,12 +45,15 @@ static func _shipped_catalog() -> RefCounted:
 
 
 static func _meets(dials: Dictionary, requires: Dictionary) -> bool:
-	for dial in requires:
+	for dial: String in requires:
 		var condition: Dictionary = requires[dial]
 		var value: Variant = dials[dial]
 		if dial == Planet.LIQUID_DIAL:
 			if not condition["in"].has(value):
 				return false
-		elif value < condition.get("min", Planet.LEVEL_MIN) or value > condition.get("max", Planet.LEVEL_MAX):
+		elif (
+			value < condition.get("min", Planet.LEVEL_MIN)
+			or value > condition.get("max", Planet.LEVEL_MAX)
+		):
 			return false
 	return true

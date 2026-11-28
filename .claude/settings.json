@@ -20,6 +20,6 @@
   "effortLevel": "medium",
   "autoCompactWindow": 180000,
   "env": {
-    "STEWARD_CHECK": "./scripts/test.sh"
+    "STEWARD_CHECK": "./scripts/lint.sh && ./scripts/test.sh"
   }
 }

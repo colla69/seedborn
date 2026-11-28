@@ -17,13 +17,13 @@ func _run_all() -> void:
 			var name: String = method["name"]
 			if not name.begins_with("test_"):
 				continue
-			var test_case = script.new()
+			var test_case: RefCounted = script.new()
 			test_case.call(name)
 			if test_case.failures.is_empty():
 				passed += 1
 			else:
 				failed += 1
-				for failure in test_case.failures:
+				for failure: String in test_case.failures:
 					printerr("FAIL %s:%s: %s" % [path, name, failure])
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 or passed == 0 else 0)

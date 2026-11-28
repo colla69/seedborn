@@ -26,12 +26,12 @@ static func load_file(path: String) -> RefCounted:
 
 ## Builds a catalog from parsed JSON and records every problem in errors.
 static func from_data(data: Variant) -> RefCounted:
-	var catalog: RefCounted = load("res://src/evolution/trait_catalog.gd").new()
+	var catalog: RefCounted = _new_catalog()
 	if not data is Array:
 		catalog.errors.append("the catalog must be a list of traits")
 		return catalog
 	var seen_ids := {}
-	for entry in data:
+	for entry: Dictionary in data:
 		if not entry is Dictionary:
 			catalog.errors.append("a trait must be an object, got %s" % entry)
 			continue
@@ -52,15 +52,15 @@ static func all_dials() -> Array[String]:
 ## The dials that at least one trait requires.
 func used_dials() -> Array[String]:
 	var used: Array[String] = []
-	for entry in traits:
-		for dial in entry["requires"]:
+	for entry: Dictionary in traits:
+		for dial: String in entry["requires"]:
 			if not used.has(dial):
 				used.append(dial)
 	return used
 
 
 static func _failed(message: String) -> RefCounted:
-	var catalog: RefCounted = load("res://src/evolution/trait_catalog.gd").new()
+	var catalog: RefCounted = _new_catalog()
 	catalog.errors.append(message)
 	return catalog
 
@@ -77,7 +77,7 @@ static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 		found.append("a trait has an empty id")
 	elif seen_ids.has(id):
 		found.append("%s: the id is used twice" % label)
-	for field in ["name", "description"]:
+	for field: String in ["name", "description"]:
 		if str(entry.get(field, "")).strip_edges().is_empty():
 			found.append("%s: %s is empty" % [label, field])
 	if not KINDS.has(entry.get("kind")):
@@ -86,7 +86,7 @@ static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 	if not requires is Dictionary:
 		found.append("%s: requires must be an object" % label)
 		return found
-	for dial in requires:
+	for dial: String in requires:
 		found.append_array(_check_condition(label, dial, requires[dial]))
 	return found
 
@@ -103,14 +103,24 @@ static func _check_condition(label: String, dial: String, condition: Variant) ->
 
 static func _check_numeric(label: String, dial: String, condition: Dictionary) -> Array[String]:
 	var found: Array[String] = []
-	for key in condition:
+	for key: String in condition:
 		if key != "min" and key != "max":
 			found.append("%s: %s takes min and max, not %s" % [label, dial, key])
 		elif not (condition[key] is float or condition[key] is int):
 			found.append("%s: %s %s must be a number" % [label, dial, key])
 		elif condition[key] < Planet.LEVEL_MIN or condition[key] > Planet.LEVEL_MAX:
-			found.append("%s: %s %s must be between %d and %d" % [label, dial, key, Planet.LEVEL_MIN, Planet.LEVEL_MAX])
-	if found.is_empty() and condition.has("min") and condition.has("max") and condition["min"] > condition["max"]:
+			found.append(
+				(
+					"%s: %s %s must be between %d and %d"
+					% [label, dial, key, Planet.LEVEL_MIN, Planet.LEVEL_MAX]
+				)
+			)
+	if (
+		found.is_empty()
+		and condition.has("min")
+		and condition.has("max")
+		and condition["min"] > condition["max"]
+	):
 		found.append("%s: %s min is above max, so the trait can never appear" % [label, dial])
 	return found
 
@@ -118,9 +128,14 @@ static func _check_numeric(label: String, dial: String, condition: Dictionary) -
 static func _check_liquid(label: String, condition: Dictionary) -> Array[String]:
 	var allowed: Variant = condition.get("in")
 	if condition.size() != 1 or not allowed is Array or allowed.is_empty():
-		return ["%s: liquid takes only \"in\" with a list of liquids" % label]
+		return ['%s: liquid takes only "in" with a list of liquids' % label]
 	var found: Array[String] = []
-	for liquid in allowed:
+	for liquid: String in allowed:
 		if not Planet.LIQUIDS.has(liquid):
 			found.append("%s: unknown liquid %s" % [label, liquid])
 	return found
+
+
+static func _new_catalog() -> RefCounted:
+	# A script without class_name cannot name itself, so it loads its own file.
+	return load("res://src/evolution/trait_catalog.gd").new()
