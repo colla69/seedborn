@@ -42,8 +42,12 @@ send the player back to chapter 1 to adapt.
 ## Starting planet
 
 - The game generates the planet at random. The player gets what they're given.
-- A few visible dials define it. Proposed: temperature, light, gravity, the liquid
-  (water, ammonia, none), radiation, atmosphere.
+- A few visible dials define it: temperature, light, gravity, radiation, atmosphere
+  (levels 0–4), the liquid (water, ammonia, methane, molten rock, none) and the
+  geology (the 2–3 materials the planet is rich in: carbon, iron, copper, crystal,
+  silicon, sulfur).
+- Numbers give small differences, categories give big ones. Variety comes mainly from
+  the categories (liquid, geology, life chemistry), not from more numeric dials.
 - Each dial has a visible effect, so the player understands why their life turned out
   the way it did. Example: a dark planet means no eyes, high gravity means low, heavy
   bodies.
@@ -51,6 +55,23 @@ send the player back to chapter 1 to adapt.
   - Life is always possible. Every planet is survivable, just in different ways.
   - The first game draws from a milder range while the player learns.
 - Idea: players could share planet seeds, like Minecraft worlds.
+
+## Life chemistry
+
+What life is built from and lives on. The planet decides which chemistries are
+possible: its geology, temperature and liquid. Decided on 28 Nov 2026.
+
+| Chemistry | Character | Leads to in later chapters |
+|---|---|---|
+| Carbon | fast, soft, adaptable | biology-based tech |
+| Iron | heavy, armored, senses magnetism | magnetic navigation, metal tools from the body |
+| Copper | conducts, signals by electricity | electric communication, early "radio" |
+| Crystal | slow, nearly immortal, bends light | optics, light-based tech |
+| Silicon | heat-loving, rock-like, lives in lava | thrives on hot planets |
+| Sulfur | toxic, lives at volcanic vents and in the dark | acids, chemical weapons |
+
+Traits can require a chemistry, like the planet dials. Example: Magnet Sense needs iron.
+The chemistry flows into the tech tree: iron life never has to discover metal.
 
 ## World generation
 
@@ -136,6 +157,10 @@ Based on the market research in [market-research.md](market-research.md):
 - How do war, rivals and the endgame work in chapter 3?
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
+- Does the player choose the life chemistry, or does the seed decide it? Option: the
+  player picks among the 2–3 chemistries the planet allows, a first decision that keeps
+  the random start. The prototype seeds it for now and keeps the list of possible
+  chemistries, so a choice can be added later. Raised on 28 Nov 2026.
 - How does the game make money?
 - Final name. Checked on 28 Nov 2026:
   - **Seedborn** (current working title): no game with this exact name found on Steam,
