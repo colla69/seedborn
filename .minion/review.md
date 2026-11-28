@@ -35,6 +35,12 @@ Run it when the diff touches `src/world/`, `src/evolution/` or `data/`, and when
    - Stories that became more alike: two seeds with different planets now tell almost the
      same story, or the pull request makes the stories less varied than on `dev`.
    - A story with nothing in it: a seed whose life gets no trait that its planet explains.
+   - In the tree under `-- tree --`: a trait that does not grow out of its parent
+     (`after`), such as a smell trait after an eye trait with nothing between; an
+     exclusive pair (`closes`) where the two traits are not a real either-or for the
+     body; a trait the planet's lines contradict, such as a floating body at gravity 4.
+   - When the tree is not printed yet (the story printer is older on `dev`), read the
+     changed traits in `data/traits.json` against their parents by hand.
 4. Give `VERDICT: CHANGES` for a clear break of logic. Give `VERDICT: OWNER` when the
    question is taste or design, such as whether a sense or a body plan is plausible enough
    for the game. Name the seeds the owner should read.
