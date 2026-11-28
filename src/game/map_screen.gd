@@ -93,7 +93,10 @@ func _region_info(region_id: int) -> String:
 			value = "/".join(value)
 		dial_texts.append("%s %s" % [dial, value])
 	var lines: Array[String] = [
-		"%s — fit %d%%" % [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)],
+		(
+			"%s — fit %d%%"
+			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
+		),
 		", ".join(dial_texts),
 	]
 	if region_id == _selected and _board.lit.is_empty():
