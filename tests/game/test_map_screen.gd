@@ -22,6 +22,23 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 	screen.free()
 
 
+func test_end_turn_shows_base_and_pressure_points() -> void:
+	var game := GameState.new_game(42, true)
+	game.traits = [{"requires": {}}]
+	game.populations = {0: 100}
+	var screen := _open_screen(game)
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +0 base, +0 pressure")
+	screen.get_node("%EndTurnButton").pressed.emit()
+	# 100 at full fit stays at the cap: 100 / 40 = 2 base, no pressure.
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +2 base, +0 pressure")
+	game.traits = [{"requires": {}}, {"requires": {"light": {"min": 5}}}]
+	game.traits.append_array([game.traits[1], game.traits[1]])
+	screen.get_node("%EndTurnButton").pressed.emit()
+	# Fit 25: 100 shrinks to 65, 65 / 40 = 1 base, 65 * 25 / 100 / 3 = 5 pressure.
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +1 base, +5 pressure")
+	screen.free()
+
+
 func test_tap_a_population_then_a_lit_neighbor_spreads() -> void:
 	var game := GameState.new_game(42, true)
 	game.populations = {0: 10}
