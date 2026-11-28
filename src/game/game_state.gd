@@ -6,6 +6,9 @@
 ##   game.end_turn()
 extends RefCounted
 
+## Where a trait of the tree stands for the species; see node_state().
+enum NodeState { UNLOCKED, CAN_UNLOCK, LOCKED, CLOSED, NEEDS_REGION }
+
 const Planet := preload("res://src/world/planet.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
@@ -146,6 +149,31 @@ func unlock(trait_id: String) -> bool:
 	evolution_points -= cost(trait_id)
 	unlocked.append(trait_id)
 	return true
+
+
+## Where the trait stands for the species, for the skill tree screen to draw.
+func node_state(trait_id: String) -> NodeState:
+	if unlocked.has(trait_id):
+		return NodeState.UNLOCKED
+	var entry := _tree_entry(trait_id)
+	if entry.get("excludes", []).any(func(id: String) -> bool: return unlocked.has(id)):
+		return NodeState.CLOSED
+	var biomes: Array = entry.get("needs_region", [])
+	if not biomes.is_empty() and not _lives_in_any(biomes):
+		return NodeState.NEEDS_REGION
+	if can_unlock(trait_id) == "":
+		return NodeState.CAN_UNLOCK
+	return NodeState.LOCKED
+
+
+## Names of the traits in this tree that unlocking trait_id would close for good.
+func closes(trait_id: String) -> Array[String]:
+	var names: Array[String] = []
+	for id: String in _tree_entry(trait_id).get("excludes", []):
+		var other := _tree_entry(id)
+		if not other.is_empty():
+			names.append(other["name"])
+	return names
 
 
 ## The unlocked traits as tree entries, in unlock order.
