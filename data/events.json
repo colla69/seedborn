@@ -1,0 +1,95 @@
+[
+  {
+    "id": "volcano",
+    "name": "Volcano",
+    "description": "A mountain splits open and pours fire and ash over the land.",
+    "scope": "regional",
+    "requires": {"geology": {"any": ["sulfur", "silicon"]}},
+    "modifiers": {"temperature": 2, "atmosphere": -1},
+    "duration": 4,
+    "biomes": ["volcanic_vents", "lava_field", "highlands", "plains"],
+    "size": {"min": 2, "max": 3}
+  },
+  {
+    "id": "lava_surge",
+    "name": "Lava Surge",
+    "description": "The hot crust cracks and rivers of lava flood the lowlands.",
+    "scope": "regional",
+    "requires": {"temperature": {"min": 3}},
+    "modifiers": {"temperature": 1, "radiation": 1},
+    "duration": 3,
+    "biomes": ["lava_field", "volcanic_vents", "plains", "dust_desert"],
+    "size": {"min": 2, "max": 4}
+  },
+  {
+    "id": "radiation_storm",
+    "name": "Radiation Storm",
+    "description": "A crackling storm of hard light sweeps over the sky.",
+    "scope": "regional",
+    "requires": {"radiation": {"min": 2}},
+    "modifiers": {"radiation": 2},
+    "duration": 3,
+    "size": {"min": 3, "max": 4}
+  },
+  {
+    "id": "dust_storm",
+    "name": "Dust Storm",
+    "description": "A wall of dust swallows the sun for days.",
+    "scope": "regional",
+    "requires": {"atmosphere": {"min": 1}},
+    "modifiers": {"light": -2},
+    "duration": 3,
+    "biomes": ["dust_desert", "plains", "highlands"],
+    "size": {"min": 2, "max": 4}
+  },
+  {
+    "id": "methane_rain",
+    "name": "Methane Rain",
+    "description": "Cold, oily rain falls and dims the land.",
+    "scope": "regional",
+    "requires": {"liquid": {"in": ["methane"]}},
+    "modifiers": {"temperature": -1, "light": -1},
+    "duration": 4,
+    "biomes": ["open_sea", "shallows", "plains", "highlands", "ice_sheet"],
+    "size": {"min": 2, "max": 4}
+  },
+  {
+    "id": "quake",
+    "name": "Quake",
+    "description": "The ground heaves and caves fall in.",
+    "scope": "regional",
+    "requires": {},
+    "modifiers": {"gravity": 1},
+    "duration": 2,
+    "size": {"min": 2, "max": 3}
+  },
+  {
+    "id": "drought",
+    "name": "Drought",
+    "description": "The shallows dry up and the plains bake.",
+    "scope": "regional",
+    "requires": {"liquid": {"in": ["water", "ammonia"]}},
+    "modifiers": {"temperature": 1, "atmosphere": -1},
+    "duration": 5,
+    "biomes": ["plains", "shallows", "highlands", "dust_desert"],
+    "size": {"min": 3, "max": 4}
+  },
+  {
+    "id": "ice_age",
+    "name": "Ice Age",
+    "description": "The whole planet cools, and ice creeps down from the poles.",
+    "scope": "global",
+    "requires": {"temperature": {"max": 2}},
+    "modifiers": {"temperature": -1},
+    "duration": 8
+  },
+  {
+    "id": "solar_flare",
+    "name": "Solar Flare",
+    "description": "The star flares, and its glare bathes the whole planet.",
+    "scope": "global",
+    "requires": {},
+    "modifiers": {"light": 1, "radiation": 1},
+    "duration": 3
+  }
+]
