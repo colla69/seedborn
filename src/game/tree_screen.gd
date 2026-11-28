@@ -6,6 +6,7 @@ extends Control
 const GameState := preload("res://src/game/game_state.gd")
 const Story := preload("res://src/evolution/story.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -53,6 +54,7 @@ func _ready() -> void:
 	%BackButton.pressed.connect(_on_back_pressed)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_canvas.draw.connect(_draw_lines)
+	DragScroll.attach(%Scroll)
 	_build_nodes()
 	_details.text = "Tap a trait to see what it does and what it costs."
 	_show_tree()
