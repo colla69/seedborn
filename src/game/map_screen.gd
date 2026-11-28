@@ -10,6 +10,7 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
+const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_move_button.text = "Move (%d)" % GameState.MOVE_COST
 	_spread_button.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_move_button.pressed.connect(_on_action_pressed.bind(_game.move))
+	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 
@@ -80,6 +82,12 @@ func _on_debug_pressed() -> void:
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game.world_seed, _game.mild)
 	screen.keep_game(_game)
+	ScreenSwap.replace(self, screen)
+
+
+func _on_evolve_pressed() -> void:
+	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
+	screen.start_with(_game)
 	ScreenSwap.replace(self, screen)
 
 

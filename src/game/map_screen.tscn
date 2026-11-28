@@ -106,6 +106,12 @@ custom_minimum_size = Vector2(200, 96)
 layout_mode = 2
 text = "Debug"
 
+[node name="EvolveButton" type="Button" parent="Margin/Column/BottomBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 96)
+layout_mode = 2
+text = "Evolve"
+
 [node name="EndTurnButton" type="Button" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 96)
