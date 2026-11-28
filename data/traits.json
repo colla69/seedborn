@@ -151,35 +151,35 @@
     "name": "Scent Tendrils",
     "description": "Soft tendrils that sniff out food on the wind.",
     "kind": "sense",
-    "requires": {"chemistry": {"any": ["carbon"]}}
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
     "id": "jelly_body",
     "name": "Jelly Body",
     "description": "A wobbly, squishy body that squeezes through any crack.",
     "kind": "body",
-    "requires": {"chemistry": {"any": ["carbon"]}}
+    "requires": {"chemistry": {"any": ["carbon"]}, "gravity": {"max": 2}}
   },
   {
     "id": "quick_gut",
     "name": "Quick Gut",
     "description": "A fast, hungry gut that eats almost anything.",
     "kind": "metabolism",
-    "requires": {"chemistry": {"any": ["carbon"]}}
+    "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"min": 1}}
   },
   {
     "id": "magnet_sense",
     "name": "Magnet Sense",
     "description": "An inner compass that always knows where north is.",
     "kind": "sense",
-    "requires": {"chemistry": {"any": ["iron"]}}
+    "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
   },
   {
     "id": "plated_hide",
     "name": "Plated Hide",
     "description": "Overlapping iron plates, heavy as a knight's armor.",
     "kind": "body",
-    "requires": {"chemistry": {"any": ["iron"]}}
+    "requires": {"chemistry": {"any": ["iron"]}, "gravity": {"max": 3}}
   },
   {
     "id": "rust_lungs",
@@ -193,14 +193,14 @@
     "name": "Spark Talk",
     "description": "Little zaps that pass the news from one creature to the next.",
     "kind": "sense",
-    "requires": {"chemistry": {"any": ["copper"]}}
+    "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"min": 1}}
   },
   {
     "id": "coil_tail",
     "name": "Coil Tail",
     "description": "A springy coil tail that stores a shock for enemies.",
     "kind": "body",
-    "requires": {"chemistry": {"any": ["copper"]}}
+    "requires": {"chemistry": {"any": ["copper"]}, "radiation": {"min": 1}}
   },
   {
     "id": "current_sipper",
@@ -224,7 +224,7 @@
     "name": "Facet Shell",
     "description": "A glittering shell that nothing can scratch.",
     "kind": "body",
-    "requires": {"chemistry": {"any": ["crystal"]}}
+    "requires": {"chemistry": {"any": ["crystal"]}, "temperature": {"max": 3}}
   },
   {
     "id": "light_lattice",
@@ -238,14 +238,14 @@
     "name": "Heat Shimmer",
     "description": "Skin that feels the shimmer of heat rising from the ground.",
     "kind": "sense",
-    "requires": {"chemistry": {"any": ["silicon"]}}
+    "requires": {"chemistry": {"any": ["silicon"]}, "temperature": {"min": 3}}
   },
   {
     "id": "magma_crust",
     "name": "Magma Crust",
     "description": "A crust of rock that heals itself in a dip of lava.",
     "kind": "body",
-    "requires": {"chemistry": {"any": ["silicon"]}}
+    "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
     "id": "lava_lungs",
@@ -255,24 +255,38 @@
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
+    "id": "frost_chimes",
+    "name": "Frost Chimes",
+    "description": "Glassy spines that ring when something walks the methane shore.",
+    "kind": "sense",
+    "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["methane"]}}
+  },
+  {
+    "id": "dust_grinder",
+    "name": "Dust Grinder",
+    "description": "A stone gizzard that grinds the dust of a dry world into food.",
+    "kind": "metabolism",
+    "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["none"]}}
+  },
+  {
     "id": "vent_feelers",
     "name": "Vent Feelers",
     "description": "Feelers that find warm vents in the pitch dark.",
     "kind": "sense",
-    "requires": {"chemistry": {"any": ["sulfur"]}}
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 1}}
   },
   {
     "id": "acid_spit",
     "name": "Acid Spit",
     "description": "A sour gob that melts through any shell.",
     "kind": "body",
-    "requires": {"chemistry": {"any": ["sulfur"]}}
+    "requires": {"chemistry": {"any": ["sulfur"]}, "temperature": {"min": 1}}
   },
   {
     "id": "stink_belly",
     "name": "Stink Belly",
     "description": "A smelly gut that burns sulfur for food.",
     "kind": "metabolism",
-    "requires": {"chemistry": {"any": ["sulfur"]}}
+    "requires": {"chemistry": {"any": ["sulfur"]}, "atmosphere": {"min": 1}}
   }
 ]

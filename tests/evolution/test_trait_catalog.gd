@@ -3,6 +3,10 @@ extends "res://tests/test_case.gd"
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 
+## Traits that only one chemistry can grow: 3 each, but silicon has one more for each of
+## its lava-free worlds (methane seas and dry).
+const OWN_TRAIT_COUNTS := {"silicon": 5}
+
 
 func _trait(overrides: Dictionary) -> Dictionary:
 	var entry := {
@@ -28,7 +32,12 @@ func test_shipped_catalog_loads_without_errors() -> void:
 			func(entry: Dictionary) -> bool:
 				return entry["requires"].get("chemistry", {}).get("any", []) == [chemistry["id"]]
 		)
-		assert_eq(own.size(), 3, "traits only for %s" % chemistry["id"])
+		var expected: int = OWN_TRAIT_COUNTS.get(chemistry["id"], 3)
+		assert_eq(own.size(), expected, "traits only for %s" % chemistry["id"])
+	for entry: Dictionary in catalog.traits:
+		var requires: Dictionary = entry["requires"]
+		if requires.has("chemistry"):
+			assert_true(requires.size() >= 2, "%s needs a planet dial or a liquid" % entry["id"])
 
 
 func test_shipped_catalog_uses_every_dial() -> void:

@@ -29,8 +29,11 @@
   {
     "id": "silicon",
     "name": "Silicon",
-    "description": "Heat-loving, rock-like and lives in lava.",
-    "requires": {"geology": {"any": ["silicon"]}, "temperature": {"min": 3}}
+    "description": "Rock-like, lives in lava or frozen methane, never in water.",
+    "requires": {
+      "geology": {"any": ["silicon"]},
+      "liquid": {"in": ["molten_rock", "methane", "none"]}
+    }
   },
   {
     "id": "sulfur",

@@ -57,7 +57,7 @@ func test_most_starting_sets_hold_a_trait_of_their_own_chemistry() -> void:
 
 
 func test_chemistry_traits_never_fit_another_chemistry() -> void:
-	var planet := _planet(2, 2, 2, 2, 2, "water")
+	var planet := _planet(2, 2, 2, 2, 2, "none")
 	for entry: Dictionary in ChemistryPicker.all_chemistries():
 		var id: String = entry["id"]
 		var possible := TraitPicker.possible_traits(planet, id)
@@ -97,11 +97,33 @@ func test_possible_traits_follow_requires() -> void:
 			"fluff_coat",
 			"slow_burner",
 			"rock_licker",
-			"scent_tendrils",
-			"jelly_body",
-			"quick_gut"
+			"jelly_body"
 		]
 	)
+
+
+func test_each_silicon_world_has_a_trait_of_its_own() -> void:
+	var lava := _ids(TraitPicker.possible_traits(_planet(4, 2, 2, 2, 2, "molten_rock"), "silicon"))
+	var frozen := _ids(TraitPicker.possible_traits(_planet(0, 2, 2, 2, 2, "methane"), "silicon"))
+	var dry := _ids(TraitPicker.possible_traits(_planet(2, 2, 2, 2, 2, "none"), "silicon"))
+	assert_true(lava.has("magma_crust") and not frozen.has("magma_crust"), str(lava))
+	assert_true(frozen.has("frost_chimes") and not dry.has("frost_chimes"), str(frozen))
+	assert_true(dry.has("dust_grinder") and not lava.has("dust_grinder"), str(dry))
+
+
+func test_silicon_life_never_lives_in_water_or_ammonia() -> void:
+	for liquid: String in ["water", "ammonia"]:
+		var planet := _planet(2, 2, 2, 2, 2, liquid)
+		planet.geology = ["silicon"]
+		var ids := ChemistryPicker.possible_chemistries(planet).map(
+			func(entry: Dictionary) -> String: return entry["id"]
+		)
+		assert_true(not ids.has("silicon"), liquid)
+
+
+func test_jelly_body_does_not_grow_under_crushing_gravity() -> void:
+	var crushing := _planet(2, 2, 4, 2, 2, "water")
+	assert_true(not _ids(TraitPicker.possible_traits(crushing, "carbon")).has("jelly_body"))
 
 
 func test_soft_coat_does_not_grow_on_crystal_life() -> void:
