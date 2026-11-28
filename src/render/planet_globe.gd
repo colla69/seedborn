@@ -1,0 +1,27 @@
+## A slowly turning planet globe drawn from a planet's dials.
+##
+##   var globe := PlanetGlobeScene.instantiate()
+##   add_child(globe)
+##   globe.show_planet(planet.to_dict(), world_seed)
+extends Node3D
+
+const GlobeParams := preload("res://src/render/globe_params.gd")
+
+## Radians per second around the globe's axis.
+const SPIN_SPEED := 0.15
+## Values that set the light node, not the shader.
+const LIGHT_KEYS: Array[String] = ["sun_energy"]
+
+
+func _process(delta: float) -> void:
+	($Globe as MeshInstance3D).rotate_y(SPIN_SPEED * delta)
+
+
+## Works before the globe enters the tree too, so a caller can set it up first.
+func show_planet(planet_dict: Dictionary, world_seed: int) -> void:
+	var values := GlobeParams.params(planet_dict, world_seed)
+	var material: ShaderMaterial = ($Globe as MeshInstance3D).material_override
+	for key: String in values:
+		if key not in LIGHT_KEYS:
+			material.set_shader_parameter(key, values[key])
+	($Sun as DirectionalLight3D).light_energy = values["sun_energy"]
