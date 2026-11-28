@@ -52,6 +52,33 @@ send the player back to chapter 1 to adapt.
   - The first game draws from a milder range while the player learns.
 - Idea: players could share planet seeds, like Minecraft worlds.
 
+## World generation
+
+The full game is too big to generate up front, and content made up on the fly tends to
+be bad. Seedborn solves both with seeds.
+
+- **One seed per game.** The seed decides everything: the planet, the evolution tree,
+  the tech tree and the rivals. The same seed always gives the same game, so a shared
+  planet seed shares the whole run.
+- **Handmade parts, seeded routes.** The team designs the building blocks by hand:
+  traits, body parts, biomes, techs and the tags that link them. The seed only picks
+  and combines them. Every branch can still be tested and balanced by hand.
+- **A chain of generators.** Each layer is generated from the seed plus the layer
+  before it, the same way the chain works in play:
+  1. Seed → planet and biomes (the easier part).
+  2. Seed + planet → evolution tree: which traits and senses this planet makes
+     possible (the hardest part).
+  3. Seed + traits → tech tree, using the tags from "Tech from biology".
+  4. Seed → rival seeds, each running the same chain.
+- **Generate only what the player sees.** The game builds a layer in full detail only
+  when the player reaches it. Rivals run as a few numbers (chapter, main sense,
+  temperament) until the player meets them.
+- **Save the seed, not the world.** A save file holds the seed plus what the player
+  changed.
+
+The main risk: if the parts combine too predictably, every run looks like "the same
+blob in a different color". An early prototype of step 2 should test this.
+
 ## Three chapters
 
 1. **Micro organisms to walking life** (chemistry level)
