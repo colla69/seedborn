@@ -3,8 +3,8 @@ extends "res://tests/test_case.gd"
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 
-## Traits that only one chemistry can grow: 3 each, but silicon has one more for each of
-## its lava-free worlds (methane seas and dry).
+## Tier 1 traits that only one chemistry can grow: 3 each, but silicon has one more for
+## each of its lava-free worlds (methane seas and dry).
 const OWN_TRAIT_COUNTS := {"silicon": 5}
 
 
@@ -14,6 +14,8 @@ func _trait(overrides: Dictionary) -> Dictionary:
 		"name": "Test Fin",
 		"description": "A made-up fin.",
 		"kind": "body",
+		"tier": 1,
+		"after": [],
 		"requires": {"light": {"min": 2}},
 	}
 	entry.merge(overrides, true)
@@ -24,13 +26,16 @@ func test_shipped_catalog_loads_without_errors() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	assert_eq(catalog.errors, [] as Array[String])
 	assert_true(
-		catalog.traits.size() >= 35 and catalog.traits.size() <= 45,
+		catalog.traits.size() >= 80 and catalog.traits.size() <= 100,
 		"got %d traits" % catalog.traits.size()
 	)
 	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
 		var own: Array[Dictionary] = catalog.traits.filter(
 			func(entry: Dictionary) -> bool:
-				return entry["requires"].get("chemistry", {}).get("any", []) == [chemistry["id"]]
+				return (
+					entry["tier"] == 1
+					and entry["requires"].get("chemistry", {}).get("any", []) == [chemistry["id"]]
+				)
 		)
 		var expected: int = OWN_TRAIT_COUNTS.get(chemistry["id"], 3)
 		assert_eq(own.size(), expected, "traits only for %s" % chemistry["id"])

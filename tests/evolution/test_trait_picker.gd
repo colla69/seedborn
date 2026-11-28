@@ -85,7 +85,8 @@ func test_starting_traits_depend_on_the_seed() -> void:
 
 
 func test_possible_traits_follow_requires() -> void:
-	var ids := _ids(TraitPicker.possible_traits(_planet(0, 0, 0, 0, 0, "ammonia"), "carbon"))
+	var possible := TraitPicker.possible_traits(_planet(0, 0, 0, 0, 0, "ammonia"), "carbon")
+	var ids := _ids(possible.filter(func(entry: Dictionary) -> bool: return entry["tier"] == 1))
 	assert_eq(
 		ids,
 		[

@@ -12,6 +12,7 @@ const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
 const STARTING_COUNT := 3
+const STARTING_TIER := 1
 const SENSE_KIND := "sense"
 
 static var _catalog: RefCounted
@@ -26,11 +27,15 @@ static func possible_traits(planet: Planet, chemistry_id: String) -> Array:
 	)
 
 
-## Three possible traits, at least one of them a sense. The same seed gives the same three.
-## The draw order below is part of every shared seed: append new draws, never reorder.
+## Three possible tier 1 traits, at least one of them a sense. A tier 1 trait has no
+## parents, so these are tier 1 traits of the game's skill tree. The same seed gives the
+## same three. The draw order below is part of every shared seed: append new draws, never
+## reorder.
 static func starting_traits(world_seed: int, planet: Planet, chemistry_id: String) -> Array:
 	var rng := SeedRng.new(SeedRng.derive(world_seed, "evolution"))
-	var left := possible_traits(planet, chemistry_id)
+	var left := possible_traits(planet, chemistry_id).filter(
+		func(entry: Dictionary) -> bool: return int(entry["tier"]) == STARTING_TIER
+	)
 	var senses := left.filter(func(entry: Dictionary) -> bool: return entry["kind"] == SENSE_KIND)
 	if senses.is_empty():
 		return []
