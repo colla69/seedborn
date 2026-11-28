@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/render/planet_globe.gd" id="1_globe"]
+[ext_resource type="Shader" path="res://src/render/planet_globe.gdshader" id="2_shader"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_globe"]
+radius = 1.0
+height = 2.0
+radial_segments = 96
+rings = 48
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_globe"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+
+[node name="PlanetGlobe" type="Node3D"]
+script = ExtResource("1_globe")
+
+[node name="Globe" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_globe")
+material_override = SubResource("ShaderMaterial_globe")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.707107, 0, -0.707107, -0.353553, 0.866025, -0.353553, 0.612372, 0.5, 0.612372, 0, 0, 0)
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.2)
+keep_aspect = 0
+fov = 50.0
