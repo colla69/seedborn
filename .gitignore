@@ -1,4 +1,5 @@
 # Godot
 .godot/
 *.import
-export_presets.cfg
+build/
+__pycache__/
