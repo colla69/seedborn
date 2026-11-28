@@ -67,10 +67,16 @@ possible: its geology, temperature and liquid. Decided on 28 Nov 2026.
 | Iron | heavy, armored, senses magnetism | magnetic navigation, metal tools from the body |
 | Copper | conducts, signals by electricity | electric communication, early "radio" |
 | Crystal | slow, nearly immortal, bends light | optics, light-based tech |
-| Silicon | heat-loving, rock-like, lives in lava | thrives on hot planets |
+| Silicon | rock-like, lives in lava seas or frozen methane seas, never in water | thrives on extreme planets, hot or frozen |
 | Sulfur | toxic, lives at volcanic vents and in the dark | acids, chemical weapons |
 
 Traits can require a chemistry, like the planet dials. Example: Magnet Sense needs iron.
+Every chemistry trait also needs a planet dial or a liquid, so chemistry and planet
+together decide the traits.
+
+Arcade, but not against plain science where it is cheap to be right: water breaks
+silicon compounds down, so silicon life lives only in molten rock, liquid methane or on
+dry worlds. Decided on 28 Nov 2026.
 The chemistry flows into the tech tree: iron life never has to discover metal.
 
 ## World generation
