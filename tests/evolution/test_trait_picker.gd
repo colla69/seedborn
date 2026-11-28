@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Planet := preload("res://src/world/planet.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
 
 const SEED_COUNT := 1000
 
@@ -78,9 +79,9 @@ func test_geology_condition_needs_one_of_its_materials() -> void:
 	var planet := _planet(2, 2, 2, 2, 2, "water")
 	var requires := {"geology": {"any": ["iron", "copper"]}}
 	planet.geology = ["carbon", "copper"]
-	assert_true(TraitPicker._meets(planet.to_dict(), requires))
+	assert_true(Conditions.meets(planet.to_dict(), requires))
 	planet.geology = ["carbon", "sulfur", "crystal"]
-	assert_true(not TraitPicker._meets(planet.to_dict(), requires))
+	assert_true(not Conditions.meets(planet.to_dict(), requires))
 
 
 func _planet(

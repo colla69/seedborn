@@ -7,6 +7,7 @@ extends RefCounted
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Planet := preload("res://src/world/planet.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
 
 const STARTING_COUNT := 3
 const SENSE_KIND := "sense"
@@ -18,7 +19,7 @@ static var _catalog: RefCounted
 static func possible_traits(planet: Planet) -> Array:
 	var dials := planet.to_dict()
 	return _shipped_catalog().traits.filter(
-		func(entry: Dictionary) -> bool: return _meets(dials, entry["requires"])
+		func(entry: Dictionary) -> bool: return Conditions.meets(dials, entry["requires"])
 	)
 
 
@@ -42,21 +43,3 @@ static func _shipped_catalog() -> RefCounted:
 		_catalog = TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 		assert(_catalog.errors.is_empty(), str(_catalog.errors))
 	return _catalog
-
-
-static func _meets(dials: Dictionary, requires: Dictionary) -> bool:
-	for dial: String in requires:
-		var condition: Dictionary = requires[dial]
-		var value: Variant = dials[dial]
-		if dial == Planet.LIQUID_DIAL:
-			if not condition["in"].has(value):
-				return false
-		elif dial == Planet.GEOLOGY_DIAL:
-			if not condition["any"].any(func(material: String) -> bool: return value.has(material)):
-				return false
-		elif (
-			value < condition.get("min", Planet.LEVEL_MIN)
-			or value > condition.get("max", Planet.LEVEL_MAX)
-		):
-			return false
-	return true
