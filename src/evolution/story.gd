@@ -59,12 +59,17 @@ static func _chemistry_line(chemistry: Dictionary, planet: Planet) -> String:
 	return "%s — because %s." % [head, _causes(requires, planet, chemistry["id"])]
 
 
-static func _trait_line(entry: Dictionary, planet: Planet, chemistry_id: String) -> String:
-	var head := "%s (%s)" % [entry["name"], entry["kind"]]
+## Why the planet allows the trait: "because …", or ANYWHERE when it requires nothing.
+static func trait_cause(entry: Dictionary, planet: Planet, chemistry_id: String) -> String:
 	var requires: Dictionary = entry["requires"]
 	if requires.is_empty():
-		return "%s — %s." % [head, ANYWHERE]
-	return "%s — because %s." % [head, _causes(requires, planet, chemistry_id)]
+		return ANYWHERE
+	return "because %s" % _causes(requires, planet, chemistry_id)
+
+
+static func _trait_line(entry: Dictionary, planet: Planet, chemistry_id: String) -> String:
+	var head := "%s (%s)" % [entry["name"], entry["kind"]]
+	return "%s — %s." % [head, trait_cause(entry, planet, chemistry_id)]
 
 
 static func _causes(requires: Dictionary, planet: Planet, chemistry_id: String) -> String:
