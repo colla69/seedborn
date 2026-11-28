@@ -1,0 +1,114 @@
+extends "res://tests/test_case.gd"
+
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
+
+
+func test_screen_opens_on_a_new_game() -> void:
+	var screen := _open_screen(null)
+	assert_eq(screen.get_node("%Turn").text, "Turn 1")
+	assert_eq(screen.get_node("%Points").text, "0 EP")
+	screen.free()
+
+
+func test_end_turn_raises_the_turn_by_one() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	screen.get_node("%EndTurnButton").pressed.emit()
+	assert_eq(game.turn, 2)
+	assert_eq(screen.get_node("%Turn").text, "Turn 2")
+	assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
+	screen.free()
+
+
+func test_tap_a_population_then_a_lit_neighbor_spreads() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {0: 10}
+	game.evolution_points = 3
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	assert_eq(board.selected, 0)
+	assert_eq(board.lit, RegionMap.neighbors_of(0))
+	board.region_tapped.emit(1)
+	assert_eq(game.populations, {0: 5, 1: 5})
+	assert_eq(game.evolution_points, 0)
+	assert_eq(board.selected, -1)
+	screen.free()
+
+
+func test_tap_without_points_lights_nothing_and_says_why() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {0: 10}
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	assert_eq(board.lit, [] as Array[int])
+	assert_true(screen.get_node("%Info").text.contains("To spread"), screen.get_node("%Info").text)
+	board.region_tapped.emit(1)
+	assert_eq(game.populations, {0: 10})
+	screen.free()
+
+
+func test_tapping_a_hex_shows_its_fit() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	screen.get_node("%Board").region_tapped.emit(7)
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("fit %d%%" % game.fit(7)), info)
+	screen.free()
+
+
+func test_a_point_on_a_hex_center_finds_that_hex() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	var board: Control = screen.get_node("%Board")
+	board.size = Vector2(672, 600)
+	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+		assert_eq(board.region_at(board.center_of(id)), id)
+	assert_eq(board.region_at(Vector2(-10, -10)), -1)
+	var width: float = board.center_of(1).x - board.center_of(0).x
+	assert_true(width >= 48.0, "hex width %s" % width)
+	screen.free()
+
+
+func test_debug_then_back_keeps_the_game() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var screen := _open_screen(game)
+	screen.get_node("%DebugButton").pressed.emit()
+	var debug: Control = root.get_node("Main")
+	assert_eq(debug.get_node("%SeedEdit").text, "42")
+	debug.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("MapScreen")
+	assert_eq(back.get_node("%Turn").text, "Turn 2")
+	screen.free()
+	debug.free()
+	back.free()
+
+
+func test_debug_globe_and_back_twice_keeps_the_game() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var screen := _open_screen(game)
+	screen.get_node("%DebugButton").pressed.emit()
+	var debug: Control = root.get_node("Main")
+	debug.get_node("%GlobeButton").pressed.emit()
+	var preview: Control = root.get_node("GlobePreview")
+	preview.get_node("%BackButton").pressed.emit()
+	var debug_again: Control = root.get_node("Main")
+	debug_again.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("MapScreen")
+	assert_eq(back.get_node("%Turn").text, "Turn 2")
+	for node: Node in [screen, debug, preview, debug_again, back]:
+		node.free()
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = MapScreenScene.instantiate()
+	if game != null:
+		screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen

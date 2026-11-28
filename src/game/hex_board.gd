@@ -1,0 +1,154 @@
+## Draws the region map as hexes in their biome colors, each population as a circle and a
+## number, and reports which hex the player taps. It only draws: the game state lives in
+## the map screen.
+##
+##   board.setup(game.region_map)
+##   board.show_populations(game.populations, true)
+extends Control
+
+signal region_tapped(region_id: int)
+
+const RegionMap := preload("res://src/world/region_map.gd")
+const GameState := preload("res://src/game/game_state.gd")
+
+const BIOME_COLORS := {
+	"plains": Color("7fb069"),
+	"highlands": Color("a39171"),
+	"deep_caves": Color("4a4058"),
+	"open_sea": Color("2e5e8c"),
+	"shallows": Color("4fa3b8"),
+	"ice_sheet": Color("cfe3ea"),
+	"volcanic_vents": Color("8c3b2e"),
+	"lava_field": Color("d9622b"),
+	"crystal_spires": Color("b48ee0"),
+	"dust_desert": Color("d8b86a"),
+}
+const UNKNOWN_BIOME_COLOR := Color("808080")
+const SELECTED_COLOR := Color.WHITE
+const LIT_COLOR := Color("ffe14d")
+const EDGE_COLOR := Color(0, 0, 0, 0.4)
+const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
+const NUMBER_COLOR := Color.WHITE
+const OUTLINE_WIDTH := 6.0
+const EDGE_WIDTH := 2.0
+const NUMBER_SIZE := 30
+## The biggest circle, for a full region, as a share of the hex radius.
+const MAX_CIRCLE := 0.8
+## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.
+const WIDTH_IN_HEXES := RegionMap.COLUMNS + 0.5
+## Rows overlap by a quarter of a hex height: 5 rows take 1.5 radii each, plus half a radius.
+const HEIGHT_IN_RADII := RegionMap.ROWS * 1.5 + 0.5
+
+## From 0 to 1, how far the drawing has moved from the old populations to the new ones.
+var blend: float = 1.0:
+	set(value):
+		blend = value
+		queue_redraw()
+var selected: int = -1
+var lit: Array[int] = []
+
+var _regions: Array[Dictionary] = []
+var _from: Dictionary = {}
+var _to: Dictionary = {}
+var _tween: Tween
+
+
+func setup(region_map: RefCounted) -> void:
+	_regions = region_map.regions
+
+
+## With animate, the circles and numbers move from what is drawn now to the new values.
+func show_populations(populations: Dictionary, animate: bool) -> void:
+	_from = _drawn_populations()
+	_to = populations.duplicate()
+	if _tween != null:
+		_tween.kill()
+	if animate and is_inside_tree():
+		blend = 0.0
+		_tween = create_tween()
+		_tween.tween_property(self, "blend", 1.0, 0.5)
+	else:
+		blend = 1.0
+
+
+func show_selection(selected_id: int, lit_ids: Array[int]) -> void:
+	selected = selected_id
+	lit = lit_ids
+	queue_redraw()
+
+
+## The hex under a point on the board, or -1 between and outside the hexes.
+func region_at(point: Vector2) -> int:
+	var radius := _radius()
+	for region: Dictionary in _regions:
+		if point.distance_to(center_of(region["id"])) <= radius * 0.9:
+			return region["id"]
+	return -1
+
+
+func center_of(region_id: int) -> Vector2:
+	var radius := _radius()
+	var width := sqrt(3.0) * radius
+	var column := region_id % RegionMap.COLUMNS
+	var row := floori(region_id / float(RegionMap.COLUMNS))
+	var left := (size.x - WIDTH_IN_HEXES * width) / 2.0
+	var top := (size.y - HEIGHT_IN_RADII * radius) / 2.0
+	return Vector2(
+		left + width * (column + 0.5 + (row % 2) * 0.5), top + radius * (1.0 + row * 1.5)
+	)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var region_id := region_at(press.position)
+	if region_id >= 0:
+		region_tapped.emit(region_id)
+		accept_event()
+
+
+func _draw() -> void:
+	var radius := _radius()
+	var font := get_theme_default_font()
+	for region: Dictionary in _regions:
+		var id: int = region["id"]
+		var center := center_of(id)
+		var outline := _corners(center, radius)
+		var biome_color: Color = BIOME_COLORS.get(region["biome"], UNKNOWN_BIOME_COLOR)
+		draw_colored_polygon(outline.slice(0, 6), biome_color)
+		draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
+		if lit.has(id):
+			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
+		if id == selected:
+			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
+		var population := lerpf(_from.get(id, 0), _to.get(id, 0), blend)
+		if population < 0.5:
+			continue
+		var share := population / float(GameState.MAX_POPULATION)
+		draw_circle(center, radius * MAX_CIRCLE * sqrt(share), POPULATION_COLOR)
+		var text := str(roundi(population))
+		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
+		var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
+		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR)
+
+
+func _drawn_populations() -> Dictionary:
+	var drawn := {}
+	for id: int in _to.keys() + _from.keys():
+		drawn[id] = lerpf(_from.get(id, 0), _to.get(id, 0), blend)
+	return drawn
+
+
+## The hex radius, center to corner, that fits the board's size.
+func _radius() -> float:
+	return minf(size.x / (WIDTH_IN_HEXES * sqrt(3.0)), size.y / HEIGHT_IN_RADII)
+
+
+## Pointy-top corners, closed back to the first one for an outline.
+static func _corners(center: Vector2, radius: float) -> PackedVector2Array:
+	var corners := PackedVector2Array()
+	for corner: int in 7:
+		var angle := deg_to_rad(60.0 * corner - 90.0)
+		corners.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	return corners

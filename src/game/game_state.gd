@@ -26,6 +26,10 @@ const SHRINK_OFFSET := 60
 const MIN_CHANGE := 1
 ## Each turn adds total population / POPULATION_PER_POINT evolution points.
 const POPULATION_PER_POINT := 20
+## Evolution points one spread costs.
+const SPREAD_COST := 3
+## A region needs at least this population to send half of it to a neighbor.
+const SPREAD_MIN_POPULATION := 4
 
 var world_seed: int
 var mild: bool
@@ -62,6 +66,26 @@ func end_turn() -> void:
 			populations[region_id] = next
 	evolution_points += floori(total_population() / float(POPULATION_PER_POINT))
 	turn += 1
+
+
+## Moves half of from_id's population, rounded down, into the neighbor to_id and pays
+## SPREAD_COST. Returns false and changes nothing when can_spread() says no.
+func spread(from_id: int, to_id: int) -> bool:
+	if not can_spread(from_id, to_id):
+		return false
+	var moving: int = floori(populations[from_id] / 2.0)
+	populations[from_id] -= moving
+	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
+	evolution_points -= SPREAD_COST
+	return true
+
+
+func can_spread(from_id: int, to_id: int) -> bool:
+	return (
+		populations.get(from_id, 0) >= SPREAD_MIN_POPULATION
+		and evolution_points >= SPREAD_COST
+		and region_map.regions[from_id]["neighbors"].has(to_id)
+	)
 
 
 ## The share of the species' traits whose requires the region meets, from 0 to FIT_MAX.

@@ -74,6 +74,40 @@ func test_evolution_points_follow_total_population() -> void:
 	assert_eq(game.evolution_points, 10)
 
 
+func test_spread_moves_half_to_a_neighbor_and_pays() -> void:
+	var game := _game_with_traits([{"requires": {}}])
+	game.populations = {0: 9, 1: 95}
+	game.evolution_points = 5
+	assert_true(game.spread(0, 6), "0 and 6 are neighbors")
+	assert_eq(game.populations, {0: 5, 1: 95, 6: 4})
+	assert_eq(game.evolution_points, 2)
+
+
+func test_spread_into_a_population_adds_up_to_the_cap() -> void:
+	var game := _game_with_traits([{"requires": {}}])
+	game.populations = {0: 9, 1: 98}
+	game.evolution_points = 3
+	assert_true(game.spread(0, 1), "spread into 1")
+	assert_eq(game.populations, {0: 5, 1: 100})
+	assert_eq(game.evolution_points, 0)
+
+
+func test_spread_that_is_not_allowed_changes_nothing() -> void:
+	var cases := [
+		{"why": "not a neighbor", "from": 0, "to": 2, "size": 10, "points": 3},
+		{"why": "too few points", "from": 0, "to": 1, "size": 10, "points": 2},
+		{"why": "population under 4", "from": 0, "to": 1, "size": 3, "points": 3},
+		{"why": "no population", "from": 7, "to": 1, "size": 10, "points": 3},
+	]
+	for entry: Dictionary in cases:
+		var game := _game_with_traits([{"requires": {}}])
+		game.populations = {0: entry["size"]}
+		game.evolution_points = entry["points"]
+		assert_true(not game.spread(entry["from"], entry["to"]), entry["why"])
+		assert_eq(game.populations, {0: entry["size"]}, entry["why"])
+		assert_eq(game.evolution_points, entry["points"], entry["why"])
+
+
 func _game_with_traits(traits: Array) -> RefCounted:
 	var game := GameState.new_game(3, true)
 	game.traits = traits

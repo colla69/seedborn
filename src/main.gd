@@ -10,6 +10,8 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 # Loaded on press, not preloaded: the preview loads this scene too, and two preloads
 # would form a cycle.
 const GLOBE_PREVIEW_PATH := "res://src/render/globe_preview.tscn"
+const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
+const GameState := preload("res://src/game/game_state.gd")
 
 const BAR_COLORS := {
 	"temperature": Color("e4572e"),
@@ -30,6 +32,8 @@ const ROW_HEIGHT := 48
 var _seed := 0
 var _start_mild := false
 var _seed_given := false
+## The game the map screen was showing, given back on Back.
+var _kept_game: RefCounted
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
@@ -43,8 +47,14 @@ func start_with(world_seed: int, mild: bool) -> void:
 	_seed_given = true
 
 
+## Back returns to this game. Without it, Back starts a new game on the shown seed.
+func keep_game(game: RefCounted) -> void:
+	_kept_game = game
+
+
 func _ready() -> void:
 	_mild_toggle.button_pressed = _start_mild
+	%BackButton.pressed.connect(_on_back_pressed)
 	_seed_edit.text_submitted.connect(_on_seed_submitted)
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
@@ -59,7 +69,16 @@ func _ready() -> void:
 func _on_globe_pressed() -> void:
 	var preview: Control = (load(GLOBE_PREVIEW_PATH) as PackedScene).instantiate()
 	preview.start_with(_seed, _mild_toggle.button_pressed)
+	preview.keep_game(_kept_game)
 	ScreenSwap.replace(self, preview)
+
+
+func _on_back_pressed() -> void:
+	var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
+	if _kept_game == null:
+		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
+	map.start_with(_kept_game)
+	ScreenSwap.replace(self, map)
 
 
 func _on_seed_submitted(text: String) -> void:
