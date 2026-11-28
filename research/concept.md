@@ -1,0 +1,119 @@
+# Seedborn (working title)
+
+Draft from 28 Nov 2026. Idea stage, nothing built yet.
+
+## The pitch
+
+You are life itself. Life starts on a random planet, adapts, thrives and survives, then
+spreads into a universe where other kinds of life have evolved on their own. The
+endgame is to conquer that universe.
+
+Tagline candidate: **"Evolution doesn't care."**
+
+## Backstory
+
+The Big Bang scattered the seeds of life across the universe. The player is one of
+these seeds and starts their evolutionary adventure wherever it lands.
+
+- **The random planet** is simply where the player's seed happened to land.
+- **The rivals** are other seeds from the same Big Bang. They landed elsewhere and grew
+  by the same rules.
+- **The endgame:** all the seeds of the Big Bang finally meet.
+- **The intro:** the Big Bang, seeds scatter across space, and the camera follows the
+  player's seed down to its planet. This is also a first taste of the zoom from space
+  to cell.
+
+## Pillars
+
+- **Arcade, not simulation.** The life forms are unknown and made up, not bound to real
+  science. Thrive already covers the scientific approach.
+- **Mobile first.**
+- **One big system.** Every layer reads and changes the same world. It should feel like
+  one universe, not three mini-games.
+- **Fully random start.** The player doesn't choose the planet.
+
+## The chain
+
+Planet → chemistry → traits and senses → civilization and tech → space
+
+Each link shapes the next one. Effects also flow back up: a new biome in chapter 3 can
+send the player back to chapter 1 to adapt.
+
+## Starting planet
+
+- The game generates the planet at random. The player gets what they're given.
+- A few visible dials define it. Proposed: temperature, light, gravity, the liquid
+  (water, ammonia, none), radiation, atmosphere.
+- Each dial has a visible effect, so the player understands why their life turned out
+  the way it did. Example: a dark planet means no eyes, high gravity means low, heavy
+  bodies.
+- Safety rules against early frustration:
+  - Life is always possible. Every planet is survivable, just in different ways.
+  - The first game draws from a milder range while the player learns.
+- Idea: players could share planet seeds, like Minecraft worlds.
+
+## Three chapters
+
+1. **Micro organisms to walking life** (chemistry level)
+2. **Civilization** (intelligence and organization)
+3. **Interplanetary discovery** (war, and adapting to new biomes)
+
+- Each chapter has its own GUI and controls.
+- Earlier chapters stay playable and keep changing the later ones. This is the main
+  difference from Spore, where each stage disappears once you move on.
+- Navigation: tabs for now. A continuous zoom (pinch from cells out to space) may come
+  later as the transition between them.
+
+## Tech from biology
+
+The species' biology decides which tech it can invent. Example: life from a dark
+methane sea senses the world through vibration. Its civilization builds with sound,
+never invents glass or telescopes, and finds other planets by listening instead of
+looking.
+
+A simple way to build it: tag every tech with the traits it needs ("needs sight",
+"needs hands", "senses vibration"). The game shows each species only the techs its body
+can reach. Different biology gives a different tree, and new traits from chapter 1
+unlock new branches in chapter 2.
+
+## Rivals
+
+Other kinds of life evolve on other planets by the same rules as the player's. In
+chapter 3 the player meets them, fights them and adapts to their worlds.
+
+## What makes it different
+
+Based on the market research in [market-research.md](market-research.md):
+
+- No game found combines a random starting chemistry, rivals that evolved elsewhere by
+  the same rules, and a universe-conquest endgame.
+- No game found generates a civilization's tech tree from its biology. Galactic
+  Civilizations IV players have asked for it.
+- Earlier layers that stay alive and keep mattering. Spore's stages don't.
+- Deep strategy evolution games are on PC. Mobile evolution games are mostly idle
+  games (Cell to Singularity) or narrow in scope (Plague Inc.).
+
+## Risks
+
+- **Scope.** Three GUIs are close to three games. Thrive has been in development for
+  over ten years and has finished one stage of nine.
+- **Learning curve.** Three control schemes on a small screen. Chapter 1 could double as
+  the tutorial.
+- **Random start.** A brutal first planet can make mobile players quit in minutes. The
+  safety rules above address this.
+
+## Open questions
+
+- What does the player actually do, minute to minute, in chapter 1? Three arcade
+  options (steer and eat, spread and conquer, mutation picks) didn't fit.
+- How do war, rivals and the endgame work in chapter 3?
+- Do layers change on their own in the background, or only when the player acts there?
+  The answer so far: they must be interdependent. The details are open.
+- How does the game make money?
+- Final name. Checked on 28 Nov 2026:
+  - **Seedborn** (current working title): no game with this exact name found on Steam,
+    itch.io, the App Store or Google Play. Similar spelling: "Seedborne Soldiers"
+    (Steam auto-battler, early access) and "Seedborne" (pen-and-paper journaling game
+    on itch.io). A trademark search (EUIPO, USPTO) is still needed before launch.
+  - **Seedfall** (dropped): taken on Steam by Magic Coffee Games, a cooperative idle
+    RPG with alien fauna, expected in 2027. Cygames also has "Where the Seeds Fall".
