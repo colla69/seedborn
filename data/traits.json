@@ -229,7 +229,7 @@
     "kind": "body",
     "tier": 1,
     "after": [],
-    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+    "requires": {"chemistry": {"any": ["iron"]}, "gravity": {"max": 3}}
   },
   {
     "id": "rust_lungs",
@@ -456,7 +456,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["scent_tendrils", "echo_horn", "tremor_whiskers", "glow_eyes", "heat_pits"],
-    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 3}}
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
     "id": "mind_bloom",
@@ -465,7 +465,25 @@
     "kind": "sense",
     "tier": 3,
     "after": ["scent_map"],
-    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 3}}
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
+  },
+  {
+    "id": "ground_ears",
+    "name": "Ground Ears",
+    "description": "Flat pads on the feet that hear every step through the rock, where no air carries sound.",
+    "kind": "sense",
+    "tier": 2,
+    "after": ["tremor_whiskers", "glow_eyes", "heat_pits", "echo_horn"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 1}}
+  },
+  {
+    "id": "quake_map",
+    "name": "Quake Map",
+    "description": "Remembers how every footstep shakes the ground, so it knows who walks where.",
+    "kind": "sense",
+    "tier": 3,
+    "after": ["ground_ears"],
+    "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 1}}
   },
   {
     "id": "gut_garden",
@@ -499,6 +517,15 @@
     "id": "bastion_back",
     "name": "Bastion Back",
     "description": "A shell so wide and heavy that the whole family sleeps under it.",
+    "kind": "body",
+    "tier": 3,
+    "after": ["ironclad"],
+    "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "spike_shell",
+    "name": "Spike Shell",
+    "description": "Iron spikes grow out of the shell, so a biter gets a mouth full of nails.",
     "kind": "body",
     "tier": 3,
     "after": ["ironclad"],
@@ -821,7 +848,17 @@
     "kind": "body",
     "tier": 2,
     "after": ["acid_spit", "fluff_coat", "squat_shell", "rock_licker"],
-    "excludes": ["puff_sacs"],
+    "excludes": ["puff_sacs", "fume_claws"],
+    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+  },
+  {
+    "id": "fume_claws",
+    "name": "Fume Claws",
+    "description": "Hooked claws that grip the rock by the vents and tear open anything that hides there.",
+    "kind": "body",
+    "tier": 2,
+    "after": ["acid_spit", "rock_licker"],
+    "excludes": ["crust_coat"],
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -841,7 +878,12 @@
     "tier": 2,
     "after": ["stink_belly", "rock_licker", "glider_flaps", "stilt_legs"],
     "excludes": ["crust_coat"],
-    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+    "requires": {
+      "chemistry": {"any": ["sulfur"]},
+      "light": {"max": 2},
+      "atmosphere": {"min": 2},
+      "gravity": {"max": 2}
+    }
   },
   {
     "id": "cloud_drifter",
@@ -851,7 +893,12 @@
     "tier": 3,
     "after": ["puff_sacs"],
     "needs_region": ["highlands", "plains"],
-    "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
+    "requires": {
+      "chemistry": {"any": ["sulfur"]},
+      "light": {"max": 2},
+      "atmosphere": {"min": 2},
+      "gravity": {"max": 2}
+    }
   },
   {
     "id": "fume_tongue",
