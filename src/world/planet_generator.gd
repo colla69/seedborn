@@ -7,7 +7,16 @@ const Planet := preload("res://src/world/planet.gd")
 ## The safe range for a player's first game.
 const MILD_LEVEL_MIN := 1
 const MILD_LEVEL_MAX := 3
-const MILD_LIQUIDS: Array[String] = ["water", "ammonia"]
+const MILD_LIQUIDS: Array[String] = ["water", "ammonia", "methane"]
+
+## The temperatures each liquid can exist at, so no story shows a frozen lava sea.
+const LIQUID_TEMPERATURES := {
+	"water": [1, 3],
+	"ammonia": [0, 2],
+	"methane": [0, 1],
+	"molten_rock": [4, 4],
+	"none": [Planet.LEVEL_MIN, Planet.LEVEL_MAX],
+}
 
 
 ## Example: var planet = PlanetGenerator.generate(42, true)
@@ -22,5 +31,27 @@ static func generate(world_seed: int, mild: bool) -> Planet:
 	planet.gravity = rng.next_range(low, high)
 	planet.radiation = rng.next_range(low, high)
 	planet.atmosphere = rng.next_range(low, high)
-	planet.liquid = rng.pick(MILD_LIQUIDS if mild else Planet.LIQUIDS)
+	planet.liquid = rng.pick(
+		liquids_at(planet.temperature, MILD_LIQUIDS if mild else Planet.LIQUIDS)
+	)
+	planet.geology = _draw_geology(rng)
 	return planet
+
+
+## The liquids from candidates that can exist at this temperature, in candidate order.
+static func liquids_at(temperature: int, candidates: Array[String]) -> Array[String]:
+	var fitting: Array[String] = []
+	for liquid: String in candidates:
+		var span: Array = LIQUID_TEMPERATURES[liquid]
+		if temperature >= span[0] and temperature <= span[1]:
+			fitting.append(liquid)
+	return fitting
+
+
+static func _draw_geology(rng: SeedRng) -> Array[String]:
+	var left: Array[String] = Planet.MATERIALS.duplicate()
+	var count := rng.next_range(Planet.GEOLOGY_MIN, Planet.GEOLOGY_MAX)
+	var chosen: Array[String] = []
+	for i: int in count:
+		chosen.append(left.pop_at(rng.next_int(left.size())))
+	return chosen

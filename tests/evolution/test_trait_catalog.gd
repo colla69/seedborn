@@ -74,6 +74,30 @@ func test_unknown_liquid_is_an_error() -> void:
 	assert_eq(catalog.errors, ["test_fin: unknown liquid lava"] as Array[String])
 
 
+func test_new_liquids_are_valid() -> void:
+	var condition := {"liquid": {"in": ["methane", "molten_rock"]}}
+	var catalog := TraitCatalog.from_data([_trait({"requires": condition})])
+	assert_eq(catalog.errors, [] as Array[String])
+
+
+func test_geology_condition_is_valid() -> void:
+	var condition := {"geology": {"any": ["iron", "copper"]}}
+	var catalog := TraitCatalog.from_data([_trait({"requires": condition})])
+	assert_eq(catalog.errors, [] as Array[String])
+
+
+func test_unknown_material_is_an_error() -> void:
+	var condition := {"geology": {"any": ["gold"]}}
+	var catalog := TraitCatalog.from_data([_trait({"requires": condition})])
+	assert_eq(catalog.errors, ["test_fin: unknown material gold"] as Array[String])
+
+
+func test_geology_without_any_is_an_error() -> void:
+	var condition := {"geology": {"in": ["iron"]}}
+	var catalog := TraitCatalog.from_data([_trait({"requires": condition})])
+	assert_eq(catalog.errors.size(), 1)
+
+
 func test_unknown_condition_key_is_an_error() -> void:
 	var catalog := TraitCatalog.from_data([_trait({"requires": {"light": {"above": 2}}})])
 	assert_eq(catalog.errors.size(), 1)

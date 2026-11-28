@@ -17,7 +17,13 @@ const LEVEL_WORDS := {
 	"radiation": ["shielded", "calm", "glowing", "harsh", "searing"],
 	"atmosphere": ["airless", "thin-aired", "fair-aired", "thick-aired", "soupy-aired"],
 }
-const LIQUID_WORDS := {"water": "water seas", "ammonia": "ammonia seas", "none": "no seas"}
+const LIQUID_WORDS := {
+	"water": "water seas",
+	"ammonia": "ammonia seas",
+	"methane": "methane seas",
+	"molten_rock": "lava seas",
+	"none": "no seas",
+}
 const ANYWHERE := "possible anywhere"
 
 
@@ -52,6 +58,8 @@ static func _trait_line(entry: Dictionary, planet: Planet) -> String:
 static func _cause(dial: String, condition: Dictionary, planet: Planet) -> String:
 	if dial == Planet.LIQUID_DIAL:
 		return "there are no seas" if planet.liquid == "none" else "the seas are %s" % planet.liquid
+	if dial == Planet.GEOLOGY_DIAL:
+		return "the planet is rich in %s" % ", ".join(planet.geology)
 	var level: int = planet.get(dial)
 	if condition.has("min") and condition.has("max"):
 		return "%s is %d (needs %d to %d)" % [dial, level, condition["min"], condition["max"]]

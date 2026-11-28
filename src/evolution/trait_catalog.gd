@@ -1,6 +1,7 @@
 ## The handmade traits that evolution picks from, loaded from data/traits.json.
 ## A trait's "requires" names planet dials: a numeric dial takes "min" and "max",
-## the liquid dial takes "in" with the liquids it allows.
+## the liquid dial takes "in" with the liquids it allows, and the geology dial takes
+## "any" with materials, of which the planet must be rich in at least one.
 ##
 ##   var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
@@ -98,6 +99,8 @@ static func _check_condition(label: String, dial: String, condition: Variant) ->
 		return _check_numeric(label, dial, condition)
 	if dial == Planet.LIQUID_DIAL:
 		return _check_liquid(label, condition)
+	if dial == Planet.GEOLOGY_DIAL:
+		return _check_geology(label, condition)
 	return ["%s: unknown dial %s" % [label, dial]]
 
 
@@ -133,6 +136,17 @@ static func _check_liquid(label: String, condition: Dictionary) -> Array[String]
 	for liquid: String in allowed:
 		if not Planet.LIQUIDS.has(liquid):
 			found.append("%s: unknown liquid %s" % [label, liquid])
+	return found
+
+
+static func _check_geology(label: String, condition: Dictionary) -> Array[String]:
+	var wanted: Variant = condition.get("any")
+	if condition.size() != 1 or not wanted is Array or wanted.is_empty():
+		return ['%s: geology takes only "any" with a list of materials' % label]
+	var found: Array[String] = []
+	for material: String in wanted:
+		if not Planet.MATERIALS.has(material):
+			found.append("%s: unknown material %s" % [label, material])
 	return found
 
 

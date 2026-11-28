@@ -35,7 +35,54 @@ func test_mild_planets_stay_in_mild_range() -> void:
 		var planet := PlanetGenerator.generate(seed_value, true)
 		for level in planet.levels():
 			assert_true(level >= 1 and level <= 3, "seed %d: %s" % [seed_value, planet.to_dict()])
-		assert_true(planet.liquid != "none", "seed %d: %s" % [seed_value, planet.to_dict()])
+		assert_true(
+			planet.liquid in ["water", "ammonia", "methane"],
+			"seed %d: %s" % [seed_value, planet.to_dict()]
+		)
+
+
+func test_every_liquid_fits_its_temperature() -> void:
+	var allowed := {
+		"methane": [0, 1],
+		"ammonia": [0, 1, 2],
+		"water": [1, 2, 3],
+		"molten_rock": [4],
+		"none": [0, 1, 2, 3, 4],
+	}
+	for seed_value in 1000:
+		for mild: bool in [false, true]:
+			var planet := PlanetGenerator.generate(seed_value, mild)
+			assert_true(
+				allowed[planet.liquid].has(planet.temperature),
+				"seed %d mild %s: %s" % [seed_value, mild, planet.to_dict()]
+			)
+
+
+func test_geology_has_two_or_three_different_materials() -> void:
+	for seed_value in 1000:
+		for mild: bool in [false, true]:
+			var planet := PlanetGenerator.generate(seed_value, mild)
+			var label := "seed %d mild %s: %s" % [seed_value, mild, planet.to_dict()]
+			var distinct := {}
+			for material: String in planet.geology:
+				assert_true(material in Planet.MATERIALS, label)
+				distinct[material] = true
+			assert_true(planet.geology.size() >= 2 and planet.geology.size() <= 3, label)
+			assert_eq(distinct.size(), planet.geology.size(), label)
+
+
+func test_thousand_seeds_show_every_liquid_and_material() -> void:
+	var liquids := {}
+	var materials := {}
+	for seed_value in 1000:
+		var planet := PlanetGenerator.generate(seed_value, false)
+		liquids[planet.liquid] = true
+		for material: String in planet.geology:
+			materials[material] = true
+	for liquid: String in Planet.LIQUIDS:
+		assert_true(liquids.has(liquid), "no planet has %s" % liquid)
+	for material: String in Planet.MATERIALS:
+		assert_true(materials.has(material), "no planet is rich in %s" % material)
 
 
 ## Pins the planet for seed 42. If this fails, every shared seed now gives a different
@@ -49,7 +96,8 @@ func test_output_is_pinned() -> void:
 			"gravity": 0,
 			"radiation": 0,
 			"atmosphere": 4,
-			"liquid": "none",
+			"liquid": "methane",
+			"geology": ["sulfur", "silicon", "iron"],
 		}
 	)
 	assert_eq(
@@ -60,6 +108,7 @@ func test_output_is_pinned() -> void:
 			"gravity": 1,
 			"radiation": 1,
 			"atmosphere": 2,
-			"liquid": "water",
+			"liquid": "methane",
+			"geology": ["sulfur", "silicon", "iron"],
 		}
 	)

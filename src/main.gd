@@ -16,6 +16,8 @@ const BAR_COLORS := {
 const LIQUID_COLORS := {
 	"water": Color("2e86de"),
 	"ammonia": Color("b8e986"),
+	"methane": Color("9b59b6"),
+	"molten_rock": Color("ff6b1a"),
 	"none": Color("8a8a8a"),
 }
 const ROW_HEIGHT := 48
@@ -58,6 +60,7 @@ func _show_planet() -> void:
 	for dial: String in BAR_COLORS:
 		_dials.add_child(_level_row(dial, dials[dial]))
 	_dials.add_child(_liquid_row(planet.liquid))
+	_dials.add_child(_row(Planet.GEOLOGY_DIAL, planet.geology))
 	%PossibleTraits.text = "possible: %s" % _trait_names(TraitPicker.possible_traits(planet))
 	%StartingTraits.text = "starting: %s" % _trait_names(TraitPicker.starting_traits(_seed, planet))
 
