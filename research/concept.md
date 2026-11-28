@@ -138,11 +138,21 @@ The player guides a population, not a single creature.
   - **Spread:** expand into a neighbouring region, and fight native rivals for it.
   - **Feed:** choose what the species lives on in a region, such as iron-rich ground for
     iron life or volcanic vents for sulfur life.
-  - **Mutate:** pick 1 of 3 mutations, drawn from what the planet and the chemistry
-    allow.
+  - **Evolve:** unlock a trait in the skill tree (see below).
 - **Pressure:** seeded planet events (an ice age, a radiation storm, a volcano) change
   regions. Populations without the right traits suffer. Native rival species, grown
   from the same seed, compete for space.
+- **Evolution points** come mostly from pressure, as in nature: a small base from the
+  population's size, and more from populations that live where they barely fit and
+  survive, or that survive a planet event. The player chooses each turn between safe
+  growth in good regions and fast evolution at the harsh edges.
+- **Skill tree:** traits are the nodes, in tiers. Tier 1 holds the starting traits;
+  higher tiers build on lower ones. The whole tree is written by hand; each game shows
+  only the part its planet and chemistry allow. The player sees the whole tree from the
+  start, so they can plan. Points unlock a node once its parent is unlocked. Some
+  nodes also need the population to live in a kind of region, such as Lava Lungs on a
+  lava field. Some choices close other branches for good (armoured or fast, never
+  both), so no game gets everything, and every game ends up specialized.
 - **Sub-species:** a population that lives apart long enough splits off. Iron life that
   spreads into lava regions grows into its own lava branch. The evolution tree grows out
   of play instead of a menu.
