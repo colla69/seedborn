@@ -1,0 +1,41 @@
+[
+  {
+    "id": "carbon",
+    "name": "Carbon",
+    "description": "Fast, soft and adaptable.",
+    "requires": {
+      "geology": {"any": ["carbon"]},
+      "liquid": {"in": ["water", "ammonia", "methane", "none"]}
+    }
+  },
+  {
+    "id": "iron",
+    "name": "Iron",
+    "description": "Heavy, armored and senses magnetism.",
+    "requires": {"geology": {"any": ["iron"]}}
+  },
+  {
+    "id": "copper",
+    "name": "Copper",
+    "description": "Conducts and signals by electricity.",
+    "requires": {"geology": {"any": ["copper"]}}
+  },
+  {
+    "id": "crystal",
+    "name": "Crystal",
+    "description": "Slow, nearly immortal and bends light.",
+    "requires": {"geology": {"any": ["crystal"]}, "gravity": {"min": 2}}
+  },
+  {
+    "id": "silicon",
+    "name": "Silicon",
+    "description": "Heat-loving, rock-like and lives in lava.",
+    "requires": {"geology": {"any": ["silicon"]}, "temperature": {"min": 3}}
+  },
+  {
+    "id": "sulfur",
+    "name": "Sulfur",
+    "description": "Toxic, lives at volcanic vents and in the dark.",
+    "requires": {"geology": {"any": ["sulfur"]}, "light": {"max": 2}}
+  }
+]
