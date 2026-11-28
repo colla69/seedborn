@@ -1,0 +1,141 @@
+extends "res://tests/test_case.gd"
+
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+
+const TOUCH_MIN := 48.0
+
+
+func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var screen := _open_screen(game)
+		var canvas: Control = screen.get_node("%Canvas")
+		assert_eq(canvas.get_child_count(), game.tree.size(), "seed %d" % seed_value)
+		for entry: Dictionary in game.tree:
+			var button: Button = canvas.get_node(NodePath(entry["id"]))
+			assert_true(button.text.begins_with(entry["name"]), button.text)
+			assert_true(button.size.x >= TOUCH_MIN and button.size.y >= TOUCH_MIN, entry["id"])
+		assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
+		screen.free()
+
+
+func test_tiers_go_from_top_to_bottom() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var canvas: Control = screen.get_node("%Canvas")
+	var lowest_of_tier := {}
+	var highest_of_tier := {}
+	for entry: Dictionary in game.tree:
+		var tier := int(entry["tier"])
+		var y: float = (canvas.get_node(NodePath(entry["id"])) as Button).position.y
+		lowest_of_tier[tier] = maxf(lowest_of_tier.get(tier, y), y)
+		highest_of_tier[tier] = minf(highest_of_tier.get(tier, y), y)
+	for tier: int in [2, 3]:
+		if highest_of_tier.has(tier) and lowest_of_tier.has(tier - 1):
+			assert_true(highest_of_tier[tier] > lowest_of_tier[tier - 1], "tier %d" % tier)
+	screen.free()
+
+
+func test_tapping_a_node_shows_its_cause_and_cost() -> void:
+	var game := GameState.new_game(42, true)
+	var id := _first_locked_tier_one(game)
+	var screen := _open_screen(game)
+	_tap(screen, id)
+	var details: String = screen.get_node("%Details").text
+	assert_true(details.contains("Cost: %d EP." % game.cost(id)), details)
+	assert_true(details.contains(game.can_unlock(id)), details)
+	assert_true(not screen.get_node("%UnlockButton").visible, "no points, no Unlock")
+	screen.free()
+
+
+func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
+	var game := GameState.new_game(42, true)
+	var id := _first_locked_tier_one(game)
+	game.evolution_points = 50
+	var screen := _open_screen(game)
+	_tap(screen, id)
+	var unlock_button: Button = screen.get_node("%UnlockButton")
+	assert_true(unlock_button.visible, "enough points")
+	var cost: int = game.cost(id)
+	unlock_button.pressed.emit()
+	assert_true(game.unlocked.has(id), id)
+	assert_eq(game.evolution_points, 50 - cost)
+	assert_eq(screen.get_node("%Points").text, "%d EP" % (50 - cost))
+	var button: Button = screen.get_node("%Canvas").get_node(NodePath(id))
+	assert_true(button.text.ends_with("Unlocked"), button.text)
+	assert_true(not unlock_button.visible, "unlocked once")
+	screen.free()
+
+
+func test_panel_names_the_traits_an_unlock_closes() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = [
+		_entry("root", 1, []),
+		_entry("rival_a", 2, ["rival_b"]),
+		_entry("rival_b", 2, ["rival_a"]),
+	]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	game.evolution_points = 50
+	var screen := _open_screen(game)
+	_tap(screen, "rival_a")
+	var details: String = screen.get_node("%Details").text
+	assert_true(details.contains("closes for good: Rival B."), details)
+	screen.get_node("%UnlockButton").pressed.emit()
+	var closed: Button = screen.get_node("%Canvas").get_node("rival_b")
+	assert_true(closed.text.ends_with("Closed"), closed.text)
+	screen.free()
+
+
+func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	game.end_turn()
+	var id := _first_locked_tier_one(game)
+	game.evolution_points = 50
+	var screen := _open_screen(game)
+	_tap(screen, id)
+	screen.get_node("%UnlockButton").pressed.emit()
+	screen.get_node("%BackButton").pressed.emit()
+	var map: Control = root.get_node("MapScreen")
+	assert_eq(map.get_node("%Turn").text, "Turn 3")
+	assert_eq(map.get_node("%Points").text, "%d EP" % game.evolution_points)
+	map.get_node("%EvolveButton").pressed.emit()
+	var again: Control = root.get_node("TreeScreen")
+	var button: Button = again.get_node("%Canvas").get_node(NodePath(id))
+	assert_true(button.text.ends_with("Unlocked"), button.text)
+	for node: Node in [screen, map, again]:
+		node.free()
+
+
+func _entry(id: String, tier: int, excludes: Array) -> Dictionary:
+	return {
+		"id": id,
+		"name": id.capitalize(),
+		"description": "A made-up trait.",
+		"kind": "body",
+		"tier": tier,
+		"after": [] if tier == 1 else ["root"],
+		"excludes": excludes,
+		"requires": {},
+	}
+
+
+func _first_locked_tier_one(game: RefCounted) -> String:
+	for entry: Dictionary in game.tree:
+		if int(entry["tier"]) == 1 and not game.unlocked.has(entry["id"]):
+			return entry["id"]
+	return ""
+
+
+func _tap(screen: Control, trait_id: String) -> void:
+	(screen.get_node("%Canvas").get_node(NodePath(trait_id)) as Button).pressed.emit()
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen

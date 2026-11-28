@@ -120,6 +120,24 @@ func test_same_seed_and_same_unlocks_stay_equal() -> void:
 	assert_eq(first.populations, second.populations)
 
 
+func test_node_state_tells_each_state_apart() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 10
+	game.populations = {}
+	assert_eq(game.node_state("root"), GameState.NodeState.UNLOCKED)
+	assert_eq(game.node_state("child"), GameState.NodeState.CAN_UNLOCK)
+	assert_eq(game.node_state("grandchild"), GameState.NodeState.LOCKED)
+	assert_eq(game.node_state("picky"), GameState.NodeState.NEEDS_REGION)
+	assert_true(game.unlock("rival_a"), "rival_a")
+	assert_eq(game.node_state("rival_b"), GameState.NodeState.CLOSED)
+
+
+func test_closes_names_the_traits_an_unlock_closes() -> void:
+	var game := _game_with_tree()
+	assert_eq(game.closes("rival_a"), ["Rival B"] as Array[String])
+	assert_eq(game.closes("child"), [] as Array[String])
+
+
 func _first_lockable_tier_one(game: RefCounted) -> String:
 	for entry: Dictionary in game.tree:
 		if int(entry["tier"]) == 1 and not game.unlocked.has(entry["id"]):
