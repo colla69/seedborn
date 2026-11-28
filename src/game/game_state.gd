@@ -148,17 +148,53 @@ func can_move(from_id: int, to_id: int) -> bool:
 
 
 ## "" when the species can unlock the trait now, or else the reason it cannot, for the
-## player to read.
+## player to read: the first unmet line of requirements().
 func can_unlock(trait_id: String) -> String:
 	var entry := _tree_entry(trait_id)
 	if entry.is_empty():
 		return "This trait is not in this world's skill tree."
 	if unlocked.has(trait_id):
 		return "%s is already unlocked." % entry["name"]
-	var reason := _tree_reason(entry)
-	if reason == "":
-		reason = _species_reason(entry)
-	return reason
+	for requirement: Dictionary in requirements(trait_id):
+		if not requirement["met"]:
+			return requirement["text"]
+	return ""
+
+
+## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
+## region, points. A trait that another unlock closed for good gets only the closed line,
+## since nothing else can open it.
+func requirements(trait_id: String) -> Array:
+	var entry := _tree_entry(trait_id)
+	for other: String in entry.get("excludes", []):
+		if unlocked.has(other):
+			return [_requirement("Closed for good by %s" % _tree_entry(other)["name"], false)]
+	var lines: Array = []
+	var parents: Array = entry.get("after", [])
+	if not parents.is_empty():
+		var has_parent := parents.any(func(id: String) -> bool: return unlocked.has(id))
+		lines.append(_requirement("After one of: %s" % _trait_names(parents), has_parent))
+	var biomes: Array = entry.get("needs_region", [])
+	if not biomes.is_empty():
+		var region_text := "Live in a region of: %s" % _biome_names(biomes)
+		lines.append(_requirement(region_text, _lives_in_any(biomes)))
+	var price := cost(trait_id)
+	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
+	lines.append(_requirement(points_text, evolution_points >= price))
+	return lines
+
+
+## Names of the traits, neither unlocked nor closed, whose region requirement a region of
+## this biome meets, so the player knows where to go for them.
+func traits_evolvable_in(biome_id: String) -> Array[String]:
+	var names: Array[String] = []
+	for entry: Dictionary in tree:
+		var state := node_state(entry["id"])
+		if state == NodeState.UNLOCKED or state == NodeState.CLOSED:
+			continue
+		if entry.get("needs_region", []).has(biome_id):
+			names.append(entry["name"])
+	return names
 
 
 ## Evolution points to unlock the trait now: its tier cost plus COST_PER_UNLOCK for every
@@ -233,29 +269,8 @@ func _room_in(region_id: int) -> int:
 	return MAX_POPULATION - populations.get(region_id, 0)
 
 
-## Why the unlocked traits do not open this one yet, or close it.
-func _tree_reason(entry: Dictionary) -> String:
-	var parents: Array = entry.get("after", [])
-	if (
-		not parents.is_empty()
-		and not parents.any(func(id: String) -> bool: return unlocked.has(id))
-	):
-		return "Unlock one of these first: %s." % _trait_names(parents)
-	for other: String in entry.get("excludes", []):
-		if unlocked.has(other):
-			return "%s closed this trait for good." % _tree_entry(other)["name"]
-	return ""
-
-
-## Why the species' home or points do not allow this trait yet.
-func _species_reason(entry: Dictionary) -> String:
-	var biomes: Array = entry.get("needs_region", [])
-	if not biomes.is_empty() and not _lives_in_any(biomes):
-		return "The species must live in one of these: %s." % _biome_names(biomes)
-	var missing := cost(entry["id"]) - evolution_points
-	if missing > 0:
-		return "You need %d more evolution points." % missing
-	return ""
+static func _requirement(text: String, met: bool) -> Dictionary:
+	return {"text": text, "met": met}
 
 
 func _tree_entry(trait_id: String) -> Dictionary:
