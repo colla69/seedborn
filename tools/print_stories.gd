@@ -24,3 +24,6 @@ func _print_all(seeds: Array[int], mild: bool) -> void:
 		print("== seed %d (%s) ==" % [world_seed, "mild" if mild else "wild"])
 		for line in Story.tell(world_seed, mild):
 			print(line)
+		print("-- tree --")
+		for line in Story.tell_tree(world_seed, mild):
+			print(line)
