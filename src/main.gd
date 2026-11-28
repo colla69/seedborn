@@ -47,7 +47,8 @@ func start_with(world_seed: int, mild: bool) -> void:
 	_seed_given = true
 
 
-## Back returns to this game. Without it, Back starts a new game on the shown seed.
+## Back returns to this game while the shown seed and Mild match it. Otherwise, Back starts
+## a new game on the shown seed.
 func keep_game(game: RefCounted) -> void:
 	_kept_game = game
 
@@ -75,17 +76,28 @@ func _on_globe_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
-	if _kept_game == null:
-		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
+	# A tap on Back does not submit the field, so a typed seed is read here.
+	_seed = _seed_from(_seed_edit.text)
+	var mild := _mild_toggle.button_pressed
+	# Only an unchanged seed and setting give back the kept game, so a look at this
+	# screen does not lose a game in progress.
+	if _kept_game == null or _kept_game.world_seed != _seed or _kept_game.mild != mild:
+		_kept_game = GameState.new_game(_seed, mild)
 	map.start_with(_kept_game)
 	ScreenSwap.replace(self, map)
 
 
 func _on_seed_submitted(text: String) -> void:
+	_seed = _seed_from(text)
+	_show_planet()
+
+
+## The seed in the text, or the current seed when the text is not a whole number.
+func _seed_from(text: String) -> int:
 	var trimmed := text.strip_edges()
 	if trimmed.is_valid_int():
-		_seed = trimmed.to_int()
-	_show_planet()
+		return trimmed.to_int()
+	return _seed
 
 
 func _on_new_seed_pressed() -> void:

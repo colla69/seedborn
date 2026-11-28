@@ -88,6 +88,79 @@ func test_debug_then_back_keeps_the_game() -> void:
 	back.free()
 
 
+func test_debug_new_seed_then_back_starts_a_game_on_that_seed() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var screen := _open_screen(game)
+	screen.get_node("%DebugButton").pressed.emit()
+	var debug: Control = root.get_node("Main")
+	var edit: LineEdit = debug.get_node("%SeedEdit")
+	edit.text = "7"
+	edit.text_submitted.emit("7")
+	debug.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("MapScreen")
+	assert_eq(back.get_node("%Turn").text, "Turn 1")
+	var shown := _debug_view_of(back)
+	assert_eq(shown.get_node("%SeedEdit").text, "7")
+	assert_true(shown.get_node("%MildToggle").button_pressed, "Mild stays on")
+	for node: Node in [screen, debug, back, shown]:
+		node.free()
+
+
+func test_debug_typed_seed_then_back_starts_a_game_on_that_seed() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var screen := _open_screen(game)
+	screen.get_node("%DebugButton").pressed.emit()
+	var debug: Control = root.get_node("Main")
+	(debug.get_node("%SeedEdit") as LineEdit).text = "7"
+	debug.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("MapScreen")
+	assert_eq(back.get_node("%Turn").text, "Turn 1")
+	var shown := _debug_view_of(back)
+	assert_eq(shown.get_node("%SeedEdit").text, "7")
+	for node: Node in [screen, debug, back, shown]:
+		node.free()
+
+
+func test_debug_invalid_typed_seed_then_back_keeps_the_game() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var screen := _open_screen(game)
+	screen.get_node("%DebugButton").pressed.emit()
+	var debug: Control = root.get_node("Main")
+	(debug.get_node("%SeedEdit") as LineEdit).text = "abc"
+	debug.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("MapScreen")
+	assert_eq(back.get_node("%Turn").text, "Turn 2")
+	var shown := _debug_view_of(back)
+	assert_eq(shown.get_node("%SeedEdit").text, "42")
+	for node: Node in [screen, debug, back, shown]:
+		node.free()
+
+
+func test_debug_mild_toggle_then_back_starts_a_game_with_that_setting() -> void:
+	for mild: bool in [true, false]:
+		var root := (Engine.get_main_loop() as SceneTree).root
+		var game := GameState.new_game(42, mild)
+		game.end_turn()
+		var screen := _open_screen(game)
+		screen.get_node("%DebugButton").pressed.emit()
+		var debug: Control = root.get_node("Main")
+		debug.get_node("%MildToggle").button_pressed = not mild
+		debug.get_node("%BackButton").pressed.emit()
+		var back: Control = root.get_node("MapScreen")
+		assert_eq(back.get_node("%Turn").text, "Turn 1")
+		var shown := _debug_view_of(back)
+		assert_eq(shown.get_node("%SeedEdit").text, "42")
+		assert_eq(shown.get_node("%MildToggle").button_pressed, not mild)
+		for node: Node in [screen, debug, back, shown]:
+			node.free()
+
+
 func test_debug_globe_and_back_twice_keeps_the_game() -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var game := GameState.new_game(42, true)
@@ -104,6 +177,12 @@ func test_debug_globe_and_back_twice_keeps_the_game() -> void:
 	assert_eq(back.get_node("%Turn").text, "Turn 2")
 	for node: Node in [screen, debug, preview, debug_again, back]:
 		node.free()
+
+
+## Opens the debug screen from the map, which shows the seed and Mild of the map's game.
+func _debug_view_of(map: Control) -> Control:
+	map.get_node("%DebugButton").pressed.emit()
+	return (Engine.get_main_loop() as SceneTree).root.get_node("Main")
 
 
 func _open_screen(game: RefCounted) -> Control:
