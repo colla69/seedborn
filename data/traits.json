@@ -924,7 +924,7 @@
   {
     "id": "vent_garden",
     "name": "Vent Garden",
-    "description": "Keeps sulfur microbes in its skin that feed it near the hot vents.",
+    "description": "Grows sulfur-eating gardens where sulfur seeps out of vents or cave walls.",
     "kind": "metabolism",
     "tier": 2,
     "after": ["stink_belly", "rock_licker"],
