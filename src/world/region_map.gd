@@ -32,13 +32,17 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 	var planet_dials := planet.to_dict()
 	for id: int in COLUMNS * ROWS:
 		var biome: Dictionary = biome_of[id]
-		map.regions.append(
-			{
-				"id": id,
-				"biome": biome["id"],
-				"neighbors": neighbors_of(id),
-				"dials": _apply(planet_dials, biome["modifiers"]),
-			}
+		(
+			map
+			. regions
+			. append(
+				{
+					"id": id,
+					"biome": biome["id"],
+					"neighbors": neighbors_of(id),
+					"dials": _apply(planet_dials, biome["modifiers"]),
+				}
+			)
 		)
 	return map
 
@@ -52,9 +56,13 @@ static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> in
 	for region: Dictionary in map.regions:
 		var dials: Dictionary = region["dials"].duplicate()
 		dials[Conditions.CHEMISTRY_DIAL] = chemistry_id
-		var fit := starting.filter(
-			func(entry: Dictionary) -> bool: return Conditions.meets(dials, entry["requires"])
-		).size()
+		var fit := (
+			starting
+			. filter(
+				func(entry: Dictionary) -> bool: return Conditions.meets(dials, entry["requires"])
+			)
+			. size()
+		)
 		if fit > best_fit:
 			best_fit = fit
 			best_id = region["id"]
