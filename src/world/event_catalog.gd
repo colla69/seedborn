@@ -112,7 +112,9 @@ static func _check_regional(
 	return found
 
 
-static func _check_biomes(label: String, biomes: Variant, biome_ids: Array[String]) -> Array[String]:
+static func _check_biomes(
+	label: String, biomes: Variant, biome_ids: Array[String]
+) -> Array[String]:
 	if not biomes is Array or biomes.is_empty():
 		return ["%s: biomes must be a non-empty list of biome ids" % label]
 	var found: Array[String] = []
