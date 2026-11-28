@@ -7,6 +7,11 @@ extends Control
 const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
+## Above the 48 px a finger needs.
+const BANNER_HEIGHT := 64
+const BANNER_FONT_SIZE := 26
+const NEWS_FADE_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
@@ -56,6 +61,7 @@ func _on_end_turn_pressed() -> void:
 	_selected = -1
 	_target = -1
 	_show_game(true)
+	_show_news()
 
 
 func _on_region_tapped(region_id: int) -> void:
@@ -98,6 +104,128 @@ func _show_game(animate: bool) -> void:
 	%LastPoints.text = _last_points_text()
 	_board.show_populations(_game.populations, animate)
 	_show_selection()
+	_show_events()
+
+
+## A banner for each active and upcoming event, and their regions marked on the board.
+func _show_events() -> void:
+	var banners: VBoxContainer = %EventBanners
+	for old: Node in banners.get_children():
+		banners.remove_child(old)
+		old.queue_free()
+	var warned: Array[int] = []
+	var struck: Array[int] = []
+	for event: Dictionary in _game.active_at(_game.turn):
+		var left: int = event["end_turn"] - _game.turn + 1
+		_add_banner("%s: %s left" % [_event_name(event), _turns(left)], event)
+		struck.append_array(event["regions"])
+	for event: Dictionary in _game.upcoming(GameState.ANNOUNCE_TURNS):
+		var wait: int = event["start_turn"] - _game.turn
+		_add_banner("%s in %s" % [_event_name(event), _turns(wait)], event)
+		warned.append_array(event["regions"])
+	_board.show_events(warned, struck)
+
+
+func _add_banner(text: String, event: Dictionary) -> void:
+	var banner := Button.new()
+	banner.text = text
+	banner.custom_minimum_size = Vector2(0, BANNER_HEIGHT)
+	banner.add_theme_font_size_override("font_size", BANNER_FONT_SIZE)
+	banner.pressed.connect(func() -> void: _info.text = _event_info(event))
+	%EventBanners.add_child(banner)
+
+
+## What the last end_turn() started and ended, faded in with the board.
+func _show_news() -> void:
+	var lines: Array[String] = []
+	for event: Dictionary in _game.events:
+		if event["start_turn"] == _game.turn:
+			lines.append("%s starts" % _event_name(event))
+		elif event["end_turn"] == _game.turn - 1:
+			lines.append("%s ends" % _event_name(event))
+	if _game.last_survival_points > 0:
+		lines.append("Survivors: +%d EP" % _game.last_survival_points)
+	var news: Label = %EventNews
+	news.text = "\n".join(lines)
+	news.visible = not lines.is_empty()
+	if news.visible and is_inside_tree():
+		news.modulate.a = 0.0
+		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
+
+
+## The banner's detail: what the event is, what it changes and why it can happen here.
+func _event_info(event: Dictionary) -> String:
+	var type: Dictionary = _game.event_types[event["event_id"]]
+	var lines: Array[String] = [
+		type["name"],
+		type["description"],
+		"%s for %s" % [_changes_text(type["modifiers"]), _turns(int(type["duration"]))],
+	]
+	var cause := _cause_text(type["requires"])
+	if not cause.is_empty():
+		lines.append(cause)
+	return "\n".join(lines)
+
+
+## Such as "radiation +2, light -1".
+static func _changes_text(modifiers: Dictionary) -> String:
+	var parts: Array[String] = []
+	for dial: String in modifiers:
+		parts.append("%s %+d" % [dial, int(modifiers[dial])])
+	return ", ".join(parts)
+
+
+## Such as "because radiation is 3", from the planet dials the requires names. Empty when
+## the event can strike on any planet.
+func _cause_text(requires: Dictionary) -> String:
+	var planet_dials: Dictionary = _game.planet.to_dict()
+	var parts: Array[String] = []
+	for dial: String in _cause_dials(requires, planet_dials):
+		parts.append("%s is %s" % [dial, _dial_text(planet_dials[dial])])
+	if parts.is_empty():
+		return ""
+	return "because %s" % " and ".join(parts)
+
+
+## The dials requires names, with only the first met option of an any_of.
+static func _cause_dials(requires: Dictionary, planet_dials: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	for key: String in requires:
+		if key != Conditions.ANY_OF:
+			found.append(key)
+			continue
+		for option: Dictionary in requires[key]:
+			if Conditions.meets(planet_dials, option):
+				found.append_array(_cause_dials(option, planet_dials))
+				break
+	return found
+
+
+static func _events_hitting(candidates: Array, region_id: int) -> Array:
+	return candidates.filter(
+		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
+	)
+
+
+func _event_names(chosen: Array) -> String:
+	var names: Array[String] = []
+	for event: Dictionary in chosen:
+		names.append(_event_name(event))
+	return " and ".join(names)
+
+
+func _event_name(event: Dictionary) -> String:
+	return _game.event_types[event["event_id"]]["name"]
+
+
+static func _turns(count: int) -> String:
+	return "%d %s" % [count, "turn" if count == 1 else "turns"]
+
+
+static func _dial_text(value: Variant) -> String:
+	if value is Array:
+		return "/".join(value)
+	return str(value)
 
 
 func _last_points_text() -> String:
@@ -136,20 +264,39 @@ func _is_neighbor_of_selected(region_id: int) -> bool:
 
 func _region_info(region_id: int) -> String:
 	var region: Dictionary = _game.region_map.regions[region_id]
-	var dials: Dictionary = region["dials"]
+	var base_dials: Dictionary = region["dials"]
+	var dials: Dictionary = _game.dials(region_id)
 	var dial_texts: Array[String] = []
 	for dial: String in dials:
-		var value: Variant = dials[dial]
-		if value is Array:
-			value = "/".join(value)
-		dial_texts.append("%s %s" % [dial, value])
+		var text := "%s %s" % [dial, _dial_text(dials[dial])]
+		if dials[dial] != base_dials[dial]:
+			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
+		dial_texts.append(text)
+	var fit_text := "fit %d%%" % _game.fit(region_id)
+	var striking := _events_hitting(_game.active_at(_game.turn), region_id)
+	if not striking.is_empty():
+		fit_text += (" (%d%% without %s)" % [_game.fit_with(region_id, []), _event_names(striking)])
 	var lines: Array[String] = [
-		(
-			"%s — fit %d%%"
-			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
-		),
+		"%s — %s" % [_biome_names.get(region["biome"], region["biome"]), fit_text],
 		", ".join(dial_texts),
 	]
+	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
+		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
+		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]
+		(
+			lines
+			. append(
+				(
+					"%s in %s: %s, fit %d%%"
+					% [
+						_event_name(event),
+						_turns(event["start_turn"] - _game.turn),
+						_changes_text(modifiers),
+						during,
+					]
+				)
+			)
+		)
 	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))

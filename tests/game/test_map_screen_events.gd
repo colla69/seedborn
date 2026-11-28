@@ -1,0 +1,156 @@
+extends "res://tests/test_case.gd"
+
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+
+
+func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> void:
+	var game := _game_with_quake_on_region_0(5, 6)
+	var screen := _open_screen(game)
+	assert_eq(_banner_texts(screen), [] as Array[String], "turn 1 is too early")
+	var board: Control = screen.get_node("%Board")
+	_end_turns(screen, 1)
+	assert_eq(_banner_texts(screen), ["Quake in 3 turns"] as Array[String])
+	assert_eq(board.warned, [0] as Array[int])
+	_end_turns(screen, 2)
+	assert_eq(_banner_texts(screen), ["Quake in 1 turn"] as Array[String])
+	_end_turns(screen, 1)
+	assert_eq(_banner_texts(screen), ["Quake: 2 turns left"] as Array[String])
+	assert_eq(board.struck, [0] as Array[int])
+	assert_eq(board.warned, [] as Array[int])
+	_end_turns(screen, 1)
+	assert_eq(_banner_texts(screen), ["Quake: 1 turn left"] as Array[String])
+	_end_turns(screen, 1)
+	assert_eq(_banner_texts(screen), [] as Array[String], "the quake has ended")
+	assert_eq(board.struck, [] as Array[int])
+	screen.free()
+
+
+func test_tapping_a_banner_shows_what_the_event_changes_and_why() -> void:
+	var game := _game_with_quake_on_region_0(3, 4)
+	game.events[0]["event_id"] = "radiation_storm"
+	game.planet.radiation = 3
+	var screen := _open_screen(game)
+	(screen.get_node("%EventBanners").get_child(0) as Button).pressed.emit()
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("Radiation Storm"), info)
+	assert_true(info.contains("A crackling storm"), info)
+	assert_true(info.contains("radiation +2 for 3 turns"), info)
+	assert_true(info.contains("because radiation is 3"), info)
+	screen.free()
+
+
+func test_banners_are_big_enough_to_tap() -> void:
+	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
+	var banner: Button = screen.get_node("%EventBanners").get_child(0)
+	assert_true(banner.custom_minimum_size.y >= 48, "banner height")
+	screen.free()
+
+
+func test_tapping_a_struck_hex_shows_the_fit_with_and_without_the_event() -> void:
+	var game := _game_with_quake_on_region_0(1, 2)
+	var screen := _open_screen(game)
+	screen.get_node("%Board").region_tapped.emit(0)
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("fit 0% (100% without Quake)"), info)
+	assert_true(info.contains("gravity 3 (+1)"), info)
+	screen.free()
+
+
+func test_tapping_a_warned_hex_shows_the_fit_during_the_event() -> void:
+	var game := _game_with_quake_on_region_0(3, 4)
+	var screen := _open_screen(game)
+	screen.get_node("%Board").region_tapped.emit(0)
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("fit 100%"), info)
+	assert_true(info.contains("Quake in 2 turns: gravity +1, fit 0%"), info)
+	screen.free()
+
+
+func test_fit_during_an_upcoming_event_leaves_out_events_ended_by_then() -> void:
+	var game := _game_with_quake_on_region_0(1, 2)
+	game.events.append({"event_id": "drought", "start_turn": 4, "end_turn": 5, "regions": [0]})
+	game.event_types["drought"] = {"name": "Drought", "modifiers": {"light": -1}}
+	var screen := _open_screen(game)
+	screen.get_node("%Board").region_tapped.emit(0)
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("Drought in 3 turns: light -1, fit 100%"), info)
+	screen.free()
+
+
+func test_a_spread_does_not_replay_the_news() -> void:
+	var game := _game_with_quake_on_region_0(2, 2)
+	var screen := _open_screen(game)
+	_end_turns(screen, 1)
+	var news: Label = screen.get_node("%EventNews")
+	news.text = "seen"
+	game.evolution_points = GameState.SPREAD_COST
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	board.region_tapped.emit(1)
+	screen.get_node("%SpreadButton").pressed.emit()
+	assert_eq(game.populations.size(), 2, "the spread happened")
+	assert_eq(news.text, "seen")
+	screen.free()
+
+
+func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
+	var game := _game_with_quake_on_region_0(2, 2)
+	var screen := _open_screen(game)
+	var news: Label = screen.get_node("%EventNews")
+	assert_true(not news.visible, "no news before a turn")
+	_end_turns(screen, 1)
+	assert_eq(news.text, "Quake starts")
+	_end_turns(screen, 1)
+	assert_eq(news.text, "Quake ends\nSurvivors: +%d EP" % GameState.EVENT_SURVIVAL_POINTS)
+	_end_turns(screen, 1)
+	assert_true(not news.visible, "nothing happened")
+	screen.free()
+
+
+func test_screen_plays_twenty_turns_on_twenty_seeds() -> void:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var screen := _open_screen(game)
+		for _turn: int in 20:
+			_end_turns(screen, 1)
+			for region_id: int in game.region_map.regions.size():
+				screen.get_node("%Board").region_tapped.emit(region_id)
+			for banner: Node in screen.get_node("%EventBanners").get_children():
+				(banner as Button).pressed.emit()
+		assert_eq(game.turn, 21)
+		screen.free()
+
+
+## A game whose species only fits gravity 2 or less, with gravity 2 in region 0 and a
+## single quake (gravity +1) on region 0 from start_turn to end_turn.
+func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
+	var game := GameState.new_game(3, true)
+	game.tree = [{"id": "low", "name": "Low", "tier": 1, "requires": {"gravity": {"max": 2}}}]
+	game.unlocked = ["low"] as Array[String]
+	game.starting_count = 1
+	game.populations = {0: 10}
+	game.region_map.regions[0]["dials"]["gravity"] = 2
+	game.events = [
+		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
+	]
+	return game
+
+
+func _end_turns(screen: Control, count: int) -> void:
+	for _turn: int in count:
+		screen.get_node("%EndTurnButton").pressed.emit()
+
+
+func _banner_texts(screen: Control) -> Array[String]:
+	var texts: Array[String] = []
+	for banner: Node in screen.get_node("%EventBanners").get_children():
+		texts.append((banner as Button).text)
+	return texts
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
