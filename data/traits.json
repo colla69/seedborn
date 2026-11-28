@@ -375,7 +375,7 @@
     "description": "The soft skin toughens into a hide of sharp thorns, heavy but safe.",
     "kind": "body",
     "tier": 2,
-    "after": ["jelly_body", "fluff_coat", "dust_scales", "rock_licker"],
+    "after": ["jelly_body", "fluff_coat", "dust_scales", "squat_shell", "rock_licker"],
     "excludes": ["spring_limbs"],
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
@@ -395,7 +395,7 @@
     "description": "Rubbery, coiled limbs that fling the body far in one hop.",
     "kind": "body",
     "tier": 2,
-    "after": ["jelly_body", "stilt_legs", "fin_tail", "squat_shell", "quick_gut"],
+    "after": ["jelly_body", "stilt_legs", "fin_tail", "rock_licker", "quick_gut"],
     "excludes": ["thorn_hide"],
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
@@ -415,7 +415,7 @@
     "description": "Minerals from the sea harden the soft body into two shells that snap shut.",
     "kind": "body",
     "tier": 2,
-    "after": ["jelly_body", "fin_tail", "brine_filter", "rock_licker"],
+    "after": ["jelly_body", "fin_tail", "brine_filter", "squat_shell", "rock_licker"],
     "excludes": ["dart_fins"],
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
   },
@@ -435,7 +435,7 @@
     "description": "Stiff little fins that shoot a light body through the sea.",
     "kind": "body",
     "tier": 2,
-    "after": ["fin_tail", "jelly_body", "stilt_legs", "squat_shell", "quick_gut"],
+    "after": ["fin_tail", "jelly_body", "stilt_legs", "rock_licker", "quick_gut"],
     "excludes": ["clam_shell"],
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
   },
