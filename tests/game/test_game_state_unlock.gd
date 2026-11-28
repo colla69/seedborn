@@ -1,0 +1,184 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+
+const NEVER_MET := {"light": {"min": 5}}
+
+
+func test_unknown_trait_cannot_be_unlocked() -> void:
+	var game := _game_with_tree()
+	assert_eq(game.can_unlock("moon_wings"), "This trait is not in this world's skill tree.")
+
+
+func test_unlocked_trait_cannot_be_unlocked_again() -> void:
+	var game := _game_with_tree()
+	assert_eq(game.can_unlock("root"), "Root is already unlocked.")
+
+
+func test_trait_without_an_unlocked_parent_names_the_parents() -> void:
+	var game := _game_with_tree()
+	assert_eq(game.can_unlock("grandchild"), "Unlock one of these first: Child, Rival A.")
+
+
+func test_trait_needs_the_population_in_one_of_its_biomes() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 10
+	game.populations = {}
+	assert_eq(
+		game.can_unlock("picky"), "The species must live in one of these: %s." % _biome_name(game)
+	)
+	game.populations = {0: 10}
+	assert_eq(game.can_unlock("picky"), "")
+
+
+func test_trait_without_enough_points_says_how_many_are_missing() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 7
+	assert_eq(game.can_unlock("child"), "You need 3 more evolution points.")
+
+
+func test_unlock_pays_the_cost_and_adds_the_trait() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 12
+	assert_eq(game.cost("child"), 10)
+	assert_true(game.unlock("child"), "child")
+	assert_eq(game.unlocked, ["never", "root", "child"] as Array[String])
+	assert_eq(game.evolution_points, 2)
+
+
+func test_unlock_that_is_not_allowed_changes_nothing() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 9
+	assert_true(not game.unlock("child"), "one point short")
+	assert_eq(game.unlocked, ["never", "root"] as Array[String])
+	assert_eq(game.evolution_points, 9)
+
+
+func test_tier_costs_before_any_unlock() -> void:
+	var game := _game_with_tree()
+	assert_eq(game.cost("other_root"), 5)
+	assert_eq(game.cost("child"), 10)
+	assert_eq(game.cost("grandchild"), 20)
+
+
+func test_tier_two_cost_goes_up_by_one_after_each_unlock() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 1000
+	assert_eq(game.cost("rival_b"), 10)
+	game.unlock("other_root")
+	assert_eq(game.cost("rival_b"), 11)
+	game.unlock("child")
+	assert_eq(game.cost("rival_b"), 12)
+	game.unlock("grandchild")
+	assert_eq(game.cost("rival_b"), 13)
+
+
+func test_unlocking_a_fitting_trait_raises_fit() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	# never fits nowhere, root everywhere.
+	assert_eq(game.fit(0), 50)
+	game.unlock("child")
+	assert_eq(game.fit(0), 66)
+
+
+func test_excluded_trait_can_never_be_unlocked() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 1000
+	assert_true(game.unlock("rival_a"), "rival_a")
+	assert_eq(game.can_unlock("rival_b"), "Rival A closed this trait for good.")
+	game.unlock("child")
+	game.unlock("grandchild")
+	game.end_turn()
+	assert_true(not game.unlock("rival_b"), "rival_b stays closed")
+	assert_true(not game.unlocked.has("rival_b"), "rival_b")
+
+
+func test_new_game_starts_with_its_starting_traits_unlocked() -> void:
+	var game := GameState.new_game(42, true)
+	var tree_ids: Array = game.tree.map(func(entry: Dictionary) -> String: return entry["id"])
+	assert_eq(game.unlocked.size(), 3)
+	assert_eq(game.starting_count, 3)
+	for id: String in game.unlocked:
+		assert_true(tree_ids.has(id), id)
+
+
+func test_same_seed_and_same_unlocks_stay_equal() -> void:
+	var first := GameState.new_game(7, false)
+	var second := GameState.new_game(7, false)
+	var choice := _first_lockable_tier_one(first)
+	assert_true(choice != "", "seed 7 has a tier 1 trait left")
+	for game: RefCounted in [first, second]:
+		game.evolution_points = 20
+		assert_true(game.unlock(choice), choice)
+	for _turn: int in 10:
+		first.end_turn()
+		second.end_turn()
+	assert_eq(first.unlocked, second.unlocked)
+	assert_eq(first.evolution_points, second.evolution_points)
+	assert_eq(first.populations, second.populations)
+
+
+func _first_lockable_tier_one(game: RefCounted) -> String:
+	for entry: Dictionary in game.tree:
+		if int(entry["tier"]) == 1 and not game.unlocked.has(entry["id"]):
+			return entry["id"]
+	return ""
+
+
+## Starts with never (fits nowhere) and root (fits everywhere). picky lives in region 0's
+## biome, rival_a and rival_b close each other.
+func _game_with_tree() -> RefCounted:
+	var game := GameState.new_game(3, true)
+	var home_biome: String = game.region_map.regions[0]["biome"]
+	game.tree = [
+		{"id": "never", "name": "Never", "tier": 1, "requires": NEVER_MET},
+		{"id": "root", "name": "Root", "tier": 1, "requires": {}},
+		{"id": "other_root", "name": "Other Root", "tier": 1, "requires": {}},
+		{"id": "child", "name": "Child", "tier": 2, "after": ["root"], "requires": {}},
+		{
+			"id": "rival_a",
+			"name": "Rival A",
+			"tier": 2,
+			"after": ["root"],
+			"excludes": ["rival_b"],
+			"requires": {}
+		},
+		{
+			"id": "rival_b",
+			"name": "Rival B",
+			"tier": 2,
+			"after": ["root"],
+			"excludes": ["rival_a"],
+			"requires": {}
+		},
+		{
+			"id": "picky",
+			"name": "Picky",
+			"tier": 2,
+			"after": ["root"],
+			"needs_region": [home_biome],
+			"requires": {}
+		},
+		{
+			"id": "grandchild",
+			"name": "Grandchild",
+			"tier": 3,
+			"after": ["child", "rival_a", "not_in_this_tree"],
+			"requires": {}
+		},
+	]
+	game.unlocked = ["never", "root"] as Array[String]
+	game.starting_count = 2
+	game.populations = {0: 10}
+	game.evolution_points = 0
+	return game
+
+
+func _biome_name(game: RefCounted) -> String:
+	var home_biome: String = game.region_map.regions[0]["biome"]
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		if biome["id"] == home_biome:
+			return biome["name"]
+	return ""

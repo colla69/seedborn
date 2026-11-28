@@ -24,15 +24,17 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 
 func test_end_turn_shows_base_and_pressure_points() -> void:
 	var game := GameState.new_game(42, true)
-	game.traits = [{"requires": {}}]
+	var fits := {"id": "fits", "tier": 1, "requires": {}}
+	var never := {"id": "never", "tier": 1, "requires": {"light": {"min": 5}}}
+	game.tree = [fits, never]
+	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 100}
 	var screen := _open_screen(game)
 	assert_eq(screen.get_node("%LastPoints").text, "Last turn: none yet")
 	screen.get_node("%EndTurnButton").pressed.emit()
 	# One region at full fit: 2 + 1 = 3 base, no pressure.
 	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +0 pressure")
-	game.traits = [{"requires": {}}, {"requires": {"light": {"min": 5}}}]
-	game.traits.append_array([game.traits[1], game.traits[1]])
+	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
 	screen.get_node("%EndTurnButton").pressed.emit()
 	# Fit 25: 100 shrinks to 65, 3 base, 65 * 25 / 100 / 3 = 5 pressure.
 	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +5 pressure")
