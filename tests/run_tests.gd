@@ -4,6 +4,11 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	# Deferred so the root is inside the tree: a scene test needs _ready to run.
+	_run_all.call_deferred()
+
+
+func _run_all() -> void:
 	var failed := 0
 	var passed := 0
 	for path in _find_tests("res://tests"):
