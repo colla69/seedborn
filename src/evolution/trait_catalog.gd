@@ -6,10 +6,8 @@
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
 extends RefCounted
 
+const Planet := preload("res://src/world/planet.gd")
 const DEFAULT_PATH := "res://data/traits.json"
-const NUMERIC_DIALS: Array[String] = ["temperature", "light", "gravity", "radiation", "atmosphere"]
-const LIQUID_DIAL := "liquid"
-const LIQUIDS: Array[String] = ["water", "ammonia", "none"]
 const KINDS: Array[String] = ["sense", "body", "metabolism"]
 
 var traits: Array[Dictionary] = []
@@ -41,13 +39,13 @@ static func from_data(data: Variant) -> RefCounted:
 		catalog.errors.append_array(trait_errors)
 		if trait_errors.is_empty():
 			catalog.traits.append(entry)
-		seen_ids[str(entry.get("id", ""))] = true
+		seen_ids[_id_of(entry)] = true
 	return catalog
 
 
 static func all_dials() -> Array[String]:
-	var dials: Array[String] = NUMERIC_DIALS.duplicate()
-	dials.append(LIQUID_DIAL)
+	var dials: Array[String] = Planet.LEVEL_DIALS.duplicate()
+	dials.append(Planet.LIQUID_DIAL)
 	return dials
 
 
@@ -67,9 +65,13 @@ static func _failed(message: String) -> RefCounted:
 	return catalog
 
 
+static func _id_of(entry: Dictionary) -> String:
+	return str(entry.get("id", "")).strip_edges()
+
+
 static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[String]:
 	var found: Array[String] = []
-	var id := str(entry.get("id", "")).strip_edges()
+	var id := _id_of(entry)
 	var label := id if not id.is_empty() else "a trait without id"
 	if id.is_empty():
 		found.append("a trait has an empty id")
@@ -92,9 +94,9 @@ static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 static func _check_condition(label: String, dial: String, condition: Variant) -> Array[String]:
 	if not condition is Dictionary or condition.is_empty():
 		return ["%s: the %s condition must be a non-empty object" % [label, dial]]
-	if NUMERIC_DIALS.has(dial):
+	if Planet.LEVEL_DIALS.has(dial):
 		return _check_numeric(label, dial, condition)
-	if dial == LIQUID_DIAL:
+	if dial == Planet.LIQUID_DIAL:
 		return _check_liquid(label, condition)
 	return ["%s: unknown dial %s" % [label, dial]]
 
@@ -106,6 +108,8 @@ static func _check_numeric(label: String, dial: String, condition: Dictionary) -
 			found.append("%s: %s takes min and max, not %s" % [label, dial, key])
 		elif not (condition[key] is float or condition[key] is int):
 			found.append("%s: %s %s must be a number" % [label, dial, key])
+		elif condition[key] < Planet.LEVEL_MIN or condition[key] > Planet.LEVEL_MAX:
+			found.append("%s: %s %s must be between %d and %d" % [label, dial, key, Planet.LEVEL_MIN, Planet.LEVEL_MAX])
 	if found.is_empty() and condition.has("min") and condition.has("max") and condition["min"] > condition["max"]:
 		found.append("%s: %s min is above max, so the trait can never appear" % [label, dial])
 	return found
@@ -117,6 +121,6 @@ static func _check_liquid(label: String, condition: Dictionary) -> Array[String]
 		return ["%s: liquid takes only \"in\" with a list of liquids" % label]
 	var found: Array[String] = []
 	for liquid in allowed:
-		if not LIQUIDS.has(liquid):
+		if not Planet.LIQUIDS.has(liquid):
 			found.append("%s: unknown liquid %s" % [label, liquid])
 	return found

@@ -84,3 +84,15 @@ func test_min_above_max_is_an_error() -> void:
 func test_missing_file_is_an_error() -> void:
 	var catalog := TraitCatalog.load_file("res://data/no_such_file.json")
 	assert_eq(catalog.errors.size(), 1)
+
+
+func test_level_outside_the_scale_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({"requires": {"light": {"min": 5}}})])
+	assert_eq(catalog.errors, ["test_fin: light min must be between 0 and 4"] as Array[String])
+	catalog = TraitCatalog.from_data([_trait({"requires": {"gravity": {"max": -1}}})])
+	assert_eq(catalog.errors.size(), 1)
+
+
+func test_duplicate_id_with_spaces_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data([_trait({}), _trait({"id": " test_fin "})])
+	assert_eq(catalog.errors, ["test_fin: the id is used twice"] as Array[String])
