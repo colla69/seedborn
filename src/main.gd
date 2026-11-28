@@ -1,7 +1,9 @@
-## Debug screen: shows the planet a seed produces, so the owner can check seeds by eye.
+## Debug screen: shows the planet a seed produces and the traits it allows,
+## so the owner can check seeds by eye.
 extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const Planet := preload("res://src/world/planet.gd")
 
 const BAR_COLORS := {
@@ -56,6 +58,12 @@ func _show_planet() -> void:
 	for dial in BAR_COLORS:
 		_dials.add_child(_level_row(dial, dials[dial]))
 	_dials.add_child(_liquid_row(planet.liquid))
+	%PossibleTraits.text = "possible: %s" % _trait_names(TraitPicker.possible_traits(planet))
+	%StartingTraits.text = "starting: %s" % _trait_names(TraitPicker.starting_traits(_seed, planet))
+
+
+func _trait_names(traits: Array) -> String:
+	return ", ".join(traits.map(func(entry: Dictionary) -> String: return entry["name"]))
 
 
 func _level_row(dial: String, level: int) -> Control:
