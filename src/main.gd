@@ -1,4 +1,4 @@
-## Debug screen: shows the planet a seed produces and the traits it allows,
+## Debug screen: shows the planet a seed produces, the chemistries and traits it allows,
 ## so the owner can check seeds by eye.
 extends Control
 
@@ -62,15 +62,20 @@ func _show_planet() -> void:
 		_dials.add_child(_level_row(dial, dials[dial]))
 	_dials.add_child(_liquid_row(planet.liquid))
 	_dials.add_child(_row(Planet.GEOLOGY_DIAL, planet.geology))
-	var chemistry_id: String = ChemistryPicker.chemistry(_seed, planet)["id"]
+	var chemistry := ChemistryPicker.chemistry(_seed, planet)
+	var chemistry_id: String = chemistry["id"]
+	%Chemistry.text = "chemistry: %s — %s" % [chemistry["name"], chemistry["description"]]
+	%PossibleChemistries.text = (
+		"possible chemistries: %s" % _names(ChemistryPicker.possible_chemistries(planet))
+	)
 	var possible := TraitPicker.possible_traits(planet, chemistry_id)
 	var starting := TraitPicker.starting_traits(_seed, planet, chemistry_id)
-	%PossibleTraits.text = "possible: %s" % _trait_names(possible)
-	%StartingTraits.text = "starting: %s" % _trait_names(starting)
+	%PossibleTraits.text = "possible: %s" % _names(possible)
+	%StartingTraits.text = "starting: %s" % _names(starting)
 
 
-func _trait_names(traits: Array) -> String:
-	return ", ".join(traits.map(func(entry: Dictionary) -> String: return entry["name"]))
+func _names(entries: Array) -> String:
+	return ", ".join(entries.map(func(entry: Dictionary) -> String: return entry["name"]))
 
 
 func _level_row(dial: String, level: int) -> Control:

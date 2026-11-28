@@ -1,6 +1,6 @@
-## The story of a seed: its planet, then each starting trait with the cause behind it.
-## Every cause comes from the trait's "requires" in data/traits.json, so the story
-## changes only when the generators or the data change.
+## The story of a seed: its planet, what its life is built from, then each starting trait,
+## each with the cause behind it. Every cause comes from a "requires" in data/traits.json
+## or data/chemistries.json, so the story changes only when the generators or the data change.
 ##
 ##   for line in Story.tell(42, true): print(line)
 extends RefCounted
@@ -27,12 +27,14 @@ const LIQUID_WORDS := {
 	"none": "no seas",
 }
 const ANYWHERE := "possible anywhere"
+const NOTHING_ELSE_FITS := "because no other chemistry fits the planet"
 
 
 static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 	var planet := PlanetGenerator.generate(world_seed, mild)
-	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var lines := PackedStringArray([_planet_line(planet)])
+	var chemistry := ChemistryPicker.chemistry(world_seed, planet)
+	var chemistry_id: String = chemistry["id"]
+	var lines := PackedStringArray([_planet_line(planet), _chemistry_line(chemistry, planet)])
 	for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
 		lines.append(_trait_line(entry, planet, chemistry_id))
 	return lines
@@ -44,7 +46,17 @@ static func _planet_line(planet: Planet) -> String:
 		var level: int = planet.get(dial)
 		parts.append("%s (%s %d)" % [LEVEL_WORDS[dial][level], dial, level])
 	parts.append(LIQUID_WORDS[planet.liquid])
+	parts.append("rich in %s" % ", ".join(planet.geology))
 	return "Planet: %s." % ", ".join(parts)
+
+
+static func _chemistry_line(chemistry: Dictionary, planet: Planet) -> String:
+	var head := "%s life" % chemistry["name"]
+	var requires: Dictionary = chemistry["requires"]
+	# Only the fallback chemistry is picked on a planet that does not meet its requires.
+	if not Conditions.meets(planet.to_dict(), requires):
+		return "%s — %s." % [head, NOTHING_ELSE_FITS]
+	return "%s — because %s." % [head, _causes(requires, planet, chemistry["id"])]
 
 
 static func _trait_line(entry: Dictionary, planet: Planet, chemistry_id: String) -> String:
@@ -52,21 +64,28 @@ static func _trait_line(entry: Dictionary, planet: Planet, chemistry_id: String)
 	var requires: Dictionary = entry["requires"]
 	if requires.is_empty():
 		return "%s — %s." % [head, ANYWHERE]
+	return "%s — because %s." % [head, _causes(requires, planet, chemistry_id)]
+
+
+static func _causes(requires: Dictionary, planet: Planet, chemistry_id: String) -> String:
 	var causes := PackedStringArray()
 	for dial: String in requires:
 		causes.append(_cause(dial, requires[dial], planet, chemistry_id))
-	return "%s — because %s." % [head, " and ".join(causes)]
+	return " and ".join(causes)
 
 
 static func _cause(
 	dial: String, condition: Dictionary, planet: Planet, chemistry_id: String
 ) -> String:
 	if dial == Conditions.CHEMISTRY_DIAL:
-		return "life is built from %s" % chemistry_id
+		return "life is %s" % chemistry_id
 	if dial == Planet.LIQUID_DIAL:
 		return "there are no seas" if planet.liquid == "none" else "the seas are %s" % planet.liquid
 	if dial == Planet.GEOLOGY_DIAL:
-		return "the planet is rich in %s" % ", ".join(planet.geology)
+		var matched: Array = condition["any"].filter(
+			func(material: String) -> bool: return planet.geology.has(material)
+		)
+		return "the planet is rich in %s" % ", ".join(matched)
 	var level: int = planet.get(dial)
 	if condition.has("min") and condition.has("max"):
 		return "%s is %d (needs %d to %d)" % [dial, level, condition["min"], condition["max"]]
