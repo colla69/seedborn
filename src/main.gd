@@ -47,7 +47,8 @@ func start_with(world_seed: int, mild: bool) -> void:
 	_seed_given = true
 
 
-## Back returns to this game. Without it, Back starts a new game on the shown seed.
+## Back returns to this game while the shown seed and Mild match it. Otherwise, Back starts
+## a new game on the shown seed.
 func keep_game(game: RefCounted) -> void:
 	_kept_game = game
 
@@ -75,8 +76,11 @@ func _on_globe_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
-	if _kept_game == null:
-		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
+	var mild := _mild_toggle.button_pressed
+	# Only an unchanged seed and setting give back the kept game, so a look at this
+	# screen does not lose a game in progress.
+	if _kept_game == null or _kept_game.world_seed != _seed or _kept_game.mild != mild:
+		_kept_game = GameState.new_game(_seed, mild)
 	map.start_with(_kept_game)
 	ScreenSwap.replace(self, map)
 
