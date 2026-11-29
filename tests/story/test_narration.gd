@@ -21,16 +21,23 @@ func test_the_same_seed_and_play_give_the_same_text() -> void:
 	assert_true(told > 0, "no seed told anything")
 
 
+## A choice that silences an older thread on its names ends that thread too.
 func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var open := {}
+		var slots_of := {}
 		for turn: int in TURNS + CLOSING_TURNS:
 			ScriptedPlay.play_turn(game)
 			for beat: Dictionary in game.last_story:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
+				if beat["fact"] == Narration.CHOICE_FACT:
+					for other: String in open.keys():
+						if slots_of[other] == beat["slots"]:
+							open.erase(other)
 				if beat["beat"] == "open" and turn < TURNS:
 					open[key] = turn + 1
+					slots_of[key] = beat["slots"]
 				elif beat["beat"] == "close":
 					open.erase(key)
 			if game.populations.is_empty():
@@ -75,6 +82,8 @@ func test_a_turn_tells_the_open_threads_before_a_new_one() -> void:
 ## Seed 42 announces a second volcano over the Plains while the first still strikes
 ## there; two threads with the same names would read as one that contradicts itself. A
 ## thread on a subject already told, or on names closed in the same turn, clashes too.
+## A choice must open, since the game hands it, so it silences an older thread on its
+## names instead.
 func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 	for seed_value: int in range(SEEDS) + [42]:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
@@ -87,6 +96,11 @@ func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 				if beat["beat"] == "open":
 					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
 					assert_true(not taken.has(key), label)
+					if beat["fact"] == Narration.CHOICE_FACT:
+						for other: String in taken.keys():
+							if taken[other] == beat["slots"]:
+								open.erase(other)
+								taken.erase(other)
 					assert_true(not taken.values().has(beat["slots"]), label)
 					open[key] = beat["slots"]
 					taken[key] = beat["slots"]
@@ -139,12 +153,15 @@ func test_every_line_in_the_data_is_one_sentence_with_known_slots() -> void:
 				slots_of[case] = slots
 	# "a {event}" reads wrong for a name that starts with a vowel, such as "a ice age".
 	var article := RegEx.create_from_string("(?i)\\ban? \\{event\\}")
+	# "in {where}" reads wrong when {where} is "the whole planet".
+	var in_where := RegEx.create_from_string("(?i)\\bin \\{where\\}")
 	for case: Dictionary in cases:
 		assert_true(Narration.FACTS.has(case["fact"]), "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
 		for line: String in case["lines"]:
 			assert_eq(sentence.search_all(line).size(), 1, line)
 			assert_true(article.search(line) == null, "%s: article before {event}" % line)
+			assert_true(in_where.search(line) == null, "%s: in before {where}" % line)
 			for found: RegExMatch in slot.search_all(line):
 				assert_true(slots_of.get(case, []).has(found.get_string(1)), "%s: slot" % line)
 
@@ -177,11 +194,12 @@ func test_thin_ground_closes_when_the_region_is_lost() -> void:
 	assert_eq(facts, ["open:region_barely_fits", "close:region_lost"] as Array[String])
 
 
-## A game with no events and no traits that holds regions 0 and 1, 20 each, and its
+## A game with no events, so no choice, and no traits that holds regions 0 and 1, 20 each, and its
 ## narration created on that state. Region 0 is the one that shrinks.
 func _thin_ground_setup() -> Dictionary:
 	var game := GameState.new_game(42, true)
 	game.events = []
+	game.pending_choice = GameState.NO_CHOICE
 	game.unlocked = [] as Array[String]
 	game.populations = {0: 20, 1: 20}
 	assert_true(game.fit(0) < GameState.GROWTH_FIT, "region 0 fits too well")
@@ -198,16 +216,19 @@ static func _thin_ground_facts(beats: Array[Dictionary]) -> Array[String]:
 
 
 ## On seed 42 the first turns tell one thread from start to end: the volcano announced
-## on turn 1 opens, builds, strikes and closes, in that order.
+## on turn 1 opens, with its choice, builds and strikes, in that order. A second volcano's
+## choice over the Plains then silences it before it closes.
 func test_seed_42_tells_its_first_volcano_in_order() -> void:
 	var game := GameState.new_game(42, true)
 	var beats: Array[String] = []
+	var told: Array[Dictionary] = game.last_story.duplicate()
 	for turn: int in 10:
 		ScriptedPlay.play_turn(game)
-		for beat: Dictionary in game.last_story:
-			if beat["thread"] == "planet_event" and beat["subject"] == 0:
-				beats.append(beat["beat"])
-	assert_eq(beats, ["open", "build", "peak", "close"] as Array[String])
+		told.append_array(game.last_story)
+	for beat: Dictionary in told:
+		if beat["thread"] == "planet_event" and beat["subject"] == 0:
+			beats.append(beat["beat"])
+	assert_eq(beats, ["open", "build", "peak"] as Array[String])
 
 
 func _texts(seed_value: int, turns: int) -> Array[String]:
@@ -237,7 +258,22 @@ static func _fact_holds(
 		var event: Dictionary = game.events[subject]
 		var hits_held: bool = event["regions"].any(func(id: int) -> bool: return held.has(id))
 		var is_global: bool = game.event_types[event["event_id"]]["scope"] == EventCatalog.GLOBAL
+		var answer: String = game.choices.get(subject, "")
+		var coming: bool = game.turn < event["start_turn"]
 		match beat["fact"]:
+			Narration.CHOICE_FACT:
+				return game.pending_choice == subject and hits_held
+			"event_fled":
+				return coming and answer == GameState.FLED and not hits_held
+			"event_stayed":
+				return coming and answer == GameState.STAYED and hits_held
+			"event_struck_fled":
+				return not coming and answer == GameState.FLED and not hits_held
+			"event_struck_stayed":
+				return not coming and answer == GameState.STAYED and hits_held
+			"event_over_fled":
+				var over: bool = event["end_turn"] < game.turn
+				return over and answer == GameState.FLED and not hits_held
 			"event_announced":
 				var ahead: int = event["start_turn"] - game.turn
 				return 0 < ahead and ahead <= GameState.ANNOUNCE_TURNS and (is_global or hits_held)
