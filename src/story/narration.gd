@@ -42,6 +42,9 @@ const RECORD_CHOICE := "choice"
 ##   and the event is still to come;
 ## - event_struck_fled / event_struck_stayed: the event has started, after that answer;
 ## - event_over_fled: the event is over, and the player had answered with Flee;
+## - event_over_stayed: the event is over, the player had answered with Stay, the species
+##   held a region it hit while it raged, and holds none of them now;
+## - region_new_water: region_new_kind holds, and the region's biome is water;
 ## - region_new_kind: the species holds the region, and held no region of its biome before;
 ## - region_barely_fits: the species holds the region, fits it less than well enough to
 ##   grow, and has fewer there than at the last turn;
@@ -62,6 +65,8 @@ const FACTS: Array[String] = [
 	"event_struck_fled",
 	"event_struck_stayed",
 	"event_over_fled",
+	"event_over_stayed",
+	"region_new_water",
 	"region_new_kind",
 	"region_barely_fits",
 	"region_grew",
@@ -94,6 +99,11 @@ var _before: Dictionary = {}
 ## Biomes of every region the species has held, at the last tell().
 var _biomes_held: Dictionary = {}
 var _region_names: Dictionary = {}
+## Indices in game.events of the events that struck while the species held a region they
+## hit, as a set.
+var _met: Dictionary = {}
+## Ids of the regions whose biome is water, as a set.
+var _water_regions: Dictionary = {}
 var _growth_fit: int
 var _announce_turns: int
 var _ended := false
@@ -113,11 +123,14 @@ static func create(
 	narration._rng = SeedRng.new(SeedRng.derive(game.world_seed, "narration"))
 	narration._growth_fit = growth_fit
 	narration._announce_turns = announce_turns
-	var biome_names := {}
+	var biomes := {}
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		biome_names[biome["id"]] = biome["name"]
+		biomes[biome["id"]] = biome
 	for region: Dictionary in game.region_map.regions:
-		narration._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
+		var biome: Dictionary = biomes.get(region["biome"], {})
+		narration._region_names[region["id"]] = biome.get("name", region["biome"])
+		if biome.get("water", false):
+			narration._water_regions[region["id"]] = true
 	for region_id: int in game.populations:
 		var arrival := {"kind": RECORD_ARRIVAL, "turn": game.turn}
 		arrival["region"] = narration._region_names[region_id]
@@ -143,7 +156,8 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 
 
 ## Adds the player's choice on this turn to the record: choice is "spread", "move" or
-## "unlock", slots the names its line may use, {"region"} or {"trait"}.
+## "unlock", or "spread_further" or "move_further" into a biome the species holds; slots
+## the names its line may use, {"region"} or {"trait"}.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 	record.append({"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots})
 
@@ -311,6 +325,13 @@ func _holds_answer_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			holds = not _is_coming(game, subject) and _answered(game, subject, game.STAYED)
 		"event_over_fled":
 			holds = _is_over(game, subject) and _answered(game, subject, game.FLED)
+		"event_over_stayed":
+			holds = (
+				_is_over(game, subject)
+				and _answered(game, subject, game.STAYED)
+				and _met.has(subject)
+				and not _holds_any(game, game.events[subject]["regions"])
+			)
 		_:
 			push_error("threads.json names an unknown fact: %s" % fact)
 	return holds
@@ -321,8 +342,9 @@ func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
 	var holds := false
 	match fact:
 		"region_new_kind":
-			var biome: String = game.region_map.regions[subject]["biome"]
-			holds = held and not _biomes_held.has(biome)
+			holds = _is_new_kind(game, subject)
+		"region_new_water":
+			holds = _is_new_kind(game, subject) and _water_regions.has(subject)
 		"region_barely_fits":
 			holds = _shrank(game, subject) and game.fit(subject) < _growth_fit
 		"region_grew":
@@ -340,6 +362,11 @@ func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
 		_:
 			push_error("threads.json names an unknown fact: %s" % fact)
 	return holds
+
+
+func _is_new_kind(game: RefCounted, region_id: int) -> bool:
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	return game.populations.has(region_id) and not _biomes_held.has(biome)
 
 
 func _is_coming(game: RefCounted, event_index: int) -> bool:
@@ -403,13 +430,14 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 
 
 ## A beat of the thread with a line of the case, picked with the seed among the lines not
-## told yet, so a game repeats a line only after it has told all of them.
+## told yet, so a game repeats a line only after it has told all of them. When the lines
+## start over, the last one told is left out of the first pick, so no line follows itself.
 func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictionary:
 	var lines: Array = case["lines"]
 	var used_key := "%s/%s/%s" % [thread["id"], BEATS[index], case["fact"]]
 	var used: Array = _used.get(used_key, [])
 	if used.size() >= lines.size():
-		used = []
+		used = [used[-1]] if lines.size() > 1 else []
 	var fresh: Array = range(lines.size()).filter(func(i: int) -> bool: return not used.has(i))
 	var picked: int = _rng.pick(fresh)
 	used.append(picked)
@@ -464,6 +492,11 @@ static func _key(thread: Dictionary) -> String:
 
 func _remember(game: RefCounted) -> void:
 	_before = game.populations.duplicate()
+	for index: int in game.events.size():
+		var event: Dictionary = game.events[index]
+		var raging: bool = event["start_turn"] <= game.turn and game.turn <= event["end_turn"]
+		if raging and _holds_any(game, event["regions"]):
+			_met[index] = true
 	for region_id: int in game.populations:
 		_biomes_held[game.region_map.regions[region_id]["biome"]] = true
 
