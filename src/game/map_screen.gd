@@ -10,6 +10,7 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
+const HistoryPanel := preload("res://src/game/history_panel.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 const NEWS_FADE_SECONDS := 0.5
@@ -26,6 +27,7 @@ var _selected := -1
 ## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
 var _target := -1
 var _biome_names: Dictionary = {}
+var _history: Control
 
 @onready var _board: Control = %Board
 @onready var _info: Label = %Info
@@ -56,6 +58,11 @@ func _ready() -> void:
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	%NewGameButton.pressed.connect(_on_new_game_pressed)
+	%HistoryButton.pressed.connect(_on_history_pressed)
+	# Last, so it lies above the menu and everything else.
+	_history = HistoryPanel.new()
+	add_child(_history)
+	_history.region_chosen.connect(_show_region)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 
@@ -88,6 +95,24 @@ func _on_region_tapped(region_id: int) -> void:
 	else:
 		_selected = -1
 	_show_selection()
+	_info.text = _region_info(region_id)
+
+
+func _on_history_pressed() -> void:
+	_target = -1
+	_show_selection()
+	_history.open(_game.history)
+
+
+## Highlights a region chosen in the history and tells about it. A region with a
+## population is selected, as a tap selects it. One without is only drawn as selected, so
+## the player sees where it lies, and the next tap on the board starts afresh.
+func _show_region(region_id: int) -> void:
+	_target = -1
+	_selected = region_id if _game.populations.has(region_id) else -1
+	_show_selection()
+	if _selected < 0:
+		_board.show_selection(region_id, [] as Array[int])
 	_info.text = _region_info(region_id)
 
 

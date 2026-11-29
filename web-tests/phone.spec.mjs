@@ -28,6 +28,19 @@ test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
   await expect.poll(async () => (await state(page)).scroll[1]).toBeGreaterThan(0);
 });
 
+test("History opens the history panel and Close shuts it", async ({ page }, info) => {
+  await openGame(page);
+  await tapButton(page, "EndTurnButton");
+  await tapButton(page, "HistoryButton");
+  const closeShown = async () => "HistoryCloseButton" in (await state(page)).buttons;
+  await expect.poll(closeShown).toBe(true);
+  // The panel slides in for a quarter second.
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath("history.png") });
+  await tapButton(page, "HistoryCloseButton");
+  await expect.poll(closeShown).toBe(false);
+});
+
 test("a finger drag pans the skill tree sideways", async ({ page }) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
