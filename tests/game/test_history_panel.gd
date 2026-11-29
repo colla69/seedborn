@@ -27,6 +27,7 @@ func test_the_list_shows_the_newest_turn_first_under_headings() -> void:
 			"+3 EP: 3 base, 0 pressure",
 			"Turn 1",
 			"+3 EP: 3 base, 0 pressure",
+			"Stayed for the Volcano",
 			"Volcano announced: in 3 turns",
 		]
 	)
