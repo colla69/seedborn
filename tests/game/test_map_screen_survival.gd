@@ -4,6 +4,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
+const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 
 const FITS := {"id": "fits", "name": "Fits", "tier": 1, "requires": {}}
 const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
@@ -50,27 +51,25 @@ func test_survival_line_is_red_after_a_loss_only() -> void:
 	screen.free()
 
 
-func test_a_species_that_dies_out_gets_the_news_and_a_new_game_on_its_seed() -> void:
+func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() -> void:
 	var game := GameState.new_game(42, true)
 	game.tree = [NEVER]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {0: 1}
 	var screen := _open_screen(game)
+	var root := (Engine.get_main_loop() as SceneTree).root
 	_end_turn(screen)
 	assert_true(game.populations.is_empty(), "the last population died")
-	var news: Label = screen.get_node("%EventNews")
-	assert_true(news.text.contains("Your life died out on turn 1"), news.text)
-	var new_game: Button = screen.get_node("%NewGameButton")
-	assert_true(new_game.visible, "new game button")
-	assert_true(not screen.get_node("%EndTurnButton").visible, "no more turns")
-	var root := (Engine.get_main_loop() as SceneTree).root
-	new_game.pressed.emit()
+	var book: Control = root.get_child(root.get_child_count() - 1)
+	assert_eq(book.scene_file_path, BOOK_SCREEN_PATH)
+	book.get_node("%NewGameButton").pressed.emit()
 	var fresh: Control = root.get_child(root.get_child_count() - 1)
-	assert_true(fresh != screen and fresh.scene_file_path == screen.scene_file_path, "map screen")
+	assert_eq(fresh.scene_file_path, screen.scene_file_path)
 	assert_eq(fresh._game.world_seed, 42)
 	assert_eq(fresh._game.turn, 1)
 	assert_eq(fresh._game.total_population(), GameState.START_POPULATION)
 	fresh.free()
+	book.free()
 	screen.free()
 
 

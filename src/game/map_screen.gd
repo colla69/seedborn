@@ -23,6 +23,7 @@ const NEWS_FADE_SECONDS := 0.5
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
+const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
 const LOSS_COLOR := Color(1, 0.35, 0.3)
@@ -65,7 +66,6 @@ func _ready() -> void:
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
-	%NewGameButton.pressed.connect(_on_new_game_pressed)
 	%HistoryButton.pressed.connect(_on_history_pressed)
 	# Last, so it lies above the menu and everything else.
 	_history = HistoryPanel.new()
@@ -87,8 +87,14 @@ func _input(event: InputEvent) -> void:
 		_show_selection()
 
 
+## When the species dies out, the book of the game opens in place of the map.
 func _on_end_turn_pressed() -> void:
 	_game.end_turn()
+	if _game.populations.is_empty():
+		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
+		book.start_with(_game)
+		ScreenSwap.replace(self, book)
+		return
 	_selected = -1
 	_target = -1
 	_show_game(true)
@@ -141,13 +147,6 @@ func _on_debug_pressed() -> void:
 	ScreenSwap.replace(self, screen)
 
 
-## A new game on the same seed and mildness, on a fresh map screen.
-func _on_new_game_pressed() -> void:
-	var screen: Control = (load(scene_file_path) as PackedScene).instantiate()
-	screen.start_with(GameState.new_game(_game.world_seed, _game.mild))
-	ScreenSwap.replace(self, screen)
-
-
 func _on_evolve_pressed() -> void:
 	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game)
@@ -165,8 +164,7 @@ func _show_game(animate: bool) -> void:
 	_show_events()
 
 
-## How the species is doing, in red when the last turn cost it population. When it died
-## out, End turn gives way to a new game.
+## How the species is doing, in red when the last turn cost it population.
 func _show_survival() -> void:
 	var survival: Label = %Survival
 	var regions: int = _game.populations.size()
@@ -182,9 +180,6 @@ func _show_survival() -> void:
 		survival.add_theme_color_override("font_color", LOSS_COLOR)
 	else:
 		survival.remove_theme_color_override("font_color")
-	var died_out: bool = _game.populations.is_empty()
-	%EndTurnButton.visible = not died_out
-	%NewGameButton.visible = died_out
 
 
 ## A banner for each active and upcoming event, and their regions marked on the board.
@@ -243,12 +238,9 @@ func _show_news() -> void:
 			lines.append("%s ends" % _event_name(event))
 	if _game.last_survival_points > 0:
 		lines.append("Survivors: +%d EP" % _game.last_survival_points)
-	if _game.populations.is_empty():
-		lines.append("Your life died out on turn %d" % (_game.turn - 1))
-	else:
-		var hint := TurnHint.text(_game)
-		if not hint.is_empty():
-			lines.append(hint)
+	var hint := TurnHint.text(_game)
+	if not hint.is_empty():
+		lines.append(hint)
 	var news: Label = %EventNews
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()

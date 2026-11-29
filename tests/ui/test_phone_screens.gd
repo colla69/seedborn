@@ -15,8 +15,12 @@ const HistoryPanel := preload("res://src/game/history_panel.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 
+const BookScreenScene := preload("res://src/story/book_screen.tscn")
+const Book := preload("res://src/story/book.gd")
+
 const SEEDS := 20
 const STORY_TURNS := 20
+const BOOK_TURNS := 40
 
 
 func test_the_debug_screen_fits_a_phone() -> void:
@@ -191,6 +195,36 @@ func test_the_history_panel_after_30_turns_fits_a_phone() -> void:
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		phone.free()
+
+
+## The longest book of SEEDS seeds after BOOK_TURNS scripted turns, scrolled to its end.
+func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
+	var longest: RefCounted
+	var longest_words := -1
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in BOOK_TURNS:
+			if game.populations.is_empty():
+				break
+			ScriptedPlay.play_turn(game)
+		var words := Book.word_count(Book.chapter_one(game))
+		if words > longest_words:
+			longest_words = words
+			longest = game
+	var phone := Phone.open(
+		BookScreenScene, func(screen: Control) -> void: screen.start_with(longest)
+	)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var scroll: ScrollContainer = screen.get_node("%BookScroll")
+	assert_true(scroll.get_v_scroll_bar().max_value > scroll.size.y, "the book scrolls")
+	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+	await Phone.lay_out()
+	var label := "seed %d, %d words" % [longest.world_seed, longest_words]
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+	assert_true(screen.get_node("%NewGameButton").is_visible_in_tree(), label)
+	phone.free()
 
 
 func test_the_tree_screen_fits_a_phone() -> void:
