@@ -26,7 +26,7 @@ func test_shipped_catalog_loads_without_errors() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	assert_eq(catalog.errors, [] as Array[String])
 	assert_true(
-		catalog.traits.size() >= 80 and catalog.traits.size() <= 110,
+		catalog.traits.size() >= 80 and catalog.traits.size() <= 100,
 		"got %d traits" % catalog.traits.size()
 	)
 	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
