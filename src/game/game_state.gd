@@ -72,6 +72,8 @@ var last_base_points: int = 0
 var last_regions_held: int = 0
 var last_pressure_points: int = 0
 var last_survival_points: int = 0
+## total_population() after the last end_turn() minus that before it.
+var last_population_change: int = 0
 ## The planet events of event_schedule.gd, in start order.
 var events: Array = []
 ## Event id → that event's entry in data/events.json, with its name, description and
@@ -103,6 +105,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 func end_turn() -> void:
 	var pressure := 0
+	var total_before := total_population()
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
@@ -113,6 +116,7 @@ func end_turn() -> void:
 		populations[region_id] = next
 		if region_fit < GROWTH_FIT:
 			pressure += floori(_percent(next, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
+	last_population_change = total_population() - total_before
 	last_regions_held = populations.size()
 	last_base_points = BASE_POINTS + last_regions_held
 	last_pressure_points = pressure

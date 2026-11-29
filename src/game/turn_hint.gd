@@ -1,0 +1,88 @@
+## The one hint the map screen shows after a turn: the most urgent problem of the
+## species, with the action that helps. Plain data, so it is tested headless.
+##
+##   var text := TurnHint.text(game)  # "" when nothing needs doing
+extends RefCounted
+
+const GameState := preload("res://src/game/game_state.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+
+
+## The checks run in this order, and the first that finds something gives the hint.
+static func text(game: RefCounted) -> String:
+	var names := _biome_names()
+	for check: Callable in [_event_hint, _shrink_hint, _evolve_hint, _neighbor_hint]:
+		var hint: String = check.call(game, names)
+		if not hint.is_empty():
+			return hint
+	return ""
+
+
+## The soonest announced event that will hit a held region.
+static func _event_hint(game: RefCounted, names: Dictionary) -> String:
+	for event: Dictionary in game.upcoming(GameState.ANNOUNCE_TURNS):
+		for region_id: int in event["regions"]:
+			if not game.populations.has(region_id):
+				continue
+			var wait: int = event["start_turn"] - game.turn
+			return (
+				"%s hits %s in %d %s. Move away, or stay for survival points."
+				% [
+					game.event_types[event["event_id"]]["name"],
+					_region_name(game, region_id, names),
+					wait,
+					"turn" if wait == 1 else "turns",
+				]
+			)
+	return ""
+
+
+## The held region with the lowest fit, when that fit makes it shrink.
+static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
+	var worst := -1
+	for region_id: int in game.populations:
+		if worst < 0 or game.fit(region_id) < game.fit(worst):
+			worst = region_id
+	if worst < 0 or game.fit(worst) >= GameState.GROWTH_FIT:
+		return ""
+	return (
+		"%s shrinks: your species fits it %d%%. Move to a better neighbour or evolve."
+		% [_region_name(game, worst, names), game.fit(worst)]
+	)
+
+
+static func _evolve_hint(game: RefCounted, _names: Dictionary) -> String:
+	for entry: Dictionary in game.tree:
+		if game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
+			return "You can evolve: %d EP. Open Evolve." % game.evolution_points
+	return ""
+
+
+## The free neighbor of a held region that fits better than that region, best first.
+static func _neighbor_hint(game: RefCounted, names: Dictionary) -> String:
+	var best := -1
+	var best_fit := -1
+	for region_id: int in game.populations:
+		var here: int = game.fit(region_id)
+		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+			var there: int = game.fit(neighbor)
+			if not game.populations.has(neighbor) and there > here and there > best_fit:
+				best = neighbor
+				best_fit = there
+	if best < 0:
+		return ""
+	return (
+		"%s next to you would fit %d%%. Spread there." % [_region_name(game, best, names), best_fit]
+	)
+
+
+static func _region_name(game: RefCounted, region_id: int, names: Dictionary) -> String:
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	return names.get(biome, biome)
+
+
+static func _biome_names() -> Dictionary:
+	var names := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		names[biome["id"]] = biome["name"]
+	return names

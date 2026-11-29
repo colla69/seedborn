@@ -8,6 +8,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TurnHint := preload("res://src/game/turn_hint.gd")
 
 const SEEDS := 20
 
@@ -30,6 +31,29 @@ func test_the_map_screen_fits_a_phone() -> void:
 			func(screen: Control) -> void: screen.start_with(game),
 			"seed %d" % seed_value
 		)
+
+
+## After a turn the survival line, the news and a hint all show at once.
+func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
+	var hinted := 0
+	# Seed 42 has an announced event after its first turn, so a hint shows.
+	for seed_value: int in range(SEEDS) + [42]:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		screen.get_node("%EndTurnButton").pressed.emit()
+		await Phone.lay_out()
+		var news: Label = screen.get_node("%EventNews")
+		var label := "seed %d" % seed_value
+		assert_true(screen.get_node("%Survival").visible, label)
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		if news.visible and not TurnHint.text(game).is_empty():
+			hinted += 1
+		phone.free()
+	assert_true(hinted > 0, "no seed showed a hint")
 
 
 ## For every region, the action menu opened on it lies on the screen and beside the field.
