@@ -4,6 +4,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const TraitWorth := preload("res://src/game/trait_worth.gd")
 
 const TOUCH_MIN := 48.0
 const MIN_FONT_SIZE := 20
@@ -220,9 +221,74 @@ func test_panel_names_the_traits_an_unlock_closes() -> void:
 	var screen := _open_screen(game)
 	_tap(screen, "rival_a")
 	var details: String = screen.get_node("%Details").text
-	assert_true(details.contains("closes for good: Rival B."), details)
+	assert_true(details.contains("Closes for good: Rival B."), details)
 	screen.get_node("%UnlockButton").pressed.emit()
 	assert_true(screen.get_node("%Canvas/rival_b/Strike").visible, "closed")
+	screen.free()
+
+
+func test_panel_of_a_locked_trait_on_seed_42_tells_what_it_is_worth() -> void:
+	var game := GameState.new_game(42, true)
+	var id := _first_locked_tier_one(game)
+	var screen := _open_screen(game)
+	_tap(screen, id)
+	var details: String = screen.get_node("%Details").text
+	var fitting: Array[int] = TraitWorth.regions_fitting(game, id)
+	var near := fitting.filter(
+		func(region_id: int) -> bool: return TraitWorth.is_near(game, region_id)
+	)
+	var fits_line := "Fits %d regions, %d next to you." % [fitting.size(), near.size()]
+	assert_true(details.contains(fits_line), details)
+	var lines := details.split("\n")
+	assert_eq(lines[1], screen._entries[id]["description"])
+	assert_eq(lines[2], fits_line, "under the description")
+	var opening: Array[String] = TraitWorth.opens(game, id)
+	if not opening.is_empty():
+		assert_true(details.contains("Opens: %s." % ", ".join(opening)), details)
+	var font := screen.get_theme_default_font()
+	for character: String in details.replace("\n", ""):
+		assert_true(font.has_char(character.unicode_at(0)), "the font draws %s" % character)
+	screen.free()
+
+
+func test_panel_shows_the_fit_change_of_the_held_regions_at_most_three() -> void:
+	var game := GameState.new_game(42, true)
+	game.events = []
+	game.tree = [_entry("root", 1, []), _entry("never", 1, []), _entry("rival_a", 2, ["rival_b"])]
+	game.tree.append(_entry("rival_b", 3, ["rival_a"]))
+	game.tree[1]["requires"] = {"light": {"min": 9}}
+	game.tree[3]["after"] = ["rival_a"]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	game.populations = {}
+	for region_id: int in 4:
+		game.populations[region_id] = 10
+	var screen := _open_screen(game)
+	_tap(screen, "never")
+	var details: String = screen.get_node("%Details").text
+	var line := details.split("\n")[3]
+	assert_true(line.begins_with("Where you live: "), line)
+	assert_eq(line.count("100% → 50%"), 3, line)
+	_tap(screen, "rival_a")
+	details = screen.get_node("%Details").text
+	assert_true(not details.contains("Where you live"), "nothing changes: %s" % details)
+	assert_true(details.contains("Opens: Rival B."), details)
+	assert_true(details.contains("Closes for good: Rival B."), details)
+	screen.free()
+
+
+func test_panel_of_a_closed_trait_tells_nothing_it_would_give() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = [_entry("root", 1, []), _entry("rival_a", 2, ["rival_b"])]
+	game.tree.append(_entry("rival_b", 2, ["rival_a"]))
+	game.unlocked = ["root", "rival_a"] as Array[String]
+	game.starting_count = 2
+	var screen := _open_screen(game)
+	_tap(screen, "rival_b")
+	var details: String = screen.get_node("%Details").text
+	assert_true(details.contains("Closed for good by Rival A"), details)
+	assert_true(not details.contains("Fits "), details)
+	assert_true(not details.contains("Closes for good:"), details)
 	screen.free()
 
 

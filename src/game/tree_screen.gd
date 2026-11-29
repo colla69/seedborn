@@ -11,6 +11,8 @@ const Story := preload("res://src/evolution/story.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const TreeLayout := preload("res://src/game/tree_layout.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const TraitWorth := preload("res://src/game/trait_worth.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -96,7 +98,11 @@ const STRIKE_WIDTH := 3.0
 # back on.
 const MET_MARK := "√"
 const UNMET_MARK := "×"
+## Held regions the sheet names with their fit now and with the tapped trait.
+const MAX_FIT_CHANGES := 3
 
+## Biome id → its name.
+var _biome_names: Dictionary = {}
 var _game: RefCounted
 var _selected := ""
 ## Trait id → its button on the canvas.
@@ -150,6 +156,8 @@ func _ready() -> void:
 	# The open sheet lies over the scroll area, and a drag on it must not move the map.
 	tree_drag.covers = [_sheet] as Array[Control]
 	DragScroll.attach(%DetailsScroll)
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		_biome_names[biome["id"]] = biome["name"]
 	_build_nodes()
 	_show_tree()
 
@@ -366,20 +374,41 @@ func _show_details() -> void:
 	var lines: Array[String] = [
 		"%s (%s, tier %d)" % [entry["name"], entry["kind"], entry["tier"]],
 		entry["description"],
-		"%s%s." % [cause.left(1).to_upper(), cause.substr(1)],
 	]
+	var state: GameState.NodeState = _game.node_state(_selected)
+	if state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED:
+		lines.append_array(worth_lines(_selected))
+	lines.append("%s%s." % [cause.left(1).to_upper(), cause.substr(1)])
 	if _game.unlocked.has(_selected):
 		lines.append(_game.can_unlock(_selected))
 	else:
 		for requirement: Dictionary in _game.requirements(_selected):
 			var mark := MET_MARK if requirement["met"] else UNMET_MARK
 			lines.append("%s %s" % [mark, requirement["text"]])
-	if _game.can_unlock(_selected) == "":
-		var closing: Array[String] = _game.closes(_selected)
-		if not closing.is_empty():
-			lines.append("Unlocking it closes for good: %s." % ", ".join(closing))
-		_unlock_button.visible = true
+	_unlock_button.visible = _game.can_unlock(_selected) == ""
 	_details.text = "\n".join(lines)
+
+
+## What the trait would do for the species on this map: where it fits, how it changes the
+## fit of the held regions, and which traits it opens and closes.
+func worth_lines(trait_id: String) -> Array[String]:
+	var fitting: Array[int] = TraitWorth.regions_fitting(_game, trait_id)
+	var near := fitting.filter(func(id: int) -> bool: return TraitWorth.is_near(_game, id))
+	var lines: Array[String] = ["Fits %d regions, %d next to you." % [fitting.size(), near.size()]]
+	var changes: Array[Dictionary] = TraitWorth.fit_changes(_game, trait_id)
+	if not changes.is_empty():
+		var parts: Array[String] = []
+		for change: Dictionary in changes.slice(0, MAX_FIT_CHANGES):
+			var biome: String = _game.region_map.regions[change["region_id"]]["biome"]
+			parts.append("%s %d%% → %d%%" % [_biome_names[biome], change["now"], change["with"]])
+		lines.append("Where you live: %s." % ", ".join(parts))
+	var opening: Array[String] = TraitWorth.opens(_game, trait_id)
+	if not opening.is_empty():
+		lines.append("Opens: %s." % ", ".join(opening))
+	var closing: Array[String] = _game.closes(trait_id)
+	if not closing.is_empty():
+		lines.append("Closes for good: %s." % ", ".join(closing))
+	return lines
 
 
 ## Lines to parents, the faint ones first so the open paths, or the path of the tapped
