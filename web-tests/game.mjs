@@ -59,11 +59,10 @@ export async function drag(page, from, to, steps = 12) {
         const canvas = document.querySelector("canvas");
         const touch = document.createTouch(window, canvas, 0, p.x, p.y, p.x, p.y);
         const list = type === "touchend" ? document.createTouchList() : document.createTouchList(touch);
-        const event = document.createEvent("TouchEvent");
-        event.initTouchEvent(
-          type, true, true, window, 0, p.x, p.y, p.x, p.y,
-          false, false, false, false, list, list, document.createTouchList(touch), 1, 0,
-        );
+        const changed = document.createTouchList(touch);
+        const event = new TouchEvent(type, {
+          touches: list, targetTouches: list, changedTouches: changed, bubbles: true, cancelable: true,
+        });
         canvas.dispatchEvent(event);
       },
       { type, p },
