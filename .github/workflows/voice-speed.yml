@@ -1,0 +1,41 @@
+name: Voice speed
+
+# Issue #115: does a speed-up at natural pitch work on desktop and in the web build?
+# Runs only when the test changes, or by hand. The report and the recordings are kept
+# as an artifact; the web build itself is left out, as it is 40 MB.
+on:
+  pull_request:
+    paths:
+      - "tools/voice_speed/**"
+      - "assets/test/**"
+      - ".github/workflows/voice-speed.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/seedborn/godot
+            ~/.local/share/godot/export_templates
+          key: export-web-${{ hashFiles('scripts/godot.sh', 'scripts/export.sh') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      # shell: bash adds pipefail, so a failed check fails the step despite the tee.
+      - run: bash tools/voice_speed/check.sh | tee report.txt
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-speed
+          path: |
+            report.txt
+            build/voice_speed
+            !build/voice_speed/web
