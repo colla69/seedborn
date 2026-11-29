@@ -9,6 +9,7 @@ const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TurnHint := preload("res://src/game/turn_hint.gd")
+const HistoryPanel := preload("res://src/game/history_panel.gd")
 
 const SEEDS := 20
 
@@ -111,6 +112,32 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 			# Tapping the selected region again clears the selection for the next one.
 			board.region_tapped.emit(source)
+		phone.free()
+
+
+## The History panel open after 30 turns, with a spread and a move in its list.
+func test_the_history_panel_after_30_turns_fits_a_phone() -> void:
+	for seed_value: int in range(SEEDS) + [42]:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var start: int = game.populations.keys()[0]
+		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
+		game.evolution_points = GameState.SPREAD_COST + GameState.MOVE_COST
+		game.populations[start] = GameState.SPREAD_MIN_POPULATION
+		game.spread(start, neighbor)
+		game.move(neighbor, start)
+		for turn: int in 30:
+			game.end_turn()
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		screen.get_node("%HistoryButton").pressed.emit()
+		await screen.get_tree().create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
+		await Phone.lay_out()
+		var label := "seed %d" % seed_value
+		assert_true(screen.get_node("HistoryPanel").visible, label)
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		phone.free()
 
 
