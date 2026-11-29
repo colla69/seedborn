@@ -1,19 +1,41 @@
 ## Lets the browser tests in web-tests/ see the game. In the web build with ?test=1 in the
 ## address, every frame writes the current screen to window.__seedborn as JSON: its name,
 ## its scroll position, and where each visible button is, in CSS pixels of the page. In
-## every other build it does nothing.
+## every other build it does nothing. With ?test=1&seed=42 the first game plays that seed,
+## so a test does not depend on a random planet.
 ##
 ##   window.__seedborn = {"screen": "TreeScreen", "scroll": [0, 120],
 ##       "buttons": {"BackButton": [24, 64, 200, 96]}}
 extends Node
 
+const NO_SEED := -1
+
 
 func _ready() -> void:
-	var on := (
+	set_process(_is_test_page())
+
+
+## The seed the test page asks for with seed=N, or NO_SEED.
+static func requested_seed() -> int:
+	if not _is_test_page():
+		return NO_SEED
+	return seed_in_query(str(JavaScriptBridge.eval("window.location.search")))
+
+
+## The N of seed=N in a query such as "?test=1&seed=42", or NO_SEED.
+static func seed_in_query(query: String) -> int:
+	for pair: String in query.trim_prefix("?").split("&"):
+		var value := pair.trim_prefix("seed=")
+		if value != pair and value.is_valid_int() and int(value) >= 0:
+			return int(value)
+	return NO_SEED
+
+
+static func _is_test_page() -> bool:
+	return (
 		OS.has_feature("web")
 		and str(JavaScriptBridge.eval("window.location.search")).contains("test=1")
 	)
-	set_process(on)
 
 
 func _process(_delta: float) -> void:

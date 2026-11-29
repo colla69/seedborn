@@ -226,13 +226,65 @@ func test_every_line_in_the_data_is_one_sentence_with_known_slots() -> void:
 			assert_true(not kind["beats"][beat].is_empty(), "%s has no %s" % [kind["id"], beat])
 			for case: Dictionary in kind["beats"][beat]:
 				slots_of[case] = slots
+	# "a {event}" reads wrong for a name that starts with a vowel, such as "a ice age".
+	var article := RegEx.create_from_string("(?i)\\ban? \\{event\\}")
 	for case: Dictionary in _cases(data):
 		assert_true(Narration.FACTS.has(case["fact"]), "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
 		for line: String in case["lines"]:
 			assert_eq(sentence.search_all(line).size(), 1, line)
+			assert_true(article.search(line) == null, "%s: article before {event}" % line)
 			for found: RegExMatch in slot.search_all(line):
 				assert_true(slots_of.get(case, []).has(found.get_string(1)), "%s: slot" % line)
+
+
+## The scripted play never tells thin_ground, so a made-up state does: no traits, so
+## every region fits below GROWTH_FIT, and the shrinking region's biome is already held,
+## so new_ground does not open on it first.
+func test_thin_ground_opens_where_a_population_shrinks_and_closes_when_it_holds() -> void:
+	var setup := _thin_ground_setup()
+	var game: RefCounted = setup["game"]
+	var narration: RefCounted = setup["narration"]
+	var facts: Array[String] = []
+	for size: int in [15, 12, 12, 12]:
+		game.populations[0] = size
+		facts.append_array(_thin_ground_facts(narration.tell(game)))
+	var expected: Array[String] = [
+		"open:region_barely_fits", "build:region_shrank", "peak:region_held", "close:region_held"
+	]
+	assert_eq(facts, expected)
+
+
+func test_thin_ground_closes_when_the_region_is_lost() -> void:
+	var setup := _thin_ground_setup()
+	var game: RefCounted = setup["game"]
+	var narration: RefCounted = setup["narration"]
+	game.populations[0] = 15
+	var facts := _thin_ground_facts(narration.tell(game))
+	game.populations.erase(0)
+	facts.append_array(_thin_ground_facts(narration.tell(game)))
+	assert_eq(facts, ["open:region_barely_fits", "close:region_lost"] as Array[String])
+
+
+## A game with no events, so no choice, and no traits that holds regions 0 and 1, 20 each, and its
+## narration created on that state. Region 0 is the one that shrinks.
+func _thin_ground_setup() -> Dictionary:
+	var game := GameState.new_game(42, true)
+	game.events = []
+	game.pending_choice = GameState.NO_CHOICE
+	game.unlocked = [] as Array[String]
+	game.populations = {0: 20, 1: 20}
+	assert_true(game.fit(0) < GameState.GROWTH_FIT, "region 0 fits too well")
+	var narration := Narration.create(game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS)
+	return {"game": game, "narration": narration}
+
+
+static func _thin_ground_facts(beats: Array[Dictionary]) -> Array[String]:
+	var facts: Array[String] = []
+	for beat: Dictionary in beats:
+		if beat["thread"] == "thin_ground" and beat["subject"] == 0:
+			facts.append("%s:%s" % [beat["beat"], beat["fact"]])
+	return facts
 
 
 ## The voice reads a line without the names a written line has, so every line has a

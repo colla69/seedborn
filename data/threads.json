@@ -21,12 +21,12 @@
         "open": [
           {"fact": "event_announced", "lines": [
             "Signs of a coming {event} showed over {where}.",
-            "Quietly, over {where}, a coming {event} took shape.",
+            "Something over {where} hinted at the {event} to come.",
             "The signs over {where} warned of a looming {event}.",
             "A great {event} began to stir over {where}."
           ], "spoken": [
             "Signs of something coming showed in the sky.",
-            "Quietly, far off, something began to take shape.",
+            "Something far off hinted at the danger to come.",
             "The signs warned of something looming.",
             "Something great began to stir."
           ]}
@@ -91,12 +91,12 @@
           ]},
           {"fact": "event_struck", "lines": [
             "Then the {event} came to {where}.",
-            "The {event} struck {where}.",
-            "The wait was over: the {event} had reached {where}.",
+            "The {event} broke over {where}.",
+            "The wait was over: the {event} had come.",
             "And then the {event} was upon {where}."
           ], "spoken": [
             "Then the danger came.",
-            "The danger struck.",
+            "The danger broke over the land.",
             "The wait was over: the danger had come.",
             "And then the danger was upon the land."
           ]}
