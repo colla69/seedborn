@@ -112,6 +112,13 @@ func center_of(region_id: int) -> Vector2:
 	)
 
 
+## The box around the hex, on the board.
+func hex_rect(region_id: int) -> Rect2:
+	var radius := _radius()
+	var half := Vector2(sqrt(3.0) * radius / 2.0, radius)
+	return Rect2(center_of(region_id) - half, half * 2.0)
+
+
 func _gui_input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:

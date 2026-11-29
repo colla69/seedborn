@@ -1,7 +1,7 @@
 ## The main screen of chapter 1: the region map, where the player spreads or moves the
 ## species from hex to hex and ends turns. Tap a populated hex to select it, then a
-## neighbor to choose Spread or Move there. Tapping any hex tells why it is good or bad
-## for the species.
+## neighbor to open a menu on it with Spread and Move. Tapping any hex tells why it is
+## good or bad for the species.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -20,14 +20,15 @@ const FIRST_GAME_MILD := true
 
 var _game: RefCounted
 var _selected := -1
-## The neighbor of _selected the action buttons act on, or -1 when they are hidden.
+## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
 var _target := -1
 var _biome_names: Dictionary = {}
 
 @onready var _board: Control = %Board
 @onready var _info: Label = %Info
-@onready var _spread_button: Button = %SpreadButton
-@onready var _move_button: Button = %MoveButton
+@onready var _menu: PanelContainer = %ActionMenu
+@onready var _spread_choice: Button = %SpreadChoice
+@onready var _move_choice: Button = %MoveChoice
 
 
 ## Call before the screen enters the tree; without it the screen starts a new game.
@@ -44,15 +45,26 @@ func _ready() -> void:
 		_biome_names[biome["id"]] = biome["name"]
 	_board.setup(_game.region_map)
 	_board.region_tapped.connect(_on_region_tapped)
+	# A longer Info text shrinks the board, and its hexes move away from under the menu.
+	_board.resized.connect(_place_menu)
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_spread_button.text = "Spread (%d)" % GameState.SPREAD_COST
-	_move_button.text = "Move (%d)" % GameState.MOVE_COST
-	_spread_button.pressed.connect(_on_action_pressed.bind(_game.spread))
-	_move_button.pressed.connect(_on_action_pressed.bind(_game.move))
+	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
+	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
+
+
+## A tap outside the open menu closes it. A tap on another neighbor then opens it there,
+## since the board still gets the tap.
+func _input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press == null or not press.pressed or not _menu.visible:
+		return
+	if not _menu.get_global_rect().has_point(press.position):
+		_target = -1
+		_show_selection()
 
 
 func _on_end_turn_pressed() -> void:
@@ -250,10 +262,51 @@ func _show_selection() -> void:
 			if _game.can_spread(_selected, neighbor) or _game.can_move(_selected, neighbor):
 				lit.append(neighbor)
 	_board.show_selection(_selected, lit)
-	%ActionBar.visible = _target >= 0
-	if _target >= 0:
-		_spread_button.disabled = not _game.can_spread(_selected, _target)
-		_move_button.disabled = not _game.can_move(_selected, _target)
+	if _target < 0:
+		_menu.hide()
+		return
+	_spread_choice.disabled = not _game.can_spread(_selected, _target)
+	_spread_choice.text = "Spread · %d EP\n%s" % [GameState.SPREAD_COST, _spread_detail()]
+	_move_choice.disabled = not _game.can_move(_selected, _target)
+	_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
+	_menu.show()
+	_place_menu()
+
+
+func _place_menu() -> void:
+	if not _menu.visible:
+		return
+	var field: Rect2 = _board.hex_rect(_target)
+	field.position += _board.global_position - global_position
+	_menu.open_at(field, Rect2(Vector2.ZERO, size))
+
+
+## What a spread to _target does, or why it cannot.
+func _spread_detail() -> String:
+	var population: int = _game.populations.get(_selected, 0)
+	if population < GameState.SPREAD_MIN_POPULATION:
+		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
+	if _game.evolution_points < GameState.SPREAD_COST:
+		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
+	# Counted as GameState.spread() counts. GameState is at the linter's limit of public
+	# methods, so the count is repeated here, and the tests check it against the result.
+	var going := floori(population / 2.0)
+	return "%d go, %d stay" % [going, population - going]
+
+
+## What a move to _target does, or why it cannot.
+func _move_detail() -> String:
+	if _game.evolution_points < GameState.MOVE_COST:
+		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
+	var population: int = _game.populations.get(_selected, 0)
+	# As GameState.move() counts: all that fit into the target.
+	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)
+	var going := mini(population, room)
+	if going <= 0:
+		return "no room there"
+	if going == population:
+		return "all %d go" % going
+	return "%d go, %d stay" % [going, population - going]
 
 
 func _is_neighbor_of_selected(region_id: int) -> bool:
@@ -305,23 +358,4 @@ func _region_info(region_id: int) -> String:
 				% [GameState.SPREAD_COST, GameState.SPREAD_MIN_POPULATION, GameState.MOVE_COST]
 			)
 		)
-	if region_id == _target:
-		lines.append_array(_blocked_reasons())
 	return "\n".join(lines)
-
-
-## Why each disabled action button cannot act on _target.
-func _blocked_reasons() -> Array[String]:
-	var reasons: Array[String] = []
-	var points: int = _game.evolution_points
-	if _spread_button.disabled:
-		if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
-			reasons.append("Spread needs a population of %d." % GameState.SPREAD_MIN_POPULATION)
-		else:
-			reasons.append("Spread needs %d more EP." % (GameState.SPREAD_COST - points))
-	if _move_button.disabled:
-		if points < GameState.MOVE_COST:
-			reasons.append("Move needs %d more EP." % (GameState.MOVE_COST - points))
-		else:
-			reasons.append("Move: this region is full.")
-	return reasons
