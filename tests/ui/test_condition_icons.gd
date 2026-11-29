@@ -17,7 +17,9 @@ func test_every_dial_liquid_and_material_has_an_icon_that_loads() -> void:
 func test_a_level_condition_gives_the_dial_icon_and_its_range() -> void:
 	var text := ConditionIcons.condition("light", {"min": 2})
 	assert_eq(text, "%s 2–4" % _icon("light", "f3c623"))
-	assert_eq(ConditionIcons.condition("gravity", {"max": 1}), "%s 0–1" % _icon("gravity", "8e6c8a"))
+	assert_eq(
+		ConditionIcons.condition("gravity", {"max": 1}), "%s 0–1" % _icon("gravity", "8e6c8a")
+	)
 	assert_eq(
 		ConditionIcons.condition("radiation", {"min": 3, "max": 3}),
 		"%s 3" % _icon("radiation", "6bd425")
