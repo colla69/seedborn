@@ -7,6 +7,7 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const SEED_COUNT := 200
 
@@ -138,7 +139,8 @@ func _biome(overrides: Dictionary) -> Dictionary:
 
 func _fits(world_seed: int, planet: Planet, map: RefCounted) -> Array[int]:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
+	var tree := SkillTree.build(planet, chemistry_id, map)
+	var starting := TraitPicker.starting_traits(world_seed, tree)
 	var fits: Array[int] = []
 	for region: Dictionary in map.regions:
 		var dials: Dictionary = region["dials"].duplicate()
