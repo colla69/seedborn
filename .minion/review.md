@@ -20,7 +20,8 @@ when broken.
   test that checks layout must open its screen with `tests/ui/phone.gd`: the headless test
   window is 1280 px wide, so a screen opened in it hides what would not fit on a phone. A
   test that expects content wider than the phone screen, or a sideways scroll, is a
-  finding.
+  finding, except in a ScrollContainer marked with the meta `pans_both_ways` (the skill
+  tree).
 - **A bug fix brings its test.** A pull request that fixes a bug must add a test that
   fails on `dev` without the fix. The test must check the cause, such as the screen size
   the bug needs, not only the case that was reported. A fix without that test is a
