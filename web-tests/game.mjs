@@ -40,15 +40,31 @@ export async function drag(page, from, to, steps = 12) {
     await send("touchEnd", null);
     return;
   }
+  // WebKit on Linux has no Touch constructor. Its older document.createTouch is tried
+  // first; without it the drag falls back to a mouse drag, which the game handles too.
+  const canTouch = await page.evaluate(() => typeof document.createTouch === "function");
+  if (!canTouch) {
+    await page.mouse.move(points[0].x, points[0].y);
+    await page.mouse.down();
+    for (const p of points.slice(1)) {
+      await page.mouse.move(p.x, p.y);
+      await page.waitForTimeout(16);
+    }
+    await page.mouse.up();
+    return;
+  }
   const fire = (type, p) =>
     page.evaluate(
       ({ type, p }) => {
         const canvas = document.querySelector("canvas");
-        const touch = new Touch({ identifier: 0, target: canvas, clientX: p.x, clientY: p.y, pageX: p.x, pageY: p.y });
-        const list = type === "touchend" ? [] : [touch];
-        canvas.dispatchEvent(
-          new TouchEvent(type, { touches: list, targetTouches: list, changedTouches: [touch], bubbles: true, cancelable: true }),
+        const touch = document.createTouch(window, canvas, 0, p.x, p.y, p.x, p.y);
+        const list = type === "touchend" ? document.createTouchList() : document.createTouchList(touch);
+        const event = document.createEvent("TouchEvent");
+        event.initTouchEvent(
+          type, true, true, window, 0, p.x, p.y, p.x, p.y,
+          false, false, false, false, list, list, document.createTouchList(touch), 1, 0,
         );
+        canvas.dispatchEvent(event);
       },
       { type, p },
     );
