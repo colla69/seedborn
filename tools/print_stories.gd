@@ -6,7 +6,6 @@ const Story := preload("res://src/evolution/story.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
-const DyingPlay := preload("res://tools/dying_play.gd")
 const Book := preload("res://src/story/book.gd")
 const STORY_TURNS := 20
 const BOOK_TURNS := 40
@@ -23,7 +22,6 @@ const WILD_SEEDS: Array[int] = [1, 141, 580, 993, 47, 227, 688, 275, 14, 326]
 func _initialize() -> void:
 	_print_all(MILD_SEEDS, true)
 	_print_all(WILD_SEEDS, false)
-	_print_dying()
 	quit()
 
 
@@ -42,25 +40,6 @@ func _print_all(seeds: Array[int], mild: bool) -> void:
 		print("-- book: %d words --" % Book.word_count(book))
 		for paragraph: String in book:
 			print(paragraph)
-
-
-## The turns and the book of the play in tools/dying_play.gd, whose species dies out, so
-## the narrator's closing can be read in place.
-func _print_dying() -> void:
-	print("== seed %d (mild, dying play) ==" % DyingPlay.SEED)
-	print("-- turns --")
-	var game := GameState.new_game(DyingPlay.SEED, true)
-	for turn: int in range(1, DyingPlay.MAX_TURNS + 1):
-		if game.narration.has_ended():
-			break
-		DyingPlay.play_turn(game)
-		var text := Narration.text_of(game.last_story)
-		if not text.is_empty():
-			print("turn %d: %s" % [turn, text])
-	var book := Book.chapter_one(game)
-	print("-- book: %d words --" % Book.word_count(book))
-	for paragraph: String in book:
-		print(paragraph)
 
 
 ## Chapter 1 of the book after BOOK_TURNS turns of the scripted play, or fewer when the

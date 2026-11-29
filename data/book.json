@@ -18,18 +18,6 @@
       "Some of them spread into the {region}.",
       "A few groups set out for the {region}."
     ],
-    "spread_further": [
-      "Some of them spread on, across more of the {region}.",
-      "Part of them pushed further into the {region}.",
-      "Some of them went deeper into the {region}.",
-      "A few groups set out across more of the {region}."
-    ],
-    "move_further": [
-      "A whole band of them moved on, further across the {region}.",
-      "One group left its home for another part of the {region}.",
-      "One band moved deeper into the {region}.",
-      "A group moved, every one, to new ground in the {region}."
-    ],
     "move": [
       "A whole band of them moved to the {region}.",
       "One group left its home for the {region}.",
