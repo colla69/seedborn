@@ -10,7 +10,6 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
-const BANNER_FONT_SIZE := 26
 const NEWS_FADE_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
@@ -130,7 +129,6 @@ func _add_banner(text: String, event: Dictionary) -> void:
 	var banner := Button.new()
 	banner.text = text
 	banner.custom_minimum_size = Vector2(0, BANNER_HEIGHT)
-	banner.add_theme_font_size_override("font_size", BANNER_FONT_SIZE)
 	banner.pressed.connect(func() -> void: _info.text = _event_info(event))
 	%EventBanners.add_child(banner)
 
