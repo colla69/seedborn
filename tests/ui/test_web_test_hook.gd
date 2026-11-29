@@ -4,6 +4,9 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+## TEST_SEED in web-tests/game.mjs.
+const WEB_TEST_SEED := 42
 
 
 func test_the_state_names_the_screen_and_its_visible_buttons() -> void:
@@ -15,4 +18,26 @@ func test_the_state_names_the_screen_and_its_visible_buttons() -> void:
 	assert_true(state["buttons"].has("EvolveButton"), str(state["buttons"].keys()))
 	var rect: Array = state["buttons"]["EvolveButton"]
 	assert_true(rect[2] > 0 and rect[3] > 0, "has a size: %s" % [rect])
+	phone.free()
+
+
+func test_a_seed_in_the_query_is_read() -> void:
+	assert_eq(WebTestHook.seed_in_query("?test=1&seed=42"), 42)
+	assert_eq(WebTestHook.seed_in_query("?seed=7&test=1"), 7)
+	assert_eq(WebTestHook.seed_in_query("?test=1"), WebTestHook.NO_SEED)
+	assert_eq(WebTestHook.seed_in_query("?test=1&seed=x"), WebTestHook.NO_SEED)
+	assert_eq(WebTestHook.seed_in_query("?test=1&myseed=3"), WebTestHook.NO_SEED)
+
+
+## The browser drag tests play WEB_TEST_SEED. A tree that fits the screen cannot scroll,
+## and those tests then fail, as they did at random while each test played a random seed.
+func test_the_web_test_seed_has_a_tree_that_scrolls_both_ways() -> void:
+	var game := GameState.new_game(WEB_TEST_SEED, true)
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var scroll := Phone.screen_of(phone).find_child("Scroll", true, false) as ScrollContainer
+	var down := scroll.get_v_scroll_bar()
+	var across := scroll.get_h_scroll_bar()
+	assert_true(down.max_value - down.page > 0, "scrolls up and down")
+	assert_true(across.max_value - across.page > 0, "pans sideways")
 	phone.free()
