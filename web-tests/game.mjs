@@ -1,8 +1,12 @@
 // Helpers that drive the game like a finger and read what web_test_hook.gd writes.
 import { expect } from "@playwright/test";
 
+// The seed every test plays. A random planet can have a tree too short to scroll, and the
+// drag tests then fail at random. tests/ui/test_web_test_hook.gd checks this seed's tree.
+export const TEST_SEED = 42;
+
 export async function openGame(page) {
-  await page.goto("index.html?test=1");
+  await page.goto(`index.html?test=1&seed=${TEST_SEED}`);
   await expect.poll(() => state(page), { timeout: 60_000 }).toMatchObject({ screen: "MapScreen" });
 }
 
