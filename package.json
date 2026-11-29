@@ -1,0 +1,11 @@
+{
+  "name": "seedborn-web-tests",
+  "private": true,
+  "description": "Browser tests of the web build, run by scripts/web_test.sh",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

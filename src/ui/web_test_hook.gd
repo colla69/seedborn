@@ -1,0 +1,47 @@
+## Lets the browser tests in web-tests/ see the game. In the web build with ?test=1 in the
+## address, every frame writes the current screen to window.__seedborn as JSON: its name,
+## its scroll position, and where each visible button is, in CSS pixels of the page. In
+## every other build it does nothing.
+##
+##   window.__seedborn = {"screen": "TreeScreen", "scroll": [0, 120],
+##       "buttons": {"BackButton": [24, 64, 200, 96]}}
+extends Node
+
+
+func _ready() -> void:
+	var on := (
+		OS.has_feature("web")
+		and str(JavaScriptBridge.eval("window.location.search")).contains("test=1")
+	)
+	set_process(on)
+
+
+func _process(_delta: float) -> void:
+	var screen := get_tree().current_scene as Control
+	if screen == null:
+		return
+	JavaScriptBridge.eval("window.__seedborn = %s;" % JSON.stringify(state_of(screen)))
+
+
+## The screen as the tests read it. Rects are [x, y, width, height] in CSS pixels.
+static func state_of(screen: Control) -> Dictionary:
+	var to_page := _to_page(screen)
+	var buttons := {}
+	for node: Node in screen.find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		if button.is_visible_in_tree():
+			var rect := to_page * button.get_global_rect()
+			buttons[String(button.name)] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+	var scroll := [0, 0]
+	var scroll_node := screen.find_child("Scroll", true, false) as ScrollContainer
+	if scroll_node != null:
+		scroll = [scroll_node.scroll_horizontal, scroll_node.scroll_vertical]
+	return {"screen": String(screen.name), "scroll": scroll, "buttons": buttons}
+
+
+## Viewport pixels to CSS pixels: the stretch to window pixels, then the device pixel ratio.
+static func _to_page(screen: Control) -> Transform2D:
+	var ratio := 1.0
+	if OS.has_feature("web"):
+		ratio = float(JavaScriptBridge.eval("window.devicePixelRatio"))
+	return Transform2D.IDENTITY.scaled(Vector2.ONE / ratio) * screen.get_viewport().get_final_transform()
