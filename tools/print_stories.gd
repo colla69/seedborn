@@ -6,9 +6,7 @@ const Story := preload("res://src/evolution/story.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
-const Book := preload("res://src/story/book.gd")
 const STORY_TURNS := 20
-const BOOK_TURNS := 40
 
 ## Picked once so their planets lie far apart from each other and every chemistry shows
 ## at least twice (tests/tools/test_print_stories.gd). Keep the list fixed, so stories
@@ -36,21 +34,6 @@ func _print_all(seeds: Array[int], mild: bool) -> void:
 		print("-- turns --")
 		for line: String in turn_stories(world_seed, mild):
 			print(line)
-		var book := book_of(world_seed, mild)
-		print("-- book: %d words --" % Book.word_count(book))
-		for paragraph: String in book:
-			print(paragraph)
-
-
-## Chapter 1 of the book after BOOK_TURNS turns of the scripted play, or fewer when the
-## species dies out before.
-static func book_of(world_seed: int, mild: bool) -> Array[String]:
-	var game := GameState.new_game(world_seed, mild)
-	for turn: int in BOOK_TURNS:
-		if game.populations.is_empty():
-			break
-		ScriptedPlay.play_turn(game)
-	return Book.chapter_one(game)
 
 
 ## The narrator's text of each of STORY_TURNS turns of the scripted play, as

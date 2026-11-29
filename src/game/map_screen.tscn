@@ -155,6 +155,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "End turn"
 
+[node name="NewGameButton" type="Button" parent="Margin/Column/BottomBar"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New game"
+
 [node name="ActionMenu" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false

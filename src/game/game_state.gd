@@ -168,7 +168,6 @@ func spread(from_id: int, to_id: int) -> bool:
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	return true
 
 
@@ -195,7 +194,6 @@ func move(from_id: int, to_id: int) -> bool:
 		_log(HISTORY_REGION, "Left %s" % _region_names[from_id], from_id)
 	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, "move", {"region": _region_names[to_id]})
 	return true
 
 
@@ -274,9 +272,7 @@ func unlock(trait_id: String) -> bool:
 	var price := cost(trait_id)
 	evolution_points -= price
 	unlocked.append(trait_id)
-	var trait_name: String = _tree_entry(trait_id)["name"]
-	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [trait_name, price])
-	narration.note_choice(self, "unlock", {"trait": trait_name})
+	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [_tree_entry(trait_id)["name"], price])
 	return true
 
 
