@@ -103,17 +103,21 @@ func _many_branches() -> RefCounted:
 	game.tree = []
 	for index: int in 30:
 		var id := "root" if index == 0 else "branch_%d" % index
-		game.tree.append(
-			{
-				"id": id,
-				"name": id.capitalize(),
-				"description": "A made-up trait.",
-				"kind": "body",
-				"tier": 1,
-				"after": [],
-				"excludes": [],
-				"requires": {},
-			}
+		(
+			game
+			. tree
+			. append(
+				{
+					"id": id,
+					"name": id.capitalize(),
+					"description": "A made-up trait.",
+					"kind": "body",
+					"tier": 1,
+					"after": [],
+					"excludes": [],
+					"requires": {},
+				}
+			)
 		)
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1
