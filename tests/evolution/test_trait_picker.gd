@@ -5,6 +5,8 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SEED_COUNT := 1000
 
@@ -26,14 +28,14 @@ func test_starting_traits_are_three_possible_ones_with_a_sense() -> void:
 		for mild: bool in [true, false]:
 			var planet := PlanetGenerator.generate(world_seed, mild)
 			var chemistry_id := _chemistry_of(world_seed, planet)
-			var possible := TraitPicker.possible_traits(planet, chemistry_id)
-			var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
+			var tree := _tree(world_seed, planet, chemistry_id)
+			var starting := TraitPicker.starting_traits(world_seed, tree)
 			var label := "seed %d mild %s" % [world_seed, mild]
 			assert_eq(starting.size(), 3, label)
 			assert_true(_senses(starting) >= 1, label)
 			assert_eq(_ids(starting).size(), 3, "%s: a trait was drawn twice" % label)
 			for entry: Dictionary in starting:
-				assert_true(possible.has(entry), "%s: %s is not possible" % [label, entry["id"]])
+				assert_true(tree.has(entry), "%s: %s is not in the tree" % [label, entry["id"]])
 
 
 func test_most_starting_sets_hold_a_trait_of_their_own_chemistry() -> void:
@@ -43,7 +45,9 @@ func test_most_starting_sets_hold_a_trait_of_their_own_chemistry() -> void:
 		for mild: bool in [true, false]:
 			var planet := PlanetGenerator.generate(world_seed, mild)
 			var chemistry_id := _chemistry_of(world_seed, planet)
-			var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
+			var starting := TraitPicker.starting_traits(
+				world_seed, _tree(world_seed, planet, chemistry_id)
+			)
 			sets[chemistry_id] = sets.get(chemistry_id, 0) + 1
 			if starting.any(func(entry: Dictionary) -> bool: return _only_for(entry, chemistry_id)):
 				with_own[chemistry_id] = with_own.get(chemistry_id, 0) + 1
@@ -69,18 +73,17 @@ func test_chemistry_traits_never_fit_another_chemistry() -> void:
 
 
 func test_same_seed_gives_same_starting_traits() -> void:
-	var planet := PlanetGenerator.generate(7, false)
+	var tree := TraitPicker.possible_traits(PlanetGenerator.generate(7, false), "iron")
 	assert_eq(
-		_ids(TraitPicker.starting_traits(7, planet, "iron")),
-		_ids(TraitPicker.starting_traits(7, planet, "iron"))
+		_ids(TraitPicker.starting_traits(7, tree)), _ids(TraitPicker.starting_traits(7, tree))
 	)
 
 
 func test_starting_traits_depend_on_the_seed() -> void:
-	var planet := _planet(2, 2, 2, 2, 2, "water")
+	var tree := TraitPicker.possible_traits(_planet(2, 2, 2, 2, 2, "water"), "carbon")
 	var seen := {}
 	for world_seed in 20:
-		seen[str(_ids(TraitPicker.starting_traits(world_seed, planet, "carbon")))] = true
+		seen[str(_ids(TraitPicker.starting_traits(world_seed, tree)))] = true
 	assert_true(seen.size() > 1, "20 seeds gave one set of starting traits")
 
 
@@ -156,6 +159,10 @@ func test_chemistry_condition_needs_one_of_its_chemistries() -> void:
 	var requires := {"chemistry": {"any": ["iron", "copper"]}}
 	assert_true(Conditions.meets({"chemistry": "copper"}, requires))
 	assert_true(not Conditions.meets({"chemistry": "crystal"}, requires))
+
+
+func _tree(world_seed: int, planet: Planet, chemistry_id: String) -> Array:
+	return SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
 
 
 func _chemistry_of(world_seed: int, planet: Planet) -> String:
