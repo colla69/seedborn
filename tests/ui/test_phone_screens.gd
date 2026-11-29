@@ -32,6 +32,37 @@ func test_the_map_screen_fits_a_phone() -> void:
 		)
 
 
+## For every region, the action menu opened on it lies on the screen and beside the field.
+func test_the_action_menu_fits_a_phone_on_every_region() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var board: Control = screen.get_node("%Board")
+		var menu: Control = screen.get_node("%ActionMenu")
+		for target: int in game.region_map.regions.size():
+			var source: int = game.region_map.regions[target]["neighbors"][0]
+			game.populations = {source: 10}
+			board.region_tapped.emit(source)
+			board.region_tapped.emit(target)
+			var label := "seed %d, region %d" % [seed_value, target]
+			var field: Rect2 = board.hex_rect(target)
+			field.position += board.global_position
+			assert_true(menu.visible, label)
+			assert_true(
+				not menu.get_global_rect().intersects(field),
+				"%s: the menu %s covers its field %s" % [label, menu.get_global_rect(), field]
+			)
+			var found := Phone.problems(phone)
+			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+			# Tapping the selected region again clears the selection for the next one.
+			board.region_tapped.emit(source)
+		phone.free()
+
+
 func test_the_tree_screen_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
