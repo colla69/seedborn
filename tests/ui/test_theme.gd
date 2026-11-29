@@ -15,6 +15,7 @@ func test_the_theme_has_a_default_and_a_small_size() -> void:
 	var theme: Theme = load(THEME_PATH)
 	assert_eq(theme.default_font_size, 26, "default size")
 	assert_eq(theme.get_font_size("font_size", "SmallLabel"), 22, "SmallLabel")
+	assert_eq(theme.get_font_size("normal_font_size", "SmallRichText"), 22, "SmallRichText")
 	assert_eq(theme.get_font_size("font_size", "SmallButton"), 22, "SmallButton")
 	assert_eq(theme.get_font_size("font_size", "NarrowButton"), 20, "NarrowButton")
 

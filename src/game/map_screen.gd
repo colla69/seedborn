@@ -11,8 +11,11 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
+## Room between a banner's changes and its right edge.
+const BANNER_PADDING := 16
 const NEWS_FADE_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
@@ -30,7 +33,7 @@ var _biome_names: Dictionary = {}
 var _history: Control
 
 @onready var _board: Control = %Board
-@onready var _info: Label = %Info
+@onready var _info: RichTextLabel = %Info
 @onready var _menu: PanelContainer = %ActionMenu
 @onready var _spread_choice: Button = %SpreadChoice
 @onready var _move_choice: Button = %MoveChoice
@@ -200,8 +203,27 @@ func _add_banner(text: String, event: Dictionary) -> void:
 	var banner := Button.new()
 	banner.text = text
 	banner.custom_minimum_size = Vector2(0, BANNER_HEIGHT)
+	banner.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	banner.add_child(_banner_changes(_game.event_types[event["event_id"]]["modifiers"]))
 	banner.pressed.connect(func() -> void: _info.text = _event_info(event))
 	%EventBanners.add_child(banner)
+
+
+## The event's changes as icons on the right of its banner, such as "[sun] -1". A Button
+## cannot show BBCode, so a label lies over it and lets taps through.
+static func _banner_changes(modifiers: Dictionary) -> RichTextLabel:
+	var changes := RichTextLabel.new()
+	changes.name = "Changes"
+	changes.bbcode_enabled = true
+	changes.scroll_active = false
+	changes.autowrap_mode = TextServer.AUTOWRAP_OFF
+	changes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	changes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	changes.offset_right = -BANNER_PADDING
+	changes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	changes.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	changes.text = ConditionIcons.changes(modifiers)
+	return changes
 
 
 ## What the last end_turn() started and ended, faded in with the board.
@@ -234,20 +256,12 @@ func _event_info(event: Dictionary) -> String:
 	var lines: Array[String] = [
 		type["name"],
 		type["description"],
-		"%s for %s" % [_changes_text(type["modifiers"]), _turns(int(type["duration"]))],
+		"%s for %s" % [ConditionIcons.changes(type["modifiers"]), _turns(int(type["duration"]))],
 	]
 	var cause := _cause_text(type["requires"])
 	if not cause.is_empty():
 		lines.append(cause)
 	return "\n".join(lines)
-
-
-## Such as "radiation +2, light -1".
-static func _changes_text(modifiers: Dictionary) -> String:
-	var parts: Array[String] = []
-	for dial: String in modifiers:
-		parts.append("%s %+d" % [dial, int(modifiers[dial])])
-	return ", ".join(parts)
 
 
 ## Such as "because radiation is 3", from the planet dials the requires names. Empty when
@@ -384,7 +398,7 @@ func _region_info(region_id: int) -> String:
 	var dials: Dictionary = _game.dials(region_id)
 	var dial_texts: Array[String] = []
 	for dial: String in dials:
-		var text := "%s %s" % [dial, _dial_text(dials[dial])]
+		var text := ConditionIcons.value(dial, dials[dial])
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
@@ -395,7 +409,7 @@ func _region_info(region_id: int) -> String:
 	var lines: Array[String] = [
 		"%s — %s" % [_biome_names.get(region["biome"], region["biome"]), fit_text],
 		FitReport.reasons(_game, region_id),
-		", ".join(dial_texts),
+		"  ".join(dial_texts),
 	]
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
@@ -408,7 +422,7 @@ func _region_info(region_id: int) -> String:
 					% [
 						_event_name(event),
 						_turns(event["start_turn"] - _game.turn),
-						_changes_text(modifiers),
+						ConditionIcons.changes(modifiers),
 						during,
 					]
 				)

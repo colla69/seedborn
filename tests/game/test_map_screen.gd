@@ -173,7 +173,7 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	_tap(phone, board.global_position + board.center_of(neighbors[1]))
 	assert_true(menu.visible, "the menu moves to the other neighbor")
 	assert_true(menu.position != first, "at %s, as before" % menu.position)
-	(screen.get_node("%Info") as Label).text = "a line\n".repeat(10)
+	(screen.get_node("%Info") as RichTextLabel).text = "a line\n".repeat(10)
 	await Phone.lay_out()
 	var field: Rect2 = board.hex_rect(neighbors[1])
 	field.position += board.global_position

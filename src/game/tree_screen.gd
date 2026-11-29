@@ -13,6 +13,7 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const TreeLayout := preload("res://src/game/tree_layout.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -124,7 +125,7 @@ var _press_at := Vector2.INF
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _sheet: Control = %Sheet
-@onready var _details: Label = %Details
+@onready var _details: RichTextLabel = %Details
 @onready var _unlock_button: Button = %UnlockButton
 
 
@@ -379,6 +380,9 @@ func _show_details() -> void:
 	if state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED:
 		lines.append_array(worth_lines(_selected))
 	lines.append("%s%s." % [cause.left(1).to_upper(), cause.substr(1)])
+	var requires: Dictionary = entry["requires"]
+	if not requires.is_empty():
+		lines.append("Needs %s" % ConditionIcons.requires(requires))
 	if _game.unlocked.has(_selected):
 		lines.append(_game.can_unlock(_selected))
 	else:

@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
 
 func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> void:
@@ -36,8 +37,18 @@ func test_tapping_a_banner_shows_what_the_event_changes_and_why() -> void:
 	var info: String = screen.get_node("%Info").text
 	assert_true(info.contains("Radiation Storm"), info)
 	assert_true(info.contains("A crackling storm"), info)
-	assert_true(info.contains("radiation +2 for 3 turns"), info)
+	assert_true(info.contains("%s +2 for 3 turns" % ConditionIcons.icon("radiation")), info)
 	assert_true(info.contains("because radiation is 3"), info)
+	screen.free()
+
+
+func test_a_banner_shows_the_event_changes_as_icons_and_still_takes_taps() -> void:
+	var game := _game_with_quake_on_region_0(3, 4)
+	var screen := _open_screen(game)
+	var banner: Button = screen.get_node("%EventBanners").get_child(0)
+	var changes: RichTextLabel = banner.get_node("Changes")
+	assert_eq(changes.text, "%s +1" % ConditionIcons.icon("gravity"))
+	assert_eq(changes.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	screen.free()
 
 
@@ -54,7 +65,7 @@ func test_tapping_a_struck_hex_shows_the_fit_with_and_without_the_event() -> voi
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
 	assert_true(info.contains("fit 0% (100% without Quake)"), info)
-	assert_true(info.contains("gravity 3 (+1)"), info)
+	assert_true(info.contains("%s 3 (+1)" % ConditionIcons.icon("gravity")), info)
 	screen.free()
 
 
@@ -64,7 +75,8 @@ func test_tapping_a_warned_hex_shows_the_fit_during_the_event() -> void:
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
 	assert_true(info.contains("fit 100%"), info)
-	assert_true(info.contains("Quake in 2 turns: gravity +1, fit 0%"), info)
+	var during := "Quake in 2 turns: %s +1, fit 0%%" % ConditionIcons.icon("gravity")
+	assert_true(info.contains(during), info)
 	screen.free()
 
 
@@ -75,7 +87,8 @@ func test_fit_during_an_upcoming_event_leaves_out_events_ended_by_then() -> void
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("Drought in 3 turns: light -1, fit 100%"), info)
+	var during := "Drought in 3 turns: %s -1, fit 100%%" % ConditionIcons.icon("light")
+	assert_true(info.contains(during), info)
 	screen.free()
 
 

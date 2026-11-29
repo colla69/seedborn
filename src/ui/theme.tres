@@ -8,3 +8,5 @@ SmallButton/base_type = &"Button"
 SmallButton/font_sizes/font_size = 22
 SmallLabel/base_type = &"Label"
 SmallLabel/font_sizes/font_size = 22
+SmallRichText/base_type = &"RichTextLabel"
+SmallRichText/font_sizes/normal_font_size = 22

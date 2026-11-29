@@ -5,6 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
 const TOUCH_MIN := 48.0
 const MIN_FONT_SIZE := 20
@@ -185,6 +186,19 @@ func test_panel_shows_one_checklist_line_per_requirement() -> void:
 		"× Costs 10 evolution points (you have 3)",
 	]:
 		assert_true(details.has(line), "%s in %s" % [line, details])
+	screen.free()
+
+
+func test_panel_shows_the_trait_conditions_as_icons() -> void:
+	var game := GameState.new_game(42, true)
+	var lit := _entry("lit", 1, [])
+	lit["requires"] = {"light": {"min": 0}}
+	game.tree.append(lit)
+	var screen := _open_screen(game)
+	_tap(screen, "lit")
+	var details: PackedStringArray = screen.get_node("%Details").text.split("\n")
+	var needs := "Needs %s 0–4" % ConditionIcons.icon("light")
+	assert_true(details.has(needs), "%s in %s" % [needs, details])
 	screen.free()
 
 

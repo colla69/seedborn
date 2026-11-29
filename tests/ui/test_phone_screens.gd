@@ -177,13 +177,13 @@ func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
 ## Taps every trait, then the one whose sheet text is the longest, and waits until the
 ## sheet has slid up.
 func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
-	var details: Label = screen.get_node("%Details")
+	var details: RichTextLabel = screen.get_node("%Details")
 	var longest := ""
 	var longest_size := -1
 	for entry: Dictionary in game.tree:
 		(screen.get_node("%Canvas").get_node(NodePath(entry["id"])) as Button).pressed.emit()
-		if details.text.length() > longest_size:
-			longest_size = details.text.length()
+		if details.get_parsed_text().length() > longest_size:
+			longest_size = details.get_parsed_text().length()
 			longest = entry["id"]
 	await _open_sheet(screen, longest)
 

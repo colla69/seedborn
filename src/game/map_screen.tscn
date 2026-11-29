@@ -96,10 +96,13 @@ layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_board")
 
-[node name="Info" type="Label" parent="Margin/Column"]
+[node name="Info" type="RichTextLabel" parent="Margin/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
 autowrap_mode = 3
 
 [node name="BottomBar" type="HBoxContainer" parent="Margin/Column"]
