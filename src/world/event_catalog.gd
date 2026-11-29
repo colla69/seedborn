@@ -2,13 +2,17 @@
 ## checked against the planet, in the format of conditions.gd, and its "modifiers" change
 ## the level dials of the regions it hits for "duration" turns. A "regional" event hits
 ## "size" ({"min", "max"}) neighboring regions, only of its "biomes" when it lists them.
-## A "global" event hits every region and has neither field.
+## A "global" event hits every region and has neither field. An optional "weight_by"
+## makes the event more likely where one level dial of the planet is high: a dial name,
+## such as "radiation", or {"dial": "temperature", "low": true} for where it is low.
 ##
 ##   var catalog := EventCatalog.load_file(EventCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
 extends RefCounted
 
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const Planet := preload("res://src/world/planet.gd")
+const WEIGHT_BY_FIELDS: Array[String] = ["dial", "low"]
 const DEFAULT_PATH := "res://data/events.json"
 const REGIONAL := "regional"
 const GLOBAL := "global"
@@ -82,6 +86,8 @@ static func _check_event(
 	found.append_array(BiomeCatalog.check_modifiers(label, entry.get("modifiers")))
 	if not _is_whole_number(entry.get("duration")) or entry.get("duration") < 1:
 		found.append("%s: duration must be a whole number of turns, 1 or more" % label)
+	if entry.has("weight_by"):
+		found.append_array(_check_weight_by(label, entry["weight_by"]))
 	var scope: Variant = entry.get("scope")
 	if scope == REGIONAL:
 		found.append_array(_check_regional(label, entry, biome_ids))
@@ -122,6 +128,20 @@ static func _check_biomes(
 		if not biome_ids.has(biome):
 			found.append("%s: unknown biome %s" % [label, biome])
 	return found
+
+
+static func _check_weight_by(label: String, weight_by: Variant) -> Array[String]:
+	var dial: Variant = weight_by
+	if weight_by is Dictionary:
+		for key: Variant in weight_by:
+			if not WEIGHT_BY_FIELDS.has(key):
+				return ["%s: weight_by takes only dial and low, got %s" % [label, key]]
+		if weight_by.has("low") and not weight_by["low"] is bool:
+			return ["%s: weight_by low must be true or false" % label]
+		dial = weight_by.get("dial")
+	if not dial is String or not Planet.LEVEL_DIALS.has(dial):
+		return ["%s: unknown dial %s in weight_by" % [label, dial]]
+	return []
 
 
 ## JSON gives every number as a float, so 2.0 counts and 2.5 does not.
