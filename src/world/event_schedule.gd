@@ -39,11 +39,12 @@ static func schedule(world_seed: int, planet: Planet, map: RefCounted, turns: in
 	while mini(next_regional, next_global) <= turns:
 		if next_global <= next_regional:
 			if not global.is_empty():
-				found.append(_entry(rng.pick(global), next_global, all_regions.duplicate()))
+				var event: Dictionary = _pick_weighted(rng, global, dials)
+				found.append(_entry(event, next_global, all_regions.duplicate()))
 			next_global += rng.next_range(GLOBAL_GAP_MIN, GLOBAL_GAP_MAX)
 		else:
 			if not regional.is_empty():
-				var event: Dictionary = rng.pick(regional)
+				var event: Dictionary = _pick_weighted(rng, regional, dials)
 				found.append(_entry(event, next_regional, _place(rng, event, map)))
 			next_regional += rng.next_range(REGIONAL_GAP_MIN, REGIONAL_GAP_MAX)
 	return found
@@ -60,6 +61,37 @@ static func _possible(dials: Dictionary, map: RefCounted, scope: String) -> Arra
 				and (scope == EventCatalog.GLOBAL or not _starts(event, map).is_empty())
 			)
 	)
+
+
+## One draw: an event is picked with a chance in proportion to its weight.
+static func _pick_weighted(
+	rng: SeedRng, events: Array[Dictionary], dials: Dictionary
+) -> Dictionary:
+	var total := 0
+	for event: Dictionary in events:
+		total += weight(event, dials)
+	var roll := rng.next_int(total)
+	for event: Dictionary in events:
+		roll -= weight(event, dials)
+		if roll < 0:
+			return event
+	return events[-1]
+
+
+## 2 ^ level of the event's weight_by dial, or 2 ^ (4 - level) when it weighs by a low
+## level, so each level step doubles the chance. 1 for an event without weight_by.
+static func weight(event: Dictionary, dials: Dictionary) -> int:
+	if not event.has("weight_by"):
+		return 1
+	var weight_by: Variant = event["weight_by"]
+	var low := false
+	if weight_by is Dictionary:
+		low = weight_by.get("low", false)
+		weight_by = weight_by["dial"]
+	var level := int(dials[weight_by])
+	if low:
+		level = Planet.LEVEL_MAX - level
+	return 1 << level
 
 
 static func _entry(event: Dictionary, start_turn: int, regions: Array[int]) -> Dictionary:

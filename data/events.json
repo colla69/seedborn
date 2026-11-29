@@ -8,6 +8,7 @@
       "any_of": [{"temperature": {"min": 3}}, {"geology": {"any": ["sulfur", "silicon"]}}]
     },
     "modifiers": {"temperature": 2, "atmosphere": -1},
+    "weight_by": "temperature",
     "duration": 4,
     "biomes": ["volcanic_vents", "lava_field", "highlands", "plains"],
     "size": {"min": 2, "max": 3}
@@ -19,6 +20,7 @@
     "scope": "regional",
     "requires": {"radiation": {"min": 2}},
     "modifiers": {"radiation": 2},
+    "weight_by": "radiation",
     "duration": 3,
     "size": {"min": 3, "max": 4}
   },
@@ -61,6 +63,7 @@
     "scope": "regional",
     "requires": {"liquid": {"in": ["water", "ammonia"]}},
     "modifiers": {"temperature": 1, "atmosphere": -1},
+    "weight_by": "temperature",
     "duration": 5,
     "biomes": ["plains", "shallows", "highlands", "dust_desert"],
     "size": {"min": 3, "max": 4}
@@ -72,6 +75,7 @@
     "scope": "global",
     "requires": {"temperature": {"max": 2}},
     "modifiers": {"temperature": -1},
+    "weight_by": {"dial": "temperature", "low": true},
     "duration": 8
   },
   {

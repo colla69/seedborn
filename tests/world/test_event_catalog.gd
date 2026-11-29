@@ -74,6 +74,31 @@ func test_bad_event_fields_are_errors() -> void:
 	assert_eq(EventCatalog.from_data([_regional({}), _regional({})], BIOME_IDS).errors.size(), 1)
 
 
+func test_weight_by_takes_a_level_dial() -> void:
+	var good: Array[Dictionary] = [
+		_regional({"weight_by": "radiation"}),
+		_global({"id": "test_frost", "weight_by": {"dial": "temperature", "low": true}}),
+		_global({"weight_by": {"dial": "light"}}),
+	]
+	assert_eq(EventCatalog.from_data(good, BIOME_IDS).errors, [] as Array[String])
+
+
+func test_bad_weight_by_is_an_error() -> void:
+	var catalog := EventCatalog.from_data([_regional({"weight_by": "humidity"})], BIOME_IDS)
+	assert_eq(catalog.errors, ["test_hail: unknown dial humidity in weight_by"] as Array[String])
+	assert_eq(catalog.events.size(), 0)
+	var bad: Array[Dictionary] = [
+		_regional({"weight_by": "liquid"}),
+		_regional({"weight_by": 2}),
+		_regional({"weight_by": {"dial": "humidity"}}),
+		_regional({"weight_by": {"low": true}}),
+		_regional({"weight_by": {"dial": "radiation", "low": "yes"}}),
+		_regional({"weight_by": {"dial": "radiation", "high": true}}),
+	]
+	for entry: Dictionary in bad:
+		assert_eq(EventCatalog.from_data([entry], BIOME_IDS).errors.size(), 1, str(entry))
+
+
 func _regional(overrides: Dictionary) -> Dictionary:
 	var entry := {
 		"id": "test_hail",

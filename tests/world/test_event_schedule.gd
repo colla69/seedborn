@@ -63,6 +63,44 @@ func test_every_schedule_follows_the_rules() -> void:
 			assert_true(global >= 1, "%s: no global event" % label)
 
 
+func test_weight_doubles_with_each_level() -> void:
+	var dials := {"radiation": 3, "temperature": 1}
+	assert_eq(EventSchedule.weight({}, dials), 1)
+	assert_eq(EventSchedule.weight({"weight_by": "radiation"}, dials), 8)
+	assert_eq(EventSchedule.weight({"weight_by": {"dial": "temperature"}}, dials), 2)
+	var low := {"weight_by": {"dial": "temperature", "low": true}}
+	assert_eq(EventSchedule.weight(low, dials), 8)
+
+
+func test_radiation_storms_come_more_often_under_high_radiation() -> void:
+	var storms := {2: 0, 4: 0}
+	var regional := {2: 0, 4: 0}
+	var global_ids: Array[String] = []
+	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
+		if event["scope"] == EventCatalog.GLOBAL:
+			global_ids.append(event["id"])
+	for world_seed: int in SEED_COUNT:
+		for mild: bool in [true, false]:
+			var planet := PlanetGenerator.generate(world_seed, mild)
+			var radiation: int = planet.to_dict()["radiation"]
+			if not storms.has(radiation):
+				continue
+			var map := RegionMap.generate(world_seed, planet)
+			for entry: Dictionary in EventSchedule.schedule(world_seed, planet, map, TURNS):
+				if global_ids.has(entry["event_id"]):
+					continue
+				regional[radiation] += 1
+				if entry["event_id"] == "radiation_storm":
+					storms[radiation] += 1
+	assert_true(regional[2] > 0 and regional[4] > 0, "no planets with radiation 2 or 4")
+	var share_high: float = float(storms[4]) / regional[4]
+	var share_mid: float = float(storms[2]) / regional[2]
+	assert_true(
+		share_high >= 1.5 * share_mid,
+		"storm share %.3f at radiation 4, %.3f at radiation 2" % [share_high, share_mid]
+	)
+
+
 func _check_regional(regions: Array[int], event: Dictionary, map: RefCounted, at: String) -> void:
 	var size := regions.size()
 	assert_true(size >= int(event["size"]["min"]) and size <= int(event["size"]["max"]), at)
