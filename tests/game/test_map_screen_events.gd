@@ -88,7 +88,7 @@ func test_a_spread_does_not_replay_the_news() -> void:
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
-	screen.get_node("%SpreadButton").pressed.emit()
+	screen.get_node("%SpreadChoice").pressed.emit()
 	assert_eq(game.populations.size(), 2, "the spread happened")
 	assert_eq(news.text, "seen")
 	screen.free()

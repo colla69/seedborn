@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 
 export async function openGame(page) {
-  await page.goto("/index.html?test=1");
+  await page.goto("index.html?test=1");
   await expect.poll(() => state(page), { timeout: 60_000 }).toMatchObject({ screen: "MapScreen" });
 }
 
@@ -21,6 +21,10 @@ export async function tapButton(page, name) {
   await page.touchscreen.tap(at.x, at.y);
 }
 
+// iPhone Safari gives every touch a large identifier, not 0 as Chromium does. The game
+// must not rely on 0, so the tests touch with an iPhone-like identifier.
+const TOUCH_ID = 1874;
+
 // A touch drag in steps, the way a phone sends it. Chromium gets real touches through
 // its debugging protocol. WebKit has none, so it gets touch events on the game's canvas.
 export async function drag(page, from, to, steps = 12) {
@@ -31,7 +35,7 @@ export async function drag(page, from, to, steps = 12) {
   if (page.context().browser().browserType().name() === "chromium") {
     const cdp = await page.context().newCDPSession(page);
     const send = (type, p) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 0 }] : [] });
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y, id: TOUCH_ID }] : [] });
     await send("touchStart", points[0]);
     for (const p of points.slice(1)) {
       await send("touchMove", p);
@@ -55,9 +59,9 @@ export async function drag(page, from, to, steps = 12) {
   }
   const fire = (type, p) =>
     page.evaluate(
-      ({ type, p }) => {
+      ({ type, p, TOUCH_ID }) => {
         const canvas = document.querySelector("canvas");
-        const touch = document.createTouch(window, canvas, 0, p.x, p.y, p.x, p.y);
+        const touch = document.createTouch(window, canvas, TOUCH_ID, p.x, p.y, p.x, p.y);
         const list = type === "touchend" ? document.createTouchList() : document.createTouchList(touch);
         const changed = document.createTouchList(touch);
         const event = new TouchEvent(type, {
@@ -65,7 +69,7 @@ export async function drag(page, from, to, steps = 12) {
         });
         canvas.dispatchEvent(event);
       },
-      { type, p },
+      { type, p, TOUCH_ID },
     );
   await fire("touchstart", points[0]);
   for (const p of points.slice(1)) {

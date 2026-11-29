@@ -2,6 +2,8 @@
 extends RefCounted
 
 const STEPS := 10
+## iPhone Safari gives every touch a large index, never 0, so the tests touch like it.
+const FINGER := 1874
 ## Seconds per drag step, as a phone at 60 frames per second would send them.
 const STEP_SECONDS := 1.0 / 60.0
 
@@ -21,12 +23,13 @@ static func tap(at: Vector2) -> void:
 
 ## Drags from one point to another in STEPS steps, one per frame, then lifts the finger.
 ## One per frame, as on a phone: the content moves under the finger only at a frame's end.
-static func drag(from: Vector2, to: Vector2) -> void:
+static func drag(from: Vector2, to: Vector2, finger: int = FINGER) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	_touch(from, true)
+	_touch(from, true, finger)
 	var velocity := (to - from) / (STEPS * STEP_SECONDS)
 	for step: int in range(1, STEPS + 1):
 		var event := InputEventScreenDrag.new()
+		event.index = finger
 		event.position = from.lerp(to, step / float(STEPS))
 		event.relative = (to - from) / STEPS
 		event.velocity = velocity
@@ -40,11 +43,19 @@ static func drag(from: Vector2, to: Vector2) -> void:
 		motion.velocity = velocity
 		_push(motion)
 		await tree.process_frame
-	_touch(to, false)
+	_touch(to, false, finger)
 
 
-static func _touch(at: Vector2, pressed: bool) -> void:
+## A finger that goes down and whose release never arrives, as when the phone takes the
+## gesture over.
+static func press_and_lose(at: Vector2, finger: int) -> void:
+	_touch(at, true, finger)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+
+
+static func _touch(at: Vector2, pressed: bool, finger: int = FINGER) -> void:
 	var event := InputEventScreenTouch.new()
+	event.index = finger
 	event.position = at
 	event.pressed = pressed
 	_push(event)

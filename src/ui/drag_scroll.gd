@@ -14,10 +14,14 @@ const STOP_SPEED := 20.0
 ## A finger that rests this long before it lifts does not glide.
 const REST_MSEC := 100
 
+const NO_FINGER := -1
+
 ## Controls that lie over the scroll area, such as a sheet. A press on one that is visible
 ## does not scroll.
 var covers: Array[Control] = []
 var _scroll: ScrollContainer
+## The index of the finger that drives the drag, or NO_FINGER.
+var _finger := NO_FINGER
 var _pressed := false
 var _dragging := false
 var _press_position := Vector2.ZERO
@@ -51,11 +55,19 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if touch.index == 0:
-			_on_press(touch.pressed, touch.position)
+		# A finger that goes down drives the drag, unless another one is dragging. Its index
+		# is any number: the web build passes the browser's touch identifier, and iPhone
+		# Safari never uses 0. A new finger also replaces one whose release was lost, so a
+		# lost release never blocks later drags.
+		if touch.pressed and not _dragging:
+			_finger = touch.index
+			_on_press(true, touch.position)
+		elif not touch.pressed and touch.index == _finger:
+			_finger = NO_FINGER
+			_on_press(false, touch.position)
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.index == 0:
+		if drag.index == _finger:
 			_on_motion(drag.position, drag.velocity)
 	elif event.device == InputEvent.DEVICE_ID_EMULATION:
 		# A touch also arrives as an emulated mouse event, already handled above. Its
