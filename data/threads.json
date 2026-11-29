@@ -7,7 +7,7 @@
         "open": [
           {"fact": "event_announced", "lines": [
             "Signs of a coming {event} showed over {where}.",
-            "Something over {where} hinted at a {event} to come.",
+            "Something over {where} hinted at the {event} to come.",
             "The signs over {where} warned of a looming {event}.",
             "A great {event} began to stir over {where}."
           ]}
