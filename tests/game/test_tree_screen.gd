@@ -151,6 +151,17 @@ func test_a_drag_that_starts_on_a_trait_scrolls_and_does_not_open_it() -> void:
 	screen.free()
 
 
+func test_a_drag_scrolls_after_a_finger_whose_release_was_lost() -> void:
+	var screen := _open_screen(_one_tall_column())
+	await DragInput.lay_out()
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var start := _lower_button(screen).get_global_rect().get_center()
+	await DragInput.press_and_lose(start, 3)
+	await DragInput.drag(start, start + Vector2(0, -200), 4)
+	assert_eq(scroll.scroll_vertical, 200)
+	screen.free()
+
+
 func test_a_tap_on_a_trait_opens_it() -> void:
 	var screen := _open_screen(_one_tall_column())
 	await DragInput.lay_out()
