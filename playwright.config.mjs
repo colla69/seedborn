@@ -19,7 +19,7 @@ export default defineConfig({
   timeout: 90_000,
   reporter: [["list"], ["html", { outputFolder: "build/web-test-report", open: "never" }]],
   use: {
-    baseURL: "http://127.0.0.1:8060",
+    baseURL: "http://127.0.0.1:8060/",
     // No graphics card in CI: WebGL runs on the CPU.
     trace: "retain-on-failure",
   },
