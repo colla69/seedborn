@@ -1,0 +1,146 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const Narration := preload("res://src/story/narration.gd")
+const Book := preload("res://src/story/book.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
+
+const SEEDS := 20
+const TURNS := 40
+## About two minutes of reading.
+const MAX_WORDS := 400
+const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
+
+
+func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
+	var choices_seen := 0
+	var closes_seen := 0
+	for seed_value: int in SEEDS:
+		var game := _played(seed_value)
+		var label := "seed %d" % seed_value
+		var sentences := Book.sentences(game)
+		var choices := sentences.filter(
+			func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
+		)
+		var made: Array = game.history.filter(
+			func(h: Dictionary) -> bool:
+				return (
+					h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE
+				)
+		)
+		assert_eq(_turns_of(choices), _turns_of(made), label)
+		choices_seen += choices.size()
+		var book_text := " ".join(Book.chapter_one(game))
+		var at := 0
+		for entry: Dictionary in game.narration.record:
+			if entry["kind"] != Narration.RECORD_BEAT or entry["beat"] != "close":
+				continue
+			if entry["thread"] == Narration.END_THREAD:
+				continue
+			var found := book_text.find(entry["text"], at)
+			assert_true(
+				found >= 0, "%s: close missing or out of order: %s" % [label, entry["text"]]
+			)
+			at = maxi(found, at)
+			closes_seen += 1
+		var last_turn := 0
+		for sentence: Dictionary in sentences:
+			assert_true(sentence["turn"] >= last_turn, "%s: %s" % [label, sentence])
+			last_turn = sentence["turn"]
+	assert_true(choices_seen > 0, "no seed made a choice")
+	assert_true(closes_seen > 0, "no seed closed a thread")
+
+
+func test_the_book_leaves_out_the_build_beats() -> void:
+	var game := _played(42)
+	var book_text := " ".join(Book.chapter_one(game))
+	var builds := 0
+	for entry: Dictionary in game.narration.record:
+		if entry["kind"] == Narration.RECORD_BEAT and entry["beat"] == "build":
+			builds += 1
+			assert_true(not book_text.contains(entry["text"]), entry["text"])
+	assert_true(builds > 0, "seed 42 told no build beat")
+
+
+func test_the_same_seed_and_actions_give_the_same_book() -> void:
+	for seed_value: int in SEEDS:
+		assert_eq(
+			Book.chapter_one(_played(seed_value)),
+			Book.chapter_one(_played(seed_value)),
+			"seed %d" % seed_value
+		)
+
+
+func test_the_book_of_40_turns_reads_in_about_two_minutes() -> void:
+	for seed_value: int in SEEDS:
+		var book := Book.chapter_one(_played(seed_value))
+		var words := Book.word_count(book)
+		assert_true(words <= MAX_WORDS, "seed %d: %d words" % [seed_value, words])
+
+
+func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
+	var game := GameState.new_game(42, true)
+	var sentences := Book.sentences(game)
+	assert_eq(sentences.size(), 1, "only the arrival before the first turn")
+	assert_eq(sentences[0]["kind"], Narration.RECORD_ARRIVAL)
+	var text: String = sentences[0]["text"]
+	assert_true(not text.contains("{") and not text.contains("}"), text)
+	assert_true(text.contains(game.chemistry["name"].to_lower()), text)
+	game.tree = [NEVER]
+	game.unlocked = ["never"] as Array[String]
+	game.populations = {game.populations.keys()[0]: 1}
+	game.end_turn()
+	sentences = Book.sentences(game)
+	assert_eq(sentences[-1]["kind"], Book.CLOSING)
+	var kinds: Array = sentences.map(func(s: Dictionary) -> String: return s["kind"])
+	assert_eq(kinds.count(Book.CLOSING), 1, "one closing line")
+	var book_text := " ".join(Book.chapter_one(game))
+	var end_beat: Dictionary = game.narration.record[-1]
+	assert_eq(end_beat["thread"], Narration.END_THREAD)
+	assert_true(not book_text.contains(end_beat["text"]), "the closing line takes its place")
+
+
+func test_a_choice_names_its_region_or_trait() -> void:
+	var game := _played(42)
+	var choices: Array[Dictionary] = []
+	for entry: Dictionary in game.narration.record:
+		if entry["kind"] == Narration.RECORD_CHOICE:
+			choices.append(entry)
+	var sentences := Book.sentences(game).filter(
+		func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
+	)
+	assert_eq(sentences.size(), choices.size())
+	for i: int in choices.size():
+		var name: String = choices[i]["slots"].values()[0]
+		assert_true(sentences[i]["text"].contains(name), "%s: %s" % [name, sentences[i]["text"]])
+
+
+## A list that starts over could pick the line it just told: "In time, they grew Ground
+## Ears. In time, they grew Gut Garden."
+func test_no_line_follows_itself_when_its_list_starts_over() -> void:
+	var list := ["a", "b", "c"]
+	for seed_value: int in SEEDS:
+		var lines := Book._Lines.new(SeedRng.new(seed_value))
+		var last := ""
+		for pick: int in 30:
+			var line: String = lines.pick("list", list, {})
+			assert_true(line != last, "seed %d, pick %d: %s twice" % [seed_value, pick, line])
+			last = line
+
+
+## TURNS turns of the scripted play, or fewer when the species dies out before.
+func _played(seed_value: int) -> RefCounted:
+	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+	for turn: int in TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	return game
+
+
+static func _turns_of(entries: Array) -> Array[int]:
+	var turns: Array[int] = []
+	for entry: Dictionary in entries:
+		turns.append(entry["turn"])
+	return turns
