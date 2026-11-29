@@ -4,6 +4,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
+const Phone := preload("res://tests/ui/phone.gd")
 
 const START := 4
 const NEIGHBOR := 3
@@ -84,13 +85,20 @@ func test_a_tap_beside_the_panel_closes_it() -> void:
 
 
 func test_the_panel_covers_most_of_the_width_from_the_right() -> void:
-	var screen := await _open_history(GameState.new_game(42, true))
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%HistoryButton").pressed.emit()
+	await screen.get_tree().create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
 	var panel: Control = screen.get_node("HistoryPanel")
 	var sheet: Rect2 = panel.get_node("Sheet").get_global_rect()
+	assert_eq(roundi(panel.size.x), Phone.SIZE.x)
 	# The slide ends a fraction of a pixel off.
-	assert_eq(roundi(sheet.end.x), roundi(panel.size.x))
-	assert_eq(roundi(sheet.size.x), roundi(panel.size.x * HistoryPanel.WIDTH_SHARE))
-	screen.free()
+	assert_eq(roundi(sheet.end.x), Phone.SIZE.x)
+	assert_eq(roundi(sheet.size.x), roundi(Phone.SIZE.x * HistoryPanel.WIDTH_SHARE))
+	phone.free()
 
 
 func test_a_drag_scrolls_the_list() -> void:
