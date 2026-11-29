@@ -67,6 +67,8 @@ func _ready() -> void:
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	%HistoryButton.pressed.connect(_on_history_pressed)
+	%FleeButton.pressed.connect(_on_choice_pressed.bind(_game.flee))
+	%StayButton.pressed.connect(_on_choice_pressed.bind(_game.stay))
 	# Last, so it lies above the menu and everything else.
 	_history = HistoryPanel.new()
 	add_child(_history)
@@ -138,6 +140,17 @@ func _on_action_pressed(action: Callable) -> void:
 		_selected = -1
 		_target = -1
 		_show_game(true)
+		# A move or spread can open or close the way out of the event's regions.
+		_show_choice()
+
+
+## answer is the game's flee or stay. The story stays on screen, without the buttons.
+func _on_choice_pressed(answer: Callable) -> void:
+	if answer.call():
+		_selected = -1
+		_target = -1
+		_show_game(true)
+		_show_choice()
 
 
 func _on_debug_pressed() -> void:
@@ -259,6 +272,30 @@ func _show_story() -> void:
 	if strip.visible and is_inside_tree():
 		strip.modulate.a = 0.0
 		create_tween().tween_property(strip, "modulate:a", 1.0, NEWS_FADE_SECONDS)
+	_show_choice()
+
+
+## The answers of the waiting choice under the story, and End turn held until one is
+## picked.
+func _show_choice() -> void:
+	var waiting: bool = _game.pending_choice != GameState.NO_CHOICE
+	var beat := _choice_beat()
+	%ChoiceButtons.visible = waiting and not beat.is_empty()
+	%EndTurnButton.disabled = waiting
+	if not %ChoiceButtons.visible:
+		return
+	var can_flee: bool = _game.can_flee()
+	%FleeButton.text = beat["flee"] if can_flee else beat["no_flee"]
+	%FleeButton.disabled = not can_flee
+	%StayButton.text = beat["stay"]
+
+
+## The beat of the last story that hands the player the waiting choice, or empty.
+func _choice_beat() -> Dictionary:
+	for beat: Dictionary in _game.last_story:
+		if beat["fact"] == Narration.CHOICE_FACT and beat["subject"] == _game.pending_choice:
+			return beat
+	return {}
 
 
 ## The banner's detail: what the event is, what it changes and why it can happen here.

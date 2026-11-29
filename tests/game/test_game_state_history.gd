@@ -67,5 +67,13 @@ func _scripted_game() -> RefCounted:
 	return game
 
 
+## Seed 42 announces a volcano over its start region before the first turn.
+func test_an_answered_choice_is_logged() -> void:
+	var game := GameState.new_game(42, true)
+	assert_true(game.stay())
+	var stayed := _entry(1, "action", "Stayed for the Volcano", GameState.NO_REGION)
+	assert_eq(game.history.back(), stayed)
+
+
 static func _entry(turn: int, kind: String, text: String, region: int) -> Dictionary:
 	return {"turn": turn, "kind": kind, "text": text, "region": region}
