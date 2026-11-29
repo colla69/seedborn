@@ -8,10 +8,8 @@ WORKER_TOOLS=(
   'Bash(./scripts/lint.sh)' 'Bash(./scripts/lint.sh --fix)'
   'Bash(./scripts/godot.sh *)'
   'Bash(./scripts/stories.sh)' 'Bash(./scripts/stories.sh *)'
-  # Downloads from archive.org only, such as a public-domain clip for #115.
-  # Owner's decision, 29 Nov 2026.
-  'WebFetch(domain:archive.org)' 'WebFetch(domain:librivox.org)'
-  'Bash(curl -fL -o * https://archive.org/download/*)'
+  # Internet access, such as a public-domain clip for #115. Owner's decision, 29 Nov 2026.
+  'WebFetch' 'WebSearch' 'Bash(curl *)'
 )
 REVIEWER_TOOLS=(
   'Bash(./scripts/test.sh)' 'Bash(./scripts/lint.sh)'
