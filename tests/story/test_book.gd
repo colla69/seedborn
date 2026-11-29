@@ -25,7 +25,9 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		)
 		var made: Array = game.history.filter(
 			func(h: Dictionary) -> bool:
-				return h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE
+				return (
+					h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE
+				)
 		)
 		assert_eq(_turns_of(choices), _turns_of(made), label)
 		choices_seen += choices.size()
@@ -37,7 +39,9 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 			if entry["thread"] == Narration.END_THREAD:
 				continue
 			var found := book_text.find(entry["text"], at)
-			assert_true(found >= 0, "%s: close missing or out of order: %s" % [label, entry["text"]])
+			assert_true(
+				found >= 0, "%s: close missing or out of order: %s" % [label, entry["text"]]
+			)
 			at = maxi(found, at)
 			closes_seen += 1
 		var last_turn := 0
