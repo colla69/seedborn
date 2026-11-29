@@ -211,9 +211,8 @@ func test_the_stay_lines_wait_for_the_species_to_be_in_the_path() -> void:
 	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
 	game.stay()
 	var hit: Array = game.events[0]["regions"]
-	var away: int = range(game.region_map.regions.size()).filter(
-		func(id: int) -> bool: return not hit.has(id)
-	)[0]
+	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
+	var away: int = range(game.region_map.regions.size()).filter(outside)[0]
 	game.populations = {away: 20}
 	for turn: int in TURNS:
 		game.end_turn()
