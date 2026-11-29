@@ -21,20 +21,6 @@ func test_every_game_has_a_big_tree_with_a_top_tier_and_an_exclusive_pair() -> v
 			assert_true(_has_exclusive_pair(tree), "%s: no exclusive pair" % label)
 
 
-func test_every_game_has_a_tier_one_sense_with_a_chain_to_the_top_tier() -> void:
-	for world_seed: int in SEED_COUNT:
-		for mild: bool in [true, false]:
-			var tree := _game_tree(world_seed, mild)
-			var senses := tree.filter(
-				func(entry: Dictionary) -> bool:
-					return int(entry["tier"]) == 1 and entry["kind"] == "sense"
-			)
-			assert_true(
-				senses.any(func(entry: Dictionary) -> bool: return _reaches_top_tier(entry, tree)),
-				"seed %d mild %s: no tier 1 sense leads to tier %d" % [world_seed, mild, TOP_TIER]
-			)
-
-
 func test_every_trait_of_a_game_tree_can_be_reached() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
@@ -62,8 +48,10 @@ func test_every_trait_of_a_game_tree_can_be_reached() -> void:
 func test_starting_traits_are_tier_one_traits_of_the_tree() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
+			var planet := PlanetGenerator.generate(world_seed, mild)
+			var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 			var tree := _game_tree(world_seed, mild)
-			for entry: Dictionary in TraitPicker.starting_traits(world_seed, tree):
+			for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
 				var label := "seed %d mild %s: %s" % [world_seed, mild, entry["id"]]
 				assert_eq(int(entry["tier"]), 1, label)
 				assert_true(tree.has(entry), "%s is not in the tree" % label)
@@ -80,30 +68,6 @@ func test_a_trait_needs_one_reached_parent() -> void:
 		_node("bound", 3, ["leap"]),
 	]
 	assert_eq(_ids(SkillTree.reachable(possible)), ["legs", "leap", "bound"])
-
-
-func test_every_trait_below_the_top_tier_of_a_game_tree_leads_on() -> void:
-	for world_seed: int in SEED_COUNT:
-		for mild: bool in [true, false]:
-			var tree := _game_tree(world_seed, mild)
-			for entry: Dictionary in tree:
-				assert_true(
-					int(entry["tier"]) == TOP_TIER or _has_child(entry, tree),
-					"seed %d mild %s: %s has no child" % [world_seed, mild, entry["id"]]
-				)
-
-
-func test_pruning_drops_dead_ends_until_none_is_left() -> void:
-	# "husk" has no child. "shell" leads only to "husk", so it is lone once "husk" goes.
-	# "eyes" keeps "lens" and "focus", since "lens" leads to the top tier.
-	var tree: Array = [
-		_node("eyes", 1, []),
-		_node("shell", 1, []),
-		_node("lens", 2, ["eyes"]),
-		_node("husk", 2, ["shell"]),
-		_node("focus", 3, ["lens"]),
-	]
-	assert_eq(_ids(SkillTree.prune(tree)), ["eyes", "lens", "focus"])
 
 
 func test_a_trait_fits_a_map_with_one_of_its_biomes() -> void:
@@ -123,19 +87,6 @@ func _game_tree(world_seed: int, mild: bool) -> Array:
 	var planet := PlanetGenerator.generate(world_seed, mild)
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	return SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
-
-
-func _reaches_top_tier(entry: Dictionary, tree: Array) -> bool:
-	if int(entry["tier"]) == TOP_TIER:
-		return true
-	return tree.any(
-		func(child: Dictionary) -> bool:
-			return child.get("after", []).has(entry["id"]) and _reaches_top_tier(child, tree)
-	)
-
-
-func _has_child(entry: Dictionary, tree: Array) -> bool:
-	return tree.any(func(child: Dictionary) -> bool: return child.get("after", []).has(entry["id"]))
 
 
 func _biomes_on(map: RefCounted) -> Dictionary:

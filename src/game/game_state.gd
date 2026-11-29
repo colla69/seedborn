@@ -1,13 +1,8 @@
-# gdlint: disable=max-public-methods
-# The game is one object the screens read and act on; splitting it only to stay under the
-# limit would scatter its rules.
 ## One game of chapter 1: the world from a seed, and the species' populations on the
 ## region map, which grow or shrink each turn. Plain data, no nodes, no randomness after
 ## new_game(), so the same game and the same choices always give the same state.
 ##
 ##   var game := GameState.new_game(42, true)
-##   if game.pending_choice != GameState.NO_CHOICE:
-##       game.stay()
 ##   game.end_turn()
 extends RefCounted
 
@@ -24,7 +19,6 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
-const Narration := preload("res://src/story/narration.gd")
 
 # First guesses, to tune by play.
 const START_POPULATION := 10
@@ -68,11 +62,6 @@ const HISTORY_EVOLVE := "evolve"
 const HISTORY_POINTS := "points"
 ## The region of a history entry that is not about one region.
 const NO_REGION := -1
-## pending_choice when no choice waits for the player.
-const NO_CHOICE := -1
-## The answers to an event's choice, as choices stores them.
-const FLED := "fled"
-const STAYED := "stayed"
 
 var world_seed: int
 var mild: bool
@@ -104,16 +93,6 @@ var populations: Dictionary = {}
 ## {"turn": int, "kind": String, "text": String, "region": int}, kind one of the HISTORY_
 ## constants, region NO_REGION when the entry is not about one region.
 var history: Array[Dictionary] = []
-## The narrator's threads, and the beats it told at the last end_turn(), as
-## Narration.tell() returns them.
-var narration: RefCounted
-var last_story: Array[Dictionary] = []
-## The index in events of the announced event whose choice waits for the player: flee()
-## or stay(). At most one opens a turn: the first event announced on it that hits a
-## region the species holds.
-var pending_choice: int = NO_CHOICE
-## Event index → FLED or STAYED, the answers the player gave.
-var choices: Dictionary = {}
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 
@@ -126,7 +105,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
 	game.tree = SkillTree.build(game.planet, game.chemistry["id"], game.region_map)
-	var starting := TraitPicker.starting_traits(seed_value, game.tree)
+	var starting := TraitPicker.starting_traits(seed_value, game.planet, game.chemistry["id"])
 	for entry: Dictionary in starting:
 		game.unlocked.append(entry["id"])
 	game.starting_count = game.unlocked.size()
@@ -140,21 +119,12 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 		biome_names[biome["id"]] = biome["name"]
 	for region: Dictionary in game.region_map.regions:
 		game._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
-	var announced: Array = game.upcoming(ANNOUNCE_TURNS)
-	for event: Dictionary in announced:
+	for event: Dictionary in game.upcoming(ANNOUNCE_TURNS):
 		game._log_announcement(event)
-	game._open_choice(announced)
-	game.narration = Narration.create(game, GROWTH_FIT, ANNOUNCE_TURNS)
-	# An event can be announced before the first turn, and its choice must show then.
-	game.last_story = game.narration.tell(game)
 	return game
 
 
-## A choice still waiting is answered with stay(). The map screen holds End turn until
-## the player picks.
 func end_turn() -> void:
-	if pending_choice != NO_CHOICE:
-		stay()
 	var pressure := 0
 	var total_before := total_population()
 	for region_id: int in populations.keys():
@@ -178,51 +148,6 @@ func end_turn() -> void:
 	_log_turn_end(gained)
 	turn += 1
 	_log_turn_start()
-	_open_choice(
-		events.filter(
-			func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
-		)
-	)
-	last_story = narration.tell(self)
-
-
-## Answers the waiting choice with flight: each population in a region the event hits
-## moves, as move() does but at no cost, into its neighbor with the best fit that the
-## event does not hit. Returns false and changes nothing when can_flee() says no.
-func flee() -> bool:
-	if not can_flee():
-		return false
-	var event: Dictionary = events[pending_choice]
-	for region_id: int in event["regions"]:
-		var refuge := _refuge(region_id, event)
-		if populations.has(region_id) and refuge != NO_REGION:
-			var moved := _relocate(region_id, refuge)
-			var text := (
-				"Fled the %s to %s: %d went" % [_event_name(event), _region_names[refuge], moved]
-			)
-			_log(HISTORY_ACTION, text, refuge)
-	_answer(FLED)
-	return true
-
-
-## A choice waits, and every population the event would hit has a neighbor to flee to.
-func can_flee() -> bool:
-	if pending_choice == NO_CHOICE:
-		return false
-	var event: Dictionary = events[pending_choice]
-	return event["regions"].all(
-		func(id: int) -> bool: return not populations.has(id) or _refuge(id, event) != NO_REGION
-	)
-
-
-## Answers the waiting choice by staying: nothing changes, and the event strikes as
-## announced. Returns false when no choice waits.
-func stay() -> bool:
-	if pending_choice == NO_CHOICE:
-		return false
-	_log(HISTORY_ACTION, "Stayed for the %s" % _event_name(events[pending_choice]))
-	_answer(STAYED)
-	return true
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id and pays
@@ -230,14 +155,12 @@ func stay() -> bool:
 func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
-	var choice := _choice_into("spread", to_id)
 	var moving: int = floori(populations[from_id] / 2.0)
 	_log_arrival(to_id)
 	populations[from_id] -= moving
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, choice, {"region": _region_names[to_id]})
 	return true
 
 
@@ -255,23 +178,16 @@ func can_spread(from_id: int, to_id: int) -> bool:
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
-	var choice := _choice_into("move", to_id)
-	var moving := _relocate(from_id, to_id)
+	var moving := mini(populations[from_id], _room_in(to_id))
+	_log_arrival(to_id)
+	populations[to_id] = populations.get(to_id, 0) + moving
+	populations[from_id] -= moving
+	if populations[from_id] == 0:
+		populations.erase(from_id)
+		_log(HISTORY_REGION, "Left %s" % _region_names[from_id], from_id)
 	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, choice, {"region": _region_names[to_id]})
 	return true
-
-
-## The choice to note for a spread or move into to_id: action, or action + "_further" when
-## the species already lives in a region of to_id's biome. The narrator names a region by
-## its biome, and "spread into the Plains" would read as no movement at all.
-func _choice_into(action: String, to_id: int) -> String:
-	var biome: String = region_map.regions[to_id]["biome"]
-	for region_id: int in populations:
-		if region_map.regions[region_id]["biome"] == biome:
-			return action + "_further"
-	return action
 
 
 ## A move into a full region would only cost points, so it is refused.
@@ -349,9 +265,7 @@ func unlock(trait_id: String) -> bool:
 	var price := cost(trait_id)
 	evolution_points -= price
 	unlocked.append(trait_id)
-	var trait_name: String = _tree_entry(trait_id)["name"]
-	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [trait_name, price])
-	narration.note_choice(self, "unlock", {"trait": trait_name})
+	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [_tree_entry(trait_id)["name"], price])
 	return true
 
 
@@ -510,46 +424,6 @@ func _log(kind: String, text: String, region_id: int = NO_REGION) -> void:
 
 func _event_name(event: Dictionary) -> String:
 	return event_types[event["event_id"]]["name"]
-
-
-## Moves the whole population of from_id into to_id, up to MAX_POPULATION there, and
-## returns how many went. What does not fit stays behind.
-func _relocate(from_id: int, to_id: int) -> int:
-	var moving := mini(populations[from_id], _room_in(to_id))
-	_log_arrival(to_id)
-	populations[to_id] = populations.get(to_id, 0) + moving
-	populations[from_id] -= moving
-	if populations[from_id] == 0:
-		populations.erase(from_id)
-		_log(HISTORY_REGION, "Left %s" % _region_names[from_id], from_id)
-	return moving
-
-
-## The neighbor of region_id with the best fit, the lowest id on a tie, that the event
-## does not hit and that has room, or NO_REGION when there is none.
-func _refuge(region_id: int, event: Dictionary) -> int:
-	var best := NO_REGION
-	for neighbor: int in region_map.regions[region_id]["neighbors"]:
-		if event["regions"].has(neighbor) or _room_in(neighbor) <= 0:
-			continue
-		var better := best == NO_REGION or fit(neighbor) > fit(best)
-		if better or (fit(neighbor) == fit(best) and neighbor < best):
-			best = neighbor
-	return best
-
-
-## Opens the choice of the first of the announced events that hits a region the species
-## holds, if any.
-func _open_choice(announced: Array) -> void:
-	for event: Dictionary in announced:
-		if event["regions"].any(func(id: int) -> bool: return populations.has(id)):
-			pending_choice = events.find(event)
-			return
-
-
-func _answer(answer: String) -> void:
-	choices[pending_choice] = answer
-	pending_choice = NO_CHOICE
 
 
 func _room_in(region_id: int) -> int:

@@ -3,8 +3,7 @@
 ##
 ##   var planet := PlanetGenerator.generate(world_seed, true)
 ##   var chemistry := ChemistryPicker.chemistry(world_seed, planet)
-##   var tree := SkillTree.build(planet, chemistry["id"], region_map)
-##   var first := TraitPicker.starting_traits(world_seed, tree)
+##   var first := TraitPicker.starting_traits(world_seed, planet, chemistry["id"])
 extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
@@ -28,12 +27,13 @@ static func possible_traits(planet: Planet, chemistry_id: String) -> Array:
 	)
 
 
-## Three tier 1 traits of the game's skill tree (SkillTree.build), at least one of them a
-## sense. The same seed and tree give the same three. The draw order below is part of every
-## shared seed: append new draws, never reorder.
-static func starting_traits(world_seed: int, tree: Array) -> Array:
+## Three possible tier 1 traits, at least one of them a sense. A tier 1 trait has no
+## parents, so these are tier 1 traits of the game's skill tree. The same seed gives the
+## same three. The draw order below is part of every shared seed: append new draws, never
+## reorder.
+static func starting_traits(world_seed: int, planet: Planet, chemistry_id: String) -> Array:
 	var rng := SeedRng.new(SeedRng.derive(world_seed, "evolution"))
-	var left := tree.filter(
+	var left := possible_traits(planet, chemistry_id).filter(
 		func(entry: Dictionary) -> bool: return int(entry["tier"]) == STARTING_TIER
 	)
 	var senses := left.filter(func(entry: Dictionary) -> bool: return entry["kind"] == SENSE_KIND)

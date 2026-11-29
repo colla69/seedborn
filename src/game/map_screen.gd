@@ -12,7 +12,6 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
-const Narration := preload("res://src/story/narration.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 ## Room between a banner's changes and its right edge.
@@ -22,7 +21,6 @@ const NEWS_FADE_SECONDS := 0.5
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
-const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
 const LOSS_COLOR := Color(1, 0.35, 0.3)
@@ -62,16 +60,14 @@ func _ready() -> void:
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
+	%NewGameButton.pressed.connect(_on_new_game_pressed)
 	%HistoryButton.pressed.connect(_on_history_pressed)
-	%FleeButton.pressed.connect(_on_choice_pressed.bind(_game.flee))
-	%StayButton.pressed.connect(_on_choice_pressed.bind(_game.stay))
 	# Last, so it lies above the menu and everything else.
 	_history = HistoryPanel.new()
 	add_child(_history)
 	_history.region_chosen.connect(_show_region)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
-	_show_story()
 
 
 ## A tap outside the open menu closes it. A tap on another neighbor then opens it there,
@@ -85,19 +81,12 @@ func _input(event: InputEvent) -> void:
 		_show_selection()
 
 
-## When the species dies out, the book of the game opens in place of the map.
 func _on_end_turn_pressed() -> void:
 	_game.end_turn()
-	if _game.populations.is_empty():
-		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
-		book.start_with(_game)
-		ScreenSwap.replace(self, book)
-		return
 	_selected = -1
 	_target = -1
 	_show_game(true)
 	_show_news()
-	_show_story()
 
 
 func _on_region_tapped(region_id: int) -> void:
@@ -136,23 +125,19 @@ func _on_action_pressed(action: Callable) -> void:
 		_selected = -1
 		_target = -1
 		_show_game(true)
-		# A move or spread can open or close the way out of the event's regions.
-		_show_choice()
-
-
-## answer is the game's flee or stay. The story stays on screen, without the buttons.
-func _on_choice_pressed(answer: Callable) -> void:
-	if answer.call():
-		_selected = -1
-		_target = -1
-		_show_game(true)
-		_show_choice()
 
 
 func _on_debug_pressed() -> void:
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game.world_seed, _game.mild)
 	screen.keep_game(_game)
+	ScreenSwap.replace(self, screen)
+
+
+## A new game on the same seed and mildness, on a fresh map screen.
+func _on_new_game_pressed() -> void:
+	var screen: Control = (load(scene_file_path) as PackedScene).instantiate()
+	screen.start_with(GameState.new_game(_game.world_seed, _game.mild))
 	ScreenSwap.replace(self, screen)
 
 
@@ -173,7 +158,8 @@ func _show_game(animate: bool) -> void:
 	_show_events()
 
 
-## How the species is doing, in red when the last turn cost it population.
+## How the species is doing, in red when the last turn cost it population. When it died
+## out, End turn gives way to a new game.
 func _show_survival() -> void:
 	var survival: Label = %Survival
 	var regions: int = _game.populations.size()
@@ -189,6 +175,9 @@ func _show_survival() -> void:
 		survival.add_theme_color_override("font_color", LOSS_COLOR)
 	else:
 		survival.remove_theme_color_override("font_color")
+	var died_out: bool = _game.populations.is_empty()
+	%EndTurnButton.visible = not died_out
+	%NewGameButton.visible = died_out
 
 
 ## A banner for each active and upcoming event, and their regions marked on the board.
@@ -247,50 +236,18 @@ func _show_news() -> void:
 			lines.append("%s ends" % _event_name(event))
 	if _game.last_survival_points > 0:
 		lines.append("Survivors: +%d EP" % _game.last_survival_points)
-	var hint := TurnHint.text(_game)
-	if not hint.is_empty():
-		lines.append(hint)
+	if _game.populations.is_empty():
+		lines.append("Your life died out on turn %d" % (_game.turn - 1))
+	else:
+		var hint := TurnHint.text(_game)
+		if not hint.is_empty():
+			lines.append(hint)
 	var news: Label = %EventNews
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()
 	if news.visible and is_inside_tree():
 		news.modulate.a = 0.0
 		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
-
-
-## The narrator's text of the last turn, faded in as the turn resolves. Its strip lies
-## over the bottom of the board and lets taps through, so it takes no room from the
-## buttons.
-func _show_story() -> void:
-	var strip: Control = %StoryStrip
-	%Story.text = Narration.text_of(_game.last_story)
-	strip.visible = not %Story.text.is_empty()
-	if strip.visible and is_inside_tree():
-		strip.modulate.a = 0.0
-		create_tween().tween_property(strip, "modulate:a", 1.0, NEWS_FADE_SECONDS)
-	_show_choice()
-
-
-## The answers of the waiting choice under the story, and End turn held until one is
-## picked.
-func _show_choice() -> void:
-	var waiting: bool = _game.pending_choice != GameState.NO_CHOICE
-	var beat := _choice_beat()
-	%ChoiceButtons.visible = waiting and not beat.is_empty()
-	%EndTurnButton.disabled = waiting
-	if not %ChoiceButtons.visible:
-		return
-	%FleeButton.text = beat["flee"]
-	%FleeButton.disabled = not _game.can_flee()
-	%StayButton.text = beat["stay"]
-
-
-## The beat of the last story that hands the player the waiting choice, or empty.
-func _choice_beat() -> Dictionary:
-	for beat: Dictionary in _game.last_story:
-		if beat["fact"] == Narration.CHOICE_FACT and beat["subject"] == _game.pending_choice:
-			return beat
-	return {}
 
 
 ## The banner's detail: what the event is, what it changes and why it can happen here.

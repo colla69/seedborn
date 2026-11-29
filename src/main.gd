@@ -6,8 +6,6 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Planet := preload("res://src/world/planet.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
-const RegionMap := preload("res://src/world/region_map.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 # Loaded on press, not preloaded: the preview loads this scene too, and two preloads
@@ -120,8 +118,7 @@ func _show_planet() -> void:
 		"possible chemistries: %s" % _names(ChemistryPicker.possible_chemistries(planet))
 	)
 	var possible := TraitPicker.possible_traits(planet, chemistry_id)
-	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(_seed, planet))
-	var starting := TraitPicker.starting_traits(_seed, tree)
+	var starting := TraitPicker.starting_traits(_seed, planet, chemistry_id)
 	%PossibleTraits.text = "possible: %s" % _names(possible)
 	%StartingTraits.text = "starting: %s" % _names(starting)
 
