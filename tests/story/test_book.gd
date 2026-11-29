@@ -23,10 +23,16 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		var choices := sentences.filter(
 			func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
 		)
+		# A Flee or Stay answer is told by the event thread's beats, not as a choice line.
 		var made: Array = game.history.filter(
 			func(h: Dictionary) -> bool:
+				if h["kind"] == GameState.HISTORY_EVOLVE:
+					return true
+				var text: String = h["text"]
 				return (
-					h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE
+					h["kind"] == GameState.HISTORY_ACTION
+					and not text.begins_with("Fled ")
+					and not text.begins_with("Stayed ")
 				)
 		)
 		assert_eq(_turns_of(choices), _turns_of(made), label)
@@ -82,8 +88,10 @@ func test_the_book_of_40_turns_reads_in_about_two_minutes() -> void:
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
 	var game := GameState.new_game(42, true)
 	var sentences := Book.sentences(game)
-	assert_eq(sentences.size(), 1, "only the arrival before the first turn")
 	assert_eq(sentences[0]["kind"], Narration.RECORD_ARRIVAL)
+	# new_game() also tells the beats of an event announced before the first turn.
+	for sentence: Dictionary in sentences.slice(1):
+		assert_eq(sentence["kind"], Narration.RECORD_BEAT, "before the first turn: %s" % sentence)
 	var text: String = sentences[0]["text"]
 	assert_true(not text.contains("{") and not text.contains("}"), text)
 	assert_true(text.contains(game.chemistry["name"].to_lower()), text)

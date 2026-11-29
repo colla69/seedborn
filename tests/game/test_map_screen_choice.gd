@@ -44,9 +44,8 @@ func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
 	game.events[game.pending_choice]["regions"] = range(game.region_map.regions.size())
 	game.evolution_points = GameState.SPREAD_COST
 	var from: int = game.populations.keys()[0]
-	var to: int = game.region_map.regions[from]["neighbors"].filter(
-		func(id: int) -> bool: return game.can_spread(from, id)
-	)[0]
+	var neighbors: Array = game.region_map.regions[from]["neighbors"]
+	var to: int = neighbors.filter(func(id: int) -> bool: return game.can_spread(from, id))[0]
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(from)
 	board.region_tapped.emit(to)

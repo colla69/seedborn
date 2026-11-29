@@ -86,9 +86,7 @@ func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
 		func(candidate: RefCounted) -> bool: return candidate.can_flee(), 0
 	)
 	var event: Dictionary = game.events[game.pending_choice]
-	var from: int = event["regions"].filter(
-		func(id: int) -> bool: return game.populations.has(id)
-	)[0]
+	var from: int = event["regions"].filter(func(id: int) -> bool: return game.populations.has(id))[0]
 	var best := -1
 	for neighbor: int in game.region_map.regions[from]["neighbors"]:
 		if event["regions"].has(neighbor):
@@ -153,13 +151,17 @@ func test_the_choice_beat_hands_two_short_answers() -> void:
 				var choice := _choice_beat(game)
 				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, choice]
 				assert_true(not choice.is_empty(), label)
-				assert_true(sentence.search_all(choice["text"]).size() <= MAX_CHOICE_SENTENCES, label)
+				assert_true(
+					sentence.search_all(choice["text"]).size() <= MAX_CHOICE_SENTENCES, label
+				)
 				for answer: String in ["flee", "stay"]:
 					assert_true(choice[answer].split(" ").size() <= MAX_LABEL_WORDS, label)
 					assert_true(not choice[answer].contains("{"), label)
 				shown += 1
 			else:
-				assert_true(_choice_beat(game).is_empty(), "seed %d, turn %d" % [seed_value, game.turn])
+				assert_true(
+					_choice_beat(game).is_empty(), "seed %d, turn %d" % [seed_value, game.turn]
+				)
 			ScriptedPlay.play_turn(game)
 			if game.populations.is_empty():
 				break
@@ -174,7 +176,9 @@ func test_the_flee_answer_says_so_when_there_is_nowhere_to_flee() -> void:
 	var no_flee: Array = options.map(func(option: Dictionary) -> String: return option["no_flee"])
 	var flee: String = _choice_beat(game)["flee"]
 	var slots: Dictionary = _choice_beat(game)["slots"]
-	assert_true(no_flee.any(func(line: String) -> bool: return Narration._filled(line, slots) == flee), flee)
+	assert_true(
+		no_flee.any(func(line: String) -> bool: return Narration._filled(line, slots) == flee), flee
+	)
 
 
 func test_the_beats_after_the_choice_follow_the_answer() -> void:
