@@ -3,6 +3,10 @@
 extends SceneTree
 
 const Story := preload("res://src/evolution/story.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const Narration := preload("res://src/story/narration.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const STORY_TURNS := 20
 
 ## Picked once so their planets lie far apart from each other and every chemistry shows
 ## at least twice (tests/tools/test_print_stories.gd). Keep the list fixed, so stories
@@ -27,3 +31,19 @@ func _print_all(seeds: Array[int], mild: bool) -> void:
 		print("-- tree --")
 		for line in Story.tell_tree(world_seed, mild):
 			print(line)
+		print("-- turns --")
+		for line: String in turn_stories(world_seed, mild):
+			print(line)
+
+
+## The narrator's text of each of STORY_TURNS turns of the scripted play, as
+## "turn <n>: <text>". A turn with nothing to tell is left out.
+static func turn_stories(world_seed: int, mild: bool) -> Array[String]:
+	var game := GameState.new_game(world_seed, mild)
+	var lines: Array[String] = []
+	for turn: int in range(1, STORY_TURNS + 1):
+		ScriptedPlay.play_turn(game)
+		var text := Narration.text_of(game.last_story)
+		if not text.is_empty():
+			lines.append("turn %d: %s" % [turn, text])
+	return lines
