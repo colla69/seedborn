@@ -2,6 +2,8 @@
 extends RefCounted
 
 const STEPS := 10
+## iPhone Safari gives every touch a large index, never 0, so the tests touch like it.
+const FINGER := 1874
 ## Seconds per drag step, as a phone at 60 frames per second would send them.
 const STEP_SECONDS := 1.0 / 60.0
 
@@ -27,6 +29,7 @@ static func drag(from: Vector2, to: Vector2) -> void:
 	var velocity := (to - from) / (STEPS * STEP_SECONDS)
 	for step: int in range(1, STEPS + 1):
 		var event := InputEventScreenDrag.new()
+		event.index = FINGER
 		event.position = from.lerp(to, step / float(STEPS))
 		event.relative = (to - from) / STEPS
 		event.velocity = velocity
@@ -45,6 +48,7 @@ static func drag(from: Vector2, to: Vector2) -> void:
 
 static func _touch(at: Vector2, pressed: bool) -> void:
 	var event := InputEventScreenTouch.new()
+	event.index = FINGER
 	event.position = at
 	event.pressed = pressed
 	_push(event)
