@@ -6,8 +6,6 @@
 import { test, expect } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const SCENE = "res://tools/voice_speed/voice_speed_test.tscn";
-
 for (const playback of ["sample", "stream"]) {
   test(`speed-up with ${playback} playback`, async ({ page, browserName }) => {
     const errors = [];
@@ -17,7 +15,9 @@ for (const playback of ["sample", "stream"]) {
     const why = () => `the scene did not start. Page errors: ${JSON.stringify(errors)}\nConsole:\n${log.join("\n")}`;
     await page.route("**/index.html", async (route) => {
       const response = await route.fetch();
-      const args = JSON.stringify([SCENE, "--", `--playback=${playback}`]);
+      // A release web build refuses a scene path in its args. The preset's feature tag
+      // voice_speed_test makes the test scene the main scene, so only user args go here.
+      const args = JSON.stringify(["--", `--playback=${playback}`]);
       const body = (await response.text()).replace('"args":[]', `"args":${args}`);
       await route.fulfill({ response, body });
     });
