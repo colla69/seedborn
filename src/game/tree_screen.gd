@@ -1,7 +1,7 @@
-## The skill tree of one game: every trait of this world's tree, a branch per column from
-## each tier 1 trait down, with lines from parents to children. Tap a trait to read why it
-## fits the planet and what it costs, and unlock it from there. Back returns to the map of
-## the same game.
+## The skill tree of one game: every trait of this world's tree, the branches under each
+## other so the tree scrolls only up and down, with lines from parents to children. Tap a
+## trait to read why it fits the planet and what it costs, and unlock it from there. Back
+## returns to the map of the same game.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -13,20 +13,35 @@ const TreeLayout := preload("res://src/game/tree_layout.gd")
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
+## The widest a node gets. Nodes get narrower when a branch needs more columns than fit
+## TREE_WIDTH at this width.
 const NODE_SIZE := Vector2(208, 120)
-## Between columns: room for up to 4 lanes of lines that run down beside a column, and
-## for the line of an exclusive pair beside the column to its left.
-const COLUMN_GAP := 72
+## The width of the scroll area on a 720 px phone screen, inside the screen's margins. The
+## tree never gets wider, so it scrolls only up and down.
+const TREE_WIDTH := 672.0
+## Right of the last column: room for the "or" of a pair in that column.
+const RIGHT_MARGIN := 32.0
+## Between columns: room for the lanes of lines that run down beside a column, and for the
+## line of an exclusive pair beside the column to its left. A gap gets what the nodes
+## leave of the width, between these two.
+const MIN_COLUMN_GAP := 60.0
+const MAX_COLUMN_GAP := 128.0
 const ROW_GAP := 24
 ## Extra space between tiers, so the lines from one tier to the next can be seen.
 const TIER_GAP := 72
+## Extra space above each branch but the first, so the branches read apart.
+const BRANCH_GAP := 120
 const NODE_FONT_SIZE := 22
 const NODE_PADDING := 12
+## On a node narrower than NODE_SIZE, so that "Locked: 12 EP" still fits on one line.
+const NARROW_FONT_SIZE := 20
+const NARROW_PADDING := 8
 const OPEN_LINE := {"color": Color("9be38a"), "width": 5.0}
 const SHUT_LINE := {"color": Color(1, 1, 1, 0.18), "width": 2.0}
-## How far left of a column the line in lane 0 runs down, and how far apart the lanes are,
-## so that the lines from several parents in one column stay apart.
-const LANE_START := 12.0
+## How far left of a column the line in lane 0 runs down, and how far apart the lanes are
+## at most, so that the lines from several parents in one column stay apart. Lanes move
+## closer when more of them have to fit into a gap.
+const LANE_START := 8.0
 const LANE_GAP := 12.0
 const EXCLUSIVE_COLOR := Color("ff9f43")
 const EXCLUSIVE_WIDTH := 3.0
@@ -89,6 +104,11 @@ var _buttons: Dictionary = {}
 var _entries: Dictionary = {}
 ## Parent id → its lane beside its column, from TreeLayout.side_lanes.
 var _lanes: Dictionary = {}
+var _node_size := NODE_SIZE
+var _font_size := NODE_FONT_SIZE
+var _padding := NODE_PADDING
+var _column_gap := MIN_COLUMN_GAP
+var _lane_step := LANE_GAP
 
 @onready var _canvas: Control = %Canvas
 @onready var _details: Label = %Details
@@ -136,31 +156,77 @@ func _on_unlock_pressed() -> void:
 func _build_nodes() -> void:
 	var cells := TreeLayout.arrange(_game.tree)
 	_lanes = TreeLayout.side_lanes(_game.tree, cells)
+	_fit_to_width(cells)
+	var tops := _row_tops(cells)
 	var far_corner := Vector2.ZERO
 	for entry: Dictionary in _game.tree:
 		_entries[entry["id"]] = entry
-		var at := _node_position(cells[entry["id"]], int(entry["tier"]))
+		var cell: Vector2i = cells[entry["id"]]
+		# A gap is left of every column, column 0 too, for the lines that run down beside it.
+		var at := Vector2(_column_gap + cell.x * (_node_size.x + _column_gap), tops[cell.y])
 		_add_node(entry, at)
-		far_corner = far_corner.max(at + NODE_SIZE)
+		far_corner = far_corner.max(at + _node_size)
 	_canvas.custom_minimum_size = far_corner
 
 
-## A gap is left of every column, column 0 too, for the lines that run down beside it.
-func _node_position(cell: Vector2i, tier: int) -> Vector2:
-	var x := COLUMN_GAP + cell.x * (NODE_SIZE.x + COLUMN_GAP)
-	var y := cell.y * (NODE_SIZE.y + ROW_GAP) + (tier - 1) * TIER_GAP
-	return Vector2(x, y)
+## How far left of its column the line from a parent to a child in that column runs down.
+func side_line_x(parent_id: String) -> float:
+	var left: float = (_buttons[parent_id] as Button).position.x
+	return left - LANE_START - _lane_step * int(_lanes[parent_id])
+
+
+## Sets the node width and font, the column gap and the lane step so that the widest
+## branch, with its lanes, fits TREE_WIDTH.
+func _fit_to_width(cells: Dictionary) -> void:
+	var columns := 1
+	for id: String in cells:
+		columns = maxi(columns, (cells[id] as Vector2i).x + 1)
+	var share := floorf((TREE_WIDTH - RIGHT_MARGIN) / columns)
+	_node_size = Vector2(minf(NODE_SIZE.x, share - MIN_COLUMN_GAP), NODE_SIZE.y)
+	var narrow := _node_size.x < NODE_SIZE.x
+	_font_size = NARROW_FONT_SIZE if narrow else NODE_FONT_SIZE
+	_padding = NARROW_PADDING if narrow else NODE_PADDING
+	_column_gap = minf(MAX_COLUMN_GAP, share - _node_size.x)
+	var lanes := 1
+	for parent_id: String in _lanes:
+		lanes = maxi(lanes, int(_lanes[parent_id]) + 1)
+	# The pair line of the column to the left runs down this gap too.
+	var room := _column_gap - LANE_START - PAIR_SIDE_OFFSET - EXCLUSIVE_WIDTH
+	_lane_step = minf(LANE_GAP, room / maxi(lanes - 1, 1))
+
+
+## Row → its top on the canvas. A row that starts a tier is TIER_GAP lower, and a row that
+## starts a branch BRANCH_GAP lower.
+func _row_tops(cells: Dictionary) -> Dictionary:
+	var parents := TreeLayout.parents_in_tree(_game.tree)
+	var tier_of_row := {}
+	var starts_branch := {}
+	for entry: Dictionary in _game.tree:
+		var row: int = (cells[entry["id"]] as Vector2i).y
+		tier_of_row[row] = int(entry["tier"])
+		if (parents[entry["id"]] as Array).is_empty():
+			starts_branch[row] = true
+	var tops := {}
+	var top := 0.0
+	for row: int in tier_of_row.size():
+		if starts_branch.has(row) and row > 0:
+			top += BRANCH_GAP
+		elif row > 0 and tier_of_row[row] != tier_of_row[row - 1]:
+			top += TIER_GAP
+		tops[row] = top
+		top += _node_size.y + ROW_GAP
+	return tops
 
 
 func _add_node(entry: Dictionary, at: Vector2) -> void:
 	var button := Button.new()
 	button.name = entry["id"]
 	button.position = at
-	button.size = NODE_SIZE
-	button.custom_minimum_size = NODE_SIZE
+	button.size = _node_size
+	button.custom_minimum_size = _node_size
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.clip_text = true
-	button.add_theme_font_size_override("font_size", NODE_FONT_SIZE)
+	button.add_theme_font_size_override("font_size", _font_size)
 	button.pressed.connect(_on_node_pressed.bind(entry["id"]))
 	var strike := Control.new()
 	strike.name = "Strike"
@@ -190,7 +256,7 @@ func _show_node(entry: Dictionary) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = look["fill"] if look["fill"] != null else _chemistry_color()
 	style.set_corner_radius_all(12)
-	style.set_content_margin_all(NODE_PADDING)
+	style.set_content_margin_all(_padding)
 	style.set_border_width_all(look["outline_width"])
 	style.border_color = look["outline"]
 	if id == _selected:
@@ -270,7 +336,7 @@ func _draw_parent_line(parent_id: String, child_id: String, line: Dictionary) ->
 	var parent := (_buttons[parent_id] as Button).get_rect()
 	var child := (_buttons[child_id] as Button).get_rect()
 	if is_equal_approx(parent.position.x, child.position.x):
-		var side_x: float = parent.position.x - LANE_START - LANE_GAP * int(_lanes[parent_id])
+		var side_x := side_line_x(parent_id)
 		var points := PackedVector2Array(
 			[
 				Vector2(parent.position.x, parent.get_center().y),
@@ -283,31 +349,15 @@ func _draw_parent_line(parent_id: String, child_id: String, line: Dictionary) ->
 		return
 	var from := Vector2(parent.get_center().x, parent.end.y)
 	var to := Vector2(child.get_center().x, child.position.y)
+	# A parent in a lower branch: the line runs up from its top.
+	if parent.position.y > child.position.y:
+		from.y = parent.position.y
+		to.y = child.end.y
 	_canvas.draw_line(from, to, line["color"], line["width"])
 
 
-## Two traits in one column get a line down their right side, so that it does not run
-## over the traits between them. Two in different columns get a line between the sides
-## that face each other.
 func _draw_exclusive_pair(layer: Control, first_id: String, second_id: String) -> void:
-	var first := (_buttons[first_id] as Button).get_rect()
-	var second := (_buttons[second_id] as Button).get_rect()
-	if second.position.x < first.position.x:
-		var swap := first
-		first = second
-		second = swap
-	var points: Array[Vector2] = [
-		Vector2(first.end.x, first.get_center().y),
-		Vector2(second.position.x, second.get_center().y)
-	]
-	if is_equal_approx(first.position.x, second.position.x):
-		var side_x := first.end.x + PAIR_SIDE_OFFSET
-		points = [
-			Vector2(first.end.x, first.get_center().y),
-			Vector2(side_x, first.get_center().y),
-			Vector2(side_x, second.get_center().y),
-			Vector2(second.end.x, second.get_center().y),
-		]
+	var points := exclusive_pair_line(first_id, second_id)
 	for index: int in points.size() - 1:
 		layer.draw_dashed_line(
 			points[index], points[index + 1], EXCLUSIVE_COLOR, EXCLUSIVE_WIDTH, EXCLUSIVE_DASH
@@ -329,18 +379,39 @@ func _draw_exclusive_pair(layer: Control, first_id: String, second_id: String) -
 	)
 
 
+## The corners of the dashed line between two exclusive traits. Two side by side in one
+## row get a straight line between the sides that face each other. Any other two get a
+## line down the right side of the left one, or of both when they share a column, so that
+## it does not run over the traits between them: a pair may be split over two branches.
+func exclusive_pair_line(first_id: String, second_id: String) -> Array[Vector2]:
+	var first := (_buttons[first_id] as Button).get_rect()
+	var second := (_buttons[second_id] as Button).get_rect()
+	if second.position.x < first.position.x:
+		var swap := first
+		first = second
+		second = swap
+	var first_side := Vector2(first.end.x, first.get_center().y)
+	var second_side := Vector2(second.position.x, second.get_center().y)
+	if is_equal_approx(first.position.x, second.position.x):
+		second_side.x = second.end.x
+	elif is_equal_approx(first.position.y, second.position.y):
+		return [first_side, second_side]
+	var side_x := first.end.x + PAIR_SIDE_OFFSET
+	return [first_side, Vector2(side_x, first_side.y), Vector2(side_x, second_side.y), second_side]
+
+
 ## A line through each line of the name, which the button shows above its state line.
 func _draw_strike(strike: Control, button: Button, trait_name: String) -> void:
 	var font := button.get_theme_font("font")
-	var width := NODE_SIZE.x - 2 * NODE_PADDING
+	var width := _node_size.x - 2 * _padding
 	var flags := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
 	var name_size := font.get_multiline_string_size(
-		trait_name, HORIZONTAL_ALIGNMENT_CENTER, width, NODE_FONT_SIZE, -1, flags
+		trait_name, HORIZONTAL_ALIGNMENT_CENTER, width, _font_size, -1, flags
 	)
-	var line_height := font.get_height(NODE_FONT_SIZE)
+	var line_height := font.get_height(_font_size)
 	var name_lines := maxi(roundi(name_size.y / line_height), 1)
-	var top := (NODE_SIZE.y - (name_lines + 1) * line_height) / 2
-	var left := (NODE_SIZE.x - name_size.x) / 2
+	var top := (_node_size.y - (name_lines + 1) * line_height) / 2
+	var left := (_node_size.x - name_size.x) / 2
 	for line: int in name_lines:
 		var y := top + (line + 0.5) * line_height
 		strike.draw_line(
