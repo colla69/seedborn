@@ -12,11 +12,7 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 
-const Narration := preload("res://src/story/narration.gd")
-const ScriptedPlay := preload("res://tools/scripted_play.gd")
-
 const SEEDS := 20
-const STORY_TURNS := 20
 
 
 func test_the_debug_screen_fits_a_phone() -> void:
@@ -60,53 +56,6 @@ func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
 			hinted += 1
 		phone.free()
 	assert_true(hinted > 0, "no seed showed a hint")
-
-
-## Each seed's longest turn text of the scripted play, on the map screen. A seed whose
-## species meets nothing to tell in STORY_TURNS turns is left out.
-func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
-	var shown := 0
-	for seed_value: int in SEEDS:
-		var longest_turn := _longest_story_turn(seed_value)
-		if longest_turn == 0:
-			continue
-		shown += 1
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		for turn: int in longest_turn - 1:
-			ScriptedPlay.play_turn(game)
-		ScriptedPlay.act(game)
-		var phone := Phone.open(
-			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		var screen := Phone.screen_of(phone)
-		# Ended on the screen, so the news shows beside the story.
-		screen.get_node("%EndTurnButton").pressed.emit()
-		assert_true(screen.get_node("%StoryStrip").visible, "seed %d" % seed_value)
-		await Phone.lay_out()
-		var label := "seed %d, turn %d" % [seed_value, longest_turn]
-		var found := Phone.problems(phone)
-		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		# On the board, so it takes no room from the buttons below it.
-		var board: Control = screen.get_node("%Board")
-		var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
-		assert_true(board.get_global_rect().grow(Phone.SLACK).encloses(strip), label)
-		phone.free()
-	assert_true(shown > 0, "no seed told a story")
-
-
-## The number of scripted turns after which the narrator's text is the longest, or 0
-## when it tells nothing.
-func _longest_story_turn(seed_value: int) -> int:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-	var best_turn := 0
-	var best_length := 0
-	for turn: int in range(1, STORY_TURNS + 1):
-		ScriptedPlay.play_turn(game)
-		var length := Narration.text_of(game.last_story).length()
-		if length > best_length:
-			best_length = length
-			best_turn = turn
-	return best_turn
 
 
 ## The fullest map screen: after a turn, with news and a hint, Info on any tapped region.

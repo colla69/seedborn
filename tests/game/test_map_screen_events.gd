@@ -83,9 +83,7 @@ func test_tapping_a_warned_hex_shows_the_fit_during_the_event() -> void:
 func test_fit_during_an_upcoming_event_leaves_out_events_ended_by_then() -> void:
 	var game := _game_with_quake_on_region_0(1, 2)
 	game.events.append({"event_id": "drought", "start_turn": 4, "end_turn": 5, "regions": [0]})
-	game.event_types["drought"] = {
-		"name": "Drought", "scope": "regional", "modifiers": {"light": -1}
-	}
+	game.event_types["drought"] = {"name": "Drought", "modifiers": {"light": -1}}
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
@@ -132,9 +130,7 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	var game := _game_with_quake_on_region_0(2, 3)
 	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
 	game.events.append({"event_id": "drought", "start_turn": 5, "end_turn": 6, "regions": [1]})
-	game.event_types["drought"] = {
-		"name": "Drought", "scope": "regional", "modifiers": {"light": -1}
-	}
+	game.event_types["drought"] = {"name": "Drought", "modifiers": {"light": -1}}
 	var tree := Engine.get_main_loop() as SceneTree
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(720, 1280)

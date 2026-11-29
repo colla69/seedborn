@@ -19,7 +19,6 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
-const Narration := preload("res://src/story/narration.gd")
 
 # First guesses, to tune by play.
 const START_POPULATION := 10
@@ -94,10 +93,6 @@ var populations: Dictionary = {}
 ## {"turn": int, "kind": String, "text": String, "region": int}, kind one of the HISTORY_
 ## constants, region NO_REGION when the entry is not about one region.
 var history: Array[Dictionary] = []
-## The narrator's threads, and the beats it told at the last end_turn(), as
-## Narration.tell() returns them.
-var narration: RefCounted
-var last_story: Array[Dictionary] = []
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 
@@ -126,7 +121,6 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 		game._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
 	for event: Dictionary in game.upcoming(ANNOUNCE_TURNS):
 		game._log_announcement(event)
-	game.narration = Narration.create(game, GROWTH_FIT, ANNOUNCE_TURNS)
 	return game
 
 
@@ -154,7 +148,6 @@ func end_turn() -> void:
 	_log_turn_end(gained)
 	turn += 1
 	_log_turn_start()
-	last_story = narration.tell(self)
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id and pays

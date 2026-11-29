@@ -4,7 +4,6 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
-const Narration := preload("res://src/story/narration.gd")
 
 
 func test_screen_opens_on_a_new_game() -> void:
@@ -21,21 +20,6 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 	assert_eq(game.turn, 2)
 	assert_eq(screen.get_node("%Turn").text, "Turn 2")
 	assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
-	screen.free()
-
-
-## On seed 42 the first turn opens the thread of the volcano announced at the start.
-func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
-	var game := GameState.new_game(42, true)
-	var screen := _open_screen(game)
-	var story: Label = screen.get_node("%Story")
-	var strip: Control = screen.get_node("%StoryStrip")
-	assert_true(not strip.visible, "no story before the first turn")
-	screen.get_node("%EndTurnButton").pressed.emit()
-	assert_true(strip.visible, "a story after the first turn")
-	assert_eq(strip.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps reach the board")
-	assert_eq(story.text, Narration.text_of(game.last_story))
-	assert_true(not story.text.is_empty(), "the text of the first turn")
 	screen.free()
 
 
