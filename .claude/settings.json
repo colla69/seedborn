@@ -20,6 +20,7 @@
   "effortLevel": "medium",
   "autoCompactWindow": 180000,
   "env": {
-    "STEWARD_CHECK": "./scripts/lint.sh && ./scripts/test.sh"
+    "STEWARD_CHECK": "./scripts/lint.sh && ./scripts/test.sh",
+    "STEWARD_DOCKED_WITH": "universal-clean-code,universal-work-discipline,universal-llm-cost,craft-development,craft-shipping,language-simple-natural-language,language-conventional-commits,tools-vue,tools-appkit"
   }
 }

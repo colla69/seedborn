@@ -56,3 +56,18 @@ Run it when the diff touches `src/world/`, `src/evolution/` or `data/`, and when
    for the game. Name the seeds the owner should read.
 5. In the review, quote two or three stories of the pull request in full, so the owner can
    judge them without running anything.
+
+## The narration check
+
+Run it when the diff touches the narrator's lines, story threads or the end-of-game book.
+
+1. Read `.claude/agents/narrator.md`: its voice, flow and phone rules are the review rules
+   here. When the Agent tool is available, start the `narrator` agent with "Review" and the
+   pull request's branch instead, and use its report.
+2. Read the turn stories of a few fixed seeds from start to end, on the pull request and on
+   `dev`.
+3. Give `VERDICT: CHANGES` for a break of those rules, such as a thread that never closes,
+   a line in the second person, or a line that states something the game did not do. Give
+   `VERDICT: OWNER` when the question is taste, such as whether the voice is right.
+4. Quote two or three passages in full, so the owner can judge them without running
+   anything.

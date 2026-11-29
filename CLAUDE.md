@@ -36,6 +36,7 @@ Haiku and reports only what failed.
 | Test runner (no framework: a test is a `test_*` method) | `tests/run_tests.gd`, base `tests/test_case.gd` |
 | Pitch, pillars, chapters, world generation, risks, open questions | `research/concept.md` |
 | Competitor and market research behind "What makes it different" | `research/market-research.md` |
+| The writer: narrator voice, story threads, review of story changes | `.claude/agents/narrator.md` |
 
 ## Conventions
 
