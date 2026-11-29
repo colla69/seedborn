@@ -14,7 +14,15 @@ export default defineConfig({
       name: "chromium",
       use: {
         browserName: "chromium",
-        launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] },
+        // No graphics card in CI: WebGL runs on the CPU, as in the game's playwright.config.mjs.
+        launchOptions: {
+          args: [
+            "--autoplay-policy=no-user-gesture-required",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+          ],
+        },
       },
     },
     { name: "webkit", use: { browserName: "webkit" } },

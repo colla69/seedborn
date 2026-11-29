@@ -11,7 +11,10 @@ const SCENE = "res://tools/voice_speed/voice_speed_test.tscn";
 for (const playback of ["sample", "stream"]) {
   test(`speed-up with ${playback} playback`, async ({ page, browserName }) => {
     const errors = [];
+    const log = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => log.push(`${message.type()}: ${message.text()}`));
+    const why = () => `the scene did not start. Page errors: ${JSON.stringify(errors)}\nConsole:\n${log.join("\n")}`;
     await page.route("**/index.html", async (route) => {
       const response = await route.fetch();
       const args = JSON.stringify([SCENE, "--", `--playback=${playback}`]);
@@ -20,7 +23,11 @@ for (const playback of ["sample", "stream"]) {
     });
     await page.addInitScript(tapAudio);
     await page.goto("index.html");
-    await expect.poll(() => page.evaluate(() => window.__voiceSpeedTest?.ready), { timeout: 60_000 }).toBe(true);
+    try {
+      await expect.poll(() => page.evaluate(() => window.__voiceSpeedTest?.ready), { timeout: 60_000 }).toBe(true);
+    } catch (error) {
+      throw new Error(`${why()}\n${error.message}`);
+    }
     await page.mouse.click(200, 200);
     await expect
       .poll(() => page.evaluate(() => window.__voiceSpeedTest?.done), { timeout: 90_000, intervals: [500] })
