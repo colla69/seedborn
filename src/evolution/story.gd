@@ -41,8 +41,7 @@ static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 	var chemistry := ChemistryPicker.chemistry(world_seed, planet)
 	var chemistry_id: String = chemistry["id"]
 	var lines := PackedStringArray([_planet_line(planet), _chemistry_line(chemistry, planet)])
-	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
-	for entry: Dictionary in TraitPicker.starting_traits(world_seed, tree):
+	for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
 		lines.append(_trait_line(entry, planet, chemistry_id))
 	return lines
 

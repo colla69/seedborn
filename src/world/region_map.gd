@@ -12,7 +12,6 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const COLUMNS := 6
 const ROWS := 5
@@ -51,8 +50,7 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 ## The region where most of the species' starting traits fit. On a tie, the lowest id.
 static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> int:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(planet, chemistry_id, map)
-	var starting := TraitPicker.starting_traits(world_seed, tree)
+	var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
 	var best_id := 0
 	var best_fit := -1
 	for region: Dictionary in map.regions:
