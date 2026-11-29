@@ -10,6 +10,8 @@ const TURNS := 30
 ## Turns of play after TURNS in which the threads open at TURNS must close.
 const CLOSING_TURNS := 15
 const SENTENCE_END := "[.!?](\\s|$)"
+const WATER_BIOMES: Array[String] = ["open_sea", "shallows"]
+const SeedRng := preload("res://src/core/seed_rng.gd")
 
 
 func test_the_same_seed_and_play_give_the_same_text() -> void:
@@ -164,6 +166,83 @@ func test_seed_42_tells_its_first_volcano_in_order() -> void:
 	assert_eq(beats, ["open", "build", "peak", "close"] as Array[String])
 
 
+## "Some of them crossed into the Open Sea, a new kind of land."
+func test_the_species_reaching_new_water_is_not_told_as_land() -> void:
+	var water_told := 0
+	for seed_value: int in [326] + range(SEEDS):
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				if beat["fact"] != "region_new_kind" and beat["fact"] != "region_new_water":
+					continue
+				var biome: String = game.region_map.regions[beat["subject"]]["biome"]
+				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beat["text"]]
+				assert_eq(beat["fact"] == "region_new_water", WATER_BIOMES.has(biome), label)
+				assert_true(not WATER_BIOMES.has(biome) or not beat["text"].contains("land"), label)
+				if WATER_BIOMES.has(biome):
+					water_told += 1
+	assert_true(water_told > 0, "no seed reached new water")
+
+
+## A Stay that lost everyone in the event's path closed as if nothing had happened:
+## "The volcano passed, and quiet came back to the Plains."
+func test_a_stay_that_lost_everyone_in_the_path_closes_on_the_loss() -> void:
+	var game := GameState.new_game(42, true)
+	var event: Dictionary = game.events[game.pending_choice]
+	var close := _close_after_stay(game, event["end_turn"])
+	assert_eq(close["fact"], "event_over_stayed", close["text"])
+
+
+## Staying and then leaving before the event struck is no loss to tell.
+func test_a_stay_that_left_before_the_strike_tells_no_loss() -> void:
+	var game := GameState.new_game(42, true)
+	var event: Dictionary = game.events[game.pending_choice]
+	assert_true(game.turn < event["start_turn"], "seed 42's first event is still to come")
+	var close := _close_after_stay(game, game.turn)
+	assert_true(close["fact"] != "event_over_stayed", close["text"])
+
+
+## Answers seed 42's first choice with Stay, plays until its event is over, and moves the
+## whole species out of the event's path on turn empty_turn. The close of its thread.
+func _close_after_stay(game: RefCounted, empty_turn: int) -> Dictionary:
+	var subject: int = game.pending_choice
+	assert_true(subject != GameState.NO_CHOICE, "seed 42 starts with a choice")
+	game.stay()
+	var event: Dictionary = game.events[subject]
+	var outside := func(id: int) -> bool: return not event["regions"].has(id)
+	var safe: int = range(game.region_map.regions.size()).filter(outside)[0]
+	var closes: Array[Dictionary] = []
+	while game.turn <= event["end_turn"] + 2:
+		if game.turn == empty_turn:
+			game.populations = {safe: GameState.MAX_POPULATION}
+		if game.pending_choice != GameState.NO_CHOICE:
+			game.stay()
+		game.end_turn()
+		for beat: Dictionary in game.last_story:
+			if beat["thread"] == "planet_event" and beat["subject"] == subject:
+				if beat["beat"] == "close":
+					closes.append(beat)
+	assert_eq(closes.size(), 1, "the event's thread closes once")
+	return closes[0] if not closes.is_empty() else {"fact": "", "text": ""}
+
+
+## The turn lines picked the way book.gd did before it was fixed, so a list that started
+## over could tell the line it had just told.
+func test_no_turn_line_follows_itself_when_its_list_starts_over() -> void:
+	var game := GameState.new_game(42, true)
+	var narration: RefCounted = game.narration
+	var thread := {"id": "test", "subject": 0, "slots": {}}
+	var case := {"fact": "test", "lines": ["A.", "B.", "C."]}
+	for seed_value: int in SEEDS:
+		narration._rng = SeedRng.new(seed_value)
+		var last := ""
+		for pick: int in 30:
+			var text: String = narration._beat(thread, case, Narration.OPEN)["text"]
+			assert_true(text != last, "seed %d, pick %d: %s twice" % [seed_value, pick, text])
+			last = text
+
+
 func _texts(seed_value: int, turns: int) -> Array[String]:
 	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 	var texts: Array[String] = []
@@ -206,6 +285,10 @@ static func _fact_holds(
 				return not coming and answer == GameState.STAYED
 			"event_over_fled":
 				return event["end_turn"] < game.turn and answer == GameState.FLED
+			"event_over_stayed":
+				return (
+					event["end_turn"] < game.turn and answer == GameState.STAYED and not hits_held
+				)
 			"event_announced":
 				var ahead: int = event["start_turn"] - game.turn
 				return 0 < ahead and ahead <= GameState.ANNOUNCE_TURNS and (is_global or hits_held)
@@ -222,6 +305,9 @@ static func _fact_holds(
 	match beat["fact"]:
 		"region_new_kind":
 			return size > 0 and not biomes.has(game.region_map.regions[subject]["biome"])
+		"region_new_water":
+			var biome: String = game.region_map.regions[subject]["biome"]
+			return size > 0 and not biomes.has(biome) and WATER_BIOMES.has(biome)
 		"region_barely_fits":
 			return (
 				size > 0

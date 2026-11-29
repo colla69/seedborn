@@ -1,6 +1,7 @@
 ## The handmade biomes that a planet's regions are made of, loaded from data/biomes.json.
 ## A biome's "requires" is checked against the planet, in the format of conditions.gd.
-## Its "modifiers" add whole numbers to the planet's level dials in that region.
+## Its "modifiers" add whole numbers to the planet's level dials in that region. An optional
+## "water": true marks a biome of open water, which the narrator does not call land.
 ##
 ##   var catalog := BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])

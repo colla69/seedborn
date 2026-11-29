@@ -20,12 +20,14 @@
   {
     "id": "open_sea",
     "name": "Open Sea",
+    "water": true,
     "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}},
     "modifiers": {"gravity": -1, "light": -1}
   },
   {
     "id": "shallows",
     "name": "Shallows",
+    "water": true,
     "requires": {"liquid": {"in": ["water", "ammonia", "methane"]}},
     "modifiers": {"light": 1}
   },

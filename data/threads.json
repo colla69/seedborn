@@ -8,7 +8,7 @@
           "flee": "Flee to new ground", "stay": "Stay and harden", "no_flee": "Nowhere left to flee"},
         {"text": "A coming {event} showed over {where}. Those in its path had little time.",
           "flee": "Leave {where}", "stay": "Hold their ground", "no_flee": "Nowhere to go"},
-        {"text": "The signs over {where} spoke of a great {event}. Their ground would not stay safe.",
+        {"text": "The signs over {where} spoke of a great {event}. Their home would not stay safe.",
           "flee": "Move out of reach", "stay": "Stay and endure", "no_flee": "No way out"},
         {"text": "Far off still, a great {event} gathered over {where}. It was headed their way.",
           "flee": "Seek safer land", "stay": "Wait it out", "no_flee": "No safer land"}
@@ -75,6 +75,12 @@
             "The {event} faded, and some of them still lived in its path.",
             "The {event} passed, and their kind still held its ground."
           ]},
+          {"fact": "event_over_stayed", "lines": [
+            "The {event} passed, and none of those who stayed in {where} were left.",
+            "They had stayed for the {event}, and {where} kept none of them.",
+            "When the {event} ended, none of them lived in {where} any more.",
+            "Staying had cost them: the {event} left none of them in {where}."
+          ]},
           {"fact": "event_over", "lines": [
             "The {event} passed, and quiet came back to {where}.",
             "In time, the {event} over {where} was done.",
@@ -90,6 +96,12 @@
       "early_close": ["region_lost"],
       "beats": {
         "open": [
+          {"fact": "region_new_water", "lines": [
+            "A few of them reached the {region}, water unlike any they knew.",
+            "Some of them crossed into the {region}, a new kind of water.",
+            "None of them had lived in waters like the {region} before.",
+            "In the {region}, a few of them took to new waters."
+          ]},
           {"fact": "region_new_kind", "lines": [
             "A few of them reached the {region}, a land unlike any they knew.",
             "Some of them crossed into the {region}, a new kind of land.",
