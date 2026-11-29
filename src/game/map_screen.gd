@@ -8,6 +8,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const TurnHint := preload("res://src/game/turn_hint.gd")
+const FitReport := preload("res://src/game/fit_report.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 const NEWS_FADE_SECONDS := 0.5
@@ -17,6 +19,7 @@ const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
+const LOSS_COLOR := Color(1, 0.35, 0.3)
 
 var _game: RefCounted
 var _selected := -1
@@ -52,6 +55,7 @@ func _ready() -> void:
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
+	%NewGameButton.pressed.connect(_on_new_game_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 
@@ -102,6 +106,13 @@ func _on_debug_pressed() -> void:
 	ScreenSwap.replace(self, screen)
 
 
+## A new game on the same seed and mildness, on a fresh map screen.
+func _on_new_game_pressed() -> void:
+	var screen: Control = (load(scene_file_path) as PackedScene).instantiate()
+	screen.start_with(GameState.new_game(_game.world_seed, _game.mild))
+	ScreenSwap.replace(self, screen)
+
+
 func _on_evolve_pressed() -> void:
 	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game)
@@ -113,9 +124,32 @@ func _show_game(animate: bool) -> void:
 	%Points.text = "%d EP" % _game.evolution_points
 	%Seed.text = "Seed %d" % _game.world_seed
 	%LastPoints.text = _last_points_text()
+	_show_survival()
 	_board.show_populations(_game.populations, animate)
 	_show_selection()
 	_show_events()
+
+
+## How the species is doing, in red when the last turn cost it population. When it died
+## out, End turn gives way to a new game.
+func _show_survival() -> void:
+	var survival: Label = %Survival
+	var regions: int = _game.populations.size()
+	survival.text = (
+		"Life: %d in %d %s"
+		% [_game.total_population(), regions, "region" if regions == 1 else "regions"]
+	)
+	var change: int = _game.last_population_change
+	# The font has no arrow glyphs, so the change is a signed number.
+	if change != 0:
+		survival.text += " %+d" % change
+	if change < 0:
+		survival.add_theme_color_override("font_color", LOSS_COLOR)
+	else:
+		survival.remove_theme_color_override("font_color")
+	var died_out: bool = _game.populations.is_empty()
+	%EndTurnButton.visible = not died_out
+	%NewGameButton.visible = died_out
 
 
 ## A banner for each active and upcoming event, and their regions marked on the board.
@@ -155,6 +189,12 @@ func _show_news() -> void:
 			lines.append("%s ends" % _event_name(event))
 	if _game.last_survival_points > 0:
 		lines.append("Survivors: +%d EP" % _game.last_survival_points)
+	if _game.populations.is_empty():
+		lines.append("Your life died out on turn %d" % (_game.turn - 1))
+	else:
+		var hint := TurnHint.text(_game)
+		if not hint.is_empty():
+			lines.append(hint)
 	var news: Label = %EventNews
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()
@@ -329,6 +369,7 @@ func _region_info(region_id: int) -> String:
 		fit_text += (" (%d%% without %s)" % [_game.fit_with(region_id, []), _event_names(striking)])
 	var lines: Array[String] = [
 		"%s — %s" % [_biome_names.get(region["biome"], region["biome"]), fit_text],
+		FitReport.reasons(_game, region_id),
 		", ".join(dial_texts),
 	]
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):

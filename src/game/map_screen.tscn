@@ -31,6 +31,12 @@ theme_override_constants/margin_bottom = 32
 layout_mode = 2
 theme_override_constants/separation = 24
 
+[node name="Survival" type="Label" parent="Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Life: 0 in 0 regions"
+horizontal_alignment = 1
+
 [node name="TopBar" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
 theme_override_constants/separation = 16
@@ -111,6 +117,14 @@ custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "End turn"
+
+[node name="NewGameButton" type="Button" parent="Margin/Column/BottomBar"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New game"
 
 [node name="ActionMenu" type="PanelContainer" parent="."]
 unique_name_in_owner = true

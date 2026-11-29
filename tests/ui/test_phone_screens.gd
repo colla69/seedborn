@@ -8,6 +8,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TurnHint := preload("res://src/game/turn_hint.gd")
 
 const SEEDS := 20
 
@@ -30,6 +31,56 @@ func test_the_map_screen_fits_a_phone() -> void:
 			func(screen: Control) -> void: screen.start_with(game),
 			"seed %d" % seed_value
 		)
+
+
+## After a turn the survival line, the news and a hint all show at once.
+func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
+	var hinted := 0
+	# Seed 42 has an announced event after its first turn, so a hint shows.
+	for seed_value: int in range(SEEDS) + [42]:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		screen.get_node("%EndTurnButton").pressed.emit()
+		await Phone.lay_out()
+		var news: Label = screen.get_node("%EventNews")
+		var label := "seed %d" % seed_value
+		assert_true(screen.get_node("%Survival").visible, label)
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		if news.visible and not TurnHint.text(game).is_empty():
+			hinted += 1
+		phone.free()
+	assert_true(hinted > 0, "no seed showed a hint")
+
+
+## The fullest map screen: after a turn, with news and a hint, Info on any tapped region.
+func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> void:
+	var games: Array[RefCounted] = [_game_with_two_events_on_the_held_region()]
+	for seed_value: int in SEEDS:
+		games.append(GameState.new_game(seed_value, seed_value % 2 == 0))
+	for game: RefCounted in games:
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		var board: Control = screen.get_node("%Board")
+		screen.get_node("%EndTurnButton").pressed.emit()
+		if game == games[0]:
+			assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
+			assert_true(not TurnHint.text(game).is_empty(), "a hint in the news")
+		for region_id: int in game.region_map.regions.size():
+			# A held region is selected on the first tap, which adds the most Info lines.
+			board.region_tapped.emit(region_id)
+			await Phone.lay_out()
+			var label := "seed %d, region %d" % [game.world_seed, region_id]
+			var found := Phone.problems(phone)
+			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+			# The second tap clears the selection for the next region.
+			board.region_tapped.emit(region_id)
+		phone.free()
 
 
 ## For every region, the action menu opened on it lies on the screen and beside the field.
@@ -71,6 +122,22 @@ func test_the_tree_screen_fits_a_phone() -> void:
 			func(screen: Control) -> void: screen.start_with(game),
 			"seed %d" % seed_value
 		)
+
+
+## A game whose held region 0 has two events announced after the first turn, and a
+## species with several traits, so Info on region 0 holds its longest reasons line.
+func _game_with_two_events_on_the_held_region() -> RefCounted:
+	var game := GameState.new_game(3, true)
+	var unlocked: Array[String] = []
+	for entry: Dictionary in game.tree.slice(0, 5):
+		unlocked.append(entry["id"])
+	game.unlocked = unlocked
+	game.populations = {0: 10}
+	game.events = [
+		{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]},
+		{"event_id": "quake", "start_turn": 4, "end_turn": 5, "regions": [0]},
+	]
+	return game
 
 
 func _expect_fit(scene: PackedScene, setup: Callable, label: String) -> void:
