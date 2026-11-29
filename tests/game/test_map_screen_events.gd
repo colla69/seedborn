@@ -108,6 +108,30 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	screen.free()
 
 
+func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
+	var game := _game_with_quake_on_region_0(2, 3)
+	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
+	game.events.append({"event_id": "drought", "start_turn": 5, "end_turn": 6, "regions": [1]})
+	game.event_types["drought"] = {"name": "Drought", "modifiers": {"light": -1}}
+	var tree := Engine.get_main_loop() as SceneTree
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(720, 1280)
+	tree.root.add_child(viewport)
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(game)
+	viewport.add_child(screen)
+	_end_turns(screen, 1)
+	await tree.process_frame
+	await tree.process_frame
+	assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
+	assert_eq((screen.get_node("%EventNews") as Label).text.count("\n"), 1, "two lines of news")
+	var visible_area := Rect2(0, 0, 720, 1280)
+	for node_path: String in ["%Turn", "%EndTurnButton"]:
+		var rect: Rect2 = (screen.get_node(node_path) as Control).get_global_rect()
+		assert_true(visible_area.encloses(rect), "%s at %s" % [node_path, rect])
+	viewport.free()
+
+
 func test_screen_plays_twenty_turns_on_twenty_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
