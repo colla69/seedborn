@@ -26,6 +26,10 @@ const BIOME_COLORS := {
 const UNKNOWN_BIOME_COLOR := Color("808080")
 const SELECTED_COLOR := Color.WHITE
 const LIT_COLOR := Color("ffe14d")
+## Outlines a hex an upcoming event will hit.
+const WARNING_COLOR := Color("ff8c1a")
+## Tints a hex an active event hits.
+const STRUCK_COLOR := Color(0.85, 0.1, 0.1, 0.45)
 const EDGE_COLOR := Color(0, 0, 0, 0.4)
 const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const NUMBER_COLOR := Color.WHITE
@@ -46,6 +50,10 @@ var blend: float = 1.0:
 		queue_redraw()
 var selected: int = -1
 var lit: Array[int] = []
+## Hexes an upcoming event will hit.
+var warned: Array[int] = []
+## Hexes an active event hits.
+var struck: Array[int] = []
 
 var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
@@ -74,6 +82,12 @@ func show_populations(populations: Dictionary, animate: bool) -> void:
 func show_selection(selected_id: int, lit_ids: Array[int]) -> void:
 	selected = selected_id
 	lit = lit_ids
+	queue_redraw()
+
+
+func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
+	warned = warned_ids
+	struck = struck_ids
 	queue_redraw()
 
 
@@ -117,7 +131,13 @@ func _draw() -> void:
 		var outline := _corners(center, radius)
 		var biome_color: Color = BIOME_COLORS.get(region["biome"], UNKNOWN_BIOME_COLOR)
 		draw_colored_polygon(outline.slice(0, 6), biome_color)
+		if struck.has(id):
+			draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
 		draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
+		# Inside the selection outlines, so a warned hex can still show as lit or selected.
+		if warned.has(id):
+			var inset := radius - OUTLINE_WIDTH * 2.0
+			draw_polyline(_corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
 		if lit.has(id):
 			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
 		if id == selected:

@@ -74,8 +74,9 @@ var last_pressure_points: int = 0
 var last_survival_points: int = 0
 ## The planet events of event_schedule.gd, in start order.
 var events: Array = []
-## Event id → the level dial modifiers of that event.
-var event_modifiers: Dictionary = {}
+## Event id → that event's entry in data/events.json, with its name, description and
+## level dial modifiers.
+var event_types: Dictionary = {}
 ## Region id → population size.
 var populations: Dictionary = {}
 
@@ -96,7 +97,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.populations[start] = START_POPULATION
 	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)
 	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
-		game.event_modifiers[event["id"]] = event["modifiers"]
+		game.event_types[event["id"]] = event
 	return game
 
 
@@ -265,10 +266,16 @@ func species_traits() -> Array:
 ## The share of the species' traits whose requires the region meets, from 0 to FIT_MAX.
 ## A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
+	return fit_with(region_id, active_at(turn))
+
+
+## fit() as it would be if only the events in hitting struck: none of them, for example,
+## or those active on the turn an upcoming one starts.
+func fit_with(region_id: int, hitting: Array) -> int:
 	var traits := species_traits()
 	if traits.is_empty():
 		return 0
-	var region_dials := dials(region_id)
+	var region_dials := _dials_with(region_id, hitting)
 	region_dials[Conditions.CHEMISTRY_DIAL] = chemistry["id"]
 	var met := traits.filter(
 		func(entry: Dictionary) -> bool: return Conditions.meets(region_dials, entry["requires"])
@@ -280,11 +287,16 @@ func fit(region_id: int) -> int:
 ## The modifiers are summed before the clamp to Planet.LEVEL_MIN..LEVEL_MAX, so two
 ## events on one dial add up.
 func dials(region_id: int) -> Dictionary:
+	return _dials_with(region_id, active_at(turn))
+
+
+## dials() with the modifiers of only those events in hitting that hit the region.
+func _dials_with(region_id: int, hitting: Array) -> Dictionary:
 	var region_dials: Dictionary = region_map.regions[region_id]["dials"].duplicate(true)
-	for event: Dictionary in events:
-		if not _is_active(event) or not event["regions"].has(region_id):
+	for event: Dictionary in hitting:
+		if not event["regions"].has(region_id):
 			continue
-		var modifiers: Dictionary = event_modifiers[event["event_id"]]
+		var modifiers: Dictionary = event_types[event["event_id"]]["modifiers"]
 		for dial: String in modifiers:
 			region_dials[dial] = int(region_dials[dial]) + int(modifiers[dial])
 	for dial: String in Planet.LEVEL_DIALS:
@@ -301,15 +313,19 @@ func upcoming(turns_ahead: int) -> Array:
 	)
 
 
+## The events that strike on turn_number, in start order.
+func active_at(turn_number: int) -> Array:
+	return events.filter(
+		func(event: Dictionary) -> bool:
+			return event["start_turn"] <= turn_number and turn_number <= event["end_turn"]
+	)
+
+
 func total_population() -> int:
 	var total := 0
 	for size: int in populations.values():
 		total += size
 	return total
-
-
-func _is_active(event: Dictionary) -> bool:
-	return event["start_turn"] <= turn and turn <= event["end_turn"]
 
 
 ## EVENT_SURVIVAL_POINTS for each region, of an event that ends this turn, that still
