@@ -14,6 +14,9 @@ const SIZE := Vector2i(720, 1280)
 const MIN_TAP_HEIGHT := 48.0
 ## Rounding in the containers may put a control this far past an edge.
 const SLACK := 1.0
+## A ScrollContainer with this meta set to true is a map that pans both ways, such as the
+## skill tree: its content may be wider than the screen. Only buttons in it are checked.
+const PAN_META := &"pans_both_ways"
 
 
 ## A SubViewport of SIZE in the scene tree, with the scene in it. setup runs on the screen
@@ -43,7 +46,7 @@ static func lay_out() -> void:
 ## Everything on the screen that a player on a phone could not see or use, one line each:
 ## - a visible control that reaches past the screen, unless a ScrollContainer holds it;
 ## - a ScrollContainer whose content is wider than itself, since a phone screen scrolls
-##   only up and down;
+##   only up and down, unless the container is marked as a map to pan (PAN_META);
 ## - a visible button lower than MIN_TAP_HEIGHT.
 static func problems(viewport: SubViewport) -> Array[String]:
 	var found: Array[String] = []
@@ -71,6 +74,9 @@ static func _check(control: Control, area: Rect2, found: Array[String]) -> void:
 ## The content of a ScrollContainer may be taller than it, but not wider. Its children are
 ## checked against the container's width only, since they scroll up and down.
 static func _check_scroll(scroll: ScrollContainer, found: Array[String]) -> void:
+	if scroll.get_meta(PAN_META, false):
+		_check_buttons(scroll, found)
+		return
 	var width := scroll.size.x + SLACK
 	for child: Node in scroll.get_children():
 		if not child is Control or not (child as Control).visible:
@@ -103,3 +109,10 @@ static func _check_in_lane(
 
 static func _path(control: Control) -> String:
 	return str(control.get_path()).trim_prefix("/root/")
+
+
+static func _check_buttons(scroll: ScrollContainer, found: Array[String]) -> void:
+	for node: Node in scroll.find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		if button.is_visible_in_tree() and button.size.y < MIN_TAP_HEIGHT:
+			found.append("%s is %d px high, too small to tap" % [_path(button), button.size.y])
