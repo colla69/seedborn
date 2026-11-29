@@ -64,7 +64,9 @@ func test_a_turn_tells_the_open_threads_before_a_new_one() -> void:
 				continue
 			var first_open: int = beats.find("open")
 			var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beats]
-			assert_true(beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label)
+			assert_true(
+				beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label
+			)
 			if first_open > 0:
 				both += 1
 	assert_true(both > 0, "no turn told an open thread's beat and a new thread")
@@ -202,7 +204,11 @@ static func _fact_holds(
 		"region_new_kind":
 			return size > 0 and not biomes.has(game.region_map.regions[subject]["biome"])
 		"region_barely_fits":
-			return size > 0 and size < before.get(subject, 0) and game.fit(subject) < GameState.GROWTH_FIT
+			return (
+				size > 0
+				and size < before.get(subject, 0)
+				and game.fit(subject) < GameState.GROWTH_FIT
+			)
 		"region_grew":
 			return size > before.get(subject, 0)
 		"region_shrank":

@@ -190,8 +190,15 @@ func _holding(cases: Array, game: RefCounted, thread: Dictionary) -> Dictionary:
 
 
 func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
+	var fact: String = case["fact"]
 	var subject: int = thread["subject"]
-	match case["fact"]:
+	if fact.begins_with("event_"):
+		return _holds_event_fact(fact, game, subject)
+	return _holds_region_fact(fact, game, subject)
+
+
+func _holds_event_fact(fact: String, game: RefCounted, subject: int) -> bool:
+	match fact:
 		"event_announced":
 			return _is_coming(game, subject) and _is_announced(game, subject)
 		"event_coming":
@@ -202,25 +209,34 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 			return _is_over(game, subject) and _holds_any(game, game.events[subject]["regions"])
 		"event_over":
 			return _is_over(game, subject)
+	push_error("threads.json names an unknown fact: %s" % fact)
+	return false
+
+
+func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
+	var held: bool = game.populations.has(subject)
+	var holds := false
+	match fact:
 		"region_new_kind":
 			var biome: String = game.region_map.regions[subject]["biome"]
-			return game.populations.has(subject) and not _biomes_held.has(biome)
+			holds = held and not _biomes_held.has(biome)
 		"region_barely_fits":
-			return _shrank(game, subject) and game.fit(subject) < _growth_fit
+			holds = _shrank(game, subject) and game.fit(subject) < _growth_fit
 		"region_grew":
-			return game.populations.get(subject, 0) > _before.get(subject, 0)
+			holds = game.populations.get(subject, 0) > _before.get(subject, 0)
 		"region_shrank":
-			return _shrank(game, subject)
+			holds = _shrank(game, subject)
 		"region_few":
-			return game.populations.has(subject) and game.populations[subject] < FEW
+			holds = held and game.populations[subject] < FEW
 		"region_held":
-			return game.populations.has(subject)
+			holds = held
 		"region_lost":
-			return not game.populations.has(subject)
+			holds = not held
 		"species_gone":
-			return game.populations.is_empty()
-	push_error("threads.json names an unknown fact: %s" % case["fact"])
-	return false
+			holds = game.populations.is_empty()
+		_:
+			push_error("threads.json names an unknown fact: %s" % fact)
+	return holds
 
 
 func _is_coming(game: RefCounted, event_index: int) -> bool:
@@ -240,7 +256,9 @@ func _is_announced(game: RefCounted, event_index: int) -> bool:
 
 
 func _shrank(game: RefCounted, region_id: int) -> bool:
-	return game.populations.has(region_id) and game.populations[region_id] < _before.get(region_id, 0)
+	return (
+		game.populations.has(region_id) and game.populations[region_id] < _before.get(region_id, 0)
+	)
 
 
 static func _holds_any(game: RefCounted, region_ids: Array) -> bool:
@@ -252,7 +270,9 @@ static func _is_global(game: RefCounted, event: Dictionary) -> bool:
 
 
 func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
-	var count: int = game.events.size() if kind["subject"] == EVENT else game.region_map.regions.size()
+	var count: int = (
+		game.events.size() if kind["subject"] == EVENT else game.region_map.regions.size()
+	)
 	var subjects: Array[int] = []
 	subjects.assign(range(count))
 	return subjects
