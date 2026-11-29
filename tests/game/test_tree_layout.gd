@@ -17,12 +17,50 @@ func test_no_two_traits_share_a_cell_for_50_seeds() -> void:
 			taken[cells[id]] = true
 
 
-func test_every_branch_is_at_most_3_columns_wide_for_50_seeds() -> void:
+func test_every_child_is_in_the_column_right_of_its_parents_for_50_seeds() -> void:
+	for seed_value: int in SEEDS:
+		var tree: Array = _tree(seed_value)
+		var cells := TreeLayout.arrange(tree)
+		var parents := TreeLayout.parents_in_tree(tree)
+		for entry: Dictionary in tree:
+			var cell: Vector2i = cells[entry["id"]]
+			assert_eq(cell.x, int(entry["tier"]) - 1, "seed %d: %s" % [seed_value, entry["id"]])
+			for parent_id: String in parents[entry["id"]]:
+				var label := "seed %d: %s after %s" % [seed_value, entry["id"], parent_id]
+				assert_eq((cells[parent_id] as Vector2i).x, cell.x - 1, label)
+
+
+func test_a_child_stands_in_its_first_parents_row_or_below_it_for_50_seeds() -> void:
+	for seed_value: int in SEEDS:
+		var tree: Array = _tree(seed_value)
+		var cells := TreeLayout.arrange(tree)
+		var parents := TreeLayout.parents_in_tree(tree)
+		var children := TreeLayout.children_in_tree(tree)
+		for id: String in parents:
+			var parent_ids: Array[String] = parents[id]
+			if parent_ids.is_empty():
+				continue
+			var row: int = (cells[id] as Vector2i).y
+			var parent_row: int = (cells[parent_ids[0]] as Vector2i).y
+			assert_true(row >= parent_row, "seed %d: %s above its parent" % [seed_value, id])
+		# The first child of a trait, the one highest up, shares its row.
+		for id: String in children:
+			var highest := 1 << 30
+			for child_id: String in children[id]:
+				if (parents[child_id] as Array)[0] == id:
+					highest = mini(highest, (cells[child_id] as Vector2i).y)
+			if highest < 1 << 30:
+				assert_eq(highest, (cells[id] as Vector2i).y, "seed %d: %s" % [seed_value, id])
+
+
+func test_no_row_is_empty_for_50_seeds() -> void:
 	for seed_value: int in SEEDS:
 		var cells := TreeLayout.arrange(_tree(seed_value))
+		var rows := {}
 		for id: String in cells:
-			var cell: Vector2i = cells[id]
-			assert_true(cell.x >= 0 and cell.x < 3, "seed %d: %s at %s" % [seed_value, id, cell])
+			rows[(cells[id] as Vector2i).y] = true
+		for row: int in rows.size():
+			assert_true(rows.has(row), "seed %d: row %d is empty" % [seed_value, row])
 
 
 func test_branches_stand_under_each_other_for_50_seeds() -> void:
@@ -51,31 +89,6 @@ func test_every_tier_one_trait_starts_a_branch_for_50_seeds() -> void:
 				assert_true(tops.has(entry["id"]), "seed %d: %s" % [seed_value, entry["id"]])
 
 
-func test_every_trait_sits_below_its_parents_in_its_branch_for_50_seeds() -> void:
-	for seed_value: int in SEEDS:
-		var tree: Array = _tree(seed_value)
-		var cells := TreeLayout.arrange(tree)
-		var parents := TreeLayout.parents_in_tree(tree)
-		for levels: Array in TreeLayout.branches(tree):
-			var members := _ids(levels)
-			for level_index: int in range(1, levels.size()):
-				for id: String in levels[level_index]:
-					var cell: Vector2i = cells[id]
-					var lowest := 1 << 30
-					var highest := -1
-					for parent_id: String in parents[id]:
-						if not members.has(parent_id):
-							continue
-						var parent_cell: Vector2i = cells[parent_id]
-						assert_true(parent_cell.y < cell.y, "seed %d: %s" % [seed_value, id])
-						lowest = mini(lowest, parent_cell.x)
-						highest = maxi(highest, parent_cell.x)
-					# The level under the branch's first trait shares out the columns.
-					if level_index >= 2:
-						var label := "seed %d: %s in column %d" % [seed_value, id, cell.x]
-						assert_true(cell.x >= lowest and cell.x <= highest, label)
-
-
 func test_a_trait_goes_in_the_branch_of_its_first_parent() -> void:
 	var tree: Array = [
 		_entry("first", 1, []),
@@ -88,97 +101,44 @@ func test_a_trait_goes_in_the_branch_of_its_first_parent() -> void:
 	assert_eq(_ids(found[1]), ["second", "shared"] as Array[String])
 
 
-func test_lines_in_a_branch_cross_at_most_as_often_as_in_one_row_per_tier_for_50_seeds() -> void:
-	for seed_value: int in SEEDS:
-		var tree: Array = _tree(seed_value)
-		var cells := TreeLayout.arrange(tree)
-		for levels: Array in TreeLayout.branches(tree):
-			var branch := _branch_tree(tree, levels)
-			var plain := _crossings(branch, _one_row_per_tier(branch))
-			var arranged := _crossings(branch, cells)
-			var label := (
-				"seed %d, branch of %s: %d crossings, plain %d"
-				% [seed_value, levels[0][0], arranged, plain]
-			)
-			assert_true(arranged <= plain, label)
-
-
-func test_tiers_go_from_top_to_bottom_in_each_branch() -> void:
-	var tree: Array = _tree(42)
-	var cells := TreeLayout.arrange(tree)
-	for levels: Array in TreeLayout.branches(tree):
-		for upper: int in levels.size():
-			for lower: int in range(upper + 1, levels.size()):
-				for upper_id: String in levels[upper]:
-					for lower_id: String in levels[lower]:
-						var cell: Vector2i = cells[lower_id]
-						assert_true(cell.y > (cells[upper_id] as Vector2i).y, lower_id)
-
-
-func test_a_trait_with_tied_parents_goes_between_them() -> void:
+func test_a_path_reads_along_one_row() -> void:
 	var tree: Array = [
-		_entry("root", 1, []),
-		_entry("left", 2, ["root"]),
-		_entry("middle", 2, ["root"]),
-		_entry("right", 2, ["root"]),
-		_entry("child", 3, ["left", "right"]),
-		_entry("child_of_middle", 3, ["middle"]),
+		_entry("glow_eyes", 1, []),
+		_entry("deep_eyes", 2, ["glow_eyes"]),
+		_entry("echo_sense", 3, ["deep_eyes"]),
+		_entry("night_ears", 3, ["deep_eyes"]),
+		_entry("thick_fur", 1, []),
 	]
 	var cells := TreeLayout.arrange(tree)
-	var left: int = (cells["left"] as Vector2i).x
-	var right: int = (cells["right"] as Vector2i).x
-	assert_true(left != right, "three traits share out three columns")
-	assert_eq((cells["child"] as Vector2i).x, roundi((left + right) / 2.0))
+	assert_eq(cells["glow_eyes"], Vector2i(0, 0))
+	assert_eq(cells["deep_eyes"], Vector2i(1, 0))
+	assert_eq(cells["echo_sense"], Vector2i(2, 0))
+	assert_eq(cells["night_ears"], Vector2i(2, 1))
+	assert_eq(cells["thick_fur"], Vector2i(0, 2))
 
 
-func test_a_trait_goes_under_the_parent_with_most_children() -> void:
-	var tree: Array = [
-		_entry("root", 1, []),
-		_entry("busy", 2, ["root"]),
-		_entry("quiet", 2, ["root"]),
-		_entry("shared", 3, ["busy", "quiet"]),
-		_entry("only_busy", 3, ["busy"]),
-	]
-	var cells := TreeLayout.arrange(tree)
-	assert_true((cells["busy"] as Vector2i).x != (cells["quiet"] as Vector2i).x, "two columns")
-	assert_eq((cells["shared"] as Vector2i).x, (cells["busy"] as Vector2i).x)
-
-
-func test_side_lines_in_one_column_get_their_own_lanes() -> void:
+func test_only_a_child_with_a_parent_in_another_row_gets_a_lane() -> void:
 	var tree: Array = [
 		_entry("trunk", 1, []),
 		_entry("first", 2, ["trunk"]),
-		_entry("first_child", 3, ["first"]),
-		_entry("second_child", 3, ["first"]),
-		_entry("late", 3, ["trunk"]),
+		_entry("second", 2, ["trunk"]),
+		_entry("other", 1, []),
+		_entry("shared", 2, ["other", "trunk"]),
 	]
 	var cells := TreeLayout.arrange(tree)
-	var lanes := TreeLayout.side_lanes(tree, cells)
-	assert_eq(lanes.size(), 2)
-	assert_true(lanes["trunk"] != lanes["first"])
+	var lanes := TreeLayout.lanes(tree, cells)
+	assert_true(not lanes.has("first"), "first shares the row of trunk")
+	assert_true(lanes.has("second"), "second is under trunk")
+	assert_true(lanes.has("shared"), "trunk is rows above shared")
+	assert_true(lanes["second"] != lanes["shared"], "their spans overlap")
 
 
-func test_a_side_line_up_from_a_lower_branch_gets_its_own_lane() -> void:
-	var tree: Array = [
-		_entry("upper", 1, []),
-		_entry("lower", 1, []),
-		_entry("upper_child", 2, ["upper"]),
-		_entry("upper_grandchild", 3, ["upper_child", "lower"]),
-	]
-	var cells := TreeLayout.arrange(tree)
-	var lanes := TreeLayout.side_lanes(tree, cells)
-	assert_true((cells["lower"] as Vector2i).y > (cells["upper_grandchild"] as Vector2i).y)
-	# The line from lower runs up past upper_child's line to upper_grandchild.
-	assert_eq(TreeLayout.side_spans(tree, cells)["lower"], Vector2i(2, 3))
-	assert_true(lanes["lower"] != lanes["upper_child"])
-
-
-func test_overlapping_side_lines_never_share_a_lane_for_50_seeds() -> void:
+func test_overlapping_lanes_never_share_a_lane_for_50_seeds() -> void:
 	for seed_value: int in SEEDS:
 		var tree: Array = _tree(seed_value)
 		var cells := TreeLayout.arrange(tree)
-		var lanes := TreeLayout.side_lanes(tree, cells)
-		var spans := TreeLayout.side_spans(tree, cells)
+		var lanes := TreeLayout.lanes(tree, cells)
+		var spans := TreeLayout.lane_spans(tree, cells)
 		for a: String in spans:
 			for b: String in spans:
 				var same_column := (cells[a] as Vector2i).x == (cells[b] as Vector2i).x
@@ -200,54 +160,3 @@ func _ids(levels: Array) -> Array[String]:
 	for level: Array[String] in levels:
 		ids.append_array(level)
 	return ids
-
-
-## The entries of one branch, with only the parents inside it.
-func _branch_tree(tree: Array, levels: Array) -> Array:
-	var members := _ids(levels)
-	var branch: Array = []
-	for entry: Dictionary in tree:
-		if not members.has(entry["id"]):
-			continue
-		var copy := entry.duplicate()
-		copy["after"] = (entry.get("after", []) as Array).filter(
-			func(parent_id: String) -> bool: return members.has(parent_id)
-		)
-		branch.append(copy)
-	return branch
-
-
-## The plain order: each tier in one row, in catalog order.
-func _one_row_per_tier(tree: Array) -> Dictionary:
-	var cells := {}
-	var used := {}
-	for entry: Dictionary in tree:
-		var tier := int(entry["tier"])
-		cells[entry["id"]] = Vector2i(used.get(tier, 0), tier)
-		used[tier] = used.get(tier, 0) + 1
-	return cells
-
-
-## Pairs of parent lines, straight from cell to cell, that cross between their ends.
-func _crossings(tree: Array, cells: Dictionary) -> int:
-	var lines: Array = []
-	var parents := TreeLayout.parents_in_tree(tree)
-	for id: String in parents:
-		for parent_id: String in parents[id]:
-			lines.append([Vector2(cells[parent_id]), Vector2(cells[id])])
-	var count := 0
-	for first: int in lines.size():
-		for second: int in range(first + 1, lines.size()):
-			if _cross(lines[first], lines[second]):
-				count += 1
-	return count
-
-
-func _cross(a: Array, b: Array) -> bool:
-	var a_sides: float = _side(a[0], a[1], b[0]) * _side(a[0], a[1], b[1])
-	var b_sides: float = _side(b[0], b[1], a[0]) * _side(b[0], b[1], a[1])
-	return a_sides < 0 and b_sides < 0
-
-
-func _side(from: Vector2, to: Vector2, point: Vector2) -> float:
-	return signf((to - from).cross(point - from))

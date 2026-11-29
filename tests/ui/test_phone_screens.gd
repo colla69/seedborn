@@ -8,6 +8,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 
 const SEEDS := 20
@@ -124,6 +125,24 @@ func test_the_tree_screen_fits_a_phone() -> void:
 		)
 
 
+func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		await _expect_fit(
+			TreeScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"seed %d" % seed_value,
+			_open_sheet.bind(game.tree[0]["id"])
+		)
+
+
+## Taps a trait and waits until the sheet has slid up.
+func _open_sheet(screen: Control, trait_id: String) -> void:
+	(screen.get_node("%Canvas").get_node(NodePath(trait_id)) as Button).pressed.emit()
+	await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
+
+
 ## A game whose held region 0 has two events announced after the first turn, and a
 ## species with several traits, so Info on region 0 holds its longest reasons line.
 func _game_with_two_events_on_the_held_region() -> RefCounted:
@@ -140,9 +159,14 @@ func _game_with_two_events_on_the_held_region() -> RefCounted:
 	return game
 
 
-func _expect_fit(scene: PackedScene, setup: Callable, label: String) -> void:
+## after runs on the laid out screen before the check, and may await.
+func _expect_fit(
+	scene: PackedScene, setup: Callable, label: String, after: Callable = Callable()
+) -> void:
 	var phone := Phone.open(scene, setup)
 	await Phone.lay_out()
+	if after.is_valid():
+		await after.call(Phone.screen_of(phone))
 	var found := Phone.problems(phone)
 	# The first few are enough to see what is wrong.
 	assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])

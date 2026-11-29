@@ -27,3 +27,14 @@ test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
   await drag(page, from, { x: from.x, y: from.y - viewport.height * 0.2 });
   await expect.poll(async () => (await state(page)).scroll[1]).toBeGreaterThan(0);
 });
+
+test("a finger drag pans the skill tree sideways", async ({ page }) => {
+  await openGame(page);
+  await tapButton(page, "EvolveButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("TreeScreen");
+  const back = await buttonCenter(page, "BackButton");
+  const viewport = page.viewportSize();
+  const from = { x: viewport.width * 0.7, y: back.y + viewport.height * 0.3 };
+  await drag(page, from, { x: from.x - viewport.width * 0.4, y: from.y });
+  await expect.poll(async () => (await state(page)).scroll[0]).toBeGreaterThan(0);
+});
