@@ -169,8 +169,10 @@ The player guides a population, not a single creature.
 - **Meeting again:** when branches meet, they act as in nature. Branches that are still
   alike merge and share their traits. Branches that grew apart compete for the same
   regions and fight, until one dominates and the others die out or hold on in a niche.
-- **Goal:** reach a threshold (enough regions and a trait tier such as "walking life")
-  to unlock chapter 2. Chapter 1 keeps running afterwards.
+- **Goal:** survive. Chapter 1 has no target to reach; the game shows how the species
+  is doing and ends when its life dies out. The end goal of the whole game is to
+  dominate the universe. How chapter 2 opens is still open (decided 29 Nov 2026).
+  Chapter 1 keeps running afterwards.
 - **Into chapter 2:** the branches alive at that point become the peoples of chapter 2,
   each with its own body and so its own tech. Two peoples from one seed may work
   together or fight.
