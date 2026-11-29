@@ -20,6 +20,7 @@ builds it, with agents through minion-army (issues → pull requests into `dev`)
 | Lint (format, gdlint, determinism rule) | `./scripts/lint.sh`, or `./scripts/lint.sh --fix` to format first |
 | Run Godot (editor, game, any flag) | `./scripts/godot.sh <args>` |
 | Open the globe preview | `./scripts/godot.sh --path . res://src/render/globe_preview.tscn` |
+| Browser tests of the web build (Playwright, emulated iPhone Safari and Android) | `./scripts/web_test.sh`, or `--no-export` to test the build in `build/web/` |
 | Build for phones | `./scripts/export.sh web` or `./scripts/export.sh android` (Android needs an SDK and the key from `scripts/make_signing_key.sh`) |
 
 Every push to `dev` publishes the web build to https://colla69.github.io/seedborn/ and the APK to `/seedborn.apk` there (`.github/workflows/phone-builds.yml`). The web build uses the `gl_compatibility` renderer, so a scene must work with it.

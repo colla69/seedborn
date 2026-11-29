@@ -6,3 +6,4 @@ __pycache__/
 
 # Signing keys and other secrets. Kept here for backups, never committed.
 secrets/
+node_modules/

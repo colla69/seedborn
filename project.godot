@@ -7,6 +7,10 @@ config/name="Seedborn"
 run/main_scene="res://src/game/map_screen.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 
+[autoload]
+
+WebTestHook="*res://src/ui/web_test_hook.gd"
+
 [display]
 
 window/size/viewport_width=720

@@ -18,3 +18,30 @@ jobs:
           key: tools-${{ hashFiles('scripts/godot.sh', 'scripts/lint.sh') }}
       - run: ./scripts/lint.sh
       - run: ./scripts/test.sh
+
+  # The web build in real browsers: Safari's engine as on an iPhone, and Chromium as on
+  # Android, both with touch. Screenshots and the report are kept as an artifact.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/seedborn/godot
+            ~/.local/share/godot/export_templates
+          key: export-web-${{ hashFiles('scripts/godot.sh', 'scripts/export.sh') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: ./scripts/web_test.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-test-report
+          path: |
+            build/web-test-report
+            build/web-test-results
