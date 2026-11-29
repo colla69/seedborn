@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 
 export async function openGame(page) {
-  await page.goto("/index.html?test=1");
+  await page.goto("index.html?test=1");
   await expect.poll(() => state(page), { timeout: 60_000 }).toMatchObject({ screen: "MapScreen" });
 }
 

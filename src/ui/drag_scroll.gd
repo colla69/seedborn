@@ -52,9 +52,11 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		# The first finger down drives the drag. Its index is any number: the web build
-		# passes the browser's touch identifier, and iPhone Safari never uses 0.
-		if touch.pressed and _finger == NO_FINGER:
+		# A finger that goes down drives the drag, unless another one is dragging. Its index
+		# is any number: the web build passes the browser's touch identifier, and iPhone
+		# Safari never uses 0. A new finger also replaces one whose release was lost, so a
+		# lost release never blocks later drags.
+		if touch.pressed and not _dragging:
 			_finger = touch.index
 			_on_press(true, touch.position)
 		elif not touch.pressed and touch.index == _finger:
