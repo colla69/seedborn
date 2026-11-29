@@ -163,6 +163,31 @@ func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
 		)
 
 
+func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		await _expect_fit(
+			TreeScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"seed %d" % seed_value,
+			_open_longest_sheet.bind(game)
+		)
+
+
+## Taps every trait, then the one whose sheet text is the longest, and waits until the
+## sheet has slid up.
+func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
+	var details: Label = screen.get_node("%Details")
+	var longest := ""
+	var longest_size := -1
+	for entry: Dictionary in game.tree:
+		(screen.get_node("%Canvas").get_node(NodePath(entry["id"])) as Button).pressed.emit()
+		if details.text.length() > longest_size:
+			longest_size = details.text.length()
+			longest = entry["id"]
+	await _open_sheet(screen, longest)
+
+
 ## Taps a trait and waits until the sheet has slid up.
 func _open_sheet(screen: Control, trait_id: String) -> void:
 	(screen.get_node("%Canvas").get_node(NodePath(trait_id)) as Button).pressed.emit()
