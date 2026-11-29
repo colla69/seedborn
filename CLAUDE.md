@@ -52,6 +52,11 @@ Haiku and reports only what failed.
   `project.godot` turns untyped, unused and shadowing warnings into errors.
 - Tests live in `tests/`, mirroring `src/`, as `test_<name>.gd` extending
   `res://tests/test_case.gd`.
+- A screen is a phone screen: 720 px wide, and it scrolls only up and down. Every screen
+  has a test in `tests/ui/test_phone_screens.gd`. Tests that look at layout open the
+  screen with `tests/ui/phone.gd`, since the headless test window is 1280 px wide.
+- A bug fix comes with a test that fails without it and checks the cause, so the same
+  mistake cannot come back unnoticed.
 
 ## Boundaries
 

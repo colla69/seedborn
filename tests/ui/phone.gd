@@ -1,0 +1,105 @@
+## Opens a screen the size of a phone, so a test sees what the player sees. The headless
+## test window is 1280 by 1280, much wider than a phone, so a screen opened in it hides
+## everything that would not fit: open every screen test that looks at layout through here.
+##
+##   var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+##   await Phone.lay_out()
+##   assert_eq(Phone.problems(phone), [])
+##   phone.free()
+extends RefCounted
+
+## The project's viewport: window/size/viewport_width and viewport_height.
+const SIZE := Vector2i(720, 1280)
+## A tap target needs this height, in viewport pixels.
+const MIN_TAP_HEIGHT := 48.0
+## Rounding in the containers may put a control this far past an edge.
+const SLACK := 1.0
+
+
+## A SubViewport of SIZE in the scene tree, with the scene in it. setup runs on the screen
+## before it enters the tree. Free the returned viewport, not the screen.
+static func open(scene: PackedScene, setup: Callable) -> SubViewport:
+	var viewport := SubViewport.new()
+	viewport.size = SIZE
+	var screen: Control = scene.instantiate()
+	setup.call(screen)
+	viewport.add_child(screen)
+	(Engine.get_main_loop() as SceneTree).root.add_child(viewport)
+	return viewport
+
+
+static func screen_of(viewport: SubViewport) -> Control:
+	return viewport.get_child(0) as Control
+
+
+## Waits until the containers have placed their children. Three frames, because a wrapping
+## label knows its height only after one, and a container then places it in the next.
+static func lay_out() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	for frame: int in 3:
+		await tree.process_frame
+
+
+## Everything on the screen that a player on a phone could not see or use, one line each:
+## - a visible control that reaches past the screen, unless a ScrollContainer holds it;
+## - a ScrollContainer whose content is wider than itself, since a phone screen scrolls
+##   only up and down;
+## - a visible button lower than MIN_TAP_HEIGHT.
+static func problems(viewport: SubViewport) -> Array[String]:
+	var found: Array[String] = []
+	var area := Rect2(Vector2.ZERO, Vector2(SIZE)).grow(SLACK)
+	_check(screen_of(viewport), area, found)
+	return found
+
+
+static func _check(control: Control, area: Rect2, found: Array[String]) -> void:
+	if not control.is_visible_in_tree():
+		return
+	var rect := control.get_global_rect()
+	if not area.encloses(rect):
+		found.append("%s reaches past the screen: %s" % [_path(control), rect])
+	if control is BaseButton and rect.size.y < MIN_TAP_HEIGHT:
+		found.append("%s is %d px high, too small to tap" % [_path(control), rect.size.y])
+	if control is ScrollContainer:
+		_check_scroll(control as ScrollContainer, found)
+		return
+	for child: Node in control.get_children():
+		if child is Control:
+			_check(child as Control, area, found)
+
+
+## The content of a ScrollContainer may be taller than it, but not wider. Its children are
+## checked against the container's width only, since they scroll up and down.
+static func _check_scroll(scroll: ScrollContainer, found: Array[String]) -> void:
+	var width := scroll.size.x + SLACK
+	for child: Node in scroll.get_children():
+		if not child is Control or not (child as Control).visible:
+			continue
+		var content := child as Control
+		if content.size.x > width:
+			found.append(
+				(
+					"%s is %d px wide in a %d px wide scroll area: it cannot scroll sideways"
+					% [_path(content), content.size.x, scroll.size.x]
+				)
+			)
+		var left := scroll.get_global_rect().position.x - SLACK
+		for inner: Node in content.get_children():
+			if inner is Control:
+				_check_in_lane(inner as Control, left, left + width + SLACK, found)
+
+
+static func _check_in_lane(
+	control: Control, left: float, right: float, found: Array[String]
+) -> void:
+	if not control.is_visible_in_tree():
+		return
+	var rect := control.get_global_rect()
+	if rect.position.x < left or rect.end.x > right:
+		found.append("%s sticks out of its scroll area sideways: %s" % [_path(control), rect])
+	if control is BaseButton and rect.size.y < MIN_TAP_HEIGHT:
+		found.append("%s is %d px high, too small to tap" % [_path(control), rect.size.y])
+
+
+static func _path(control: Control) -> String:
+	return str(control.get_path()).trim_prefix("/root/")
