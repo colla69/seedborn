@@ -3,8 +3,14 @@ extends "res://tests/test_case.gd"
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
+const TreeLayout := preload("res://src/game/tree_layout.gd")
+
+const TreeScreen := preload("res://src/game/tree_screen.gd")
 
 const TOUCH_MIN := 48.0
+const MIN_FONT_SIZE := 20
+## Lanes closer than this read as one line.
+const MIN_LANE_STEP := 5.0
 const GAP_MIN := 24.0
 const START_TEXT := "Tap a trait to see what it does and what it costs."
 
@@ -23,20 +29,18 @@ func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_tiers_go_from_top_to_bottom() -> void:
+func test_tiers_go_from_top_to_bottom_in_each_branch() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var canvas: Control = screen.get_node("%Canvas")
-	var lowest_of_tier := {}
-	var highest_of_tier := {}
-	for entry: Dictionary in game.tree:
-		var tier := int(entry["tier"])
-		var y: float = (canvas.get_node(NodePath(entry["id"])) as Button).position.y
-		lowest_of_tier[tier] = maxf(lowest_of_tier.get(tier, y), y)
-		highest_of_tier[tier] = minf(highest_of_tier.get(tier, y), y)
-	for tier: int in [2, 3]:
-		if highest_of_tier.has(tier) and lowest_of_tier.has(tier - 1):
-			assert_true(highest_of_tier[tier] > lowest_of_tier[tier - 1], "tier %d" % tier)
+	for levels: Array in TreeLayout.branches(game.tree):
+		for upper: int in range(levels.size() - 1):
+			var lowest := -1.0
+			for id: String in levels[upper]:
+				lowest = maxf(lowest, (canvas.get_node(NodePath(id)) as Button).position.y)
+			for id: String in levels[upper + 1]:
+				var y: float = (canvas.get_node(NodePath(id)) as Button).position.y
+				assert_true(y > lowest, id)
 	screen.free()
 
 
@@ -137,7 +141,7 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 
 
 func test_a_drag_that_starts_on_a_trait_scrolls_and_does_not_open_it() -> void:
-	var screen := _open_screen(_one_tall_branch())
+	var screen := _open_screen(_one_tall_column())
 	await DragInput.lay_out()
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
 	var start := _lower_button(screen).get_global_rect().get_center()
@@ -148,7 +152,7 @@ func test_a_drag_that_starts_on_a_trait_scrolls_and_does_not_open_it() -> void:
 
 
 func test_a_tap_on_a_trait_opens_it() -> void:
-	var screen := _open_screen(_one_tall_branch())
+	var screen := _open_screen(_one_tall_column())
 	await DragInput.lay_out()
 	var button := _lower_button(screen)
 	DragInput.tap(button.get_global_rect().get_center())
@@ -158,7 +162,7 @@ func test_a_tap_on_a_trait_opens_it() -> void:
 
 
 func test_the_tree_glides_on_after_a_fast_drag() -> void:
-	var screen := _open_screen(_one_tall_branch())
+	var screen := _open_screen(_one_tall_column())
 	await DragInput.lay_out()
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
 	var start := _lower_button(screen).get_global_rect().get_center()
@@ -183,6 +187,101 @@ func test_nodes_keep_24_px_apart_for_20_seeds() -> void:
 					"seed %d: %s, %s" % [seed_value, buttons[first].name, buttons[second].name]
 				)
 				assert_true(not near.intersects((buttons[second] as Button).get_rect()), label)
+		screen.free()
+
+
+func test_side_lines_stay_apart_in_the_gap_left_of_their_column_for_20_seeds() -> void:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var screen := _open_screen(game)
+		var canvas: Control = screen.get_node("%Canvas")
+		var lanes := TreeLayout.side_lanes(game.tree, TreeLayout.arrange(game.tree))
+		for id: String in lanes:
+			var left: float = (canvas.get_node(id) as Button).position.x
+			var neighbour_end := 0.0
+			for button: Button in canvas.get_children():
+				if button.position.x < left:
+					neighbour_end = maxf(neighbour_end, button.get_rect().end.x)
+			var x: float = screen.side_line_x(id)
+			# The dashed line of a pair in the column to the left runs down this gap too.
+			var pair_line := (
+				neighbour_end + TreeScreen.PAIR_SIDE_OFFSET + TreeScreen.EXCLUSIVE_WIDTH
+			)
+			assert_true(x < left and x >= pair_line, "seed %d: %s at %f" % [seed_value, id, x])
+			for other: String in lanes:
+				var same_column: bool = is_equal_approx(
+					(canvas.get_node(other) as Button).position.x, left
+				)
+				if same_column and lanes[other] != lanes[id]:
+					var apart := absf(x - screen.side_line_x(other))
+					assert_true(apart >= MIN_LANE_STEP, "seed %d: %s, %s" % [seed_value, id, other])
+		screen.free()
+
+
+func test_or_lines_run_over_no_other_trait_and_stay_in_the_tree_for_20_seeds() -> void:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var screen := _open_screen(game)
+		var canvas: Control = screen.get_node("%Canvas")
+		for entry: Dictionary in game.tree:
+			for other_id: String in entry.get("excludes", []):
+				if not canvas.has_node(other_id):
+					continue
+				var points: Array[Vector2] = screen.exclusive_pair_line(entry["id"], other_id)
+				var label := "seed %d: %s or %s" % [seed_value, entry["id"], other_id]
+				for point: Vector2 in points:
+					var reach := point.x + TreeScreen.OR_RADIUS + TreeScreen.EXCLUSIVE_WIDTH
+					assert_true(reach <= TreeScreen.TREE_WIDTH, label)
+				for index: int in points.size() - 1:
+					var segment := Rect2(points[index], Vector2.ZERO).expand(points[index + 1])
+					for button: Button in canvas.get_children():
+						if String(button.name) in [entry["id"], other_id]:
+							continue
+						# Shrunk, so a segment along a trait's edge does not count.
+						var inside := button.get_rect().grow(-1)
+						assert_true(
+							not inside.intersects(segment, true),
+							"%s over %s" % [label, button.name]
+						)
+		screen.free()
+
+
+func test_an_or_line_two_columns_and_a_row_apart_goes_round_the_trait_between() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = [
+		_entry("root", 1, []),
+		_entry("left", 2, ["deep"]),
+		_entry("middle", 2, []),
+		_entry("right", 2, []),
+		_entry("deep", 3, ["left"]),
+	]
+	game.tree[4]["after"] = ["right"]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	var screen := _open_screen(game)
+	var middle := (screen.get_node("%Canvas/middle") as Button).get_rect().grow(-1)
+	var points: Array[Vector2] = screen.exclusive_pair_line("left", "deep")
+	for index: int in points.size() - 1:
+		var segment := Rect2(points[index], Vector2.ZERO).expand(points[index + 1])
+		assert_true(not middle.intersects(segment, true), "over middle: %s" % [points])
+	screen.free()
+
+
+func test_node_text_is_readable_and_the_state_fits_one_line_for_20_seeds() -> void:
+	var font := ThemeDB.fallback_font
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var screen := _open_screen(game)
+		for button: Button in screen.get_node("%Canvas").get_children():
+			var font_size := button.get_theme_font_size("font_size")
+			var label := "seed %d: %s" % [seed_value, button.name]
+			assert_true(font_size >= MIN_FONT_SIZE, label)
+			var padding := button.get_theme_stylebox("normal").content_margin_left
+			var room := button.size.x - 2 * padding
+			var state_line := "Locked: 99 EP"
+			assert_true(font.get_string_size(state_line, 0, -1, font_size).x <= room, label)
+			for word: String in button.text.get_slice("\n", 0).split(" "):
+				assert_true(font.get_string_size(word, 0, -1, font_size).x <= room, label)
 		screen.free()
 
 
@@ -223,18 +322,6 @@ func test_exclusive_pairs_are_drawn_above_the_traits() -> void:
 	screen.free()
 
 
-func test_a_wide_tree_scrolls_sideways() -> void:
-	var screen := _open_screen(GameState.new_game(39, false))
-	await DragInput.lay_out()
-	var scroll: ScrollContainer = screen.get_node("%Scroll")
-	var canvas: Control = screen.get_node("%Canvas")
-	assert_true(canvas.size.x > scroll.size.x, "the tree is wider than the screen")
-	var start := scroll.get_global_rect().get_center()
-	await DragInput.drag(start, start + Vector2(-200, 0))
-	assert_eq(scroll.scroll_horizontal, 200)
-	screen.free()
-
-
 ## A trait button in the lower half of the scroll area, so the tree can scroll under it.
 func _lower_button(screen: Control) -> Button:
 	var area := (screen.get_node("%Scroll") as Control).get_global_rect()
@@ -245,12 +332,13 @@ func _lower_button(screen: Control) -> Button:
 	return null
 
 
-## A game whose tree is one column with more traits than the screen shows.
-func _one_tall_branch() -> RefCounted:
+## A game whose tree is one column with more traits than the screen shows: ten branches of
+## one trait each, under each other.
+func _one_tall_column() -> RefCounted:
 	var game := GameState.new_game(42, true)
 	game.tree = [_entry("root", 1, [])]
-	for index: int in 10:
-		game.tree.append(_entry("child_%d" % index, 2, []))
+	for index: int in 9:
+		game.tree.append(_entry("branch_%d" % index, 1, []))
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1
 	return game
