@@ -62,10 +62,8 @@ func test_every_trait_of_a_game_tree_can_be_reached() -> void:
 func test_starting_traits_are_tier_one_traits_of_the_tree() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
-			var planet := PlanetGenerator.generate(world_seed, mild)
-			var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 			var tree := _game_tree(world_seed, mild)
-			for entry: Dictionary in TraitPicker.starting_traits(world_seed, planet, chemistry_id):
+			for entry: Dictionary in TraitPicker.starting_traits(world_seed, tree):
 				var label := "seed %d mild %s: %s" % [world_seed, mild, entry["id"]]
 				assert_eq(int(entry["tier"]), 1, label)
 				assert_true(tree.has(entry), "%s is not in the tree" % label)
@@ -82,6 +80,38 @@ func test_a_trait_needs_one_reached_parent() -> void:
 		_node("bound", 3, ["leap"]),
 	]
 	assert_eq(_ids(SkillTree.reachable(possible)), ["legs", "leap", "bound"])
+
+
+func test_every_tier_one_and_tier_two_trait_of_a_game_tree_has_a_child() -> void:
+	for world_seed: int in SEED_COUNT:
+		for mild: bool in [true, false]:
+			var tree := _game_tree(world_seed, mild)
+			for entry: Dictionary in tree:
+				if int(entry["tier"]) < TOP_TIER:
+					assert_true(
+						_has_child(entry, tree),
+						"seed %d mild %s: %s has no child" % [world_seed, mild, entry["id"]]
+					)
+
+
+func test_branches_that_stop_below_the_top_tier_are_dropped() -> void:
+	# "eyes" and "claws" have no child. "shell" only leads to "spikes", which has no child,
+	# so "shell" goes once "spikes" is gone.
+	var tree: Array = [
+		_node("legs", 1, []),
+		_node("eyes", 1, []),
+		_node("shell", 1, []),
+		_node("leap", 2, ["legs"]),
+		_node("claws", 2, ["legs"]),
+		_node("spikes", 2, ["shell"]),
+		_node("bound", 3, ["leap"]),
+	]
+	assert_eq(_ids(SkillTree.from_possible(tree, {})), ["legs", "leap", "bound"])
+
+
+func test_a_trait_with_a_child_on_a_skipped_tier_stays() -> void:
+	var tree: Array = [_node("eyes", 1, []), _node("glide", 3, ["eyes"])]
+	assert_eq(_ids(SkillTree.from_possible(tree, {})), ["eyes", "glide"])
 
 
 func test_a_trait_fits_a_map_with_one_of_its_biomes() -> void:
@@ -110,6 +140,10 @@ func _reaches_top_tier(entry: Dictionary, tree: Array) -> bool:
 		func(child: Dictionary) -> bool:
 			return child.get("after", []).has(entry["id"]) and _reaches_top_tier(child, tree)
 	)
+
+
+func _has_child(entry: Dictionary, tree: Array) -> bool:
+	return tree.any(func(child: Dictionary) -> bool: return child.get("after", []).has(entry["id"]))
 
 
 func _biomes_on(map: RefCounted) -> Dictionary:
