@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
+const Phone := preload("res://tests/ui/phone.gd")
 
 
 func test_screen_opens_on_a_new_game() -> void:
@@ -48,42 +49,64 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 
 func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	var game := GameState.new_game(42, true)
-	game.populations = {0: 10}
+	var target: int = RegionMap.neighbors_of(7)[0]
+	game.populations = {7: 24}
 	game.evolution_points = 3
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	assert_eq(board.selected, 0)
-	assert_eq(board.lit, RegionMap.neighbors_of(0))
-	assert_true(not screen.get_node("%ActionBar").visible, "no buttons before a target")
-	board.region_tapped.emit(1)
-	assert_eq(game.populations, {0: 10}, "tapping a neighbor only shows the buttons")
-	assert_true(screen.get_node("%ActionBar").visible, "buttons for the target")
-	assert_eq(screen.get_node("%SpreadButton").text, "Spread (3)")
-	assert_eq(screen.get_node("%MoveButton").text, "Move (1)")
-	screen.get_node("%SpreadButton").pressed.emit()
-	assert_eq(game.populations, {0: 5, 1: 5})
+	var menu: Control = screen.get_node("%ActionMenu")
+	board.region_tapped.emit(7)
+	assert_eq(board.selected, 7)
+	assert_eq(board.lit, RegionMap.neighbors_of(7))
+	assert_true(not menu.visible, "no menu before a target")
+	board.region_tapped.emit(target)
+	assert_eq(game.populations, {7: 24}, "tapping a neighbor only opens the menu")
+	assert_true(menu.visible, "menu on the target")
+	assert_eq(screen.get_node("%SpreadChoice").text, "Spread · 3 EP\n12 go, 12 stay")
+	assert_eq(screen.get_node("%MoveChoice").text, "Move · 1 EP\nall 24 go")
+	screen.get_node("%SpreadChoice").pressed.emit()
+	assert_eq(game.populations, {7: 12, target: 12})
 	assert_eq(game.evolution_points, 0)
 	assert_eq(board.selected, -1)
-	assert_true(not screen.get_node("%ActionBar").visible, "buttons hide after acting")
+	assert_true(not menu.visible, "the menu closes after acting")
 	screen.free()
 
 
-func test_move_button_moves_the_whole_population() -> void:
+func test_move_in_the_menu_moves_the_whole_population() -> void:
 	var game := GameState.new_game(42, true)
-	game.populations = {0: 10}
+	var target: int = RegionMap.neighbors_of(7)[0]
+	game.populations = {7: 10}
 	game.evolution_points = 1
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	board.region_tapped.emit(1)
-	screen.get_node("%MoveButton").pressed.emit()
-	assert_eq(game.populations, {1: 10})
+	board.region_tapped.emit(7)
+	board.region_tapped.emit(target)
+	screen.get_node("%MoveChoice").pressed.emit()
+	assert_eq(game.populations, {target: 10})
 	assert_eq(game.evolution_points, 0)
 	screen.free()
 
 
-func test_unaffordable_buttons_are_disabled_with_the_reason() -> void:
+func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {0: 30, 1: GameState.MAX_POPULATION - 20}
+	game.evolution_points = 1
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	board.region_tapped.emit(1)
+	assert_eq(screen.get_node("%MoveChoice").text, "Move · 1 EP\n20 go, 10 stay")
+	screen.get_node("%MoveChoice").pressed.emit()
+	assert_eq(game.populations, {0: 10, 1: GameState.MAX_POPULATION}, "as the menu said")
+	game.evolution_points = 1
+	board.region_tapped.emit(0)
+	board.region_tapped.emit(1)
+	assert_eq(screen.get_node("%MoveChoice").text, "Move · 1 EP\nno room there")
+	assert_true(screen.get_node("%MoveChoice").disabled, "a full target")
+	screen.free()
+
+
+func test_unaffordable_spread_is_dimmed_with_the_reason() -> void:
 	var game := GameState.new_game(42, true)
 	game.populations = {0: 10}
 	game.evolution_points = 1
@@ -91,10 +114,27 @@ func test_unaffordable_buttons_are_disabled_with_the_reason() -> void:
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
-	assert_true(screen.get_node("%SpreadButton").disabled, "1 EP is too few to spread")
-	assert_true(not screen.get_node("%MoveButton").disabled, "1 EP is enough to move")
-	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("Spread needs 2 more EP."), info)
+	var spread: Button = screen.get_node("%SpreadChoice")
+	assert_true(spread.disabled, "1 EP is too few to spread")
+	assert_eq(spread.text, "Spread · 3 EP\n2 EP short")
+	assert_true(not screen.get_node("%MoveChoice").disabled, "1 EP is enough to move")
+	spread.pressed.emit()
+	assert_eq(game.populations, {0: 10}, "a dimmed button does nothing")
+	assert_eq(game.evolution_points, 1)
+	screen.free()
+
+
+func test_a_small_population_cannot_spread_and_says_why() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {0: GameState.SPREAD_MIN_POPULATION - 1}
+	game.evolution_points = 5
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(0)
+	board.region_tapped.emit(1)
+	var spread: Button = screen.get_node("%SpreadChoice")
+	assert_true(spread.disabled, "too few to spread")
+	assert_eq(spread.text, "Spread · 3 EP\nneeds 4 here")
 	screen.free()
 
 
@@ -107,13 +147,45 @@ func test_tap_without_points_lights_nothing_and_says_why() -> void:
 	assert_eq(board.lit, [] as Array[int])
 	assert_true(screen.get_node("%Info").text.contains("To spread"), screen.get_node("%Info").text)
 	board.region_tapped.emit(1)
-	assert_true(screen.get_node("%SpreadButton").disabled, "spread disabled")
-	assert_true(screen.get_node("%MoveButton").disabled, "move disabled")
-	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("Move needs 1 more EP."), info)
-	screen.get_node("%MoveButton").pressed.emit()
+	var move: Button = screen.get_node("%MoveChoice")
+	assert_true(screen.get_node("%SpreadChoice").disabled, "spread disabled")
+	assert_true(move.disabled, "move disabled")
+	assert_eq(move.text, "Move · 1 EP\n1 EP short")
+	move.pressed.emit()
 	assert_eq(game.populations, {0: 10})
 	screen.free()
+
+
+func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> void:
+	var game := GameState.new_game(42, true)
+	var neighbors: Array[int] = RegionMap.neighbors_of(7)
+	game.populations = {7: 10}
+	game.evolution_points = 3
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	var menu: Control = screen.get_node("%ActionMenu")
+	_tap(phone, board.global_position + board.center_of(7))
+	_tap(phone, board.global_position + board.center_of(neighbors[0]))
+	assert_true(menu.visible, "the menu opens on a tap")
+	var first := menu.position
+	_tap(phone, board.global_position + board.center_of(neighbors[1]))
+	assert_true(menu.visible, "the menu moves to the other neighbor")
+	assert_true(menu.position != first, "at %s, as before" % menu.position)
+	(screen.get_node("%Info") as Label).text = "a line\n".repeat(12)
+	await Phone.lay_out()
+	var field: Rect2 = board.hex_rect(neighbors[1])
+	field.position += board.global_position
+	assert_true(
+		not menu.get_global_rect().intersects(field),
+		"a shrunk board moves the menu: %s on %s" % [menu.get_global_rect(), field]
+	)
+	_tap(phone, (screen.get_node("%Turn") as Control).get_global_rect().get_center())
+	assert_true(not menu.visible, "a tap outside closes the menu")
+	assert_eq(board.selected, 7, "and keeps the selection")
+	assert_eq(game.populations, {7: 10})
+	phone.free()
 
 
 func test_tapping_a_hex_shows_its_fit() -> void:
@@ -265,6 +337,17 @@ func test_debug_globe_and_back_twice_keeps_the_game() -> void:
 func _debug_view_of(map: Control) -> Control:
 	map.get_node("%DebugButton").pressed.emit()
 	return (Engine.get_main_loop() as SceneTree).root.get_node("Main")
+
+
+## A finger press and lift at a point in the phone's viewport.
+static func _tap(phone: SubViewport, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.global_position = at
+		click.pressed = pressed
+		phone.push_input(click, true)
 
 
 func _open_screen(game: RefCounted) -> Control:

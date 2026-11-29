@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/game/map_screen.gd" id="1_map"]
 [ext_resource type="Script" path="res://src/game/hex_board.gd" id="2_board"]
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://src/game/action_menu.gd" id="4_menu"]
 
 [node name="MapScreen" type="Control"]
 layout_mode = 3
@@ -88,26 +89,6 @@ custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="ActionBar" type="HBoxContainer" parent="Margin/Column"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="SpreadButton" type="Button" parent="Margin/Column/ActionBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Spread"
-
-[node name="MoveButton" type="Button" parent="Margin/Column/ActionBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Move"
-
 [node name="BottomBar" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
 theme_override_constants/separation = 16
@@ -130,3 +111,26 @@ custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "End turn"
+
+[node name="ActionMenu" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 0
+script = ExtResource("4_menu")
+
+[node name="Choices" type="VBoxContainer" parent="ActionMenu"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SpreadChoice" type="Button" parent="ActionMenu/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Spread"
+
+[node name="MoveChoice" type="Button" parent="ActionMenu/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Move"
