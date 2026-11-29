@@ -3,6 +3,16 @@
     {
       "id": "planet_event",
       "subject": "event",
+      "choice": [
+        {"text": "Over {where}, the signs of a coming {event} grew plain. It would not wait long.",
+          "flee": "Flee to new ground", "stay": "Stay and brace", "no_flee": "Nowhere left to flee"},
+        {"text": "Over {where}, a coming {event} began to show. Those in its path had little time.",
+          "flee": "Leave {where}", "stay": "Hold the ground", "no_flee": "Nowhere to go"},
+        {"text": "The signs over {where} spoke of a great {event}. Their ground would not stay safe.",
+          "flee": "Move out of reach", "stay": "Stay and endure", "no_flee": "No way out"},
+        {"text": "A great {event} gathered over {where}. It was headed their way.",
+          "flee": "Seek safer land", "stay": "Wait it out", "no_flee": "No safer land"}
+      ],
       "beats": {
         "open": [
           {"fact": "event_announced", "lines": [
@@ -13,6 +23,18 @@
           ]}
         ],
         "build": [
+          {"fact": "event_fled", "lines": [
+            "They left {where} for new ground, out of the {event}'s path.",
+            "They gave up {where} and settled on the land next to it.",
+            "From new ground beyond {where}, they waited for the {event}.",
+            "Behind them, {where} stood empty as the {event} drew near."
+          ]},
+          {"fact": "event_stayed", "lines": [
+            "They stayed where they were and waited for the {event}.",
+            "They held their ground as the {event} drew near.",
+            "They kept to their home ground and braced for the {event}.",
+            "In {where}, none of them moved, and the {event} came closer."
+          ]},
           {"fact": "event_coming", "lines": [
             "Season by season, {where} waited for the {event}.",
             "Nothing had struck yet, but the {event} was close.",
@@ -21,6 +43,18 @@
           ]}
         ],
         "peak": [
+          {"fact": "event_struck_fled", "lines": [
+            "The {event} struck {where}, but they were gone.",
+            "Then the {event} came to {where}, and found none of them there.",
+            "Behind them, the {event} fell on {where}.",
+            "The {event} reached {where}, the land they had left."
+          ]},
+          {"fact": "event_struck_stayed", "lines": [
+            "Then the {event} came, and they were still there to meet it.",
+            "The {event} struck {where}, and they took it where they stood.",
+            "The {event} fell on them where they had stayed.",
+            "The {event} broke over {where}, and they met it as they were."
+          ]},
           {"fact": "event_struck", "lines": [
             "Then the {event} came to {where}.",
             "The {event} broke over {where}.",
@@ -29,6 +63,12 @@
           ]}
         ],
         "close": [
+          {"fact": "event_over_fled", "lines": [
+            "The {event} passed, and {where}, their old home, lay behind them.",
+            "The {event} ended, and they had lived through it by giving up {where}.",
+            "They had been spared the {event}, at the price of {where}.",
+            "The {event} wore itself out over {where}, with none of them there."
+          ]},
           {"fact": "event_survived", "lines": [
             "When the {event} ended, some still lived where it had struck.",
             "The {event} was over, and they were still there.",
