@@ -1,8 +1,7 @@
 ## A fixed way to play chapter 1, the same on every run, so the story printer and the
 ## story tests read the same games. Each turn: unlock the first trait of the tree that can
 ## be unlocked; else, on even turns, spread from the largest population into its best
-## fitting empty neighbor; answer a waiting choice, fleeing from an event of even index
-## when it can and staying otherwise, so both answers are played; then end the turn.
+## fitting empty neighbor; then end the turn.
 ##
 ##   var game := GameState.new_game(42, true)
 ##   for turn: int in 20: ScriptedPlay.play_turn(game)
@@ -18,16 +17,6 @@ static func play_turn(game: RefCounted) -> void:
 static func act(game: RefCounted) -> void:
 	if not _unlock_one(game) and game.turn % 2 == 0:
 		_spread_once(game)
-	_answer(game)
-
-
-static func _answer(game: RefCounted) -> void:
-	if game.pending_choice == game.NO_CHOICE:
-		return
-	if game.pending_choice % 2 == 0 and game.can_flee():
-		game.flee()
-	else:
-		game.stay()
 
 
 static func _unlock_one(game: RefCounted) -> bool:

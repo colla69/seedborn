@@ -20,7 +20,7 @@ const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
 const BUILD := 1
 const CLOSE := 3
-## The limit of sentences in a turn. Every line is one sentence, but a choice's may be two.
+## Every line is one sentence, so this is also the limit of sentences in a turn.
 const MAX_LINES := 3
 const MAX_CHARS := 240
 const EVENT := "event"
@@ -38,10 +38,6 @@ const RECORD_CHOICE := "choice"
 ## - event_struck: the event has started;
 ## - event_survived: the event is over and the species holds a region it hit;
 ## - event_over: the event is over;
-## - event_fled / event_stayed: the player answered the event's choice with Flee / Stay,
-##   and the event is still to come;
-## - event_struck_fled / event_struck_stayed: the event has started, after that answer;
-## - event_over_fled: the event is over, and the player had answered with Flee;
 ## - region_new_kind: the species holds the region, and held no region of its biome before;
 ## - region_barely_fits: the species holds the region, fits it less than well enough to
 ##   grow, and has fewer there than at the last turn;
@@ -57,11 +53,6 @@ const FACTS: Array[String] = [
 	"event_struck",
 	"event_survived",
 	"event_over",
-	"event_fled",
-	"event_stayed",
-	"event_struck_fled",
-	"event_struck_stayed",
-	"event_over_fled",
 	"region_new_kind",
 	"region_barely_fits",
 	"region_grew",
@@ -72,9 +63,6 @@ const FACTS: Array[String] = [
 	"species_gone",
 ]
 const FEW := 5
-## The fact of the opening beat that hands the player an event's choice.
-const CHOICE_FACT := "event_choice"
-const SENTENCE_END := "[.!?](\\s|$)"
 
 ## What the game told and the player chose, oldest first. Each entry has "kind", one of
 ## the RECORD_ constants, and "turn". An arrival, always first, has "region", the start
@@ -97,9 +85,6 @@ var _region_names: Dictionary = {}
 var _growth_fit: int
 var _announce_turns: int
 var _ended := false
-## The id of the event thread that opens with a choice, the one with "choice" in
-## data/threads.json.
-var _choice_kind := ""
 ## "<thread>/<beat>/<fact>" → indices of the lines told since the last time all were.
 var _used: Dictionary = {}
 
@@ -128,10 +113,7 @@ static func create(
 
 ## The beats of this turn, in the order they are told: each is {"thread", "subject",
 ## "beat", "fact", "slots", "text"}, subject an index in game.events for an event thread and a
-## region id for a region thread. When game.pending_choice has just opened, its event's
-## thread opens with a beat of fact CHOICE_FACT that also has "flee" and "stay", the
-## texts of the two answers; "flee" says so when game.can_flee() is false. That beat
-## always finds room. Call once after each end_turn().
+## region id for a region thread. Call once after each end_turn().
 func tell(game: RefCounted) -> Array[Dictionary]:
 	var told := _tell(game)
 	for beat: Dictionary in told:
@@ -162,57 +144,24 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		var end_thread := {"id": END_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
 		told.append(_beat(end_thread, _end[0]))
 		return told
-	var choice_thread := _choice_thread(game)
-	# Told after the open threads' beats, as every new thread is, but its room is kept.
-	var reserved: Array[Dictionary] = []
-	if not choice_thread.is_empty():
-		reserved.append(_choice_beat(choice_thread, game))
 	var closed: Array[Dictionary] = []
 	for thread: Dictionary in _open.duplicate():
-		if _sentences(told + reserved) >= MAX_LINES:
+		if told.size() == MAX_LINES:
 			break
 		var due := _due(thread, game)
 		if due.is_empty():
 			continue
 		var beat := _beat(thread, due["case"], due["index"])
-		if not _fits(told + reserved, beat):
+		if not _fits(told, beat):
 			continue
 		told.append(beat)
 		thread["next"] = due["index"] + 1
 		if due["index"] == CLOSE:
 			_open.erase(thread)
 			closed.append(thread)
-	told.append_array(reserved)
-	if not choice_thread.is_empty():
-		choice_thread["next"] = BUILD
-		_open.append(choice_thread)
 	_open_new(game, told, closed)
 	_remember(game)
 	return told
-
-
-## The thread of the event whose choice has just opened, not yet open, or empty.
-func _choice_thread(game: RefCounted) -> Dictionary:
-	var subject: int = game.pending_choice
-	if subject == game.NO_CHOICE:
-		return {}
-	var thread := {"id": _choice_kind, "subject": subject, "next": OPEN, "slots": {}}
-	if _open.any(func(other: Dictionary) -> bool: return _key(other) == _key(thread)):
-		return {}
-	thread["slots"] = _slots(_kinds[_choice_kind], subject, game)
-	return thread
-
-
-## The choice's opening beat, with the texts of its two answers.
-func _choice_beat(thread: Dictionary, game: RefCounted) -> Dictionary:
-	var options: Array = _kinds[_choice_kind]["choice"]
-	var texts: Array = options.map(func(option: Dictionary) -> String: return option["text"])
-	var beat := _beat(thread, {"fact": CHOICE_FACT, "lines": texts}, OPEN)
-	var option: Dictionary = options[beat["line"]]
-	var flee_key := "flee" if game.can_flee() else "no_flee"
-	beat["flee"] = _filled(option[flee_key], thread["slots"])
-	beat["stay"] = _filled(option["stay"], thread["slots"])
-	return beat
 
 
 ## The beats' lines as one text, for the screen.
@@ -229,7 +178,7 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 	for id: String in _kind_order:
 		var kind: Dictionary = _kinds[id]
 		for subject: int in _subjects(kind, game):
-			if _sentences(told) >= MAX_LINES:
+			if told.size() == MAX_LINES:
 				return
 			var thread := {"id": id, "subject": subject, "next": OPEN, "slots": {}}
 			var case := _holding(kind["beats"]["open"], game, thread)
@@ -294,26 +243,8 @@ func _holds_event_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			return _is_over(game, subject) and _holds_any(game, game.events[subject]["regions"])
 		"event_over":
 			return _is_over(game, subject)
-	return _holds_answer_fact(fact, game, subject)
-
-
-## The facts that follow the player's answer to the event's choice.
-func _holds_answer_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	var holds := false
-	match fact:
-		"event_fled":
-			holds = _is_coming(game, subject) and _answered(game, subject, game.FLED)
-		"event_stayed":
-			holds = _is_coming(game, subject) and _answered(game, subject, game.STAYED)
-		"event_struck_fled":
-			holds = not _is_coming(game, subject) and _answered(game, subject, game.FLED)
-		"event_struck_stayed":
-			holds = not _is_coming(game, subject) and _answered(game, subject, game.STAYED)
-		"event_over_fled":
-			holds = _is_over(game, subject) and _answered(game, subject, game.FLED)
-		_:
-			push_error("threads.json names an unknown fact: %s" % fact)
-	return holds
+	push_error("threads.json names an unknown fact: %s" % fact)
+	return false
 
 
 func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
@@ -344,10 +275,6 @@ func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
 
 func _is_coming(game: RefCounted, event_index: int) -> bool:
 	return game.turn < game.events[event_index]["start_turn"]
-
-
-static func _answered(game: RefCounted, event_index: int, answer: String) -> bool:
-	return game.choices.get(event_index, "") == answer
 
 
 func _is_over(game: RefCounted, event_index: int) -> bool:
@@ -414,37 +341,24 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 	var picked: int = _rng.pick(fresh)
 	used.append(picked)
 	_used[used_key] = used
+	var text: String = lines[picked]
+	for slot: String in thread["slots"]:
+		text = text.replace("{%s}" % slot, thread["slots"][slot])
 	return {
 		"thread": thread["id"],
 		"subject": thread["subject"],
 		"beat": BEATS[index],
 		"fact": case["fact"],
 		"slots": thread["slots"],
-		"text": _filled(lines[picked], thread["slots"]),
-		"line": picked,
+		"text": text,
 	}
 
 
-static func _filled(line: String, slots: Dictionary) -> String:
-	var text := line
-	for slot: String in slots:
-		text = text.replace("{%s}" % slot, slots[slot])
-	return text
-
-
-static func _fits(told: Array, beat: Dictionary) -> bool:
+static func _fits(told: Array[Dictionary], beat: Dictionary) -> bool:
 	var length: int = beat["text"].length()
 	for other: Dictionary in told:
 		length += other["text"].length() + 1
-	return length <= MAX_CHARS and _sentences(told + [beat]) <= MAX_LINES
-
-
-static func _sentences(beats: Array) -> int:
-	var sentence_end := RegEx.create_from_string(SENTENCE_END)
-	var count := 0
-	for beat: Dictionary in beats:
-		count += sentence_end.search_all(beat["text"]).size()
-	return count
+	return length <= MAX_CHARS
 
 
 ## A thread clashes with another of the same subject, such as one event told twice, or
@@ -473,6 +387,4 @@ func _load(path: String) -> void:
 	for kind: Dictionary in data["threads"]:
 		_kinds[kind["id"]] = kind
 		_kind_order.append(kind["id"])
-		if kind.has("choice"):
-			_choice_kind = kind["id"]
 	_end = data["end"]
