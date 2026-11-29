@@ -7,6 +7,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 
 const SEEDS := 20
 
@@ -26,6 +27,16 @@ func test_the_map_screen_fits_a_phone() -> void:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		await _expect_fit(
 			MapScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"seed %d" % seed_value
+		)
+
+
+func test_the_tree_screen_fits_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		await _expect_fit(
+			TreeScreenScene,
 			func(screen: Control) -> void: screen.start_with(game),
 			"seed %d" % seed_value
 		)
