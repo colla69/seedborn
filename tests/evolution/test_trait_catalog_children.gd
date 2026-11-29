@@ -69,7 +69,10 @@ func test_a_child_with_a_stricter_condition_is_not_as_permissive() -> void:
 static func is_as_permissive(child: Dictionary, parent: Dictionary) -> bool:
 	var regions: Array = child.get("needs_region", [])
 	var parent_regions: Array = parent.get("needs_region", [])
-	if not regions.is_empty() and (parent_regions.is_empty() or not _covers(regions, parent_regions)):
+	if (
+		not regions.is_empty()
+		and (parent_regions.is_empty() or not _covers(regions, parent_regions))
+	):
 		return false
 	var requires: Dictionary = child["requires"]
 	var parent_requires: Dictionary = parent["requires"]
