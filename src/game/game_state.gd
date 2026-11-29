@@ -54,6 +54,14 @@ const ANNOUNCE_TURNS := 3
 ## Evolution points each region hit by an event gives when it still has a population
 ## at the event's end.
 const EVENT_SURVIVAL_POINTS := 4
+## The kinds of history entries.
+const HISTORY_EVENT := "event"
+const HISTORY_REGION := "region"
+const HISTORY_ACTION := "action"
+const HISTORY_EVOLVE := "evolve"
+const HISTORY_POINTS := "points"
+## The region of a history entry that is not about one region.
+const NO_REGION := -1
 
 var world_seed: int
 var mild: bool
@@ -81,6 +89,12 @@ var events: Array = []
 var event_types: Dictionary = {}
 ## Region id → population size.
 var populations: Dictionary = {}
+## What happened, oldest first, for the player to look back on. Each entry is
+## {"turn": int, "kind": String, "text": String, "region": int}, kind one of the HISTORY_
+## constants, region NO_REGION when the entry is not about one region.
+var history: Array[Dictionary] = []
+## Region id → the name of its biome, for the history texts.
+var _region_names: Dictionary = {}
 
 
 static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
@@ -100,6 +114,13 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)
 	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
 		game.event_types[event["id"]] = event
+	var biome_names := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		biome_names[biome["id"]] = biome["name"]
+	for region: Dictionary in game.region_map.regions:
+		game._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
+	for event: Dictionary in game.upcoming(ANNOUNCE_TURNS):
+		game._log_announcement(event)
 	return game
 
 
@@ -112,6 +133,7 @@ func end_turn() -> void:
 		var next := mini(size + _change(size, region_fit), MAX_POPULATION)
 		if next <= 0:
 			populations.erase(region_id)
+			_log(HISTORY_REGION, "Lost %s" % _region_names[region_id], region_id)
 			continue
 		populations[region_id] = next
 		if region_fit < GROWTH_FIT:
@@ -121,8 +143,11 @@ func end_turn() -> void:
 	last_base_points = BASE_POINTS + last_regions_held
 	last_pressure_points = pressure
 	last_survival_points = _survival_points()
-	evolution_points += last_base_points + last_pressure_points + last_survival_points
+	var gained := last_base_points + last_pressure_points + last_survival_points
+	evolution_points += gained
+	_log_turn_end(gained)
 	turn += 1
+	_log_turn_start()
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id and pays
@@ -131,9 +156,11 @@ func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
 	var moving: int = floori(populations[from_id] / 2.0)
+	_log_arrival(to_id)
 	populations[from_id] -= moving
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	evolution_points -= SPREAD_COST
+	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
 	return true
 
 
@@ -152,11 +179,14 @@ func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
 	var moving := mini(populations[from_id], _room_in(to_id))
+	_log_arrival(to_id)
 	populations[to_id] = populations.get(to_id, 0) + moving
 	populations[from_id] -= moving
 	if populations[from_id] == 0:
 		populations.erase(from_id)
+		_log(HISTORY_REGION, "Left %s" % _region_names[from_id], from_id)
 	evolution_points -= MOVE_COST
+	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
 	return true
 
 
@@ -232,8 +262,10 @@ func cost(trait_id: String) -> int:
 func unlock(trait_id: String) -> bool:
 	if can_unlock(trait_id) != "":
 		return false
-	evolution_points -= cost(trait_id)
+	var price := cost(trait_id)
+	evolution_points -= price
 	unlocked.append(trait_id)
+	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [_tree_entry(trait_id)["name"], price])
 	return true
 
 
@@ -343,6 +375,55 @@ func _survival_points() -> int:
 			if populations.has(region_id):
 				points += EVENT_SURVIVAL_POINTS
 	return points
+
+
+## What end_turn() did on this turn: the events that ended, the survivors' points and
+## the points gained in all.
+func _log_turn_end(gained: int) -> void:
+	for event: Dictionary in events:
+		if event["end_turn"] == turn:
+			_log(HISTORY_EVENT, "%s ends" % _event_name(event))
+	if last_survival_points > 0:
+		_log(HISTORY_EVENT, "Survivors: +%d EP" % last_survival_points)
+	var text := "+%d EP: %d base, %d pressure" % [gained, last_base_points, last_pressure_points]
+	if last_survival_points > 0:
+		text += ", %d survivors" % last_survival_points
+	_log(HISTORY_POINTS, text)
+
+
+## The events that strike from this turn on, and those announced on it. A global event
+## gets one entry, a regional one an entry for each region it hits.
+func _log_turn_start() -> void:
+	for event: Dictionary in events:
+		if event["start_turn"] == turn + ANNOUNCE_TURNS:
+			_log_announcement(event)
+		if event["start_turn"] != turn:
+			continue
+		if event_types[event["event_id"]]["scope"] == EventCatalog.GLOBAL:
+			_log(HISTORY_EVENT, "%s hits the whole planet" % _event_name(event))
+			continue
+		for region_id: int in event["regions"]:
+			var text := "%s hits %s" % [_event_name(event), _region_names[region_id]]
+			_log(HISTORY_EVENT, text, region_id)
+
+
+func _log_announcement(event: Dictionary) -> void:
+	var wait: int = event["start_turn"] - turn
+	_log(HISTORY_EVENT, "%s announced: in %d turns" % [_event_name(event), wait])
+
+
+## Call before the population arrives in region_id.
+func _log_arrival(region_id: int) -> void:
+	if not populations.has(region_id):
+		_log(HISTORY_REGION, "Gained %s" % _region_names[region_id], region_id)
+
+
+func _log(kind: String, text: String, region_id: int = NO_REGION) -> void:
+	history.append({"turn": turn, "kind": kind, "text": text, "region": region_id})
+
+
+func _event_name(event: Dictionary) -> String:
+	return event_types[event["event_id"]]["name"]
 
 
 func _room_in(region_id: int) -> int:
