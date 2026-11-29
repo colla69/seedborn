@@ -23,6 +23,36 @@ these seeds and starts their evolutionary adventure wherever it lands.
   player's seed down to its planet. This is also a first taste of the zoom from space
   to cell.
 
+## The story
+
+Decided on 29 Nov 2026. The game tells the story of the player's population as they
+play, and at the end the player has a book of three chapters, one per chapter of the
+game. A **narrator** tells it, as in a film or a documentary: a voice that watches the
+species, not the seed speaking in the first person. At the end of each turn the narrator
+tells what happened and why, and links it to the turns before, so the rounds read as one
+story and not as a list. At some moments it stops and hands the player a choice. The
+choices come only from moments the game already has, so each one changes the game as
+well as the story:
+- a planet event is announced: flee, or stay and harden;
+- a population splits off into a sub-species;
+- the species meets a rival: fight, or move away.
+
+The story should flow, not come in chunks. It flows through **story threads** that run
+across turns: a thread opens (the ice is announced), builds (the species moves south),
+peaks (the cold arrives) and closes (the survivors harden). Each turn's text picks up the
+open threads ("Three turns after the ice…") instead of starting fresh, the narrator
+foreshadows what the game already announces, and the text appears during the turn's
+animation, not in a panel after it.
+
+The narrator does not write live in the game: it would break the same-seed rule, cost
+something every turn and need a network. The lines are written while the game is built,
+by a writer agent on the development side that knows the narrator's voice and how a story
+is built, and that reviews every change to the story for flow. The lines are written by hand and
+filled in by the seed and the player's choices, so the same seed and the same choices
+give the same book. Why: the game felt like a set of dials, and a story gives each
+choice a reason and an outcome (see section 4 of
+[market-research.md](market-research.md)).
+
 ## Pillars
 
 - **Arcade, not simulation.** The life forms are unknown and made up, not bound to real
@@ -158,7 +188,9 @@ The player guides a population, not a single creature.
 - **Skill tree:** traits are the nodes, in tiers. Tier 1 holds the starting traits;
   higher tiers build on lower ones. The whole tree is written by hand; each game shows
   only the part its planet and chemistry allow. The player sees the whole tree from the
-  start, so they can plan. Points unlock a node once its parent is unlocked. Some
+  start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
+  at least one tier 2 trait, and each tier 2 trait to at least one tier 3 trait, so no
+  branch stops before tier 3 (decided 29 Nov 2026). Points unlock a node once its parent is unlocked. Some
   nodes also need the population to live in a kind of region, such as Lava Lungs on a
   lava field. Some choices close other branches for good (armoured or fast, never
   both), so no game gets everything, and every game ends up specialized. Each unlocked trait

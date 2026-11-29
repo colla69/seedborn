@@ -62,7 +62,60 @@ No game found generates a civilization's tech tree from its biology or senses.
 On the Galactic Civilizations IV forums, players have asked for a unique tech tree per
 species based on its biology. A big studio hasn't built it yet.
 
+## 4. Games that tell the story of your playthrough
+
+Web research from 29 Nov 2026, for the idea that the game narrates each turn and leaves
+a book of three chapters at the end.
+
+No released game found makes a book of the playthrough its core. The parts exist apart:
+
+| Game | What it does | Notes |
+|---|---|---|
+| Civilization VII | "Emergent narrative" events that react to your game | During play only, no write-up at the end |
+| Humankind | Nothing yet | Players asked on the forum for a storybook of their game, to reread and share |
+| Field of Glory: Kingdoms | Marketed as "write the history of your kingdom" | Its sample chronicle is a press release, not a game feature |
+| The Fallen Chronicles | Logs every big choice in the realm's chronicle | Small indie game, unclear if it gives a finished story |
+| RimWorld, Dwarf Fortress | Systems that make stories; Dwarf Fortress has a legends mode | Players tell the stories themselves |
+| Wildermyth | Written story pieces whose cast comes from play | The closest model: authored text, filled by the run |
+| Evolution: The Video Game | Darwin as a guide, a story mode | The only evolution game found with narration |
+
+Players already write these books themselves. Fans of strategy games write "After
+Action Reports", the story of one game, and PC Gamer printed a Crusader Kings chronicle
+in parts.
+
+**What the design writing agrees on.** Players love stories that come out of their own
+play. Such stories make the game replayable, and the player feels the story is theirs.
+The known risk: systems alone often make no story worth reading. Wildermyth avoids it
+with handwritten pieces that play fills in.
+
+**Narrative strategy on phones sells, as a niche.**
+- Reigns (2016): 600,000 sales in its first month, mostly on mobile, and 2 million by 2019.
+- A Dark Room (2013): a short text that grows as you play. It was #1 in the US App
+  Store for 18 days without Apple featuring it, and had 2.26 million downloads in under
+  two years.
+
+**For Seedborn.** The book at the end is a gap no game fills, and something players
+can share, which helps marketing. Seedborn already explains its causes in
+`src/evolution/story.gd`, so a book can grow from the world's own reasons. To avoid the
+risk above, it would follow Wildermyth: handwritten lines, filled in by the seed and the
+choices, with no text generated at run time.
+
 ## Sources
+
+- [Civilization VII: emergent narrative](https://civilization.2k.com/civ-vii/archive/dev-diary/emergent-narrative/)
+- [Humankind idea: narrative-driven storytelling](https://community.amplitude-studios.com/amplitude-studios/humankind/ideas/3502-dynamic-narrative-integration-for-4x-games)
+- [Field of Glory: Kingdoms chronicle](https://www.gamedeveloper.com/press-release/the-chronicle-of-the-kingdom-of-rodrigo-count-of-barcelona-in-field-of-glory-kingdoms)
+- [The Fallen Chronicles (ModDB)](https://www.moddb.com/games/the-fallen-chronicles)
+- [After Action Report (TV Tropes)](https://TVTropes.org/pmwiki/pmwiki.php/Main/AfterActionReport)
+- [Crusader Kings chronicle (PC Gamer)](https://www.pcgamer.com/au/crusader-kings-chronicle-part-7-the-conclusion/6/)
+- [Simulation games as narrative machines (Game Informer)](https://gameinformer.com/b/features/archive/2016/11/25/letting-players-tell-the-story-simulation-games-as-narrative-machines)
+- [RimWorld and Dwarf Fortress storytelling (Game Developer)](https://gamedeveloper.com/design/rimworld-dwarf-fortress-and-procedurally-generated-story-telling)
+- [The trouble with emergent narratives (Game Developer)](https://www.gamedeveloper.com/game-platforms/analysis-story-and-the-trouble-with-emergent-narratives)
+- [Wildermyth review (Vice)](https://www.vice.com/en/article/wildermyth-review/)
+- [Evolution: The Video Game review](https://gamingcypher.com/evolution-the-video-game-review-for-steam)
+- [Reigns passes 600,000 sales (MCV)](https://mcvuk.com/business-news/premium-mobile-title-reigns-passes-600000-sales/)
+- [How Reigns sold 1.8m copies (PC Games Insider)](https://www.pcgamesinsider.biz/success-story/66428/how-tinder-meets-game-of-thrones-title-reigns-sold-18m-copies/)
+- [A Dark Room sales over two years (Game Developer)](https://gamedeveloper.com/business/a-two-year-look-at-the-sales-of-chart-topping-ios-title-i-a-dark-room-i-)
 
 - [Planetary Life (SourceForge)](https://sourceforge.net/app/planetary-life/)
 - [Elysian Eclipse (itch.io)](https://wauzmons.itch.io/elysian-eclipse)
