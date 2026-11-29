@@ -5,6 +5,8 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SEED_COUNT := 1000
 
@@ -27,7 +29,7 @@ func test_starting_traits_are_three_possible_ones_with_a_sense() -> void:
 			var planet := PlanetGenerator.generate(world_seed, mild)
 			var chemistry_id := _chemistry_of(world_seed, planet)
 			var possible := TraitPicker.possible_traits(planet, chemistry_id)
-			var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
+			var starting := _starting(world_seed, planet, chemistry_id)
 			var label := "seed %d mild %s" % [world_seed, mild]
 			assert_eq(starting.size(), 3, label)
 			assert_true(_senses(starting) >= 1, label)
@@ -43,7 +45,7 @@ func test_most_starting_sets_hold_a_trait_of_their_own_chemistry() -> void:
 		for mild: bool in [true, false]:
 			var planet := PlanetGenerator.generate(world_seed, mild)
 			var chemistry_id := _chemistry_of(world_seed, planet)
-			var starting := TraitPicker.starting_traits(world_seed, planet, chemistry_id)
+			var starting := _starting(world_seed, planet, chemistry_id)
 			sets[chemistry_id] = sets.get(chemistry_id, 0) + 1
 			if starting.any(func(entry: Dictionary) -> bool: return _only_for(entry, chemistry_id)):
 				with_own[chemistry_id] = with_own.get(chemistry_id, 0) + 1
@@ -70,17 +72,14 @@ func test_chemistry_traits_never_fit_another_chemistry() -> void:
 
 func test_same_seed_gives_same_starting_traits() -> void:
 	var planet := PlanetGenerator.generate(7, false)
-	assert_eq(
-		_ids(TraitPicker.starting_traits(7, planet, "iron")),
-		_ids(TraitPicker.starting_traits(7, planet, "iron"))
-	)
+	assert_eq(_ids(_starting(7, planet, "iron")), _ids(_starting(7, planet, "iron")))
 
 
 func test_starting_traits_depend_on_the_seed() -> void:
 	var planet := _planet(2, 2, 2, 2, 2, "water")
 	var seen := {}
 	for world_seed in 20:
-		seen[str(_ids(TraitPicker.starting_traits(world_seed, planet, "carbon")))] = true
+		seen[str(_ids(_starting(world_seed, planet, "carbon")))] = true
 	assert_true(seen.size() > 1, "20 seeds gave one set of starting traits")
 
 
@@ -156,6 +155,11 @@ func test_chemistry_condition_needs_one_of_its_chemistries() -> void:
 	var requires := {"chemistry": {"any": ["iron", "copper"]}}
 	assert_true(Conditions.meets({"chemistry": "copper"}, requires))
 	assert_true(not Conditions.meets({"chemistry": "crystal"}, requires))
+
+
+func _starting(world_seed: int, planet: Planet, chemistry_id: String) -> Array:
+	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
+	return TraitPicker.starting_traits(world_seed, tree)
 
 
 func _chemistry_of(world_seed: int, planet: Planet) -> String:
