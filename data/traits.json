@@ -978,7 +978,7 @@
   {
     "id": "giant_growth",
     "name": "Giant Growth",
-    "description": "The body keeps growing all its life, until the biggest ones are as tall as hills.",
+    "description": "The body never stops growing, so the oldest ones dwarf everything around them.",
     "kind": "body",
     "tier": 3,
     "after": [
