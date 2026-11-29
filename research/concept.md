@@ -53,6 +53,30 @@ give the same book. Why: the game felt like a set of dials, and a story gives ea
 choice a reason and an outcome (see section 4 of
 [market-research.md](market-research.md)).
 
+### The voice
+
+Decided on 29 Nov 2026. A warm voice reads the story aloud all the time, so playing
+feels like being read a book. Why: the owner tried the first story strip and found one
+line of text under the map far too little.
+
+- **Every turn speaks.** Quiet turns get lines too ("A long, quiet stretch followed."),
+  and the game gets more threads, so there is always something to say.
+- **Generated once, at build time.** Each handwritten line is turned into an audio file
+  with a text-to-speech service and a warm voice, and the files ship with the game. No
+  voice is made during play: it would need a network, cost money per line, and need a
+  server to hide the service's key. A voice actor can replace the files later.
+- **Spoken lines name nothing.** A recording cannot fill in a region or a trait, so the
+  voice says "They crossed into new ground" and the map lights the region. The written
+  text may keep the names.
+- **The voice is never cut.** When the player ends the turn while the voice speaks, the
+  line finishes during the next turn and the next line waits for it. Lines stay short so
+  the voice rarely falls behind. If this feels slow, the fallback is to fade the voice
+  out and start the new line.
+- **A speed setting**, about 1× to 1.5×, at a natural pitch.
+- **Ambience** plays under the voice: soft music and sound.
+
+Size: a few hundred lines of about 6 seconds, compressed, is roughly 10–20 MB.
+
 ## Pillars
 
 - **Arcade, not simulation.** The life forms are unknown and made up, not bound to real
@@ -260,6 +284,8 @@ Based on the market research in [market-research.md](market-research.md):
   player picks among the 2–3 chemistries the planet allows, a first decision that keeps
   the random start. The prototype seeds it for now and keeps the list of possible
   chemistries, so a choice can be added later. Raised on 28 Nov 2026.
+- Which text-to-speech service and which voice? The Claude app's voice reportedly comes
+  from ElevenLabs. The owner picks the voice by ear. Raised on 29 Nov 2026.
 - How does the game make money?
 - Final name. Checked on 28 Nov 2026:
   - **Seedborn** (current working title): no game with this exact name found on Steam,
