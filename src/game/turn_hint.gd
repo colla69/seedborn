@@ -18,9 +18,12 @@ static func text(game: RefCounted) -> String:
 	return ""
 
 
-## The soonest announced event that will hit a held region.
+## The soonest announced event that will hit a held region. Not the event of a waiting
+## choice: the story strip already asks to flee or stay, and the phone has no room twice.
 static func _event_hint(game: RefCounted, names: Dictionary) -> String:
 	for event: Dictionary in game.upcoming(GameState.ANNOUNCE_TURNS):
+		if game.events.find(event) == game.pending_choice:
+			continue
 		for region_id: int in event["regions"]:
 			if not game.populations.has(region_id):
 				continue

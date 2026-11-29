@@ -1,0 +1,62 @@
+## The map screen while an announced event's choice waits: flee or stay.
+extends "res://tests/test_case.gd"
+
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+
+
+## Seed 42 announces a volcano over its start region before the first turn.
+func test_a_waiting_choice_holds_end_turn_until_an_answer() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var buttons: Control = screen.get_node("%ChoiceButtons")
+	var end_turn: Button = screen.get_node("%EndTurnButton")
+	assert_true(screen.get_node("%StoryStrip").visible, "the choice before the first turn")
+	assert_true(buttons.visible, "the answers")
+	assert_true(end_turn.disabled, "End turn waits")
+	var flee: Button = screen.get_node("%FleeButton")
+	assert_eq(flee.disabled, not game.can_flee())
+	screen.get_node("%StayButton").pressed.emit()
+	assert_eq(game.choices, {0: GameState.STAYED})
+	assert_true(not buttons.visible, "the answers are gone")
+	assert_true(not end_turn.disabled, "End turn is free")
+	screen.free()
+
+
+func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	assert_true(game.can_flee(), "seed 42 can flee its first volcano")
+	screen.get_node("%FleeButton").pressed.emit()
+	var hit: Array = game.events[0]["regions"]
+	assert_true(game.populations.keys().all(func(id: int) -> bool: return not hit.has(id)))
+	assert_eq(screen.get_node("%Survival").text, "Life: 10 in 1 region")
+	screen.free()
+
+
+## The event grows over the whole planet behind the screen's back; the spread that
+## follows must show that Flee no longer has anywhere to go.
+func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var flee: Button = screen.get_node("%FleeButton")
+	assert_true(not flee.disabled, "seed 42 can flee its first volcano")
+	game.events[game.pending_choice]["regions"] = range(game.region_map.regions.size())
+	game.evolution_points = GameState.SPREAD_COST
+	var from: int = game.populations.keys()[0]
+	var neighbors: Array = game.region_map.regions[from]["neighbors"]
+	var to: int = neighbors.filter(func(id: int) -> bool: return game.can_spread(from, id))[0]
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(from)
+	board.region_tapped.emit(to)
+	screen.get_node("%SpreadChoice").pressed.emit()
+	assert_true(game.populations.has(to), "the spread happened")
+	assert_true(flee.disabled, "nowhere to flee now")
+	screen.free()
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen

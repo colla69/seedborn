@@ -98,6 +98,38 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 	assert_true(shown > 0, "no seed told a story")
 
 
+## The first choice of each seed's scripted play, waiting on the map screen: its two
+## answers in the story strip, which stays on the board, and End turn held.
+func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
+	var shown := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in STORY_TURNS:
+			if game.pending_choice != GameState.NO_CHOICE:
+				break
+			ScriptedPlay.play_turn(game)
+		if game.pending_choice == GameState.NO_CHOICE:
+			continue
+		shown += 1
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		await Phone.lay_out()
+		var label := "seed %d, turn %d" % [seed_value, game.turn]
+		assert_true(screen.get_node("%ChoiceButtons").visible, label)
+		assert_true(screen.get_node("%EndTurnButton").disabled, label)
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		var board: Control = screen.get_node("%Board")
+		var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
+		assert_true(board.get_global_rect().grow(Phone.SLACK).encloses(strip), label)
+		for button: String in ["%FleeButton", "%StayButton"]:
+			assert_true((screen.get_node(button) as Control).size.y >= 48, label)
+		phone.free()
+	assert_true(shown > 0, "no seed handed a choice")
+
+
 ## The number of scripted turns after which the narrator's text is the longest, or 0
 ## when it tells nothing.
 func _longest_story_turn(seed_value: int) -> int:

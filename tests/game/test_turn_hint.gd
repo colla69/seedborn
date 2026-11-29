@@ -28,6 +28,14 @@ func test_an_announced_event_beats_a_shrinking_region() -> void:
 	)
 
 
+## The story strip asks to flee or stay; the hint saying the same left no room on a phone.
+func test_an_event_with_a_waiting_choice_gives_no_event_hint() -> void:
+	var game := _game_on_region_0([FITS_ANYWHERE])
+	game.events = [{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]}]
+	game.pending_choice = 0
+	assert_eq(TurnHint.text(game), "")
+
+
 func test_an_event_on_a_region_the_species_does_not_hold_gives_no_event_hint() -> void:
 	var game := _game_on_region_0([FITS_ANYWHERE])
 	game.events = [{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [1]}]

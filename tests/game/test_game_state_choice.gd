@@ -1,0 +1,263 @@
+## The choice an announced event hands the player: flee or stay.
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const Narration := preload("res://src/story/narration.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
+
+const SEEDS := 20
+const TURNS := 40
+const MAX_LABEL_WORDS := 4
+const MAX_CHOICE_SENTENCES := 2
+
+
+func test_a_choice_opens_exactly_when_an_event_on_a_held_region_is_announced() -> void:
+	var opened := 0
+	var announced_elsewhere := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in TURNS:
+			var hitting := _announced_now(game).filter(
+				func(event: Dictionary) -> bool: return _hits_held(game, event)
+			)
+			var label := "seed %d, turn %d" % [seed_value, game.turn]
+			if hitting.is_empty():
+				assert_eq(game.pending_choice, GameState.NO_CHOICE, label)
+				if not _announced_now(game).is_empty():
+					announced_elsewhere += 1
+			else:
+				assert_eq(game.pending_choice, game.events.find(hitting[0]), label)
+				opened += 1
+			ScriptedPlay.play_turn(game)
+			if game.populations.is_empty():
+				break
+	assert_true(opened > 0, "no choice opened")
+	assert_true(announced_elsewhere > 0, "no event was announced away from the species")
+
+
+func test_a_turn_ended_with_the_choice_waiting_stays() -> void:
+	var game := _game_with_choice(func(_game: RefCounted) -> bool: return true)
+	var event_index: int = game.pending_choice
+	var turn: int = game.turn
+	game.end_turn()
+	assert_eq(game.turn, turn + 1)
+	assert_eq(game.choices[event_index], GameState.STAYED)
+
+
+func test_flee_moves_every_population_out_of_the_hit_regions_at_no_cost() -> void:
+	var fled := 0
+	for seed_value: int in SEEDS:
+		var game := _game_with_choice(
+			func(candidate: RefCounted) -> bool: return candidate.can_flee(), seed_value
+		)
+		if game == null:
+			continue
+		var event_index: int = game.pending_choice
+		var event: Dictionary = game.events[event_index]
+		var hit: Array = event["regions"]
+		var before: Dictionary = game.populations.duplicate()
+		var points: int = game.evolution_points
+		var total: int = game.total_population()
+		var label := "seed %d" % seed_value
+		assert_true(game.flee(), label)
+		fled += 1
+		assert_eq(game.pending_choice, GameState.NO_CHOICE, label)
+		assert_eq(game.choices[event_index], GameState.FLED, label)
+		assert_eq(game.evolution_points, points, label)
+		assert_eq(game.total_population(), total, label)
+		for region_id: int in game.populations:
+			# What does not fit the refuge stays behind, as with a move.
+			var refuges_full: bool = game.region_map.regions[region_id]["neighbors"].all(
+				func(id: int) -> bool: return hit.has(id) or game._room_in(id) <= 0
+			)
+			assert_true(
+				not hit.has(region_id) or refuges_full, "%s: still in %d" % [label, region_id]
+			)
+			if not before.has(region_id):
+				var from_hit: bool = game.region_map.regions[region_id]["neighbors"].any(
+					func(id: int) -> bool: return hit.has(id) and before.has(id)
+				)
+				assert_true(from_hit, "%s: %d is not next to a hit region" % [label, region_id])
+	assert_true(fled > 0, "no seed could flee")
+
+
+func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
+	var game := _game_with_choice(
+		func(candidate: RefCounted) -> bool: return candidate.can_flee(), 0
+	)
+	var event: Dictionary = game.events[game.pending_choice]
+	var from: int = event["regions"].filter(func(id: int) -> bool: return game.populations.has(id))[0]
+	var best := -1
+	for neighbor: int in game.region_map.regions[from]["neighbors"]:
+		if event["regions"].has(neighbor):
+			continue
+		if best < 0 or game.fit(neighbor) > game.fit(best):
+			best = neighbor
+	var size_there: int = game.populations.get(best, 0)
+	game.flee()
+	assert_true(game.populations.get(best, 0) > size_there, "nothing reached %d" % best)
+
+
+func test_stay_changes_nothing_before_the_event() -> void:
+	for seed_value: int in SEEDS:
+		var game := _game_with_choice(func(_game: RefCounted) -> bool: return true, seed_value)
+		if game == null:
+			continue
+		var before: Dictionary = game.populations.duplicate()
+		var points: int = game.evolution_points
+		assert_true(game.stay(), "seed %d" % seed_value)
+		assert_eq(game.populations, before, "seed %d" % seed_value)
+		assert_eq(game.evolution_points, points, "seed %d" % seed_value)
+		assert_eq(game.choices.values(), [GameState.STAYED], "seed %d" % seed_value)
+
+
+func test_flee_cannot_be_picked_when_every_neighbor_is_hit() -> void:
+	var game := _game_with_choice(func(_game: RefCounted) -> bool: return true)
+	var event: Dictionary = game.events[game.pending_choice]
+	for region_id: int in game.populations.keys():
+		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+			if not event["regions"].has(neighbor):
+				event["regions"].append(neighbor)
+	var before: Dictionary = game.populations.duplicate()
+	assert_true(not game.can_flee())
+	assert_true(not game.flee())
+	assert_eq(game.populations, before)
+	assert_true(game.pending_choice != GameState.NO_CHOICE, "the choice still waits")
+
+
+func test_an_event_over_the_whole_planet_leaves_nowhere_to_flee() -> void:
+	var found := 0
+	for seed_value: int in 60:
+		var game := _game_with_choice(
+			func(candidate: RefCounted) -> bool:
+				var event: Dictionary = candidate.events[candidate.pending_choice]
+				return event["regions"].size() == candidate.region_map.regions.size(),
+			seed_value
+		)
+		if game == null:
+			continue
+		found += 1
+		assert_true(not game.can_flee(), "seed %d" % seed_value)
+	assert_true(found > 0, "no seed announced an event over the whole planet")
+
+
+func test_the_choice_beat_hands_two_short_answers() -> void:
+	var sentence := RegEx.create_from_string(Narration.SENTENCE_END)
+	var shown := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in TURNS:
+			if game.pending_choice != GameState.NO_CHOICE:
+				var choice := _choice_beat(game)
+				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, choice]
+				assert_true(not choice.is_empty(), label)
+				assert_true(
+					sentence.search_all(choice["text"]).size() <= MAX_CHOICE_SENTENCES, label
+				)
+				for answer: String in ["flee", "stay"]:
+					assert_true(choice[answer].split(" ").size() <= MAX_LABEL_WORDS, label)
+					assert_true(not choice[answer].contains("{"), label)
+				shown += 1
+			else:
+				assert_true(
+					_choice_beat(game).is_empty(), "seed %d, turn %d" % [seed_value, game.turn]
+				)
+			ScriptedPlay.play_turn(game)
+			if game.populations.is_empty():
+				break
+	assert_true(shown > 0, "no choice was told")
+
+
+func test_the_flee_answer_says_so_when_there_is_nowhere_to_flee() -> void:
+	var game := _game_with_choice(
+		func(candidate: RefCounted) -> bool: return not candidate.can_flee()
+	)
+	var options: Array = _threads_choice()
+	var no_flee: Array = options.map(func(option: Dictionary) -> String: return option["no_flee"])
+	var flee: String = _choice_beat(game)["flee"]
+	var slots: Dictionary = _choice_beat(game)["slots"]
+	assert_true(
+		no_flee.any(func(line: String) -> bool: return Narration._filled(line, slots) == flee), flee
+	)
+
+
+func test_the_beats_after_the_choice_follow_the_answer() -> void:
+	var followed := {GameState.FLED: 0, GameState.STAYED: 0}
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				var answer: String = game.choices.get(beat["subject"], "")
+				if beat["thread"] != "planet_event" or answer.is_empty():
+					continue
+				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, beat]
+				if beat["beat"] == "build" or beat["beat"] == "peak":
+					assert_true(beat["fact"].ends_with(answer), label)
+					followed[answer] += 1
+				if beat["beat"] == "close" and answer == GameState.FLED:
+					assert_eq(beat["fact"], "event_over_fled", label)
+			if game.populations.is_empty():
+				break
+	assert_true(followed[GameState.FLED] > 0, "no beat followed a flight")
+	assert_true(followed[GameState.STAYED] > 0, "no beat followed a stay")
+
+
+func test_the_same_seed_and_choices_give_the_same_text_and_game() -> void:
+	for seed_value: int in SEEDS:
+		var first := _played(seed_value)
+		assert_eq(_played(seed_value), first, "seed %d" % seed_value)
+
+
+func _played(seed_value: int) -> Array:
+	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+	var record: Array = [Narration.text_of(game.last_story)]
+	for turn: int in TURNS:
+		ScriptedPlay.play_turn(game)
+		record.append(Narration.text_of(game.last_story))
+	record.append([game.populations, game.evolution_points, game.choices, game.turn])
+	return record
+
+
+## The events whose announcement came with the last turn, or with new_game() on turn 1.
+static func _announced_now(game: RefCounted) -> Array:
+	return game.events.filter(
+		func(event: Dictionary) -> bool:
+			if game.turn == 1:
+				return event["start_turn"] <= 1 + GameState.ANNOUNCE_TURNS
+			return event["start_turn"] == game.turn + GameState.ANNOUNCE_TURNS
+	)
+
+
+static func _hits_held(game: RefCounted, event: Dictionary) -> bool:
+	return event["regions"].any(func(id: int) -> bool: return game.populations.has(id))
+
+
+static func _choice_beat(game: RefCounted) -> Dictionary:
+	for beat: Dictionary in game.last_story:
+		if beat["fact"] == Narration.CHOICE_FACT:
+			return beat
+	return {}
+
+
+static func _threads_choice() -> Array:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	for kind: Dictionary in data["threads"]:
+		if kind.has("choice"):
+			return kind["choice"]
+	return []
+
+
+## The scripted game of the seed, played until a choice waits that wanted accepts, or
+## null when none does in TURNS turns. With no seed, the first seed that has one.
+static func _game_with_choice(wanted: Callable, seed_value: int = -1) -> RefCounted:
+	var seeds: Array = range(SEEDS) if seed_value < 0 else [seed_value]
+	for each: int in seeds:
+		var game := GameState.new_game(each, each % 2 == 0)
+		for turn: int in TURNS:
+			if game.pending_choice != GameState.NO_CHOICE and wanted.call(game):
+				return game
+			ScriptedPlay.play_turn(game)
+			if game.populations.is_empty():
+				break
+	return null
