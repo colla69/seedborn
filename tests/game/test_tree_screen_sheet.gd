@@ -33,7 +33,10 @@ func test_a_tap_slides_the_sheet_up_and_the_trait_scrolls_above_it_for_10_seeds(
 		# The lowest trait, and of those the one farthest right, which must scroll the most.
 		var far: Button = null
 		for button: Button in screen.get_node("%Canvas").get_children():
-			if far == null or button.position.y + button.position.x > far.position.y + far.position.x:
+			if (
+				far == null
+				or button.position.y + button.position.x > far.position.y + far.position.x
+			):
 				far = button
 		far.pressed.emit()
 		await _slide()
