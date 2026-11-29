@@ -1,9 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
-
-[sub_resource type="Theme" id="Theme_debug"]
-default_font_size = 32
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -12,7 +10,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_debug")
+theme = ExtResource("2_theme")
 script = ExtResource("1_main")
 
 [node name="Margin" type="MarginContainer" parent="."]

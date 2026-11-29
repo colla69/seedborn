@@ -31,10 +31,12 @@ const ROW_GAP := 24
 const TIER_GAP := 72
 ## Extra space above each branch but the first, so the branches read apart.
 const BRANCH_GAP := 120
-const NODE_FONT_SIZE := 22
+## The theme type variation of a trait node, which gives its font size.
+const NODE_THEME_TYPE := &"SmallButton"
+## On a node narrower than NODE_SIZE, a smaller size, so that "Locked: 12 EP" still fits
+## on one line.
+const NARROW_THEME_TYPE := &"NarrowButton"
 const NODE_PADDING := 12
-## On a node narrower than NODE_SIZE, so that "Locked: 12 EP" still fits on one line.
-const NARROW_FONT_SIZE := 20
 const NARROW_PADDING := 8
 const OPEN_LINE := {"color": Color("9be38a"), "width": 5.0}
 const SHUT_LINE := {"color": Color(1, 1, 1, 0.18), "width": 2.0}
@@ -105,7 +107,10 @@ var _entries: Dictionary = {}
 ## Parent id → its lane beside its column, from TreeLayout.side_lanes.
 var _lanes: Dictionary = {}
 var _node_size := NODE_SIZE
-var _font_size := NODE_FONT_SIZE
+## Whether the nodes are narrower than NODE_SIZE, and so take NARROW_THEME_TYPE.
+var _narrow := false
+var _theme_type := NODE_THEME_TYPE
+var _font_size := 0
 var _padding := NODE_PADDING
 var _column_gap := MIN_COLUMN_GAP
 var _lane_step := LANE_GAP
@@ -183,9 +188,10 @@ func _fit_to_width(cells: Dictionary) -> void:
 		columns = maxi(columns, (cells[id] as Vector2i).x + 1)
 	var share := floorf((TREE_WIDTH - RIGHT_MARGIN) / columns)
 	_node_size = Vector2(minf(NODE_SIZE.x, share - MIN_COLUMN_GAP), NODE_SIZE.y)
-	var narrow := _node_size.x < NODE_SIZE.x
-	_font_size = NARROW_FONT_SIZE if narrow else NODE_FONT_SIZE
-	_padding = NARROW_PADDING if narrow else NODE_PADDING
+	_narrow = _node_size.x < NODE_SIZE.x
+	_theme_type = NARROW_THEME_TYPE if _narrow else NODE_THEME_TYPE
+	_font_size = get_theme_font_size("font_size", _theme_type)
+	_padding = NARROW_PADDING if _narrow else NODE_PADDING
 	_column_gap = minf(MAX_COLUMN_GAP, share - _node_size.x)
 	var lanes := 1
 	for parent_id: String in _lanes:
@@ -226,7 +232,7 @@ func _add_node(entry: Dictionary, at: Vector2) -> void:
 	button.custom_minimum_size = _node_size
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.clip_text = true
-	button.add_theme_font_size_override("font_size", _font_size)
+	button.theme_type_variation = _theme_type
 	button.pressed.connect(_on_node_pressed.bind(entry["id"]))
 	var strike := Control.new()
 	strike.name = "Strike"

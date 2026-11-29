@@ -285,6 +285,25 @@ func test_node_text_is_readable_and_the_state_fits_one_line_for_20_seeds() -> vo
 		screen.free()
 
 
+func test_narrow_nodes_take_their_font_size_from_the_theme() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = [
+		_entry("root", 1, []),
+		_entry("left", 2, []),
+		_entry("middle", 2, []),
+		_entry("right", 2, []),
+	]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	var screen := _open_screen(game)
+	var narrow_size: int = screen.theme.get_font_size("font_size", &"NarrowButton")
+	for button: Button in screen.get_node("%Canvas").get_children():
+		assert_true(button.size.x < 208, "narrow: %s" % button.name)
+		assert_true(not button.has_theme_font_size_override("font_size"), button.name)
+		assert_eq(button.get_theme_font_size("font_size"), narrow_size, button.name)
+	screen.free()
+
+
 func test_each_node_state_has_its_own_text_look() -> void:
 	var game := GameState.new_game(42, true)
 	game.tree = [

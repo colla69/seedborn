@@ -1,9 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/game/tree_screen.gd" id="1_tree"]
-
-[sub_resource type="Theme" id="Theme_tree"]
-default_font_size = 32
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
 
 [node name="TreeScreen" type="Control"]
 layout_mode = 3
@@ -12,7 +10,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_tree")
+theme = ExtResource("2_theme")
 script = ExtResource("1_tree")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -63,7 +61,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 280)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"SmallLabel"
 autowrap_mode = 3
 
 [node name="UnlockButton" type="Button" parent="Margin/Column"]

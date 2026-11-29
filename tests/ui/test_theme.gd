@@ -1,0 +1,45 @@
+## Every screen takes its font sizes from the one shared theme, and no scene sets its own.
+extends "res://tests/test_case.gd"
+
+const THEME_PATH := "res://src/ui/theme.tres"
+const SCREENS: Array[String] = [
+	"res://src/main.tscn",
+	"res://src/game/map_screen.tscn",
+	"res://src/game/tree_screen.tscn",
+	"res://src/render/globe_preview.tscn",
+]
+const OWN_SIZE_KEYS: Array[String] = ["default_font_size", "theme_override_font_sizes"]
+
+
+func test_the_theme_has_a_default_and_a_small_size() -> void:
+	var theme: Theme = load(THEME_PATH)
+	assert_eq(theme.default_font_size, 26, "default size")
+	assert_eq(theme.get_font_size("font_size", "SmallLabel"), 22, "SmallLabel")
+	assert_eq(theme.get_font_size("font_size", "SmallButton"), 22, "SmallButton")
+	assert_eq(theme.get_font_size("font_size", "NarrowButton"), 20, "NarrowButton")
+
+
+func test_every_screen_uses_the_shared_theme() -> void:
+	for path: String in SCREENS:
+		var screen: Control = (load(path) as PackedScene).instantiate()
+		assert_true(screen.theme != null, path)
+		if screen.theme != null:
+			assert_eq(screen.theme.resource_path, THEME_PATH, path)
+		screen.free()
+
+
+func test_no_scene_sets_a_font_size_of_its_own() -> void:
+	for path: String in _scenes_in("res://src"):
+		var text := FileAccess.get_file_as_string(path)
+		for key: String in OWN_SIZE_KEYS:
+			assert_true(not text.contains(key), "%s sets %s" % [path, key])
+
+
+func _scenes_in(folder: String) -> Array[String]:
+	var found: Array[String] = []
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() == "tscn":
+			found.append(folder.path_join(file))
+	for child: String in DirAccess.get_directories_at(folder):
+		found.append_array(_scenes_in(folder.path_join(child)))
+	return found
