@@ -31,7 +31,9 @@ static func state_of(screen: Control) -> Dictionary:
 		var button := node as BaseButton
 		if button.is_visible_in_tree():
 			var rect := to_page * button.get_global_rect()
-			buttons[String(button.name)] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+			buttons[String(button.name)] = [
+				rect.position.x, rect.position.y, rect.size.x, rect.size.y
+			]
 	var scroll := [0, 0]
 	var scroll_node := screen.find_child("Scroll", true, false) as ScrollContainer
 	if scroll_node != null:
@@ -44,4 +46,7 @@ static func _to_page(screen: Control) -> Transform2D:
 	var ratio := 1.0
 	if OS.has_feature("web"):
 		ratio = float(JavaScriptBridge.eval("window.devicePixelRatio"))
-	return Transform2D.IDENTITY.scaled(Vector2.ONE / ratio) * screen.get_viewport().get_final_transform()
+	return (
+		Transform2D.IDENTITY.scaled(Vector2.ONE / ratio)
+		* screen.get_viewport().get_final_transform()
+	)
