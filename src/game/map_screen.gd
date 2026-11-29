@@ -12,6 +12,7 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const Narration := preload("res://src/story/narration.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 ## Room between a banner's changes and its right edge.
@@ -68,6 +69,7 @@ func _ready() -> void:
 	_history.region_chosen.connect(_show_region)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
+	_show_story()
 
 
 ## A tap outside the open menu closes it. A tap on another neighbor then opens it there,
@@ -87,6 +89,7 @@ func _on_end_turn_pressed() -> void:
 	_target = -1
 	_show_game(true)
 	_show_news()
+	_show_story()
 
 
 func _on_region_tapped(region_id: int) -> void:
@@ -248,6 +251,18 @@ func _show_news() -> void:
 	if news.visible and is_inside_tree():
 		news.modulate.a = 0.0
 		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
+
+
+## The narrator's text of the last turn, faded in as the turn resolves. Its strip lies
+## over the bottom of the board and lets taps through, so it takes no room from the
+## buttons.
+func _show_story() -> void:
+	var strip: Control = %StoryStrip
+	%Story.text = Narration.text_of(_game.last_story)
+	strip.visible = not %Story.text.is_empty()
+	if strip.visible and is_inside_tree():
+		strip.modulate.a = 0.0
+		create_tween().tween_property(strip, "modulate:a", 1.0, NEWS_FADE_SECONDS)
 
 
 ## The banner's detail: what the event is, what it changes and why it can happen here.
