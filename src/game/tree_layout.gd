@@ -107,7 +107,9 @@ static func _columns(order: Array, parents: Dictionary, children: Dictionary) ->
 	return columns
 
 
-static func _column_under(parent_ids: Array[String], children: Dictionary, columns: Dictionary) -> int:
+static func _column_under(
+	parent_ids: Array[String], children: Dictionary, columns: Dictionary
+) -> int:
 	if parent_ids.is_empty():
 		return 0
 	var most := 0
