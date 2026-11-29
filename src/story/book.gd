@@ -1,8 +1,10 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out. It
-## keeps every thread's open, peak and close and every choice, and drops the builds and
-## the end thread, whose place the closing line takes. A gap of JOIN_TURNS turns or more
-## between two kept beats starts a new paragraph with a join, such as "Seasons went by."
+## keeps every thread's open, peak and close and every choice, and drops the builds, the
+## quiet lines and the end thread, whose place the closing line takes. A thread with a
+## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
+## turns or more between two kept beats starts a new paragraph with a join, such as
+## "Seasons went by."
 ## The lines of data/book.json are picked with the seed, so the same seed and the same
 ## choices give the same book.
 ##
@@ -15,6 +17,8 @@ const Narration := preload("res://src/story/narration.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
+## The end thread's place is the closing line's, and a quiet turn's is a join's.
+const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.QUIET_THREAD]
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
@@ -79,7 +83,9 @@ static func _text_of(
 			var choice: String = entry["choice"]
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
-			if entry["thread"] == Narration.END_THREAD or DROPPED_BEATS.has(entry["beat"]):
+			if DROPPED_THREADS.has(entry["thread"]) or DROPPED_BEATS.has(entry["beat"]):
+				return ""
+			if not game.narration.is_in_book(entry["thread"], entry["beat"]):
 				return ""
 			return entry["text"]
 	return ""

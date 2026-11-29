@@ -54,7 +54,8 @@ static func book_of(world_seed: int, mild: bool) -> Array[String]:
 
 
 ## The narrator's text of each of STORY_TURNS turns of the scripted play, as
-## "turn <n>: <text>". A turn with nothing to tell is left out.
+## "turn <n>: <text>", each followed by its spoken form, "   said: <spoken>". A turn
+## with nothing to tell is left out.
 static func turn_stories(world_seed: int, mild: bool) -> Array[String]:
 	var game := GameState.new_game(world_seed, mild)
 	var lines: Array[String] = []
@@ -63,4 +64,5 @@ static func turn_stories(world_seed: int, mild: bool) -> Array[String]:
 		var text := Narration.text_of(game.last_story)
 		if not text.is_empty():
 			lines.append("turn %d: %s" % [turn, text])
+			lines.append("   said: %s" % Narration.spoken_of(game.last_story))
 	return lines

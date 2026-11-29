@@ -7,9 +7,15 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 
 const SEEDS := 20
 const TURNS := 30
+## Turns played by the checks of quiet turns, spoken forms and the phone's limits.
+const STORY_TURNS := 40
 ## Turns of play after TURNS in which the threads open at TURNS must close.
 const CLOSING_TURNS := 15
 const SENTENCE_END := "[.!?](\\s|$)"
+## The slots a thread's lines may use, by its subject.
+const SLOTS := {
+	Narration.EVENT: ["event", "where"], Narration.REGION: ["region"], Narration.SPECIES: []
+}
 
 
 func test_the_same_seed_and_play_give_the_same_text() -> void:
@@ -43,13 +49,97 @@ func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		for turn: int in TURNS:
+		for turn: int in STORY_TURNS:
 			ScriptedPlay.play_turn(game)
-			var text := Narration.text_of(game.last_story)
-			var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
-			assert_true(sentence.search_all(text).size() <= 3, label)
-			assert_true(text.length() <= 240, label)
-			assert_true(not text.contains("{") and not text.contains("}"), label)
+			var texts := [Narration.text_of(game.last_story), Narration.spoken_of(game.last_story)]
+			for text: String in texts:
+				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
+				assert_true(sentence.search_all(text).size() <= 3, label)
+				assert_true(text.length() <= 240, label)
+				assert_true(not text.contains("{") and not text.contains("}"), label)
+
+
+## The voice reads the story on every turn, so a turn where no thread moves tells a
+## quiet line.
+func test_every_turn_tells_at_least_one_sentence() -> void:
+	var sentence := RegEx.create_from_string(SENTENCE_END)
+	var quiet := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in STORY_TURNS:
+			if game.narration.has_ended():
+				break
+			ScriptedPlay.play_turn(game)
+			var label := "seed %d, turn %d" % [seed_value, turn + 1]
+			assert_true(sentence.search_all(Narration.text_of(game.last_story)).size() >= 1, label)
+			assert_true(
+				sentence.search_all(Narration.spoken_of(game.last_story)).size() >= 1, label
+			)
+			if game.last_story.any(_is_quiet):
+				quiet += 1
+				assert_eq(game.last_story.size(), 1, "%s: a quiet line told with others" % label)
+	assert_true(quiet > 0, "no turn was quiet")
+
+
+## A thread marked "single" in the data, such as a thriving region, is open on one subject
+## at most, or it would crowd the story with one line per region.
+func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
+	var singles: Array = _data()["threads"].filter(
+		func(kind: Dictionary) -> bool: return kind.get("single", false)
+	)
+	assert_true(not singles.is_empty(), "no thread is single")
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var open := {}
+		for turn: int in STORY_TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				var key := "%s:%d" % [beat["thread"], beat["subject"]]
+				if beat["beat"] == "open":
+					open[key] = beat["thread"]
+				elif beat["beat"] == "close":
+					open.erase(key)
+			for kind: Dictionary in singles:
+				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, open]
+				assert_true(open.values().count(kind["id"]) <= 1, label)
+
+
+## A trait pays off in a region once: told again, "their changed bodies suited the Shallows
+## at last" repeats a turn long past. Two regions of one biome share a name, as on seed
+## 100, so the reader cannot tell them apart: the names told count, not the subject.
+func test_a_once_thread_opens_on_each_subject_once_a_game() -> void:
+	var onces: Array = _data()["threads"].map(
+		func(kind: Dictionary) -> String: return kind["id"] if kind.get("once", false) else ""
+	)
+	assert_true(onces.has("trait_payoff"), "trait_payoff is not once")
+	for seed_value: int in range(SEEDS) + [100]:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var opened := {}
+		for turn: int in STORY_TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				if beat["beat"] != "open" or not onces.has(beat["thread"]):
+					continue
+				var key := "%s:%s" % [beat["thread"], beat["slots"]]
+				assert_true(
+					not opened.has(key), "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
+				)
+				opened[key] = true
+
+
+## The threads of a population thriving, a trait paying off and the widest range each
+## open in some game of the scripted play, so none is dead text.
+func test_the_threads_of_good_times_open_in_some_game() -> void:
+	var opened := {}
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in STORY_TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				if beat["beat"] == "open":
+					opened[beat["thread"]] = true
+	for id: String in ["thriving", "trait_payoff", "wide_range"]:
+		assert_true(opened.has(id), "%s never opened" % id)
 
 
 ## A thread already open tells its beat before a new thread opens.
@@ -102,16 +192,14 @@ func test_every_beat_states_a_fact_the_game_shows() -> void:
 	var checked := 0
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var before: Dictionary = game.populations.duplicate()
-		var biomes := _biomes_of(game)
+		var before := _seen({}, game)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
 			for beat: Dictionary in game.last_story:
 				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beat]
-				assert_true(_fact_holds(game, beat, before, biomes), label)
+				assert_true(_fact_holds(game, beat, before), label)
 				checked += 1
-			before = game.populations.duplicate()
-			biomes.merge(_biomes_of(game))
+			before = _seen(before, game)
 	assert_true(checked > 0, "no beat was told")
 
 
@@ -128,25 +216,41 @@ func test_a_species_that_dies_out_gets_one_closing_line() -> void:
 
 
 func test_every_line_in_the_data_is_one_sentence_with_known_slots() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	var data := _data()
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
-	var cases: Array = data["end"].duplicate()
 	var slots_of := {}
 	for kind: Dictionary in data["threads"]:
-		var slots: Array = ["region"] if kind["subject"] == Narration.REGION else ["event", "where"]
+		var slots: Array = SLOTS[kind["subject"]]
 		for beat: String in Narration.BEATS:
 			assert_true(not kind["beats"][beat].is_empty(), "%s has no %s" % [kind["id"], beat])
 			for case: Dictionary in kind["beats"][beat]:
-				cases.append(case)
 				slots_of[case] = slots
-	for case: Dictionary in cases:
+	for case: Dictionary in _cases(data):
 		assert_true(Narration.FACTS.has(case["fact"]), "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
 		for line: String in case["lines"]:
 			assert_eq(sentence.search_all(line).size(), 1, line)
 			for found: RegExMatch in slot.search_all(line):
 				assert_true(slots_of.get(case, []).has(found.get_string(1)), "%s: slot" % line)
+
+
+## The voice reads a line without the names a written line has, so every line has a
+## spoken form of as many sentences, with no slot.
+func test_every_line_in_the_data_has_a_spoken_form_with_no_slot() -> void:
+	var data := _data()
+	var sentence := RegEx.create_from_string(SENTENCE_END)
+	var pairs: Array[Array] = []
+	for case: Dictionary in _cases(data):
+		assert_eq(case.get("spoken", []).size(), case["lines"].size(), str(case["lines"]))
+		for index: int in mini(case.get("spoken", []).size(), case["lines"].size()):
+			pairs.append([case["lines"][index], case["spoken"][index]])
+	for option: Dictionary in data["threads"][0]["choice"]:
+		pairs.append([option["text"], option.get("spoken", "")])
+	for pair: Array in pairs:
+		var spoken: String = pair[1]
+		assert_true(not spoken.is_empty() and not spoken.contains("{"), "%s: %s" % pair)
+		assert_eq(sentence.search_all(spoken).size(), sentence.search_all(pair[0]).size(), spoken)
 
 
 ## On seed 42 the first turns tell one thread from start to end: the volcano announced
@@ -173,20 +277,61 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 	return texts
 
 
-static func _biomes_of(game: RefCounted) -> Dictionary:
-	var found := {}
+static func _data() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+
+
+## Every case of the data: those of each thread's beats, the end's and the quiet turn's.
+static func _cases(data: Dictionary) -> Array:
+	var cases: Array = data["end"] + data["quiet"]
+	for kind: Dictionary in data["threads"]:
+		for beat: String in Narration.BEATS:
+			cases.append_array(kind["beats"][beat])
+	return cases
+
+
+static func _is_quiet(beat: Dictionary) -> bool:
+	return beat["thread"] == Narration.QUIET_THREAD
+
+
+## What the game showed up to now, from what it showed before: "populations" per region
+## and "fits" with no event counted, both as they are now; "biomes" and "most" regions
+## held, up to now.
+static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
+	var biomes: Dictionary = before.get("biomes", {}).duplicate()
 	for region_id: int in game.populations:
-		found[game.region_map.regions[region_id]["biome"]] = true
-	return found
+		biomes[game.region_map.regions[region_id]["biome"]] = true
+	var fits := {}
+	for region: Dictionary in game.region_map.regions:
+		fits[region["id"]] = game.fit_with(region["id"], [])
+	return {
+		"populations": game.populations.duplicate(),
+		"biomes": biomes,
+		"fits": fits,
+		"most": maxi(before.get("most", 0), game.populations.size()),
+	}
 
 
-## before is the population per region and biomes the biomes held, both as they were
-## after the turn before.
-static func _fact_holds(
-	game: RefCounted, beat: Dictionary, before: Dictionary, biomes: Dictionary
-) -> bool:
+## seen is what _seen() gave after the turn before.
+static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) -> bool:
 	var subject: int = beat["subject"]
 	var held: Dictionary = game.populations
+	var before: Dictionary = seen["populations"]
+	match beat["fact"]:
+		"quiet":
+			return beat["thread"] == Narration.QUIET_THREAD
+		"species_widest":
+			return Narration.WIDE.any(
+				func(mark: int) -> bool: return seen["most"] < mark and mark <= held.size()
+			)
+		"species_spread":
+			return held.size() > before.size()
+		"species_receded":
+			return not held.is_empty() and held.size() < before.size()
+		"species_steady":
+			return not held.is_empty() and held.size() == before.size()
+		"species_alive":
+			return not held.is_empty()
 	if beat["thread"] == "planet_event":
 		var event: Dictionary = game.events[subject]
 		var hits_held: bool = event["regions"].any(func(id: int) -> bool: return held.has(id))
@@ -221,7 +366,19 @@ static func _fact_holds(
 	var size: int = held.get(subject, 0)
 	match beat["fact"]:
 		"region_new_kind":
-			return size > 0 and not biomes.has(game.region_map.regions[subject]["biome"])
+			return size > 0 and not seen["biomes"].has(game.region_map.regions[subject]["biome"])
+		"region_thriving":
+			return (
+				game.fit(subject) >= GameState.GROWTH_FIT
+				and size >= Narration.THRIVING
+				and before.get(subject, 0) < Narration.THRIVING
+			)
+		"region_came_to_fit":
+			return (
+				size > 0
+				and game.fit(subject) >= GameState.GROWTH_FIT
+				and game.fit_with(subject, []) > seen["fits"][subject]
+			)
 		"region_barely_fits":
 			return (
 				size > 0

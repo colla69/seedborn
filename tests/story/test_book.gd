@@ -42,7 +42,10 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		for entry: Dictionary in game.narration.record:
 			if entry["kind"] != Narration.RECORD_BEAT or entry["beat"] != "close":
 				continue
-			if entry["thread"] == Narration.END_THREAD:
+			if (
+				Book.DROPPED_THREADS.has(entry["thread"])
+				or not game.narration.is_in_book(entry["thread"], "close")
+			):
 				continue
 			var found := book_text.find(entry["text"], at)
 			assert_true(
@@ -67,6 +70,47 @@ func test_the_book_leaves_out_the_build_beats() -> void:
 			builds += 1
 			assert_true(not book_text.contains(entry["text"]), entry["text"])
 	assert_true(builds > 0, "seed 42 told no build beat")
+
+
+## A quiet turn has nothing to keep; the joins already mark the time that passes.
+func test_the_book_leaves_out_the_quiet_lines() -> void:
+	var quiet := 0
+	for seed_value: int in SEEDS:
+		var game := _played(seed_value)
+		var sentences: Array = Book.sentences(game).map(
+			func(sentence: Dictionary) -> String: return sentence["text"]
+		)
+		for entry: Dictionary in game.narration.record:
+			if entry["kind"] == Narration.RECORD_BEAT and entry["thread"] == Narration.QUIET_THREAD:
+				quiet += 1
+				assert_true(not sentences.has(entry["text"]), "seed %d: %s" % [seed_value, entry])
+	assert_true(quiet > 0, "no seed told a quiet line")
+
+
+## A small moment, such as a thriving region, lists no beat for the book, so it does not
+## push the book past its length.
+func test_the_book_keeps_only_the_beats_a_thread_lists() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	var listed := {}
+	for kind: Dictionary in data["threads"]:
+		if kind.has("book"):
+			listed[kind["id"]] = kind["book"]
+	assert_true(listed.has("thriving"), "thriving has no book list")
+	var left_out := 0
+	for seed_value: int in SEEDS:
+		var game := _played(seed_value)
+		var sentences: Array = Book.sentences(game).map(
+			func(sentence: Dictionary) -> String: return sentence["text"]
+		)
+		for entry: Dictionary in game.narration.record:
+			if entry["kind"] != Narration.RECORD_BEAT or not listed.has(entry["thread"]):
+				continue
+			var kept: bool = listed[entry["thread"]].has(entry["beat"])
+			assert_eq(game.narration.is_in_book(entry["thread"], entry["beat"]), kept, str(entry))
+			assert_eq(sentences.has(entry["text"]), kept, "seed %d: %s" % [seed_value, entry])
+			if not kept:
+				left_out += 1
+	assert_true(left_out > 0, "no beat was left out of a book")
 
 
 func test_the_same_seed_and_actions_give_the_same_book() -> void:
