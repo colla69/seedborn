@@ -1,0 +1,336 @@
+## The narrator's story threads. A thread follows one subject, a planet event or a region,
+## through four beats: open, build, peak, close. Each turn tell() first moves the open
+## threads on by one beat, oldest first, then opens new ones, within the phone's limit of
+## MAX_LINES lines and MAX_CHARS characters. The threads and their lines are in
+## data/threads.json; the facts they name are the FACTS below, read from the game state.
+## Plain data, no nodes: the lines are picked with the seed, so the same seed and the same
+## choices give the same story.
+##
+##   var narration := Narration.create(game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS)
+##   game.end_turn()
+##   print(Narration.text_of(narration.tell(game)))
+extends RefCounted
+
+const SeedRng := preload("res://src/core/seed_rng.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const EventCatalog := preload("res://src/world/event_catalog.gd")
+const DEFAULT_PATH := "res://data/threads.json"
+const BEATS: Array[String] = ["open", "build", "peak", "close"]
+const OPEN := 0
+const BUILD := 1
+const CLOSE := 3
+## Every line is one sentence, so this is also the limit of sentences in a turn.
+const MAX_LINES := 3
+const MAX_CHARS := 240
+const EVENT := "event"
+const REGION := "region"
+## The thread of the species' end, which closes every other thread.
+const END_THREAD := "end"
+## The facts a line may state, each true or false for one thread's subject:
+## - event_announced: the event is announced and still to come, and it hits the whole
+##   planet or a region the species holds;
+## - event_coming: the event is still to come;
+## - event_struck: the event has started;
+## - event_survived: the event is over and the species holds a region it hit;
+## - event_over: the event is over;
+## - region_new_kind: the species holds the region, and held no region of its biome before;
+## - region_barely_fits: the species holds the region, fits it less than well enough to
+##   grow, and has fewer there than at the last turn;
+## - region_grew / region_shrank: the species holds the region, with more / fewer there
+##   than at the last turn;
+## - region_few: the species holds the region, with fewer than FEW there;
+## - region_held: the species holds the region;
+## - region_lost: the species holds the region no more;
+## - species_gone: the species holds no region at all.
+const FACTS: Array[String] = [
+	"event_announced",
+	"event_coming",
+	"event_struck",
+	"event_survived",
+	"event_over",
+	"region_new_kind",
+	"region_barely_fits",
+	"region_grew",
+	"region_shrank",
+	"region_few",
+	"region_held",
+	"region_lost",
+	"species_gone",
+]
+const FEW := 5
+
+## Thread id → its entry in data/threads.json.
+var _kinds: Dictionary = {}
+## The ids of _kinds in file order, the order new threads open in.
+var _kind_order: Array[String] = []
+var _end: Array = []
+## The open threads, oldest first: {"id", "subject", "next" (index in BEATS), "slots"}.
+var _open: Array[Dictionary] = []
+var _rng: SeedRng
+## Population per region at the last tell().
+var _before: Dictionary = {}
+## Biomes of every region the species has held, at the last tell().
+var _biomes_held: Dictionary = {}
+var _region_names: Dictionary = {}
+var _growth_fit: int
+var _announce_turns: int
+var _ended := false
+## "<thread>/<beat>/<fact>" → indices of the lines told since the last time all were.
+var _used: Dictionary = {}
+
+
+## growth_fit and announce_turns are the game's GROWTH_FIT and ANNOUNCE_TURNS.
+static func create(
+	game: RefCounted, growth_fit: int, announce_turns: int, path: String = DEFAULT_PATH
+) -> RefCounted:
+	var narration: RefCounted = load("res://src/story/narration.gd").new()
+	narration._load(path)
+	narration._rng = SeedRng.new(SeedRng.derive(game.world_seed, "narration"))
+	narration._growth_fit = growth_fit
+	narration._announce_turns = announce_turns
+	var biome_names := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		biome_names[biome["id"]] = biome["name"]
+	for region: Dictionary in game.region_map.regions:
+		narration._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
+	narration._remember(game)
+	return narration
+
+
+## The beats of this turn, in the order they are told: each is {"thread", "subject",
+## "beat", "fact", "slots", "text"}, subject an index in game.events for an event thread and a
+## region id for a region thread. Call once after each end_turn().
+func tell(game: RefCounted) -> Array[Dictionary]:
+	var told: Array[Dictionary] = []
+	if _ended:
+		return told
+	if game.populations.is_empty():
+		_ended = true
+		_open.clear()
+		var end_thread := {"id": END_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
+		told.append(_beat(end_thread, _end[0]))
+		return told
+	var closed: Array[Dictionary] = []
+	for thread: Dictionary in _open.duplicate():
+		if told.size() == MAX_LINES:
+			break
+		var due := _due(thread, game)
+		if due.is_empty():
+			continue
+		var beat := _beat(thread, due["case"], due["index"])
+		if not _fits(told, beat):
+			continue
+		told.append(beat)
+		thread["next"] = due["index"] + 1
+		if due["index"] == CLOSE:
+			_open.erase(thread)
+			closed.append(thread)
+	_open_new(game, told, closed)
+	_remember(game)
+	return told
+
+
+## The beats' lines as one text, for the screen.
+static func text_of(beats: Array[Dictionary]) -> String:
+	var texts: Array[String] = []
+	for beat: Dictionary in beats:
+		texts.append(beat["text"])
+	return " ".join(texts)
+
+
+## Opens a thread for every subject whose open fact holds, while there is room, unless it
+## clashes with an open thread or one closed this turn.
+func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictionary]) -> void:
+	for id: String in _kind_order:
+		var kind: Dictionary = _kinds[id]
+		for subject: int in _subjects(kind, game):
+			if told.size() == MAX_LINES:
+				return
+			var thread := {"id": id, "subject": subject, "next": OPEN, "slots": {}}
+			var case := _holding(kind["beats"]["open"], game, thread)
+			if case.is_empty():
+				continue
+			thread["slots"] = _slots(kind, subject, game)
+			if _clashes(thread, _open + closed):
+				continue
+			var beat := _beat(thread, case, OPEN)
+			if not _fits(told, beat):
+				continue
+			told.append(beat)
+			thread["next"] = BUILD
+			_open.append(thread)
+
+
+## The next beat of the thread that its facts allow now, as {"index", "case"}, or empty
+## when none does. A build whose fact no longer holds gives way to the peak, and a fact
+## the thread lists as early_close closes it at once.
+func _due(thread: Dictionary, game: RefCounted) -> Dictionary:
+	var kind: Dictionary = _kinds[thread["id"]]
+	var beats: Dictionary = kind["beats"]
+	if thread["next"] < CLOSE:
+		for case: Dictionary in beats["close"]:
+			if kind.get("early_close", []).has(case["fact"]) and _holds(case, game, thread):
+				return {"index": CLOSE, "case": case}
+	var index: int = thread["next"]
+	while index < BEATS.size():
+		var case := _holding(beats[BEATS[index]], game, thread)
+		if not case.is_empty():
+			return {"index": index, "case": case}
+		if index != BUILD:
+			return {}
+		index += 1
+	return {}
+
+
+func _holding(cases: Array, game: RefCounted, thread: Dictionary) -> Dictionary:
+	for case: Dictionary in cases:
+		if _holds(case, game, thread):
+			return case
+	return {}
+
+
+func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
+	var subject: int = thread["subject"]
+	match case["fact"]:
+		"event_announced":
+			return _is_coming(game, subject) and _is_announced(game, subject)
+		"event_coming":
+			return _is_coming(game, subject)
+		"event_struck":
+			return game.events[subject]["start_turn"] <= game.turn
+		"event_survived":
+			return _is_over(game, subject) and _holds_any(game, game.events[subject]["regions"])
+		"event_over":
+			return _is_over(game, subject)
+		"region_new_kind":
+			var biome: String = game.region_map.regions[subject]["biome"]
+			return game.populations.has(subject) and not _biomes_held.has(biome)
+		"region_barely_fits":
+			return _shrank(game, subject) and game.fit(subject) < _growth_fit
+		"region_grew":
+			return game.populations.get(subject, 0) > _before.get(subject, 0)
+		"region_shrank":
+			return _shrank(game, subject)
+		"region_few":
+			return game.populations.has(subject) and game.populations[subject] < FEW
+		"region_held":
+			return game.populations.has(subject)
+		"region_lost":
+			return not game.populations.has(subject)
+		"species_gone":
+			return game.populations.is_empty()
+	push_error("threads.json names an unknown fact: %s" % case["fact"])
+	return false
+
+
+func _is_coming(game: RefCounted, event_index: int) -> bool:
+	return game.turn < game.events[event_index]["start_turn"]
+
+
+func _is_over(game: RefCounted, event_index: int) -> bool:
+	return game.events[event_index]["end_turn"] < game.turn
+
+
+## Announced, and it hits the whole planet or a region the species holds.
+func _is_announced(game: RefCounted, event_index: int) -> bool:
+	var event: Dictionary = game.events[event_index]
+	if event["start_turn"] > game.turn + _announce_turns:
+		return false
+	return _is_global(game, event) or _holds_any(game, event["regions"])
+
+
+func _shrank(game: RefCounted, region_id: int) -> bool:
+	return game.populations.has(region_id) and game.populations[region_id] < _before.get(region_id, 0)
+
+
+static func _holds_any(game: RefCounted, region_ids: Array) -> bool:
+	return region_ids.any(func(id: int) -> bool: return game.populations.has(id))
+
+
+static func _is_global(game: RefCounted, event: Dictionary) -> bool:
+	return game.event_types[event["event_id"]]["scope"] == EventCatalog.GLOBAL
+
+
+func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
+	var count: int = game.events.size() if kind["subject"] == EVENT else game.region_map.regions.size()
+	var subjects: Array[int] = []
+	subjects.assign(range(count))
+	return subjects
+
+
+## The names a thread's lines may use: {region}, such as "Plains", for a region thread;
+## {event}, such as "dust storm", and {where}, such as "the Plains" or "the whole planet",
+## for an event thread.
+func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
+	if kind["subject"] == REGION:
+		return {"region": _region_names[subject]}
+	var event: Dictionary = game.events[subject]
+	var where := "the whole planet"
+	if not _is_global(game, event):
+		var regions: Array = event["regions"]
+		var held := regions.filter(func(id: int) -> bool: return game.populations.has(id))
+		where = "the %s" % _region_names[held[0] if not held.is_empty() else regions[0]]
+	# Lower case, since the name stands inside a sentence: "the radiation storm".
+	var name: String = game.event_types[event["event_id"]]["name"]
+	return {"event": name.to_lower(), "where": where}
+
+
+## A beat of the thread with a line of the case, picked with the seed among the lines not
+## told yet, so a game repeats a line only after it has told all of them.
+func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictionary:
+	var lines: Array = case["lines"]
+	var used_key := "%s/%s/%s" % [thread["id"], BEATS[index], case["fact"]]
+	var used: Array = _used.get(used_key, [])
+	if used.size() >= lines.size():
+		used = []
+	var fresh: Array = range(lines.size()).filter(func(i: int) -> bool: return not used.has(i))
+	var picked: int = _rng.pick(fresh)
+	used.append(picked)
+	_used[used_key] = used
+	var text: String = lines[picked]
+	for slot: String in thread["slots"]:
+		text = text.replace("{%s}" % slot, thread["slots"][slot])
+	return {
+		"thread": thread["id"],
+		"subject": thread["subject"],
+		"beat": BEATS[index],
+		"fact": case["fact"],
+		"slots": thread["slots"],
+		"text": text,
+	}
+
+
+static func _fits(told: Array[Dictionary], beat: Dictionary) -> bool:
+	var length: int = beat["text"].length()
+	for other: Dictionary in told:
+		length += other["text"].length() + 1
+	return length <= MAX_CHARS
+
+
+## A thread clashes with another of the same subject, such as one event told twice, or
+## with the same names, such as two volcanoes over the Plains or two threads on the
+## Highlands: both would read as one story that contradicts itself.
+static func _clashes(thread: Dictionary, others: Array[Dictionary]) -> bool:
+	var key := _key(thread)
+	return others.any(
+		func(other: Dictionary) -> bool:
+			return _key(other) == key or other["slots"] == thread["slots"]
+	)
+
+
+static func _key(thread: Dictionary) -> String:
+	return "%s:%d" % [thread["id"], thread["subject"]]
+
+
+func _remember(game: RefCounted) -> void:
+	_before = game.populations.duplicate()
+	for region_id: int in game.populations:
+		_biomes_held[game.region_map.regions[region_id]["biome"]] = true
+
+
+func _load(path: String) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for kind: Dictionary in data["threads"]:
+		_kinds[kind["id"]] = kind
+		_kind_order.append(kind["id"])
+	_end = data["end"]

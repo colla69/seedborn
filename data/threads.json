@@ -1,0 +1,188 @@
+{
+  "threads": [
+    {
+      "id": "planet_event",
+      "subject": "event",
+      "beats": {
+        "open": [
+          {"fact": "event_announced", "lines": [
+            "Signs of a coming {event} showed over {where}.",
+            "Quietly, over {where}, a coming {event} took shape.",
+            "The signs over {where} warned of a looming {event}.",
+            "A great {event} began to stir over {where}."
+          ]}
+        ],
+        "build": [
+          {"fact": "event_coming", "lines": [
+            "Season by season, {where} waited for the {event}.",
+            "Nothing had struck yet, but the {event} was close.",
+            "Over {where}, the {event} drew nearer each season.",
+            "Over {where}, the wait for the {event} went on."
+          ]}
+        ],
+        "peak": [
+          {"fact": "event_struck", "lines": [
+            "Then the {event} came to {where}.",
+            "The {event} struck {where}.",
+            "The wait was over: the {event} had reached {where}.",
+            "And then the {event} was upon {where}."
+          ]}
+        ],
+        "close": [
+          {"fact": "event_survived", "lines": [
+            "When the {event} ended, some still lived where it had struck.",
+            "The {event} was over, and they were still there.",
+            "The {event} faded, and some of them still lived in its path.",
+            "The {event} passed, and their kind still held its ground."
+          ]},
+          {"fact": "event_over", "lines": [
+            "The {event} passed, and quiet came back to {where}.",
+            "In time, the {event} over {where} was done.",
+            "The {event} ended, and {where} went on as before.",
+            "Over {where}, the {event} wore itself out."
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "new_ground",
+      "subject": "region",
+      "early_close": ["region_lost"],
+      "beats": {
+        "open": [
+          {"fact": "region_new_kind", "lines": [
+            "A few of them reached the {region}, a land unlike any they knew.",
+            "Some of them crossed into the {region}, a new kind of land.",
+            "None of them had lived in a place like the {region} before.",
+            "In the {region}, a few of them settled on new ground."
+          ]}
+        ],
+        "build": [
+          {"fact": "region_grew", "lines": [
+            "In the {region} their numbers rose.",
+            "The newcomers in the {region} multiplied.",
+            "In the {region}, they found room, and their numbers grew.",
+            "More of them lived in the {region} each season."
+          ]},
+          {"fact": "region_shrank", "lines": [
+            "Life in the {region} was hard on the newcomers.",
+            "The newcomers in the {region} began to thin out.",
+            "Fewer of them were left in the {region} than before.",
+            "Life in the {region} took a toll on the first settlers."
+          ]},
+          {"fact": "region_held", "lines": [
+            "The newcomers held on in the {region}.",
+            "Their numbers in the {region} stayed as they were.",
+            "In the {region}, little changed for them.",
+            "The newcomers in the {region} neither grew nor dwindled."
+          ]}
+        ],
+        "peak": [
+          {"fact": "region_grew", "lines": [
+            "In the {region}, they ate well, and more were born.",
+            "Life in the {region} was good to them now.",
+            "In the {region}, more were born than were lost.",
+            "{region} life suited them, and their numbers swelled."
+          ]},
+          {"fact": "region_shrank", "lines": [
+            "Fewer of them woke each season in the {region}.",
+            "In the {region}, more were lost than were born.",
+            "In the {region}, their numbers fell.",
+            "Life in the {region} was not kind to them, and they grew fewer."
+          ]},
+          {"fact": "region_held", "lines": [
+            "Life in the {region} neither fed nor killed them.",
+            "In the {region}, they neither rose nor fell.",
+            "Their numbers in the {region} stayed level.",
+            "In the {region}, they lived on, but no better than before."
+          ]}
+        ],
+        "close": [
+          {"fact": "region_lost", "lines": [
+            "No one was left in the {region}.",
+            "Their kind had gone from the {region}.",
+            "None of them remained in the {region}.",
+            "Their time in the {region} was over."
+          ]},
+          {"fact": "region_held", "lines": [
+            "In the {region}, they had made one of their homes.",
+            "For better or worse, they lived in the {region} now.",
+            "From then on, some of them made their home in the {region}.",
+            "They belonged to the {region} now, as much as anything did."
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "thin_ground",
+      "subject": "region",
+      "early_close": ["region_lost"],
+      "beats": {
+        "open": [
+          {"fact": "region_barely_fits", "lines": [
+            "Life in the {region} did not suit them, and their numbers fell.",
+            "Their bodies were not made for the {region}, and fewer lived.",
+            "In the {region}, their numbers began to slip.",
+            "In the {region}, they found too little and dwindled."
+          ]}
+        ],
+        "build": [
+          {"fact": "region_shrank", "lines": [
+            "Each season fewer of them were left in the {region}.",
+            "Their numbers in the {region} kept falling.",
+            "Life in the {region} wore them down.",
+            "The thinning in the {region} went on."
+          ]},
+          {"fact": "region_held", "lines": [
+            "They clung on in the {region}.",
+            "In the {region}, it stayed hard, but they held on.",
+            "Those in the {region} held their ground for now.",
+            "In the {region}, the losses stopped for a while."
+          ]}
+        ],
+        "peak": [
+          {"fact": "region_few", "lines": [
+            "Only a handful were left in the {region}.",
+            "In the {region}, they were down to a few.",
+            "A few of them were all that remained in the {region}.",
+            "So few were left in the {region} that each one counted."
+          ]},
+          {"fact": "region_grew", "lines": [
+            "Against the odds, their numbers in the {region} began to rise.",
+            "Then, slowly, more of them were born in the {region}.",
+            "In the {region}, the tide turned, and their numbers grew.",
+            "The ones in the {region} found a way, and more were born."
+          ]},
+          {"fact": "region_held", "lines": [
+            "Life in the {region} tested them.",
+            "In the {region}, the hard times were not over.",
+            "Life in the {region} stayed hard.",
+            "In the {region}, nothing came easy to them."
+          ]}
+        ],
+        "close": [
+          {"fact": "region_lost", "lines": [
+            "The last of them in the {region} were gone.",
+            "None of them were left in the {region}.",
+            "No trace of them was left in the {region}.",
+            "In the {region}, the land had won, and none of them stayed."
+          ]},
+          {"fact": "region_held", "lines": [
+            "Those in the {region} had learned to live there.",
+            "The ones in the {region} had hardened to it.",
+            "Life in the {region} was still hard, but some called it home.",
+            "In the {region}, no room had been made for them, so they made it."
+          ]}
+        ]
+      }
+    }
+  ],
+  "end": [
+    {"fact": "species_gone", "lines": [
+      "The last of them died, and the planet went on without them.",
+      "Nothing of them was left, and the planet did not notice.",
+      "The planet turned on, empty of their kind.",
+      "No one of their kind lived anywhere now, and the seasons went on."
+    ]}
+  ]
+}
