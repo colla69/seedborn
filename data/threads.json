@@ -33,7 +33,7 @@
             "They stayed where they were and waited for the {event}.",
             "They held their ground as the {event} drew near.",
             "They kept to their home ground and braced for the {event}.",
-            "In {where}, none of them moved, and the {event} came closer."
+            "None of them stirred, and the {event} came closer."
           ]},
           {"fact": "event_coming", "lines": [
             "Season by season, {where} waited for the {event}.",
