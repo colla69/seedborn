@@ -16,45 +16,51 @@ extends RefCounted
 const TIERS := [1, 2, 3]
 ## Down and up passes of the barycenter method.
 const PASSES := 3
-## The widest a branch may be, so that it fits the width of a phone.
+## The width of the grid, and so the widest a branch may be, so that it fits a phone.
 const MAX_COLUMNS := 3
 
 
-## Trait id → Vector2i(column, row) for every entry of the tree. The rows of each branch
-## come after the rows of the branch above it.
+## Trait id → Vector2i(column, row) for every entry of the tree. The branches keep their
+## order from branches(): left to right on a shelf, then shelf by shelf down. A shelf is as
+## tall as its tallest branch.
 static func arrange(tree: Array) -> Dictionary:
 	var parents := parents_in_tree(tree)
 	var cells := {}
-	var first_row := 0
+	var shelf_row := 0
+	var shelf_rows := 0
+	var next_column := 0
 	for levels: Array in branches(tree):
-		var branch_cells := _arrange_branch(levels, _in_branch(parents, levels))
-		var rows := 0
-		for id: String in branch_cells:
-			var cell: Vector2i = branch_cells[id]
-			cells[id] = cell + Vector2i(0, first_row)
-			rows = maxi(rows, cell.y + 1)
-		first_row += rows
+		var own := branch_cells(parents, levels)
+		var extent := Vector2i.ZERO
+		for id: String in own:
+			extent = extent.max((own[id] as Vector2i) + Vector2i.ONE)
+		if next_column > 0 and next_column + extent.x > MAX_COLUMNS:
+			shelf_row += shelf_rows
+			shelf_rows = 0
+			next_column = 0
+		for id: String in own:
+			cells[id] = (own[id] as Vector2i) + Vector2i(next_column, shelf_row)
+		next_column += extent.x
+		shelf_rows = maxi(shelf_rows, extent.y)
 	return cells
 
 
-## The branches from the top down. A branch is a list of levels: its first trait alone,
-## then the rest of its traits a tier per level, in the order of the tree. A trait without
-## a parent in the tree starts a branch of its own.
+## Cells of one branch from branches(), with its first column and row at 0. parents comes
+## from parents_in_tree(). Sorts the levels in place.
+static func branch_cells(parents: Dictionary, levels: Array) -> Dictionary:
+	return _arrange_branch(levels, _in_branch(parents, levels))
+
+
+## The branches in order. A branch is a list of levels: its first trait alone, then the
+## rest of its traits a tier per level, in the order of the tree. A trait without a parent
+## in the tree starts a branch of its own.
 static func branches(tree: Array) -> Array:
-	var parents := parents_in_tree(tree)
+	var branch_of := branch_index(tree)
 	var roots: Array[String] = []
-	var branch_of := {}
-	# Tier by tier, so that a first parent has its branch before its children look it up.
 	for tier: int in TIERS:
 		for entry: Dictionary in tree:
-			if int(entry["tier"]) != tier:
-				continue
 			var id: String = entry["id"]
-			var parent_ids: Array[String] = parents[id]
-			if not parent_ids.is_empty() and branch_of.has(parent_ids[0]):
-				branch_of[id] = branch_of[parent_ids[0]]
-			else:
-				branch_of[id] = roots.size()
+			if int(entry["tier"]) == tier and branch_of[id] == roots.size():
 				roots.append(id)
 	var found: Array = []
 	for index: int in roots.size():
@@ -69,6 +75,27 @@ static func branches(tree: Array) -> Array:
 				levels.append(ids)
 		found.append(levels)
 	return found
+
+
+## Trait id → the index of its branch in branches(). A trait goes in the branch of its
+## first parent.
+static func branch_index(tree: Array) -> Dictionary:
+	var parents := parents_in_tree(tree)
+	var branch_of := {}
+	var count := 0
+	# Tier by tier, so that a first parent has its branch before its children look it up.
+	for tier: int in TIERS:
+		for entry: Dictionary in tree:
+			if int(entry["tier"]) != tier:
+				continue
+			var id: String = entry["id"]
+			var parent_ids: Array[String] = parents[id]
+			if not parent_ids.is_empty() and branch_of.has(parent_ids[0]):
+				branch_of[id] = branch_of[parent_ids[0]]
+			else:
+				branch_of[id] = count
+				count += 1
+	return branch_of
 
 
 ## Trait id → the ids of its parents that are in the tree.
@@ -219,9 +246,9 @@ static func _sort_by_parent_distance(
 
 
 ## Parent id → its lane, 0 nearest the column, for every parent with a child in its own
-## column. The line to such a child runs down beside the column in the parent's lane, and
-## two parents whose lines span overlapping rows get different lanes. A parent in another
-## branch may stand below its child, so its line runs up.
+## column and its own branch. The line to such a child runs down beside the column in the
+## parent's lane, and two parents whose lines span overlapping rows get different lanes. A
+## line to a child in another branch runs straight across and needs no lane.
 static func side_lanes(tree: Array, cells: Dictionary) -> Dictionary:
 	var spans := side_spans(tree, cells)
 	var parent_ids: Array = spans.keys()
@@ -249,15 +276,16 @@ static func side_lanes(tree: Array, cells: Dictionary) -> Dictionary:
 
 
 ## Parent id → Vector2i(first row, last row) of its lines beside its own column, for every
-## parent with a child in that column.
+## parent with a child in that column and its own branch.
 static func side_spans(tree: Array, cells: Dictionary) -> Dictionary:
 	var spans := {}
 	var parents := parents_in_tree(tree)
+	var branch_of := branch_index(tree)
 	for id: String in parents:
 		var cell: Vector2i = cells[id]
 		for parent_id: String in parents[id]:
 			var parent_cell: Vector2i = cells[parent_id]
-			if parent_cell.x == cell.x:
+			if parent_cell.x == cell.x and branch_of[parent_id] == branch_of[id]:
 				var span: Vector2i = spans.get(parent_id, Vector2i(parent_cell.y, parent_cell.y))
 				spans[parent_id] = Vector2i(mini(span.x, cell.y), maxi(span.y, cell.y))
 	return spans

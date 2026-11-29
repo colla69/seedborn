@@ -14,6 +14,9 @@ const STOP_SPEED := 20.0
 ## A finger that rests this long before it lifts does not glide.
 const REST_MSEC := 100
 
+## Controls that lie over the scroll area, such as a sheet. A press on one that is visible
+## does not scroll.
+var covers: Array[Control] = []
 var _scroll: ScrollContainer
 var _pressed := false
 var _dragging := false
@@ -103,11 +106,22 @@ func _on_press(pressed: bool, at: Vector2) -> void:
 func _start_press(at: Vector2) -> void:
 	_glide_velocity = Vector2.ZERO
 	set_process(false)
-	_pressed = _scroll.is_visible_in_tree() and _scroll.get_global_rect().has_point(at)
+	_pressed = (
+		_scroll.is_visible_in_tree()
+		and _scroll.get_global_rect().has_point(at)
+		and not _covered(at)
+	)
 	_dragging = false
 	_press_position = at
 	_press_scroll = _scroll_position()
 	_last_velocity = Vector2.ZERO
+
+
+func _covered(at: Vector2) -> bool:
+	for cover: Control in covers:
+		if cover.is_visible_in_tree() and cover.get_global_rect().has_point(at):
+			return true
+	return false
 
 
 func _end_press() -> void:

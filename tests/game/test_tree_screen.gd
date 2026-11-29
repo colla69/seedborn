@@ -12,7 +12,6 @@ const MIN_FONT_SIZE := 20
 ## Lanes closer than this read as one line.
 const MIN_LANE_STEP := 5.0
 const GAP_MIN := 24.0
-const START_TEXT := "Tap a trait to see what it does and what it costs."
 
 
 func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
@@ -147,7 +146,7 @@ func test_a_drag_that_starts_on_a_trait_scrolls_and_does_not_open_it() -> void:
 	var start := _lower_button(screen).get_global_rect().get_center()
 	await DragInput.drag(start, start + Vector2(0, -200))
 	assert_eq(scroll.scroll_vertical, 200)
-	assert_eq(screen.get_node("%Details").text, START_TEXT, "no trait opened")
+	assert_true(not screen.get_node("%Sheet").visible, "no trait opened")
 	screen.free()
 
 
@@ -156,8 +155,8 @@ func test_a_tap_on_a_trait_opens_it() -> void:
 	await DragInput.lay_out()
 	var button := _lower_button(screen)
 	DragInput.tap(button.get_global_rect().get_center())
+	assert_true(screen.get_node("%Sheet").visible, "the sheet opens")
 	assert_true(screen.get_node("%Details").text.begins_with(button.text.get_slice("\n", 0)))
-	assert_eq(screen.get_node("%Scroll").scroll_vertical, 0)
 	screen.free()
 
 
@@ -267,6 +266,36 @@ func test_an_or_line_two_columns_and_a_row_apart_goes_round_the_trait_between() 
 	screen.free()
 
 
+func test_an_or_line_crosses_in_a_row_gap_when_the_middle_column_is_full() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = [
+		_entry("root", 1, []),
+		_entry("left", 2, []),
+		_entry("middle", 2, []),
+		_entry("right", 2, ["left_child"]),
+		_entry("left_child", 3, ["right"]),
+		_entry("middle_child", 3, []),
+	]
+	game.tree[4]["after"] = ["left"]
+	game.tree[5]["after"] = ["middle"]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	var screen := _open_screen(game)
+	var canvas: Control = screen.get_node("%Canvas")
+	var columns := {}
+	for id: String in ["left_child", "middle", "middle_child", "right"]:
+		columns[id] = roundi((canvas.get_node(id) as Button).position.x)
+	assert_eq(columns["middle"], columns["middle_child"], "a trait between them on both rows")
+	assert_true(absi(columns["right"] - columns["left_child"]) > 0, "two columns apart")
+	var points: Array[Vector2] = screen.exclusive_pair_line("left_child", "right")
+	for id: String in ["middle", "middle_child"]:
+		var inside := (canvas.get_node(id) as Button).get_rect().grow(-1)
+		for index: int in points.size() - 1:
+			var segment := Rect2(points[index], Vector2.ZERO).expand(points[index + 1])
+			assert_true(not inside.intersects(segment, true), "over %s: %s" % [id, points])
+	screen.free()
+
+
 func test_node_text_is_readable_and_the_state_fits_one_line_for_20_seeds() -> void:
 	var font := ThemeDB.fallback_font
 	for seed_value: int in 20:
@@ -351,12 +380,12 @@ func _lower_button(screen: Control) -> Button:
 	return null
 
 
-## A game whose tree is one column with more traits than the screen shows: ten branches of
-## one trait each, under each other.
+## A game whose tree has more traits than the screen shows: thirty branches of one trait
+## each, in ten rows.
 func _one_tall_column() -> RefCounted:
 	var game := GameState.new_game(42, true)
 	game.tree = [_entry("root", 1, [])]
-	for index: int in 9:
+	for index: int in 29:
 		game.tree.append(_entry("branch_%d" % index, 1, []))
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1

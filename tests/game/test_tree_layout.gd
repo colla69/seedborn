@@ -25,19 +25,32 @@ func test_every_branch_is_at_most_3_columns_wide_for_50_seeds() -> void:
 			assert_true(cell.x >= 0 and cell.x < 3, "seed %d: %s at %s" % [seed_value, id, cell])
 
 
-func test_branches_stand_under_each_other_for_50_seeds() -> void:
+func test_branches_pack_side_by_side_like_words_in_a_line_for_50_seeds() -> void:
 	for seed_value: int in SEEDS:
 		var tree: Array = _tree(seed_value)
 		var cells := TreeLayout.arrange(tree)
-		var below := -1
+		var shelf_top := 0
+		var shelf_bottom := -1
+		var next_column := 0
 		for levels: Array in TreeLayout.branches(tree):
-			var top := 1 << 30
-			var bottom := -1
-			for id: String in _ids(levels):
-				top = mini(top, (cells[id] as Vector2i).y)
-				bottom = maxi(bottom, (cells[id] as Vector2i).y)
-			assert_true(top > below, "seed %d: branch of %s" % [seed_value, levels[0][0]])
-			below = bottom
+			var box := _box(cells, _ids(levels))
+			var label := "seed %d: branch of %s at %s" % [seed_value, levels[0][0], box]
+			if next_column + box.size.x > TreeLayout.MAX_COLUMNS:
+				shelf_top = shelf_bottom + 1
+				next_column = 0
+			assert_eq(box.position, Vector2i(next_column, shelf_top), label)
+			next_column += box.size.x
+			shelf_bottom = maxi(shelf_bottom, box.end.y - 1)
+
+
+func test_one_trait_branches_share_a_row_three_at_a_time() -> void:
+	var tree: Array = []
+	for index: int in 5:
+		tree.append(_entry("single_%d" % index, 1, []))
+	var cells := TreeLayout.arrange(tree)
+	var expected := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	for index: int in 5:
+		assert_eq(cells["single_%d" % index], expected[index])
 
 
 func test_every_tier_one_trait_starts_a_branch_for_50_seeds() -> void:
@@ -158,19 +171,20 @@ func test_side_lines_in_one_column_get_their_own_lanes() -> void:
 	assert_true(lanes["trunk"] != lanes["first"])
 
 
-func test_a_side_line_up_from_a_lower_branch_gets_its_own_lane() -> void:
+func test_a_line_to_a_child_in_another_branch_gets_no_lane() -> void:
 	var tree: Array = [
-		_entry("upper", 1, []),
+		_entry("wide", 1, []),
+		_entry("wide_a", 2, ["wide"]),
+		_entry("wide_b", 2, ["wide"]),
+		_entry("wide_c", 2, ["wide"]),
 		_entry("lower", 1, []),
-		_entry("upper_child", 2, ["upper"]),
-		_entry("upper_grandchild", 3, ["upper_child", "lower"]),
+		_entry("shared", 3, ["wide_a", "lower"]),
 	]
 	var cells := TreeLayout.arrange(tree)
-	var lanes := TreeLayout.side_lanes(tree, cells)
-	assert_true((cells["lower"] as Vector2i).y > (cells["upper_grandchild"] as Vector2i).y)
-	# The line from lower runs up past upper_child's line to upper_grandchild.
-	assert_eq(TreeLayout.side_spans(tree, cells)["lower"], Vector2i(2, 3))
-	assert_true(lanes["lower"] != lanes["upper_child"])
+	# A three column branch fills the shelf, so lower starts the next one in column 0,
+	# under shared.
+	assert_eq((cells["lower"] as Vector2i).x, (cells["shared"] as Vector2i).x)
+	assert_true(not TreeLayout.side_spans(tree, cells).has("lower"), "lower has no lane")
 
 
 func test_overlapping_side_lines_never_share_a_lane_for_50_seeds() -> void:
@@ -193,6 +207,14 @@ func _tree(seed_value: int) -> Array:
 
 func _entry(id: String, tier: int, after: Array) -> Dictionary:
 	return {"id": id, "tier": tier, "after": after}
+
+
+## The cells the ids take, as a box in columns and rows.
+func _box(cells: Dictionary, ids: Array[String]) -> Rect2i:
+	var box := Rect2i(cells[ids[0]], Vector2i.ONE)
+	for id: String in ids:
+		box = box.merge(Rect2i(cells[id], Vector2i.ONE))
+	return box
 
 
 func _ids(levels: Array) -> Array[String]:
