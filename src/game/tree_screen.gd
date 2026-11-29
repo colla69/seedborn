@@ -1,7 +1,9 @@
-## The skill tree of one game: every trait of this world's tree, the branches under each
-## other so the tree scrolls only up and down, with lines from parents to children. Tap a
-## trait to read why it fits the planet and what it costs, and unlock it from there. Back
-## returns to the map of the same game.
+## The skill tree of one game as a compact map that reads left to right: tier 1 traits in
+## the first column, their children right of them, the branches under each other. The map
+## pans both ways. Tap a trait and it lights up with every trait that leads to it and every
+## trait it opens, while the rest dims, and a sheet slides up over the bottom of the map: it
+## tells why the trait fits the planet and what it costs, and unlocks it. Close, or a tap on
+## empty map space, hides the sheet and the path. Back returns to the map of the same game.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -13,36 +15,27 @@ const TreeLayout := preload("res://src/game/tree_layout.gd")
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
-## The widest a node gets. Nodes get narrower when a branch needs more columns than fit
-## TREE_WIDTH at this width.
-const NODE_SIZE := Vector2(208, 120)
-## The width of the scroll area on a 720 px phone screen, inside the screen's margins. The
-## tree never gets wider, so it scrolls only up and down.
-const TREE_WIDTH := 672.0
+## Room for a name of two lines in the theme's small size.
+const NODE_SIZE := Vector2(180, 64)
+## Between columns: room for the lanes of the lines and for an "or" beside a column.
+const COLUMN_GAP := 80.0
+const ROW_GAP := 16.0
+## Extra space above each branch but the first, so the branches read apart.
+const BRANCH_GAP := 16.0
 ## Right of the last column: room for the "or" of a pair in that column.
 const RIGHT_MARGIN := 32.0
-## Between columns: room for the lanes of lines that run down beside a column, and for the
-## line of an exclusive pair beside the column to its left. A gap gets what the nodes
-## leave of the width, between these two.
-const MIN_COLUMN_GAP := 60.0
-const MAX_COLUMN_GAP := 128.0
-const ROW_GAP := 24
-## Extra space between tiers, so the lines from one tier to the next can be seen.
-const TIER_GAP := 72
-## Extra space above each branch but the first, so the branches read apart.
-const BRANCH_GAP := 120
 ## The theme type variation of a trait node, which gives its font size.
 const NODE_THEME_TYPE := &"SmallButton"
-## On a node narrower than NODE_SIZE, a smaller size, so that "Locked: 12 EP" still fits
-## on one line.
-const NARROW_THEME_TYPE := &"NarrowButton"
-const NODE_PADDING := 12
-const NARROW_PADDING := 8
+const SIDE_PADDING := 8
 const OPEN_LINE := {"color": Color("9be38a"), "width": 5.0}
 const SHUT_LINE := {"color": Color(1, 1, 1, 0.18), "width": 2.0}
-## How far left of a column the line in lane 0 runs down, and how far apart the lanes are
-## at most, so that the lines from several parents in one column stay apart. Lanes move
-## closer when more of them have to fit into a gap.
+## A line on the path of the tapped trait, and any other line while a trait is tapped.
+const PATH_LINE := {"color": Color.WHITE, "width": 5.0}
+const DIM_LINE := {"color": Color(1, 1, 1, 0.07), "width": 2.0}
+## A trait off the path of the tapped trait.
+const DIM_MODULATE := Color(1, 1, 1, 0.3)
+## How far left of a column the lane 0 runs, and how far apart the lanes are at most.
+## Lanes move closer when more of them have to fit into a gap.
 const LANE_START := 8.0
 const LANE_GAP := 12.0
 const EXCLUSIVE_COLOR := Color("ff9f43")
@@ -53,6 +46,12 @@ const PAIR_SIDE_OFFSET := 8.0
 const OR_RADIUS := 20.0
 const OR_FONT_SIZE := 20
 const OR_BACKGROUND := Color("1e2229")
+## The details sheet's height. The map has this much room below its last row, so that any
+## trait can scroll up above the open sheet.
+const SHEET_HEIGHT := 520.0
+const SLIDE_SECONDS := 0.2
+## Opaque, so the map under the sheet does not show through.
+const SHEET_COLOR := Color("252a33")
 ## The fill of an unlocked trait, by the life chemistry of the game.
 const CHEMISTRY_COLORS := {
 	"carbon": Color("3f8f3a"),
@@ -91,7 +90,7 @@ const LOOKS := {
 		"text": Color("7a7a7a"),
 	},
 }
-const SELECTED_BORDER := 6
+const SELECTED_BORDER := 4
 const STRIKE_WIDTH := 3.0
 # Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
 # back on.
@@ -104,18 +103,21 @@ var _selected := ""
 var _buttons: Dictionary = {}
 ## Trait id → its tree entry.
 var _entries: Dictionary = {}
-## Parent id → its lane beside its column, from TreeLayout.side_lanes.
+## Trait id → the ids of its parents and of its children in the tree.
+var _parents: Dictionary = {}
+var _children: Dictionary = {}
+## Child id → its lane left of its column, from TreeLayout.lanes.
 var _lanes: Dictionary = {}
-var _node_size := NODE_SIZE
-## Whether the nodes are narrower than NODE_SIZE, and so take NARROW_THEME_TYPE.
-var _narrow := false
-var _theme_type := NODE_THEME_TYPE
-var _font_size := 0
-var _padding := NODE_PADDING
-var _column_gap := MIN_COLUMN_GAP
 var _lane_step := LANE_GAP
+## The traits that lead to the tapped one and the traits it opens, the tapped one in both.
+var _ancestors: Dictionary = {}
+var _descendants: Dictionary = {}
+## Where a press on empty map space started, to tell a tap from a drag.
+var _press_at := Vector2.INF
 
 @onready var _canvas: Control = %Canvas
+@onready var _scroll: ScrollContainer = %Scroll
+@onready var _sheet: Control = %Sheet
 @onready var _details: Label = %Details
 @onready var _unlock_button: Button = %UnlockButton
 
@@ -127,8 +129,16 @@ func start_with(game: RefCounted) -> void:
 
 func _ready() -> void:
 	%BackButton.pressed.connect(_on_back_pressed)
+	%CloseButton.pressed.connect(_close_sheet)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_canvas.draw.connect(_draw_lines)
+	_canvas.gui_input.connect(_on_canvas_input)
+	_sheet.offset_top = -SHEET_HEIGHT
+	var sheet_style := StyleBoxFlat.new()
+	sheet_style.bg_color = SHEET_COLOR
+	sheet_style.corner_radius_top_left = 24
+	sheet_style.corner_radius_top_right = 24
+	_sheet.add_theme_stylebox_override("panel", sheet_style)
 	var pairs := Control.new()
 	pairs.name = "Pairs"
 	pairs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,10 +146,27 @@ func _ready() -> void:
 	pairs.draw.connect(_draw_exclusive_pairs.bind(pairs))
 	# An internal child at the back is drawn after, so above, every button.
 	_canvas.add_child(pairs, false, Node.INTERNAL_MODE_BACK)
-	DragScroll.attach(%Scroll)
+	var tree_drag: Node = DragScroll.attach(_scroll)
+	# The open sheet lies over the scroll area, and a drag on it must not move the map.
+	tree_drag.covers = [_sheet] as Array[Control]
+	DragScroll.attach(%DetailsScroll)
 	_build_nodes()
-	_details.text = "Tap a trait to see what it does and what it costs."
 	_show_tree()
+
+
+## Whether the trait is on the path of the tapped trait, or no trait is tapped.
+func is_lit(trait_id: String) -> bool:
+	return _selected == "" or _ancestors.has(trait_id) or _descendants.has(trait_id)
+
+
+## Whether the line from the parent to the child is on the path of the tapped trait: both
+## lead to it, or it opens both.
+func is_lit_line(parent_id: String, child_id: String) -> bool:
+	if _selected == "":
+		return false
+	var leads := _ancestors.has(parent_id) and _ancestors.has(child_id)
+	var opens := _descendants.has(parent_id) and _descendants.has(child_id)
+	return leads or opens
 
 
 func _on_back_pressed() -> void:
@@ -150,7 +177,67 @@ func _on_back_pressed() -> void:
 
 func _on_node_pressed(trait_id: String) -> void:
 	_selected = trait_id
+	_ancestors = _reach(trait_id, _parents)
+	_descendants = _reach(trait_id, _children)
 	_show_tree()
+	if not _sheet.visible:
+		_open_sheet()
+	_scroll_into_view(_buttons[trait_id])
+
+
+## The trait and every trait reached from it through links, as keys.
+func _reach(trait_id: String, links: Dictionary) -> Dictionary:
+	var found := {trait_id: true}
+	var waiting: Array[String] = [trait_id]
+	while not waiting.is_empty():
+		var id: String = waiting.pop_back()
+		for other: String in links[id]:
+			if not found.has(other):
+				found[other] = true
+				waiting.append(other)
+	return found
+
+
+func _open_sheet() -> void:
+	_sheet.visible = true
+	var shown_y := size.y - SHEET_HEIGHT
+	var slide := create_tween()
+	slide.tween_property(_sheet, "position:y", shown_y, SLIDE_SECONDS).from(size.y)
+
+
+func _close_sheet() -> void:
+	_sheet.visible = false
+	_selected = ""
+	_ancestors = {}
+	_descendants = {}
+	_show_tree()
+
+
+## Scrolls the map so that the button lies inside the scroll area and above the open
+## sheet, with a row gap to spare. The sheet's place is where it ends its slide.
+func _scroll_into_view(button: Button) -> void:
+	var area := _scroll.get_global_rect()
+	area.end.y = minf(area.end.y, get_global_rect().end.y - SHEET_HEIGHT)
+	var rect := button.get_global_rect().grow(ROW_GAP)
+	if rect.end.y > area.end.y:
+		_scroll.scroll_vertical += ceili(rect.end.y - area.end.y)
+	elif rect.position.y < area.position.y:
+		_scroll.scroll_vertical -= ceili(area.position.y - rect.position.y)
+	if rect.end.x > area.end.x:
+		_scroll.scroll_horizontal += ceili(rect.end.x - area.end.x)
+	elif rect.position.x < area.position.x:
+		_scroll.scroll_horizontal -= ceili(area.position.x - rect.position.x)
+
+
+## A tap on empty map space closes the sheet. A drag there scrolls the map and does not.
+func _on_canvas_input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if press.pressed:
+		_press_at = press.global_position
+	elif press.global_position.distance_to(_press_at) <= DragScroll.DRAG_THRESHOLD:
+		_close_sheet()
 
 
 func _on_unlock_pressed() -> void:
@@ -160,85 +247,72 @@ func _on_unlock_pressed() -> void:
 
 func _build_nodes() -> void:
 	var cells := TreeLayout.arrange(_game.tree)
-	_lanes = TreeLayout.side_lanes(_game.tree, cells)
-	_fit_to_width(cells)
+	_parents = TreeLayout.parents_in_tree(_game.tree)
+	_children = TreeLayout.children_in_tree(_game.tree)
+	_lanes = TreeLayout.lanes(_game.tree, cells)
+	_lane_step = _fit_lanes()
 	var tops := _row_tops(cells)
 	var far_corner := Vector2.ZERO
 	for entry: Dictionary in _game.tree:
 		_entries[entry["id"]] = entry
 		var cell: Vector2i = cells[entry["id"]]
-		# A gap is left of every column, column 0 too, for the lines that run down beside it.
-		var at := Vector2(_column_gap + cell.x * (_node_size.x + _column_gap), tops[cell.y])
+		var at := Vector2(cell.x * (NODE_SIZE.x + COLUMN_GAP), tops[cell.y])
 		_add_node(entry, at)
-		far_corner = far_corner.max(at + _node_size)
-	_canvas.custom_minimum_size = far_corner
+		far_corner = far_corner.max(at + NODE_SIZE)
+	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, SHEET_HEIGHT)
 
 
-## How far left of its column the line from a parent to a child in that column runs down.
-func side_line_x(parent_id: String) -> float:
-	var left: float = (_buttons[parent_id] as Button).position.x
-	return left - LANE_START - _lane_step * int(_lanes[parent_id])
+## The x where the lines from a child's parents run along its lane.
+func lane_x(child_id: String) -> float:
+	var left: float = (_buttons[child_id] as Button).position.x
+	return left - LANE_START - _lane_step * int(_lanes.get(child_id, 0))
 
 
-## Sets the node width and font, the column gap and the lane step so that the widest
-## branch, with its lanes, fits TREE_WIDTH.
-func _fit_to_width(cells: Dictionary) -> void:
-	var columns := 1
-	for id: String in cells:
-		columns = maxi(columns, (cells[id] as Vector2i).x + 1)
-	var share := floorf((TREE_WIDTH - RIGHT_MARGIN) / columns)
-	_node_size = Vector2(minf(NODE_SIZE.x, share - MIN_COLUMN_GAP), NODE_SIZE.y)
-	_narrow = _node_size.x < NODE_SIZE.x
-	_theme_type = NARROW_THEME_TYPE if _narrow else NODE_THEME_TYPE
-	_font_size = get_theme_font_size("font_size", _theme_type)
-	_padding = NARROW_PADDING if _narrow else NODE_PADDING
-	_column_gap = minf(MAX_COLUMN_GAP, share - _node_size.x)
-	var lanes := 1
-	for parent_id: String in _lanes:
-		lanes = maxi(lanes, int(_lanes[parent_id]) + 1)
-	# The pair line of the column to the left runs down this gap too.
-	var room := _column_gap - LANE_START - PAIR_SIDE_OFFSET - EXCLUSIVE_WIDTH
-	_lane_step = minf(LANE_GAP, room / maxi(lanes - 1, 1))
+## The lane step at which the most lanes of any gap fit beside the "or" line of the column
+## left of the gap.
+func _fit_lanes() -> float:
+	var count := 1
+	for child_id: String in _lanes:
+		count = maxi(count, int(_lanes[child_id]) + 1)
+	var room := COLUMN_GAP - LANE_START - PAIR_SIDE_OFFSET - 2 * EXCLUSIVE_WIDTH
+	return minf(LANE_GAP, room / maxi(count - 1, 1))
 
 
-## Row → its top on the canvas. A row that starts a tier is TIER_GAP lower, and a row that
-## starts a branch BRANCH_GAP lower.
+## Row → its top on the canvas. A row that starts a branch is BRANCH_GAP lower.
 func _row_tops(cells: Dictionary) -> Dictionary:
-	var parents := TreeLayout.parents_in_tree(_game.tree)
-	var tier_of_row := {}
+	var rows := 0
 	var starts_branch := {}
-	for entry: Dictionary in _game.tree:
-		var row: int = (cells[entry["id"]] as Vector2i).y
-		tier_of_row[row] = int(entry["tier"])
-		if (parents[entry["id"]] as Array).is_empty():
-			starts_branch[row] = true
+	for id: String in cells:
+		var cell: Vector2i = cells[id]
+		rows = maxi(rows, cell.y + 1)
+		if cell.x == 0:
+			starts_branch[cell.y] = true
 	var tops := {}
 	var top := 0.0
-	for row: int in tier_of_row.size():
-		if starts_branch.has(row) and row > 0:
+	for row: int in rows:
+		if row > 0 and starts_branch.has(row):
 			top += BRANCH_GAP
-		elif row > 0 and tier_of_row[row] != tier_of_row[row - 1]:
-			top += TIER_GAP
 		tops[row] = top
-		top += _node_size.y + ROW_GAP
+		top += NODE_SIZE.y + ROW_GAP
 	return tops
 
 
 func _add_node(entry: Dictionary, at: Vector2) -> void:
 	var button := Button.new()
 	button.name = entry["id"]
+	button.text = entry["name"]
 	button.position = at
-	button.size = _node_size
-	button.custom_minimum_size = _node_size
+	button.size = NODE_SIZE
+	button.custom_minimum_size = NODE_SIZE
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.clip_text = true
-	button.theme_type_variation = _theme_type
+	button.theme_type_variation = NODE_THEME_TYPE
 	button.pressed.connect(_on_node_pressed.bind(entry["id"]))
 	var strike := Control.new()
 	strike.name = "Strike"
 	strike.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strike.set_anchors_preset(Control.PRESET_FULL_RECT)
-	strike.draw.connect(_draw_strike.bind(strike, button, entry["name"]))
+	strike.draw.connect(_draw_strike.bind(strike, button))
 	button.add_child(strike)
 	_canvas.add_child(button)
 	_buttons[entry["id"]] = button
@@ -250,6 +324,7 @@ func _show_tree() -> void:
 		_show_node(entry)
 	_show_details()
 	_canvas.queue_redraw()
+	(_canvas.get_node("Pairs") as Control).queue_redraw()
 
 
 func _show_node(entry: Dictionary) -> void:
@@ -257,12 +332,13 @@ func _show_node(entry: Dictionary) -> void:
 	var state: GameState.NodeState = _game.node_state(id)
 	var look: Dictionary = LOOKS[state]
 	var button: Button = _buttons[id]
-	button.text = "%s\n%s" % [entry["name"], _state_text(id, state)]
 	button.get_node("Strike").visible = state == GameState.NodeState.CLOSED
+	button.modulate = Color.WHITE if is_lit(id) else DIM_MODULATE
 	var style := StyleBoxFlat.new()
 	style.bg_color = look["fill"] if look["fill"] != null else _chemistry_color()
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(_padding)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = SIDE_PADDING
+	style.content_margin_right = SIDE_PADDING
 	style.set_border_width_all(look["outline_width"])
 	style.border_color = look["outline"]
 	if id == _selected:
@@ -280,22 +356,10 @@ func _chemistry_color() -> Color:
 	return CHEMISTRY_COLORS.get(_game.chemistry["id"], DEFAULT_CHEMISTRY_COLOR)
 
 
-func _state_text(trait_id: String, state: GameState.NodeState) -> String:
-	match state:
-		GameState.NodeState.UNLOCKED:
-			return "Unlocked"
-		GameState.NodeState.CAN_UNLOCK:
-			return "Unlock: %d EP" % _game.cost(trait_id)
-		GameState.NodeState.CLOSED:
-			return "Closed"
-		GameState.NodeState.NEEDS_REGION:
-			return "Needs region"
-	return "Locked: %d EP" % _game.cost(trait_id)
-
-
 func _show_details() -> void:
 	_unlock_button.visible = false
 	if _selected == "":
+		_details.text = ""
 		return
 	var entry: Dictionary = _entries[_selected]
 	var cause := Story.trait_cause(entry, _game.planet, _game.chemistry["id"])
@@ -318,13 +382,37 @@ func _show_details() -> void:
 	_details.text = "\n".join(lines)
 
 
-## Lines to parents, the faint ones first so the open paths lie on top.
+## Lines to parents, the faint ones first so the open paths, or the path of the tapped
+## trait, lie on top.
 func _draw_lines() -> void:
-	for is_open: bool in [false, true]:
-		for entry: Dictionary in _game.tree:
-			for parent_id: String in entry.get("after", []):
-				if _buttons.has(parent_id) and _game.unlocked.has(parent_id) == is_open:
-					_draw_parent_line(parent_id, entry["id"], OPEN_LINE if is_open else SHUT_LINE)
+	for on_top: bool in [false, true]:
+		for child_id: String in _parents:
+			for parent_id: String in _parents[child_id]:
+				var line := _line_look(parent_id, child_id)
+				if (line == OPEN_LINE or line == PATH_LINE) == on_top:
+					_canvas.draw_polyline(
+						parent_line(parent_id, child_id), line["color"], line["width"]
+					)
+
+
+func _line_look(parent_id: String, child_id: String) -> Dictionary:
+	if _selected != "":
+		return PATH_LINE if is_lit_line(parent_id, child_id) else DIM_LINE
+	return OPEN_LINE if _game.unlocked.has(parent_id) else SHUT_LINE
+
+
+## The corners of the line from a parent's right side to a child's left side. In one row
+## it is straight. From another row it runs along the child's lane in the gap left of the
+## child, so it crosses no trait.
+func parent_line(parent_id: String, child_id: String) -> PackedVector2Array:
+	var parent := (_buttons[parent_id] as Button).get_rect()
+	var child := (_buttons[child_id] as Button).get_rect()
+	var from := Vector2(parent.end.x, parent.get_center().y)
+	var to := Vector2(child.position.x, child.get_center().y)
+	if is_equal_approx(from.y, to.y):
+		return PackedVector2Array([from, to])
+	var x := lane_x(child_id)
+	return PackedVector2Array([from, Vector2(x, from.y), Vector2(x, to.y), to])
 
 
 ## Drawn on a layer above the buttons, so that no trait hides an "or".
@@ -336,59 +424,30 @@ func _draw_exclusive_pairs(layer: Control) -> void:
 				_draw_exclusive_pair(layer, entry["id"], other_id)
 
 
-## A child in its parent's column gets a line down the column's left side, so the line
-## does not run through the traits between them. Any other child gets a straight line.
-func _draw_parent_line(parent_id: String, child_id: String, line: Dictionary) -> void:
-	var parent := (_buttons[parent_id] as Button).get_rect()
-	var child := (_buttons[child_id] as Button).get_rect()
-	if is_equal_approx(parent.position.x, child.position.x):
-		var side_x := side_line_x(parent_id)
-		var points := PackedVector2Array(
-			[
-				Vector2(parent.position.x, parent.get_center().y),
-				Vector2(side_x, parent.get_center().y),
-				Vector2(side_x, child.get_center().y),
-				Vector2(child.position.x, child.get_center().y),
-			]
-		)
-		_canvas.draw_polyline(points, line["color"], line["width"])
-		return
-	var from := Vector2(parent.get_center().x, parent.end.y)
-	var to := Vector2(child.get_center().x, child.position.y)
-	# A parent in a lower branch: the line runs up from its top.
-	if parent.position.y > child.position.y:
-		from.y = parent.position.y
-		to.y = child.end.y
-	_canvas.draw_line(from, to, line["color"], line["width"])
-
-
 func _draw_exclusive_pair(layer: Control, first_id: String, second_id: String) -> void:
+	var color := EXCLUSIVE_COLOR
+	if not (is_lit(first_id) or is_lit(second_id)):
+		color.a = DIM_MODULATE.a
 	var points := exclusive_pair_line(first_id, second_id)
 	for index: int in points.size() - 1:
 		layer.draw_dashed_line(
-			points[index], points[index + 1], EXCLUSIVE_COLOR, EXCLUSIVE_WIDTH, EXCLUSIVE_DASH
+			points[index], points[index + 1], color, EXCLUSIVE_WIDTH, EXCLUSIVE_DASH
 		)
 	var middle := (points[0] + points[-1]) / 2
 	middle.x = (points[1].x + points[-2].x) / 2
 	layer.draw_circle(middle, OR_RADIUS, OR_BACKGROUND)
-	layer.draw_circle(middle, OR_RADIUS, EXCLUSIVE_COLOR, false, EXCLUSIVE_WIDTH)
+	layer.draw_circle(middle, OR_RADIUS, color, false, EXCLUSIVE_WIDTH)
 	var font := layer.get_theme_default_font()
 	var baseline := middle + Vector2(-OR_RADIUS, font.get_ascent(OR_FONT_SIZE) / 2 - 2)
 	layer.draw_string(
-		font,
-		baseline,
-		"or",
-		HORIZONTAL_ALIGNMENT_CENTER,
-		OR_RADIUS * 2,
-		OR_FONT_SIZE,
-		EXCLUSIVE_COLOR
+		font, baseline, "or", HORIZONTAL_ALIGNMENT_CENTER, OR_RADIUS * 2, OR_FONT_SIZE, color
 	)
 
 
 ## The corners of the dashed line between two exclusive traits. Two side by side in one
 ## row get a straight line between the sides that face each other. Any other two get a
 ## line down the right side of the left one, or of both when they share a column, so that
-## it does not run over the traits between them: a pair may be split over two branches.
+## it does not run over the traits between them.
 func exclusive_pair_line(first_id: String, second_id: String) -> Array[Vector2]:
 	var first := (_buttons[first_id] as Button).get_rect()
 	var second := (_buttons[second_id] as Button).get_rect()
@@ -406,18 +465,19 @@ func exclusive_pair_line(first_id: String, second_id: String) -> Array[Vector2]:
 	return [first_side, Vector2(side_x, first_side.y), Vector2(side_x, second_side.y), second_side]
 
 
-## A line through each line of the name, which the button shows above its state line.
-func _draw_strike(strike: Control, button: Button, trait_name: String) -> void:
+## A line through each line of the name.
+func _draw_strike(strike: Control, button: Button) -> void:
 	var font := button.get_theme_font("font")
-	var width := _node_size.x - 2 * _padding
+	var font_size := button.get_theme_font_size("font_size")
+	var width := NODE_SIZE.x - 2 * SIDE_PADDING
 	var flags := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
 	var name_size := font.get_multiline_string_size(
-		trait_name, HORIZONTAL_ALIGNMENT_CENTER, width, _font_size, -1, flags
+		button.text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, -1, flags
 	)
-	var line_height := font.get_height(_font_size)
+	var line_height := font.get_height(font_size)
 	var name_lines := maxi(roundi(name_size.y / line_height), 1)
-	var top := (_node_size.y - (name_lines + 1) * line_height) / 2
-	var left := (_node_size.x - name_size.x) / 2
+	var top := (NODE_SIZE.y - name_lines * line_height) / 2
+	var left := (NODE_SIZE.x - name_size.x) / 2
 	for line: int in name_lines:
 		var y := top + (line + 0.5) * line_height
 		strike.draw_line(

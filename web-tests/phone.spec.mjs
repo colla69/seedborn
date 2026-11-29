@@ -40,3 +40,14 @@ test("History opens the history panel and Close shuts it", async ({ page }, info
   await tapButton(page, "HistoryCloseButton");
   await expect.poll(closeShown).toBe(false);
 });
+
+test("a finger drag pans the skill tree sideways", async ({ page }) => {
+  await openGame(page);
+  await tapButton(page, "EvolveButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("TreeScreen");
+  const back = await buttonCenter(page, "BackButton");
+  const viewport = page.viewportSize();
+  const from = { x: viewport.width * 0.7, y: back.y + viewport.height * 0.3 };
+  await drag(page, from, { x: from.x - viewport.width * 0.4, y: from.y });
+  await expect.poll(async () => (await state(page)).scroll[0]).toBeGreaterThan(0);
+});
