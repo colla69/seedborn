@@ -16,6 +16,15 @@ when broken.
 - **Tests that can fail.** A test for a generator checks real values or real properties
   over many seeds, not only that the code runs.
 - **Mobile.** A scene change keeps a portrait layout and touch targets of at least 48 px.
+  `tests/ui/test_phone_screens.gd` must pass, and a new screen must get a test there. A
+  test that checks layout must open its screen with `tests/ui/phone.gd`: the headless test
+  window is 1280 px wide, so a screen opened in it hides what would not fit on a phone. A
+  test that expects content wider than the phone screen, or a sideways scroll, is a
+  finding.
+- **A bug fix brings its test.** A pull request that fixes a bug must add a test that
+  fails on `dev` without the fix. The test must check the cause, such as the screen size
+  the bug needs, not only the case that was reported. A fix without that test is a
+  finding.
 
 ## The story check
 
