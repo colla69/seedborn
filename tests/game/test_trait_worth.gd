@@ -64,10 +64,16 @@ func test_fit_changes_list_the_held_regions_that_change_the_biggest_first() -> v
 	game.populations = {COLD: 10, WARM: 10}
 	# Before: never and root give 50% everywhere. Cold Lover fits only the cold region.
 	var changes: Array[Dictionary] = TraitWorth.fit_changes(game, "cold_lover")
-	assert_eq(changes, [
-		{"region_id": WARM, "now": 50, "with": 33},
-		{"region_id": COLD, "now": 50, "with": 66},
-	] as Array[Dictionary])
+	assert_eq(
+		changes,
+		(
+			[
+				{"region_id": WARM, "now": 50, "with": 33},
+				{"region_id": COLD, "now": 50, "with": 66},
+			]
+			as Array[Dictionary]
+		)
+	)
 	game.populations = {COLD: 10}
 	game.unlocked.append("anywhere")
 	assert_eq(TraitWorth.fit_changes(game, "anywhere"), [] as Array[Dictionary], "already unlocked")
