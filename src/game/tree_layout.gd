@@ -148,6 +148,42 @@ static func _sort_by_parent_distance(
 	)
 
 
+## Parent id → its lane, 0 nearest the column, for every parent with a child in its own
+## column. The line to such a child runs down beside the column in the parent's lane, and
+## two parents whose lines span overlapping rows get different lanes.
+static func side_lanes(tree: Array, cells: Dictionary) -> Dictionary:
+	var spans := {}
+	var parents := parents_in_tree(tree)
+	for id: String in parents:
+		var cell: Vector2i = cells[id]
+		for parent_id: String in parents[id]:
+			var parent_cell: Vector2i = cells[parent_id]
+			if parent_cell.x == cell.x:
+				var end: int = spans.get(parent_id, parent_cell.y)
+				spans[parent_id] = maxi(end, cell.y)
+	var parent_ids: Array = spans.keys()
+	parent_ids.sort_custom(
+		func(a: String, b: String) -> bool:
+			return (cells[a] as Vector2i).y < (cells[b] as Vector2i).y
+	)
+	var lanes := {}
+	# Column → the last row each of its lanes is taken to.
+	var lane_ends := {}
+	for parent_id: String in parent_ids:
+		var cell: Vector2i = cells[parent_id]
+		var ends: Array[int] = []
+		ends.assign(lane_ends.get(cell.x, []))
+		var lane := 0
+		while lane < ends.size() and ends[lane] >= cell.y:
+			lane += 1
+		if lane == ends.size():
+			ends.append(0)
+		ends[lane] = spans[parent_id]
+		lane_ends[cell.x] = ends
+		lanes[parent_id] = lane
+	return lanes
+
+
 static func _cells(order: Array, columns: Dictionary) -> Dictionary:
 	var cells := {}
 	var first_row := 0

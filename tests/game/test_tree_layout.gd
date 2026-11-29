@@ -4,6 +4,7 @@ const TreeLayout := preload("res://src/game/tree_layout.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 const SEEDS := 50
+const MAX_LANES := 4
 
 
 func test_no_two_traits_share_a_cell_for_50_seeds() -> void:
@@ -80,6 +81,52 @@ func test_a_trait_goes_under_the_parent_with_most_children() -> void:
 	]
 	var cells := TreeLayout.arrange(tree)
 	assert_eq((cells["shared"] as Vector2i).x, (cells["busy"] as Vector2i).x)
+
+
+func test_side_lines_in_one_column_get_their_own_lanes() -> void:
+	var tree: Array = [
+		_entry("trunk", 1, []),
+		_entry("first", 2, ["trunk"]),
+		_entry("second", 2, ["trunk"]),
+		_entry("first_child", 3, ["first"]),
+		_entry("second_child", 3, ["second"]),
+	]
+	var cells := TreeLayout.arrange(tree)
+	var lanes := TreeLayout.side_lanes(tree, cells)
+	assert_eq(lanes.size(), 3)
+	assert_true(lanes["trunk"] != lanes["first"] and lanes["trunk"] != lanes["second"])
+	assert_true(lanes["first"] != lanes["second"])
+
+
+func test_overlapping_side_lines_never_share_a_lane_for_50_seeds() -> void:
+	for seed_value: int in SEEDS:
+		var tree: Array = _tree(seed_value)
+		var cells := TreeLayout.arrange(tree)
+		var lanes := TreeLayout.side_lanes(tree, cells)
+		var spans := _side_spans(tree, cells)
+		for id: String in lanes:
+			# The tree screen leaves room beside a column for this many lanes.
+			assert_true(int(lanes[id]) < MAX_LANES, "seed %d: %s" % [seed_value, id])
+		for a: String in spans:
+			for b: String in spans:
+				var same_column := (cells[a] as Vector2i).x == (cells[b] as Vector2i).x
+				var overlap: bool = spans[a].x <= spans[b].y and spans[b].x <= spans[a].y
+				if a < b and same_column and overlap:
+					assert_true(lanes[a] != lanes[b], "seed %d: %s and %s" % [seed_value, a, b])
+
+
+## Parent id → Vector2i(first row, last row) of its line down its own column.
+func _side_spans(tree: Array, cells: Dictionary) -> Dictionary:
+	var spans := {}
+	var parents := TreeLayout.parents_in_tree(tree)
+	for id: String in parents:
+		for parent_id: String in parents[id]:
+			var parent_cell: Vector2i = cells[parent_id]
+			var cell: Vector2i = cells[id]
+			if parent_cell.x == cell.x:
+				var span: Vector2i = spans.get(parent_id, Vector2i(parent_cell.y, cell.y))
+				spans[parent_id] = Vector2i(span.x, maxi(span.y, cell.y))
+	return spans
 
 
 func _tree(seed_value: int) -> Array:

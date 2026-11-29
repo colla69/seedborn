@@ -14,8 +14,9 @@ const TreeLayout := preload("res://src/game/tree_layout.gd")
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
 const NODE_SIZE := Vector2(208, 120)
-## Between columns: room for the lines that run down beside a column.
-const COLUMN_GAP := 48
+## Between columns: room for up to 4 lanes of lines that run down beside a column, and
+## for the line of an exclusive pair beside the column to its left.
+const COLUMN_GAP := 72
 const ROW_GAP := 24
 ## Extra space between tiers, so the lines from one tier to the next can be seen.
 const TIER_GAP := 72
@@ -23,9 +24,10 @@ const NODE_FONT_SIZE := 22
 const NODE_PADDING := 12
 const OPEN_LINE := {"color": Color("9be38a"), "width": 5.0}
 const SHUT_LINE := {"color": Color(1, 1, 1, 0.18), "width": 2.0}
-## How far left of a column the line from a parent of this tier runs down, so that the
-## lines of a tier 1 and a tier 2 parent in one column stay apart.
-const SIDE_LINE_OFFSETS := {1: 14.0, 2: 32.0}
+## How far left of a column the line in lane 0 runs down, and how far apart the lanes are,
+## so that the lines from several parents in one column stay apart.
+const LANE_START := 12.0
+const LANE_GAP := 12.0
 const EXCLUSIVE_COLOR := Color("ff9f43")
 const EXCLUSIVE_WIDTH := 3.0
 const EXCLUSIVE_DASH := 12.0
@@ -85,6 +87,8 @@ var _selected := ""
 var _buttons: Dictionary = {}
 ## Trait id → its tree entry.
 var _entries: Dictionary = {}
+## Parent id → its lane beside its column, from TreeLayout.side_lanes.
+var _lanes: Dictionary = {}
 
 @onready var _canvas: Control = %Canvas
 @onready var _details: Label = %Details
@@ -131,6 +135,7 @@ func _on_unlock_pressed() -> void:
 
 func _build_nodes() -> void:
 	var cells := TreeLayout.arrange(_game.tree)
+	_lanes = TreeLayout.side_lanes(_game.tree, cells)
 	var far_corner := Vector2.ZERO
 	for entry: Dictionary in _game.tree:
 		_entries[entry["id"]] = entry
@@ -265,7 +270,7 @@ func _draw_parent_line(parent_id: String, child_id: String, line: Dictionary) ->
 	var parent := (_buttons[parent_id] as Button).get_rect()
 	var child := (_buttons[child_id] as Button).get_rect()
 	if is_equal_approx(parent.position.x, child.position.x):
-		var side_x: float = parent.position.x - SIDE_LINE_OFFSETS[int(_entries[parent_id]["tier"])]
+		var side_x: float = parent.position.x - LANE_START - LANE_GAP * int(_lanes[parent_id])
 		var points := PackedVector2Array(
 			[
 				Vector2(parent.position.x, parent.get_center().y),
