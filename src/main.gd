@@ -14,20 +14,11 @@ const GLOBE_PREVIEW_PATH := "res://src/render/globe_preview.tscn"
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 const GameState := preload("res://src/game/game_state.gd")
 
-const BAR_COLORS := {
-	"temperature": Color("e4572e"),
-	"light": Color("f3c623"),
-	"gravity": Color("8e6c8a"),
-	"radiation": Color("6bd425"),
-	"atmosphere": Color("4ea5d9"),
-}
-const LIQUID_COLORS := {
-	"water": Color("2e86de"),
-	"ammonia": Color("b8e986"),
-	"methane": Color("9b59b6"),
-	"molten_rock": Color("ff6b1a"),
-	"none": Color("8a8a8a"),
-}
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const BAR_COLORS := ConditionIcons.DIAL_COLORS
+const LIQUID_COLORS := ConditionIcons.LIQUID_COLORS
+## The game must credit the icons' authors, under CC BY 3.0.
+const CREDITS_PATH := "res://assets/icons/CREDITS.md"
 const ROW_HEIGHT := 48
 
 var _seed := 0
@@ -63,6 +54,7 @@ func _ready() -> void:
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
 	%GlobeButton.pressed.connect(_on_globe_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
+	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
 	if _seed_given:
 		_show_planet()
 	else:
@@ -162,13 +154,24 @@ func _liquid_row(liquid: String) -> Control:
 	return row
 
 
+## The word stays beside the icon here, so the player can learn the icons on this screen.
 func _row(dial: String, value: Variant) -> Control:
 	var row := VBoxContainer.new()
-	var name_label := Label.new()
+	var name_label := RichTextLabel.new()
 	name_label.name = "Name"
-	name_label.text = "%s: %s" % [dial, value]
+	name_label.bbcode_enabled = true
+	name_label.fit_content = true
+	# A geology value prints as ["iron", "copper"], whose bracket would open a BBCode tag.
+	var value_text := str(value).replace("[", "[lb]")
+	name_label.text = "%s %s: %s" % [_row_icons(dial, value), dial, value_text]
 	row.add_child(name_label)
 	return row
+
+
+func _row_icons(dial: String, value: Variant) -> String:
+	if dial == Planet.LIQUID_DIAL or dial == Planet.GEOLOGY_DIAL:
+		return ConditionIcons.value(dial, value)
+	return ConditionIcons.icon(dial)
 
 
 func _flat(color: Color) -> StyleBoxFlat:

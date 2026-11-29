@@ -5,6 +5,7 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
 
 func test_entering_a_seed_shows_its_planet() -> void:
@@ -12,6 +13,37 @@ func test_entering_a_seed_shows_its_planet() -> void:
 	_enter_seed(screen, "42")
 	assert_eq(_dial_texts(screen), _expected_texts(42, false))
 	screen.free()
+
+
+func test_each_dial_row_shows_its_icon_before_the_name() -> void:
+	var screen := _open_screen()
+	_enter_seed(screen, "42")
+	var planet := PlanetGenerator.generate(42, false)
+	var rows := screen.get_node("%Dials").get_children()
+	var first: String = rows[0].get_node("Name").text
+	assert_true(first.begins_with(ConditionIcons.icon("temperature")), first)
+	var liquid: String = rows[5].get_node("Name").text
+	assert_true(liquid.begins_with(ConditionIcons.icon(planet.liquid)), liquid)
+	var geology: String = rows[6].get_node("Name").text
+	assert_true(geology.contains(ConditionIcons.icon(planet.geology[0])), geology)
+	screen.free()
+
+
+func test_the_screen_credits_the_icons() -> void:
+	var screen := _open_screen()
+	var credits: String = screen.get_node("%Credits").text
+	assert_true(credits.begins_with("Credits"), credits)
+	assert_true(credits.contains("game-icons.net") and credits.contains("CC BY 3.0"), credits)
+	assert_true(credits.contains("delapouite") and credits.contains("sbed"), credits)
+	screen.free()
+
+
+func test_exports_carry_the_icon_credits() -> void:
+	var presets := ConfigFile.new()
+	assert_eq(presets.load("res://export_presets.cfg"), OK)
+	for section: String in ["preset.0", "preset.1"]:
+		var filter: String = presets.get_value(section, "include_filter")
+		assert_true(filter.contains("assets/icons/CREDITS.md"), section)
 
 
 func test_mild_toggle_shows_the_mild_planet() -> void:
@@ -126,7 +158,7 @@ func _enter_seed(screen: Control, text: String) -> void:
 func _dial_texts(screen: Control) -> Array[String]:
 	var texts: Array[String] = []
 	for row in screen.get_node("%Dials").get_children():
-		texts.append(row.get_node("Name").text)
+		texts.append((row.get_node("Name") as RichTextLabel).get_parsed_text().strip_edges())
 	return texts
 
 
