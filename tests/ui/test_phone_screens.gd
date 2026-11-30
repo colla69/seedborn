@@ -203,30 +203,48 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		phone.free()
 
 
-## The History panel open after 30 turns, with a spread and a move in its list.
-func test_the_history_panel_after_30_turns_fits_a_phone() -> void:
-	for seed_value: int in range(SEEDS) + [42]:
+## The History panel with the longest story of SEEDS seeds after BOOK_TURNS scripted turns.
+func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
+	var longest: RefCounted
+	var longest_length := -1
+	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var start: int = game.populations.keys()[0]
-		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
-		game.evolution_points = GameState.SPREAD_COST + GameState.MOVE_COST
-		game.populations[start] = GameState.SPREAD_MIN_POPULATION
-		game.spread(start, neighbor)
-		game.move(neighbor, start)
-		for turn: int in 30:
-			game.end_turn()
-		var phone := Phone.open(
-			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		var screen := Phone.screen_of(phone)
-		screen.get_node("%HistoryButton").pressed.emit()
-		await screen.get_tree().create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
-		await Phone.lay_out()
-		var label := "seed %d" % seed_value
-		assert_true(screen.get_node("HistoryPanel").visible, label)
-		var found := Phone.problems(phone)
-		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		phone.free()
+		for turn: int in BOOK_TURNS:
+			if game.populations.is_empty():
+				break
+			ScriptedPlay.play_turn(game)
+		var length := Narration.text_of(game.story).length()
+		if length > longest_length:
+			longest_length = length
+			longest = game
+	var phone := Phone.open(
+		MapScreenScene, func(screen: Control) -> void: screen.start_with(longest)
+	)
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%HistoryButton").pressed.emit()
+	await screen.get_tree().create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
+	var label := "seed %d, %d characters" % [longest.world_seed, longest_length]
+	assert_true(screen.get_node("HistoryPanel").visible, label)
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+	phone.free()
+
+
+## The Voice panel open over the map screen, at the highest speed.
+func test_the_voice_panel_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%VoiceButton").pressed.emit()
+	# Without the signal, so the test does not save over the game's settings.
+	var slider := screen.get_node("VoicePanel").find_child("SpeedSlider", true, false) as HSlider
+	slider.set_value_no_signal(1.5)
+	await Phone.lay_out()
+	assert_true(screen.get_node("VoicePanel").visible, "open")
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	phone.free()
 
 
 ## The longest book of SEEDS seeds after BOOK_TURNS scripted turns, scrolled to its end.

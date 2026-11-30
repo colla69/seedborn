@@ -108,6 +108,8 @@ var history: Array[Dictionary] = []
 ## Narration.tell() returns them.
 var narration: RefCounted
 var last_story: Array[Dictionary] = []
+## Every beat the narrator told this game, oldest first: each turn's last_story in turn.
+var story: Array[Dictionary] = []
 ## The index in events of the announced event whose choice waits for the player: flee()
 ## or stay(). At most one opens a turn: the first event announced on it that hits a
 ## region the species holds.
@@ -146,7 +148,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game._open_choice(announced)
 	game.narration = Narration.create(game, GROWTH_FIT, ANNOUNCE_TURNS)
 	# An event can be announced before the first turn, and its choice must show then.
-	game.last_story = game.narration.tell(game)
+	game._tell_story()
 	return game
 
 
@@ -183,7 +185,12 @@ func end_turn() -> void:
 			func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
 		)
 	)
+	_tell_story()
+
+
+func _tell_story() -> void:
 	last_story = narration.tell(self)
+	story.append_array(last_story)
 
 
 ## Answers the waiting choice with flight: each population in a region the event hits
