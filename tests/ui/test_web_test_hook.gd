@@ -41,3 +41,11 @@ func test_the_web_test_seed_has_a_tree_that_scrolls_both_ways() -> void:
 	assert_true(down.max_value - down.page > 0, "scrolls up and down")
 	assert_true(across.max_value - across.page > 0, "pans sideways")
 	phone.free()
+
+
+## The hook reads the page address through JavaScriptBridge, which a headless run cannot
+## fake. So this checks the source: a merge once dropped the call, and the map screen
+## played a random seed again, which broke the browser tests that need seed 42.
+func test_the_map_screen_asks_the_hook_for_its_first_seed() -> void:
+	var source := FileAccess.get_file_as_string("res://src/game/map_screen.gd")
+	assert_true(source.contains("WebTestHook.requested_seed()"), "map_screen.gd reads the seed")

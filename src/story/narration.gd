@@ -72,7 +72,9 @@ const RECORD_CHOICE := "choice"
 ##   as many regions as at the last turn, and at least one;
 ## - species_alive: the species holds a region;
 ## - species_gone: the species holds no region at all;
-## - quiet: no other thread has a beat this turn.
+## - quiet: no other thread has a beat this turn, and the player made no choice in it;
+## - quiet_after_choice: no other thread has a beat this turn, but the player spread,
+##   moved or unlocked a trait in it.
 const FACTS: Array[String] = [
 	"event_announced",
 	"event_coming",
@@ -100,7 +102,10 @@ const FACTS: Array[String] = [
 	"species_alive",
 	"species_gone",
 	"quiet",
+	"quiet_after_choice",
 ]
+const QUIET_FACT := "quiet"
+const QUIET_AFTER_CHOICE_FACT := "quiet_after_choice"
 const FEW := 5
 const THRIVING := 60
 ## The counts of regions held at which the species' range is worth a thread. Every new
@@ -140,6 +145,8 @@ var _region_names: Dictionary = {}
 var _growth_fit: int
 var _announce_turns: int
 var _ended := false
+## Whether tell() has run before: the first run is new_game()'s opening tell.
+var _has_told := false
 ## The id of the event thread that opens with a choice, the one with "choice" in
 ## data/threads.json.
 var _choice_kind := ""
@@ -238,11 +245,28 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		choice_thread["next"] = BUILD
 		_open.append(choice_thread)
 	_open_new(game, told, closed)
-	if told.is_empty():
+	# The opening tell comes before any time has passed, so it has nothing quiet to say.
+	if told.is_empty() and _has_told:
 		var quiet_thread := {"id": QUIET_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
-		told.append(_beat(quiet_thread, _quiet[0]))
+		told.append(_beat(quiet_thread, _quiet_case(game)))
+	_has_told = true
 	_remember(game)
 	return told
+
+
+## The quiet case of the turn that ended: after a spread, a move or an unlock, one whose
+## lines do not say that nothing happened.
+func _quiet_case(game: RefCounted) -> Dictionary:
+	var ended_turn: int = game.turn - 1
+	var chose := record.any(
+		func(entry: Dictionary) -> bool:
+			return entry["kind"] == RECORD_CHOICE and entry["turn"] == ended_turn
+	)
+	var fact := QUIET_AFTER_CHOICE_FACT if chose else QUIET_FACT
+	for case: Dictionary in _quiet:
+		if case["fact"] == fact:
+			return case
+	return _quiet[0]
 
 
 ## The thread of the event whose choice has just opened, not yet open, or empty.

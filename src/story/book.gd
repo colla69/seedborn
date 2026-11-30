@@ -1,7 +1,8 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out. It
-## keeps every thread's open, peak and close and every choice, and drops the builds, the
-## quiet lines and the end thread, whose place the closing line takes. A thread with a
+## keeps every thread's open, peak and close and every unlock, and drops the builds, the
+## quiet lines and the end thread, whose place the closing line takes. It keeps a spread or
+## a move only into a region it has not named yet. A thread with a
 ## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
 ## turns or more between two kept beats starts a new paragraph with a join, such as
 ## "Seasons went by."
@@ -19,6 +20,8 @@ const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
 ## The end thread's place is the closing line's, and a quiet turn's is a join's.
 const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.QUIET_THREAD]
+## The choices that take the species into a region, noted with {"region"}.
+const MOVE_CHOICES: Array[String] = ["spread", "move"]
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
@@ -47,7 +50,11 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	var narration: RefCounted = game.narration
 	var told: Array[Dictionary] = []
 	var last_turn := -1
-	for entry: Dictionary in narration.record:
+	var repeats := _repeated_moves(narration)
+	for index: int in narration.record.size():
+		if repeats.has(index):
+			continue
+		var entry: Dictionary = narration.record[index]
 		var text := _text_of(entry, data, lines, game)
 		if text.is_empty():
 			continue
@@ -59,6 +66,57 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	if narration.has_ended():
 		told.append(_sentence(CLOSING, last_turn, lines.pick(CLOSING, data["closing"], {})))
 	return told
+
+
+## The record indices of the spread and move notes the book leaves out: those into a
+## region the book has named already, and those into a region a kept beat of the same
+## turn names, since that beat tells the move. Without them, a book of 40 turns ran past
+## its length with "Some of them spread into the Plains." again and again.
+static func _repeated_moves(narration: RefCounted) -> Dictionary:
+	var record: Array[Dictionary] = narration.record
+	var named := {}
+	var repeats := {}
+	for index: int in record.size():
+		var entry: Dictionary = record[index]
+		match entry["kind"]:
+			Narration.RECORD_ARRIVAL:
+				named[entry["region"]] = true
+			Narration.RECORD_BEAT:
+				if _is_kept_beat(entry, narration) and entry["slots"].has("region"):
+					named[entry["slots"]["region"]] = true
+			Narration.RECORD_CHOICE:
+				if not MOVE_CHOICES.has(entry["choice"]):
+					continue
+				var region: String = entry["slots"]["region"]
+				if named.has(region) or _beat_names_in_turn(record, index, region, narration):
+					repeats[index] = true
+				named[region] = true
+	return repeats
+
+
+## Whether a kept beat of the same turn as the choice at index names region.
+static func _beat_names_in_turn(
+	record: Array[Dictionary], index: int, region: String, narration: RefCounted
+) -> bool:
+	var turn: int = record[index]["turn"]
+	for entry: Dictionary in record.slice(index + 1):
+		if entry["turn"] != turn:
+			return false
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and _is_kept_beat(entry, narration)
+			and entry["slots"].get("region", "") == region
+		):
+			return true
+	return false
+
+
+static func _is_kept_beat(entry: Dictionary, narration: RefCounted) -> bool:
+	return (
+		not DROPPED_THREADS.has(entry["thread"])
+		and not DROPPED_BEATS.has(entry["beat"])
+		and narration.is_in_book(entry["thread"], entry["beat"])
+	)
 
 
 static func _sentence(kind: String, turn: int, text: String) -> Dictionary:
@@ -83,11 +141,7 @@ static func _text_of(
 			var choice: String = entry["choice"]
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
-			if DROPPED_THREADS.has(entry["thread"]) or DROPPED_BEATS.has(entry["beat"]):
-				return ""
-			if not game.narration.is_in_book(entry["thread"], entry["beat"]):
-				return ""
-			return entry["text"]
+			return entry["text"] if _is_kept_beat(entry, game.narration) else ""
 	return ""
 
 

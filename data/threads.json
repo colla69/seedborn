@@ -142,6 +142,7 @@
       "id": "new_ground",
       "subject": "region",
       "early_close": ["region_lost"],
+      "book": ["open", "close"],
       "beats": {
         "open": [
           {"fact": "region_new_kind", "lines": [
@@ -384,7 +385,7 @@
           ], "spoken": [
             "In their best land, there were more of them still.",
             "The young ones crowded their best land.",
-            "Each seasin their best land held more of them.",
+            "Each season, their best land held more of them.",
             "Their numbers in their best land kept climbing."
           ]},
           {"fact": "region_shrank", "lines": [
@@ -735,6 +736,21 @@
       "Nothing new came to them for a time.",
       "The seasons came and went without a mark.",
       "Life went on much as it had."
+    ]},
+    {"fact": "quiet_after_choice", "lines": [
+      "They had taken a new step, and time would test it.",
+      "The seasons turned on the path they had chosen.",
+      "What they had done would take a while to show.",
+      "They went on, a little different from before.",
+      "The planet turned, and their kind went on their new way.",
+      "Whether it had been wise, the seasons would tell."
+    ], "spoken": [
+      "They had taken a new step, and time would test it.",
+      "The seasons turned on the path they had chosen.",
+      "What they had done would take a while to show.",
+      "They went on, a little different from before.",
+      "The planet turned, and their kind went on their new way.",
+      "Whether it had been wise, the seasons would tell."
     ]}
   ]
 }

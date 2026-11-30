@@ -13,6 +13,7 @@ const FitReport := preload("res://src/game/fit_report.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const Narration := preload("res://src/story/narration.gd")
+const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 ## Room between a banner's changes and its right edge.
@@ -49,8 +50,11 @@ func start_with(game: RefCounted) -> void:
 func _ready() -> void:
 	if _game == null:
 		# Picking a seed is not generation, so the global RNG is fine here: the world
-		# itself still comes only from the seed.
-		_game = GameState.new_game(randi(), FIRST_GAME_MILD)
+		# itself still comes only from the seed. A browser test may ask for a fixed seed.
+		var start_seed := WebTestHook.requested_seed()
+		if start_seed == WebTestHook.NO_SEED:
+			start_seed = randi()
+		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biome_names[biome["id"]] = biome["name"]
 	_board.setup(_game.region_map)

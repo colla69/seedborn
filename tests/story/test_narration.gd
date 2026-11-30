@@ -88,6 +88,41 @@ func test_every_turn_tells_at_least_one_sentence() -> void:
 	assert_true(quiet > 0, "no turn was quiet")
 
 
+## A quiet line such as "Nothing new came to them for a time." must not follow a turn
+## where the player spread, moved or unlocked a trait.
+func test_a_quiet_turn_after_a_choice_does_not_say_nothing_happened() -> void:
+	var after_choice := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		for turn: int in STORY_TURNS:
+			if game.narration.has_ended():
+				break
+			var ended_turn: int = game.turn
+			ScriptedPlay.play_turn(game)
+			var chose: bool = game.narration.record.any(
+				func(entry: Dictionary) -> bool:
+					return entry["kind"] == Narration.RECORD_CHOICE and entry["turn"] == ended_turn
+			)
+			for beat: Dictionary in game.last_story.filter(_is_quiet):
+				var label := "seed %d, turn %d: %s" % [seed_value, ended_turn, beat["text"]]
+				var expected := Narration.QUIET_AFTER_CHOICE_FACT if chose else Narration.QUIET_FACT
+				assert_eq(beat["fact"], expected, label)
+				if chose:
+					after_choice += 1
+	assert_true(after_choice > 0, "no quiet turn came after a choice")
+
+
+## The opening tell comes before any time has passed, so a quiet line there, such as
+## "Seasons passed, and little changed.", would be false.
+func test_the_opening_story_has_no_quiet_line() -> void:
+	# 100, 175 and 326 are the seeds the review found opening with a quiet line.
+	var seeds: Array = range(SEEDS) + [100, 175, 326]
+	for seed_value: int in seeds:
+		for mild: bool in [true, false]:
+			var game := GameState.new_game(seed_value, mild)
+			assert_true(not game.last_story.any(_is_quiet), "seed %d: %s" % [seed_value, mild])
+
+
 ## A thread marked "single" in the data, such as a thriving region, is open on one subject
 ## at most, or it would crowd the story with one line per region.
 func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
@@ -385,7 +420,7 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	var held: Dictionary = game.populations
 	var before: Dictionary = seen["populations"]
 	match beat["fact"]:
-		"quiet":
+		"quiet", "quiet_after_choice":
 			return beat["thread"] == Narration.QUIET_THREAD
 		"species_widest":
 			return Narration.WIDE.any(

@@ -5,6 +5,7 @@ const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const PrintStories := preload("res://tools/print_stories.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -35,7 +36,16 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 					and not text.begins_with("Stayed ")
 				)
 		)
-		assert_eq(_turns_of(choices), _turns_of(made), label)
+		# Every unlock is in the book, and a spread or a move only when it names a new region.
+		var unlocked: Array = made.filter(
+			func(h: Dictionary) -> bool: return h["kind"] == GameState.HISTORY_EVOLVE
+		)
+		var turns := _turns_of(choices)
+		for turn: int in _turns_of(unlocked):
+			assert_true(turns.has(turn), "%s: the unlock of turn %d is missing" % [label, turn])
+		var made_turns := _turns_of(made)
+		for turn: int in turns:
+			assert_true(made_turns.has(turn), "%s: no choice made on turn %d" % [label, turn])
 		choices_seen += choices.size()
 		var book_text := " ".join(Book.chapter_one(game))
 		var at := 0
@@ -127,6 +137,13 @@ func test_the_book_of_40_turns_reads_in_about_two_minutes() -> void:
 		var book := Book.chapter_one(_played(seed_value))
 		var words := Book.word_count(book)
 		assert_true(words <= MAX_WORDS, "seed %d: %d words" % [seed_value, words])
+	# The seeds the review reads, which the first loop missed: seed 175 (mild) ran long.
+	for mild: bool in [true, false]:
+		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
+		for seed_value: int in seeds:
+			var words := Book.word_count(PrintStories.book_of(seed_value, mild))
+			var label := "seed %d (mild %s): %d words" % [seed_value, mild, words]
+			assert_true(words <= MAX_WORDS, label)
 
 
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
@@ -155,10 +172,12 @@ func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out()
 
 func test_a_choice_names_its_region_or_trait() -> void:
 	var game := _played(42)
+	var repeats := Book._repeated_moves(game.narration)
 	var choices: Array[Dictionary] = []
-	for entry: Dictionary in game.narration.record:
-		if entry["kind"] == Narration.RECORD_CHOICE:
-			choices.append(entry)
+	var record: Array[Dictionary] = game.narration.record
+	for index: int in record.size():
+		if record[index]["kind"] == Narration.RECORD_CHOICE and not repeats.has(index):
+			choices.append(record[index])
 	var sentences := Book.sentences(game).filter(
 		func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
 	)
@@ -166,6 +185,32 @@ func test_a_choice_names_its_region_or_trait() -> void:
 	for i: int in choices.size():
 		var name: String = choices[i]["slots"].values()[0]
 		assert_true(sentences[i]["text"].contains(name), "%s: %s" % [name, sentences[i]["text"]])
+
+
+## Seed 175 told "Some of them spread into the Plains." six times, the Plains being where
+## the seed woke, and its book ran past its length. A spread or a move names a region the
+## book has not named before.
+func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
+	var dropped := 0
+	for seed_value: int in SEEDS:
+		var game := _played(seed_value)
+		var named: Array[String] = []
+		for entry: Dictionary in game.narration.record:
+			if entry["kind"] == Narration.RECORD_ARRIVAL:
+				named.append(entry["region"])
+		var repeats := Book._repeated_moves(game.narration)
+		var record: Array[Dictionary] = game.narration.record
+		for index: int in record.size():
+			var entry: Dictionary = record[index]
+			if entry["kind"] != Narration.RECORD_CHOICE or entry["choice"] == "unlock":
+				continue
+			if repeats.has(index):
+				dropped += 1
+				continue
+			var region: String = entry["slots"]["region"]
+			assert_true(not named.has(region), "seed %d: %s named again" % [seed_value, region])
+			named.append(region)
+	assert_true(dropped > 0, "no spread or move was left out")
 
 
 ## A list that starts over could pick the line it just told: "In time, they grew Ground
