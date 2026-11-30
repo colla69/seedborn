@@ -229,6 +229,22 @@ func test_the_history_panel_after_30_turns_fits_a_phone() -> void:
 		phone.free()
 
 
+## The Voice panel open over the map screen, at the highest speed.
+func test_the_voice_panel_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%VoiceButton").pressed.emit()
+	# Without the signal, so the test does not save over the game's settings.
+	var slider := screen.get_node("VoicePanel").find_child("SpeedSlider", true, false) as HSlider
+	slider.set_value_no_signal(1.5)
+	await Phone.lay_out()
+	assert_true(screen.get_node("VoicePanel").visible, "open")
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	phone.free()
+
+
 ## The longest book of SEEDS seeds after BOOK_TURNS scripted turns, scrolled to its end.
 func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	var longest: RefCounted
