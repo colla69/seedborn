@@ -221,9 +221,9 @@ func flee() -> bool:
 func can_flee() -> bool:
 	if pending_choice == NO_CHOICE:
 		return false
-	var event: Dictionary = events[pending_choice]
-	if not event["regions"].any(func(id: int) -> bool: return populations.has(id)):
+	if not _someone_in_path():
 		return false
+	var event: Dictionary = events[pending_choice]
 	return event["regions"].all(
 		func(id: int) -> bool: return not populations.has(id) or _refuge(id, event) != NO_REGION
 	)
@@ -234,11 +234,19 @@ func can_flee() -> bool:
 func stay() -> bool:
 	if pending_choice == NO_CHOICE:
 		return false
-	var event_name := _event_name(events[pending_choice])
-	_log(HISTORY_ACTION, "Stayed for the %s" % event_name)
-	narration.note_choice(self, "stay", {"event": event_name.to_lower()})
+	# With nobody in the path there is nothing to face, so neither the history nor the book
+	# may say they stayed.
+	if _someone_in_path():
+		var event_name := _event_name(events[pending_choice])
+		_log(HISTORY_ACTION, "Stayed for the %s" % event_name)
+		narration.note_choice(self, "stay", {"event": event_name.to_lower()})
 	_answer(STAYED)
 	return true
+
+
+func _someone_in_path() -> bool:
+	var event: Dictionary = events[pending_choice]
+	return event["regions"].any(func(id: int) -> bool: return populations.has(id))
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id and pays

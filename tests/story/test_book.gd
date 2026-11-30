@@ -249,3 +249,21 @@ func test_nobody_can_flee_once_the_path_is_empty() -> void:
 	assert_true(game.stay(), "staying still answers the choice")
 	for sentence: Dictionary in Book.sentences(game):
 		assert_true(not (sentence["text"] as String).contains("{"), sentence["text"])
+
+
+## Once everyone has left the event's path, staying faces nothing, so the book must not say
+## "They stayed to face the volcano."
+func test_nobody_stays_once_the_path_is_empty() -> void:
+	var game := GameState.new_game(42, true)
+	var hit: Array = game.events[game.pending_choice]["regions"]
+	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
+	var away: int = range(game.region_map.regions.size()).filter(outside)[0]
+	game.populations = {away: 20}
+	assert_true(game.stay(), "staying still answers the choice")
+	for entry: Dictionary in game.narration.record:
+		var stay_noted: bool = (
+			entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "stay"
+		)
+		assert_true(not stay_noted, "a stay with nobody in the path is noted")
+	for entry: Dictionary in game.history:
+		assert_true(not (entry["text"] as String).begins_with("Stayed"), entry["text"])
