@@ -210,6 +210,8 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 				left.append(entry["slots"]["where"])
 			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
+			if Book.FLEE_CHOICES.has(entry["choice"]):
+				left.append(entry["slots"]["where"])
 			if not Narration.MOVE_CHOICES.has(entry["choice"]):
 				continue
 			if repeats.has(index):
@@ -257,38 +259,51 @@ func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
 ## Seed 175's book told "Then the volcano came to the Plains, and found none of them there."
 ## and then "The volcano was over, and they were still there." It has two Plains: they
 ## held the one they woke in, so the book dropped their spread back into the struck one as
-## a repeat. A book that tells them gone from an event's land tells the step that brings
-## them back before the event's close says they are there.
+## a repeat. Once flee was a choice, seed 175's book told "They escaped the volcano into
+## the Open Sea." and later "The volcano passed, and their kind still held its ground."
+## with no return between. A book that tells them gone from an event's land, by a beat or
+## a flee, tells the step that brings them back before the event's close says they are
+## there.
 func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 	var returns := 0
 	for game: RefCounted in _printout_games():
 		var record: Array[Dictionary] = game.narration.record
 		var repeats := _repeats_of(game)
-		# Event subject → the land the book last told them gone from, as "the Plains".
+		# Event name → the land the book last told them gone from, as "the Plains".
 		var gone := {}
 		for index: int in record.size():
 			var entry: Dictionary = record[index]
 			if entry["kind"] == Narration.RECORD_CHOICE:
+				if Book.FLEE_CHOICES.has(entry["choice"]):
+					gone[entry["slots"]["event"]] = entry["slots"]["where"]
+					continue
 				if repeats.has(index) or not entry["slots"].has("region"):
 					continue
-				var into := "the %s" % entry["slots"]["region"]
-				for subject: int in gone.keys():
-					if gone[subject] == into:
-						gone.erase(subject)
+				# A return is a told move into the land they left or another land in the
+				# event's path: seed 6 fled a quake in the Volcanic Vents, then spread into
+				# an Ice Sheet the quake also struck.
+				var into: String = entry["slots"]["region"]
+				for event: String in gone.keys():
+					if gone[event] == "the %s" % into or _path_names(game, event).has(into):
+						gone.erase(event)
 						returns += 1
 			elif (
 				entry["kind"] == Narration.RECORD_BEAT
 				and entry["slots"].has("where")
 				and Book._is_kept_beat(entry, game.narration)
 			):
+				var event: String = entry["slots"]["event"]
 				if Book.GONE_FACTS.has(entry["fact"]):
-					gone[entry["subject"]] = entry["slots"]["where"]
+					gone[event] = entry["slots"]["where"]
 				elif entry["fact"] == "event_survived":
 					var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
 					assert_true(
-						not gone.has(entry["subject"]),
-						"%s: back in %s, no return told" % [label, gone.get(entry["subject"])]
+						not gone.has(event),
+						"%s: back in %s, no return told" % [label, gone.get(event)]
 					)
+				# Seed 688 has a second radiation storm after the first one is over.
+				if entry["beat"] == "close":
+					gone.erase(event)
 	assert_true(returns > 0, "no book told a return into an event's land")
 
 
@@ -455,6 +470,18 @@ static func _repeats_of(game: RefCounted) -> Dictionary:
 	)
 	repeats.merge(Book._answers_told_twice(game.narration))
 	return repeats
+
+
+## The names of the regions in the path of every event of the game named event, as
+## "quake": the book's beats and choices name an event only by its name.
+static func _path_names(game: RefCounted, event: String) -> Array[String]:
+	var names: Array[String] = []
+	for each: Dictionary in game.events:
+		if (game._event_name(each) as String).to_lower() != event:
+			continue
+		for region_id: int in each["regions"]:
+			names.append(game._region_names[region_id])
+	return names
 
 
 ## The games of _played and those of tools/print_stories.gd, played as its books are.

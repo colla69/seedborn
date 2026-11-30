@@ -24,6 +24,8 @@ const DROPPED_BEATS: Array[String] = ["build"]
 const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.QUIET_THREAD]
 ## The facts of event beats that tell the species gone from the event's land.
 const GONE_FACTS: Array[String] = ["event_fled", "event_struck_fled"]
+## The choices that tell the species gone from the event's land, their slot {where}.
+const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
 ## The kinds of sentences the book adds to the record's.
@@ -157,7 +159,7 @@ static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 ## move. Without them, a book of 40 turns ran past its length with "Some of them spread
 ## into the Plains." again and again. A return into a land they had left is kept, or the
 ## book would jump from "none of them there" to "they were still there". So is a spread
-## or a move into a land a kept event beat told them gone from: "held" counts lands by
+## or a move into a land a kept event beat or a flee told them gone from: "held" counts lands by
 ## name, and seed 175 held one Plains while it spread back into the other one, which the
 ## volcano had found empty. A choice told by its open beat (told_for_choice) is never left
 ## out, since the open beat is then told in its place.
@@ -180,6 +182,8 @@ static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) 
 				if GONE_FACTS.has(entry["fact"]):
 					left[entry["slots"]["where"]] = true
 			Narration.RECORD_CHOICE:
+				if FLEE_CHOICES.has(entry["choice"]):
+					left[entry["slots"]["where"]] = true
 				if not Narration.MOVE_CHOICES.has(entry["choice"]):
 					continue
 				var region: String = entry["slots"]["region"]

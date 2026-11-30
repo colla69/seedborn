@@ -211,7 +211,10 @@ func flee() -> bool:
 	# The book names the refuge most of them reached: without it, a flight followed by a
 	# line on the region they left reads as a walk back into danger. A refuge with the name
 	# of the land they left would read as a flight into the event, so that one goes unnamed.
-	var slots := {"event": _event_name(event).to_lower()}
+	# "where" is the land they left, which the book counts as left, as after a gone beat.
+	var slots := {
+		"event": _event_name(event).to_lower(), "where": "the %s" % _region_names[main_source]
+	}
 	if _region_names[main_refuge] == _region_names[main_source]:
 		narration.note_choice(self, "flee_nearby", slots)
 	else:
