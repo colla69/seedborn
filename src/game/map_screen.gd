@@ -128,7 +128,7 @@ func _on_region_tapped(region_id: int) -> void:
 func _on_history_pressed() -> void:
 	_target = -1
 	_show_selection()
-	_history.open(_game.history)
+	_history.open(_game)
 
 
 func _on_voice_pressed() -> void:

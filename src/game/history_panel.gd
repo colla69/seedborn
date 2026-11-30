@@ -1,25 +1,28 @@
-## The History panel of the map screen: the game's history, newest first under "Turn N"
-## headings. It slides in from the right over most of the screen and closes on Close or on
-## a tap beside it. A tap on an entry about a region closes it and sends region_chosen.
+## The History panel of the map screen: the whole story the narrator has told so far,
+## oldest first like a book, with a new paragraph where a new thread opens. It opens
+## scrolled to the newest text at the bottom, slides in from the right over most of the
+## screen and closes on Close or on a tap beside it. A tap on a sentence about a region
+## closes it and sends region_chosen.
 ##
 ##   var panel: Control = HistoryPanel.new()
 ##   add_child(panel)
 ##   panel.region_chosen.connect(_highlight)
-##   panel.open(game.history)
+##   panel.open(game)
 extends Control
 
 signal region_chosen(region_id: int)
 
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
-const GameState := preload("res://src/game/game_state.gd")
+const Narration := preload("res://src/story/narration.gd")
 
 ## The share of the screen's width the panel covers.
 const WIDTH_SHARE := 0.85
 const SLIDE_SECONDS := 0.25
 ## Above the 48 px a finger needs.
 const ROW_HEIGHT := 64
+## Added to the default font's line, so a line is about the 48 px a finger needs.
+const LINE_GAP := 16
 const DIM_COLOR := Color(0, 0, 0, 0.5)
-const HEADING_COLOR := Color(1, 0.8, 0.4)
 ## Room for a phone's status bar at the top, as on the map screen.
 const MARGIN_TOP := 64
 const MARGIN_SIDE := 16
@@ -58,16 +61,19 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.name = "HistoryList"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
+	_list.add_theme_constant_override("separation", 16)
 	_scroll.add_child(_list)
 	DragScroll.attach(_scroll)
+	# The paragraphs get their height only once laid out, so the scroll range grows after
+	# open(). The content changes only there, so following it keeps the newest text shown.
+	_scroll.get_v_scroll_bar().changed.connect(_scroll_to_bottom)
 
 
-## Fills the list from history, oldest first as GameState keeps it, and slides in.
-func open(history: Array[Dictionary]) -> void:
-	_fill(history)
+## Fills the panel with game.story and slides in.
+func open(game: RefCounted) -> void:
+	_fill(game)
 	show()
-	_scroll.scroll_vertical = 0
+	_scroll_to_bottom()
 	if is_inside_tree():
 		var rest := size.x * (1.0 - WIDTH_SHARE)
 		create_tween().tween_property(_sheet, "position:x", rest, SLIDE_SECONDS).from(size.x)
@@ -104,46 +110,46 @@ func _header() -> HBoxContainer:
 	return header
 
 
-## Newest first: the turns from the last back, and in each turn its entries from the last.
-func _fill(history: Array[Dictionary]) -> void:
+func _scroll_to_bottom() -> void:
+	_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
+
+
+## One paragraph for each thread that opens, oldest first.
+func _fill(game: RefCounted) -> void:
 	for old: Node in _list.get_children():
 		_list.remove_child(old)
 		old.queue_free()
-	var shown_turn := -1
-	for index: int in range(history.size() - 1, -1, -1):
-		var entry: Dictionary = history[index]
-		if entry["turn"] != shown_turn:
-			shown_turn = entry["turn"]
-			_list.add_child(_heading(shown_turn))
-		_list.add_child(_row(entry))
+	var sentences: Array[String] = []
+	for beat: Dictionary in game.story:
+		if Narration.starts_thread(beat) and not sentences.is_empty():
+			_list.add_child(_paragraph(sentences))
+			sentences = []
+		sentences.append(_sentence(beat, game.narration.region_of(beat)))
+	if not sentences.is_empty():
+		_list.add_child(_paragraph(sentences))
 
 
-func _heading(turn_number: int) -> Label:
-	var heading := Label.new()
-	heading.text = "Turn %d" % turn_number
-	heading.add_theme_color_override("font_color", HEADING_COLOR)
-	return heading
+## The beat's text as BBCode: a link when it tells of a region, so a tap can show it.
+static func _sentence(beat: Dictionary, region_id: int) -> String:
+	var text: String = beat["text"].replace("[", "[lb]")
+	if region_id == Narration.NO_REGION:
+		return text
+	return "[url=%d]%s[/url]" % [region_id, text]
 
 
-## A button for an entry about a region, so a tap can show it; a label for the others.
-func _row(entry: Dictionary) -> Control:
-	var region_id: int = entry["region"]
-	if region_id == GameState.NO_REGION:
-		var label := Label.new()
-		label.text = entry["text"]
-		label.theme_type_variation = &"SmallLabel"
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		return label
-	var button := Button.new()
-	button.text = entry["text"]
-	button.theme_type_variation = &"SmallButton"
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(0, ROW_HEIGHT)
-	button.pressed.connect(_on_region_entry_pressed.bind(region_id))
-	return button
+func _paragraph(sentences: Array[String]) -> RichTextLabel:
+	var paragraph := RichTextLabel.new()
+	paragraph.bbcode_enabled = true
+	paragraph.fit_content = true
+	paragraph.scroll_active = false
+	paragraph.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# The region sentences are the tap targets, so each line gets the height a finger needs.
+	paragraph.add_theme_constant_override("line_separation", LINE_GAP)
+	paragraph.text = " ".join(sentences)
+	paragraph.meta_clicked.connect(_on_region_link_clicked)
+	return paragraph
 
 
-func _on_region_entry_pressed(region_id: int) -> void:
+func _on_region_link_clicked(meta: Variant) -> void:
 	close()
-	region_chosen.emit(region_id)
+	region_chosen.emit(int(str(meta)))

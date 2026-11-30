@@ -53,6 +53,13 @@ give the same book. Why: the game felt like a set of dials, and a story gives ea
 choice a reason and an outcome (see section 4 of
 [market-research.md](market-research.md)).
 
+Decided on 30 Nov 2026. The History panel on the map screen shows the story so far, like
+the book while the game is still running. It holds every turn's story text, oldest first,
+with no turn headings, and starts a new paragraph where a new thread opens. It opens
+scrolled to the newest text. A tap on a sentence about a region shows that region on the
+map. Why: History and the story come from the same facts, and a list of facts beside the
+story told the same turns twice.
+
 ### The voice
 
 Decided on 29 Nov 2026. A warm voice reads the story aloud all the time, so playing
