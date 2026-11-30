@@ -1,0 +1,57 @@
+## The narrator's spoken lines and their ids. Every spoken line in data/threads.json has
+## an id, "<thread>-<beat>-<fact>-<index>", the same whether the game tells it or the
+## voice tool (tools/voice/make_voice.gd) lists it, so the game finds the line's audio
+## file by its id. Plain data, no nodes.
+##
+##   for line: Dictionary in VoiceLines.all(VoiceLines.THREADS_PATH):
+##       print(line["id"], ": ", line["text"])
+##   var path := VoiceLines.audio_path(VoiceLines.id_of(beat))
+extends RefCounted
+
+const Narration := preload("res://src/story/narration.gd")
+const THREADS_PATH := Narration.DEFAULT_PATH
+const AUDIO_DIR := "res://assets/voice"
+## Compressed and playable by Godot on every platform without an import step of its own.
+const AUDIO_EXTENSION := "mp3"
+## The beat that the single-beat threads, the end and the quiet line, are told in.
+const SINGLE_BEAT := "close"
+
+
+## The id of a beat that Narration.tell() returned.
+static func id_of(beat: Dictionary) -> String:
+	return _id(beat["thread"], beat["beat"], beat["fact"], beat["line"])
+
+
+static func audio_path(id: String) -> String:
+	return "%s/%s.%s" % [AUDIO_DIR, id, AUDIO_EXTENSION]
+
+
+## Every spoken line of the threads file, in file order: {"id", "text"}.
+static func all(path: String) -> Array[Dictionary]:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var lines: Array[Dictionary] = []
+	for thread: Dictionary in data["threads"]:
+		var choice: Array = thread.get("choice", [])
+		for index: int in choice.size():
+			var id := _id(
+				thread["id"], Narration.BEATS[Narration.OPEN], Narration.CHOICE_FACT, index
+			)
+			lines.append({"id": id, "text": choice[index]["spoken"]})
+		for beat: String in thread["beats"]:
+			_add_cases(lines, thread["id"], beat, thread["beats"][beat])
+	_add_cases(lines, Narration.END_THREAD, SINGLE_BEAT, data["end"])
+	_add_cases(lines, Narration.QUIET_THREAD, SINGLE_BEAT, data["quiet"])
+	return lines
+
+
+static func _add_cases(
+	lines: Array[Dictionary], thread: String, beat: String, cases: Array
+) -> void:
+	for case: Dictionary in cases:
+		var spoken: Array = case["spoken"]
+		for index: int in spoken.size():
+			lines.append({"id": _id(thread, beat, case["fact"], index), "text": spoken[index]})
+
+
+static func _id(thread: String, beat: String, fact: String, index: int) -> String:
+	return "%s-%s-%s-%d" % [thread, beat, fact, index]

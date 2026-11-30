@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/voice_player.gd" id="1_voice"]
+
+[node name="Voice" type="Node"]
+script = ExtResource("1_voice")
+
+[node name="Ambience" type="AudioStreamPlayer" parent="."]
+bus = &"Ambience"
+autoplay = true

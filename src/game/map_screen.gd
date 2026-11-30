@@ -14,6 +14,8 @@ const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
+const VoicePanel := preload("res://src/game/voice_panel.gd")
+const VOICE_AUTOLOAD := "Voice"
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 ## Room between a banner's changes and its right edge.
@@ -34,6 +36,7 @@ var _selected := -1
 var _target := -1
 var _biome_names: Dictionary = {}
 var _history: Control
+var _voice_panel: Control
 
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -73,9 +76,14 @@ func _ready() -> void:
 	_history = HistoryPanel.new()
 	add_child(_history)
 	_history.region_chosen.connect(_show_region)
+	_voice_panel = VoicePanel.new()
+	add_child(_voice_panel)
+	%VoiceButton.pressed.connect(_on_voice_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 	_show_story()
+	# Back from another screen, the player knows this story and does not say it again.
+	_voice().say(_game.last_story)
 
 
 ## A tap outside the open menu closes it. A tap on another neighbor then opens it there,
@@ -92,6 +100,7 @@ func _input(event: InputEvent) -> void:
 ## When the species dies out, the book of the game opens in place of the map.
 func _on_end_turn_pressed() -> void:
 	_game.end_turn()
+	_voice().say(_game.last_story)
 	if _game.populations.is_empty():
 		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
 		book.start_with(_game)
@@ -120,6 +129,17 @@ func _on_history_pressed() -> void:
 	_target = -1
 	_show_selection()
 	_history.open(_game)
+
+
+func _on_voice_pressed() -> void:
+	_target = -1
+	_show_selection()
+	_voice_panel.open(_voice())
+
+
+## The game's voice player, the autoload "Voice".
+func _voice() -> Node:
+	return get_tree().root.get_node(VOICE_AUTOLOAD)
 
 
 ## Highlights a region chosen in the history and tells about it. A region with a

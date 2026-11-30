@@ -8,9 +8,14 @@ run/main_scene="res://src/game/map_screen.tscn"
 run/main_scene.voice_speed_test="res://tools/voice_speed/voice_speed_test.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 
+[audio]
+
+general/text_to_speech=true
+
 [autoload]
 
 WebTestHook="*res://src/ui/web_test_hook.gd"
+Voice="*res://src/audio/sound.tscn"
 
 [display]
 
