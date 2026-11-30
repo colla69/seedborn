@@ -48,9 +48,12 @@ const RECORD_CHOICE := "choice"
 ## - event_survived: the event is over and the species holds a region it hit;
 ## - event_over: the event is over;
 ## - event_fled / event_stayed: the player answered the event's choice with Flee / Stay,
-##   and the event is still to come;
-## - event_struck_fled / event_struck_stayed: the event has started, after that answer;
-## - event_over_fled: the event is over, and the player had answered with Flee;
+##   and the event is still to come; after Flee the species holds none of the regions it
+##   hits, after Stay some;
+## - event_struck_fled / event_struck_stayed: the event has started, after that answer,
+##   with the same rule on its regions;
+## - event_over_fled: the event is over, the player had answered with Flee, and the
+##   species holds none of the regions it hit;
 ## - region_new_kind: the species holds the region, and held no region of its biome before;
 ## - region_thriving: the species holds the region, fits it well enough to grow, and has
 ##   THRIVING or more there, after fewer than THRIVING at the last turn;
@@ -170,8 +173,8 @@ static func create(
 ## "beat", "fact", "slots", "text"}, subject an index in game.events for an event thread and a
 ## region id for a region thread. When game.pending_choice has just opened, its event's
 ## thread opens with a beat of fact CHOICE_FACT that also has "flee" and "stay", the
-## texts of the two answers, whose "spoken" is that of its "text" alone; "flee" says so
-## when game.can_flee() is false. That beat always finds room. Call once after each end_turn().
+## texts of its answers, "flee", "no_flee" and "stay", and whose "spoken" is that of its
+## "text" alone. That beat always finds room. Call once after each end_turn().
 func tell(game: RefCounted) -> Array[Dictionary]:
 	var told := _tell(game)
 	for beat: Dictionary in told:
@@ -213,7 +216,8 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 	# Told after the open threads' beats, as every new thread is, but its room is kept.
 	var reserved: Array[Dictionary] = []
 	if not choice_thread.is_empty():
-		reserved.append(_choice_beat(choice_thread, game))
+		reserved.append(_choice_beat(choice_thread))
+		_silence_clashes(choice_thread)
 	var closed: Array[Dictionary] = []
 	for thread: Dictionary in _open.duplicate():
 		if _sentences(told + reserved) >= MAX_LINES:
@@ -253,15 +257,25 @@ func _choice_thread(game: RefCounted) -> Dictionary:
 	return thread
 
 
-## The choice's opening beat, with the texts of its two answers.
-func _choice_beat(thread: Dictionary, game: RefCounted) -> Dictionary:
+## Drops the open threads on the choice thread's names, untold. The choice must open,
+## since the game hands it, and two threads on the same names would read as one story
+## that contradicts itself.
+func _silence_clashes(choice_thread: Dictionary) -> void:
+	_open = _open.filter(
+		func(other: Dictionary) -> bool: return other["slots"] != choice_thread["slots"]
+	)
+
+
+## The choice's opening beat, with the texts of its answers: flee, no_flee and stay.
+func _choice_beat(thread: Dictionary) -> Dictionary:
 	var options: Array = _kinds[_choice_kind]["choice"]
 	var texts: Array = options.map(func(option: Dictionary) -> String: return option["text"])
 	var spoken: Array = options.map(func(option: Dictionary) -> String: return option["spoken"])
 	var beat := _beat(thread, {"fact": CHOICE_FACT, "lines": texts, "spoken": spoken}, OPEN)
 	var option: Dictionary = options[beat["line"]]
-	var flee_key := "flee" if game.can_flee() else "no_flee"
-	beat["flee"] = _filled(option[flee_key], thread["slots"])
+	# Both flee labels, since a move or spread before the answer can open or close the way.
+	beat["flee"] = _filled(option["flee"], thread["slots"])
+	beat["no_flee"] = _filled(option["no_flee"], thread["slots"])
 	beat["stay"] = _filled(option["stay"], thread["slots"])
 	return beat
 
@@ -367,20 +381,26 @@ func _holds_event_fact(fact: String, game: RefCounted, subject: int) -> bool:
 	return _holds_answer_fact(fact, game, subject)
 
 
-## The facts that follow the player's answer to the event's choice.
+## The facts that follow the player's answer to the event's choice. The stay lines say
+## they are in the event's path, so they hold only while some of them still are: a
+## species that stayed and then moved away, or died, gets the plain event lines. The fled
+## lines say they are out of it, so a species that fled and went back gets them too.
 func _holds_answer_fact(fact: String, game: RefCounted, subject: int) -> bool:
 	var holds := false
+	var in_path := _holds_any(game, game.events[subject]["regions"])
+	var fled := _answered(game, subject, game.FLED) and not in_path
+	var stayed := _answered(game, subject, game.STAYED) and in_path
 	match fact:
 		"event_fled":
-			holds = _is_coming(game, subject) and _answered(game, subject, game.FLED)
+			holds = _is_coming(game, subject) and fled
 		"event_stayed":
-			holds = _is_coming(game, subject) and _answered(game, subject, game.STAYED)
+			holds = _is_coming(game, subject) and stayed
 		"event_struck_fled":
-			holds = not _is_coming(game, subject) and _answered(game, subject, game.FLED)
+			holds = not _is_coming(game, subject) and fled
 		"event_struck_stayed":
-			holds = not _is_coming(game, subject) and _answered(game, subject, game.STAYED)
+			holds = not _is_coming(game, subject) and stayed
 		"event_over_fled":
-			holds = _is_over(game, subject) and _answered(game, subject, game.FLED)
+			holds = _is_over(game, subject) and fled
 		_:
 			push_error("threads.json names an unknown fact: %s" % fact)
 	return holds

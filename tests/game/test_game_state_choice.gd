@@ -154,7 +154,7 @@ func test_the_choice_beat_hands_two_short_answers() -> void:
 				assert_true(
 					sentence.search_all(choice["text"]).size() <= MAX_CHOICE_SENTENCES, label
 				)
-				for answer: String in ["flee", "stay"]:
+				for answer: String in ["flee", "no_flee", "stay"]:
 					assert_true(choice[answer].split(" ").size() <= MAX_LABEL_WORDS, label)
 					assert_true(not choice[answer].contains("{"), label)
 				shown += 1
@@ -174,7 +174,7 @@ func test_the_flee_answer_says_so_when_there_is_nowhere_to_flee() -> void:
 	)
 	var options: Array = _threads_choice()
 	var no_flee: Array = options.map(func(option: Dictionary) -> String: return option["no_flee"])
-	var flee: String = _choice_beat(game)["flee"]
+	var flee: String = _choice_beat(game)["no_flee"]
 	var slots: Dictionary = _choice_beat(game)["slots"]
 	assert_true(
 		no_flee.any(func(line: String) -> bool: return Narration._filled(line, slots) == flee), flee
@@ -192,15 +192,79 @@ func test_the_beats_after_the_choice_follow_the_answer() -> void:
 				if beat["thread"] != "planet_event" or answer.is_empty():
 					continue
 				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, beat]
+				# A species that fled and went back, or stayed and left, gets the plain lines.
+				var in_path := _hits_held(game, game.events[beat["subject"]])
+				var holds := in_path == (answer == GameState.STAYED)
 				if beat["beat"] == "build" or beat["beat"] == "peak":
-					assert_true(beat["fact"].ends_with(answer), label)
-					followed[answer] += 1
-				if beat["beat"] == "close" and answer == GameState.FLED:
+					assert_eq(beat["fact"].ends_with(answer), holds, label)
+					if holds:
+						followed[answer] += 1
+				if beat["beat"] == "close" and answer == GameState.FLED and holds:
 					assert_eq(beat["fact"], "event_over_fled", label)
 			if game.populations.is_empty():
 				break
 	assert_true(followed[GameState.FLED] > 0, "no beat followed a flight")
 	assert_true(followed[GameState.STAYED] > 0, "no beat followed a stay")
+
+
+## The stay lines say they are in the event's path. On seed 42 the species stays for its
+## first volcano and then leaves the path on its own, so the plain event lines must tell
+## the rest.
+func test_the_stay_lines_wait_for_the_species_to_be_in_the_path() -> void:
+	var game := GameState.new_game(42, true)
+	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
+	game.stay()
+	var hit: Array = game.events[0]["regions"]
+	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
+	var away: int = range(game.region_map.regions.size()).filter(outside)[0]
+	game.populations = {away: 20}
+	for turn: int in TURNS:
+		game.end_turn()
+		for beat: Dictionary in game.last_story:
+			if beat["thread"] == "planet_event" and beat["subject"] == 0:
+				var label := "turn %d: %s" % [game.turn, beat]
+				assert_true(not beat["fact"].ends_with(GameState.STAYED), label)
+		if game.populations.is_empty():
+			break
+
+
+## The fled lines say they left the event's path. On seed 42 the species flees its first
+## volcano and then goes back into a hit region, so the plain event lines must tell the rest.
+func test_the_fled_lines_wait_for_the_species_to_be_out_of_the_path() -> void:
+	var game := GameState.new_game(42, true)
+	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
+	assert_true(game.flee(), "seed 42 can flee its first volcano")
+	var hit: Array = game.events[0]["regions"]
+	game.populations = {hit[0]: 20}
+	for turn: int in TURNS:
+		game.end_turn()
+		for beat: Dictionary in game.last_story:
+			if beat["thread"] == "planet_event" and beat["subject"] == 0:
+				var label := "turn %d: %s" % [game.turn, beat]
+				assert_true(not beat["fact"].ends_with(GameState.FLED), label)
+		if game.populations.is_empty():
+			break
+
+
+## On seed 42 a second volcano's choice opens over the Plains while the first volcano's
+## thread is still open there: no turn may tell the older thread on those names again.
+## A beat that names nothing, such as a quiet line or the species' range, takes no names.
+func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
+	var game := GameState.new_game(42, true)
+	var owner := {}
+	for turn: int in TURNS:
+		ScriptedPlay.play_turn(game)
+		for beat: Dictionary in game.last_story:
+			if beat["slots"].is_empty():
+				continue
+			var key := "%s:%d" % [beat["thread"], beat["subject"]]
+			var slots := str(beat["slots"])
+			if beat["beat"] == "open":
+				owner[slots] = key
+			var label := "turn %d: %s" % [game.turn, beat]
+			assert_eq(owner.get(slots, key), key, label)
+		if game.populations.is_empty():
+			break
 
 
 func test_the_same_seed_and_choices_give_the_same_text_and_game() -> void:

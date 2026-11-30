@@ -6,15 +6,15 @@
       "choice": [
         {"text": "Over {where}, the signs of a coming {event} grew plain. It would not wait long.",
           "spoken": "The signs of a coming danger grew plain. The danger would not wait long.",
-          "flee": "Flee to new ground", "stay": "Stay and harden", "no_flee": "Nowhere left to flee"},
-        {"text": "A coming {event} showed over {where}. Those in its path had little time.",
-          "spoken": "A danger was coming. Those in its path had little time.",
-          "flee": "Leave {where}", "stay": "Hold their ground", "no_flee": "Nowhere to go"},
+          "flee": "Flee to new ground", "stay": "Stay and brace", "no_flee": "Nowhere left to flee"},
+        {"text": "Over {where}, a coming {event} began to show. Those in its path had little time.",
+          "spoken": "A coming danger began to show. Those in its path had little time.",
+          "flee": "Leave {where}", "stay": "Hold the ground", "no_flee": "Nowhere to go"},
         {"text": "The signs over {where} spoke of a great {event}. Their ground would not stay safe.",
           "spoken": "The signs spoke of something great. Their ground would not stay safe.",
           "flee": "Move out of reach", "stay": "Stay and endure", "no_flee": "No way out"},
-        {"text": "Far off still, a great {event} gathered over {where}. It was headed their way.",
-          "spoken": "Far off still, a great danger gathered. The danger was headed their way.",
+        {"text": "A great {event} gathered over {where}. It was headed their way.",
+          "spoken": "A great danger gathered. The danger was headed their way.",
           "flee": "Seek safer land", "stay": "Wait it out", "no_flee": "No safer land"}
       ],
       "beats": {
@@ -47,12 +47,12 @@
             "They stayed where they were and waited for the {event}.",
             "They held their ground as the {event} drew near.",
             "They kept to their home ground and braced for the {event}.",
-            "Over {where}, none of them moved, and the {event} came closer."
+            "None of them stirred, and the {event} came closer."
           ], "spoken": [
             "They stayed where they were and waited for the danger.",
             "They held their ground as the danger drew near.",
             "They kept to their home ground and braced for the danger.",
-            "None of them moved, and the danger came closer."
+            "None of them stirred, and the danger came closer."
           ]},
           {"fact": "event_coming", "lines": [
             "Season by season, {where} waited for the {event}.",
@@ -82,12 +82,12 @@
             "Then the {event} came, and they were still there to meet it.",
             "The {event} struck {where}, and they took it where they stood.",
             "The {event} fell on them where they had stayed.",
-            "The {event} broke over {where}, and they did not run."
+            "The {event} broke over {where}, and they met it as they were."
           ], "spoken": [
             "Then the danger came, and they were still there to meet it.",
             "The danger struck, and they took the blow where they stood.",
             "The danger fell on them where they had stayed.",
-            "The danger broke over them, and they did not run."
+            "The danger broke over them, and they met it as they were."
           ]},
           {"fact": "event_struck", "lines": [
             "Then the {event} came to {where}.",

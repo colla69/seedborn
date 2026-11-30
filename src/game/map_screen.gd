@@ -280,8 +280,9 @@ func _show_choice() -> void:
 	%EndTurnButton.disabled = waiting
 	if not %ChoiceButtons.visible:
 		return
-	%FleeButton.text = beat["flee"]
-	%FleeButton.disabled = not _game.can_flee()
+	var can_flee: bool = _game.can_flee()
+	%FleeButton.text = beat["flee"] if can_flee else beat["no_flee"]
+	%FleeButton.disabled = not can_flee
 	%StayButton.text = beat["stay"]
 
 

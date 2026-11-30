@@ -41,6 +41,7 @@ func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
 	var screen := _open_screen(game)
 	var flee: Button = screen.get_node("%FleeButton")
 	assert_true(not flee.disabled, "seed 42 can flee its first volcano")
+	var open_text := flee.text
 	game.events[game.pending_choice]["regions"] = range(game.region_map.regions.size())
 	game.evolution_points = GameState.SPREAD_COST
 	var from: int = game.populations.keys()[0]
@@ -52,6 +53,9 @@ func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
 	screen.get_node("%SpreadChoice").pressed.emit()
 	assert_true(game.populations.has(to), "the spread happened")
 	assert_true(flee.disabled, "nowhere to flee now")
+	var choice: Dictionary = screen._choice_beat()
+	assert_eq(flee.text, choice["no_flee"])
+	assert_true(flee.text != open_text, "the label says there is nowhere to go")
 	screen.free()
 
 
