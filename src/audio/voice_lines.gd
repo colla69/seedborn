@@ -13,7 +13,7 @@ const THREADS_PATH := Narration.DEFAULT_PATH
 const AUDIO_DIR := "res://assets/voice"
 ## Compressed and playable by Godot on every platform without an import step of its own.
 const AUDIO_EXTENSION := "mp3"
-## The beat that the single-beat threads, the end and the quiet line, are told in.
+## The beat that the single-beat threads, the end, the quiet and the return line, are told in.
 const SINGLE_BEAT := "close"
 
 
@@ -41,6 +41,7 @@ static func all(path: String) -> Array[Dictionary]:
 			_add_cases(lines, thread["id"], beat, thread["beats"][beat])
 	_add_cases(lines, Narration.END_THREAD, SINGLE_BEAT, data["end"])
 	_add_cases(lines, Narration.QUIET_THREAD, SINGLE_BEAT, data["quiet"])
+	_add_cases(lines, Narration.RETURN_THREAD, SINGLE_BEAT, data[Narration.RETURN_THREAD])
 	return lines
 
 
