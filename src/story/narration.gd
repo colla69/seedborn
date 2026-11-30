@@ -193,9 +193,16 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 
 
 ## Adds the player's choice on this turn to the record: choice is "spread", "move" or
-## "unlock", slots the names its line may use, {"region"} or {"trait"}.
+## "unlock", slots the names its line may use, {"region"} or {"trait"}. Call it before the
+## choice changes game.populations: a spread or a move also notes "held", whether the
+## species held a region of that name already, so the book can tell a return.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
-	record.append({"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots})
+	var entry := {"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots}
+	if slots.has("region"):
+		entry["held"] = game.populations.keys().any(
+			func(id: int) -> bool: return _region_names[id] == slots["region"]
+		)
+	record.append(entry)
 
 
 func has_ended() -> bool:

@@ -230,13 +230,13 @@ func stay() -> bool:
 func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
+	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	var moving: int = floori(populations[from_id] / 2.0)
 	_log_arrival(to_id)
 	populations[from_id] -= moving
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	return true
 
 
@@ -254,10 +254,10 @@ func can_spread(from_id: int, to_id: int) -> bool:
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
+	narration.note_choice(self, "move", {"region": _region_names[to_id]})
 	var moving := _relocate(from_id, to_id)
 	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, "move", {"region": _region_names[to_id]})
 	return true
 
 

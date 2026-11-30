@@ -69,9 +69,11 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 
 
 ## The record indices of the spread and move notes the book leaves out: those into a
-## region the book has named already, and those into a region a kept beat of the same
-## turn names, since that beat tells the move. Without them, a book of 40 turns ran past
-## its length with "Some of them spread into the Plains." again and again.
+## region the book has named already while the species still held a land of that name,
+## and those into a region a kept beat of the same turn names, since that beat tells the
+## move. Without them, a book of 40 turns ran past its length with "Some of them spread
+## into the Plains." again and again. A return into a land they had left is kept, or the
+## book would jump from "none of them there" to "they were still there".
 static func _repeated_moves(narration: RefCounted) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
 	var named := {}
@@ -88,7 +90,8 @@ static func _repeated_moves(narration: RefCounted) -> Dictionary:
 				if not MOVE_CHOICES.has(entry["choice"]):
 					continue
 				var region: String = entry["slots"]["region"]
-				if named.has(region) or _beat_names_in_turn(record, index, region, narration):
+				var told_and_held: bool = named.has(region) and entry["held"]
+				if told_and_held or _beat_names_in_turn(record, index, region, narration):
 					repeats[index] = true
 				named[region] = true
 	return repeats

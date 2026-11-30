@@ -189,7 +189,7 @@ func test_a_choice_names_its_region_or_trait() -> void:
 
 ## Seed 175 told "Some of them spread into the Plains." six times, the Plains being where
 ## the seed woke, and its book ran past its length. A spread or a move names a region the
-## book has not named before.
+## book has not named before, unless the species had left every land of that name.
 func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 	var dropped := 0
 	for seed_value: int in SEEDS:
@@ -208,9 +208,35 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 				dropped += 1
 				continue
 			var region: String = entry["slots"]["region"]
-			assert_true(not named.has(region), "seed %d: %s named again" % [seed_value, region])
+			var again: bool = named.has(region) and entry["held"]
+			assert_true(not again, "seed %d: %s named again" % [seed_value, region])
 			named.append(region)
 	assert_true(dropped > 0, "no spread or move was left out")
+
+
+## Seed 175's book dropped the spread back into the Plains after the species had left them,
+## so it told the volcano finding none of them there and then them meeting the next event
+## there. A return into a land the book named is told.
+func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
+	var game := GameState.new_game(42, true)
+	var start: int = game.populations.keys()[0]
+	var home: String = game.narration._region_names[start]
+	var away := -1
+	for neighbor: int in game.region_map.regions[start]["neighbors"]:
+		if game.narration._region_names[neighbor] != home:
+			away = neighbor
+			break
+	assert_true(away >= 0, "seed 42 has no neighbor of another name")
+	game.populations = {start: 40}
+	game.evolution_points = 100
+	assert_true(game.spread(start, away), "spread away")
+	game.populations = {away: 40}
+	assert_true(game.spread(away, start), "spread back")
+	var choices := Book.sentences(game).filter(
+		func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
+	)
+	assert_eq(choices.size(), 2, str(choices))
+	assert_true(choices[-1]["text"].contains(home), "the return is missing: %s" % [choices])
 
 
 ## A list that starts over could pick the line it just told: "In time, they grew Ground
