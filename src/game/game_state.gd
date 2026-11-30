@@ -216,11 +216,14 @@ func flee() -> bool:
 	return true
 
 
-## A choice waits, and every population the event would hit has a neighbor to flee to.
+## A choice waits, some population is in the event's path, and every population the
+## event would hit has a neighbor to flee to.
 func can_flee() -> bool:
 	if pending_choice == NO_CHOICE:
 		return false
 	var event: Dictionary = events[pending_choice]
+	if not event["regions"].any(func(id: int) -> bool: return populations.has(id)):
+		return false
 	return event["regions"].all(
 		func(id: int) -> bool: return not populations.has(id) or _refuge(id, event) != NO_REGION
 	)

@@ -234,3 +234,18 @@ static func _turns_of(entries: Array) -> Array[int]:
 	for entry: Dictionary in entries:
 		turns.append(entry["turn"])
 	return turns
+
+
+## A flight with nobody in the event's path moved nobody, so it had no refuge to name, and
+## the book printed "They fled the volcano for the {region}." Such a flight is refused.
+func test_nobody_can_flee_once_the_path_is_empty() -> void:
+	var game := GameState.new_game(42, true)
+	var hit: Array = game.events[game.pending_choice]["regions"]
+	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
+	var away: int = range(game.region_map.regions.size()).filter(outside)[0]
+	game.populations = {away: 20}
+	assert_true(not game.can_flee(), "nobody is in the path")
+	assert_true(not game.flee(), "the flight is refused")
+	assert_true(game.stay(), "staying still answers the choice")
+	for sentence: Dictionary in Book.sentences(game):
+		assert_true(not (sentence["text"] as String).contains("{"), sentence["text"])
