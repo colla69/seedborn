@@ -3,54 +3,82 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const Narration := preload("res://src/story/narration.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 
 const START := 4
 const NEIGHBOR := 3
+const STORY_TURNS := 20
+## Enough story to scroll in the wide headless window.
+const LONG_TURNS := 60
 
 
-func test_the_list_shows_the_newest_turn_first_under_headings() -> void:
+func test_the_panel_holds_every_turns_story_in_order_and_nothing_else() -> void:
 	var game := GameState.new_game(42, true)
-	game.end_turn()
-	game.end_turn()
+	var told: Array[String] = [Narration.text_of(game.last_story)]
+	for turn: int in STORY_TURNS:
+		ScriptedPlay.play_turn(game)
+		told.append(Narration.text_of(game.last_story))
+	var expected := " ".join(told.filter(func(text: String) -> bool: return not text.is_empty()))
 	var screen := await _open_history(game)
-	var texts: Array[String] = []
-	for row: Node in (
-		screen.get_node("HistoryPanel").find_child("HistoryList", true, false).get_children()
-	):
-		texts.append(row.text)
-	assert_eq(
-		texts,
-		[
-			"Turn 2",
-			"+3 EP: 3 base, 0 pressure",
-			"Turn 1",
-			"+3 EP: 3 base, 0 pressure",
-			"Stayed for the Volcano",
-			"Volcano announced: in 3 turns",
-		]
-	)
+	var shown: Array[String] = []
+	for node: Node in _list(screen).get_children():
+		assert_true(node is RichTextLabel, "only story paragraphs: %s" % node)
+		shown.append((node as RichTextLabel).get_parsed_text())
+	assert_eq(" ".join(shown), expected)
+	assert_true(shown.size() > 1, "the story is split into paragraphs")
 	screen.free()
 
 
-func test_a_tap_on_a_region_entry_closes_the_panel_and_selects_the_region() -> void:
+func test_the_panel_has_no_turn_headings() -> void:
 	var game := GameState.new_game(42, true)
-	for turn: int in 3:
-		game.end_turn()
-	game.spread(START, NEIGHBOR)
+	for turn: int in STORY_TURNS:
+		ScriptedPlay.play_turn(game)
+	var screen := await _open_history(game)
+	var heading := RegEx.create_from_string("^Turn \\d+$")
+	for node: Node in screen.get_node("HistoryPanel").find_children("*", "", true, false):
+		var text: String = node.get("text") if node.get("text") is String else ""
+		assert_true(heading.search(text) == null, "a heading: %s" % text)
+	screen.free()
+
+
+func test_the_panel_opens_at_the_newest_text_at_the_bottom() -> void:
+	var game := GameState.new_game(42, true)
+	for turn: int in LONG_TURNS:
+		ScriptedPlay.play_turn(game)
+	var screen := await _open_history(game)
+	var scroll := _scroll(screen)
+	var bar := scroll.get_v_scroll_bar()
+	assert_true(bar.max_value > bar.page, "the story is longer than the panel")
+	assert_eq(scroll.scroll_vertical, int(bar.max_value - bar.page))
+	screen.free()
+
+
+func test_a_tap_on_a_region_sentence_closes_the_panel_and_sends_its_region() -> void:
+	var game := GameState.new_game(42, true)
+	for turn: int in STORY_TURNS:
+		ScriptedPlay.play_turn(game)
+	var found := _paragraph_opened_by_a_region(game)
+	assert_true(not found.is_empty(), "a paragraph starts with a region sentence")
 	var screen := await _open_history(game)
 	var panel: Control = screen.get_node("HistoryPanel")
-	var entry := _button_with_text(panel, "Spread to Deep Caves: 20 went")
-	DragInput.tap(entry.get_global_rect().get_center())
+	var chosen: Array[int] = []
+	panel.region_chosen.connect(func(region_id: int) -> void: chosen.append(region_id))
+	var paragraph: Control = _list(screen).get_child(found["paragraph"])
+	_scroll(screen).ensure_control_visible(paragraph)
+	await DragInput.lay_out()
+	# The first word of the paragraph, which belongs to the region sentence.
+	DragInput.tap(paragraph.get_global_rect().position + Vector2(12, 12))
+	assert_eq(chosen, [found["region"]])
 	assert_true(not panel.visible, "the panel closed")
-	assert_eq(screen.get_node("%Board").selected, NEIGHBOR)
 	screen.free()
 
 
 ## An empty region is shown, but a tap on a held neighbor then selects that neighbor and
 ## opens no menu, since the empty region was never selected.
-func test_a_tap_on_an_empty_region_entry_highlights_it_without_selecting_it() -> void:
+func test_an_empty_region_chosen_in_the_panel_is_highlighted_without_selecting_it() -> void:
 	var game := GameState.new_game(42, true)
 	for turn: int in 3:
 		game.end_turn()
@@ -58,8 +86,7 @@ func test_a_tap_on_an_empty_region_entry_highlights_it_without_selecting_it() ->
 	game.move(NEIGHBOR, START)
 	var screen := await _open_history(game)
 	var board: Control = screen.get_node("%Board")
-	var entry := _button_with_text(screen.get_node("HistoryPanel"), "Left Deep Caves")
-	DragInput.tap(entry.get_global_rect().get_center())
+	screen.get_node("HistoryPanel").region_chosen.emit(NEIGHBOR)
 	assert_eq(board.selected, NEIGHBOR, "drawn as selected")
 	board.region_tapped.emit(START)
 	assert_eq(board.selected, START)
@@ -102,17 +129,16 @@ func test_the_panel_covers_most_of_the_width_from_the_right() -> void:
 	phone.free()
 
 
-func test_a_drag_scrolls_the_list() -> void:
+func test_a_drag_scrolls_the_story_back() -> void:
 	var game := GameState.new_game(42, true)
-	for turn: int in 30:
-		game.end_turn()
+	for turn: int in LONG_TURNS:
+		ScriptedPlay.play_turn(game)
 	var screen := await _open_history(game)
-	var scroll: ScrollContainer = screen.get_node("HistoryPanel").find_child(
-		"HistoryScroll", true, false
-	)
-	var start := scroll.get_global_rect().get_center() + Vector2(0, 200)
-	await DragInput.drag(start, start + Vector2(0, -200))
-	assert_eq(scroll.scroll_vertical, 200)
+	var scroll := _scroll(screen)
+	var bottom := scroll.scroll_vertical
+	var start := scroll.get_global_rect().get_center() - Vector2(0, 200)
+	await DragInput.drag(start, start + Vector2(0, 200))
+	assert_eq(scroll.scroll_vertical, bottom - 200)
 	screen.free()
 
 
@@ -135,8 +161,22 @@ func _open_history(game: RefCounted) -> Control:
 	return screen
 
 
-static func _button_with_text(panel: Control, text: String) -> Button:
-	for node: Node in panel.find_children("*", "Button", true, false):
-		if (node as Button).text == text:
-			return node as Button
-	return null
+## {"paragraph": its index in the panel, "region": int} of the first paragraph that a
+## region sentence opens, or empty.
+static func _paragraph_opened_by_a_region(game: RefCounted) -> Dictionary:
+	var paragraph := -1
+	for beat: Dictionary in game.story:
+		if paragraph < 0 or Narration.starts_thread(beat):
+			paragraph += 1
+			var region: int = game.narration.region_of(beat)
+			if region != Narration.NO_REGION:
+				return {"paragraph": paragraph, "region": region}
+	return {}
+
+
+static func _list(screen: Control) -> Node:
+	return screen.get_node("HistoryPanel").find_child("HistoryList", true, false)
+
+
+static func _scroll(screen: Control) -> ScrollContainer:
+	return screen.get_node("HistoryPanel").find_child("HistoryScroll", true, false)
