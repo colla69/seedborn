@@ -44,6 +44,11 @@ open threads ("Three turns after the ice…") instead of starting fresh, the nar
 foreshadows what the game already announces, and the text appears during the turn's
 animation, not in a panel after it.
 
+Decided on 30 Nov 2026: when the species spreads or moves back into a land the story
+told them gone from, by a flight or an event that found the land empty, the book and the
+turn text say they went back ("Some of them went back into the Plains."). The line for
+a new land reads as going on, so it would turn a return into more flight.
+
 The narrator does not write live in the game: it would break the same-seed rule, cost
 something every turn and need a network. The lines are written while the game is built,
 by a writer agent on the development side that knows the narrator's voice and how a story

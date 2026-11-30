@@ -204,13 +204,13 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 			var entry: Dictionary = record[index]
 			if (
 				entry["kind"] == Narration.RECORD_BEAT
-				and Book.GONE_FACTS.has(entry["fact"])
+				and Narration.GONE_FACTS.has(entry["fact"])
 				and Book._is_kept_beat(entry, game.narration)
 			):
 				left.append(entry["slots"]["where"])
 			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
-			if Book.FLEE_CHOICES.has(entry["choice"]):
+			if Narration.FLEE_CHOICES.has(entry["choice"]):
 				left.append(entry["slots"]["where"])
 			if not Narration.MOVE_CHOICES.has(entry["choice"]):
 				continue
@@ -256,6 +256,16 @@ func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
 	assert_true(choices[-1]["text"].contains(home), "the return is missing: %s" % [choices])
 
 
+## The game of tools/print_stories.gd's book for the seed.
+static func _printout_game(seed_value: int, mild: bool) -> RefCounted:
+	var game := GameState.new_game(seed_value, mild)
+	for turn: int in PrintStories.BOOK_TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	return game
+
+
 ## Seed 175's book told "Then the volcano came to the Plains, and found none of them there."
 ## and then "The volcano was over, and they were still there." It has two Plains: they
 ## held the one they woke in, so the book dropped their spread back into the struck one as
@@ -274,7 +284,7 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 		for index: int in record.size():
 			var entry: Dictionary = record[index]
 			if entry["kind"] == Narration.RECORD_CHOICE:
-				if Book.FLEE_CHOICES.has(entry["choice"]):
+				if Narration.FLEE_CHOICES.has(entry["choice"]):
 					gone[entry["slots"]["event"]] = entry["slots"]["where"]
 					continue
 				if repeats.has(index) or not entry["slots"].has("region"):
@@ -293,7 +303,7 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 				and Book._is_kept_beat(entry, game.narration)
 			):
 				var event: String = entry["slots"]["event"]
-				if Book.GONE_FACTS.has(entry["fact"]):
+				if Narration.GONE_FACTS.has(entry["fact"]):
 					gone[event] = entry["slots"]["where"]
 				elif entry["fact"] == "event_survived":
 					var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
@@ -454,7 +464,7 @@ func test_no_line_follows_itself_when_its_list_starts_over() -> void:
 
 
 ## TURNS turns of the scripted play, or fewer when the species dies out before.
-func _played(seed_value: int) -> RefCounted:
+static func _played(seed_value: int) -> RefCounted:
 	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 	for turn: int in TURNS:
 		if game.populations.is_empty():
@@ -485,19 +495,14 @@ static func _path_names(game: RefCounted, event: String) -> Array[String]:
 
 
 ## The games of _played and those of tools/print_stories.gd, played as its books are.
-func _printout_games() -> Array[RefCounted]:
+static func _printout_games() -> Array[RefCounted]:
 	var games: Array[RefCounted] = []
 	for seed_value: int in SEEDS:
 		games.append(_played(seed_value))
 	for mild: bool in [true, false]:
 		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
 		for seed_value: int in seeds:
-			var game := GameState.new_game(seed_value, mild)
-			for turn: int in PrintStories.BOOK_TURNS:
-				if game.populations.is_empty():
-					break
-				ScriptedPlay.play_turn(game)
-			games.append(game)
+			games.append(_printout_game(seed_value, mild))
 	return games
 
 
