@@ -193,6 +193,9 @@ func flee() -> bool:
 	if not can_flee():
 		return false
 	var event: Dictionary = events[pending_choice]
+	var main_refuge := NO_REGION
+	var main_source := NO_REGION
+	var most_moved := -1
 	for region_id: int in event["regions"]:
 		var refuge := _refuge(region_id, event)
 		if populations.has(region_id) and refuge != NO_REGION:
@@ -201,13 +204,29 @@ func flee() -> bool:
 				"Fled the %s to %s: %d went" % [_event_name(event), _region_names[refuge], moved]
 			)
 			_log(HISTORY_ACTION, text, refuge)
+			if moved > most_moved:
+				main_refuge = refuge
+				main_source = region_id
+				most_moved = moved
+	# The book names the refuge most of them reached: without it, a flight followed by a
+	# line on the region they left reads as a walk back into danger. A refuge with the name
+	# of the land they left would read as a flight into the event, so that one goes unnamed.
+	var slots := {"event": _event_name(event).to_lower()}
+	if _region_names[main_refuge] == _region_names[main_source]:
+		narration.note_choice(self, "flee_nearby", slots)
+	else:
+		slots["region"] = _region_names[main_refuge]
+		narration.note_choice(self, "flee", slots)
 	_answer(FLED)
 	return true
 
 
-## A choice waits, and every population the event would hit has a neighbor to flee to.
+## A choice waits, some population is in the event's path, and every population the
+## event would hit has a neighbor to flee to.
 func can_flee() -> bool:
 	if pending_choice == NO_CHOICE:
+		return false
+	if not _someone_in_path():
 		return false
 	var event: Dictionary = events[pending_choice]
 	return event["regions"].all(
@@ -220,9 +239,19 @@ func can_flee() -> bool:
 func stay() -> bool:
 	if pending_choice == NO_CHOICE:
 		return false
-	_log(HISTORY_ACTION, "Stayed for the %s" % _event_name(events[pending_choice]))
+	# With nobody in the path there is nothing to face, so neither the history nor the book
+	# may say they stayed.
+	if _someone_in_path():
+		var event_name := _event_name(events[pending_choice])
+		_log(HISTORY_ACTION, "Stayed for the %s" % event_name)
+		narration.note_choice(self, "stay", {"event": event_name.to_lower()})
 	_answer(STAYED)
 	return true
+
+
+func _someone_in_path() -> bool:
+	var event: Dictionary = events[pending_choice]
+	return event["regions"].any(func(id: int) -> bool: return populations.has(id))
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id and pays
@@ -236,6 +265,7 @@ func spread(from_id: int, to_id: int) -> bool:
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
+	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	return true
 
 
@@ -256,6 +286,7 @@ func move(from_id: int, to_id: int) -> bool:
 	var moving := _relocate(from_id, to_id)
 	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
+	narration.note_choice(self, "move", {"region": _region_names[to_id]})
 	return true
 
 
@@ -334,7 +365,9 @@ func unlock(trait_id: String) -> bool:
 	var price := cost(trait_id)
 	evolution_points -= price
 	unlocked.append(trait_id)
-	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [_tree_entry(trait_id)["name"], price])
+	var trait_name: String = _tree_entry(trait_id)["name"]
+	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [trait_name, price])
+	narration.note_choice(self, "unlock", {"trait": trait_name})
 	return true
 
 

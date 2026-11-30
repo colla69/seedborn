@@ -4,7 +4,8 @@
 ## MAX_LINES lines and MAX_CHARS characters. The threads and their lines are in
 ## data/threads.json; the facts they name are the FACTS below, read from the game state.
 ## Plain data, no nodes: the lines are picked with the seed, so the same seed and the same
-## choices give the same story.
+## choices give the same story. The record keeps every beat told and every choice noted,
+## oldest first, for the book (src/story/book.gd).
 ##
 ##   var narration := Narration.create(game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS)
 ##   game.end_turn()
@@ -26,6 +27,10 @@ const EVENT := "event"
 const REGION := "region"
 ## The thread of the species' end, which closes every other thread.
 const END_THREAD := "end"
+## The kinds of record entries.
+const RECORD_ARRIVAL := "arrival"
+const RECORD_BEAT := "beat"
+const RECORD_CHOICE := "choice"
 ## The facts a line may state, each true or false for one thread's subject:
 ## - event_announced: the event is announced and still to come, and it hits the whole
 ##   planet or a region the species holds;
@@ -74,6 +79,11 @@ const FEW := 5
 const CHOICE_FACT := "event_choice"
 const SENTENCE_END := "[.!?](\\s|$)"
 
+## What the game told and the player chose, oldest first. Each entry has "kind", one of
+## the RECORD_ constants, and "turn". An arrival, always first, has "region", the start
+## region's name. A beat holds the fields tell() returns, its turn the one that ended. A
+## choice has "choice" and "slots", as note_choice() got them.
+var record: Array[Dictionary] = []
 ## Thread id → its entry in data/threads.json.
 var _kinds: Dictionary = {}
 ## The ids of _kinds in file order, the order new threads open in.
@@ -111,6 +121,10 @@ static func create(
 		biome_names[biome["id"]] = biome["name"]
 	for region: Dictionary in game.region_map.regions:
 		narration._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
+	for region_id: int in game.populations:
+		var arrival := {"kind": RECORD_ARRIVAL, "turn": game.turn}
+		arrival["region"] = narration._region_names[region_id]
+		narration.record.append(arrival)
 	narration._remember(game)
 	return narration
 
@@ -122,6 +136,28 @@ static func create(
 ## texts of the two answers; "flee" says so when game.can_flee() is false. That beat
 ## always finds room. Call once after each end_turn().
 func tell(game: RefCounted) -> Array[Dictionary]:
+	var told := _tell(game)
+	for beat: Dictionary in told:
+		var entry := beat.duplicate()
+		entry["kind"] = RECORD_BEAT
+		# What new_game() tells before any turn has ended belongs to the arrival's turn.
+		entry["turn"] = maxi(game.turn - 1, record[0]["turn"])
+		record.append(entry)
+	return told
+
+
+## Adds the player's choice on this turn to the record: choice is "spread", "move",
+## "unlock", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
+## slots the names its line may use, {"region"}, {"trait"} or {"event"}.
+func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
+	record.append({"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots})
+
+
+func has_ended() -> bool:
+	return _ended
+
+
+func _tell(game: RefCounted) -> Array[Dictionary]:
 	var told: Array[Dictionary] = []
 	if _ended:
 		return told
