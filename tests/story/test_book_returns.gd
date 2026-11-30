@@ -2,6 +2,8 @@ extends "res://tests/test_case.gd"
 
 const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const TestBook := preload("res://tests/story/test_book.gd")
 
 
@@ -67,6 +69,57 @@ func test_a_step_back_into_a_land_of_a_name_still_held_is_a_return() -> void:
 		func(e: Dictionary) -> bool: return e.get("returning", false) and e["held"]
 	)
 	assert_true(not returns.is_empty(), "seed 175 made no return into a name it held")
+
+
+## Return beats were checked only against each other, and the choice beat came after them
+## unchecked: two returns and an opening choice told 4 sentences, over MAX_LINES.
+func test_returns_leave_room_for_an_opening_choice() -> void:
+	var game := GameState.new_game(42, true)
+	ScriptedPlay.play_turn(game)
+	var narration: RefCounted = game.narration
+	for region: String in ["Plains", "Open Sea"]:
+		var entry := {
+			"kind": Narration.RECORD_CHOICE,
+			"turn": game.turn - 1,
+			"choice": "spread",
+			"slots": {"region": region},
+			"held": false,
+			"returning": true,
+		}
+		narration.record.append(entry)
+	game.pending_choice = game.events.size() - 1
+	var told: Array[Dictionary] = narration.tell(game)
+	var facts := told.map(func(beat: Dictionary) -> String: return beat["fact"])
+	assert_true(facts.has(Narration.CHOICE_FACT), "no choice opened: %s" % [facts])
+	assert_true(facts.has(Narration.RETURN_FACT), "no return told: %s" % [facts])
+	var sentences: int = Narration._sentences(told)
+	assert_true(sentences <= Narration.MAX_LINES, "%d sentences" % sentences)
+
+
+## Seed 275 told "Some of them found their way back to the Lava Field. The Lava Field had
+## become their stronghold.": the stronghold was the other Lava Field, one they never left.
+## A turn that tells a return tells no region thread on that name.
+func test_a_turn_with_a_return_tells_no_region_thread_on_its_name() -> void:
+	var games: Array = TestBook._printout_games()
+	games.append(TestBook._printout_game(275, false))
+	var returns := 0
+	for game: RefCounted in games:
+		var record: Array[Dictionary] = game.narration.record
+		for back: Dictionary in record:
+			if back["kind"] != Narration.RECORD_BEAT or back["thread"] != Narration.RETURN_THREAD:
+				continue
+			returns += 1
+			for beat: Dictionary in record:
+				var same: bool = (
+					beat["kind"] == Narration.RECORD_BEAT
+					and beat["turn"] == back["turn"]
+					and beat["thread"] != Narration.RETURN_THREAD
+					and beat["slots"] == back["slots"]
+				)
+				if same:
+					var label := "seed %d, turn %d" % [game.world_seed, beat["turn"]]
+					assert_true(false, "%s: %s" % [label, beat["text"]])
+	assert_true(returns > 0, "no game told a return")
 
 
 static func _return_told_in_turn(record: Array[Dictionary], choice: Dictionary) -> bool:

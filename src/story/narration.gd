@@ -252,17 +252,22 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		var end_thread := {"id": END_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
 		told.append(_beat(end_thread, _end[0]))
 		return told
-	told.append_array(_return_beats(game))
+	var returns := _return_beats(game)
 	var choice_thread := _choice_thread(game)
 	# Told after the open threads' beats, as every new thread is, but its room is kept.
 	var reserved: Array[Dictionary] = []
 	if not choice_thread.is_empty():
 		reserved.append(_choice_beat(choice_thread))
 		_silence_clashes(choice_thread)
+	for beat: Dictionary in returns:
+		if _fits(told + reserved, beat):
+			told.append(beat)
 	var closed: Array[Dictionary] = []
 	for thread: Dictionary in _open.duplicate():
 		if _sentences(told + reserved) >= MAX_LINES:
 			break
+		if _names_a_return(thread, told):
+			continue
 		var due := _due(thread, game)
 		if due.is_empty():
 			continue
@@ -289,7 +294,8 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 
 
 ## A beat for each spread or move of the turn that ended that went back into a land they
-## had left: without it the turn told the step back as nothing, or as a new land.
+## had left: without it the turn told the step back as nothing, or as a new land. The
+## caller keeps those that fit beside the choice beat, whose room comes first.
 func _return_beats(game: RefCounted) -> Array[Dictionary]:
 	var ended_turn: int = game.turn - 1
 	var beats: Array[Dictionary] = []
@@ -304,10 +310,18 @@ func _return_beats(game: RefCounted) -> Array[Dictionary]:
 			"next": CLOSE,
 			"slots": {"region": entry["slots"]["region"]}
 		}
-		var beat := _beat(thread, _return[0])
-		if _fits(beats, beat):
-			beats.append(beat)
+		beats.append(_beat(thread, _return[0]))
 	return beats
+
+
+## Whether the thread is on the land of a return told this turn. Two lands can share a
+## name, so a region thread there may be about the other one: seed 275 told "Some of them
+## found their way back to the Lava Field. The Lava Field had become their stronghold."
+static func _names_a_return(thread: Dictionary, told: Array[Dictionary]) -> bool:
+	return told.any(
+		func(beat: Dictionary) -> bool:
+			return beat["thread"] == RETURN_THREAD and beat["slots"] == thread["slots"]
+	)
 
 
 ## The quiet case of the turn that ended: after a spread, a move or an unlock, one whose
@@ -397,7 +411,7 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 			if case.is_empty():
 				continue
 			thread["slots"] = _slots(kind, subject, game)
-			if _clashes(thread, _open + closed):
+			if _clashes(thread, _open + closed) or _names_a_return(thread, told):
 				continue
 			var beat := _beat(thread, case, OPEN)
 			if not _fits(told, beat):
