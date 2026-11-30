@@ -18,6 +18,21 @@
       "Some of them spread into the {region}.",
       "A few groups set out for the {region}."
     ],
+    "flee": [
+      "They fled the {event} for the {region}.",
+      "They escaped the {event} into the {region}.",
+      "The {event} drove them into the {region}."
+    ],
+    "flee_nearby": [
+      "They left the {event}'s path for the land next to it.",
+      "They fled the {event} to the land next door.",
+      "The {event} drove them onto the land next to it."
+    ],
+    "stay": [
+      "They stayed to face the {event}.",
+      "They braced for the {event}.",
+      "They did not run from the {event}."
+    ],
     "move": [
       "A whole band of them moved to the {region}.",
       "One group left its home for the {region}.",
@@ -25,13 +40,13 @@
       "A group moved, every one, into the {region}."
     ],
     "unlock": [
-      "In time, they grew {trait}.",
-      "Slowly, they came to have {trait}.",
-      "Their young were born with {trait}.",
-      "Over many lives, they gained {trait}.",
+      "In time, {trait} appeared.",
+      "Slowly, {trait} became common.",
+      "{trait} showed in their young.",
+      "Over many lives, {trait} took shape.",
       "{trait} became part of them.",
-      "After that, they had {trait}.",
-      "Before long, they had {trait}.",
+      "Now they carried {trait}.",
+      "Soon all of them carried {trait}.",
       "{trait} spread through their kind.",
       "Then came {trait}.",
       "Among them, {trait} took hold."

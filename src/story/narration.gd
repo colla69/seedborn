@@ -36,6 +36,8 @@ const END_THREAD := "end"
 const QUIET_THREAD := "quiet"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]
+## The choices that take the species into a region, noted with {"region"} and "held".
+const MOVE_CHOICES: Array[String] = ["spread", "move"]
 ## The kinds of record entries.
 const RECORD_ARRIVAL := "arrival"
 const RECORD_BEAT := "beat"
@@ -187,18 +189,20 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 	for beat: Dictionary in told:
 		var entry := beat.duplicate()
 		entry["kind"] = RECORD_BEAT
-		entry["turn"] = game.turn - 1
+		# What new_game() tells before any turn has ended belongs to the arrival's turn.
+		entry["turn"] = maxi(game.turn - 1, record[0]["turn"])
 		record.append(entry)
 	return told
 
 
-## Adds the player's choice on this turn to the record: choice is "spread", "move" or
-## "unlock", slots the names its line may use, {"region"} or {"trait"}. Call it before the
-## choice changes game.populations: a spread or a move also notes "held", whether the
-## species held a region of that name already, so the book can tell a return.
+## Adds the player's choice on this turn to the record: choice is "spread", "move",
+## "unlock", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
+## slots the names its line may use, {"region"}, {"trait"} or {"event"}. Call it for a
+## spread or a move before the choice changes game.populations: those also note "held",
+## whether the species held a region of that name already, so the book can tell a return.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 	var entry := {"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots}
-	if slots.has("region"):
+	if choice in MOVE_CHOICES:
 		entry["held"] = game.populations.keys().any(
 			func(id: int) -> bool: return _region_names[id] == slots["region"]
 		)

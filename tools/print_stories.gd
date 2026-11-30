@@ -9,6 +9,12 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const Book := preload("res://src/story/book.gd")
 const STORY_TURNS := 20
 const BOOK_TURNS := 40
+## The seed whose book is also printed after its species is made to die out, since no
+## fixed seed dies out within BOOK_TURNS turns of the scripted play.
+const DYING_SEED := 42
+const DYING_TURNS := 20
+## A trait no planet allows, so a species that carries it fits nowhere and dies.
+const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
 
 ## Picked once so their planets lie far apart from each other and every chemistry shows
 ## at least twice (tests/tools/test_print_stories.gd). Keep the list fixed, so stories
@@ -22,6 +28,11 @@ const WILD_SEEDS: Array[int] = [1, 141, 580, 993, 47, 227, 688, 275, 14, 326]
 func _initialize() -> void:
 	_print_all(MILD_SEEDS, true)
 	_print_all(WILD_SEEDS, false)
+	var book := dying_book_of(DYING_SEED, true)
+	print("== seed %d (mild), dies out after %d turns ==" % [DYING_SEED, DYING_TURNS])
+	print("-- book: %d words --" % Book.word_count(book))
+	for paragraph: String in book:
+		print(paragraph)
 	quit()
 
 
@@ -50,6 +61,19 @@ static func book_of(world_seed: int, mild: bool) -> Array[String]:
 		if game.populations.is_empty():
 			break
 		ScriptedPlay.play_turn(game)
+	return Book.chapter_one(game)
+
+
+## Chapter 1 of the book after DYING_TURNS turns of the scripted play, then one more
+## turn in which the species dies out, so its closing line can be read in context.
+static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
+	var game := GameState.new_game(world_seed, mild)
+	for turn: int in DYING_TURNS:
+		ScriptedPlay.play_turn(game)
+	game.tree = [NEVER]
+	game.unlocked = ["never"] as Array[String]
+	game.populations = {game.populations.keys()[0]: 1}
+	game.end_turn()
 	return Book.chapter_one(game)
 
 
