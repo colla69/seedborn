@@ -147,8 +147,8 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 
 
 ## Adds the player's choice on this turn to the record: choice is "spread", "move",
-## "unlock", "flee" or "stay", slots the names its line may use, {"region"}, {"trait"}
-## or {"event"}.
+## "unlock", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
+## slots the names its line may use, {"region"}, {"trait"} or {"event"}.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 	record.append({"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots})
 

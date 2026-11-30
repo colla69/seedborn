@@ -194,6 +194,7 @@ func flee() -> bool:
 		return false
 	var event: Dictionary = events[pending_choice]
 	var main_refuge := NO_REGION
+	var main_source := NO_REGION
 	var most_moved := -1
 	for region_id: int in event["regions"]:
 		var refuge := _refuge(region_id, event)
@@ -205,13 +206,17 @@ func flee() -> bool:
 			_log(HISTORY_ACTION, text, refuge)
 			if moved > most_moved:
 				main_refuge = refuge
+				main_source = region_id
 				most_moved = moved
 	# The book names the refuge most of them reached: without it, a flight followed by a
-	# line on the region they left reads as a walk back into danger.
+	# line on the region they left reads as a walk back into danger. A refuge with the name
+	# of the land they left would read as a flight into the event, so that one goes unnamed.
 	var slots := {"event": _event_name(event).to_lower()}
-	if main_refuge != NO_REGION:
+	if _region_names[main_refuge] == _region_names[main_source]:
+		narration.note_choice(self, "flee_nearby", slots)
+	else:
 		slots["region"] = _region_names[main_refuge]
-	narration.note_choice(self, "flee", slots)
+		narration.note_choice(self, "flee", slots)
 	_answer(FLED)
 	return true
 

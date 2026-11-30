@@ -137,8 +137,9 @@ func test_the_answer_to_an_events_choice_is_a_choice_in_the_book() -> void:
 ## "They fled ahead of the volcano. They took more ground in the Plains." read as if they
 ## walked back into danger: a flee line names the refuge, the region most of them reached.
 func test_a_flee_line_names_its_refuge() -> void:
-	var game := GameState.new_game(42, true)
-	assert_true(game.flee(), "seed 42 can flee at once")
+	var game := _fleeing_at_once(false)
+	assert_true(game != null, "no seed flees at once into land of another name")
+	assert_true(game.flee(), "the game flees")
 	var refuges: Array[String] = []
 	for entry: Dictionary in game.history:
 		var text: String = entry["text"]
@@ -147,6 +148,42 @@ func test_a_flee_line_names_its_refuge() -> void:
 	assert_true(not refuges.is_empty(), "the flee logs its refuges")
 	var last: String = Book.sentences(game)[-1]["text"]
 	assert_true(refuges.any(func(name: String) -> bool: return last.contains(name)), last)
+
+
+## Region names come from the kind of land, so a refuge can share the name of the region
+## it was fled from: "Over the Plains, a coming volcano began to show. The volcano drove
+## them into the Plains." reads as a flight into the event. Such a flee line names no region.
+func test_a_flee_into_land_of_the_same_name_does_not_name_it() -> void:
+	var game := _fleeing_at_once(true)
+	assert_true(game != null, "no seed flees at once into land of the same name")
+	var event: Dictionary = game.events[game.pending_choice]
+	var left: Array = event["regions"].filter(
+		func(id: int) -> bool: return game.populations.has(id)
+	)
+	var name: String = game._region_names[left[0]]
+	assert_true(game.flee(), "the game flees")
+	var last: String = Book.sentences(game)[-1]["text"]
+	assert_true(not last.contains(name), last)
+	assert_true(not last.contains("{"), last)
+
+
+## The first new game, of seeds 0 to 199, that can flee at once and whose every refuge has
+## the name of the land it is fled from (same_name) or a name of its own (not same_name).
+static func _fleeing_at_once(same_name: bool) -> RefCounted:
+	for seed_value: int in 200:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		if not game.can_flee():
+			continue
+		var event: Dictionary = game.events[game.pending_choice]
+		var all_match := true
+		for region_id: int in event["regions"]:
+			if game.populations.has(region_id):
+				var refuge: int = game._refuge(region_id, event)
+				var same: bool = game._region_names[refuge] == game._region_names[region_id]
+				all_match = all_match and same == same_name
+		if all_match:
+			return game
+	return null
 
 
 ## "They spread across the Shallows. Some of them crossed into the Shallows, a new kind of

@@ -27,6 +27,11 @@
       "They escaped the {event} into the {region}.",
       "The {event} drove them into the {region}."
     ],
+    "flee_nearby": [
+      "They left the {event}'s path for the land next to it.",
+      "They fled the {event} to the land next door.",
+      "The {event} drove them onto the land next to it."
+    ],
     "stay": [
       "They stayed to face the {event}.",
       "They braced for the {event}.",
