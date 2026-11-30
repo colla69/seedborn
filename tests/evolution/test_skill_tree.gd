@@ -82,28 +82,36 @@ func test_a_trait_needs_one_reached_parent() -> void:
 	assert_eq(_ids(SkillTree.reachable(possible)), ["legs", "leap", "bound"])
 
 
-func test_every_trait_below_the_top_tier_of_a_game_tree_leads_on() -> void:
+func test_every_tier_one_and_tier_two_trait_of_a_game_tree_has_a_child() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
 			var tree := _game_tree(world_seed, mild)
 			for entry: Dictionary in tree:
-				assert_true(
-					int(entry["tier"]) == TOP_TIER or _has_child(entry, tree),
-					"seed %d mild %s: %s has no child" % [world_seed, mild, entry["id"]]
-				)
+				if int(entry["tier"]) < TOP_TIER:
+					assert_true(
+						_has_child(entry, tree),
+						"seed %d mild %s: %s has no child" % [world_seed, mild, entry["id"]]
+					)
 
 
-func test_pruning_drops_dead_ends_until_none_is_left() -> void:
-	# "husk" has no child. "shell" leads only to "husk", so it is lone once "husk" goes.
-	# "eyes" keeps "lens" and "focus", since "lens" leads to the top tier.
+func test_branches_that_stop_below_the_top_tier_are_dropped() -> void:
+	# "eyes" and "claws" have no child. "shell" only leads to "spikes", which has no child,
+	# so "shell" goes once "spikes" is gone.
 	var tree: Array = [
+		_node("legs", 1, []),
 		_node("eyes", 1, []),
 		_node("shell", 1, []),
-		_node("lens", 2, ["eyes"]),
-		_node("husk", 2, ["shell"]),
-		_node("focus", 3, ["lens"]),
+		_node("leap", 2, ["legs"]),
+		_node("claws", 2, ["legs"]),
+		_node("spikes", 2, ["shell"]),
+		_node("bound", 3, ["leap"]),
 	]
-	assert_eq(_ids(SkillTree.prune(tree)), ["eyes", "lens", "focus"])
+	assert_eq(_ids(SkillTree.from_possible(tree, {})), ["legs", "leap", "bound"])
+
+
+func test_a_trait_with_a_child_on_a_skipped_tier_stays() -> void:
+	var tree: Array = [_node("eyes", 1, []), _node("glide", 3, ["eyes"])]
+	assert_eq(_ids(SkillTree.from_possible(tree, {})), ["eyes", "glide"])
 
 
 func test_a_trait_fits_a_map_with_one_of_its_biomes() -> void:

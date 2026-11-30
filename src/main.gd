@@ -4,10 +4,10 @@ extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
-const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const Planet := preload("res://src/world/planet.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
+const Planet := preload("res://src/world/planet.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 # Loaded on press, not preloaded: the preview loads this scene too, and two preloads

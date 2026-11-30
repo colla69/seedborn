@@ -139,9 +139,8 @@ func _biome(overrides: Dictionary) -> Dictionary:
 
 func _fits(world_seed: int, planet: Planet, map: RefCounted) -> Array[int]:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var starting := TraitPicker.starting_traits(
-		world_seed, SkillTree.build(planet, chemistry_id, map)
-	)
+	var tree := SkillTree.build(planet, chemistry_id, map)
+	var starting := TraitPicker.starting_traits(world_seed, tree)
 	var fits: Array[int] = []
 	for region: Dictionary in map.regions:
 		var dials: Dictionary = region["dials"].duplicate()

@@ -28,9 +28,9 @@ static func possible_traits(planet: Planet, chemistry_id: String) -> Array:
 	)
 
 
-## Three tier 1 traits of the game's skill tree (SkillTree.build), at least one of them a
-## sense. The same seed and tree give the same three. The draw order below is part of every
-## shared seed: append new draws, never reorder.
+## Three tier 1 traits of the game's skill tree (from SkillTree.build), at least one of
+## them a sense. The same seed and tree give the same three. The draw order below is part
+## of every shared seed: append new draws, never reorder.
 static func starting_traits(world_seed: int, tree: Array) -> Array:
 	var rng := SeedRng.new(SeedRng.derive(world_seed, "evolution"))
 	var left := tree.filter(
