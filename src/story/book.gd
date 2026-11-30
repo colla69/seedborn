@@ -75,7 +75,7 @@ static func _opens_told_for_choices(record: Array[Dictionary]) -> Dictionary:
 	var pairs := {}
 	for i: int in record.size():
 		var choice: Dictionary = record[i]
-		if choice["kind"] != Narration.RECORD_CHOICE or not choice["slots"].has("region"):
+		if choice["kind"] != Narration.RECORD_CHOICE or not choice["choice"] in ["spread", "move"]:
 			continue
 		for j: int in range(i + 1, record.size()):
 			var beat: Dictionary = record[j]

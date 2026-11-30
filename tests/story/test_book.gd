@@ -134,6 +134,21 @@ func test_the_answer_to_an_events_choice_is_a_choice_in_the_book() -> void:
 		assert_true((last["text"] as String).contains(event_name), last["text"])
 
 
+## "They fled ahead of the volcano. They took more ground in the Plains." read as if they
+## walked back into danger: a flee line names the refuge, the region most of them reached.
+func test_a_flee_line_names_its_refuge() -> void:
+	var game := GameState.new_game(42, true)
+	assert_true(game.flee(), "seed 42 can flee at once")
+	var refuges: Array[String] = []
+	for entry: Dictionary in game.history:
+		var text: String = entry["text"]
+		if text.begins_with("Fled"):
+			refuges.append(text.get_slice(" to ", 1).get_slice(":", 0))
+	assert_true(not refuges.is_empty(), "the flee logs its refuges")
+	var last: String = Book.sentences(game)[-1]["text"]
+	assert_true(refuges.any(func(name: String) -> bool: return last.contains(name)), last)
+
+
 ## "They spread across the Shallows. Some of them crossed into the Shallows, a new kind of
 ## land." The open beat of a region thread is told in the place of the spread or move
 ## that started it, and once.

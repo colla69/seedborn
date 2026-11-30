@@ -17,15 +17,15 @@
       "Some pushed farther into the {region}.",
       "They spread across the {region}.",
       "A few groups found room in the {region}.",
-      "Their numbers grew, and so did their hold on the {region}.",
+      "Their hold on the {region} grew.",
       "More of their young were raised in the {region}.",
       "Bit by bit, the {region} filled with their kind.",
       "Another group settled in the {region}."
     ],
     "flee": [
-      "They left the path of the {event}.",
-      "They moved out of the {event}'s way.",
-      "They fled ahead of the {event}."
+      "They fled the {event} for the {region}.",
+      "They escaped the {event} into the {region}.",
+      "The {event} drove them into the {region}."
     ],
     "stay": [
       "They stayed to face the {event}.",
