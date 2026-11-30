@@ -140,13 +140,15 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 	for beat: Dictionary in told:
 		var entry := beat.duplicate()
 		entry["kind"] = RECORD_BEAT
-		entry["turn"] = game.turn - 1
+		# What new_game() tells before any turn has ended belongs to the arrival's turn.
+		entry["turn"] = maxi(game.turn - 1, record[0]["turn"])
 		record.append(entry)
 	return told
 
 
-## Adds the player's choice on this turn to the record: choice is "spread", "move" or
-## "unlock", slots the names its line may use, {"region"} or {"trait"}.
+## Adds the player's choice on this turn to the record: choice is "spread", "move",
+## "unlock", "flee" or "stay", slots the names its line may use, {"region"}, {"trait"}
+## or {"event"}.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 	record.append({"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots})
 

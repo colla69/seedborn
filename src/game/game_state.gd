@@ -201,6 +201,7 @@ func flee() -> bool:
 				"Fled the %s to %s: %d went" % [_event_name(event), _region_names[refuge], moved]
 			)
 			_log(HISTORY_ACTION, text, refuge)
+	narration.note_choice(self, "flee", {"event": _event_name(event).to_lower()})
 	_answer(FLED)
 	return true
 
@@ -220,7 +221,9 @@ func can_flee() -> bool:
 func stay() -> bool:
 	if pending_choice == NO_CHOICE:
 		return false
-	_log(HISTORY_ACTION, "Stayed for the %s" % _event_name(events[pending_choice]))
+	var event_name := _event_name(events[pending_choice])
+	_log(HISTORY_ACTION, "Stayed for the %s" % event_name)
+	narration.note_choice(self, "stay", {"event": event_name.to_lower()})
 	_answer(STAYED)
 	return true
 

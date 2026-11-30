@@ -1,8 +1,10 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out. It
 ## keeps every thread's open, peak and close and every choice, and drops the builds and
-## the end thread, whose place the closing line takes. A gap of JOIN_TURNS turns or more
-## between two kept beats starts a new paragraph with a join, such as "Seasons went by."
+## the end thread, whose place the closing line takes. A spread or move that opens a
+## region thread on its region is told by that thread's open beat, in the choice's place.
+## A gap of JOIN_TURNS turns or more between two kept beats starts a new paragraph with a
+## join, such as "Seasons went by."
 ## The lines of data/book.json are picked with the seed, so the same seed and the same
 ## choices give the same book.
 ##
@@ -43,8 +45,16 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	var narration: RefCounted = game.narration
 	var told: Array[Dictionary] = []
 	var last_turn := -1
-	for entry: Dictionary in narration.record:
-		var text := _text_of(entry, data, lines, game)
+	var told_for_choice := _opens_told_for_choices(narration.record)
+	for i: int in narration.record.size():
+		var entry: Dictionary = narration.record[i]
+		if told_for_choice.values().has(i):
+			continue
+		var text: String = (
+			narration.record[told_for_choice[i]]["text"]
+			if told_for_choice.has(i)
+			else _text_of(entry, data, lines, game)
+		)
 		if text.is_empty():
 			continue
 		var turn: int = entry["turn"]
@@ -55,6 +65,31 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	if narration.has_ended():
 		told.append(_sentence(CLOSING, last_turn, lines.pick(CLOSING, data["closing"], {})))
 	return told
+
+
+## Index of a spread or move choice in the record → index of the open beat of the region
+## thread it starts on the same turn. The open beat is told in the choice's place, since
+## both say the same: "They spread across the Shallows. Some of them crossed into the
+## Shallows, a new kind of land."
+static func _opens_told_for_choices(record: Array[Dictionary]) -> Dictionary:
+	var pairs := {}
+	for i: int in record.size():
+		var choice: Dictionary = record[i]
+		if choice["kind"] != Narration.RECORD_CHOICE or not choice["slots"].has("region"):
+			continue
+		for j: int in range(i + 1, record.size()):
+			var beat: Dictionary = record[j]
+			if beat["turn"] != choice["turn"]:
+				break
+			if (
+				beat["kind"] == Narration.RECORD_BEAT
+				and beat["beat"] == "open"
+				and beat["slots"].get("region", "") == choice["slots"]["region"]
+				and not pairs.values().has(j)
+			):
+				pairs[i] = j
+				break
+	return pairs
 
 
 static func _sentence(kind: String, turn: int, text: String) -> Dictionary:

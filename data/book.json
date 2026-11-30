@@ -16,7 +16,21 @@
       "They took more ground in the {region}.",
       "Some pushed farther into the {region}.",
       "They spread across the {region}.",
-      "A few groups found room in the {region}."
+      "A few groups found room in the {region}.",
+      "Their numbers grew, and so did their hold on the {region}.",
+      "More of their young were raised in the {region}.",
+      "Bit by bit, the {region} filled with their kind.",
+      "Another group settled in the {region}."
+    ],
+    "flee": [
+      "They left the path of the {event}.",
+      "They moved out of the {event}'s way.",
+      "They fled ahead of the {event}."
+    ],
+    "stay": [
+      "They stayed to face the {event}.",
+      "They braced for the {event}.",
+      "They did not run from the {event}."
     ],
     "move": [
       "A whole band of them moved to the {region}.",

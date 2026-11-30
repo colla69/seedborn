@@ -29,7 +29,11 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 					h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE
 				)
 		)
-		assert_eq(_turns_of(choices), _turns_of(made), label)
+		var noted: Array = game.narration.record.filter(
+			func(e: Dictionary) -> bool: return e["kind"] == Narration.RECORD_CHOICE
+		)
+		assert_eq(_turns_of(choices), _turns_of(noted), label)
+		assert_eq(_turns_of(noted), _turns_of(_one_per_flee(made)), label)
 		choices_seen += choices.size()
 		var book_text := " ".join(Book.chapter_one(game))
 		var at := 0
@@ -42,7 +46,7 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 			assert_true(
 				found >= 0, "%s: close missing or out of order: %s" % [label, entry["text"]]
 			)
-			at = maxi(found, at)
+			at = found + (entry["text"] as String).length()
 			closes_seen += 1
 		var last_turn := 0
 		for sentence: Dictionary in sentences:
@@ -82,8 +86,10 @@ func test_the_book_of_40_turns_reads_in_about_two_minutes() -> void:
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
 	var game := GameState.new_game(42, true)
 	var sentences := Book.sentences(game)
-	assert_eq(sentences.size(), 1, "only the arrival before the first turn")
 	assert_eq(sentences[0]["kind"], Narration.RECORD_ARRIVAL)
+	for sentence: Dictionary in sentences.slice(1):
+		assert_eq(sentence["kind"], Narration.RECORD_BEAT, "only beats follow the arrival")
+		assert_eq(sentence["turn"], sentences[0]["turn"], "a beat told before turn 1 is in it")
 	var text: String = sentences[0]["text"]
 	assert_true(not text.contains("{") and not text.contains("}"), text)
 	assert_true(text.contains(game.chemistry["name"].to_lower()), text)
@@ -116,6 +122,46 @@ func test_a_choice_names_its_region_or_trait() -> void:
 		assert_true(sentences[i]["text"].contains(name), "%s: %s" % [name, sentences[i]["text"]])
 
 
+func test_the_answer_to_an_events_choice_is_a_choice_in_the_book() -> void:
+	for answer: String in ["flee", "stay"]:
+		var game := GameState.new_game(42, true)
+		assert_true(game.pending_choice != game.NO_CHOICE, "seed 42 hands a choice at once")
+		var event_name: String = game._event_name(game.events[game.pending_choice]).to_lower()
+		var answered: bool = game.flee() if answer == "flee" else game.stay()
+		assert_true(answered, answer)
+		var last: Dictionary = Book.sentences(game)[-1]
+		assert_eq(last["kind"], Narration.RECORD_CHOICE, answer)
+		assert_true((last["text"] as String).contains(event_name), last["text"])
+
+
+## "They spread across the Shallows. Some of them crossed into the Shallows, a new kind of
+## land." The open beat of a region thread is told in the place of the spread or move
+## that started it, and once.
+func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void:
+	var pairs := 0
+	for seed_value: int in SEEDS:
+		var game := _played(seed_value)
+		var record: Array[Dictionary] = game.narration.record
+		var sentences := Book.sentences(game)
+		var book_text := " ".join(Book.chapter_one(game))
+		for i: int in record.size():
+			var choice: Dictionary = record[i]
+			if choice["kind"] != Narration.RECORD_CHOICE or not choice["slots"].has("region"):
+				continue
+			var open := _open_on(record, i)
+			if open.is_empty():
+				continue
+			pairs += 1
+			var label := "seed %d: %s" % [seed_value, open["text"]]
+			assert_eq(book_text.count(open["text"]), 1, label)
+			var told := sentences.filter(
+				func(s: Dictionary) -> bool:
+					return s["kind"] == Narration.RECORD_CHOICE and s["text"] == open["text"]
+			)
+			assert_eq(told.size(), 1, label)
+	assert_true(pairs > 0, "no choice opened a region thread")
+
+
 ## A list that starts over could pick the line it just told: "In time, they grew Ground
 ## Ears. In time, they grew Gut Garden."
 func test_no_line_follows_itself_when_its_list_starts_over() -> void:
@@ -137,6 +183,35 @@ func _played(seed_value: int) -> RefCounted:
 			break
 		ScriptedPlay.play_turn(game)
 	return game
+
+
+## The open beat on the region of the choice at index i, told on its turn, or empty.
+static func _open_on(record: Array[Dictionary], i: int) -> Dictionary:
+	var choice: Dictionary = record[i]
+	for entry: Dictionary in record.slice(i + 1):
+		if entry["turn"] != choice["turn"]:
+			break
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and entry["beat"] == "open"
+			and entry["slots"].get("region", "") == choice["slots"]["region"]
+		):
+			return entry
+	return {}
+
+
+## The history's choices with one entry per flee: a flee logs one action per region that
+## fled, but it is one choice.
+static func _one_per_flee(made: Array) -> Array:
+	var choices: Array = []
+	for entry: Dictionary in made:
+		var fled: bool = (entry["text"] as String).begins_with("Fled")
+		var last: Dictionary = choices[-1] if not choices.is_empty() else {}
+		if fled and not last.is_empty() and last["turn"] == entry["turn"]:
+			if (last["text"] as String).begins_with("Fled"):
+				continue
+		choices.append(entry)
+	return choices
 
 
 static func _turns_of(entries: Array) -> Array[int]:
