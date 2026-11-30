@@ -34,10 +34,19 @@ const SPECIES := "species"
 const END_THREAD := "end"
 ## The thread of a turn where no other thread has a beat. It has a single beat.
 const QUIET_THREAD := "quiet"
+## The thread of a spread or move back into a land the species left. It has a single beat,
+## told first on the turn after the choice.
+const RETURN_THREAD := "return"
+const RETURN_FACT := "returned"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]
 ## The choices that take the species into a region, noted with {"region"} and "held".
 const MOVE_CHOICES: Array[String] = ["spread", "move"]
+## The choices that leave the event's land, noted with {"where"}, such as "the Plains".
+const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
+## The facts of the kept beats that tell the species gone from the event's land {where}.
+## The build beat event_fled says it too, but only after a flee, which counts already.
+const GONE_FACTS: Array[String] = ["event_struck_fled"]
 ## The kinds of record entries.
 const RECORD_ARRIVAL := "arrival"
 const RECORD_BEAT := "beat"
@@ -76,7 +85,9 @@ const RECORD_CHOICE := "choice"
 ## - species_gone: the species holds no region at all;
 ## - quiet: no other thread has a beat this turn, and the player made no choice in it;
 ## - quiet_after_choice: no other thread has a beat this turn, but the player spread,
-##   moved or unlocked a trait in it.
+##   moved or unlocked a trait in it;
+## - returned: the player spread or moved back into a land the story had told them gone
+##   from, by a flee or a gone beat.
 const FACTS: Array[String] = [
 	"event_announced",
 	"event_coming",
@@ -105,6 +116,7 @@ const FACTS: Array[String] = [
 	"species_gone",
 	"quiet",
 	"quiet_after_choice",
+	RETURN_FACT,
 ]
 const QUIET_FACT := "quiet"
 const QUIET_AFTER_CHOICE_FACT := "quiet_after_choice"
@@ -128,6 +140,9 @@ var _kinds: Dictionary = {}
 var _kind_order: Array[String] = []
 var _end: Array = []
 var _quiet: Array = []
+var _return: Array = []
+## The {where} of the lands the story last told them gone from, such as "the Plains".
+var _left: Dictionary = {}
 ## The open threads, oldest first: {"id", "subject", "next" (index in BEATS), "slots"}.
 var _open: Array[Dictionary] = []
 ## "<thread>:<slots>" of every thread opened so far, for the threads marked "once". It
@@ -192,20 +207,27 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 		# What new_game() tells before any turn has ended belongs to the arrival's turn.
 		entry["turn"] = maxi(game.turn - 1, record[0]["turn"])
 		record.append(entry)
+		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
+			_left[beat["slots"]["where"]] = true
 	return told
 
 
 ## Adds the player's choice on this turn to the record: choice is "spread", "move",
 ## "unlock", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
-## slots the names its line may use, {"region"}, {"trait"} or {"event"}. Call it for a
-## spread or a move before the choice changes game.populations: those also note "held",
-## whether the species held a region of that name already, so the book can tell a return.
+## slots the names its line may use, {"region"}, {"trait"} or {"event"}, and for a flee
+## also {"where"}, the land they left. Call it for a spread or a move before the choice
+## changes game.populations: those also note "held", whether the species held a region of
+## that name already, and "returning", whether the story told them gone from a land of
+## that name since they last went into one, so the book and the turn after tell a return.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 	var entry := {"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots}
+	if choice in FLEE_CHOICES:
+		_left[slots["where"]] = true
 	if choice in MOVE_CHOICES:
 		entry["held"] = game.populations.keys().any(
 			func(id: int) -> bool: return _region_names[id] == slots["region"]
 		)
+		entry["returning"] = _left.erase("the %s" % slots["region"])
 	record.append(entry)
 
 
@@ -230,6 +252,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		var end_thread := {"id": END_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
 		told.append(_beat(end_thread, _end[0]))
 		return told
+	told.append_array(_return_beats(game))
 	var choice_thread := _choice_thread(game)
 	# Told after the open threads' beats, as every new thread is, but its room is kept.
 	var reserved: Array[Dictionary] = []
@@ -263,6 +286,28 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 	_has_told = true
 	_remember(game)
 	return told
+
+
+## A beat for each spread or move of the turn that ended that went back into a land they
+## had left: without it the turn told the step back as nothing, or as a new land.
+func _return_beats(game: RefCounted) -> Array[Dictionary]:
+	var ended_turn: int = game.turn - 1
+	var beats: Array[Dictionary] = []
+	for entry: Dictionary in record:
+		if entry["kind"] != RECORD_CHOICE or entry["turn"] != ended_turn:
+			continue
+		if not entry.get("returning", false):
+			continue
+		var thread := {
+			"id": RETURN_THREAD,
+			"subject": -1,
+			"next": CLOSE,
+			"slots": {"region": entry["slots"]["region"]}
+		}
+		var beat := _beat(thread, _return[0])
+		if _fits(beats, beat):
+			beats.append(beat)
+	return beats
 
 
 ## The quiet case of the turn that ended: after a spread, a move or an unlock, one whose
@@ -650,3 +695,4 @@ func _load(path: String) -> void:
 			_choice_kind = kind["id"]
 	_end = data["end"]
 	_quiet = data["quiet"]
+	_return = data["return"]

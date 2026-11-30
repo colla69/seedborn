@@ -20,12 +20,11 @@ const Narration := preload("res://src/story/narration.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
-## The end thread's place is the closing line's, and a quiet turn's is a join's.
-const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.QUIET_THREAD]
-## The facts of event beats that tell the species gone from the event's land.
-const GONE_FACTS: Array[String] = ["event_fled", "event_struck_fled"]
-## The choices that tell the species gone from the event's land, their slot {where}.
-const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
+## The end thread's place is the closing line's, a quiet turn's is a join's, and a return
+## beat's is the return line of its choice.
+const DROPPED_THREADS: Array[String] = [
+	Narration.END_THREAD, Narration.QUIET_THREAD, Narration.RETURN_THREAD
+]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
 ## The kinds of sentences the book adds to the record's.
@@ -162,35 +161,27 @@ static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 ## or a move into a land a kept event beat or a flee told them gone from: "held" counts lands by
 ## name, and seed 175 held one Plains while it spread back into the other one, which the
 ## volcano had found empty. A choice told by its open beat (told_for_choice) is never left
-## out, since the open beat is then told in its place.
+## out, since the open beat is then told in its place. Narration notes the return as
+## "returning".
 static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
 	var named := {}
 	var repeats := {}
-	# The {where} of the lands the book last told them gone from, such as "the Plains".
-	var left := {}
 	for index: int in record.size():
 		var entry: Dictionary = record[index]
 		match entry["kind"]:
 			Narration.RECORD_ARRIVAL:
 				named[entry["region"]] = true
 			Narration.RECORD_BEAT:
-				if not _is_kept_beat(entry, narration):
-					continue
-				if entry["slots"].has("region"):
+				if _is_kept_beat(entry, narration) and entry["slots"].has("region"):
 					named[entry["slots"]["region"]] = true
-				if GONE_FACTS.has(entry["fact"]):
-					left[entry["slots"]["where"]] = true
 			Narration.RECORD_CHOICE:
-				if FLEE_CHOICES.has(entry["choice"]):
-					left[entry["slots"]["where"]] = true
 				if not Narration.MOVE_CHOICES.has(entry["choice"]):
 					continue
 				var region: String = entry["slots"]["region"]
 				var told_and_held: bool = named.has(region) and entry["held"]
-				var returning: bool = left.erase("the %s" % region)
 				var repeated: bool = (
-					(told_and_held and not returning)
+					(told_and_held and not entry["returning"])
 					or _beat_names_in_turn(record, index, region, narration)
 				)
 				if repeated and not told_for_choice.has(index):
@@ -244,6 +235,9 @@ static func _text_of(
 			return lines.pick("opening", data["opening"], _arrival_slots(entry, game))
 		Narration.RECORD_CHOICE:
 			var choice: String = entry["choice"]
+			if entry.get("returning", false):
+				var list_name := "%s_back" % choice
+				return lines.pick(list_name, data["returns"][choice], entry["slots"])
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
 			return entry["text"] if _is_kept_beat(entry, game.narration) else ""

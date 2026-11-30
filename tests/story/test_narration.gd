@@ -272,6 +272,8 @@ func test_every_line_in_the_data_is_one_sentence_with_known_slots() -> void:
 			assert_true(not kind["beats"][beat].is_empty(), "%s has no %s" % [kind["id"], beat])
 			for case: Dictionary in kind["beats"][beat]:
 				slots_of[case] = slots
+	for case: Dictionary in data["return"]:
+		slots_of[case] = ["region"]
 	# "a {event}" reads wrong for a name that starts with a vowel, such as "a ice age".
 	var article := RegEx.create_from_string("(?i)\\ban? \\{event\\}")
 	# "in {where}" reads wrong when {where} is "the whole planet".
@@ -385,7 +387,7 @@ static func _data() -> Dictionary:
 
 ## Every case of the data: those of each thread's beats, the end's and the quiet turn's.
 static func _cases(data: Dictionary) -> Array:
-	var cases: Array = data["end"] + data["quiet"]
+	var cases: Array = data["end"] + data["quiet"] + data["return"]
 	for kind: Dictionary in data["threads"]:
 		for beat: String in Narration.BEATS:
 			cases.append_array(kind["beats"][beat])
@@ -422,6 +424,8 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	match beat["fact"]:
 		"quiet", "quiet_after_choice":
 			return beat["thread"] == Narration.QUIET_THREAD
+		Narration.RETURN_FACT:
+			return beat["thread"] == Narration.RETURN_THREAD
 		"species_widest":
 			return Narration.WIDE.any(
 				func(mark: int) -> bool: return seen["most"] < mark and mark <= held.size()

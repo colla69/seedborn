@@ -752,5 +752,16 @@
       "Their kind settled into the course they had set.",
       "Whether it had been wise, the seasons would tell."
     ]}
+  ],
+  "return": [
+    {"fact": "returned", "lines": [
+      "Some of them went back into the {region}.",
+      "Some of them found their way back to the {region}.",
+      "Some of them would not keep away from the {region}."
+    ], "spoken": [
+      "Some of them went back to the land they had left.",
+      "Some of them found their way back to the land they had left.",
+      "Some of them would not keep away from the land they had left."
+    ]}
   ]
 }
