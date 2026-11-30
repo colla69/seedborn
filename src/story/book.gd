@@ -22,6 +22,8 @@ const DROPPED_BEATS: Array[String] = ["build"]
 const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.QUIET_THREAD]
 ## The choices that take the species into a region, noted with {"region"}.
 const MOVE_CHOICES: Array[String] = ["spread", "move"]
+## The facts of event beats that tell the species gone from the event's land.
+const GONE_FACTS: Array[String] = ["event_fled", "event_struck_fled"]
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
@@ -73,25 +75,38 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 ## and those into a region a kept beat of the same turn names, since that beat tells the
 ## move. Without them, a book of 40 turns ran past its length with "Some of them spread
 ## into the Plains." again and again. A return into a land they had left is kept, or the
-## book would jump from "none of them there" to "they were still there".
+## book would jump from "none of them there" to "they were still there". So is a spread
+## or a move into a land a kept event beat told them gone from: "held" counts lands by
+## name, and seed 175 held one Plains while it spread back into the other one, which the
+## volcano had found empty.
 static func _repeated_moves(narration: RefCounted) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
 	var named := {}
 	var repeats := {}
+	# The {where} of the lands the book last told them gone from, such as "the Plains".
+	var left := {}
 	for index: int in record.size():
 		var entry: Dictionary = record[index]
 		match entry["kind"]:
 			Narration.RECORD_ARRIVAL:
 				named[entry["region"]] = true
 			Narration.RECORD_BEAT:
-				if _is_kept_beat(entry, narration) and entry["slots"].has("region"):
+				if not _is_kept_beat(entry, narration):
+					continue
+				if entry["slots"].has("region"):
 					named[entry["slots"]["region"]] = true
+				if GONE_FACTS.has(entry["fact"]):
+					left[entry["slots"]["where"]] = true
 			Narration.RECORD_CHOICE:
 				if not MOVE_CHOICES.has(entry["choice"]):
 					continue
 				var region: String = entry["slots"]["region"]
 				var told_and_held: bool = named.has(region) and entry["held"]
-				if told_and_held or _beat_names_in_turn(record, index, region, narration):
+				var returning: bool = left.erase("the %s" % region)
+				if (
+					(told_and_held and not returning)
+					or _beat_names_in_turn(record, index, region, narration)
+				):
 					repeats[index] = true
 				named[region] = true
 	return repeats

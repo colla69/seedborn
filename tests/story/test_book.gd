@@ -189,12 +189,14 @@ func test_a_choice_names_its_region_or_trait() -> void:
 
 ## Seed 175 told "Some of them spread into the Plains." six times, the Plains being where
 ## the seed woke, and its book ran past its length. A spread or a move names a region the
-## book has not named before, unless the species had left every land of that name.
+## book has not named before, unless the species had left every land of that name, or the
+## book told them gone from it.
 func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 	var dropped := 0
 	for seed_value: int in SEEDS:
 		var game := _played(seed_value)
 		var named: Array[String] = []
+		var left: Array[String] = []
 		for entry: Dictionary in game.narration.record:
 			if entry["kind"] == Narration.RECORD_ARRIVAL:
 				named.append(entry["region"])
@@ -202,6 +204,12 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 		var record: Array[Dictionary] = game.narration.record
 		for index: int in record.size():
 			var entry: Dictionary = record[index]
+			if (
+				entry["kind"] == Narration.RECORD_BEAT
+				and Book.GONE_FACTS.has(entry["fact"])
+				and Book._is_kept_beat(entry, game.narration)
+			):
+				left.append(entry["slots"]["where"])
 			if entry["kind"] != Narration.RECORD_CHOICE or entry["choice"] == "unlock":
 				continue
 			if repeats.has(index):
@@ -209,6 +217,8 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 				continue
 			var region: String = entry["slots"]["region"]
 			var again: bool = named.has(region) and entry["held"]
+			again = again and not left.has("the %s" % region)
+			left.erase("the %s" % region)
 			assert_true(not again, "seed %d: %s named again" % [seed_value, region])
 			named.append(region)
 	assert_true(dropped > 0, "no spread or move was left out")
@@ -239,6 +249,44 @@ func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
 	assert_true(choices[-1]["text"].contains(home), "the return is missing: %s" % [choices])
 
 
+## Seed 175's book told "Then the volcano came to the Plains, and found none of them there."
+## and then "The volcano was over, and they were still there." It has two Plains: they
+## held the one they woke in, so the book dropped their spread back into the struck one as
+## a repeat. A book that tells them gone from an event's land tells the step that brings
+## them back before the event's close says they are there.
+func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
+	var returns := 0
+	for game: RefCounted in _printout_games():
+		var record: Array[Dictionary] = game.narration.record
+		var repeats := Book._repeated_moves(game.narration)
+		# Event subject → the land the book last told them gone from, as "the Plains".
+		var gone := {}
+		for index: int in record.size():
+			var entry: Dictionary = record[index]
+			if entry["kind"] == Narration.RECORD_CHOICE:
+				if repeats.has(index) or not entry["slots"].has("region"):
+					continue
+				var into := "the %s" % entry["slots"]["region"]
+				for subject: int in gone.keys():
+					if gone[subject] == into:
+						gone.erase(subject)
+						returns += 1
+			elif (
+				entry["kind"] == Narration.RECORD_BEAT
+				and entry["slots"].has("where")
+				and Book._is_kept_beat(entry, game.narration)
+			):
+				if Book.GONE_FACTS.has(entry["fact"]):
+					gone[entry["subject"]] = entry["slots"]["where"]
+				elif entry["fact"] == "event_survived":
+					var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
+					assert_true(
+						not gone.has(entry["subject"]),
+						"%s: back in %s, no return told" % [label, gone.get(entry["subject"])]
+					)
+	assert_true(returns > 0, "no book told a return into an event's land")
+
+
 ## A list that starts over could pick the line it just told: "In time, they grew Ground
 ## Ears. In time, they grew Gut Garden."
 func test_no_line_follows_itself_when_its_list_starts_over() -> void:
@@ -260,6 +308,23 @@ func _played(seed_value: int) -> RefCounted:
 			break
 		ScriptedPlay.play_turn(game)
 	return game
+
+
+## The games of _played and those of tools/print_stories.gd, played as its books are.
+func _printout_games() -> Array[RefCounted]:
+	var games: Array[RefCounted] = []
+	for seed_value: int in SEEDS:
+		games.append(_played(seed_value))
+	for mild: bool in [true, false]:
+		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
+		for seed_value: int in seeds:
+			var game := GameState.new_game(seed_value, mild)
+			for turn: int in PrintStories.BOOK_TURNS:
+				if game.populations.is_empty():
+					break
+				ScriptedPlay.play_turn(game)
+			games.append(game)
+	return games
 
 
 static func _turns_of(entries: Array) -> Array[int]:
