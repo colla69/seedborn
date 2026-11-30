@@ -13,14 +13,10 @@
   ],
   "choices": {
     "spread": [
-      "They took more ground in the {region}.",
-      "Some pushed farther into the {region}.",
-      "They spread across the {region}.",
-      "A few groups found room in the {region}.",
-      "Their hold on the {region} grew.",
-      "More of their young were raised in the {region}.",
-      "Bit by bit, the {region} filled with their kind.",
-      "Another group settled in the {region}."
+      "Some of them went on into the {region}.",
+      "Part of them pushed on into the {region}.",
+      "Some of them spread into the {region}.",
+      "A few groups set out for the {region}."
     ],
     "flee": [
       "They fled the {event} for the {region}.",

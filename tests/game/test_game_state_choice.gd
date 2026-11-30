@@ -248,12 +248,15 @@ func test_the_fled_lines_wait_for_the_species_to_be_out_of_the_path() -> void:
 
 ## On seed 42 a second volcano's choice opens over the Plains while the first volcano's
 ## thread is still open there: no turn may tell the older thread on those names again.
+## A beat that names nothing, such as a quiet line or the species' range, takes no names.
 func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
 	var game := GameState.new_game(42, true)
 	var owner := {}
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)
 		for beat: Dictionary in game.last_story:
+			if beat["slots"].is_empty():
+				continue
 			var key := "%s:%d" % [beat["thread"], beat["subject"]]
 			var slots := str(beat["slots"])
 			if beat["beat"] == "open":

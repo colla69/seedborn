@@ -1,10 +1,13 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out. It
-## keeps every thread's open, peak and close and every choice, and drops the builds and
-## the end thread, whose place the closing line takes. A spread or move that opens a
-## region thread on its region is told by that thread's open beat, in the choice's place.
-## A gap of JOIN_TURNS turns or more between two kept beats starts a new paragraph with a
-## join, such as "Seasons went by."
+## keeps every thread's open, peak and close and every unlock, flee and stay, and drops the
+## builds, the quiet lines and the end thread, whose place the closing line takes. A spread
+## or move that opens a region thread on its region is told by that thread's open beat, in
+## the choice's place. Any other spread or move is kept only into a region the book has not
+## named yet. A thread with a
+## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
+## turns or more between two kept beats starts a new paragraph with a join, such as
+## "Seasons went by."
 ## The lines of data/book.json are picked with the seed, so the same seed and the same
 ## choices give the same book.
 ##
@@ -17,6 +20,14 @@ const Narration := preload("res://src/story/narration.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
+## The end thread's place is the closing line's, and a quiet turn's is a join's.
+const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.QUIET_THREAD]
+## The facts of event beats that tell the species gone from the event's land.
+const GONE_FACTS: Array[String] = ["event_fled", "event_struck_fled"]
+## The choices that tell the species gone from the event's land, their slot {where}.
+const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
+## The fact of the strike beat that tells the species stayed in the event's path.
+const STAYED_STRIKE := "event_struck_stayed"
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
@@ -45,14 +56,16 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	var narration: RefCounted = game.narration
 	var told: Array[Dictionary] = []
 	var last_turn := -1
-	var told_for_choice := _opens_told_for_choices(narration.record)
-	for i: int in narration.record.size():
-		var entry: Dictionary = narration.record[i]
-		if told_for_choice.values().has(i):
+	var told_for_choice := _opens_told_for_choices(narration)
+	var repeats := _repeated_moves(narration, told_for_choice)
+	repeats.merge(_answers_told_twice(narration))
+	for index: int in narration.record.size():
+		if repeats.has(index) or told_for_choice.values().has(index):
 			continue
+		var entry: Dictionary = narration.record[index]
 		var text: String = (
-			narration.record[told_for_choice[i]]["text"]
-			if told_for_choice.has(i)
+			narration.record[told_for_choice[index]]["text"]
+			if told_for_choice.has(index)
 			else _text_of(entry, data, lines, game)
 		)
 		if text.is_empty():
@@ -67,15 +80,62 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	return told
 
 
-## Index of a spread or move choice in the record → index of the open beat of the region
-## thread it starts on the same turn. The open beat is told in the choice's place, since
-## both say the same: "They spread across the Shallows. Some of them crossed into the
+## The record indices of the lines that tell an answer to an event a second time, which
+## seed 175's book needed to stay within its length once flee and stay were choices:
+## the open beat of the land a flee reached on its turn, after "They escaped the volcano
+## into the Open Sea.", and a stay whose event's strike tells it, as "The ice age struck
+## the whole planet, and they took it where they stood."
+static func _answers_told_twice(narration: RefCounted) -> Dictionary:
+	var record: Array[Dictionary] = narration.record
+	var twice := {}
+	for i: int in record.size():
+		var choice: Dictionary = record[i]
+		if choice["kind"] != Narration.RECORD_CHOICE:
+			continue
+		if choice["choice"] == "flee":
+			for j: int in range(i + 1, record.size()):
+				var beat: Dictionary = record[j]
+				if beat["turn"] != choice["turn"]:
+					break
+				if (
+					beat["kind"] == Narration.RECORD_BEAT
+					and beat["beat"] == "open"
+					and beat["slots"].get("region", "") == choice["slots"]["region"]
+				):
+					twice[j] = true
+		elif choice["choice"] == "stay":
+			var strike := _strike_after(narration, i, choice["slots"]["event"])
+			if strike.get("fact", "") == STAYED_STRIKE:
+				twice[i] = true
+	return twice
+
+
+## The first kept strike beat of the event named event after the record entry at index,
+## or empty.
+static func _strike_after(narration: RefCounted, index: int, event: String) -> Dictionary:
+	for entry: Dictionary in narration.record.slice(index + 1):
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and (entry["fact"] as String).begins_with("event_struck")
+			and entry["slots"].get("event", "") == event
+			and _is_kept_beat(entry, narration)
+		):
+			return entry
+	return {}
+
+
+## Index of a spread or move choice in the record → index of the kept open beat of the
+## region thread it starts on the same turn. The open beat is told in the choice's place,
+## since both say the same: "They spread across the Shallows. Some of them crossed into the
 ## Shallows, a new kind of land."
-static func _opens_told_for_choices(record: Array[Dictionary]) -> Dictionary:
+static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
+	var record: Array[Dictionary] = narration.record
 	var pairs := {}
 	for i: int in record.size():
 		var choice: Dictionary = record[i]
-		if choice["kind"] != Narration.RECORD_CHOICE or not choice["choice"] in ["spread", "move"]:
+		if choice["kind"] != Narration.RECORD_CHOICE:
+			continue
+		if not Narration.MOVE_CHOICES.has(choice["choice"]):
 			continue
 		for j: int in range(i + 1, record.size()):
 			var beat: Dictionary = record[j]
@@ -85,11 +145,83 @@ static func _opens_told_for_choices(record: Array[Dictionary]) -> Dictionary:
 				beat["kind"] == Narration.RECORD_BEAT
 				and beat["beat"] == "open"
 				and beat["slots"].get("region", "") == choice["slots"]["region"]
+				and _is_kept_beat(beat, narration)
 				and not pairs.values().has(j)
 			):
 				pairs[i] = j
 				break
 	return pairs
+
+
+## The record indices of the spread and move notes the book leaves out: those into a
+## region the book has named already while the species still held a land of that name,
+## and those into a region a kept beat of the same turn names, since that beat tells the
+## move. Without them, a book of 40 turns ran past its length with "Some of them spread
+## into the Plains." again and again. A return into a land they had left is kept, or the
+## book would jump from "none of them there" to "they were still there". So is a spread
+## or a move into a land a kept event beat or a flee told them gone from: "held" counts lands by
+## name, and seed 175 held one Plains while it spread back into the other one, which the
+## volcano had found empty. A choice told by its open beat (told_for_choice) is never left
+## out, since the open beat is then told in its place.
+static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) -> Dictionary:
+	var record: Array[Dictionary] = narration.record
+	var named := {}
+	var repeats := {}
+	# The {where} of the lands the book last told them gone from, such as "the Plains".
+	var left := {}
+	for index: int in record.size():
+		var entry: Dictionary = record[index]
+		match entry["kind"]:
+			Narration.RECORD_ARRIVAL:
+				named[entry["region"]] = true
+			Narration.RECORD_BEAT:
+				if not _is_kept_beat(entry, narration):
+					continue
+				if entry["slots"].has("region"):
+					named[entry["slots"]["region"]] = true
+				if GONE_FACTS.has(entry["fact"]):
+					left[entry["slots"]["where"]] = true
+			Narration.RECORD_CHOICE:
+				if FLEE_CHOICES.has(entry["choice"]):
+					left[entry["slots"]["where"]] = true
+				if not Narration.MOVE_CHOICES.has(entry["choice"]):
+					continue
+				var region: String = entry["slots"]["region"]
+				var told_and_held: bool = named.has(region) and entry["held"]
+				var returning: bool = left.erase("the %s" % region)
+				var repeated: bool = (
+					(told_and_held and not returning)
+					or _beat_names_in_turn(record, index, region, narration)
+				)
+				if repeated and not told_for_choice.has(index):
+					repeats[index] = true
+				named[region] = true
+	return repeats
+
+
+## Whether a kept beat of the same turn as the choice at index names region.
+static func _beat_names_in_turn(
+	record: Array[Dictionary], index: int, region: String, narration: RefCounted
+) -> bool:
+	var turn: int = record[index]["turn"]
+	for entry: Dictionary in record.slice(index + 1):
+		if entry["turn"] != turn:
+			return false
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and _is_kept_beat(entry, narration)
+			and entry["slots"].get("region", "") == region
+		):
+			return true
+	return false
+
+
+static func _is_kept_beat(entry: Dictionary, narration: RefCounted) -> bool:
+	return (
+		not DROPPED_THREADS.has(entry["thread"])
+		and not DROPPED_BEATS.has(entry["beat"])
+		and narration.is_in_book(entry["thread"], entry["beat"])
+	)
 
 
 static func _sentence(kind: String, turn: int, text: String) -> Dictionary:
@@ -114,9 +246,7 @@ static func _text_of(
 			var choice: String = entry["choice"]
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
-			if entry["thread"] == Narration.END_THREAD or DROPPED_BEATS.has(entry["beat"]):
-				return ""
-			return entry["text"]
+			return entry["text"] if _is_kept_beat(entry, game.narration) else ""
 	return ""
 
 

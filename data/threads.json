@@ -5,12 +5,16 @@
       "subject": "event",
       "choice": [
         {"text": "Over {where}, the signs of a coming {event} grew plain. It would not wait long.",
+          "spoken": "The signs of a coming danger grew plain. The danger would not wait long.",
           "flee": "Flee to new ground", "stay": "Stay and brace", "no_flee": "Nowhere left to flee"},
         {"text": "Over {where}, a coming {event} began to show. Those in its path had little time.",
+          "spoken": "A coming danger began to show. Those in its path had little time.",
           "flee": "Leave {where}", "stay": "Hold the ground", "no_flee": "Nowhere to go"},
         {"text": "The signs over {where} spoke of a great {event}. Their ground would not stay safe.",
+          "spoken": "The signs spoke of something great. Their ground would not stay safe.",
           "flee": "Move out of reach", "stay": "Stay and endure", "no_flee": "No way out"},
         {"text": "A great {event} gathered over {where}. It was headed their way.",
+          "spoken": "A great danger gathered. The danger was headed their way.",
           "flee": "Seek safer land", "stay": "Wait it out", "no_flee": "No safer land"}
       ],
       "beats": {
@@ -20,6 +24,11 @@
             "Something over {where} hinted at the {event} to come.",
             "The signs over {where} warned of a looming {event}.",
             "A great {event} began to stir over {where}."
+          ], "spoken": [
+            "Signs of something coming showed in the sky.",
+            "Something far off hinted at the danger to come.",
+            "The signs warned of something looming.",
+            "Something great began to stir."
           ]}
         ],
         "build": [
@@ -28,18 +37,33 @@
             "They gave up {where} and settled on the land next to it.",
             "From new ground beyond {where}, they waited for the {event}.",
             "Behind them, {where} stood empty as the {event} drew near."
+          ], "spoken": [
+            "They left their ground for safer land, out of the danger's path.",
+            "They gave up their old ground and settled on the land next to it.",
+            "From safer ground, they waited for the danger.",
+            "Behind them, their old ground stood empty as the danger drew near."
           ]},
           {"fact": "event_stayed", "lines": [
             "They stayed where they were and waited for the {event}.",
             "They held their ground as the {event} drew near.",
             "They kept to their home ground and braced for the {event}.",
             "None of them stirred, and the {event} came closer."
+          ], "spoken": [
+            "They stayed where they were and waited for the danger.",
+            "They held their ground as the danger drew near.",
+            "They kept to their home ground and braced for the danger.",
+            "None of them stirred, and the danger came closer."
           ]},
           {"fact": "event_coming", "lines": [
             "Season by season, {where} waited for the {event}.",
             "Nothing had struck yet, but the {event} was close.",
             "Over {where}, the {event} drew nearer each season.",
             "Over {where}, the wait for the {event} went on."
+          ], "spoken": [
+            "Season by season, the land waited for the danger.",
+            "Nothing had struck yet, but the danger was close.",
+            "The danger drew nearer each season.",
+            "The wait for the danger went on."
           ]}
         ],
         "peak": [
@@ -48,18 +72,33 @@
             "Then the {event} came to {where}, and found none of them there.",
             "Behind them, the {event} fell on {where}.",
             "The {event} reached {where}, the land they had left."
+          ], "spoken": [
+            "The danger struck, but they were gone.",
+            "Then the danger came, and found none of them there.",
+            "Behind them, the danger fell on their old ground.",
+            "The danger reached the land they had left."
           ]},
           {"fact": "event_struck_stayed", "lines": [
             "Then the {event} came, and they were still there to meet it.",
             "The {event} struck {where}, and they took it where they stood.",
             "The {event} fell on them where they had stayed.",
             "The {event} broke over {where}, and they met it as they were."
+          ], "spoken": [
+            "Then the danger came, and they were still there to meet it.",
+            "The danger struck, and they took the blow where they stood.",
+            "The danger fell on them where they had stayed.",
+            "The danger broke over them, and they met it as they were."
           ]},
           {"fact": "event_struck", "lines": [
             "Then the {event} came to {where}.",
             "The {event} broke over {where}.",
             "The wait was over: the {event} had come.",
             "And then the {event} was upon {where}."
+          ], "spoken": [
+            "Then the danger came.",
+            "The danger broke over the land.",
+            "The wait was over: the danger had come.",
+            "And then the danger was upon the land."
           ]}
         ],
         "close": [
@@ -68,18 +107,33 @@
             "The {event} ended, and they had lived through it by giving up {where}.",
             "They had been spared the {event}, at the price of {where}.",
             "The {event} wore itself out over {where}, with none of them there."
+          ], "spoken": [
+            "The danger passed, and their old home lay behind them.",
+            "The danger ended, and they had lived through it by giving up their ground.",
+            "They had been spared the danger, at the price of their old home.",
+            "The danger wore itself out, with none of them there."
           ]},
           {"fact": "event_survived", "lines": [
             "When the {event} ended, some still lived where it had struck.",
             "The {event} was over, and they were still there.",
             "The {event} faded, and some of them still lived in its path.",
             "The {event} passed, and their kind still held its ground."
+          ], "spoken": [
+            "When the danger ended, some still lived where it had struck.",
+            "The danger was over, and they were still there.",
+            "The danger faded, and some of them still lived in its path.",
+            "The danger passed, and their kind still held its ground."
           ]},
           {"fact": "event_over", "lines": [
             "The {event} passed, and quiet came back to {where}.",
             "In time, the {event} over {where} was done.",
             "The {event} ended, and {where} went on as before.",
             "Over {where}, the {event} wore itself out."
+          ], "spoken": [
+            "The danger passed, and quiet came back to the land.",
+            "In time, the danger was done.",
+            "The danger ended, and the land went on as before.",
+            "In the end, the danger wore itself out."
           ]}
         ]
       }
@@ -88,6 +142,7 @@
       "id": "new_ground",
       "subject": "region",
       "early_close": ["region_lost"],
+      "book": ["open", "close"],
       "beats": {
         "open": [
           {"fact": "region_new_kind", "lines": [
@@ -95,6 +150,11 @@
             "Some of them crossed into the {region}, a new kind of land.",
             "None of them had lived in a place like the {region} before.",
             "In the {region}, a few of them settled on new ground."
+          ], "spoken": [
+            "A few of them reached a land unlike any they knew.",
+            "Some of them crossed into a new kind of land.",
+            "None of them had lived in a land like the new one before.",
+            "A few of them settled in a new land."
           ]}
         ],
         "build": [
@@ -103,18 +163,33 @@
             "The newcomers in the {region} multiplied.",
             "In the {region}, they found room, and their numbers grew.",
             "More of them lived in the {region} each season."
+          ], "spoken": [
+            "In the new land their numbers rose.",
+            "The newcomers multiplied.",
+            "In the new land, they found room, and their numbers grew.",
+            "More of them lived in the new land each season."
           ]},
           {"fact": "region_shrank", "lines": [
             "Life in the {region} was hard on the newcomers.",
             "The newcomers in the {region} began to thin out.",
             "Fewer of them were left in the {region} than before.",
             "Life in the {region} took a toll on the first settlers."
+          ], "spoken": [
+            "Life in the new land was hard on the newcomers.",
+            "The newcomers began to thin out.",
+            "Fewer of them were left in the new land than before.",
+            "Life in the new land took a toll on the first settlers."
           ]},
           {"fact": "region_held", "lines": [
             "The newcomers held on in the {region}.",
             "Their numbers in the {region} stayed as they were.",
             "In the {region}, little changed for them.",
             "The newcomers in the {region} neither grew nor dwindled."
+          ], "spoken": [
+            "The newcomers held on.",
+            "Their numbers in the new land stayed as they were.",
+            "In the new land, little changed for them.",
+            "The newcomers neither grew nor dwindled."
           ]}
         ],
         "peak": [
@@ -123,18 +198,33 @@
             "Life in the {region} was good to them now.",
             "In the {region}, more were born than were lost.",
             "{region} life suited them, and their numbers swelled."
+          ], "spoken": [
+            "In the new land, they ate well, and more were born.",
+            "Life in the new land was good to them now.",
+            "In the new land, more were born than were lost.",
+            "The new life suited them, and their numbers swelled."
           ]},
           {"fact": "region_shrank", "lines": [
             "Fewer of them woke each season in the {region}.",
             "In the {region}, more were lost than were born.",
             "In the {region}, their numbers fell.",
             "Life in the {region} was not kind to them, and they grew fewer."
+          ], "spoken": [
+            "Fewer of them woke each season in the new land.",
+            "In the new land, more were lost than were born.",
+            "In the new land, their numbers fell.",
+            "The new land was not kind to them, and they grew fewer."
           ]},
           {"fact": "region_held", "lines": [
             "Life in the {region} neither fed nor killed them.",
             "In the {region}, they neither rose nor fell.",
             "Their numbers in the {region} stayed level.",
             "In the {region}, they lived on, but no better than before."
+          ], "spoken": [
+            "Life in the new land neither fed nor killed them.",
+            "In the new land, they neither rose nor fell.",
+            "Their numbers in the new land stayed level.",
+            "In the new land, they lived on, but no better than before."
           ]}
         ],
         "close": [
@@ -143,12 +233,22 @@
             "Their kind had gone from the {region}.",
             "None of them remained in the {region}.",
             "Their time in the {region} was over."
+          ], "spoken": [
+            "No one was left in the new land.",
+            "Their kind had gone from the new land.",
+            "None of them remained in the new land.",
+            "Their time in the new land was over."
           ]},
           {"fact": "region_held", "lines": [
             "In the {region}, they had made one of their homes.",
             "For better or worse, they lived in the {region} now.",
             "From then on, some of them made their home in the {region}.",
             "They belonged to the {region} now, as much as anything did."
+          ], "spoken": [
+            "In the new land, they had made one of their homes.",
+            "For better or worse, they lived in the new land now.",
+            "From then on, some of them made their home in the new land.",
+            "They belonged to the new land now, as much as anything did."
           ]}
         ]
       }
@@ -164,6 +264,11 @@
             "Their bodies were not made for the {region}, and fewer lived.",
             "In the {region}, their numbers began to slip.",
             "In the {region}, they found too little and dwindled."
+          ], "spoken": [
+            "Life on one hard land did not suit them, and their numbers fell.",
+            "Their bodies were not made for one hard land, and fewer lived.",
+            "On one hard land, their numbers began to slip.",
+            "On one hard land, they found too little and dwindled."
           ]}
         ],
         "build": [
@@ -172,12 +277,22 @@
             "Their numbers in the {region} kept falling.",
             "Life in the {region} wore them down.",
             "The thinning in the {region} went on."
+          ], "spoken": [
+            "Each season fewer of them were left on the hard land.",
+            "Their numbers on the hard land kept falling.",
+            "Life on the hard land wore them down.",
+            "The thinning on the hard land went on."
           ]},
           {"fact": "region_held", "lines": [
             "They clung on in the {region}.",
             "In the {region}, it stayed hard, but they held on.",
             "Those in the {region} held their ground for now.",
             "In the {region}, the losses stopped for a while."
+          ], "spoken": [
+            "They clung on to the hard land.",
+            "On the hard land, it stayed lean, but they held on.",
+            "Those on the hard land held on for now.",
+            "On the hard land, the losses stopped for a while."
           ]}
         ],
         "peak": [
@@ -186,18 +301,33 @@
             "In the {region}, they were down to a few.",
             "A few of them were all that remained in the {region}.",
             "So few were left in the {region} that each one counted."
+          ], "spoken": [
+            "Only a handful were left on the hard land.",
+            "On the hard land, they were down to a few.",
+            "A few of them were all that remained on the hard land.",
+            "So few were left on the hard land that each one counted."
           ]},
           {"fact": "region_grew", "lines": [
             "Against the odds, their numbers in the {region} began to rise.",
             "Then, slowly, more of them were born in the {region}.",
             "In the {region}, the tide turned, and their numbers grew.",
             "The ones in the {region} found a way, and more were born."
+          ], "spoken": [
+            "Against the odds, their numbers on the hard land began to rise.",
+            "Then, slowly, more of them were born on the hard land.",
+            "On the hard land, the tide turned, and their numbers grew.",
+            "The ones on the hard land found a way, and more were born."
           ]},
           {"fact": "region_held", "lines": [
             "Life in the {region} tested them.",
             "In the {region}, the hard times were not over.",
             "Life in the {region} stayed hard.",
             "In the {region}, nothing came easy to them."
+          ], "spoken": [
+            "Life on the hard land tested them.",
+            "On the hard land, the lean times were not over.",
+            "Life on the hard land did not ease.",
+            "On the hard land, nothing came easy to them."
           ]}
         ],
         "close": [
@@ -206,12 +336,369 @@
             "None of them were left in the {region}.",
             "No trace of them was left in the {region}.",
             "In the {region}, the land had won, and none of them stayed."
+          ], "spoken": [
+            "The last of them on the hard land were gone.",
+            "None of them were left on the hard land.",
+            "No trace of them was left on the hard land.",
+            "The hard land had won, and none of them stayed."
           ]},
           {"fact": "region_held", "lines": [
             "Those in the {region} had learned to live there.",
             "The ones in the {region} had hardened to it.",
             "Life in the {region} was still hard, but some called it home.",
             "In the {region}, no room had been made for them, so they made it."
+          ], "spoken": [
+            "Those on the hard land had learned to live there.",
+            "The ones on the hard land had hardened to it.",
+            "Life on the hard land was still lean, but some called it home.",
+            "On the hard land, no room had been made for them, so they made it."
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "thriving",
+      "subject": "region",
+      "single": true,
+      "book": [],
+      "early_close": ["region_lost"],
+      "beats": {
+        "open": [
+          {"fact": "region_thriving", "lines": [
+            "In the {region}, their numbers swelled.",
+            "The {region} fed them well, and their numbers swelled.",
+            "Life in the {region} suited them, and they filled it.",
+            "The {region} had become their stronghold."
+          ], "spoken": [
+            "In their best land, their numbers swelled.",
+            "Their best land fed them well, and their numbers swelled.",
+            "Life in their best land suited them, and they filled it.",
+            "Their best land had become their stronghold."
+          ]}
+        ],
+        "build": [
+          {"fact": "region_grew", "lines": [
+            "In the {region}, there were more of them still.",
+            "The young ones crowded the {region}.",
+            "Each season the {region} held more of them.",
+            "Their numbers in the {region} kept climbing."
+          ], "spoken": [
+            "In their best land, there were more of them still.",
+            "The young ones crowded their best land.",
+            "Each season, their best land held more of them.",
+            "Their numbers in their best land kept climbing."
+          ]},
+          {"fact": "region_shrank", "lines": [
+            "Even in the {region}, some were lost.",
+            "The crowd in the {region} began to thin.",
+            "The {region} held fewer of them than before.",
+            "Not all was well in the {region}, and their numbers slipped."
+          ], "spoken": [
+            "Even in their best land, some were lost.",
+            "The crowd in their best land began to thin.",
+            "Their best land held fewer of them than before.",
+            "Not all was well in their best land, and their numbers slipped."
+          ]},
+          {"fact": "region_held", "lines": [
+            "In the {region}, they held steady.",
+            "Life in the {region} went on as before.",
+            "In the {region}, their numbers stayed where they were.",
+            "The {region} kept them as it had."
+          ], "spoken": [
+            "In their best land, they held steady.",
+            "Life in their best land went on as before.",
+            "In their best land, their numbers stayed where they were.",
+            "Their best land kept them as it had."
+          ]}
+        ],
+        "peak": [
+          {"fact": "region_grew", "lines": [
+            "The {region} was theirs now, from end to end.",
+            "In the {region}, they grew to a great crowd.",
+            "The {region} rang with their young.",
+            "In the {region}, they bred faster than they died."
+          ], "spoken": [
+            "They filled their best land now, from end to end.",
+            "In their best land, they grew to a great crowd.",
+            "Their best land rang with their young.",
+            "In their best land, they bred faster than they died."
+          ]},
+          {"fact": "region_shrank", "lines": [
+            "Then, in the {region}, the crowd began to fall.",
+            "In the {region}, more died than were born.",
+            "The good times in the {region} were slipping away.",
+            "The {region} could not keep them all."
+          ], "spoken": [
+            "Then, in their best land, the crowd began to fall.",
+            "In their best land, more died than were born.",
+            "The good times in their best land were slipping away.",
+            "Their best land could not keep them all."
+          ]},
+          {"fact": "region_held", "lines": [
+            "In the {region}, they held what they had.",
+            "The {region} kept them, neither more nor fewer.",
+            "Life in the {region} stood still for a season.",
+            "In the {region}, the crowd neither grew nor shrank."
+          ], "spoken": [
+            "In their best land, they held what they had.",
+            "Their best land kept them, neither more nor fewer.",
+            "Life in their best land stood still for a season.",
+            "In their best land, the crowd neither grew nor shrank."
+          ]}
+        ],
+        "close": [
+          {"fact": "region_lost", "lines": [
+            "Even the {region} was empty of them now.",
+            "Their stronghold in the {region} was gone.",
+            "None were left in the {region}, once so full.",
+            "The {region} had fed them well, and then it held none."
+          ], "spoken": [
+            "Even their best land was empty of them now.",
+            "Their stronghold in their best land was gone.",
+            "None were left in their best land, once so full.",
+            "Their best land had fed them well, and then it held none."
+          ]},
+          {"fact": "region_held", "lines": [
+            "The {region} stayed one of their strongholds.",
+            "In the {region}, they had found a place that fit them.",
+            "Whatever came, the {region} was theirs.",
+            "They had made the {region} their own."
+          ], "spoken": [
+            "Their best land stayed one of their strongholds.",
+            "In their best land, they had found a place that fit them.",
+            "Whatever came, they held their best land.",
+            "They had made their best land their own."
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "trait_payoff",
+      "subject": "region",
+      "single": true,
+      "once": true,
+      "book": [],
+      "early_close": ["region_lost"],
+      "beats": {
+        "open": [
+          {"fact": "region_came_to_fit", "lines": [
+            "Their changed bodies suited the {region} at last.",
+            "Something in them had changed, and the {region} now fed them.",
+            "What had been hard in the {region} came easy now.",
+            "The change in them made the {region} a good home."
+          ], "spoken": [
+            "Their changed bodies suited one land at last.",
+            "Something in them had changed, and one land now fed them.",
+            "What had been hard in one land came easy now.",
+            "The change in them made one land a good home."
+          ]}
+        ],
+        "build": [
+          {"fact": "region_grew", "lines": [
+            "In the {region}, their numbers began to climb.",
+            "The change paid off, and more were born in the {region}.",
+            "Season by season, the {region} filled with them.",
+            "In the {region}, the young ones lived to grow."
+          ], "spoken": [
+            "In the land the change suited, their numbers began to climb.",
+            "The change paid off, and more were born in the land it suited.",
+            "Season by season, the land the change suited filled with them.",
+            "In the land the change suited, the young ones lived to grow."
+          ]},
+          {"fact": "region_shrank", "lines": [
+            "For a season, fewer were left in the {region} than before.",
+            "In the {region}, a few were lost along the way.",
+            "In the {region}, their numbers dipped for a while.",
+            "The {region} took its toll, as every land did."
+          ], "spoken": [
+            "For a season, fewer were left in the land the change suited.",
+            "In the land the change suited, a few were lost along the way.",
+            "In the land the change suited, their numbers dipped for a while.",
+            "The land the change suited took its toll, as every land did."
+          ]},
+          {"fact": "region_held", "lines": [
+            "In the {region}, the changed ones settled in.",
+            "Their numbers in the {region} held steady.",
+            "The {region} held them, no more and no fewer.",
+            "In the {region}, the changed ones kept their place."
+          ], "spoken": [
+            "In the land the change suited, the changed ones settled in.",
+            "Their numbers in the land the change suited held steady.",
+            "The land the change suited held them, no more and no fewer.",
+            "In the land the change suited, the changed ones kept their place."
+          ]}
+        ],
+        "peak": [
+          {"fact": "region_grew", "lines": [
+            "In the {region}, the change bore fruit, and they multiplied.",
+            "What had held them back in the {region} held them back no more.",
+            "The {region} was good to the changed ones.",
+            "In the {region}, the changed ones thrived."
+          ], "spoken": [
+            "In the land the change suited, the changed ones multiplied.",
+            "In the land the change suited, nothing held them back now.",
+            "The land the change suited was good to them.",
+            "In the land the change suited, the changed ones thrived."
+          ]},
+          {"fact": "region_shrank", "lines": [
+            "In the {region}, they died faster than they bred.",
+            "The {region} grew harder on them.",
+            "In the {region}, their numbers fell.",
+            "The changed ones in the {region} grew fewer."
+          ], "spoken": [
+            "In the land the change suited, they died faster than they bred.",
+            "The land the change suited grew harder on them.",
+            "In the land the change suited, their numbers fell.",
+            "In the land the change suited, the changed ones grew fewer."
+          ]},
+          {"fact": "region_held", "lines": [
+            "In the {region}, the change kept them fed.",
+            "The {region} kept the changed ones, season on season.",
+            "In the {region}, their numbers stood still.",
+            "The {region} kept them as they were."
+          ], "spoken": [
+            "In the land the change suited, the change kept them fed.",
+            "The land the change suited kept them, season on season.",
+            "In the land the change suited, their numbers stood still.",
+            "The land the change suited kept them as they were."
+          ]}
+        ],
+        "close": [
+          {"fact": "region_lost", "lines": [
+            "In time, none of them were left in the {region}.",
+            "In the end, the {region} held none of them.",
+            "They were gone from the {region}.",
+            "The {region} was empty of them now."
+          ], "spoken": [
+            "In time, none of them were left in the land the change suited.",
+            "In the end, the land the change suited held none of them.",
+            "They were gone from the land the change suited.",
+            "The land the change suited was empty of them now."
+          ]},
+          {"fact": "region_held", "lines": [
+            "The {region} had become theirs by the change in them.",
+            "Changed as they were, they belonged in the {region} now.",
+            "In the {region}, the change had made them a home.",
+            "What had changed in them kept them in the {region}."
+          ], "spoken": [
+            "The land the change suited had become theirs.",
+            "Changed as they were, they belonged in the land the change suited.",
+            "In the land the change suited, they had made a home.",
+            "What had changed in them kept them in the land the change suited."
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "wide_range",
+      "subject": "species",
+      "book": [],
+      "beats": {
+        "open": [
+          {"fact": "species_widest", "lines": [
+            "Their kind now lived in more lands than ever before.",
+            "Never had they spread so far.",
+            "Their kind had spread wider than ever.",
+            "More of the planet held them now than at any time before."
+          ], "spoken": [
+            "Their kind now lived in more lands than ever before.",
+            "Never had they spread so far.",
+            "Their kind had spread wider than ever.",
+            "More of the planet held them now than at any time before."
+          ]}
+        ],
+        "build": [
+          {"fact": "species_spread", "lines": [
+            "They spread wider still.",
+            "Yet more ground came under their kind.",
+            "Their range kept growing.",
+            "Season by season, they reached new land."
+          ], "spoken": [
+            "They spread wider still.",
+            "Yet more ground came under their kind.",
+            "Their range kept growing.",
+            "Season by season, they reached new land."
+          ]},
+          {"fact": "species_receded", "lines": [
+            "At the edges of their range, some ground was lost.",
+            "Their range began to shrink at the edges.",
+            "Here and there, they gave ground.",
+            "Not all the land they had reached stayed theirs."
+          ], "spoken": [
+            "At the edges of their range, some ground was lost.",
+            "Their range began to shrink at the edges.",
+            "Here and there, they gave ground.",
+            "Not all the land they had reached stayed theirs."
+          ]},
+          {"fact": "species_steady", "lines": [
+            "Their range held where it was.",
+            "They neither gained nor lost ground.",
+            "The edges of their range stayed still.",
+            "They kept all the land they held."
+          ], "spoken": [
+            "Their range held where it was.",
+            "They neither gained nor lost ground.",
+            "The edges of their range stayed still.",
+            "They kept all the land they held."
+          ]}
+        ],
+        "peak": [
+          {"fact": "species_spread", "lines": [
+            "Land after land took them in.",
+            "Nothing seemed to stop their spread.",
+            "Their range swelled again.",
+            "They pushed out wherever the land let them."
+          ], "spoken": [
+            "Land after land took them in.",
+            "Nothing seemed to stop their spread.",
+            "Their range swelled again.",
+            "They pushed out wherever the land let them."
+          ]},
+          {"fact": "species_receded", "lines": [
+            "Then the planet pushed back, and their range shrank.",
+            "Then they began to lose ground.",
+            "The far edges of their range fell away.",
+            "They held less land than at their height."
+          ], "spoken": [
+            "Then the planet pushed back, and their range shrank.",
+            "Then they began to lose ground.",
+            "The far edges of their range fell away.",
+            "They held less land than at their height."
+          ]},
+          {"fact": "species_steady", "lines": [
+            "Their range held, wide and still.",
+            "For a time, they held all they had reached.",
+            "Their kind kept its wide range.",
+            "They kept their ground, edge to edge."
+          ], "spoken": [
+            "Their range held, wide and still.",
+            "For a time, they held all they had reached.",
+            "Their kind kept its wide range.",
+            "They kept their ground, edge to edge."
+          ]}
+        ],
+        "close": [
+          {"fact": "species_receded", "lines": [
+            "Their great spread was over.",
+            "The wide range was behind them now.",
+            "They had pulled back from the far edges.",
+            "Their kind held less of the planet than it once had."
+          ], "spoken": [
+            "Their great spread was over.",
+            "The wide range was behind them now.",
+            "They had pulled back from the far edges.",
+            "Their kind held less of the planet than it once had."
+          ]},
+          {"fact": "species_alive", "lines": [
+            "Their kind lived on, across the lands they had reached.",
+            "They had spread far, and they lived on.",
+            "Far and wide, their kind went on.",
+            "Their spread came to rest, and they lived on."
+          ], "spoken": [
+            "Their kind lived on, across the lands they had reached.",
+            "They had spread far, and they lived on.",
+            "Far and wide, their kind went on.",
+            "Their spread came to rest, and they lived on."
           ]}
         ]
       }
@@ -223,6 +710,47 @@
       "Nothing of them was left, and the planet did not notice.",
       "The planet turned on, empty of their kind.",
       "No one of their kind lived anywhere now, and the seasons went on."
+    ], "spoken": [
+      "The last of them died, and the planet went on without them.",
+      "Nothing of them was left, and the planet did not notice.",
+      "The planet turned on, empty of their kind.",
+      "No one of their kind lived anywhere now, and the seasons went on."
+    ]}
+  ],
+  "quiet": [
+    {"fact": "quiet", "lines": [
+      "A quiet stretch went by for them.",
+      "Seasons passed, and little changed.",
+      "For a while, nothing much happened to them.",
+      "They ate, they bred and they died, as before.",
+      "The planet turned, and their kind went on.",
+      "Nothing new came to them for a time.",
+      "The seasons came and went without a mark.",
+      "Life went on much as it had."
+    ], "spoken": [
+      "A quiet stretch went by for them.",
+      "Seasons passed, and little changed.",
+      "For a while, nothing much happened to them.",
+      "They ate, they bred and they died, as before.",
+      "The planet turned, and their kind went on.",
+      "Nothing new came to them for a time.",
+      "The seasons came and went without a mark.",
+      "Life went on much as it had."
+    ]},
+    {"fact": "quiet_after_choice", "lines": [
+      "They had taken a new step, and time would test it.",
+      "The seasons turned on the path they had chosen.",
+      "What they had done would take a while to show.",
+      "They went on, a little different from before.",
+      "Their kind settled into the course they had set.",
+      "Whether it had been wise, the seasons would tell."
+    ], "spoken": [
+      "They had taken a new step, and time would test it.",
+      "The seasons turned on the path they had chosen.",
+      "What they had done would take a while to show.",
+      "They went on, a little different from before.",
+      "Their kind settled into the course they had set.",
+      "Whether it had been wise, the seasons would tell."
     ]}
   ]
 }

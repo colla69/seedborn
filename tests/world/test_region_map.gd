@@ -1,13 +1,13 @@
 extends "res://tests/test_case.gd"
 
 const RegionMap := preload("res://src/world/region_map.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const SEED_COUNT := 200
 

@@ -211,7 +211,10 @@ func flee() -> bool:
 	# The book names the refuge most of them reached: without it, a flight followed by a
 	# line on the region they left reads as a walk back into danger. A refuge with the name
 	# of the land they left would read as a flight into the event, so that one goes unnamed.
-	var slots := {"event": _event_name(event).to_lower()}
+	# "where" is the land they left, which the book counts as left, as after a gone beat.
+	var slots := {
+		"event": _event_name(event).to_lower(), "where": "the %s" % _region_names[main_source]
+	}
 	if _region_names[main_refuge] == _region_names[main_source]:
 		narration.note_choice(self, "flee_nearby", slots)
 	else:
@@ -259,13 +262,13 @@ func _someone_in_path() -> bool:
 func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
+	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	var moving: int = floori(populations[from_id] / 2.0)
 	_log_arrival(to_id)
 	populations[from_id] -= moving
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	return true
 
 
@@ -283,10 +286,10 @@ func can_spread(from_id: int, to_id: int) -> bool:
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
+	narration.note_choice(self, "move", {"region": _region_names[to_id]})
 	var moving := _relocate(from_id, to_id)
 	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
-	narration.note_choice(self, "move", {"region": _region_names[to_id]})
 	return true
 
 
