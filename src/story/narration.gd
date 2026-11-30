@@ -116,6 +116,8 @@ const WIDE: Array[int] = [3, 6, 10, 15]
 ## The fact of the opening beat that hands the player an event's choice.
 const CHOICE_FACT := "event_choice"
 const SENTENCE_END := "[.!?](\\s|$)"
+## What region_of() gives for a beat that is not about one region.
+const NO_REGION := -1
 
 ## What the game told and the player chose, oldest first. Each entry has "kind", one of
 ## the RECORD_ constants, and "turn". An arrival, always first, has "region", the start
@@ -218,6 +220,20 @@ func has_ended() -> bool:
 ## none: the turn tells them, but they would push the book past its length.
 func is_in_book(thread_id: String, beat: String) -> bool:
 	return _kinds.get(thread_id, {}).get("book", BEATS).has(beat)
+
+
+## The region a beat tells of, the subject of a region thread, or NO_REGION for any
+## other beat.
+func region_of(beat: Dictionary) -> int:
+	if _kinds.get(beat["thread"], {}).get("subject", "") == REGION:
+		return beat["subject"]
+	return NO_REGION
+
+
+## Whether a beat starts a new thread in the story: its opening beat, or the single beat
+## of the quiet and end threads.
+static func starts_thread(beat: Dictionary) -> bool:
+	return beat["beat"] == BEATS[OPEN] or beat["thread"] in [QUIET_THREAD, END_THREAD]
 
 
 func _tell(game: RefCounted) -> Array[Dictionary]:
