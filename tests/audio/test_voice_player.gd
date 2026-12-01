@@ -4,6 +4,7 @@ const VoicePlayer := preload("res://src/audio/voice_player.gd")
 const VoiceLines := preload("res://src/audio/voice_lines.gd")
 const VoiceSettings := preload("res://src/audio/voice_settings.gd")
 const FakeSpeaker := preload("res://tests/audio/fake_speaker.gd")
+const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 const SETTINGS_PATH := "user://test_voice_player_settings.cfg"
@@ -74,6 +75,60 @@ func test_the_voice_turned_off_stays_off_after_a_restart_and_says_nothing() -> v
 	assert_true(not restarted.settings.enabled, "off after a restart")
 	assert_eq(setup[1].spoken.size(), 0, "nothing said")
 	restarted.free()
+
+
+func test_lines_with_audio_hold_the_game_until_the_last_one_ends() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var speaker: Node = setup[1]
+	VoiceTestAudio.give_every_line_audio(player)
+	var quiet := [0]
+	player.quiet.connect(func() -> void: quiet[0] += 1)
+	var game := GameState.new_game(7, true)
+	var lines := 0
+	for turn: int in 2:
+		game.end_turn()
+		lines += game.last_story.size()
+		player.say(game.last_story)
+	assert_true(lines >= 2, "two lines or more")
+	assert_eq(speaker.spoken[0][0]["audio"], VoiceTestAudio.PATH, "the speaker got the file")
+	for line: int in lines - 1:
+		speaker.finish()
+		assert_true(player.holds_game(), "line %d ended, the rest still holds" % line)
+	assert_eq(quiet[0], 0, "not quiet while lines remain")
+	speaker.finish()
+	assert_true(not player.holds_game(), "free after the last line")
+	assert_eq(quiet[0], 1, "quiet once the last line ended")
+	player.free()
+
+
+func test_skip_rest_stops_the_voice_and_lets_the_game_go_on() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var speaker: Node = setup[1]
+	VoiceTestAudio.give_every_line_audio(player)
+	var quiet := [0]
+	player.quiet.connect(func() -> void: quiet[0] += 1)
+	var game := GameState.new_game(7, true)
+	game.end_turn()
+	player.say(game.last_story)
+	player.skip_rest()
+	assert_eq(speaker.stops, 1, "the line was stopped")
+	assert_true(not player.holds_game(), "free")
+	assert_eq(player.waiting_lines(), 0, "the rest was dropped")
+	assert_eq(quiet[0], 1, "quiet")
+	player.free()
+
+
+func test_lines_without_audio_never_hold_the_game() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var game := GameState.new_game(7, true)
+	game.end_turn()
+	player.say(game.last_story)
+	assert_true(setup[1].speaking, "the line is read without a file")
+	assert_true(not player.holds_game())
+	player.free()
 
 
 func test_a_speed_outside_the_range_is_clamped() -> void:

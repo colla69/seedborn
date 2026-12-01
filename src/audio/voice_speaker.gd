@@ -10,12 +10,13 @@
 ##   var speaker := VoiceSpeaker.new()
 ##   add_child(speaker)
 ##   speaker.finished.connect(_next)
-##   speaker.speak({"id": "quiet-close-quiet-0", "text": "A quiet stretch went by."}, 1.25)
+##   var id := "quiet-close-quiet-0"
+##   var line := {"id": id, "text": "A quiet stretch.", "audio": VoiceLines.audio_path(id)}
+##   speaker.speak(line, 1.25)
 extends Node
 
 signal finished
 
-const VoiceLines := preload("res://src/audio/voice_lines.gd")
 const BUS := "Voice"
 ## The bus's effect slot that holds the AudioEffectPitchShift (default_bus_layout.tres).
 const PITCH_SHIFT_SLOT := 0
@@ -47,12 +48,13 @@ func _ready() -> void:
 		DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, _finish)
 
 
-## line is {"id", "text"}; speed is from VoiceSettings.MIN_SPEED to MAX_SPEED.
+## line is {"id", "text", "audio"}, "audio" the path of its file or "" with none; speed is
+## from VoiceSettings.MIN_SPEED to MAX_SPEED.
 func speak(line: Dictionary, speed: float) -> void:
 	_line += 1
 	_done = false
-	var path := VoiceLines.audio_path(line["id"])
-	var stream: AudioStream = load(path) if ResourceLoader.exists(path) else null
+	var path: String = line.get("audio", "")
+	var stream: AudioStream = null if path.is_empty() else load(path)
 	var voice := _tts_voice()
 	var longest := SLACK_SECONDS
 	if stream != null:

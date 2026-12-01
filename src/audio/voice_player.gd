@@ -4,9 +4,18 @@
 ## it. The speaker, voice_speaker.gd unless a test sets another, speaks one line at a
 ## time and sends finished when it is done.
 ##
+## The game waits for the voice: while a line with an audio file speaks or waits,
+## holds_game() is true, and quiet is sent once none does. A line without a file, read by
+## the device's text-to-speech or not at all, never holds the game.
+##
 ##   var voice: Node = get_tree().root.get_node("Voice")
 ##   voice.say(game.last_story)
+##   if voice.holds_game():
+##       voice.quiet.connect(_go_on, CONNECT_ONE_SHOT)
 extends Node
+
+## Sent when a line ends or the rest is skipped and no line with audio speaks or waits.
+signal quiet
 
 const VoiceLines := preload("res://src/audio/voice_lines.gd")
 const VoiceSettings := preload("res://src/audio/voice_settings.gd")
@@ -14,12 +23,17 @@ const VoiceSpeaker := preload("res://src/audio/voice_speaker.gd")
 
 ## The file the settings load from and save to. Set it before the node enters the tree.
 var settings_path := VoiceSettings.DEFAULT_PATH
-## Speaks a line {"id", "text"} with speak(line, speed), sends finished when it is done,
-## and stops with stop(). Set it before the node enters the tree to replace the default.
+## Speaks a line {"id", "text", "audio"} with speak(line, speed), sends finished when it
+## is done, and stops with stop(). Set it before the node enters the tree to replace the
+## default.
 var speaker: Node
+## Gives the path of a line's audio file from its id. A test points it at test audio.
+var audio_path_of: Callable = VoiceLines.audio_path
 var settings: RefCounted
 var _queue: Array[Dictionary] = []
 var _speaking := false
+## The line that speaks now, while _speaking.
+var _current: Dictionary = {}
 ## The last beats said, so a screen that shows the same story again does not repeat it.
 var _last_said: Array[Dictionary] = []
 
@@ -42,18 +56,24 @@ func say(beats: Array[Dictionary]) -> void:
 	if not settings.enabled:
 		return
 	for beat: Dictionary in beats:
-		_queue.append({"id": VoiceLines.id_of(beat), "text": beat["spoken"]})
+		_queue.append(_line_of(beat))
 	_speak_next()
 
 
-## Turning the voice off stops the line that speaks and drops those waiting.
+## Stops the line that speaks, drops those waiting and lets the game go on.
+func skip_rest() -> void:
+	_queue.clear()
+	_speaking = false
+	speaker.stop()
+	quiet.emit()
+
+
+## Turning the voice off skips the rest.
 func set_enabled(on: bool) -> void:
 	settings.enabled = on
 	settings.save()
 	if not on:
-		_queue.clear()
-		_speaking = false
-		speaker.stop()
+		skip_rest()
 
 
 ## Takes effect from the next line.
@@ -66,17 +86,39 @@ func is_speaking() -> bool:
 	return _speaking
 
 
+## True while a line with an audio file speaks or waits, so the game must wait for it.
+func holds_game() -> bool:
+	if _speaking and _has_audio(_current):
+		return true
+	return _queue.any(_has_audio)
+
+
 func waiting_lines() -> int:
 	return _queue.size()
+
+
+## {"id", "text", "audio"}; "audio" is the path of the line's file, or "" with none.
+func _line_of(beat: Dictionary) -> Dictionary:
+	var id := VoiceLines.id_of(beat)
+	var path: String = audio_path_of.call(id)
+	var audio := path if ResourceLoader.exists(path) else ""
+	return {"id": id, "text": beat["spoken"], "audio": audio}
+
+
+static func _has_audio(line: Dictionary) -> bool:
+	return not str(line.get("audio", "")).is_empty()
 
 
 func _speak_next() -> void:
 	if _speaking or _queue.is_empty():
 		return
 	_speaking = true
-	speaker.speak(_queue.pop_front(), settings.speed)
+	_current = _queue.pop_front()
+	speaker.speak(_current, settings.speed)
 
 
 func _on_line_finished() -> void:
 	_speaking = false
 	_speak_next()
+	if not holds_game():
+		quiet.emit()

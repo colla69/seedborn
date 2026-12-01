@@ -11,6 +11,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
@@ -244,6 +245,25 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	assert_true(screen.get_node("VoicePanel").visible, "open")
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	phone.free()
+
+
+## A turn waiting for the voice: the End turn button says so and the skip shows.
+func test_the_map_screen_waiting_for_the_voice_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
+	voice.settings.enabled = true
+	VoiceTestAudio.give_every_line_audio(voice)
+	screen.get_node("%EndTurnButton").pressed.emit()
+	screen.get_node("%EndTurnButton").pressed.emit()
+	await Phone.lay_out()
+	assert_eq(screen.get_node("%EndTurnButton").text, screen.WAITING_TEXT, "waits")
+	assert_true(screen.get_node("%SkipVoiceButton").is_visible_in_tree(), "the skip shows")
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	VoiceTestAudio.reset(voice)
 	phone.free()
 
 
