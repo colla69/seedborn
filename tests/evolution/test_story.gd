@@ -24,7 +24,8 @@ func test_every_trait_line_gives_its_cause() -> void:
 		for mild: bool in [true, false]:
 			var lines := Story.tell(world_seed, mild)
 			var label := "seed %d mild %s" % [world_seed, mild]
-			assert_eq(lines.size(), 5, label)
+			assert_eq(lines.size(), 3, label)
+			assert_true(lines[2].begins_with("Seed of Life "), "%s: %s" % [label, lines[2]])
 			assert_true(lines[0].begins_with("Planet: "), "%s: %s" % [label, lines[0]])
 			for line in lines.slice(2):
 				assert_true(
@@ -65,7 +66,7 @@ func test_chemistry_line_names_the_material_it_needs() -> void:
 func test_trait_that_needs_a_chemistry_names_it() -> void:
 	var found := false
 	for world_seed: int in SEED_COUNT:
-		for line: String in Story.tell(world_seed, false).slice(2):
+		for line: String in Story.tell_tree(world_seed, false):
 			if line.contains("life is "):
 				found = true
 	assert_true(found, "no trait line names its chemistry in %d seeds" % SEED_COUNT)
@@ -87,7 +88,7 @@ func test_every_tree_line_gives_its_cause_and_parents() -> void:
 			var label := "seed %d mild %s" % [world_seed, mild]
 			for line: String in Story.tell_tree(world_seed, mild):
 				assert_true(line.contains(" — because "), "%s: %s" % [label, line])
-				if not line.begins_with("T1 "):
+				if not line.begins_with("T0 "):
 					assert_true(line.contains(" — after "), "%s: %s" % [label, line])
 
 

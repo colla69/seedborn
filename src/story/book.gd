@@ -4,7 +4,7 @@
 ## builds, the quiet lines and the end thread, whose place the closing line takes. A spread
 ## or move that opens a region thread on its region is told by that thread's open beat, in
 ## the choice's place. Any other spread or move is kept only into a region the book has not
-## named yet. A thread with a
+## named yet. A sentence the book told already is not told again. A thread with a
 ## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
 ## turns or more between two kept beats starts a new paragraph with a join, such as
 ## "Seasons went by."
@@ -54,6 +54,7 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
 	var narration: RefCounted = game.narration
 	var told: Array[Dictionary] = []
+	var told_texts := {}
 	var last_turn := -1
 	var told_for_choice := _opens_told_for_choices(narration)
 	var repeats := _repeated_moves(narration, told_for_choice)
@@ -67,8 +68,11 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			if told_for_choice.has(index)
 			else _text_of(entry, data, lines, game)
 		)
-		if text.is_empty():
+		# Two events of one kind over one land warn in the same words: seed 2 told "A great
+		# radiation storm gathered over the Open Sea." twice.
+		if text.is_empty() or told_texts.has(text):
 			continue
+		told_texts[text] = true
 		var turn: int = entry["turn"]
 		if last_turn >= 0 and turn - last_turn >= JOIN_TURNS:
 			told.append(_sentence(JOIN, turn, lines.pick(JOIN, data["joins"], {})))
@@ -126,9 +130,13 @@ static func _strike_after(narration: RefCounted, index: int, event: String) -> D
 ## Index of a spread or move choice in the record → index of the kept open beat of the
 ## region thread it starts on the same turn. The open beat is told in the choice's place,
 ## since both say the same: "They spread across the Shallows. Some of them crossed into the
-## Shallows, a new kind of land."
+## Shallows, a new kind of land." An open beat the book leaves out as a flee's is told by
+## no choice: seed 15 spread into the Volcanic Vents and fled the dust storm into them on
+## the same turn, and its book told "In the Volcanic Vents, a few of them settled on new
+## ground. The dust storm drove them into the Volcanic Vents." The flee line tells both.
 static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
+	var flee_opens := _answers_told_twice(narration)
 	var pairs := {}
 	for i: int in record.size():
 		var choice: Dictionary = record[i]
@@ -145,6 +153,7 @@ static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 				and beat["beat"] == "open"
 				and beat["slots"].get("region", "") == choice["slots"]["region"]
 				and _is_kept_beat(beat, narration)
+				and not flee_opens.has(j)
 				and not pairs.values().has(j)
 			):
 				pairs[i] = j

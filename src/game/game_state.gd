@@ -50,6 +50,8 @@ const MOVE_COST := 1
 const SPREAD_MIN_POPULATION := 4
 ## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
 const TIER_COSTS := {1: 5, 2: 10, 3: 20}
+## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
+const START_POINTS: int = TIER_COSTS[1]
 ## Each trait unlocked after the starting ones makes every later trait cost this much more,
 ## so a large species with a high income still has to choose.
 const COST_PER_UNLOCK := 1
@@ -128,10 +130,10 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
 	game.tree = SkillTree.build(game.planet, game.chemistry["id"], game.region_map)
-	var starting := TraitPicker.starting_traits(seed_value, game.tree)
-	for entry: Dictionary in starting:
+	for entry: Dictionary in TraitPicker.starting_traits(game.tree):
 		game.unlocked.append(entry["id"])
 	game.starting_count = game.unlocked.size()
+	game.evolution_points = START_POINTS
 	var start := RegionMap.start_region(seed_value, game.planet, game.region_map)
 	game.populations[start] = START_POPULATION
 	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)

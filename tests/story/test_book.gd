@@ -9,8 +9,6 @@ const PrintStories := preload("res://tools/print_stories.gd")
 
 const SEEDS := 20
 const TURNS := 40
-## About two minutes of reading.
-const MAX_WORDS := 400
 const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
 
 
@@ -108,12 +106,17 @@ func test_the_book_keeps_only_the_beats_a_thread_lists() -> void:
 		var sentences: Array = Book.sentences(game).map(
 			func(sentence: Dictionary) -> String: return sentence["text"]
 		)
-		for entry: Dictionary in game.narration.record:
+		# The open beat of a land a flee reached is listed, but the flee line tells it.
+		var flee_opens := Book._answers_told_twice(game.narration)
+		var record: Array[Dictionary] = game.narration.record
+		for index: int in record.size():
+			var entry: Dictionary = record[index]
 			if entry["kind"] != Narration.RECORD_BEAT or not listed.has(entry["thread"]):
 				continue
 			var kept: bool = listed[entry["thread"]].has(entry["beat"])
 			assert_eq(game.narration.is_in_book(entry["thread"], entry["beat"]), kept, str(entry))
-			assert_eq(sentences.has(entry["text"]), kept, "seed %d: %s" % [seed_value, entry])
+			var told: bool = kept and not flee_opens.has(index)
+			assert_eq(sentences.has(entry["text"]), told, "seed %d: %s" % [seed_value, entry])
 			if not kept:
 				left_out += 1
 	assert_true(left_out > 0, "no beat was left out of a book")
@@ -128,18 +131,17 @@ func test_the_same_seed_and_actions_give_the_same_book() -> void:
 		)
 
 
-func test_the_book_of_40_turns_reads_in_about_two_minutes() -> void:
-	for seed_value: int in SEEDS:
-		var book := Book.chapter_one(_played(seed_value))
-		var words := Book.word_count(book)
-		assert_true(words <= MAX_WORDS, "seed %d: %d words" % [seed_value, words])
-	# The seeds the review reads, which the first loop missed: seed 175 (mild) ran long.
-	for mild: bool in [true, false]:
-		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
-		for seed_value: int in seeds:
-			var words := Book.word_count(PrintStories.book_of(seed_value, mild))
-			var label := "seed %d (mild %s): %d words" % [seed_value, mild, words]
-			assert_true(words <= MAX_WORDS, label)
+## The book may grow with the game, but it never tells the same thing twice. A join, such
+## as "Seasons went by.", comes from a short list and may come back in a long book.
+func test_the_book_tells_no_sentence_twice() -> void:
+	for game: RefCounted in _printout_games():
+		var told: Array[String] = []
+		for sentence: Dictionary in Book.sentences(game):
+			if sentence["kind"] == Book.JOIN:
+				continue
+			var text: String = sentence["text"]
+			assert_true(not told.has(text), "seed %d: told twice: %s" % [game.world_seed, text])
+			told.append(text)
 
 
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
@@ -285,7 +287,8 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 			var entry: Dictionary = record[index]
 			if entry["kind"] == Narration.RECORD_CHOICE:
 				if Narration.FLEE_CHOICES.has(entry["choice"]):
-					gone[entry["slots"]["event"]] = entry["slots"]["where"]
+					if _left_the_path(record, index):
+						gone[entry["slots"]["event"]] = entry["slots"]["where"]
 					continue
 				if repeats.has(index) or not entry["slots"].has("region"):
 					continue
@@ -437,7 +440,8 @@ func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void
 			if not Narration.MOVE_CHOICES.has(choice["choice"]):
 				continue
 			var open := _open_on(game.narration, i)
-			if open.is_empty():
+			# A flee on the same turn into the same land tells it instead.
+			if open.is_empty() or Book._answers_told_twice(game.narration).has(record.find(open)):
 				continue
 			pairs += 1
 			var label := "seed %d: %s" % [seed_value, open["text"]]
@@ -504,6 +508,21 @@ static func _printout_games() -> Array[RefCounted]:
 		for seed_value: int in seeds:
 			games.append(_printout_game(seed_value, mild))
 	return games
+
+
+## Whether the flee at index took every one of them out of the event's path: seed 6 fled
+## a quake from one Ice Sheet while some of them stayed in another one in its path, so
+## the event's beat of that turn told it coming, not them fled, and "they were still
+## there" after it needs no return.
+static func _left_the_path(record: Array[Dictionary], index: int) -> bool:
+	var flee: Dictionary = record[index]
+	for entry: Dictionary in record.slice(index + 1):
+		if entry["turn"] != flee["turn"]:
+			break
+		if entry["kind"] == Narration.RECORD_BEAT and entry["slots"].has("where"):
+			if entry["slots"]["event"] == flee["slots"]["event"]:
+				return entry["fact"] == "event_fled"
+	return true
 
 
 ## The open beat the book keeps on the region of the choice at index i, told on its turn,

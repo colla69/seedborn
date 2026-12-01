@@ -121,7 +121,7 @@ func _show_planet() -> void:
 	)
 	var possible := TraitPicker.possible_traits(planet, chemistry_id)
 	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(_seed, planet))
-	var starting := TraitPicker.starting_traits(_seed, tree)
+	var starting := TraitPicker.starting_traits(tree)
 	%PossibleTraits.text = "possible: %s" % _names(possible)
 	%StartingTraits.text = "starting: %s" % _names(starting)
 
