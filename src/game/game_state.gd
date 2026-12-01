@@ -2,8 +2,9 @@
 # The game is one object the screens read and act on; splitting it only to stay under the
 # limit would scatter its rules.
 ## One game of chapter 1: the world from a seed, and the species' populations on the
-## region map, which grow or shrink each turn. Plain data, no nodes, no randomness after
-## new_game(), so the same game and the same choices always give the same state.
+## region map, which are born and die each turn. Plain data, no nodes, and every draw,
+## such as a season, comes from the world seed, so the same game and the same choices
+## always give the same state.
 ##
 ##   var game := GameState.new_game(42, true)
 ##   if game.pending_choice != GameState.NO_CHOICE:
@@ -25,18 +26,40 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
 const Narration := preload("res://src/story/narration.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
 
 # First guesses, to tune by play.
 const START_POPULATION := 10
 const MAX_POPULATION := 100
 const FIT_MAX := 100
-## At this fit or above a population grows, below it shrinks.
+## Below this fit a population lives under pressure and earns pressure points.
 const GROWTH_FIT := 50
-## Growth per turn is size * (fit - GROWTH_OFFSET) / 100.
-const GROWTH_OFFSET := 40
-## Shrinkage per turn is size * (SHRINK_OFFSET - fit) / 100.
-const SHRINK_OFFSET := 60
-const MIN_CHANGE := 1
+## A region of full fit feeds this many; see food().
+const FOOD_AT_FULL_FIT := 80
+## Births per turn, in percent of the population, in a region of full fit and an
+## average season. They scale with the fit.
+const BIRTH_PERCENT_AT_FULL_FIT := 40
+## A population in a region it fits at all has at least this many births a turn, so a
+## small group can grow.
+const MIN_BIRTHS := 1
+## The season swings births between these percents of their average, per region and turn.
+const SEASON_MIN_PERCENT := 50
+const SEASON_MAX_PERCENT := 150
+## Deaths of age per turn, in percent of the population.
+const AGE_DEATH_PERCENT := 5
+## Deaths of hunger per turn, in percent of those above what the region feeds. Above
+## 100, so a boom that overshoots crashes below the food line and then recovers.
+const HUNGER_DEATH_PERCENT := 150
+## Hunger kills at most this percent of the population a turn, so even a region that
+## feeds nobody leaves a few turns to move away or evolve.
+const HUNGER_MAX_PERCENT := 60
+## Deaths per turn, in percent of the population, for each planet event that hits the region.
+const EVENT_DEATH_PERCENT := 10
+## The causes of death in last_deaths.
+const DEATH_AGE := "age"
+const DEATH_HUNGER := "hunger"
+const DEATH_EVENTS := "events"
+const DEATH_PREDATORS := "predators"
 ## Each turn adds BASE_POINTS plus one point for each region held as a base.
 const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
@@ -93,6 +116,11 @@ var last_pressure_points: int = 0
 var last_survival_points: int = 0
 ## total_population() after the last end_turn() minus that before it.
 var last_population_change: int = 0
+## Region id → births in the last end_turn(), for each region that had a population.
+var last_births: Dictionary = {}
+## Region id → {cause: deaths} in the last end_turn(), one entry for each DEATH_ cause,
+## for each region that had a population, also one that died out.
+var last_deaths: Dictionary = {}
 ## The planet events of event_schedule.gd, in start order.
 var events: Array = []
 ## Event id → that event's entry in data/events.json, with its name, description and
@@ -159,10 +187,21 @@ func end_turn() -> void:
 		stay()
 	var pressure := 0
 	var total_before := total_population()
+	last_births = {}
+	last_deaths = {}
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
-		var next := mini(size + _change(size, region_fit), MAX_POPULATION)
+		var births := _births(size, region_fit, _season_percent(region_id))
+		last_births[region_id] = births
+		var deaths := _deaths(region_id, size, region_fit)
+		var next := size + births
+		# Each cause takes from those still alive, so the counts add up to the loss.
+		for cause: String in deaths:
+			deaths[cause] = mini(deaths[cause], next)
+			next -= deaths[cause]
+		last_deaths[region_id] = deaths
+		next = mini(next, MAX_POPULATION)
 		if next <= 0:
 			populations.erase(region_id)
 			_log(HISTORY_REGION, "Lost %s" % _region_names[region_id], region_id)
@@ -195,7 +234,8 @@ func _tell_story() -> void:
 
 ## Answers the waiting choice with flight: each population in a region the event hits
 ## moves, as move() does but at no cost, into its neighbor with the best fit that the
-## event does not hit. Returns false and changes nothing when can_flee() says no.
+## event does not hit, and what does not fit there into the next best one. Returns false
+## and changes nothing when can_flee() says no.
 func flee() -> bool:
 	if not can_flee():
 		return false
@@ -204,8 +244,10 @@ func flee() -> bool:
 	var main_source := NO_REGION
 	var most_moved := -1
 	for region_id: int in event["regions"]:
-		var refuge := _refuge(region_id, event)
-		if populations.has(region_id) and refuge != NO_REGION:
+		# A refuge that fills up sends the rest on to the next one, so only those for whom
+		# no neighbor has room stay in the path.
+		while populations.has(region_id) and _refuge(region_id, event) != NO_REGION:
+			var refuge := _refuge(region_id, event)
 			var moved := _relocate(region_id, refuge)
 			var text := (
 				"Fled the %s to %s: %d went" % [_event_name(event), _region_names[refuge], moved]
@@ -617,10 +659,46 @@ static func _biome_names(ids: Array) -> String:
 	return ", ".join(names)
 
 
-func _change(size: int, region_fit: int) -> int:
-	if region_fit >= GROWTH_FIT:
-		return maxi(_percent(size, region_fit - GROWTH_OFFSET), MIN_CHANGE)
-	return -maxi(_percent(size, SHRINK_OFFSET - region_fit), MIN_CHANGE)
+## How many a region of this fit can feed. A population above it goes hungry.
+static func food(region_fit: int) -> int:
+	return floori(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
+
+
+## Births grow with the population and the fit, and swing with the season. A hungry
+## population, above food(), has none. They do not slow on the way up to food(), so a
+## boom can overshoot it and crash the turn after.
+static func _births(size: int, region_fit: int, season_percent: int) -> int:
+	if size <= 0 or region_fit <= 0 or size > food(region_fit):
+		return 0
+	var percent := BIRTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX)
+	var births := floori(size * percent * season_percent / 100.0 / 100.0)
+	return maxi(births, MIN_BIRTHS)
+
+
+## Deaths of the turn by cause, in the order they take their share.
+func _deaths(region_id: int, size: int, region_fit: int) -> Dictionary:
+	var hungry := maxi(size - food(region_fit), 0)
+	var hunger := mini(
+		ceili(hungry * HUNGER_DEATH_PERCENT / 100.0), ceili(size * HUNGER_MAX_PERCENT / 100.0)
+	)
+	var hitting := active_at(turn).filter(
+		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
+	)
+	return {
+		DEATH_AGE: _percent(size, AGE_DEATH_PERCENT),
+		DEATH_HUNGER: hunger,
+		DEATH_EVENTS: _percent(size, EVENT_DEATH_PERCENT * hitting.size()),
+		# Predators and rivals come in later issues; their deaths go here.
+		DEATH_PREDATORS: 0,
+	}
+
+
+## The season's swing of births in the region on this turn, in percent. Seeded per
+## region and turn, so it does not depend on which regions the species holds.
+func _season_percent(region_id: int) -> int:
+	var seasons_seed := SeedRng.derive(world_seed, "seasons")
+	var rng := SeedRng.new(SeedRng.derive(seasons_seed, "%d:%d" % [region_id, turn]))
+	return rng.next_range(SEASON_MIN_PERCENT, SEASON_MAX_PERCENT)
 
 
 static func _percent(size: int, percent: int) -> int:

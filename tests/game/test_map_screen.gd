@@ -52,12 +52,14 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +0 pressure")
 	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
 	screen.get_node("%EndTurnButton").pressed.emit()
-	# Fit 25: 100 shrinks to 65, 3 base, 65 * 25 / 100 / 3 = 5 pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +5 pressure")
+	# Fit 25 feeds 20: the 65 left of 100 lose 39 to hunger and 3 to age, 23 remain.
+	# 3 base, 23 * 25 / 100 / 3 = 1 pressure.
+	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +1 pressure")
 	game.populations[1] = 50
 	screen.get_node("%EndTurnButton").pressed.emit()
+	# 23 fall to 17 and 50 to 18, each worth 1 pressure.
 	assert_eq(
-		screen.get_node("%LastPoints").text, "Last turn: +4 base (2 + 2 regions), +5 pressure"
+		screen.get_node("%LastPoints").text, "Last turn: +4 base (2 + 2 regions), +2 pressure"
 	)
 	screen.free()
 

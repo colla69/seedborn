@@ -61,6 +61,20 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	)
 
 
+## A flight into a neighbor with little room once left the rest in the event's path,
+## though another neighbor had room.
+func test_flee_sends_what_does_not_fit_the_best_refuge_on_to_the_next() -> void:
+	var game := _game_with_quake_on_region_0(4, 4)
+	game.region_map.regions[6]["dials"]["gravity"] = 5
+	assert_true(game.fit(1) > game.fit(6), "region 1 is the best refuge")
+	game.populations = {0: 60, 1: 80}
+	game.pending_choice = 0
+	assert_true(game.flee())
+	assert_true(not game.populations.has(0), "all left the quake: %s" % [game.populations])
+	assert_eq(game.populations[1], GameState.MAX_POPULATION)
+	assert_eq(game.total_population(), 140)
+
+
 func test_no_survival_points_before_the_event_ends() -> void:
 	var game := _game_with_quake_on_region_0(1, 2)
 	game.end_turn()

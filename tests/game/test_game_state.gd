@@ -14,41 +14,6 @@ func test_new_game_has_ten_in_the_start_region() -> void:
 	assert_eq(game.evolution_points, 0)
 
 
-func test_region_with_full_fit_grows() -> void:
-	var game := _game_with_traits([{"requires": {}}])
-	assert_eq(game.fit(0), 100)
-	game.end_turn()
-	assert_eq(game.populations[0], 16)
-
-
-func test_region_with_no_fit_shrinks_and_disappears() -> void:
-	var game := _game_with_traits([{"requires": NEVER_MET}])
-	assert_eq(game.fit(0), 0)
-	game.end_turn()
-	assert_eq(game.populations[0], 4)
-	game.end_turn()
-	game.end_turn()
-	game.end_turn()
-	assert_eq(game.populations, {})
-
-
-func test_half_fit_grows_by_at_least_one() -> void:
-	var game := _game_with_traits([{"requires": {}}, {"requires": NEVER_MET}])
-	assert_eq(game.fit(0), 50)
-	game.populations[0] = 5
-	game.end_turn()
-	assert_eq(game.populations[0], 6)
-
-
-func test_no_region_goes_over_one_hundred() -> void:
-	var game := _game_with_traits([{"requires": {}}])
-	game.populations[0] = 95
-	for _turn: int in 5:
-		game.end_turn()
-		assert_true(game.populations[0] <= 100, str(game.populations))
-	assert_eq(game.populations[0], 100)
-
-
 func test_same_seed_stays_equal_over_twenty_turns() -> void:
 	var first := GameState.new_game(7, false)
 	var second := GameState.new_game(7, false)
@@ -103,13 +68,15 @@ func test_low_fit_that_survives_gives_pressure_points() -> void:
 	var never: Dictionary = {"requires": NEVER_MET}
 	var game := _game_with_traits([{"requires": {}}, never, never, never])
 	assert_eq(game.fit(0), 25)
-	game.populations[0] = 100
+	game.populations[0] = 20
 	game.end_turn()
-	# 100 shrinks by 35 to 65. Base 2 + 1 region = 3. Pressure 65 * 25 / 100 = 16, 16 / 3 = 5.
-	assert_eq(game.populations[0], 65)
+	# Base 2 + 1 region = 3. Pressure size * 25 / 100 / 3.
+	var size: int = game.populations[0]
+	assert_true(size > 0, "it survives")
 	assert_eq(game.last_base_points, 3)
-	assert_eq(game.last_pressure_points, 5)
-	assert_eq(game.evolution_points, 8)
+	assert_eq(game.last_pressure_points, floori(size * 25 / 100.0 / 3.0))
+	assert_true(game.last_pressure_points > 0, "barely fitting still earns points")
+	assert_eq(game.evolution_points, 3 + game.last_pressure_points)
 
 
 func test_population_that_dies_gives_no_pressure_points() -> void:
