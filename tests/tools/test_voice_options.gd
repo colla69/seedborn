@@ -34,9 +34,7 @@ func test_values_and_bare_flags_are_read() -> void:
 
 func test_the_kokoro_dir_expands_home() -> void:
 	var options := VoiceOptions.parse(PackedStringArray(["--voice=v"]))
-	assert_eq(
-		options["kokoro_dir"], OS.get_environment("HOME").path_join(".cache/seedborn/kokoro")
-	)
+	assert_eq(options["kokoro_dir"], OS.get_environment("HOME").path_join(".cache/seedborn/kokoro"))
 
 
 func test_a_voice_is_needed_except_for_the_preview() -> void:
