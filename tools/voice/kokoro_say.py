@@ -13,7 +13,9 @@ import os
 import sys
 
 VOICES_FILE = "voices-v1.0.bin"
-DOWNLOAD = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
+# Not model-files-v1.1: its model takes input_ids, and kokoro-onnx 0.4.7 then sends
+# speed as int32, which onnxruntime rejects on every line.
+DOWNLOAD = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 MISSING = 3
 
 
