@@ -233,6 +233,12 @@ func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 	record.append(entry)
 
 
+## Counts where, such as "the Plains", as a land the story told them gone from, so a
+## later spread or move into a land of that name is told as a return.
+func note_left(where: String) -> void:
+	_left[where] = true
+
+
 func has_ended() -> bool:
 	return _ended
 

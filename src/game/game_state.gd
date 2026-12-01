@@ -234,8 +234,8 @@ func _tell_story() -> void:
 
 ## Answers the waiting choice with flight: each population in a region the event hits
 ## moves, as move() does but at no cost, into its neighbor with the best fit that the
-## event does not hit, and what does not fit there into the next best one. Returns false
-## and changes nothing when can_flee() says no.
+## event does not hit, as _refuge() picks it, and what does not fit there into the next
+## one. Returns false and changes nothing when can_flee() says no.
 func flee() -> bool:
 	if not can_flee():
 		return false
@@ -243,7 +243,10 @@ func flee() -> bool:
 	var main_refuge := NO_REGION
 	var main_source := NO_REGION
 	var most_moved := -1
+	var left: Array[String] = []
 	for region_id: int in event["regions"]:
+		if populations.has(region_id):
+			left.append("the %s" % _region_names[region_id])
 		# A refuge that fills up sends the rest on to the next one, so only those for whom
 		# no neighbor has room stay in the path.
 		while populations.has(region_id) and _refuge(region_id, event) != NO_REGION:
@@ -269,21 +272,22 @@ func flee() -> bool:
 	else:
 		slots["region"] = _region_names[main_refuge]
 		narration.note_choice(self, "flee", slots)
+	# A flight out of several lands leaves each of them, so a later move into any of them
+	# is a return, though "where" names only one.
+	for where: String in left:
+		narration.note_left(where)
 	_answer(FLED)
 	return true
 
 
-## A choice waits, some population is in the event's path, and every population the
-## event would hit has a neighbor to flee to.
+## A choice waits, some population is in the event's path, and the neighbors out of it
+## have room for all of them, so a flight never leaves some behind.
 func can_flee() -> bool:
 	if pending_choice == NO_CHOICE:
 		return false
 	if not _someone_in_path():
 		return false
-	var event: Dictionary = events[pending_choice]
-	return event["regions"].all(
-		func(id: int) -> bool: return not populations.has(id) or _refuge(id, event) != NO_REGION
-	)
+	return _room_for_all(events[pending_choice])
 
 
 ## Answers the waiting choice by staying: nothing changes, and the event strikes as
@@ -593,17 +597,50 @@ func _relocate(from_id: int, to_id: int) -> int:
 	return moving
 
 
-## The neighbor of region_id with the best fit, the lowest id on a tie, that the event
-## does not hit and that has room, or NO_REGION when there is none.
+## The neighbor of region_id with the best fit, the lowest id on a tie, that has room and
+## that neither the event nor another regional event striking now hits, or NO_REGION when
+## there is none: a flight never runs into another event.
 func _refuge(region_id: int, event: Dictionary) -> int:
+	return _refuge_in(populations, region_id, event)
+
+
+## _refuge() as it would be with these sizes, region id → population.
+func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
+	var struck := {}
+	for other: Dictionary in active_at(turn):
+		# A global event strikes every neighbor alike, so it cannot set one apart.
+		if event_types[other["event_id"]]["scope"] == EventCatalog.GLOBAL:
+			continue
+		for id: int in other["regions"]:
+			struck[id] = true
 	var best := NO_REGION
 	for neighbor: int in region_map.regions[region_id]["neighbors"]:
-		if event["regions"].has(neighbor) or _room_in(neighbor) <= 0:
+		if event["regions"].has(neighbor) or struck.has(neighbor):
 			continue
-		var better := best == NO_REGION or fit(neighbor) > fit(best)
+		if sizes.get(neighbor, 0) >= MAX_POPULATION:
+			continue
+		if best == NO_REGION:
+			best = neighbor
+			continue
+		var better := fit(neighbor) > fit(best)
 		if better or (fit(neighbor) == fit(best) and neighbor < best):
 			best = neighbor
 	return best
+
+
+## Whether a flight from the event would leave nobody in its path: the refuges, filled
+## in the order flee() fills them, have room for all.
+func _room_for_all(event: Dictionary) -> bool:
+	var sizes := populations.duplicate()
+	for region_id: int in event["regions"]:
+		while sizes.get(region_id, 0) > 0:
+			var refuge := _refuge_in(sizes, region_id, event)
+			if refuge == NO_REGION:
+				return false
+			var moving := mini(sizes[region_id], MAX_POPULATION - sizes.get(refuge, 0))
+			sizes[refuge] = sizes.get(refuge, 0) + moving
+			sizes[region_id] -= moving
+	return true
 
 
 ## Opens the choice of the first of the announced events that hits a region the species
