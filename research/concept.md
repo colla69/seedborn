@@ -97,10 +97,13 @@ line of text under the map far too little.
 - **The game waits for the voice** (decided 1 Dec 2026). The passages are long now, so
   the next time skip plays its years only once the voice has finished, or the player
   taps to skip the rest of the passage.
-- **The owner must make the audio.** The voice tool `tools/voice/make_voice.gd` makes
-  the files with ElevenLabs, but needs the owner's key and a voice picked by ear. Until
-  the owner runs it, the game has no voice to play (checked on 1 Dec 2026: `assets/voice/`
-  does not exist).
+- **Made with Kokoro, locally and for free** (decided 1 Dec 2026). The voice tool
+  `tools/voice/make_voice.gd` makes the files with Kokoro, a free text-to-speech model
+  (Apache 2.0) that runs on the owner's machine with no key. Its `--preview` speaks a few
+  lines in several voices, so the owner can pick one by ear. ElevenLabs, which costs
+  money, stays as an option (`--engine=elevenlabs`).
+- **The owner must make the audio.** Until the owner runs the voice tool, the game has no
+  voice to play (checked on 1 Dec 2026: `assets/voice/` does not exist).
 - **A speed setting**, about 1× to 1.5×, at a natural pitch.
 - **Ambience** plays under the voice: soft music and sound.
 
