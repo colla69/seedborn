@@ -144,6 +144,33 @@ func test_the_book_tells_no_sentence_twice() -> void:
 			told.append(text)
 
 
+## Two events of one kind over one land once told the same words, and the book dropped the
+## second warning: seed 2's second radiation storm over the Open Sea struck with none.
+func test_every_kept_event_beat_follows_the_warning_of_its_own_event() -> void:
+	for game: RefCounted in _printout_games():
+		var texts: Array = Book.sentences(game).map(
+			func(sentence: Dictionary) -> String: return sentence["text"]
+		)
+		var record: Array[Dictionary] = game.narration.record
+		var opens := {}
+		for entry: Dictionary in record:
+			if entry["kind"] != Narration.RECORD_BEAT or entry["thread"] != "planet_event":
+				continue
+			var key := "%s:%d" % [entry["thread"], entry["subject"]]
+			if entry["beat"] == "open":
+				opens[key] = entry["text"]
+				continue
+			var at: int = texts.find(entry["text"])
+			if at < 0:
+				continue
+			var label := "seed %d: %s" % [game.world_seed, entry["text"]]
+			assert_true(opens.has(key), "no warning told before " + label)
+			var warning_at: int = texts.find(opens.get(key, ""))
+			assert_true(
+				warning_at >= 0 and warning_at < at, "warning not in the book before " + label
+			)
+
+
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
 	var game := GameState.new_game(42, true)
 	var sentences := Book.sentences(game)

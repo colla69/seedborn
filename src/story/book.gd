@@ -4,7 +4,8 @@
 ## builds, the quiet lines and the end thread, whose place the closing line takes. A spread
 ## or move that opens a region thread on its region is told by that thread's open beat, in
 ## the choice's place. Any other spread or move is kept only into a region the book has not
-## named yet. A sentence the book told already is not told again. A thread with a
+## named yet. A line of data/book.json whose text the book told already is picked only
+## when its list has no other. A thread with a
 ## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
 ## turns or more between two kept beats starts a new paragraph with a join, such as
 ## "Seasons went by."
@@ -54,7 +55,6 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
 	var narration: RefCounted = game.narration
 	var told: Array[Dictionary] = []
-	var told_texts := {}
 	var last_turn := -1
 	var told_for_choice := _opens_told_for_choices(narration)
 	var repeats := _repeated_moves(narration, told_for_choice)
@@ -68,11 +68,9 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			if told_for_choice.has(index)
 			else _text_of(entry, data, lines, game)
 		)
-		# Two events of one kind over one land warn in the same words: seed 2 told "A great
-		# radiation storm gathered over the Open Sea." twice.
-		if text.is_empty() or told_texts.has(text):
+		if text.is_empty():
 			continue
-		told_texts[text] = true
+		lines.told[text] = true
 		var turn: int = entry["turn"]
 		if last_turn >= 0 and turn - last_turn >= JOIN_TURNS:
 			told.append(_sentence(JOIN, turn, lines.pick(JOIN, data["joins"], {})))
@@ -266,10 +264,14 @@ static func _arrival_slots(entry: Dictionary, game: RefCounted) -> Dictionary:
 
 ## Picks a line of a list among those not told yet, so the book repeats a line only after
 ## it has told all of its list, and fills in its slots. When a list starts over, its last
-## line is left out of the first pick, so no line follows itself.
+## line is left out of the first pick, so no line follows itself. A line whose filled-in text
+## is in told is picked only when the list has no other, so a second flee from a volcano
+## into the Deep Caves is not told in the words of the first.
 class _Lines:
 	extends RefCounted
 
+	## The texts the book has told so far.
+	var told: Dictionary = {}
 	var _rng: SeedRng
 	## List name → indices told since the last time all were.
 	var _used: Dictionary = {}
@@ -282,10 +284,19 @@ class _Lines:
 		if used.size() >= list.size():
 			used = [used[-1]] if list.size() > 1 else []
 		var fresh: Array = range(list.size()).filter(func(i: int) -> bool: return not used.has(i))
-		var picked: int = _rng.pick(fresh)
+		var untold: Array = range(list.size()).filter(
+			func(i: int) -> bool: return not told.has(_filled(list[i], slots))
+		)
+		var choices: Array = fresh.filter(func(i: int) -> bool: return untold.has(i))
+		if choices.is_empty():
+			choices = untold if not untold.is_empty() else fresh
+		var picked: int = _rng.pick(choices)
 		used.append(picked)
 		_used[list_name] = used
-		var text: String = list[picked]
+		return _filled(list[picked], slots)
+
+	static func _filled(line: String, slots: Dictionary) -> String:
+		var text := line
 		for slot: String in slots:
 			text = text.replace("{%s}" % slot, slots[slot])
 		return text
