@@ -4,8 +4,6 @@ const MainScene := preload("res://src/main.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
-const RegionMap := preload("res://src/world/region_map.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
@@ -87,17 +85,7 @@ func test_screen_lists_possible_and_starting_traits() -> void:
 		screen.get_node("%PossibleTraits").text,
 		"possible: %s" % _names(TraitPicker.possible_traits(planet, chemistry_id))
 	)
-	assert_eq(
-		screen.get_node("%StartingTraits").text,
-		(
-			"starting: %s"
-			% _names(
-				TraitPicker.starting_traits(
-					42, SkillTree.build(planet, chemistry_id, RegionMap.generate(42, planet))
-				)
-			)
-		)
-	)
+	assert_eq(screen.get_node("%StartingTraits").text, "starting: Seed of Life")
 	screen.free()
 
 

@@ -66,9 +66,10 @@ func test_flee_moves_every_population_out_of_the_hit_regions_at_no_cost() -> voi
 		assert_eq(game.evolution_points, points, label)
 		assert_eq(game.total_population(), total, label)
 		for region_id: int in game.populations:
-			# What does not fit the refuge stays behind, as with a move.
-			var refuges_full: bool = game.region_map.regions[region_id]["neighbors"].all(
-				func(id: int) -> bool: return hit.has(id) or game._room_in(id) <= 0
+			# What does not fit the one refuge stays behind, as with a move, so a refuge
+			# next to it is full.
+			var refuges_full: bool = game.region_map.regions[region_id]["neighbors"].any(
+				func(id: int) -> bool: return not hit.has(id) and game._room_in(id) <= 0
 			)
 			assert_true(
 				not hit.has(region_id) or refuges_full, "%s: still in %d" % [label, region_id]

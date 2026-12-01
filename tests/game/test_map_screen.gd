@@ -10,7 +10,7 @@ const Narration := preload("res://src/story/narration.gd")
 func test_screen_opens_on_a_new_game() -> void:
 	var screen := _open_screen(null)
 	assert_eq(screen.get_node("%Turn").text, "Turn 1")
-	assert_eq(screen.get_node("%Points").text, "0 EP")
+	assert_eq(screen.get_node("%Points").text, "%d EP" % GameState.START_POINTS)
 	screen.free()
 
 
@@ -156,6 +156,7 @@ func test_a_small_population_cannot_spread_and_says_why() -> void:
 func test_tap_without_points_lights_nothing_and_says_why() -> void:
 	var game := GameState.new_game(42, true)
 	game.populations = {0: 10}
+	game.evolution_points = 0
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)

@@ -126,9 +126,13 @@ static func _strike_after(narration: RefCounted, index: int, event: String) -> D
 ## Index of a spread or move choice in the record → index of the kept open beat of the
 ## region thread it starts on the same turn. The open beat is told in the choice's place,
 ## since both say the same: "They spread across the Shallows. Some of them crossed into the
-## Shallows, a new kind of land."
+## Shallows, a new kind of land." An open beat the book leaves out as a flee's is told by
+## no choice: seed 15 spread into the Volcanic Vents and fled the dust storm into them on
+## the same turn, and its book told "In the Volcanic Vents, a few of them settled on new
+## ground. The dust storm drove them into the Volcanic Vents." The flee line tells both.
 static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
+	var flee_opens := _answers_told_twice(narration)
 	var pairs := {}
 	for i: int in record.size():
 		var choice: Dictionary = record[i]
@@ -145,6 +149,7 @@ static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 				and beat["beat"] == "open"
 				and beat["slots"].get("region", "") == choice["slots"]["region"]
 				and _is_kept_beat(beat, narration)
+				and not flee_opens.has(j)
 				and not pairs.values().has(j)
 			):
 				pairs[i] = j

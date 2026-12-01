@@ -1,5 +1,6 @@
-## The skill tree of one game as a compact map that reads left to right: tier 1 traits in
-## the first column, their children right of them, the branches under each other. The map
+## The skill tree of one game as a compact map that reads left to right: the seed of life
+## in the first column, the tier 1 traits right of it, their children right of them, the
+## branches under each other. The map
 ## pans both ways. Tap a trait and it lights up with every trait that leads to it and every
 ## trait it opens, while the rest dims, and a sheet slides up over the bottom of the map: it
 ## tells why the trait fits the planet and what it costs, and unlocks it. Close, or a tap on
@@ -287,14 +288,17 @@ func _fit_lanes() -> float:
 	return minf(LANE_GAP, room / maxi(count - 1, 1))
 
 
-## Row → its top on the canvas. A row that starts a branch is BRANCH_GAP lower.
+## Row → its top on the canvas. A row that starts a branch is BRANCH_GAP lower. Under a
+## single root, such as the seed of life, the branches start in the column after it.
 func _row_tops(cells: Dictionary) -> Dictionary:
+	var roots := cells.values().filter(func(cell: Vector2i) -> bool: return cell.x == 0)
+	var branch_column := 1 if roots.size() == 1 else 0
 	var rows := 0
 	var starts_branch := {}
 	for id: String in cells:
 		var cell: Vector2i = cells[id]
 		rows = maxi(rows, cell.y + 1)
-		if cell.x == 0:
+		if cell.x == branch_column:
 			starts_branch[cell.y] = true
 	var tops := {}
 	var top := 0.0

@@ -1,6 +1,7 @@
-## The cells of a skill tree's traits on a grid that reads left to right: tier 1 in column
-## 0, tier 2 in column 1, tier 3 in column 2, so a path reads like a sentence. A branch is a
-## tier 1 trait with everything after it, and the branches stand under each other. A trait
+## The cells of a skill tree's traits on a grid that reads left to right: each trait one
+## column right of its first parent, so the seed of life (tier 0) stands in column 0 and a
+## path reads like a sentence. A branch is a trait without a parent in the tree with
+## everything after it, and the branches stand under each other. A trait
 ## with parents in two branches goes in the branch of its first parent, and stands in the
 ## row of that parent or below it: its first child shares its row, each further child takes
 ## the rows under the ones before. So no row is empty.
@@ -12,7 +13,7 @@
 ##   var cell: Vector2i = cells["thick_fur"]  # x is the column, y the row
 extends RefCounted
 
-const TIERS := [1, 2, 3]
+const TIERS := [0, 1, 2, 3]
 ## Down and up passes of the barycenter method.
 const PASSES := 3
 
@@ -85,19 +86,47 @@ static func children_in_tree(tree: Array) -> Dictionary:
 ## Child id → its lane in the gap left of its column, 0 nearest the column, for every child
 ## with a parent in another row. The lines from its parents run along the lane to the
 ## child's row, and two children whose lanes span overlapping rows get different lanes.
+## Children with the same one parent share a lane: their lines run down one trunk, so the
+## many tier 1 traits under the seed of life do not need a lane each.
 static func lanes(tree: Array, cells: Dictionary) -> Dictionary:
 	var spans := lane_spans(tree, cells)
-	var child_ids: Array = spans.keys()
-	child_ids.sort_custom(
+	var parents := parents_in_tree(tree)
+	var group_of := {}
+	var group_spans := {}
+	var group_columns := {}
+	for child_id: String in spans:
+		var parent_ids: Array[String] = parents[child_id]
+		var group := "after %s" % parent_ids[0] if parent_ids.size() == 1 else child_id
+		var span: Vector2i = spans[child_id]
+		if group_spans.has(group):
+			var merged: Vector2i = group_spans[group]
+			span = Vector2i(mini(merged.x, span.x), maxi(merged.y, span.y))
+		group_of[child_id] = group
+		group_spans[group] = span
+		group_columns[group] = (cells[child_id] as Vector2i).x
+	var group_lanes := _assign_lanes(group_spans, group_columns)
+	var found := {}
+	for child_id: String in group_of:
+		found[child_id] = group_lanes[group_of[child_id]]
+	return found
+
+
+## Key → its lane, 0 nearest its column, so that two keys of one column whose spans
+## overlap get different lanes.
+static func _assign_lanes(spans: Dictionary, columns: Dictionary) -> Dictionary:
+	var keys: Array = spans.keys()
+	keys.sort_custom(
 		func(a: String, b: String) -> bool:
-			return (spans[a] as Vector2i).x < (spans[b] as Vector2i).x
+			var a_first: int = (spans[a] as Vector2i).x
+			var b_first: int = (spans[b] as Vector2i).x
+			return a_first < b_first if a_first != b_first else a < b
 	)
 	var found := {}
 	# Column → the last row each of its lanes is taken to.
 	var lane_ends := {}
-	for child_id: String in child_ids:
-		var column: int = (cells[child_id] as Vector2i).x
-		var span: Vector2i = spans[child_id]
+	for key: String in keys:
+		var column: int = columns[key]
+		var span: Vector2i = spans[key]
 		var ends: Array[int] = []
 		ends.assign(lane_ends.get(column, []))
 		var lane := 0
@@ -107,7 +136,7 @@ static func lanes(tree: Array, cells: Dictionary) -> Dictionary:
 			ends.append(0)
 		ends[lane] = span.y
 		lane_ends[column] = ends
-		found[child_id] = lane
+		found[key] = lane
 	return found
 
 

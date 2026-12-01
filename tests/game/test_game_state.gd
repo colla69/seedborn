@@ -11,7 +11,11 @@ func test_new_game_has_ten_in_the_start_region() -> void:
 	var start := RegionMap.start_region(42, game.planet, game.region_map)
 	assert_eq(game.populations, {start: 10})
 	assert_eq(game.turn, 1)
-	assert_eq(game.evolution_points, 0)
+	assert_eq(game.evolution_points, GameState.START_POINTS)
+
+
+func test_start_points_buy_the_cheapest_tier_one_trait() -> void:
+	assert_eq(GameState.START_POINTS, GameState.TIER_COSTS.values().min())
 
 
 func test_region_with_full_fit_grows() -> void:
@@ -218,4 +222,5 @@ func _game_with_traits(traits: Array) -> RefCounted:
 		game.unlocked.append(entry["id"])
 	game.starting_count = traits.size()
 	game.populations = {0: 10}
+	game.evolution_points = 0
 	return game
