@@ -10,7 +10,7 @@
 ##   pip install kokoro-onnx soundfile        # in a venv if you like, see --python
 ##   install ffmpeg                           # turns Kokoro's WAV into MP3
 ##   mkdir -p ~/.cache/seedborn/kokoro && cd ~/.cache/seedborn/kokoro
-##   URL=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
+##   URL=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
 ##   curl -LO $URL/kokoro-v1.0.onnx && curl -LO $URL/voices-v1.0.bin
 ##
 ## Pick a voice by ear: --preview speaks the first 3 lines in several voices, into
