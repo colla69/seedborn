@@ -67,11 +67,11 @@ func test_the_dry_run_lists_every_line_without_a_key() -> void:
 	)
 	var text: String = "".join(output)
 	assert_eq(code, 0, text.left(500))
-	var count := VoiceLines.all(VoiceLines.THREADS_PATH).size()
+	var lines := VoiceLines.all(VoiceLines.THREADS_PATH)
+	var count := lines.size()
 	assert_true(text.contains("%d of %d lines to make." % [count, count]), text.left(500))
-	assert_true(
-		text.contains("quiet-close-quiet-0\tA quiet stretch went by for them."), "a listed line"
-	)
+	var listed := "%s\t%s" % [lines[0]["id"], lines[0]["text"]]
+	assert_true(text.contains(listed), "a listed line: %s" % listed)
 
 
 func _empty_dir() -> void:

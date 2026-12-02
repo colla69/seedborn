@@ -82,8 +82,10 @@ Decided on 29 Nov 2026. A warm voice reads the story aloud all the time, so play
 feels like being read a book. Why: the owner tried the first story strip and found one
 line of text under the map far too little.
 
-- **Every turn speaks.** Quiet turns get lines too ("A long, quiet stretch followed."),
-  and the game gets more threads, so there is always something to say.
+- **Every turn speaks.** There are no filler lines (changed on 2 Dec 2026, issue #138).
+  A stretch with nothing new goes on with an open thread: life confined to the land
+  where it began, a land it wants and cannot reach, its numbers rising and falling, and
+  generations passing.
 - **Generated once, at build time.** Each handwritten line is turned into an audio file
   with a text-to-speech service and a warm voice, and the files ship with the game. No
   voice is made during play: it would need a network, cost money per line, and need a

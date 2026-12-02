@@ -77,21 +77,6 @@ func test_the_book_leaves_out_the_build_beats() -> void:
 	assert_true(builds > 0, "seed 42 told no build beat")
 
 
-## A quiet turn has nothing to keep; the joins already mark the time that passes.
-func test_the_book_leaves_out_the_quiet_lines() -> void:
-	var quiet := 0
-	for seed_value: int in SEEDS:
-		var game := _played(seed_value)
-		var sentences: Array = Book.sentences(game).map(
-			func(sentence: Dictionary) -> String: return sentence["text"]
-		)
-		for entry: Dictionary in game.narration.record:
-			if entry["kind"] == Narration.RECORD_BEAT and entry["thread"] == Narration.QUIET_THREAD:
-				quiet += 1
-				assert_true(not sentences.has(entry["text"]), "seed %d: %s" % [seed_value, entry])
-	assert_true(quiet > 0, "no seed told a quiet line")
-
-
 ## A small moment, such as a thriving region, lists no beat for the book, so it does not
 ## push the book past its length.
 func test_the_book_keeps_only_the_beats_a_thread_lists() -> void:
