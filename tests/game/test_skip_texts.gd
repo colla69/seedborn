@@ -7,6 +7,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 const SEEDS := 10
 const TURNS := 30
@@ -15,10 +16,15 @@ const TURNS := 30
 func test_the_skip_button_names_the_years_of_one_skip() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(MapScreenScene, game)
+	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
+	VoiceTestAudio.take_away_audio(voice)
 	var expected := "Skip %s years" % GameState.grouped(GameState.SKIP_YEARS)
 	assert_eq(screen.get_node("%EndTurnButton").text, expected)
+	screen.get_node("%StayButton").pressed.emit()
 	screen.get_node("%EndTurnButton").pressed.emit()
+	assert_eq(game.turn, 2, "the skip ran")
 	assert_eq(screen.get_node("%EndTurnButton").text, expected, "after a skip")
+	VoiceTestAudio.reset(voice)
 	screen.free()
 
 
@@ -39,6 +45,8 @@ func test_no_screen_says_turn() -> void:
 			ScriptedPlay.play_turn(game)
 		var label := "seed %d" % seed_value
 		var map := _open(MapScreenScene, game)
+		var voice := map.get_tree().root.get_node(map.VOICE_AUTOLOAD)
+		VoiceTestAudio.reset(voice)
 		for region_id: int in game.region_map.regions.size():
 			map.get_node("%Board").region_tapped.emit(region_id)
 			_expect_no_turn(map, "%s, map, region %d" % [label, region_id])
@@ -63,7 +71,7 @@ func _expect_no_turn(screen: Control, label: String) -> void:
 	for node: Node in screen.find_children("*", "", true, false):
 		var text := _visible_text(node)
 		var found := turn.search(text)
-		assert_true(found == null, "%s: %s says \"%s\"" % [label, node.name, text])
+		assert_true(found == null, '%s: %s says "%s"' % [label, node.name, text])
 
 
 static func _visible_text(node: Node) -> String:
