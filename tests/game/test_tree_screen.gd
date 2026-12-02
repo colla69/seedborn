@@ -325,7 +325,7 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 	screen.get_node("%UnlockButton").pressed.emit()
 	screen.get_node("%BackButton").pressed.emit()
 	var map: Control = root.get_node("MapScreen")
-	assert_eq(map.get_node("%Turn").text, "Turn 3")
+	assert_eq(map.get_node("%Turn").text, "Year %s" % GameState.grouped(2 * GameState.SKIP_YEARS))
 	assert_eq(map.get_node("%Points").text, "%d EP" % game.evolution_points)
 	map.get_node("%EvolveButton").pressed.emit()
 	var again: Control = root.get_node("TreeScreen")

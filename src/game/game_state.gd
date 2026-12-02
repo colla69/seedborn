@@ -34,7 +34,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const SKIP_YEARS := 1000
 ## How many times the population rules run in one skip, so the numbers change during
 ## the stretch and the map can play it out. The rates below are per skip, and each step
-## takes its share of them; MIN_BIRTHS holds for each step.
+## takes its share of them, see _step_share(); MIN_BIRTHS holds once a skip.
 const SKIP_STEPS := 4
 const START_POPULATION := 10
 const MAX_POPULATION := 100
@@ -46,16 +46,16 @@ const FOOD_AT_FULL_FIT := 80
 ## Births per turn, in percent of the population, in a region of full fit and an
 ## average season. They scale with the fit.
 const BIRTH_PERCENT_AT_FULL_FIT := 40
-## A population in a region it fits at all has at least this many births a step, so a
-## small group can grow.
+## A population in a region it fits at all has at least this many births a skip, on its
+## first step, so a small group can grow.
 const MIN_BIRTHS := 1
 ## The season swings births between these percents of their average, per region and step.
 const SEASON_MIN_PERCENT := 50
 const SEASON_MAX_PERCENT := 150
 ## Deaths of age per turn, in percent of the population.
 const AGE_DEATH_PERCENT := 5
-## Deaths of hunger per turn, in percent of those above what the region feeds. Above
-## 100, so a boom that overshoots crashes below the food line and then recovers.
+## Deaths of hunger per turn, in percent of those above what the region feeds. Split over
+## the steps of a skip, a boom that overshoots shrinks back toward the food line.
 const HUNGER_DEATH_PERCENT := 150
 ## Hunger kills at most this percent of the population a turn, so even a region that
 ## feeds nobody leaves a few turns to move away or evolve.
@@ -199,8 +199,8 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	return game
 
 
-## A choice still waiting is answered with stay(). The map screen holds End turn until
-## the player picks.
+## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
+## with stay(). The map screen holds the skip button until the player picks.
 func end_turn() -> void:
 	if pending_choice != NO_CHOICE:
 		stay()
@@ -241,9 +241,9 @@ func _live_step(step: int) -> void:
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
-		var births := _births(size, region_fit, _season_percent(region_id, step))
+		var births := _births(size, region_fit, _season_percent(region_id, step), step)
 		last_births[region_id] = last_births.get(region_id, 0) + births
-		var deaths := _deaths(region_id, size, region_fit)
+		var deaths := _deaths(region_id, size, region_fit, step)
 		var next := size + births
 		# Each cause takes from those still alive, so the counts add up to the loss.
 		var counted: Dictionary = last_deaths.get(region_id, {})
@@ -802,31 +802,31 @@ static func food(region_fit: int) -> int:
 ## population, above food(), has none. Near food() they slow to the room left below it,
 ## which a good season stretches a little, so a population levels off near its food
 ## instead of swinging around it.
-static func _births(size: int, region_fit: int, season_percent: int) -> int:
+static func _births(size: int, region_fit: int, season_percent: int, step: int) -> int:
 	var region_food := food(region_fit)
 	if size <= 0 or region_fit <= 0 or size > region_food:
 		return 0
-	var percent := BIRTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) / SKIP_STEPS
-	var births := floori(size * percent * season_percent / 100.0 / 100.0)
+	var percent := BIRTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX)
+	var births := _step_share(size * percent * season_percent / 100.0 / 100.0, step)
 	var room := floori((region_food - size) * season_percent / 100.0)
-	return maxi(mini(births, room), MIN_BIRTHS)
+	var least := MIN_BIRTHS if step == 0 else 0
+	return maxi(mini(births, room), least)
 
 
-## Deaths of one inner step by cause, in the order they take their share. Each rate is
-## per skip, so a step takes its share of it.
-func _deaths(region_id: int, size: int, region_fit: int) -> Dictionary:
+## Deaths of one inner step by cause, in the order they take their share.
+func _deaths(region_id: int, size: int, region_fit: int, step: int) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
-		ceili(hungry * HUNGER_DEATH_PERCENT / 100.0 / SKIP_STEPS),
-		ceili(size * HUNGER_MAX_PERCENT / 100.0 / SKIP_STEPS)
+		_step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step),
+		_step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step)
 	)
 	var hitting := active_at(turn).filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
 	return {
-		DEATH_AGE: _step_share(size, AGE_DEATH_PERCENT),
+		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
 		DEATH_HUNGER: hunger,
-		DEATH_EVENTS: _step_share(size, EVENT_DEATH_PERCENT * hitting.size()),
+		DEATH_EVENTS: _step_share(size * EVENT_DEATH_PERCENT * hitting.size() / 100.0, step),
 		# Predators and rivals come in later issues; their deaths go here.
 		DEATH_PREDATORS: 0,
 	}
@@ -846,6 +846,13 @@ static func _percent(size: int, percent: int) -> int:
 	return floori(size * percent / 100.0)
 
 
-## One inner step's share of a percent per skip.
-static func _step_share(size: int, percent: int) -> int:
-	return floori(size * percent / 100.0 / SKIP_STEPS)
+## This step's whole share of an amount per skip. The shares of all steps add up to the
+## amount rounded down, so a small amount, such as 5% of 20, still happens once a skip
+## and does not round to 0 on every step.
+static func _step_share(per_skip: float, step: int) -> int:
+	return floori(per_skip * (step + 1) / SKIP_STEPS) - floori(per_skip * step / SKIP_STEPS)
+
+
+## Like _step_share(), with the amount rounded up, so a hungry few still starve.
+static func _step_share_up(per_skip: float, step: int) -> int:
+	return ceili(per_skip * (step + 1) / SKIP_STEPS) - ceili(per_skip * step / SKIP_STEPS)

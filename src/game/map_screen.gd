@@ -41,6 +41,7 @@ var _target := -1
 var _biome_names: Dictionary = {}
 var _history: Control
 var _voice_panel: Control
+var _steps_tween: Tween
 
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -143,15 +144,16 @@ func _end_turn() -> void:
 	_show_story()
 
 
-## Plays the skip out on the board: the numbers move through each inner step of it, one
-## every STEP_SECONDS, and stop at the end.
+## Plays the skip out on the board: the numbers move to the first inner step at once,
+## then to the next one every STEP_SECONDS, and stop at the last one, the skip's result.
 func _play_steps() -> void:
-	if not is_inside_tree():
+	if _game.last_steps.is_empty() or not is_inside_tree():
 		return
-	var steps := create_tween()
-	for populations: Dictionary in _game.last_steps:
-		steps.tween_callback(_board.show_populations.bind(populations, true))
-		steps.tween_interval(STEP_SECONDS)
+	_board.show_populations(_game.last_steps[0], true)
+	_steps_tween = create_tween()
+	for populations: Dictionary in _game.last_steps.slice(1):
+		_steps_tween.tween_interval(STEP_SECONDS)
+		_steps_tween.tween_callback(_board.show_populations.bind(populations, true))
 
 
 func _on_region_tapped(region_id: int) -> void:
@@ -228,6 +230,9 @@ func _on_evolve_pressed() -> void:
 
 
 func _show_game(animate: bool) -> void:
+	# A spread or move while the skip still plays out shows the game as it is now.
+	if _steps_tween != null:
+		_steps_tween.kill()
 	%Turn.text = "Year %s" % GameState.grouped((_game.turn - 1) * GameState.SKIP_YEARS)
 	%Points.text = "%d EP" % _game.evolution_points
 	%Seed.text = "Seed %d" % _game.world_seed
@@ -266,11 +271,11 @@ func _show_events() -> void:
 	var struck: Array[int] = []
 	for event: Dictionary in _game.active_at(_game.turn):
 		var left: int = event["end_turn"] - _game.turn + 1
-		_add_banner("%s: %s left" % [_event_name(event), _turns(left)], event)
+		_add_banner("%s: %s left" % [_event_name(event), GameState.years_text(left)], event)
 		struck.append_array(event["regions"])
 	for event: Dictionary in _game.upcoming(GameState.ANNOUNCE_TURNS):
 		var wait: int = event["start_turn"] - _game.turn
-		_add_banner("%s in about %s" % [_event_name(event), _turns(wait)], event)
+		_add_banner("%s in about %s" % [_event_name(event), GameState.years_text(wait)], event)
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
 	_board.show_closed(_closed_regions())
@@ -346,8 +351,8 @@ func _show_story() -> void:
 	_show_choice()
 
 
-## The answers of the waiting choice under the story, and End turn held until one is
-## picked, or while the turn waits for the voice.
+## The answers of the waiting choice under the story, and the skip button held until one
+## is picked, or while the skip waits for the voice.
 func _show_choice() -> void:
 	var waiting: bool = _game.pending_choice != GameState.NO_CHOICE
 	var beat := _choice_beat()
@@ -375,7 +380,13 @@ func _event_info(event: Dictionary) -> String:
 	var lines: Array[String] = [
 		type["name"],
 		type["description"],
-		"%s for %s" % [ConditionIcons.changes(type["modifiers"]), _turns(int(type["duration"]))],
+		(
+			"%s for %s"
+			% [
+				ConditionIcons.changes(type["modifiers"]),
+				GameState.years_text(int(type["duration"]))
+			]
+		),
 	]
 	var cause := _cause_text(type["requires"])
 	if not cause.is_empty():
@@ -424,10 +435,6 @@ func _event_names(chosen: Array) -> String:
 
 func _event_name(event: Dictionary) -> String:
 	return _game.event_types[event["event_id"]]["name"]
-
-
-static func _turns(count: int) -> String:
-	return GameState.years_text(count)
 
 
 static func _dial_text(value: Variant) -> String:
@@ -551,7 +558,7 @@ func _region_info(region_id: int) -> String:
 					"%s in about %s: %s, fit %d%%"
 					% [
 						_event_name(event),
-						_turns(event["start_turn"] - _game.turn),
+						GameState.years_text(event["start_turn"] - _game.turn),
 						ConditionIcons.changes(modifiers),
 						during,
 					]

@@ -14,7 +14,10 @@ func test_an_announced_event_on_a_held_region_comes_first() -> void:
 	game.events = [{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]}]
 	assert_eq(
 		TurnHint.text(game),
-		"Quake hits %s in 2 turns. Move away, or stay for survival points." % _name(game, 0)
+		(
+			"Quake hits %s in about %s. Move away, or stay for survival points."
+			% [_name(game, 0), GameState.years_text(2)]
+		)
 	)
 
 
@@ -24,7 +27,10 @@ func test_an_announced_event_beats_a_shrinking_region() -> void:
 	assert_true(game.fit(0) < GameState.GROWTH_FIT, "region 0 shrinks")
 	assert_eq(
 		TurnHint.text(game),
-		"Quake hits %s in 1 turn. Move away, or stay for survival points." % _name(game, 0)
+		(
+			"Quake hits %s in about %s. Move away, or stay for survival points."
+			% [_name(game, 0), GameState.years_text(1)]
+		)
 	)
 
 
