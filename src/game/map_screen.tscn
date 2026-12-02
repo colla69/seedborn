@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://src/game/hex_board.gd" id="2_board"]
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="3_theme"]
 [ext_resource type="Script" path="res://src/game/action_menu.gd" id="4_menu"]
+[ext_resource type="Texture2D" path="res://assets/ui/history.svg" id="5_history"]
+[ext_resource type="Texture2D" path="res://assets/ui/voice.svg" id="6_voice"]
+[ext_resource type="Texture2D" path="res://assets/ui/debug.svg" id="7_debug"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story"]
 content_margin_left = 16.0
@@ -32,48 +35,51 @@ grow_vertical = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 64
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_bottom = 16
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="Survival" type="Label" parent="Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Life: 0 in 0 regions"
-horizontal_alignment = 1
+theme_override_constants/separation = 8
 
 [node name="TopBar" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Stats" type="VBoxContainer" parent="Margin/Column/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="TurnRow" type="HBoxContainer" parent="Margin/Column/TopBar/Stats"]
+layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Turn" type="Label" parent="Margin/Column/TopBar"]
+[node name="Turn" type="Label" parent="Margin/Column/TopBar/Stats/TurnRow"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 text = "Year 0"
 
-[node name="Points" type="Label" parent="Margin/Column/TopBar"]
+[node name="Points" type="Label" parent="Margin/Column/TopBar/Stats/TurnRow"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 text = "0 EP"
-horizontal_alignment = 1
 
-[node name="Seed" type="Label" parent="Margin/Column/TopBar"]
+[node name="Survival" type="Label" parent="Margin/Column/TopBar/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Seed 0"
-horizontal_alignment = 2
+theme_type_variation = &"SmallLabel"
+text = "Life: 0 in 0 regions"
+autowrap_mode = 3
 
 [node name="HistoryButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(119, 88)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
-theme_type_variation = &"SmallButton"
-text = "History"
+tooltip_text = "History"
+icon = ExtResource("5_history")
+icon_alignment = 1
+expand_icon = true
 
 [node name="LegendButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
@@ -84,17 +90,21 @@ text = "Key"
 
 [node name="VoiceButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(102, 88)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
-theme_type_variation = &"SmallButton"
-text = "Voice"
+tooltip_text = "Voice"
+icon = ExtResource("6_voice")
+icon_alignment = 1
+expand_icon = true
 
-[node name="LastPoints" type="Label" parent="Margin/Column"]
+[node name="DebugButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
-theme_type_variation = &"SmallLabel"
-text = "Last skip: +0 base, +0 pressure"
-horizontal_alignment = 1
+tooltip_text = "Debug"
+icon = ExtResource("7_debug")
+icon_alignment = 1
+expand_icon = true
 
 [node name="EventNews" type="Label" parent="Margin/Column"]
 unique_name_in_owner = true
@@ -167,7 +177,7 @@ text = "Stay"
 
 [node name="Info" type="RichTextLabel" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 170)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 bbcode_enabled = true
 fit_content = true
@@ -186,16 +196,11 @@ text = "Skip the rest of the voice"
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="DebugButton" type="Button" parent="Margin/Column/BottomBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 88)
-layout_mode = 2
-text = "Debug"
-
 [node name="EvolveButton" type="Button" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 88)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Evolve"
 
 [node name="EndTurnButton" type="Button" parent="Margin/Column/BottomBar"]

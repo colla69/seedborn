@@ -246,8 +246,6 @@ func _show_game(animate: bool) -> void:
 		_steps_tween.kill()
 	%Turn.text = "Year %s" % GameState.grouped((_game.turn - 1) * GameState.SKIP_YEARS)
 	%Points.text = "%d EP" % _game.evolution_points
-	%Seed.text = "Seed %d" % _game.world_seed
-	%LastPoints.text = _last_points_text()
 	_show_survival()
 	_board.show_populations(_game.populations, animate)
 	_board.show_rivals(_game.rivals)
@@ -484,23 +482,6 @@ static func _dial_text(value: Variant) -> String:
 	if value is Array:
 		return "/".join(value)
 	return str(value)
-
-
-func _last_points_text() -> String:
-	# Before the first skip there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
-	if _game.turn == 1:
-		return "Last skip: none yet"
-	var regions: int = _game.last_regions_held
-	return (
-		"Last skip: +%d base (%d + %d %s), +%d pressure"
-		% [
-			_game.last_base_points,
-			GameState.BASE_POINTS,
-			regions,
-			"region" if regions == 1 else "regions",
-			_game.last_pressure_points,
-		]
-	)
 
 
 func _show_selection() -> void:

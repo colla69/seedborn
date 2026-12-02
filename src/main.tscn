@@ -64,6 +64,14 @@ custom_minimum_size = Vector2(136, 88)
 layout_mode = 2
 text = "Show"
 
+[node name="LastPoints" type="Label" parent="Margin/Scroll/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Last skip: none yet"
+autowrap_mode = 3
+
 [node name="NewSeedButton" type="Button" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
