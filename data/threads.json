@@ -3,7 +3,7 @@
     {
       "id": "planet_event",
       "subject": "event",
-      "choice_again": "Once more, a {event} gathered over {where}. They had seen this before.",
+      "choice_again": "Once more, the signs of a coming {event} gathered over {where}. They had seen this before.",
       "choice": [
         {"text": "Over {where}, the signs of a coming {event} grew plain. It would not wait long.",
           "spoken": "The signs of a coming danger grew plain. The danger would not wait long.",
@@ -21,7 +21,7 @@
       "beats": {
         "open": [
           {"fact": "event_announced",
-            "again": "Once more, signs of a {event} showed over {where}.", "lines": [
+            "again": "Once more, the signs of a coming {event} showed over {where}.", "lines": [
             "Signs of a coming {event} showed over {where}.",
             "Something over {where} hinted at the {event} to come.",
             "The signs over {where} warned of a looming {event}.",
