@@ -120,6 +120,14 @@
             "They had been spared the danger, at the price of their old home.",
             "The danger wore itself out, with none of them there."
           ]},
+          {"fact": "event_over_returned",
+            "again": "Once more the {event} passed, and some of them still lived.", "lines": [
+            "When the {event} ended, some still lived where it had struck.",
+            "The {event} faded, and some of them still lived in its path."
+          ], "spoken": [
+            "When the danger ended, some still lived where it had struck.",
+            "The danger faded, and some of them still lived in its path."
+          ]},
           {"fact": "event_survived",
             "again": "Once more the {event} passed, and some of them still lived.", "lines": [
             "When the {event} ended, some still lived where it had struck.",

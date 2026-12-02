@@ -217,7 +217,9 @@ func test_a_choice_names_its_region_or_trait() -> void:
 ## Seed 175 told "Some of them spread into the Plains." six times, the Plains being where
 ## the seed woke, and its book ran past its length. A spread or a move names a region the
 ## book has not named before, unless the species had left every land of that name, or the
-## book told them gone from it.
+## book told them gone from it. A return the story tells ("returning") may name the land
+## again: seed 4 fled a quake into an Open Sea and two turns later spread back into the
+## quake-struck one. That is a return in "went back into the Open Sea" words, not a repeat.
 func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 	var dropped := 0
 	for seed_value: int in SEEDS:
@@ -253,7 +255,7 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 				named.append(region)
 				left.erase("the %s" % region)
 				continue
-			var again: bool = named.has(region) and entry["held"]
+			var again: bool = named.has(region) and entry["held"] and not entry["returning"]
 			again = again and not left.has("the %s" % region)
 			left.erase("the %s" % region)
 			assert_true(not again, "seed %d: %s named again" % [seed_value, region])
@@ -307,6 +309,7 @@ static func _printout_game(seed_value: int, mild: bool) -> RefCounted:
 func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 	var returns := 0
 	for game: RefCounted in _printout_games():
+		_assert_no_fled_event_closes_with_them_still_there(game)
 		var record: Array[Dictionary] = game.narration.record
 		var repeats := _repeats_of(game)
 		# Event name → the land the book last told them gone from, as "the Plains".
@@ -346,6 +349,32 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 				if entry["beat"] == "close":
 					gone.erase(event)
 	assert_true(returns > 0, "no book told a return into an event's land")
+
+
+## Seed 688 (wild) fled a radiation storm, went back into the Ice Sheet, and the book
+## closed with "The radiation storm was over, and they were still there.": they had left.
+## After a flight that took them out of the path, the close tells them back, not still there.
+func _assert_no_fled_event_closes_with_them_still_there(game: RefCounted) -> void:
+	var record: Array[Dictionary] = game.narration.record
+	var fled := {}
+	for index: int in record.size():
+		var entry: Dictionary = record[index]
+		if entry["kind"] == Narration.RECORD_CHOICE:
+			if Narration.FLEE_CHOICES.has(entry["choice"]) and _left_the_path(record, index):
+				fled[entry["slots"]["event"]] = true
+		elif (
+			entry["kind"] == Narration.RECORD_BEAT
+			and entry["slots"].has("event")
+			and Book._is_kept_beat(entry, game.narration)
+		):
+			var event: String = entry["slots"]["event"]
+			if entry["fact"] == "event_survived":
+				var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
+				assert_true(
+					not fled.has(event), "%s: the %s fled, told still there" % [label, event]
+				)
+			if entry["beat"] == "close":
+				fled.erase(event)
 
 
 ## Seed 175's book ran to 425 words once flee and stay were choices, and told each answer
