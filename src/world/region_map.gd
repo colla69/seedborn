@@ -11,10 +11,10 @@ const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const COLUMNS := 6
+const FIRST_UNLOCK_TIER := 1
 const ROWS := 5
 const AREAS_MIN := 4
 const AREAS_MAX := 6
@@ -48,11 +48,14 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 	return map
 
 
-## The region where most of the species' starting traits fit. On a tie, the lowest id.
+## The region where most tier 1 traits of the skill tree fit, the first traits the species
+## can unlock. The seed of life fits everywhere, so it cannot choose. On a tie, the lowest id.
 static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> int:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	var tree := SkillTree.build(planet, chemistry_id, map)
-	var starting := TraitPicker.starting_traits(world_seed, tree)
+	var starting := tree.filter(
+		func(entry: Dictionary) -> bool: return int(entry["tier"]) == FIRST_UNLOCK_TIER
+	)
 	var best_id := 0
 	var best_fit := -1
 	for region: Dictionary in map.regions:

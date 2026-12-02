@@ -24,7 +24,7 @@ func test_every_child_is_in_the_column_right_of_its_parents_for_50_seeds() -> vo
 		var parents := TreeLayout.parents_in_tree(tree)
 		for entry: Dictionary in tree:
 			var cell: Vector2i = cells[entry["id"]]
-			assert_eq(cell.x, int(entry["tier"]) - 1, "seed %d: %s" % [seed_value, entry["id"]])
+			assert_eq(cell.x, int(entry["tier"]), "seed %d: %s" % [seed_value, entry["id"]])
 			for parent_id: String in parents[entry["id"]]:
 				var label := "seed %d: %s after %s" % [seed_value, entry["id"], parent_id]
 				assert_eq((cells[parent_id] as Vector2i).x, cell.x - 1, label)
@@ -78,15 +78,13 @@ func test_branches_stand_under_each_other_for_50_seeds() -> void:
 			below = bottom
 
 
-func test_every_tier_one_trait_starts_a_branch_for_50_seeds() -> void:
+func test_the_seed_of_life_is_the_one_root_at_the_top_left_for_50_seeds() -> void:
 	for seed_value: int in SEEDS:
 		var tree: Array = _tree(seed_value)
-		var tops: Array[String] = []
-		for levels: Array in TreeLayout.branches(tree):
-			tops.append(levels[0][0])
-		for entry: Dictionary in tree:
-			if int(entry["tier"]) == 1:
-				assert_true(tops.has(entry["id"]), "seed %d: %s" % [seed_value, entry["id"]])
+		var found: Array = TreeLayout.branches(tree)
+		assert_eq(found.size(), 1, "seed %d" % seed_value)
+		assert_eq(found[0][0], ["seed_of_life"] as Array[String], "seed %d" % seed_value)
+		assert_eq(TreeLayout.arrange(tree)["seed_of_life"], Vector2i(0, 0), "seed %d" % seed_value)
 
 
 func test_a_trait_goes_in_the_branch_of_its_first_parent() -> void:
@@ -133,17 +131,30 @@ func test_only_a_child_with_a_parent_in_another_row_gets_a_lane() -> void:
 	assert_true(lanes["second"] != lanes["shared"], "their spans overlap")
 
 
+func test_children_of_one_parent_share_its_lane() -> void:
+	var tree: Array = [
+		_entry("root", 0, []),
+		_entry("first", 1, ["root"]),
+		_entry("second", 1, ["root"]),
+		_entry("third", 1, ["root"]),
+	]
+	var lanes := TreeLayout.lanes(tree, TreeLayout.arrange(tree))
+	assert_eq(lanes, {"second": 0, "third": 0})
+
+
 func test_overlapping_lanes_never_share_a_lane_for_50_seeds() -> void:
 	for seed_value: int in SEEDS:
 		var tree: Array = _tree(seed_value)
 		var cells := TreeLayout.arrange(tree)
 		var lanes := TreeLayout.lanes(tree, cells)
 		var spans := TreeLayout.lane_spans(tree, cells)
+		var parents := TreeLayout.parents_in_tree(tree)
 		for a: String in spans:
 			for b: String in spans:
 				var same_column := (cells[a] as Vector2i).x == (cells[b] as Vector2i).x
 				var overlap: bool = spans[a].x <= spans[b].y and spans[b].x <= spans[a].y
-				if a < b and same_column and overlap:
+				var one_trunk: bool = parents[a].size() == 1 and parents[a] == parents[b]
+				if a < b and same_column and overlap and not one_trunk:
 					assert_true(lanes[a] != lanes[b], "seed %d: %s and %s" % [seed_value, a, b])
 
 

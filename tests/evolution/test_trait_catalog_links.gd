@@ -6,7 +6,7 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 
 func test_bad_tier_is_an_error() -> void:
-	for tier: Variant in [0, 4, 1.5, "1", null]:
+	for tier: Variant in [-1, 4, 1.5, "1", null]:
 		var catalog := TraitCatalog.from_data([_trait({"id": "root", "tier": tier, "after": []})])
 		assert_eq(catalog.errors.size(), 1, "tier %s" % tier)
 
@@ -33,9 +33,14 @@ func test_parent_of_the_same_or_a_higher_tier_is_an_error() -> void:
 	assert_true("root: parent child is not of a lower tier" in catalog.errors, str(catalog.errors))
 
 
-func test_tier_one_trait_with_a_parent_is_an_error() -> void:
-	var catalog := TraitCatalog.from_data(_tree({}, {"tier": 1}))
-	assert_true("child: a tier 1 trait cannot have parents" in catalog.errors, str(catalog.errors))
+func test_root_trait_with_a_parent_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data(_tree({}, {"tier": 0}))
+	assert_true("child: a tier 0 trait cannot have parents" in catalog.errors, str(catalog.errors))
+
+
+func test_tier_one_trait_without_a_parent_is_an_error() -> void:
+	var catalog := TraitCatalog.from_data(_tree({}, {"tier": 1, "after": []}))
+	assert_eq(catalog.errors, ["child: a tier 1 trait needs a parent"] as Array[String])
 
 
 func test_higher_tier_without_parent_is_an_error() -> void:
@@ -67,9 +72,9 @@ func test_unknown_region_is_an_error() -> void:
 	assert_eq(unknown.errors, ["child: unknown region moon_base"] as Array[String])
 
 
-## A tier 1 "root" and a tier 2 "child" that grows from it, overridden by the two dicts.
+## A tier 0 "root" and a tier 2 "child" that grows from it, overridden by the two dicts.
 func _tree(root: Dictionary, child: Dictionary) -> Array:
-	var root_entry := _trait({"id": "root", "tier": 1, "after": []})
+	var root_entry := _trait({"id": "root", "tier": 0, "after": []})
 	root_entry.merge(root, true)
 	var child_entry := _trait({"id": "child", "tier": 2, "after": ["root"]})
 	child_entry.merge(child, true)

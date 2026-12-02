@@ -7,7 +7,6 @@ const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 
 const SEED_COUNT := 200
 
@@ -87,7 +86,8 @@ func test_dials_add_the_biome_modifiers() -> void:
 		assert_eq(region["dials"]["liquid"], "molten_rock")
 
 
-func test_start_region_fits_the_starting_traits_best() -> void:
+func test_start_region_fits_the_tier_one_traits_best() -> void:
+	var starts := {}
 	for world_seed: int in 50:
 		var planet := PlanetGenerator.generate(world_seed, true)
 		var map := RegionMap.generate(world_seed, planet)
@@ -96,6 +96,9 @@ func test_start_region_fits_the_starting_traits_best() -> void:
 		var best: int = fits.max()
 		assert_eq(fits[start], best, "seed %d: %s" % [world_seed, fits])
 		assert_eq(fits.find(best), start, "seed %d: not the lowest id" % world_seed)
+		starts[start] = true
+	# The seed of life fits every region, so it alone would always pick region 0.
+	assert_true(starts.size() > 1, "50 seeds all start in region %s" % str(starts.keys()))
 
 
 func test_shipped_biomes_load_without_errors() -> void:
@@ -140,7 +143,7 @@ func _biome(overrides: Dictionary) -> Dictionary:
 func _fits(world_seed: int, planet: Planet, map: RefCounted) -> Array[int]:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	var tree := SkillTree.build(planet, chemistry_id, map)
-	var starting := TraitPicker.starting_traits(world_seed, tree)
+	var starting := tree.filter(func(entry: Dictionary) -> bool: return int(entry["tier"]) == 1)
 	var fits: Array[int] = []
 	for region: Dictionary in map.regions:
 		var dials: Dictionary = region["dials"].duplicate()

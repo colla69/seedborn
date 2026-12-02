@@ -156,6 +156,7 @@ func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
 
 func test_tapping_a_node_shows_its_cause_and_cost() -> void:
 	var game := GameState.new_game(42, true)
+	game.evolution_points = 0
 	var id := _first_locked_tier_one(game)
 	var screen := _open_screen(game)
 	_tap(screen, id)
