@@ -1,6 +1,6 @@
 ## Draws the region map as hexes in their biome colors, each population as a circle and a
-## number, and reports which hex the player taps. It only draws: the game state lives in
-## the map screen.
+## number, each rival's population the same way in the rival's color, and reports which hex
+## the player taps. It only draws: the game state lives in the map screen.
 ##
 ##   board.setup(game.region_map)
 ##   board.show_populations(game.populations, true)
@@ -35,6 +35,9 @@ const CLOSED_COLOR := Color(0, 0, 0, 0.55)
 const EDGE_COLOR := Color(0, 0, 0, 0.4)
 const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const NUMBER_COLOR := Color.WHITE
+## Each rival's circles, by its index in the game's rivals. Bright, so none hides on a biome.
+const RIVAL_COLORS: Array[Color] = [Color("ff4fa3"), Color("9b5cff"), Color("00e5ff")]
+const RIVAL_EDGE_COLOR := Color(0, 0, 0, 0.8)
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
@@ -65,6 +68,8 @@ var warned: Array[int] = []
 var struck: Array[int] = []
 ## Hexes no unlocked trait opens yet.
 var closed: Array[int] = []
+## Region id → {"rival": index in the game's rivals, "size": int}, for each region a rival holds.
+var rivals: Dictionary = {}
 ## Region id → the number of predators there.
 var predators: Dictionary = {}
 
@@ -106,6 +111,16 @@ func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 
 func show_closed(closed_ids: Array[int]) -> void:
 	closed = closed_ids
+	queue_redraw()
+
+
+## game_rivals as GameState.rivals holds them.
+func show_rivals(game_rivals: Array[Dictionary]) -> void:
+	rivals = {}
+	for index: int in game_rivals.size():
+		var held: Dictionary = game_rivals[index]["populations"]
+		for region_id: int in held:
+			rivals[region_id] = {"rival": index, "size": held[region_id]}
 	queue_redraw()
 
 
@@ -183,15 +198,29 @@ func _draw() -> void:
 			draw_polyline(corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
 		if predators.has(id):
 			_draw_predators(id, font)
+		if rivals.has(id):
+			var rival: Dictionary = rivals[id]
+			var circle := _circle_radius(radius, rival["size"])
+			draw_circle(center, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
+			draw_arc(center, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
+			_draw_number(font, center, rival["size"])
+			continue
 		var population := lerpf(_from.get(id, 0), _to.get(id, 0), blend)
 		if population < 0.5:
 			continue
-		var share := population / float(GameState.MAX_POPULATION)
-		draw_circle(center, radius * MAX_CIRCLE * sqrt(share), POPULATION_COLOR)
-		var text := str(roundi(population))
-		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
-		var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
-		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR)
+		draw_circle(center, _circle_radius(radius, population), POPULATION_COLOR)
+		_draw_number(font, center, roundi(population))
+
+
+func _circle_radius(radius: float, population: float) -> float:
+	return radius * MAX_CIRCLE * sqrt(population / float(GameState.MAX_POPULATION))
+
+
+func _draw_number(font: Font, center: Vector2, number: int) -> void:
+	var text := str(number)
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
+	var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
+	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR)
 
 
 func _draw_predators(region_id: int, font: Font) -> void:

@@ -95,6 +95,7 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	for cause: String in [GameState.DEATH_AGE, GameState.DEATH_HUNGER, GameState.DEATH_EVENTS]:
 		assert_true(deaths[cause] > 0, "%s: %s" % [cause, deaths])
 	assert_eq(deaths[GameState.DEATH_PREDATORS], 0)
+	assert_eq(deaths[GameState.DEATH_RIVALS], 0)
 	var other: Dictionary = game.last_deaths[1]
 	assert_true(other[GameState.DEATH_AGE] >= 2, "5%% of 40 of age: %s" % [other])
 	assert_eq(other[GameState.DEATH_HUNGER], 0, "enough food")

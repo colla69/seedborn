@@ -93,6 +93,9 @@ func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
 	for neighbor: int in game.region_map.regions[from]["neighbors"]:
 		if event["regions"].has(neighbor):
 			continue
+		# A flight never runs into a rival's region.
+		if game.rival_at(neighbor) != GameState.NO_RIVAL:
+			continue
 		if best < 0 or game.fit(neighbor) > game.fit(best):
 			best = neighbor
 	var size_there: int = game.populations.get(best, 0)
