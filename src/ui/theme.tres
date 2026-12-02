@@ -10,3 +10,5 @@ SmallLabel/base_type = &"Label"
 SmallLabel/font_sizes/font_size = 19
 SmallRichText/base_type = &"RichTextLabel"
 SmallRichText/font_sizes/normal_font_size = 19
+TitleLabel/base_type = &"Label"
+TitleLabel/font_sizes/font_size = 30
