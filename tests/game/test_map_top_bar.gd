@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DebugScene := preload("res://src/main.tscn")
+const DragInput := preload("res://tests/ui/drag_input.gd")
 
 const SCRIPTED_TURNS := 20
 
@@ -47,7 +48,7 @@ func test_a_longer_info_does_not_move_the_hexes() -> void:
 	phone.free()
 
 
-## A text longer than Info's area scrolls inside it, by a drag as on a phone.
+## A text longer than Info's area scrolls inside it.
 func test_a_long_info_scrolls_inside_its_area() -> void:
 	var game := GameState.new_game(5, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -60,6 +61,22 @@ func test_a_long_info_scrolls_inside_its_area() -> void:
 	assert_eq(area.size.y, height, "the area keeps its height")
 	assert_true(area.get_v_scroll_bar().max_value > height, "the text is taller than its area")
 	phone.free()
+
+
+## A finger on the Info text scrolls it, as on a phone, although the label inside stops
+## the press. The screen sits in the root viewport, since DragInput feeds the root.
+func test_a_drag_scrolls_the_info() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(GameState.new_game(5, true))
+	root.add_child(screen)
+	(screen.get_node("%Info") as RichTextLabel).text = "a line\n".repeat(20)
+	await DragInput.lay_out()
+	var area: ScrollContainer = screen.get_node("%InfoScroll")
+	var start := area.get_global_rect().get_center() + Vector2(0, 40)
+	await DragInput.drag(start, start - Vector2(0, 60))
+	assert_true(area.scroll_vertical > 0, "the drag scrolled the Info text")
+	screen.free()
 
 
 func test_the_seed_and_the_ep_breakdown_are_only_on_the_debug_screen() -> void:

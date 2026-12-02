@@ -16,6 +16,7 @@ const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const VOICE_AUTOLOAD := "Voice"
 ## The skip button while the skip waits for the voice.
 const WAITING_TEXT := "Waiting…"
@@ -69,6 +70,7 @@ func _ready() -> void:
 		_biome_names[biome["id"]] = biome["name"]
 	_board.setup(_game.region_map)
 	_board.region_tapped.connect(_on_region_tapped)
+	DragScroll.attach(%InfoScroll)
 	# The story strip and its answers take room from the board, which moves the hexes
 	# away from under the menu.
 	_board.resized.connect(_place_menu)
