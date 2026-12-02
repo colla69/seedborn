@@ -41,13 +41,16 @@ static func generate(
 		var rival_name := _name(rng, names)
 		names.append(rival_name)
 		var biome: String = region_map.regions[home]["biome"]
-		rivals.append(
-			{
-				"name": rival_name,
-				"traits": _traits(rng, tree, _in_tree(opened_by.get(biome, []), tree)),
-				"home": home,
-				"populations": {home: START_POPULATION},
-			}
+		(
+			rivals
+			. append(
+				{
+					"name": rival_name,
+					"traits": _traits(rng, tree, _in_tree(opened_by.get(biome, []), tree)),
+					"home": home,
+					"populations": {home: START_POPULATION},
+				}
+			)
 		)
 	return rivals
 
@@ -129,6 +132,10 @@ static func _name(rng: SeedRng, used: Array[String]) -> String:
 	var candidate := ""
 	while candidate.is_empty() or used.has(candidate):
 		candidate = (
-			"%s%s" % [NAME_STARTS[rng.next_int(NAME_STARTS.size())], NAME_ENDS[rng.next_int(NAME_ENDS.size())]]
+			"%s%s"
+			% [
+				NAME_STARTS[rng.next_int(NAME_STARTS.size())],
+				NAME_ENDS[rng.next_int(NAME_ENDS.size())]
+			]
 		)
 	return candidate

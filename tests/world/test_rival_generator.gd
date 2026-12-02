@@ -16,7 +16,10 @@ func test_every_seed_has_a_rival_away_from_the_first_region() -> void:
 		var rivals: Array[Dictionary] = _rivals(seed_value, world)
 		var label := "seed %d" % seed_value
 		assert_true(
-			rivals.size() >= RivalGenerator.MIN_RIVALS and rivals.size() <= RivalGenerator.MAX_RIVALS,
+			(
+				rivals.size() >= RivalGenerator.MIN_RIVALS
+				and rivals.size() <= RivalGenerator.MAX_RIVALS
+			),
 			"%s: %d rivals" % [label, rivals.size()]
 		)
 		var start: int = world["start"]

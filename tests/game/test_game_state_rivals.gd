@@ -92,7 +92,15 @@ func _game_with_fight(species: Array[String], rival: Array[String]) -> RefCounte
 	for biome: String in game.opened_by:
 		game.opened_by[biome] = ["fits"]
 	game.populations = {SPECIES_REGION: 20}
-	game.rivals = [
-		{"name": "Testlings", "traits": rival, "home": RIVAL_REGION, "populations": {RIVAL_REGION: 10}}
-	] as Array[Dictionary]
+	game.rivals = (
+		[
+			{
+				"name": "Testlings",
+				"traits": rival,
+				"home": RIVAL_REGION,
+				"populations": {RIVAL_REGION: 10}
+			}
+		]
+		as Array[Dictionary]
+	)
 	return game
