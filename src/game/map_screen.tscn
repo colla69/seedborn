@@ -75,6 +75,13 @@ layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "History"
 
+[node name="LegendButton" type="Button" parent="Margin/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Key"
+
 [node name="VoiceButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(102, 88)

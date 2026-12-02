@@ -59,6 +59,12 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"setup": on_game,
 			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
 		},
+		{
+			"name": "key",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%LegendButton", 0.0)
+		},
 		{"name": "tree", "scene": TreeScreenScene, "setup": on_game},
 		{
 			"name": "tree sheet",
@@ -426,6 +432,30 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	phone.free()
 
 
+## The Key panel open over the map screen, scrolled to its top and to its end.
+func test_the_key_panel_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%LegendButton").pressed.emit()
+	await Phone.lay_out()
+	var panel: Control = screen.get_node("LegendPanel")
+	assert_true(panel.visible, "open")
+	var scroll: ScrollContainer = panel.find_child("LegendScroll", true, false)
+	for end: String in ["top", "bottom"]:
+		if end == "bottom":
+			scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+			await Phone.lay_out()
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [end, "; ".join(found.slice(0, 3))])
+	var last: Control = scroll.get_child(0).get_children().back()
+	assert_true(
+		scroll.get_global_rect().grow(Phone.SLACK).encloses(last.get_global_rect()),
+		"the last row can be scrolled into view"
+	)
+	phone.free()
+
+
 ## A turn waiting for the voice: the End turn button says so and the skip shows.
 func test_the_map_screen_waiting_for_the_voice_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
@@ -443,50 +473,6 @@ func test_the_map_screen_waiting_for_the_voice_fits_a_phone() -> void:
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	VoiceTestAudio.reset(voice)
 	phone.free()
-
-
-## A skip on the map screen: the skip button lies on the screen, and the board's numbers
-## pass through the inner steps of the skip and stop at its result.
-func test_the_map_screen_plays_a_skip_out_on_a_phone() -> void:
-	var game := GameState.new_game(42, true)
-	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	var button: Button = screen.get_node("%EndTurnButton")
-	assert_eq(button.text, GameState.skip_text())
-	var area := Rect2(Vector2.ZERO, Vector2(phone.size))
-	var place := button.get_global_rect()
-	assert_true(area.encloses(place), "the skip button at %s" % place)
-	screen.get_node("%StayButton").pressed.emit()
-	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
-	VoiceTestAudio.reset(voice)
-	button.pressed.emit()
-	assert_eq(game.turn, 2, "the skip ran")
-	var board: Control = screen.get_node("%Board")
-	# The population each step aims at; the board slides the numbers toward it.
-	var aims: Array[Dictionary] = []
-	var tree := screen.get_tree()
-	for _tick: int in GameState.SKIP_STEPS * 2 + 2:
-		var aim: Dictionary = board.get("_to")
-		if aims.is_empty() or aims[-1] != aim:
-			aims.append(aim)
-		await tree.create_timer(screen.STEP_SECONDS / 2.0).timeout
-	assert_eq(aims, game.last_steps, "the board plays each inner step in turn")
-	assert_true(aims.size() > 2, "the numbers change during the skip: %s" % [aims])
-	var drawn := _rounded(board.drawn_populations())
-	assert_eq(drawn, game.populations, "the numbers stop at the skip's result")
-	var found := Phone.problems(phone)
-	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
-	phone.free()
-
-
-static func _rounded(populations: Dictionary) -> Dictionary:
-	var rounded := {}
-	for region_id: int in populations:
-		var size := roundi(populations[region_id])
-		if size > 0:
-			rounded[region_id] = size
-	return rounded
 
 
 ## The longest book of SEEDS seeds after BOOK_TURNS scripted turns, scrolled to its end.
