@@ -10,8 +10,8 @@ extends RefCounted
 
 ## The project's viewport: window/size/viewport_width and viewport_height.
 const SIZE := Vector2i(720, 1280)
-## A tap target needs this height, in viewport pixels.
-const MIN_TAP_HEIGHT := 48.0
+## A tap target needs this height, in viewport pixels: about 48 dp on a typical phone.
+const MIN_TAP_HEIGHT := 88.0
 ## Rounding in the containers may put a control this far past an edge.
 const SLACK := 1.0
 ## A ScrollContainer with this meta set to true is a map that pans both ways, such as the

@@ -9,8 +9,8 @@ const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
 const ICON_DIR := "res://assets/icons/"
-## About the height of the theme's text, 22 to 26 px.
-const ICON_SIZE := 26
+## About the height of the theme's text, 19 to 22 px.
+const ICON_SIZE := 22
 const DIAL_COLORS := {
 	"temperature": Color("e4572e"),
 	"light": Color("f3c623"),

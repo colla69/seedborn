@@ -21,7 +21,7 @@ const BAR_COLORS := ConditionIcons.DIAL_COLORS
 const LIQUID_COLORS := ConditionIcons.LIQUID_COLORS
 ## The game must credit the icons' authors, under CC BY 3.0.
 const CREDITS_PATH := "res://assets/icons/CREDITS.md"
-const ROW_HEIGHT := 48
+const ROW_HEIGHT := 41
 
 var _seed := 0
 var _start_mild := false

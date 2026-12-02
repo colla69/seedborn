@@ -18,9 +18,9 @@ const Narration := preload("res://src/story/narration.gd")
 ## The share of the screen's width the panel covers.
 const WIDTH_SHARE := 0.85
 const SLIDE_SECONDS := 0.25
-## Above the 48 px a finger needs.
-const ROW_HEIGHT := 64
-## Added to the default font's line, so a line is about the 48 px a finger needs.
+## The 88 px a thumb needs, about 48 dp on a phone.
+const ROW_HEIGHT := 88
+## Added to the default font's line, so the paragraphs read apart.
 const LINE_GAP := 16
 const DIM_COLOR := Color(0, 0, 0, 0.5)
 ## Room for a phone's status bar at the top, as on the map screen.
@@ -104,7 +104,7 @@ func _header() -> HBoxContainer:
 	var close_button := Button.new()
 	close_button.name = "HistoryCloseButton"
 	close_button.text = "Close"
-	close_button.custom_minimum_size = Vector2(160, ROW_HEIGHT)
+	close_button.custom_minimum_size = Vector2(136, ROW_HEIGHT)
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 	return header
