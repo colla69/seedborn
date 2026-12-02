@@ -14,7 +14,7 @@ func _trait(overrides: Dictionary) -> Dictionary:
 		"name": "Test Fin",
 		"description": "A made-up fin.",
 		"kind": "body",
-		"tier": 1,
+		"tier": 0,
 		"after": [],
 		"requires": {"light": {"min": 2}},
 	}
@@ -40,6 +40,8 @@ func test_shipped_catalog_loads_without_errors() -> void:
 		var expected: int = OWN_TRAIT_COUNTS.get(chemistry["id"], 3)
 		assert_eq(own.size(), expected, "traits only for %s" % chemistry["id"])
 	for entry: Dictionary in catalog.traits:
+		if int(entry["tier"]) == 1:
+			assert_eq(entry["after"], ["seed_of_life"], "%s grows from the root" % entry["id"])
 		var requires: Dictionary = entry["requires"]
 		if requires.has("chemistry"):
 			assert_true(requires.size() >= 2, "%s needs a planet dial or a liquid" % entry["id"])

@@ -1,11 +1,20 @@
 [
   {
+    "id": "seed_of_life",
+    "name": "Seed of Life",
+    "description": "A small, plain speck of life that can become anything the planet allows.",
+    "kind": "origin",
+    "tier": 0,
+    "after": [],
+    "requires": {}
+  },
+  {
     "id": "glow_eyes",
     "name": "Glow Eyes",
     "description": "Big shining eyes that drink in a bright sky.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"light": {"min": 2}}
   },
   {
@@ -14,7 +23,7 @@
     "description": "Long whiskers that feel every footstep in the dark.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"light": {"max": 1}}
   },
   {
@@ -23,7 +32,7 @@
     "description": "Warm-seeing dimples that spot prey on a cold night.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"temperature": {"max": 1}}
   },
   {
@@ -32,7 +41,7 @@
     "description": "Antennae that taste the crackle of radiation in the air.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"radiation": {"min": 3}}
   },
   {
@@ -41,7 +50,7 @@
     "description": "A hollow horn that hoots and listens for the bounce.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"atmosphere": {"min": 2}, "light": {"max": 2}}
   },
   {
@@ -50,7 +59,7 @@
     "description": "Feathery fronds that read the tide in still ammonia seas.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"liquid": {"in": ["ammonia"]}}
   },
   {
@@ -59,7 +68,7 @@
     "description": "A low, heavy dome that laughs at crushing gravity.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"gravity": {"min": 3}}
   },
   {
@@ -68,7 +77,7 @@
     "description": "Tall, spindly legs that only light gravity can carry.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"gravity": {"max": 1}}
   },
   {
@@ -77,7 +86,7 @@
     "description": "Skin flaps that ride a thick, heavy sky.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {
       "atmosphere": {"min": 3},
       "gravity": {"max": 2},
@@ -90,7 +99,7 @@
     "description": "A wide paddle tail for zipping through open water.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"liquid": {"in": ["water", "ammonia"]}}
   },
   {
@@ -99,7 +108,7 @@
     "description": "Dry, rattling scales that keep a body whole on a planet with no seas.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"liquid": {"in": ["none"]}}
   },
   {
@@ -108,7 +117,7 @@
     "description": "A puffy coat that traps heat on a frozen world.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {
       "temperature": {"max": 1},
       "chemistry": {"any": ["carbon", "iron", "copper", "sulfur"]}
@@ -120,7 +129,7 @@
     "description": "A shiny skin that bounces harsh rays away.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"radiation": {"min": 2}, "light": {"min": 3}}
   },
   {
@@ -129,7 +138,7 @@
     "description": "A back fin that soaks up sunlight like a leaf.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"light": {"min": 3}}
   },
   {
@@ -138,7 +147,7 @@
     "description": "A glowing gut that eats radiation for breakfast.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"radiation": {"min": 3}}
   },
   {
@@ -147,7 +156,7 @@
     "description": "A furnace stomach that burns hot rocks for food.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"temperature": {"min": 3}}
   },
   {
@@ -156,7 +165,7 @@
     "description": "A sleepy body that lives for ages on a thin, cold breath.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"atmosphere": {"max": 1}, "temperature": {"max": 2}}
   },
   {
@@ -165,7 +174,7 @@
     "description": "Frilly gills that pull food straight from a rich sky.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"atmosphere": {"min": 2}}
   },
   {
@@ -174,7 +183,7 @@
     "description": "Comb-like teeth that sieve tiny morsels from the sea.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"liquid": {"in": ["water"]}}
   },
   {
@@ -183,8 +192,62 @@
     "description": "A rough tongue that scrapes minerals off bare stone.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {}
+  },
+  {
+    "id": "stubby_legs",
+    "name": "Stubby Legs",
+    "description": "Short, sturdy legs that carry a body over open ground.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
+    "id": "grip_claws",
+    "name": "Grip Claws",
+    "description": "Hooked claws that climb steep rock and sharp crystal.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
+    "id": "burrow_claws",
+    "name": "Burrow Claws",
+    "description": "Broad claws that dig down into the dark under the ground.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
+    "id": "paddle_flippers",
+    "name": "Paddle Flippers",
+    "description": "Flat flippers that push a body through any sea.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}}
+  },
+  {
+    "id": "frost_feet",
+    "name": "Frost Feet",
+    "description": "Wide, furry feet that walk on ice without freezing.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {"temperature": {"max": 1}}
+  },
+  {
+    "id": "heat_soles",
+    "name": "Heat Soles",
+    "description": "Thick, stony soles that walk on hot ground.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}}
   },
   {
     "id": "scent_tendrils",
@@ -192,7 +255,7 @@
     "description": "Soft tendrils that sniff out food on the wind.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -201,7 +264,7 @@
     "description": "A wobbly, squishy body that squeezes through any crack.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["carbon"]}, "gravity": {"max": 2}}
   },
   {
@@ -210,7 +273,7 @@
     "description": "A fast, hungry gut that eats almost anything.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"min": 1}}
   },
   {
@@ -219,7 +282,7 @@
     "description": "An inner compass that always knows where north is.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
   },
   {
@@ -228,7 +291,7 @@
     "description": "Overlapping iron plates, heavy as a knight's armor.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["iron"]}, "gravity": {"max": 3}}
   },
   {
@@ -237,7 +300,7 @@
     "description": "Lungs that rust the air and live on the heat it gives.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["iron"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -246,7 +309,7 @@
     "description": "Little zaps that pass the news from one creature to the next.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -255,7 +318,7 @@
     "description": "A springy coil tail that stores a shock for enemies.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["copper"]}, "radiation": {"min": 1}}
   },
   {
@@ -264,7 +327,7 @@
     "description": "A body that drinks the tiny currents in a salty sea.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {
       "chemistry": {"any": ["copper"]},
       "liquid": {"in": ["water", "ammonia", "methane"]}
@@ -276,7 +339,7 @@
     "description": "Crystal eyes that split light into every color.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["crystal"]}, "light": {"min": 2}}
   },
   {
@@ -285,7 +348,7 @@
     "description": "A glittering shell that nothing can scratch.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["crystal"]}, "temperature": {"max": 3}}
   },
   {
@@ -294,7 +357,7 @@
     "description": "A see-through body that stores sunlight for the long night.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["crystal"]}, "light": {"min": 1}}
   },
   {
@@ -303,7 +366,7 @@
     "description": "Skin that feels the shimmer of heat rising from the ground.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["silicon"]}, "temperature": {"min": 3}}
   },
   {
@@ -312,7 +375,7 @@
     "description": "A crust of rock that heals itself in a dip of lava.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -321,7 +384,7 @@
     "description": "Glowing lungs that breathe the fumes of a lava sea.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -330,7 +393,7 @@
     "description": "Glassy spines that ring when something walks the methane shore.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["methane"]}}
   },
   {
@@ -339,7 +402,7 @@
     "description": "A stone gizzard that grinds the dust of a dry world into food.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["none"]}}
   },
   {
@@ -348,7 +411,7 @@
     "description": "Feelers that find warm vents in the pitch dark.",
     "kind": "sense",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 1}}
   },
   {
@@ -357,7 +420,7 @@
     "description": "A sour gob that melts through any shell.",
     "kind": "body",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["sulfur"]}, "temperature": {"min": 1}}
   },
   {
@@ -366,7 +429,7 @@
     "description": "A smelly gut that burns sulfur for food.",
     "kind": "metabolism",
     "tier": 1,
-    "after": [],
+    "after": ["seed_of_life"],
     "requires": {"chemistry": {"any": ["sulfur"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -971,7 +1034,8 @@
     "after": [
       "squat_shell", "stilt_legs", "glider_flaps", "fin_tail", "dust_scales", "fluff_coat",
       "mirror_hide", "jelly_body", "plated_hide", "coil_tail", "facet_shell", "magma_crust",
-      "acid_spit"
+      "acid_spit", "stubby_legs", "grip_claws", "burrow_claws", "paddle_flippers", "frost_feet",
+      "heat_soles"
     ],
     "requires": {}
   },

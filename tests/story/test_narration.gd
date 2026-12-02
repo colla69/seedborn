@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 const SEEDS := 20
 const TURNS := 30
@@ -278,15 +279,24 @@ func test_every_line_in_the_data_is_one_sentence_with_known_slots() -> void:
 	var article := RegEx.create_from_string("(?i)\\ban? \\{event\\}")
 	# "in {where}" reads wrong when {where} is "the whole planet".
 	var in_where := RegEx.create_from_string("(?i)\\bin \\{where\\}")
+	# The two-sentence choice_again goes with the cases' lines, but not into the sentence check.
+	var checked: Array[Array] = []
+	for kind: Dictionary in data["threads"]:
+		if kind.has("choice_again"):
+			checked.append([kind["choice_again"], SLOTS[kind["subject"]]])
 	for case: Dictionary in _cases(data):
 		assert_true(Narration.FACTS.has(case["fact"]), "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
-		for line: String in case["lines"]:
+		var lines: Array = case["lines"] + ([case["again"]] if case.has("again") else [])
+		for line: String in lines:
 			assert_eq(sentence.search_all(line).size(), 1, line)
-			assert_true(article.search(line) == null, "%s: article before {event}" % line)
-			assert_true(in_where.search(line) == null, "%s: in before {where}" % line)
-			for found: RegExMatch in slot.search_all(line):
-				assert_true(slots_of.get(case, []).has(found.get_string(1)), "%s: slot" % line)
+			checked.append([line, slots_of.get(case, [])])
+	for pair: Array in checked:
+		var line: String = pair[0]
+		assert_true(article.search(line) == null, "%s: article before {event}" % line)
+		assert_true(in_where.search(line) == null, "%s: in before {where}" % line)
+		for found: RegExMatch in slot.search_all(line):
+			assert_true(pair[1].has(found.get_string(1)), "%s: slot" % line)
 
 
 ## The scripted play never tells thin_ground, so a made-up state does: no traits, so
@@ -315,6 +325,34 @@ func test_thin_ground_closes_when_the_region_is_lost() -> void:
 	game.populations.erase(0)
 	facts.append_array(_thin_ground_facts(narration.tell(game)))
 	assert_eq(facts, ["open:region_barely_fits", "close:region_lost"] as Array[String])
+
+
+## Region 0 thins and holds again and again, so thin_ground opens on the same land more
+## times than its open case has lines. Each open is told in an untold line until all are
+## used, and the next one in the case's "again" line.
+func test_an_open_told_in_every_line_is_told_again_in_its_again_line() -> void:
+	var setup := _thin_ground_setup()
+	var game: RefCounted = setup["game"]
+	var narration: RefCounted = setup["narration"]
+	var is_thin_ground := func(kind: Dictionary) -> bool: return kind["id"] == "thin_ground"
+	var thread: Dictionary = _data()["threads"].filter(is_thin_ground)[0]
+	var case: Dictionary = thread["beats"]["open"][0]
+	var lines: Array = case["lines"]
+	var opens: Array[String] = []
+	var texts: Array[String] = []
+	while opens.size() <= lines.size() and texts.size() < 200:
+		for size: int in [15, 12, 12, 12]:
+			game.populations[0] = size
+			for beat: Dictionary in narration.tell(game):
+				texts.append(beat["text"])
+				if beat["thread"] == "thin_ground" and beat["beat"] == "open":
+					opens.append(beat["text"])
+	assert_eq(opens.size(), lines.size() + 1, "thin_ground did not open often enough")
+	var filled: String = case["again"].replace("{region}", narration._region_names[0])
+	assert_eq(opens.back(), filled)
+	var before := texts.slice(0, texts.find(filled))
+	for index: int in before.size():
+		assert_true(not before.slice(0, index).has(before[index]), "told twice: %s" % before[index])
 
 
 ## A game with no events, so no choice, and no traits that holds regions 0 and 1, 20 each, and its
@@ -360,7 +398,7 @@ func test_every_line_in_the_data_has_a_spoken_form_with_no_slot() -> void:
 ## on turn 1 opens, with its choice, builds and strikes, in that order. A second volcano's
 ## choice over the Plains then silences it before it closes.
 func test_seed_42_tells_its_first_volcano_in_order() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var beats: Array[String] = []
 	var told: Array[Dictionary] = game.last_story.duplicate()
 	for turn: int in 10:

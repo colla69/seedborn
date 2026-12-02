@@ -16,6 +16,9 @@ const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const VOICE_AUTOLOAD := "Voice"
+const END_TURN_TEXT := "End turn"
+## The End turn button while the turn waits for the voice.
+const WAITING_TEXT := "Waiting…"
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 ## Room between a banner's changes and its right edge.
@@ -79,6 +82,7 @@ func _ready() -> void:
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
+	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 	_show_story()
@@ -97,8 +101,31 @@ func _input(event: InputEvent) -> void:
 		_show_selection()
 
 
-## When the species dies out, the book of the game opens in place of the map.
+## The turn waits while the voice holds the game, until it is quiet or the player skips
+## the rest of it.
 func _on_end_turn_pressed() -> void:
+	var voice := _voice()
+	if not voice.holds_game():
+		_end_turn()
+		return
+	%EndTurnButton.disabled = true
+	%EndTurnButton.text = WAITING_TEXT
+	%SkipVoiceButton.visible = true
+	voice.quiet.connect(_on_voice_quiet, CONNECT_ONE_SHOT)
+
+
+func _on_voice_quiet() -> void:
+	%EndTurnButton.text = END_TURN_TEXT
+	%SkipVoiceButton.visible = false
+	_end_turn()
+
+
+func _on_skip_voice_pressed() -> void:
+	_voice().skip_rest()
+
+
+## When the species dies out, the book of the game opens in place of the map.
+func _end_turn() -> void:
 	_game.end_turn()
 	_voice().say(_game.last_story)
 	if _game.populations.is_empty():
@@ -232,6 +259,16 @@ func _show_events() -> void:
 		_add_banner("%s in %s" % [_event_name(event), _turns(wait)], event)
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
+	_board.show_closed(_closed_regions())
+
+
+## The regions no unlocked trait opens yet.
+func _closed_regions() -> Array[int]:
+	var closed: Array[int] = []
+	for region: Dictionary in _game.region_map.regions:
+		if not _game.is_open(region["id"]):
+			closed.append(region["id"])
+	return closed
 
 
 func _add_banner(text: String, event: Dictionary) -> void:
@@ -296,12 +333,12 @@ func _show_story() -> void:
 
 
 ## The answers of the waiting choice under the story, and End turn held until one is
-## picked.
+## picked, or while the turn waits for the voice.
 func _show_choice() -> void:
 	var waiting: bool = _game.pending_choice != GameState.NO_CHOICE
 	var beat := _choice_beat()
 	%ChoiceButtons.visible = waiting and not beat.is_empty()
-	%EndTurnButton.disabled = waiting
+	%EndTurnButton.disabled = waiting or %SkipVoiceButton.visible
 	if not %ChoiceButtons.visible:
 		return
 	var can_flee: bool = _game.can_flee()
@@ -430,19 +467,22 @@ func _place_menu() -> void:
 
 ## What a spread to _target does, or why it cannot.
 func _spread_detail() -> String:
+	if not _game.is_open(_target):
+		return _closed_detail()
 	var population: int = _game.populations.get(_selected, 0)
 	if population < GameState.SPREAD_MIN_POPULATION:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
 	if _game.evolution_points < GameState.SPREAD_COST:
 		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
-	# Counted as GameState.spread() counts. GameState is at the linter's limit of public
-	# methods, so the count is repeated here, and the tests check it against the result.
+	# Counted as GameState.spread() counts; the tests check it against the result.
 	var going := floori(population / 2.0)
 	return "%d go, %d stay" % [going, population - going]
 
 
 ## What a move to _target does, or why it cannot.
 func _move_detail() -> String:
+	if not _game.is_open(_target):
+		return _closed_detail()
 	if _game.evolution_points < GameState.MOVE_COST:
 		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
 	var population: int = _game.populations.get(_selected, 0)
@@ -454,6 +494,12 @@ func _move_detail() -> String:
 	if going == population:
 		return "all %d go" % going
 	return "%d go, %d stay" % [going, population - going]
+
+
+## Why the species may not enter _target: the first trait of the tree that opens it. Info
+## names them all; the menu has room for one.
+func _closed_detail() -> String:
+	return "needs %s" % _game.openers_of(_target)[0]
 
 
 func _is_neighbor_of_selected(region_id: int) -> bool:
@@ -479,6 +525,8 @@ func _region_info(region_id: int) -> String:
 		FitReport.reasons(_game, region_id),
 		"  ".join(dial_texts),
 	]
+	if not _game.is_open(region_id):
+		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
 		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]

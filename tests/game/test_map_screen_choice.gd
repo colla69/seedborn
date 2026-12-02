@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 ## Seed 42 announces a volcano over its start region before the first turn.
@@ -24,7 +25,7 @@ func test_a_waiting_choice_holds_end_turn_until_an_answer() -> void:
 
 
 func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var screen := _open_screen(game)
 	assert_true(game.can_flee(), "seed 42 can flee its first volcano")
 	screen.get_node("%FleeButton").pressed.emit()
@@ -37,7 +38,7 @@ func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
 ## The event grows over the whole planet behind the screen's back; the spread that
 ## follows must show that Flee no longer has anywhere to go.
 func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var screen := _open_screen(game)
 	var flee: Button = screen.get_node("%FleeButton")
 	assert_true(not flee.disabled, "seed 42 can flee its first volcano")

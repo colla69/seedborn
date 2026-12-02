@@ -73,6 +73,8 @@ const MOVE_COST := 1
 const SPREAD_MIN_POPULATION := 4
 ## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
 const TIER_COSTS := {1: 5, 2: 10, 3: 20}
+## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
+const START_POINTS: int = TIER_COSTS[1]
 ## Each trait unlocked after the starting ones makes every later trait cost this much more,
 ## so a large species with a high income still has to choose.
 const COST_PER_UNLOCK := 1
@@ -144,8 +146,14 @@ var story: Array[Dictionary] = []
 var pending_choice: int = NO_CHOICE
 ## Event index → FLED or STAYED, the answers the player gave.
 var choices: Dictionary = {}
+## The region where life began, the only one open before a trait opens more.
+var start_region: int = 0
+## Biome id → the ids of the traits that open its regions, from data/biomes.json.
+var opened_by: Dictionary = {}
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
+## Biome id → its name.
+var _biome_names_by_id: Dictionary = {}
 
 
 static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
@@ -156,20 +164,20 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
 	game.tree = SkillTree.build(game.planet, game.chemistry["id"], game.region_map)
-	var starting := TraitPicker.starting_traits(seed_value, game.tree)
-	for entry: Dictionary in starting:
+	for entry: Dictionary in TraitPicker.starting_traits(game.tree):
 		game.unlocked.append(entry["id"])
 	game.starting_count = game.unlocked.size()
-	var start := RegionMap.start_region(seed_value, game.planet, game.region_map)
-	game.populations[start] = START_POPULATION
+	game.evolution_points = START_POINTS
+	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
+	game.populations[game.start_region] = START_POPULATION
 	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)
 	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
 		game.event_types[event["id"]] = event
-	var biome_names := {}
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		biome_names[biome["id"]] = biome["name"]
+		game._biome_names_by_id[biome["id"]] = biome["name"]
+		game.opened_by[biome["id"]] = biome["opened_by"]
 	for region: Dictionary in game.region_map.regions:
-		game._region_names[region["id"]] = biome_names.get(region["biome"], region["biome"])
+		game._region_names[region["id"]] = game._biome_name(region["biome"])
 	var announced: Array = game.upcoming(ANNOUNCE_TURNS)
 	for event: Dictionary in announced:
 		game._log_announcement(event)
@@ -330,6 +338,7 @@ func can_spread(from_id: int, to_id: int) -> bool:
 		populations.get(from_id, 0) >= SPREAD_MIN_POPULATION
 		and evolution_points >= SPREAD_COST
 		and region_map.regions[from_id]["neighbors"].has(to_id)
+		and is_open(to_id)
 	)
 
 
@@ -353,7 +362,41 @@ func can_move(from_id: int, to_id: int) -> bool:
 		and evolution_points >= MOVE_COST
 		and _room_in(to_id) > 0
 		and region_map.regions[from_id]["neighbors"].has(to_id)
+		and is_open(to_id)
 	)
+
+
+## The species may enter the region: it is the region where life began, or the species has
+## a trait that opens the region's biome.
+func is_open(region_id: int) -> bool:
+	if region_id == start_region:
+		return true
+	var openers: Array = opened_by.get(region_map.regions[region_id]["biome"], [])
+	return openers.any(func(id: String) -> bool: return unlocked.has(id))
+
+
+## Names of the traits of this game's tree that open the region's biome, in tree order.
+func openers_of(region_id: int) -> Array[String]:
+	var openers: Array = opened_by.get(region_map.regions[region_id]["biome"], [])
+	var names: Array[String] = []
+	for entry: Dictionary in tree:
+		if openers.has(entry["id"]):
+			names.append(entry["name"])
+	return names
+
+
+## Names of the biomes on this map, still closed to the species, that the trait would
+## open, in catalog order.
+func opens_ground(trait_id: String) -> Array[String]:
+	var on_map := {}
+	for region: Dictionary in region_map.regions:
+		if not is_open(region["id"]):
+			on_map[region["biome"]] = true
+	var names: Array[String] = []
+	for biome_id: String in opened_by:
+		if on_map.has(biome_id) and opened_by[biome_id].has(trait_id):
+			names.append(_biome_name(biome_id))
+	return names
 
 
 ## "" when the species can unlock the trait now, or else the reason it cannot, for the
@@ -597,9 +640,9 @@ func _relocate(from_id: int, to_id: int) -> int:
 	return moving
 
 
-## The neighbor of region_id with the best fit, the lowest id on a tie, that has room and
-## that neither the event nor another regional event striking now hits, or NO_REGION when
-## there is none: a flight never runs into another event.
+## The neighbor of region_id with the best fit, the lowest id on a tie, that is open, that
+## has room and that neither the event nor another regional event striking now hits, or
+## NO_REGION when there is none: a flight never runs into another event.
 func _refuge(region_id: int, event: Dictionary) -> int:
 	return _refuge_in(populations, region_id, event)
 
@@ -615,7 +658,7 @@ func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
 			struck[id] = true
 	var best := NO_REGION
 	for neighbor: int in region_map.regions[region_id]["neighbors"]:
-		if event["regions"].has(neighbor) or struck.has(neighbor):
+		if event["regions"].has(neighbor) or struck.has(neighbor) or not is_open(neighbor):
 			continue
 		if sizes.get(neighbor, 0) >= MAX_POPULATION:
 			continue
@@ -686,6 +729,10 @@ func _lives_in_any(biomes: Array) -> bool:
 	return populations.keys().any(
 		func(region_id: int) -> bool: return biomes.has(region_map.regions[region_id]["biome"])
 	)
+
+
+func _biome_name(biome_id: String) -> String:
+	return _biome_names_by_id.get(biome_id, biome_id)
 
 
 static func _biome_names(ids: Array) -> String:

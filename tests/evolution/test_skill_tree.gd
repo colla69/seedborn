@@ -59,14 +59,15 @@ func test_every_trait_of_a_game_tree_can_be_reached() -> void:
 				)
 
 
-func test_starting_traits_are_tier_one_traits_of_the_tree() -> void:
+func test_the_seed_of_life_is_the_root_of_every_tree() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
 			var tree := _game_tree(world_seed, mild)
-			for entry: Dictionary in TraitPicker.starting_traits(world_seed, tree):
-				var label := "seed %d mild %s: %s" % [world_seed, mild, entry["id"]]
-				assert_eq(int(entry["tier"]), 1, label)
-				assert_true(tree.has(entry), "%s is not in the tree" % label)
+			var label := "seed %d mild %s" % [world_seed, mild]
+			assert_eq(_ids(TraitPicker.starting_traits(tree)), ["seed_of_life"], label)
+			for entry: Dictionary in tree:
+				if int(entry["tier"]) == 1:
+					assert_eq(entry["after"], ["seed_of_life"], "%s: %s" % [label, entry["id"]])
 
 
 func test_a_trait_needs_one_reached_parent() -> void:

@@ -5,6 +5,7 @@ const Book := preload("res://src/story/book.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const TestBook := preload("res://tests/story/test_book.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 ## Seed 42 told "The volcano drove them onto the land next to it. Some of them went on into
@@ -14,7 +15,7 @@ const TestBook := preload("res://tests/story/test_book.gd")
 func test_seeds_42_36_and_175_tell_their_returns_with_the_return_line() -> void:
 	var data := _book_data()
 	for seed_value: int in [42, 36, 175]:
-		var game := TestBook._printout_game(seed_value, true)
+		var game := _open_printout_game(seed_value)
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
 		var returns := 0
@@ -139,6 +140,17 @@ static func _filled_lines(lines: Array, slots: Dictionary) -> Array[String]:
 	for line: String in lines:
 		filled.append(Narration._filled(line, slots))
 	return filled
+
+
+## The printout game of the seed on a map with every region open, as the books were played
+## before traits opened the map, so the returns these seeds told stay under test.
+static func _open_printout_game(seed_value: int) -> RefCounted:
+	var game := OpenMap.all_open(GameState.new_game(seed_value, true))
+	for turn: int in TestBook.PrintStories.BOOK_TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	return game
 
 
 static func _book_data() -> Dictionary:

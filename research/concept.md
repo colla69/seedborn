@@ -44,6 +44,17 @@ open threads ("Three turns after the ice…") instead of starting fresh, the nar
 foreshadows what the game already announces, and the text appears during the turn's
 animation, not in a panel after it.
 
+Decided on 1 Dec 2026: the story is **discursive**. Each stretch of time (see "Time
+skips" in chapter 1) gets a passage of several sentences, not a line, and it carries
+information: what the species lives on, what it lacks, who threatens it, and what the
+years did to its numbers. More threads run at once and across more stretches. Why: the
+owner played the first narrated build and found it far too thin. Filler such as "Seasons
+passed, and little changed" means a thread is missing, not that the stretch was quiet.
+The story also **gives the species a want**. A thread names what the species cannot
+reach yet ("The vents to the east glowed warm, but none who went there came back") and
+closes when a trait or a crossing gets it there. That is the player's reason to evolve.
+The old limit of three sentences and about 240 characters per turn is dropped.
+
 Decided on 30 Nov 2026: when the species spreads or moves back into a land the story
 told them gone from, by a flight or an event that found the land empty, the book and the
 turn text say they went back ("Some of them went back into the Plains."). The line for
@@ -81,13 +92,23 @@ line of text under the map far too little.
   voice says "They crossed into new ground" and the map lights the region. The written
   text may keep the names.
 - **The voice is never cut.** When the player ends the turn while the voice speaks, the
-  line finishes during the next turn and the next line waits for it. Lines stay short so
-  the voice rarely falls behind. If this feels slow, the fallback is to fade the voice
-  out and start the new line.
+  line finishes during the next turn and the next line waits for it. If this feels slow,
+  the fallback is to fade the voice out and start the new line.
+- **The game waits for the voice** (decided 1 Dec 2026). The passages are long now, so
+  the next time skip plays its years only once the voice has finished, or the player
+  taps to skip the rest of the passage.
+- **Made with Kokoro, locally and for free** (decided 1 Dec 2026). The voice tool
+  `tools/voice/make_voice.gd` makes the files with Kokoro, a free text-to-speech model
+  (Apache 2.0) that runs on the owner's machine with no key. Its `--preview` speaks a few
+  lines in several voices, so the owner can pick one by ear. ElevenLabs, which costs
+  money, stays as an option (`--engine=elevenlabs`).
+- **The owner must make the audio.** Until the owner runs the voice tool, the game has no
+  voice to play (checked on 1 Dec 2026: `assets/voice/` does not exist).
 - **A speed setting**, about 1× to 1.5×, at a natural pitch.
 - **Ambience** plays under the voice: soft music and sound.
 
-Size: a few hundred lines of about 6 seconds, compressed, is roughly 10–20 MB.
+Size: a few hundred lines of about 6 seconds, compressed, is roughly 10–20 MB. Longer
+passages and more threads will raise this; measure it once the new lines exist.
 
 ## Pillars
 
@@ -196,6 +217,45 @@ so the game does not feel static.
 
 The player guides a population, not a single creature.
 
+Decided on 1 Dec 2026, after the owner played the first build: nothing gave a reason to
+evolve, the first turns were skipped only to collect points, and the numbers changed in
+straight lines. The six points below answer that. Where they clash with an older point
+of this section, they win.
+
+- **Time skips, not turns.** The player never sees the word "turn". The button skips a
+  stretch of time, and during it the population breeds, dies, fights and changes on its
+  own, while the map plays it out. The stretch grows with the game: early life might skip
+  1,000 years, a civilization 10. The exact lengths are an open question for
+  playtesting, so each chapter keeps its length as one number that is easy to change.
+  Inside the code a skip may still be a turn.
+- **The seed of life.** The species starts with one trait, the seed of life, and lives in
+  a single region. It is the root of the skill tree. The seed no longer hands out three
+  starting traits. The game also starts with enough evolution points for the first trait,
+  so the first act is a choice and not a skip.
+- **Traits open the map.** Each kind of region is closed until the species has a trait
+  that lets it get there and live there: fins for the seas, legs for land, and later
+  traits for ice, lava, vents and the rest. With only the seed of life the species
+  holds its first region and cannot spread; the first trait is what lets it move
+  (decided 2 Dec 2026). Every other region is closed, those of the home biome too, and
+  every biome has a tier 1 trait that opens it. The map shows each closed region with
+  the trait that opens it, and the skill tree marks the traits that open new ground, so
+  the tree has a visible goal. Expanding is hard on purpose.
+- **A living population.** Numbers do not change in straight lines. Births grow with
+  the population and with how well the region fits, so a small group grows slowly, then
+  fast, then levels off near what the region can feed. Deaths have causes: age, hunger
+  when the group outgrows its food, planet events, predators and rivals. A boom can end
+  in a crash. A seeded swing makes good and bad seasons, so the same seed still gives
+  the same numbers. Arcade, not simulation: the rules stay few and readable.
+- **Two kinds of enemy.** **Rivals** are native species grown from the same seed. They
+  hold regions at the start, spread like the player's species, and fight for land; their
+  traits against the species' traits decide who wins. **Predators** live in regions and
+  eat part of the population there, even where the species holds the land. Predators
+  and prey rise and fall in cycles: when the prey thrives, the predators multiply, the
+  prey crashes, then the predators starve. Evolving is how the species defends itself.
+- **The story carries it.** Each of these gives the narrator something to tell: the
+  region the species cannot reach, the rival at the border, the predator in the
+  shallows, the boom and the hunger after it (see "The story").
+
 - **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
   lava), generated from the seed.
 - **Each turn:** a population grows where its traits fit the region and shrinks where
@@ -221,8 +281,8 @@ The player guides a population, not a single creature.
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
   growth in good regions and fast evolution at the harsh edges.
-- **Skill tree:** traits are the nodes, in tiers. Tier 1 holds the starting traits;
-  higher tiers build on lower ones. The whole tree is written by hand; each game shows
+- **Skill tree:** traits are the nodes, in tiers. The seed of life is the root, and
+  tier 1 grows from it; higher tiers build on lower ones. The whole tree is written by hand; each game shows
   only the part its planet and chemistry allow. The player sees the whole tree from the
   start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
   at least one tier 2 trait, and each tier 2 trait to at least one tier 3 trait, so no
@@ -289,6 +349,8 @@ Based on the market research in [market-research.md](market-research.md):
   a lava field? Left for later: it makes the map alive, but harder to plan.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
+- How long is a time skip in each chapter? It grows with the game, but the numbers come
+  from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.

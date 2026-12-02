@@ -4,9 +4,10 @@
 ## "any" with materials, of which the planet must be rich in at least one. The chemistry
 ## condition takes "any" with ids from data/chemistries.json, one of which life must be.
 ## "any_of" takes a non-empty list of such "requires" objects, of which one must be met.
-## A trait is a node of the skill tree: "tier" is 1, 2 or 3, "after" lists the parents
+## A trait is a node of the skill tree: "tier" is 0, 1, 2 or 3, "after" lists the parents
 ## (one of them unlocks it), "excludes" the traits it closes for good, and "needs_region"
-## the biomes from data/biomes.json of which the population must live in one.
+## the biomes from data/biomes.json of which the population must live in one. Tier 0 is
+## the root without parents, the seed of life that every game starts with.
 ##
 ##   var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
@@ -17,8 +18,10 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const DEFAULT_PATH := "res://data/traits.json"
 const BIOMES_PATH := "res://data/biomes.json"
-const KINDS: Array[String] = ["sense", "body", "metabolism"]
-const TIERS: Array[int] = [1, 2, 3]
+const KINDS: Array[String] = ["origin", "sense", "body", "metabolism"]
+## Tier 0 holds only the root of the tree, the seed of life.
+const ROOT_TIER := 0
+const TIERS: Array[int] = [ROOT_TIER, 1, 2, 3]
 const LINK_FIELDS: Array[String] = ["after", "excludes", "needs_region"]
 
 var traits: Array[Dictionary] = []
@@ -67,9 +70,9 @@ static func _check_links(entries: Array[Dictionary]) -> Array[String]:
 		var id: String = entry["id"]
 		var tier := int(entry["tier"])
 		var parents: Array = entry.get("after", [])
-		if tier == 1 and not parents.is_empty():
-			found.append("%s: a tier 1 trait cannot have parents" % id)
-		elif tier > 1 and parents.is_empty():
+		if tier == ROOT_TIER and not parents.is_empty():
+			found.append("%s: a tier %d trait cannot have parents" % [id, ROOT_TIER])
+		elif tier > ROOT_TIER and parents.is_empty():
 			found.append("%s: a tier %d trait needs a parent" % [id, tier])
 		for parent: String in parents:
 			if not by_id.has(parent):

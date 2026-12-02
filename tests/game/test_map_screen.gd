@@ -5,12 +5,13 @@ const GameState := preload("res://src/game/game_state.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const Narration := preload("res://src/story/narration.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 func test_screen_opens_on_a_new_game() -> void:
 	var screen := _open_screen(null)
 	assert_eq(screen.get_node("%Turn").text, "Turn 1")
-	assert_eq(screen.get_node("%Points").text, "0 EP")
+	assert_eq(screen.get_node("%Points").text, "%d EP" % GameState.START_POINTS)
 	screen.free()
 
 
@@ -65,7 +66,7 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 
 
 func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
 	game.populations = {7: 24}
 	game.evolution_points = 3
@@ -90,7 +91,7 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 
 
 func test_move_in_the_menu_moves_the_whole_population() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
 	game.populations = {7: 10}
 	game.evolution_points = 1
@@ -105,7 +106,7 @@ func test_move_in_the_menu_moves_the_whole_population() -> void:
 
 
 func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.populations = {0: 30, 1: GameState.MAX_POPULATION - 20}
 	game.evolution_points = 1
 	var screen := _open_screen(game)
@@ -124,7 +125,7 @@ func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 
 
 func test_unaffordable_spread_is_dimmed_with_the_reason() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.populations = {0: 10}
 	game.evolution_points = 1
 	var screen := _open_screen(game)
@@ -142,7 +143,7 @@ func test_unaffordable_spread_is_dimmed_with_the_reason() -> void:
 
 
 func test_a_small_population_cannot_spread_and_says_why() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.populations = {0: GameState.SPREAD_MIN_POPULATION - 1}
 	game.evolution_points = 5
 	var screen := _open_screen(game)
@@ -156,8 +157,9 @@ func test_a_small_population_cannot_spread_and_says_why() -> void:
 
 
 func test_tap_without_points_lights_nothing_and_says_why() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.populations = {0: 10}
+	game.evolution_points = 0
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)

@@ -1,7 +1,8 @@
 ## Planet, life chemistry and region map → this game's part of the handmade skill tree:
 ## every trait that the planet and the chemistry allow, whose needs_region has a biome on
-## the map, and that a chain of such traits reaches from tier 1. A trait needs one of its
-## parents, not all of them. Every tier 1 and tier 2 trait of the tree leads on to tier 3.
+## the map, and that a chain of such traits reaches from the root, the seed of life. A
+## trait needs one of its parents, not all of them. Every tier 1 and tier 2 trait of the
+## tree leads on to tier 3.
 ##
 ##   var tree := SkillTree.build(planet, chemistry["id"], region_map)
 ##   var tier_one := tree.filter(func(entry: Dictionary) -> bool: return entry["tier"] == 1)
@@ -46,7 +47,8 @@ static func _drop_dead_ends_once(tree: Array) -> Array:
 	return tree.filter(func(entry: Dictionary) -> bool: return _leads_on(entry, tree))
 
 
-## The traits of possible that a chain of possible traits reaches from tier 1, in order.
+## The traits of possible that a chain of possible traits reaches from a trait without
+## parents, in order.
 static func reachable(possible: Array) -> Array:
 	var reached := {}
 	# The catalog checks that a parent has a lower tier, so one pass per tier reaches all.

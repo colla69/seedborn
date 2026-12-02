@@ -1,5 +1,6 @@
-## The skill tree of one game as a compact map that reads left to right: tier 1 traits in
-## the first column, their children right of them, the branches under each other. The map
+## The skill tree of one game as a compact map that reads left to right: the seed of life
+## in the first column, the tier 1 traits right of it, their children right of them, the
+## branches under each other. The map
 ## pans both ways. Tap a trait and it lights up with every trait that leads to it and every
 ## trait it opens, while the rest dims, and a sheet slides up over the bottom of the map: it
 ## tells why the trait fits the planet and what it costs, and unlocks it. Close, or a tap on
@@ -95,6 +96,9 @@ const LOOKS := {
 }
 const SELECTED_BORDER := 4
 const STRIKE_WIDTH := 3.0
+## A small hex in the top right corner of a trait that opens closed ground on the map.
+const GROUND_MARK_COLOR := Color("ffe14d")
+const GROUND_MARK_RADIUS := 9.0
 # Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
 # back on.
 const MET_MARK := "√"
@@ -287,14 +291,17 @@ func _fit_lanes() -> float:
 	return minf(LANE_GAP, room / maxi(count - 1, 1))
 
 
-## Row → its top on the canvas. A row that starts a branch is BRANCH_GAP lower.
+## Row → its top on the canvas. A row that starts a branch is BRANCH_GAP lower. Under a
+## single root, such as the seed of life, the branches start in the column after it.
 func _row_tops(cells: Dictionary) -> Dictionary:
+	var roots := cells.values().filter(func(cell: Vector2i) -> bool: return cell.x == 0)
+	var branch_column := 1 if roots.size() == 1 else 0
 	var rows := 0
 	var starts_branch := {}
 	for id: String in cells:
 		var cell: Vector2i = cells[id]
 		rows = maxi(rows, cell.y + 1)
-		if cell.x == 0:
+		if cell.x == branch_column:
 			starts_branch[cell.y] = true
 	var tops := {}
 	var top := 0.0
@@ -323,6 +330,12 @@ func _add_node(entry: Dictionary, at: Vector2) -> void:
 	strike.set_anchors_preset(Control.PRESET_FULL_RECT)
 	strike.draw.connect(_draw_strike.bind(strike, button))
 	button.add_child(strike)
+	var ground := Control.new()
+	ground.name = "Ground"
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ground.draw.connect(_draw_ground_mark.bind(ground))
+	button.add_child(ground)
 	_canvas.add_child(button)
 	_buttons[entry["id"]] = button
 
@@ -342,6 +355,9 @@ func _show_node(entry: Dictionary) -> void:
 	var look: Dictionary = LOOKS[state]
 	var button: Button = _buttons[id]
 	button.get_node("Strike").visible = state == GameState.NodeState.CLOSED
+	button.get_node("Ground").visible = (
+		state != GameState.NodeState.CLOSED and not _game.opens_ground(id).is_empty()
+	)
 	button.modulate = Color.WHITE if is_lit(id) else DIM_MODULATE
 	var style := StyleBoxFlat.new()
 	style.bg_color = look["fill"] if look["fill"] != null else _chemistry_color()
@@ -406,6 +422,9 @@ func worth_lines(trait_id: String) -> Array[String]:
 			var biome: String = _game.region_map.regions[change["region_id"]]["biome"]
 			parts.append("%s %d%% → %d%%" % [_biome_names[biome], change["now"], change["with"]])
 		lines.append("Where you live: %s." % ", ".join(parts))
+	var ground: Array[String] = _game.opens_ground(trait_id)
+	if not ground.is_empty():
+		lines.append("Opens new ground: %s." % ", ".join(ground))
 	var opening: Array[String] = TraitWorth.opens(_game, trait_id)
 	if not opening.is_empty():
 		lines.append("Opens: %s." % ", ".join(opening))
@@ -496,6 +515,16 @@ func exclusive_pair_line(first_id: String, second_id: String) -> Array[Vector2]:
 		return [first_side, second_side]
 	var side_x := first.end.x + PAIR_SIDE_OFFSET
 	return [first_side, Vector2(side_x, first_side.y), Vector2(side_x, second_side.y), second_side]
+
+
+## A small hex in the top right corner: the trait opens closed ground on the map.
+func _draw_ground_mark(mark: Control) -> void:
+	var center := Vector2(NODE_SIZE.x - GROUND_MARK_RADIUS * 1.6, GROUND_MARK_RADIUS * 1.6)
+	var corners := PackedVector2Array()
+	for corner: int in 6:
+		var angle := deg_to_rad(60.0 * corner - 90.0)
+		corners.append(center + Vector2(cos(angle), sin(angle)) * GROUND_MARK_RADIUS)
+	mark.draw_colored_polygon(corners, GROUND_MARK_COLOR)
 
 
 ## A line through each line of the name.

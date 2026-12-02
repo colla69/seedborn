@@ -137,13 +137,30 @@ func test_excluded_trait_can_never_be_unlocked() -> void:
 	assert_true(not game.unlocked.has("rival_b"), "rival_b")
 
 
-func test_new_game_starts_with_its_starting_traits_unlocked() -> void:
-	var game := GameState.new_game(42, true)
-	var tree_ids: Array = game.tree.map(func(entry: Dictionary) -> String: return entry["id"])
-	assert_eq(game.unlocked.size(), 3)
-	assert_eq(game.starting_count, 3)
-	for id: String in game.unlocked:
-		assert_true(tree_ids.has(id), id)
+func test_new_game_holds_only_the_seed_of_life_in_one_region() -> void:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var label := "seed %d" % seed_value
+		assert_eq(game.unlocked, ["seed_of_life"] as Array[String], label)
+		assert_eq(game.starting_count, 1, label)
+		assert_eq(game.populations.size(), 1, label)
+
+
+func test_the_first_turn_can_unlock_any_tier_one_trait() -> void:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, false)
+		var open: Array[String] = []
+		for entry: Dictionary in game.tree:
+			if int(entry["tier"]) != 1:
+				continue
+			if game.node_state(entry["id"]) != GameState.NodeState.NEEDS_REGION:
+				assert_eq(
+					game.can_unlock(entry["id"]), "", "seed %d: %s" % [seed_value, entry["id"]]
+				)
+				open.append(entry["id"])
+		assert_true(not open.is_empty(), "seed %d: no tier 1 trait to choose" % seed_value)
+		assert_true(game.unlock(open[0]), "seed %d: %s" % [seed_value, open[0]])
+		assert_eq(game.turn, 1, "seed %d" % seed_value)
 
 
 func test_same_seed_and_same_unlocks_stay_equal() -> void:

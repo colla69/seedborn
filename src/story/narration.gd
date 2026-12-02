@@ -171,6 +171,9 @@ var _has_told := false
 var _choice_kind := ""
 ## "<thread>/<beat>/<fact>" → indices of the lines told since the last time all were.
 var _used: Dictionary = {}
+## The texts of every beat told so far, so a second event of one kind over one land is not
+## told in the words of the first.
+var _told_texts: Dictionary = {}
 
 
 ## growth_fit and announce_turns are the game's GROWTH_FIT and ANNOUNCE_TURNS.
@@ -209,6 +212,7 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 		# What new_game() tells before any turn has ended belongs to the arrival's turn.
 		entry["turn"] = maxi(game.turn - 1, record[0]["turn"])
 		record.append(entry)
+		_told_texts[beat["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
 			_left[beat["slots"]["where"]] = true
 	return told
@@ -387,7 +391,13 @@ func _choice_beat(thread: Dictionary) -> Dictionary:
 	var options: Array = _kinds[_choice_kind]["choice"]
 	var texts: Array = options.map(func(option: Dictionary) -> String: return option["text"])
 	var spoken: Array = options.map(func(option: Dictionary) -> String: return option["spoken"])
-	var beat := _beat(thread, {"fact": CHOICE_FACT, "lines": texts, "spoken": spoken}, OPEN)
+	var case := {
+		"fact": CHOICE_FACT,
+		"lines": texts,
+		"spoken": spoken,
+		"again": _kinds[_choice_kind].get("choice_again", ""),
+	}
+	var beat := _beat(thread, case, OPEN)
 	var option: Dictionary = options[beat["line"]]
 	# Both flee labels, since a move or spread before the answer can open or close the way.
 	beat["flee"] = _filled(option["flee"], thread["slots"])
@@ -647,23 +657,38 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 
 ## A beat of the thread with a line of the case, picked with the seed among the lines not
 ## told yet, so a game repeats a line only after it has told all of them.
+## A beat of the case, in a line whose text this game has not told yet. When the case has
+## told every line with these names, as for a second radiation storm over the Open Sea, it
+## tells the case's "again" line, which says it happened once more. The spoken form keeps
+## its line, since it names no land and can repeat.
 func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictionary:
 	var lines: Array = case["lines"]
+	var slots: Dictionary = thread["slots"]
 	var used_key := "%s/%s/%s" % [thread["id"], BEATS[index], case["fact"]]
 	var used: Array = _used.get(used_key, [])
 	if used.size() >= lines.size():
 		used = []
+	var untold: Array = range(lines.size()).filter(
+		func(i: int) -> bool: return not _told_texts.has(_filled(lines[i], slots))
+	)
 	var fresh: Array = range(lines.size()).filter(func(i: int) -> bool: return not used.has(i))
-	var picked: int = _rng.pick(fresh)
+	var choices: Array = fresh.filter(func(i: int) -> bool: return untold.has(i))
+	if choices.is_empty():
+		choices = untold if not untold.is_empty() else fresh
+	var picked: int = _rng.pick(choices)
 	used.append(picked)
 	_used[used_key] = used
+	var text := _filled(lines[picked], slots)
+	var again: String = case.get("again", "")
+	if _told_texts.has(text) and not again.is_empty():
+		text = _filled(again, slots)
 	return {
 		"thread": thread["id"],
 		"subject": thread["subject"],
 		"beat": BEATS[index],
 		"fact": case["fact"],
 		"slots": thread["slots"],
-		"text": _filled(lines[picked], thread["slots"]),
+		"text": text,
 		"spoken": case["spoken"][picked],
 		"line": picked,
 	}
