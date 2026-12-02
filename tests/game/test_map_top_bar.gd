@@ -9,12 +9,10 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DebugScene := preload("res://src/main.tscn")
 
 const SCRIPTED_TURNS := 20
-## The board on seed 5 after SCRIPTED_TURNS turns, while turn, EP, life, seed and the EP
-## breakdown took three rows above it.
-const BOARD_HEIGHT_BEFORE := 548.0
-const BOARD_GAIN := 250.0
 
 
+## On seed 5 after SCRIPTED_TURNS turns, with the story strip and Info in their own rows,
+## the board is still tall enough that only its width limits the hexes.
 func test_the_top_bar_leaves_the_board_room() -> void:
 	var game := GameState.new_game(5, true)
 	for turn: int in SCRIPTED_TURNS:
@@ -22,15 +20,15 @@ func test_the_top_bar_leaves_the_board_room() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var board: Control = Phone.screen_of(phone).get_node("%Board")
-	assert_true(
-		board.size.y >= BOARD_HEIGHT_BEFORE + BOARD_GAIN, "the board is %d px high" % board.size.y
-	)
+	var hex_width: float = board.hex_rect(0).size.x
+	var full_width: float = board.size.x / board.WIDTH_IN_HEXES
+	assert_true(is_equal_approx(hex_width, full_width), "hexes %d px wide" % hex_width)
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()
 
 
-## Info grows with a tapped region's text and takes the room from the board. The hexes
-## stay where they are, so the player can tap a neighbor next.
+## Info keeps its height and scrolls a long text, so a tap on a region moves neither the
+## board nor its hexes, and the player can tap a neighbor next.
 func test_a_longer_info_does_not_move_the_hexes() -> void:
 	var game := GameState.new_game(5, true)
 	for turn: int in SCRIPTED_TURNS:
@@ -44,8 +42,23 @@ func test_a_longer_info_does_not_move_the_hexes() -> void:
 	var hex: Rect2 = board.hex_rect(held)
 	board.region_tapped.emit(held)
 	await Phone.lay_out()
-	assert_true(board.size.y < before.size.y, "the region's text takes room from the board")
+	assert_eq(board.get_global_rect(), before, "the region's text takes no room from the board")
 	assert_eq(board.global_position + board.hex_rect(held).position, before.position + hex.position)
+	phone.free()
+
+
+## A text longer than Info's area scrolls inside it, by a drag as on a phone.
+func test_a_long_info_scrolls_inside_its_area() -> void:
+	var game := GameState.new_game(5, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var area: ScrollContainer = screen.get_node("%InfoScroll")
+	var height := area.size.y
+	(screen.get_node("%Info") as RichTextLabel).text = "a line\n".repeat(20)
+	await Phone.lay_out()
+	assert_eq(area.size.y, height, "the area keeps its height")
+	assert_true(area.get_v_scroll_bar().max_value > height, "the text is taller than its area")
 	phone.free()
 
 
