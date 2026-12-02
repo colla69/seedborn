@@ -146,4 +146,6 @@ func _game_with_traits(traits: Array) -> RefCounted:
 		game.unlocked.append(entry["id"])
 	game.starting_count = traits.size()
 	game.populations = {0: 10}
+	# These tests count the other causes of death; test_game_state_predators.gd counts this one.
+	game.predators = {}
 	return game

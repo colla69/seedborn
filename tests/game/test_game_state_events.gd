@@ -156,6 +156,8 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	game.unlocked = ["low_gravity"] as Array[String]
 	game.starting_count = 1
 	game.populations = {0: 10}
+	# These tests count what events do; test_game_state_predators.gd counts what predators do.
+	game.predators = {}
 	game.evolution_points = 0
 	game.region_map.regions[0]["dials"]["gravity"] = 2
 	game.region_map.regions[1]["dials"]["gravity"] = 2
