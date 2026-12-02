@@ -29,12 +29,11 @@ static func _event_hint(game: RefCounted, names: Dictionary) -> String:
 				continue
 			var wait: int = event["start_turn"] - game.turn
 			return (
-				"%s hits %s in %d %s. Move away, or stay for survival points."
+				"%s hits %s in about %s. Move away, or stay for survival points."
 				% [
 					game.event_types[event["event_id"]]["name"],
 					_region_name(game, region_id, names),
-					wait,
-					"turn" if wait == 1 else "turns",
+					GameState.years_text(wait),
 				]
 			)
 	return ""

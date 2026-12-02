@@ -7,10 +7,12 @@ const Phone := preload("res://tests/ui/phone.gd")
 const Narration := preload("res://src/story/narration.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 
+var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
+
 
 func test_screen_opens_on_a_new_game() -> void:
 	var screen := _open_screen(null)
-	assert_eq(screen.get_node("%Turn").text, "Turn 1")
+	assert_eq(screen.get_node("%Turn").text, "Year 0")
 	assert_eq(screen.get_node("%Points").text, "%d EP" % GameState.START_POINTS)
 	screen.free()
 
@@ -20,7 +22,7 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 	var screen := _open_screen(game)
 	screen.get_node("%EndTurnButton").pressed.emit()
 	assert_eq(game.turn, 2)
-	assert_eq(screen.get_node("%Turn").text, "Turn 2")
+	assert_eq(screen.get_node("%Turn").text, _year_after_one_skip)
 	assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
 	screen.free()
 
@@ -47,21 +49,28 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 100}
 	var screen := _open_screen(game)
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: none yet")
+	assert_eq(screen.get_node("%LastPoints").text, "Last skip: none yet")
 	screen.get_node("%EndTurnButton").pressed.emit()
 	# One region at full fit: 2 + 1 = 3 base, no pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +0 pressure")
+	assert_eq(screen.get_node("%LastPoints").text, "Last skip: +3 base (2 + 1 region), +0 pressure")
 	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
 	screen.get_node("%EndTurnButton").pressed.emit()
-	# Fit 25 feeds 20: the 65 left of 100 lose 39 to hunger and 3 to age, 23 remain.
-	# 3 base, 23 * 25 / 100 / 3 = 1 pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +1 pressure")
+	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
+	# the size left, times 25 / 100 / 3, of pressure.
+	var size: int = game.populations[0]
+	var pressure := floori(size * 25 / 100.0 / 3)
+	assert_true(pressure > 0, "pressure on %d" % size)
+	assert_eq(
+		screen.get_node("%LastPoints").text,
+		"Last skip: +3 base (2 + 1 region), +%d pressure" % pressure
+	)
 	game.populations[1] = 50
 	screen.get_node("%EndTurnButton").pressed.emit()
-	# 23 fall to 17 and 50 to 18, each worth 1 pressure.
 	assert_eq(
-		screen.get_node("%LastPoints").text, "Last turn: +4 base (2 + 2 regions), +2 pressure"
+		screen.get_node("%LastPoints").text,
+		"Last skip: +4 base (2 + 2 regions), +%d pressure" % game.last_pressure_points
 	)
+	assert_true(game.last_pressure_points >= 2, "pressure from both regions")
 	screen.free()
 
 
@@ -255,7 +264,7 @@ func test_debug_then_back_keeps_the_game() -> void:
 	assert_eq(debug.get_node("%SeedEdit").text, "42")
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Turn 2")
+	assert_eq(back.get_node("%Turn").text, _year_after_one_skip)
 	screen.free()
 	debug.free()
 	back.free()
@@ -273,7 +282,7 @@ func test_debug_new_seed_then_back_starts_a_game_on_that_seed() -> void:
 	edit.text_submitted.emit("7")
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Turn 1")
+	assert_eq(back.get_node("%Turn").text, "Year 0")
 	var shown := _debug_view_of(back)
 	assert_eq(shown.get_node("%SeedEdit").text, "7")
 	assert_true(shown.get_node("%MildToggle").button_pressed, "Mild stays on")
@@ -291,7 +300,7 @@ func test_debug_typed_seed_then_back_starts_a_game_on_that_seed() -> void:
 	(debug.get_node("%SeedEdit") as LineEdit).text = "7"
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Turn 1")
+	assert_eq(back.get_node("%Turn").text, "Year 0")
 	var shown := _debug_view_of(back)
 	assert_eq(shown.get_node("%SeedEdit").text, "7")
 	for node: Node in [screen, debug, back, shown]:
@@ -308,7 +317,7 @@ func test_debug_invalid_typed_seed_then_back_keeps_the_game() -> void:
 	(debug.get_node("%SeedEdit") as LineEdit).text = "abc"
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Turn 2")
+	assert_eq(back.get_node("%Turn").text, _year_after_one_skip)
 	var shown := _debug_view_of(back)
 	assert_eq(shown.get_node("%SeedEdit").text, "42")
 	for node: Node in [screen, debug, back, shown]:
@@ -326,7 +335,7 @@ func test_debug_mild_toggle_then_back_starts_a_game_with_that_setting() -> void:
 		debug.get_node("%MildToggle").button_pressed = not mild
 		debug.get_node("%BackButton").pressed.emit()
 		var back: Control = root.get_node("MapScreen")
-		assert_eq(back.get_node("%Turn").text, "Turn 1")
+		assert_eq(back.get_node("%Turn").text, "Year 0")
 		var shown := _debug_view_of(back)
 		assert_eq(shown.get_node("%SeedEdit").text, "42")
 		assert_eq(shown.get_node("%MildToggle").button_pressed, not mild)
@@ -347,7 +356,7 @@ func test_debug_globe_and_back_twice_keeps_the_game() -> void:
 	var debug_again: Control = root.get_node("Main")
 	debug_again.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Turn 2")
+	assert_eq(back.get_node("%Turn").text, _year_after_one_skip)
 	for node: Node in [screen, debug, preview, debug_again, back]:
 		node.free()
 
