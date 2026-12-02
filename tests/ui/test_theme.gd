@@ -18,6 +18,7 @@ func test_the_theme_has_a_default_and_a_small_size() -> void:
 	assert_eq(theme.get_font_size("normal_font_size", "SmallRichText"), 19, "SmallRichText")
 	assert_eq(theme.get_font_size("font_size", "SmallButton"), 19, "SmallButton")
 	assert_eq(theme.get_font_size("font_size", "NarrowButton"), 17, "NarrowButton")
+	assert_eq(theme.get_font_size("font_size", "TitleLabel"), 30, "TitleLabel")
 
 
 func test_every_screen_uses_the_shared_theme() -> void:
