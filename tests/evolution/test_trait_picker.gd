@@ -86,10 +86,20 @@ func test_possible_traits_follow_requires() -> void:
 			"burrow_claws",
 			"paddle_flippers",
 			"frost_feet",
-			"heat_soles",
 			"jelly_body"
 		]
 	)
+
+
+## Heat Soles walk on hot ground, so they grow only where Volcanic Vents can form.
+func test_heat_soles_grow_only_on_worlds_with_hot_ground() -> void:
+	var cold := _planet(0, 2, 2, 2, 2, "ammonia")
+	cold.geology = ["silicon", "carbon"]
+	assert_true(not _ids(TraitPicker.possible_traits(cold, "carbon")).has("heat_soles"))
+	for rock: String in ["sulfur", "iron", "copper"]:
+		var hot := _planet(0, 2, 2, 2, 2, "ammonia")
+		hot.geology = [rock]
+		assert_true(_ids(TraitPicker.possible_traits(hot, "carbon")).has("heat_soles"), rock)
 
 
 func test_each_silicon_world_has_a_trait_of_its_own() -> void:

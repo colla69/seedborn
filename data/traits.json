@@ -247,7 +247,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
-    "requires": {}
+    "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}}
   },
   {
     "id": "scent_tendrils",
