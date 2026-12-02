@@ -1,7 +1,8 @@
-## Runs every tests/**/test_*.gd file and quits with 1 when a test fails.
-## Run it with ./scripts/test.sh.
+## Runs every tests/**/test_*.gd file, or only the files and folders given after "--",
+## and quits with 1 when a test fails. Run it with ./scripts/test.sh [path...].
 extends SceneTree
 
+const SelectedTests := preload("res://tests/selected_tests.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 
@@ -11,11 +12,17 @@ func _initialize() -> void:
 
 
 func _run_all() -> void:
+	var selection: Dictionary = SelectedTests.select(OS.get_cmdline_user_args())
+	if not String(selection["error"]).is_empty():
+		printerr("run_tests: %s" % selection["error"])
+		quit(1)
+		return
+	var paths: Array[String] = selection["files"]
 	var failed := 0
 	var passed := 0
 	# A test must not wait for the voice because of audio the game ships in assets/voice/.
 	VoiceTestAudio.take_away_audio(root.get_node("Voice"))
-	for path in _find_tests("res://tests"):
+	for path: String in paths:
 		var script: GDScript = load(path)
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
@@ -32,13 +39,3 @@ func _run_all() -> void:
 					printerr("FAIL %s:%s: %s" % [path, name, failure])
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 or passed == 0 else 0)
-
-
-func _find_tests(dir_path: String) -> Array[String]:
-	var found: Array[String] = []
-	for sub in DirAccess.get_directories_at(dir_path):
-		found.append_array(_find_tests(dir_path.path_join(sub)))
-	for file in DirAccess.get_files_at(dir_path):
-		if file.begins_with("test_") and file.ends_with(".gd"):
-			found.append(dir_path.path_join(file))
-	return found
