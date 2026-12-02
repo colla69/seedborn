@@ -1,5 +1,5 @@
 ## The main screen of chapter 1: the region map, where the player spreads or moves the
-## species from hex to hex and ends turns. Tap a populated hex to select it, then a
+## species from hex to hex and skips stretches of time. Tap a populated hex to select it, then a
 ## neighbor to open a menu on it with Spread and Move. Tapping any hex tells why it is
 ## good or bad for the species.
 extends Control
@@ -16,14 +16,15 @@ const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const VOICE_AUTOLOAD := "Voice"
-const END_TURN_TEXT := "End turn"
-## The End turn button while the turn waits for the voice.
+## The skip button while the skip waits for the voice.
 const WAITING_TEXT := "Waiting…"
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const BANNER_HEIGHT := 88
 ## Room between a banner's changes and its right edge.
 const BANNER_PADDING := 16
 const NEWS_FADE_SECONDS := 0.5
+## How long the map shows each inner step of a skip as it plays the stretch out.
+const STEP_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
@@ -67,6 +68,7 @@ func _ready() -> void:
 	_board.region_tapped.connect(_on_region_tapped)
 	# A longer Info text shrinks the board, and its hexes move away from under the menu.
 	_board.resized.connect(_place_menu)
+	%EndTurnButton.text = GameState.skip_text()
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
 	%DebugButton.pressed.connect(_on_debug_pressed)
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
@@ -115,7 +117,7 @@ func _on_end_turn_pressed() -> void:
 
 
 func _on_voice_quiet() -> void:
-	%EndTurnButton.text = END_TURN_TEXT
+	%EndTurnButton.text = GameState.skip_text()
 	%SkipVoiceButton.visible = false
 	_end_turn()
 
@@ -136,8 +138,20 @@ func _end_turn() -> void:
 	_selected = -1
 	_target = -1
 	_show_game(true)
+	_play_steps()
 	_show_news()
 	_show_story()
+
+
+## Plays the skip out on the board: the numbers move through each inner step of it, one
+## every STEP_SECONDS, and stop at the end.
+func _play_steps() -> void:
+	if not is_inside_tree():
+		return
+	var steps := create_tween()
+	for populations: Dictionary in _game.last_steps:
+		steps.tween_callback(_board.show_populations.bind(populations, true))
+		steps.tween_interval(STEP_SECONDS)
 
 
 func _on_region_tapped(region_id: int) -> void:
@@ -214,7 +228,7 @@ func _on_evolve_pressed() -> void:
 
 
 func _show_game(animate: bool) -> void:
-	%Turn.text = "Turn %d" % _game.turn
+	%Turn.text = "Year %s" % GameState.grouped((_game.turn - 1) * GameState.SKIP_YEARS)
 	%Points.text = "%d EP" % _game.evolution_points
 	%Seed.text = "Seed %d" % _game.world_seed
 	%LastPoints.text = _last_points_text()
@@ -224,7 +238,7 @@ func _show_game(animate: bool) -> void:
 	_show_events()
 
 
-## How the species is doing, in red when the last turn cost it population.
+## How the species is doing, in red when the last skip cost it population.
 func _show_survival() -> void:
 	var survival: Label = %Survival
 	var regions: int = _game.populations.size()
@@ -256,7 +270,7 @@ func _show_events() -> void:
 		struck.append_array(event["regions"])
 	for event: Dictionary in _game.upcoming(GameState.ANNOUNCE_TURNS):
 		var wait: int = event["start_turn"] - _game.turn
-		_add_banner("%s in %s" % [_event_name(event), _turns(wait)], event)
+		_add_banner("%s in about %s" % [_event_name(event), _turns(wait)], event)
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
 	_board.show_closed(_closed_regions())
@@ -413,7 +427,7 @@ func _event_name(event: Dictionary) -> String:
 
 
 static func _turns(count: int) -> String:
-	return "%d %s" % [count, "turn" if count == 1 else "turns"]
+	return GameState.years_text(count)
 
 
 static func _dial_text(value: Variant) -> String:
@@ -423,12 +437,12 @@ static func _dial_text(value: Variant) -> String:
 
 
 func _last_points_text() -> String:
-	# Before the first turn there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
+	# Before the first skip there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
 	if _game.turn == 1:
-		return "Last turn: none yet"
+		return "Last skip: none yet"
 	var regions: int = _game.last_regions_held
 	return (
-		"Last turn: +%d base (%d + %d %s), +%d pressure"
+		"Last skip: +%d base (%d + %d %s), +%d pressure"
 		% [
 			_game.last_base_points,
 			GameState.BASE_POINTS,
@@ -534,7 +548,7 @@ func _region_info(region_id: int) -> String:
 			lines
 			. append(
 				(
-					"%s in %s: %s, fit %d%%"
+					"%s in about %s: %s, fit %d%%"
 					% [
 						_event_name(event),
 						_turns(event["start_turn"] - _game.turn),
