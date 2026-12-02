@@ -38,6 +38,13 @@ const NUMBER_COLOR := Color.WHITE
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
+## A region's predators: a red badge with their number at the top of the hex.
+const PREDATOR_COLOR := Color("b3261e")
+const PREDATOR_NUMBER_SIZE := 20
+## The badge's half size and its center's height above the hex center, as shares of the
+## hex radius.
+const PREDATOR_BADGE := 0.22
+const PREDATOR_LIFT := 0.6
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
 ## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.
@@ -58,6 +65,8 @@ var warned: Array[int] = []
 var struck: Array[int] = []
 ## Hexes no unlocked trait opens yet.
 var closed: Array[int] = []
+## Region id → the number of predators there.
+var predators: Dictionary = {}
 
 var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
@@ -98,6 +107,19 @@ func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 func show_closed(closed_ids: Array[int]) -> void:
 	closed = closed_ids
 	queue_redraw()
+
+
+func show_predators(counts: Dictionary) -> void:
+	predators = counts
+	queue_redraw()
+
+
+## The box of the predator badge on the hex, on the board.
+func predator_rect(region_id: int) -> Rect2:
+	var radius := _radius()
+	var center := center_of(region_id) - Vector2(0, radius * PREDATOR_LIFT)
+	var half := Vector2.ONE * radius * PREDATOR_BADGE
+	return Rect2(center - half, half * 2.0)
 
 
 ## The hex under a point on the board, or -1 between and outside the hexes.
@@ -144,7 +166,7 @@ func _draw() -> void:
 	for region: Dictionary in _regions:
 		var id: int = region["id"]
 		var center := center_of(id)
-		var outline := _corners(center, radius)
+		var outline := corners(center, radius)
 		var biome_color: Color = BIOME_COLORS.get(region["biome"], UNKNOWN_BIOME_COLOR)
 		draw_colored_polygon(outline.slice(0, 6), biome_color)
 		if closed.has(id):
@@ -155,11 +177,13 @@ func _draw() -> void:
 		# Inside the selection outlines, so a warned hex can still show as lit or selected.
 		if warned.has(id):
 			var inset := radius - OUTLINE_WIDTH * 2.0
-			draw_polyline(_corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
+			draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
 		if lit.has(id):
-			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
+			draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
 		if id == selected:
-			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
+			draw_polyline(corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
+		if predators.has(id):
+			_draw_predators(id, font)
 		var population := lerpf(_from.get(id, 0), _to.get(id, 0), blend)
 		if population < 0.5:
 			continue
@@ -169,6 +193,17 @@ func _draw() -> void:
 		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
 		var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
 		draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR)
+
+
+func _draw_predators(region_id: int, font: Font) -> void:
+	var badge := predator_rect(region_id)
+	draw_rect(badge, PREDATOR_COLOR)
+	var text := str(predators[region_id])
+	var size_of := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE)
+	var baseline := badge.get_center() + Vector2(-size_of.x / 2.0, size_of.y / 4.0)
+	draw_string(
+		font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE, NUMBER_COLOR
+	)
 
 
 func _drawn_populations() -> Dictionary:
@@ -184,9 +219,9 @@ func _radius() -> float:
 
 
 ## Pointy-top corners, closed back to the first one for an outline.
-static func _corners(center: Vector2, radius: float) -> PackedVector2Array:
-	var corners := PackedVector2Array()
+static func corners(center: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
 	for corner: int in 7:
 		var angle := deg_to_rad(60.0 * corner - 90.0)
-		corners.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	return corners
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	return points

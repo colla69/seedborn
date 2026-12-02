@@ -15,6 +15,7 @@ const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
+const LegendPanel := preload("res://src/game/legend_panel.gd")
 const VOICE_AUTOLOAD := "Voice"
 const END_TURN_TEXT := "End turn"
 ## The End turn button while the turn waits for the voice.
@@ -40,6 +41,7 @@ var _target := -1
 var _biome_names: Dictionary = {}
 var _history: Control
 var _voice_panel: Control
+var _legend: Control
 
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -82,6 +84,9 @@ func _ready() -> void:
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
+	_legend = LegendPanel.new()
+	add_child(_legend)
+	%LegendButton.pressed.connect(_on_legend_pressed)
 	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
@@ -164,6 +169,12 @@ func _on_voice_pressed() -> void:
 	_voice_panel.open(_voice())
 
 
+func _on_legend_pressed() -> void:
+	_target = -1
+	_show_selection()
+	_legend.open()
+
+
 ## The game's voice player, the autoload "Voice".
 func _voice() -> Node:
 	return get_tree().root.get_node(VOICE_AUTOLOAD)
@@ -220,6 +231,7 @@ func _show_game(animate: bool) -> void:
 	%LastPoints.text = _last_points_text()
 	_show_survival()
 	_board.show_populations(_game.populations, animate)
+	_board.show_predators(_predator_counts())
 	_show_selection()
 	_show_events()
 
@@ -260,6 +272,31 @@ func _show_events() -> void:
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
 	_board.show_closed(_closed_regions())
+
+
+## Region id → the number of predators there.
+func _predator_counts() -> Dictionary:
+	var counts := {}
+	for region_id: int in _game.predators:
+		counts[region_id] = _game.predators[region_id]["count"]
+	return counts
+
+
+## What hunts in the region, how much of the species it eats, and what protects against
+## it. Empty in a region without predators.
+func _predator_info(region_id: int) -> String:
+	if not _game.predators.has(region_id):
+		return ""
+	var count: int = _game.predators[region_id]["count"]
+	var kind: Dictionary = _game.predator_kinds[_game.predators[region_id]["kind"]]
+	var text := (
+		"%d %s: eat %d%% of your life here a turn"
+		% [count, kind["name"], _game.predator_share(region_id)]
+	)
+	var protections: Array[String] = _game.protections_against(region_id)
+	if protections.is_empty():
+		return text + ". Nothing this world grows protects against them."
+	return text + ". Protects: %s" % ", ".join(protections)
 
 
 ## The regions no unlocked trait opens yet.
@@ -527,6 +564,9 @@ func _region_info(region_id: int) -> String:
 	]
 	if not _game.is_open(region_id):
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
+	var predator_text := _predator_info(region_id)
+	if not predator_text.is_empty():
+		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
 		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]
