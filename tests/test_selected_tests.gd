@@ -13,7 +13,9 @@ func test_no_path_selects_every_test_file() -> void:
 
 
 func test_a_file_selects_only_that_file() -> void:
-	var selection: Dictionary = SelectedTests.select(PackedStringArray(["tests/story/test_book.gd"]))
+	var selection: Dictionary = SelectedTests.select(
+		PackedStringArray(["tests/story/test_book.gd"])
+	)
 	assert_eq(selection["files"], ["res://tests/story/test_book.gd"])
 	assert_eq(selection["error"], "")
 

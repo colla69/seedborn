@@ -5,8 +5,9 @@ extends RefCounted
 const TESTS_DIR := "res://tests"
 
 
-## Returns {"files": Array[String], "error": String}. The error is empty when every path holds a test.
-## Example: select(["tests/story"]) -> {"files": ["res://tests/story/test_book.gd", ...], "error": ""}
+## Returns {"files": Array[String], "error": String}. The error is empty when every path
+## holds a test. Example: select(["tests/story"]) gives
+## {"files": ["res://tests/story/test_book.gd", ...], "error": ""}.
 static func select(paths: PackedStringArray) -> Dictionary:
 	var files: Array[String] = []
 	if paths.is_empty():
