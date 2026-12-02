@@ -321,6 +321,42 @@ func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> 
 		phone.free()
 
 
+## Every region with predators shows a badge with their number inside its hex and on the
+## screen, and a tap on it names them and what protects against them.
+func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> void:
+	var shown := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var board: Control = screen.get_node("%Board")
+		var label := "seed %d" % seed_value
+		var visible := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
+		assert_eq(board.predators.size(), game.predators.size(), label)
+		for region_id: int in game.predators:
+			assert_eq(board.predators[region_id], game.predators[region_id]["count"], label)
+			var badge: Rect2 = board.predator_rect(region_id)
+			assert_true(board.hex_rect(region_id).encloses(badge), "%s: in its hex" % label)
+			badge.position += board.global_position
+			assert_true(visible.encloses(badge), "%s: badge %s on screen" % [label, badge])
+			shown += 1
+		if not game.predators.is_empty():
+			var region_id: int = game.predators.keys()[0]
+			var kind: Dictionary = game.predator_kinds[game.predators[region_id]["kind"]]
+			board.region_tapped.emit(region_id)
+			await Phone.lay_out()
+			var info: String = screen.get_node("%Info").text
+			assert_true(info.contains(kind["name"]), "%s: %s" % [label, info])
+			assert_true(info.contains("Protects") or info.contains("Nothing"), info)
+			var found := Phone.problems(phone)
+			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		phone.free()
+	assert_true(shown > 0, "some seed has predators to show")
+
+
 ## The tree marks the traits that open closed ground, and their sheet names that ground.
 func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> void:
 	for seed_value: int in SEEDS:

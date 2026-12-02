@@ -27,6 +27,7 @@ const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
 const Narration := preload("res://src/story/narration.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const PredatorMap := preload("res://src/world/predator_map.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -67,6 +68,20 @@ const DEATH_AGE := "age"
 const DEATH_HUNGER := "hunger"
 const DEATH_EVENTS := "events"
 const DEATH_PREDATORS := "predators"
+## Each predator in a region eats this percent of the species there a turn.
+const PREDATOR_EAT_PERCENT := 3
+## Each protecting trait the species has takes this percent off what predators eat.
+const PROTECTION_PERCENT := 50
+## Predators eat at most this percent of a population a turn.
+const PREDATOR_MAX_SHARE := 60
+## A predator is born for every this many of the species the predators of a region ate.
+const PREY_PER_PREDATOR_BIRTH := 2
+## Predators that starve each turn, in percent of their number, rounded up.
+const PREDATOR_DEATH_PERCENT := 25
+## A region of predators never drops below this many, nor goes above PREDATOR_MAX: they
+## live on other prey too, and wait for the species.
+const PREDATOR_MIN := 1
+const PREDATOR_MAX := 20
 ## Each turn adds BASE_POINTS plus one point for each region held as a base.
 const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
@@ -141,6 +156,10 @@ var events: Array = []
 var event_types: Dictionary = {}
 ## Region id → population size.
 var populations: Dictionary = {}
+## Region id → {"kind": String, "count": int}, for each region with predators.
+var predators: Dictionary = {}
+## Predator kind id → that kind's entry in data/predators.json.
+var predator_kinds: Dictionary = {}
 ## What happened, oldest first, for the player to look back on. Each entry is
 ## {"turn": int, "kind": String, "text": String, "region": int}, kind one of the HISTORY_
 ## constants, region NO_REGION when the entry is not about one region.
@@ -181,6 +200,10 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.evolution_points = START_POINTS
 	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
 	game.populations[game.start_region] = START_POPULATION
+	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
+	for kind: Dictionary in kinds:
+		game.predator_kinds[kind["id"]] = kind
+	game.predators = PredatorMap.place(seed_value, game.region_map, game.start_region, kinds)
 	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)
 	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
 		game.event_types[event["id"]] = event
@@ -217,6 +240,7 @@ func end_turn() -> void:
 		if region_fit < GROWTH_FIT:
 			var size: int = populations[region_id]
 			pressure += floori(_percent(size, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
+	_feed_predators()
 	last_population_change = total_population() - total_before
 	last_regions_held = populations.size()
 	last_base_points = BASE_POINTS + last_regions_held
@@ -827,9 +851,47 @@ func _deaths(region_id: int, size: int, region_fit: int, step: int) -> Dictionar
 		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
 		DEATH_HUNGER: hunger,
 		DEATH_EVENTS: _step_share(size * EVENT_DEATH_PERCENT * hitting.size() / 100.0, step),
-		# Predators and rivals come in later issues; their deaths go here.
-		DEATH_PREDATORS: 0,
+		DEATH_PREDATORS: _step_share(size * predator_share(region_id) / 100.0, step),
 	}
+
+
+## The percent of the species in the region that its predators eat a turn: their number
+## times PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT for each protecting trait the
+## species has, at most PREDATOR_MAX_SHARE. 0 in a region without predators.
+func predator_share(region_id: int) -> int:
+	if not predators.has(region_id):
+		return 0
+	var share: int = predators[region_id]["count"] * PREDATOR_EAT_PERCENT
+	for trait_id: String in _predator_kind(region_id)["protected_by"]:
+		if unlocked.has(trait_id):
+			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
+	return mini(share, PREDATOR_MAX_SHARE)
+
+
+## Names of the traits of this game's tree that protect against the region's predators,
+## in the order of data/predators.json. Traits this planet cannot grow are left out.
+func protections_against(region_id: int) -> Array[String]:
+	var names: Array[String] = []
+	for trait_id: String in _predator_kind(region_id)["protected_by"]:
+		var entry := _tree_entry(trait_id)
+		if not entry.is_empty():
+			names.append(entry["name"])
+	return names
+
+
+func _predator_kind(region_id: int) -> Dictionary:
+	return predator_kinds[predators[region_id]["kind"]]
+
+
+## Predators multiply on what they ate this turn and starve at PREDATOR_DEATH_PERCENT, so
+## they boom after the prey does and crash after it falls.
+func _feed_predators() -> void:
+	for region_id: int in predators:
+		var count: int = predators[region_id]["count"]
+		var eaten: int = last_deaths.get(region_id, {}).get(DEATH_PREDATORS, 0)
+		var births := floori(eaten / float(PREY_PER_PREDATOR_BIRTH))
+		var deaths := ceili(count * PREDATOR_DEATH_PERCENT / 100.0)
+		predators[region_id]["count"] = clampi(count + births - deaths, PREDATOR_MIN, PREDATOR_MAX)
 
 
 ## The season's swing of births in the region on this inner step of the turn, in
