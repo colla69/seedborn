@@ -430,7 +430,7 @@
             "Once again, more were born in the crowded land than died there. Their numbers went back up.",
             "Their numbers in the crowded land began to rise anew. The land fed them well enough to grow."
           ]},
-          {"fact": "region_levelled", "lines": [
+          {"fact": "region_levelled", "after": ["region_crashed"], "lines": [
             "In the {region}, their numbers settled. The land fed as many as it could, and no more.",
             "The {region} kept them at the number it could feed. From then on, that was their way there.",
             "Their numbers in the {region} found their level. Births and deaths came to balance.",

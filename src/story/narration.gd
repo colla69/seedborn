@@ -335,6 +335,8 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 			continue
 		told.append(beat)
 		_advance(thread, due["index"])
+		if due["index"] == PEAK:
+			thread["peak"] = due["case"]["fact"]
 		if due["index"] == CLOSE:
 			_open.erase(thread)
 			closed.append(thread)
@@ -556,8 +558,13 @@ func _due_repeat(thread: Dictionary, game: RefCounted) -> Dictionary:
 	return {"index": BUILD, "case": build}
 
 
+## The first case that holds. A case that lists peaks in "after" holds only once the
+## thread told one of them: the numbers settle "after the swings" only after a crash, not
+## right after a level-off.
 func _holding(cases: Array, game: RefCounted, thread: Dictionary) -> Dictionary:
 	for case: Dictionary in cases:
+		if case.has("after") and not case["after"].has(thread.get("peak", "")):
+			continue
 		if _holds(case, game, thread):
 			return case
 	return {}
