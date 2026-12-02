@@ -6,10 +6,20 @@ const GameState := preload("res://src/game/game_state.gd")
 const SEEDS := 200
 
 
-func test_with_only_the_seed_of_life_the_species_cannot_leave_its_first_region() -> void:
+## One loop over the seeds for three checks, since a new game is the slow part:
+## - with only the seed of life the species cannot leave its first region;
+## - a tier 1 trait of the tree opens a neighbor of the first region;
+## - every biome on the map has a tier 1 opener in the tree.
+func test_every_seed_starts_closed_with_tier_one_openers_for_its_map() -> void:
 	for seed_value: int in range(1, SEEDS + 1):
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var start: int = game.start_region
+		var neighbors: Array = game.region_map.regions[start]["neighbors"]
+		var opened := neighbors.any(func(id: int) -> bool: return _tier_one_opener(game, id) != "")
+		assert_true(opened, "seed %d: no tier 1 trait opens a neighbor" % seed_value)
+		for region: Dictionary in game.region_map.regions:
+			var label := "seed %d, %s" % [seed_value, region["biome"]]
+			assert_true(_tier_one_opener(game, region["id"]) != "", label)
 		game.populations = {start: GameState.MAX_POPULATION}
 		game.evolution_points = 100
 		game.pending_choice = GameState.NO_CHOICE
@@ -36,22 +46,6 @@ func test_after_unlocking_an_opener_the_species_can_spread_into_that_biome() -> 
 	assert_true(game.is_open(neighbor), "open after the trait")
 	assert_true(game.spread(start, neighbor), "spread")
 	assert_true(game.populations.has(neighbor), "the species holds the new region")
-
-
-func test_every_seed_has_a_tier_one_trait_that_opens_a_neighbor_of_the_first_region() -> void:
-	for seed_value: int in range(1, SEEDS + 1):
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var neighbors: Array = game.region_map.regions[game.start_region]["neighbors"]
-		var opened := neighbors.any(func(id: int) -> bool: return _tier_one_opener(game, id) != "")
-		assert_true(opened, "seed %d" % seed_value)
-
-
-func test_every_biome_on_the_map_has_a_tier_one_opener_in_the_tree() -> void:
-	for seed_value: int in range(1, SEEDS + 1):
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		for region: Dictionary in game.region_map.regions:
-			var label := "seed %d, %s" % [seed_value, region["biome"]]
-			assert_true(_tier_one_opener(game, region["id"]) != "", label)
 
 
 func test_openers_of_names_the_tree_traits_that_open_a_region() -> void:
