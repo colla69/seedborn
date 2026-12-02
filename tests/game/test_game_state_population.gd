@@ -59,6 +59,9 @@ func test_good_region_grows_slowly_then_fast_then_levels_off() -> void:
 	for size: int in sizes.slice(20):
 		var near := size >= food * 0.75 and size <= GameState.MAX_POPULATION
 		assert_true(near, "the last ten turns stay near the food of %d: %s" % [food, sizes])
+	# It levels off: no swing around its food from one turn to the next.
+	for gain: int in gains.slice(20):
+		assert_true(absi(gain) <= food * 0.1, "a steady level near %d: %s" % [food, sizes])
 
 
 func test_population_above_its_food_crashes_then_recovers() -> void:

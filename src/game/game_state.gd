@@ -752,14 +752,17 @@ static func food(region_fit: int) -> int:
 
 
 ## Births grow with the population and the fit, and swing with the season. A hungry
-## population, above food(), has none. They do not slow on the way up to food(), so a
-## boom can overshoot it and crash the turn after.
+## population, above food(), has none. Near food() they slow to the room left below it,
+## which a good season stretches a little, so a population levels off near its food
+## instead of swinging around it.
 static func _births(size: int, region_fit: int, season_percent: int) -> int:
-	if size <= 0 or region_fit <= 0 or size > food(region_fit):
+	var region_food := food(region_fit)
+	if size <= 0 or region_fit <= 0 or size > region_food:
 		return 0
 	var percent := BIRTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX)
 	var births := floori(size * percent * season_percent / 100.0 / 100.0)
-	return maxi(births, MIN_BIRTHS)
+	var room := floori((region_food - size) * season_percent / 100.0)
+	return maxi(mini(births, room), MIN_BIRTHS)
 
 
 ## Deaths of the turn by cause, in the order they take their share.
