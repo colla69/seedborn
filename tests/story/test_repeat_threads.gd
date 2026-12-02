@@ -1,0 +1,42 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const Narration := preload("res://src/story/narration.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
+
+const SEEDS := 20
+const STORY_TURNS := 40
+
+
+## The review of PR 162 found the numbers thread closing straight from its builds with
+## "Their numbers in the Plains began to rise anew." (seed 5, stretch 4), though nothing
+## had fallen. Its close tells a change after a swing, so it follows a peak of the thread.
+func test_the_numbers_thread_closes_only_after_its_peak() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var peaked := {}
+		for turn: int in STORY_TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				if beat["thread"] != "numbers":
+					continue
+				if beat["beat"] == "peak":
+					peaked[beat["subject"]] = true
+				elif beat["beat"] == "close" and beat["fact"] != "region_lost":
+					var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, beat["text"]]
+					assert_true(peaked.has(beat["subject"]), label)
+					peaked.erase(beat["subject"])
+
+
+## A case of a repeat thread's build whose fact is also a peak case is never told, since
+## the peak comes first: the hunger build of the numbers thread was dead text.
+func test_no_build_case_of_a_repeat_thread_is_also_a_peak_case() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	for kind: Dictionary in data["threads"]:
+		if not kind.has("repeat"):
+			continue
+		var peak_facts: Array = kind["beats"]["peak"].map(
+			func(case: Dictionary) -> String: return case["fact"]
+		)
+		for case: Dictionary in kind["beats"]["build"]:
+			assert_true(not peak_facts.has(case["fact"]), "%s: %s" % [kind["id"], case["fact"]])
