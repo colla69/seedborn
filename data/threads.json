@@ -287,12 +287,14 @@
             "The danger wore itself out, with none of them there."
           ]},
           {"fact": "event_over_returned",
-            "again": "Once more the {event} passed, and some of them still lived.", "lines": [
-            "When the {event} ended, some still lived where it had struck.",
-            "The {event} faded, and some of them still lived in its path."
+            "again": "The {event} gave out once more, and those who had gone back outlived it.", "lines": [
+            "The {event} wore down at last, and those who had gone back lived through its end.",
+            "The {event} died away, and the ones who had come back saw it end.",
+            "The {event} spent itself, and those who had returned outlasted it."
           ], "spoken": [
-            "When the danger ended, some still lived where it had struck.",
-            "The danger faded, and some of them still lived in its path."
+            "The danger wore down at last, and those who had gone back lived through its end.",
+            "The danger died away, and the ones who had come back saw it end.",
+            "The danger spent itself, and those who had returned outlasted it."
           ]},
           {"fact": "event_survived",
             "again": "Once more the {event} passed, and some of them still lived.", "lines": [
