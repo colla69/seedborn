@@ -279,7 +279,9 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 		phone.free()
 
 
-## For every region, the action menu opened on it lies on the screen and beside the field.
+## For every region, the action menu opened on it lies on the screen, beside the field and
+## within one hex's height of it, and off the stat lines at the top. It is opaque, and its
+## disabled choices are readable.
 func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
@@ -288,8 +290,11 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		)
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
+		if seed_value == 0:
+			_assert_the_action_menu_is_readable(screen)
 		var board: Control = screen.get_node("%Board")
 		var menu: Control = screen.get_node("%ActionMenu")
+		var top_bar: Control = screen.get_node("%Turn").get_parent().get_parent().get_parent()
 		for target: int in game.region_map.regions.size():
 			var source: int = game.region_map.regions[target]["neighbors"][0]
 			game.populations = {source: 10}
@@ -303,11 +308,69 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 				not menu.get_global_rect().intersects(field),
 				"%s: the menu %s covers its field %s" % [label, menu.get_global_rect(), field]
 			)
+			assert_true(
+				_gap_between(menu.get_global_rect(), field) <= field.size.y,
+				"%s: the menu %s is far from its field %s" % [label, menu.get_global_rect(), field]
+			)
+			assert_true(
+				not menu.get_global_rect().intersects(top_bar.get_global_rect()),
+				"%s: the menu %s covers the stat lines" % [label, menu.get_global_rect()]
+			)
 			var found := Phone.problems(phone)
 			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 			# Tapping the selected region again clears the selection for the next one.
 			board.region_tapped.emit(source)
 		phone.free()
+
+
+## The menu hides what lies behind it, and a choice that cannot be taken stays as easy to
+## read as the Info text on the screen.
+func _assert_the_action_menu_is_readable(screen: Control) -> void:
+	var menu: Control = screen.get_node("%ActionMenu")
+	var choice: Button = screen.get_node("%SpreadChoice")
+	var info: RichTextLabel = screen.get_node("%Info")
+	var panel := menu.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(panel != null, "the menu has a flat panel")
+	assert_eq(panel.bg_color.a, 1.0, "the menu background is opaque")
+	var screen_color: Color = ProjectSettings.get_setting(
+		"rendering/environment/defaults/default_clear_color"
+	)
+	var info_contrast := _contrast(info.get_theme_color("default_color"), screen_color)
+	var behind := _behind_disabled(choice, panel.bg_color)
+	var disabled_contrast := _contrast(
+		behind.blend(choice.get_theme_color("font_disabled_color")), behind
+	)
+	assert_true(
+		disabled_contrast >= info_contrast * 0.9,
+		"disabled text %.1f:1, Info text %.1f:1" % [disabled_contrast, info_contrast]
+	)
+
+
+## How far apart two boxes are, 0 when they touch or overlap.
+static func _gap_between(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return Vector2(dx, dy).length()
+
+
+## The color behind a disabled button's text: its own box drawn over the panel.
+static func _behind_disabled(button: Button, panel_color: Color) -> Color:
+	var box := button.get_theme_stylebox("disabled") as StyleBoxFlat
+	if box == null:
+		return panel_color
+	return panel_color.blend(box.bg_color)
+
+
+## The WCAG contrast ratio of two colors, from 1 to 21.
+static func _contrast(a: Color, b: Color) -> float:
+	var light := maxf(_luminance(a), _luminance(b))
+	var dark := minf(_luminance(a), _luminance(b))
+	return (light + 0.05) / (dark + 0.05)
+
+
+static func _luminance(color: Color) -> float:
+	var linear := color.srgb_to_linear()
+	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
 
 
 ## A new game shows every region but the first as closed; a tap on a closed neighbor names
