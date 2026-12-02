@@ -220,6 +220,7 @@ func _show_game(animate: bool) -> void:
 	%LastPoints.text = _last_points_text()
 	_show_survival()
 	_board.show_populations(_game.populations, animate)
+	_board.show_rivals(_game.rivals)
 	_show_selection()
 	_show_events()
 
@@ -476,6 +477,10 @@ func _spread_detail() -> String:
 		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
 	# Counted as GameState.spread() counts; the tests check it against the result.
 	var going := floori(population / 2.0)
+	var rival: int = _game.rival_at(_target)
+	if rival != GameState.NO_RIVAL:
+		var fits := [_game.fit(_target), _game.rival_fit(rival, _target)]
+		return "%d fight: fit %d%% vs %d%%" % ([going] + fits)
 	return "%d go, %d stay" % [going, population - going]
 
 
@@ -485,6 +490,8 @@ func _move_detail() -> String:
 		return _closed_detail()
 	if _game.evolution_points < GameState.MOVE_COST:
 		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
+	if _game.rival_at(_target) != GameState.NO_RIVAL:
+		return "a rival holds it"
 	var population: int = _game.populations.get(_selected, 0)
 	# As GameState.move() counts: all that fit into the target.
 	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)
@@ -504,6 +511,17 @@ func _closed_detail() -> String:
 
 func _is_neighbor_of_selected(region_id: int) -> bool:
 	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
+
+
+## Such as "Rival: the Velkari, fit 66%. Seed of Life, Fin Tail".
+func _rival_text(rival: int, region_id: int) -> String:
+	var names: Array[String] = []
+	for entry: Dictionary in _game.rival_traits(rival):
+		names.append(entry["name"])
+	return (
+		"Rival: the %s, fit %d%%. %s"
+		% [_game.rivals[rival]["name"], _game.rival_fit(rival, region_id), ", ".join(names)]
+	)
 
 
 func _region_info(region_id: int) -> String:
@@ -527,6 +545,9 @@ func _region_info(region_id: int) -> String:
 	]
 	if not _game.is_open(region_id):
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
+	var rival: int = _game.rival_at(region_id)
+	if rival != GameState.NO_RIVAL:
+		lines.insert(1, _rival_text(rival, region_id))
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
 		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]

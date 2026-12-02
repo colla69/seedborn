@@ -54,6 +54,7 @@ func test_a_spread_while_the_turn_waits_keeps_end_turn_waiting() -> void:
 	button.pressed.emit()
 	game.pending_choice = GameState.NO_CHOICE
 	game.populations = {7: 24}
+	game.rivals = [] as Array[Dictionary]
 	game.evolution_points = 3
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(7)

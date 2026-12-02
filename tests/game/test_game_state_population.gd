@@ -94,6 +94,7 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 			GameState.DEATH_HUNGER: 30,
 			GameState.DEATH_EVENTS: 10,
 			GameState.DEATH_PREDATORS: 0,
+			GameState.DEATH_RIVALS: 0,
 		}
 	)
 	assert_eq(
@@ -103,6 +104,7 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 			GameState.DEATH_HUNGER: 0,
 			GameState.DEATH_EVENTS: 0,
 			GameState.DEATH_PREDATORS: 0,
+			GameState.DEATH_RIVALS: 0,
 		},
 		"no event and enough food"
 	)

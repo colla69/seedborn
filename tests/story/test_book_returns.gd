@@ -64,8 +64,14 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 
 ## Seed 175 has two Plains, the one it woke in and one the volcano found empty, so its
 ## return to the second one needs "returning" over "held": it held a Plains all along.
+## Played without rivals, which came later and change how seed 175 plays.
 func test_a_step_back_into_a_land_of_a_name_still_held_is_a_return() -> void:
-	var game := TestBook._printout_game(175, true)
+	var game := GameState.new_game(175, true)
+	game.rivals = [] as Array[Dictionary]
+	for _turn: int in TestBook.PrintStories.BOOK_TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
 	var returns: Array = game.narration.record.filter(
 		func(e: Dictionary) -> bool: return e.get("returning", false) and e["held"]
 	)
