@@ -127,39 +127,33 @@ layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_board")
 
-[node name="StoryStrip" type="PanelContainer" parent="Margin/Column/Board"]
+[node name="StoryStrip" type="PanelContainer" parent="Margin/Column"]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 0
+layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_story")
 
-[node name="StoryColumn" type="VBoxContainer" parent="Margin/Column/Board/StoryStrip"]
+[node name="StoryColumn" type="VBoxContainer" parent="Margin/Column/StoryStrip"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Story" type="Label" parent="Margin/Column/Board/StoryStrip/StoryColumn"]
+[node name="Story" type="Label" parent="Margin/Column/StoryStrip/StoryColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"SmallLabel"
 autowrap_mode = 3
 
-[node name="ChoiceButtons" type="HBoxContainer" parent="Margin/Column/Board/StoryStrip/StoryColumn"]
+[node name="ChoiceButtons" type="HBoxContainer" parent="Margin/Column/StoryStrip/StoryColumn"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="FleeButton" type="Button" parent="Margin/Column/Board/StoryStrip/StoryColumn/ChoiceButtons"]
+[node name="FleeButton" type="Button" parent="Margin/Column/StoryStrip/StoryColumn/ChoiceButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
@@ -167,7 +161,7 @@ size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
 text = "Flee"
 
-[node name="StayButton" type="Button" parent="Margin/Column/Board/StoryStrip/StoryColumn/ChoiceButtons"]
+[node name="StayButton" type="Button" parent="Margin/Column/StoryStrip/StoryColumn/ChoiceButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
@@ -175,10 +169,16 @@ size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
 text = "Stay"
 
-[node name="Info" type="RichTextLabel" parent="Margin/Column"]
+[node name="InfoScroll" type="ScrollContainer" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Info" type="RichTextLabel" parent="Margin/Column/InfoScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 bbcode_enabled = true
 fit_content = true
 scroll_active = false

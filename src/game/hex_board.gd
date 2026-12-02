@@ -152,8 +152,8 @@ func center_of(region_id: int) -> Vector2:
 	var column := region_id % RegionMap.COLUMNS
 	var row := floori(region_id / float(RegionMap.COLUMNS))
 	var left := (size.x - WIDTH_IN_HEXES * width) / 2.0
-	# At the top, not centered: Info below grows with a tapped region's text and takes
-	# room from the board, and the hexes must not move under the player's finger.
+	# At the top, not centered: the story strip below takes room from the board when it
+	# shows, and the hexes must not move under the player's finger.
 	return Vector2(left + width * (column + 0.5 + (row % 2) * 0.5), radius * (1.0 + row * 1.5))
 
 

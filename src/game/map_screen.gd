@@ -16,6 +16,7 @@ const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const VOICE_AUTOLOAD := "Voice"
 ## The skip button while the skip waits for the voice.
 const WAITING_TEXT := "Waiting…"
@@ -69,7 +70,9 @@ func _ready() -> void:
 		_biome_names[biome["id"]] = biome["name"]
 	_board.setup(_game.region_map)
 	_board.region_tapped.connect(_on_region_tapped)
-	# A longer Info text shrinks the board, and its hexes move away from under the menu.
+	DragScroll.attach(%InfoScroll)
+	# The story strip and its answers take room from the board, which moves the hexes
+	# away from under the menu.
 	_board.resized.connect(_place_menu)
 	%EndTurnButton.text = GameState.skip_text()
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
@@ -379,9 +382,8 @@ func _show_news() -> void:
 		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
 
 
-## The narrator's text of the last turn, faded in as the turn resolves. Its strip lies
-## over the bottom of the board and lets taps through, so it takes no room from the
-## buttons.
+## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its
+## own row between the board and Info, so it never covers a hex.
 func _show_story() -> void:
 	var strip: Control = %StoryStrip
 	%Story.text = Narration.text_of(_game.last_story)
