@@ -17,7 +17,9 @@ func test_a_population_with_predators_loses_part_of_its_number_each_turn() -> vo
 		game.end_turn()
 		var eaten: int = game.last_deaths[0][GameState.DEATH_PREDATORS]
 		assert_true(eaten > 0, "turn %d: predators ate none of %d" % [turn, before])
-		assert_true(eaten < before, "turn %d: they ate only a part: %d of %d" % [turn, eaten, before])
+		assert_true(
+			eaten < before, "turn %d: they ate only a part: %d of %d" % [turn, eaten, before]
+		)
 
 
 func test_a_population_without_predators_loses_none_to_them() -> void:
@@ -33,7 +35,10 @@ func test_more_predators_eat_more() -> void:
 	few.end_turn()
 	many.end_turn()
 	assert_true(
-		few.last_deaths[0][GameState.DEATH_PREDATORS] < many.last_deaths[0][GameState.DEATH_PREDATORS]
+		(
+			few.last_deaths[0][GameState.DEATH_PREDATORS]
+			< many.last_deaths[0][GameState.DEATH_PREDATORS]
+		)
 	)
 
 
@@ -47,7 +52,9 @@ func test_a_protecting_trait_makes_the_loss_smaller() -> void:
 	shelled.end_turn()
 	var bare_loss: int = bare.last_deaths[0][GameState.DEATH_PREDATORS]
 	var shelled_loss: int = shelled.last_deaths[0][GameState.DEATH_PREDATORS]
-	assert_true(shelled_loss < bare_loss, "%d with the shell, %d without" % [shelled_loss, bare_loss])
+	assert_true(
+		shelled_loss < bare_loss, "%d with the shell, %d without" % [shelled_loss, bare_loss]
+	)
 
 
 func test_protections_name_only_the_traits_of_this_tree() -> void:
