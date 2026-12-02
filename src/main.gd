@@ -57,6 +57,9 @@ func _ready() -> void:
 	%GlobeButton.pressed.connect(_on_globe_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
+	%LastPoints.visible = _kept_game != null
+	if _kept_game != null:
+		%LastPoints.text = _last_points_text(_kept_game)
 	if _seed_given:
 		_show_planet()
 	else:
@@ -124,6 +127,24 @@ func _show_planet() -> void:
 	var starting := TraitPicker.starting_traits(tree)
 	%PossibleTraits.text = "possible: %s" % _names(possible)
 	%StartingTraits.text = "starting: %s" % _names(starting)
+
+
+## How the game in progress earned its EP last turn.
+static func _last_points_text(game: RefCounted) -> String:
+	# Before the first turn there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
+	if game.turn == 1:
+		return "Last turn: none yet"
+	var regions: int = game.last_regions_held
+	return (
+		"Last turn: +%d base (%d + %d %s), +%d pressure"
+		% [
+			game.last_base_points,
+			GameState.BASE_POINTS,
+			regions,
+			"region" if regions == 1 else "regions",
+			game.last_pressure_points,
+		]
+	)
 
 
 func _names(entries: Array) -> String:

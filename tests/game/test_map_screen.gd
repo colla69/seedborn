@@ -6,6 +6,7 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const Narration := preload("res://src/story/narration.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const DebugScene := preload("res://src/main.tscn")
 
 
 func test_screen_opens_on_a_new_game() -> void:
@@ -39,7 +40,7 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 	screen.free()
 
 
-func test_end_turn_shows_base_and_pressure_points() -> void:
+func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void:
 	var game := GameState.new_game(42, true)
 	var fits := {"id": "fits", "tier": 1, "requires": {}}
 	var never := {"id": "never", "tier": 1, "requires": {"light": {"min": 5}}}
@@ -47,22 +48,31 @@ func test_end_turn_shows_base_and_pressure_points() -> void:
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 100}
 	var screen := _open_screen(game)
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: none yet")
+	assert_eq(_last_points_on_debug(game), "Last turn: none yet")
 	screen.get_node("%EndTurnButton").pressed.emit()
 	# One region at full fit: 2 + 1 = 3 base, no pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +0 pressure")
+	assert_eq(_last_points_on_debug(game), "Last turn: +3 base (2 + 1 region), +0 pressure")
 	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
 	screen.get_node("%EndTurnButton").pressed.emit()
 	# Fit 25 feeds 20: the 65 left of 100 lose 39 to hunger and 3 to age, 23 remain.
 	# 3 base, 23 * 25 / 100 / 3 = 1 pressure.
-	assert_eq(screen.get_node("%LastPoints").text, "Last turn: +3 base (2 + 1 region), +1 pressure")
+	assert_eq(_last_points_on_debug(game), "Last turn: +3 base (2 + 1 region), +1 pressure")
 	game.populations[1] = 50
 	screen.get_node("%EndTurnButton").pressed.emit()
 	# 23 fall to 17 and 50 to 18, each worth 1 pressure.
-	assert_eq(
-		screen.get_node("%LastPoints").text, "Last turn: +4 base (2 + 2 regions), +2 pressure"
-	)
+	assert_eq(_last_points_on_debug(game), "Last turn: +4 base (2 + 2 regions), +2 pressure")
 	screen.free()
+
+
+## The %LastPoints text of a debug screen opened from game.
+func _last_points_on_debug(game: RefCounted) -> String:
+	var debug: Control = DebugScene.instantiate()
+	debug.start_with(game.world_seed, game.mild)
+	debug.keep_game(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(debug)
+	var text: String = debug.get_node("%LastPoints").text
+	debug.free()
+	return text
 
 
 func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
