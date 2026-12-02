@@ -1,7 +1,7 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out. It
 ## keeps every thread's open, peak and close and every unlock, flee and stay, and drops the
-## builds, the quiet lines and the end thread, whose place the closing line takes. A spread
+## builds and the end thread, whose place the closing line takes. A spread
 ## or move that opens a region thread on its region is told by that thread's open beat, in
 ## the choice's place. Any other spread or move is kept only into a region the book has not
 ## named yet. A line of data/book.json whose text the book told already is picked only
@@ -21,11 +21,9 @@ const Narration := preload("res://src/story/narration.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
-## The end thread's place is the closing line's, a quiet turn's is a join's, and a return
-## beat's is the return line of its choice.
-const DROPPED_THREADS: Array[String] = [
-	Narration.END_THREAD, Narration.QUIET_THREAD, Narration.RETURN_THREAD
-]
+## The end thread's place is the closing line's, and a return beat's is the return line
+## of its choice.
+const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.RETURN_THREAD]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
 ## The kinds of sentences the book adds to the record's.

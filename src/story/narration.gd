@@ -1,9 +1,12 @@
 ## The narrator's story threads. A thread follows one subject, a planet event, a region or
-## the species, through four beats: open, build, peak, close. Each turn tell() first moves
-## the open threads on by one beat, oldest first, then opens new ones, within the phone's
-## limit of MAX_LINES lines and MAX_CHARS characters. A turn with no beat tells a quiet
-## line, so every turn has something to say. Every line has a written form, "text", which
-## names regions and events, and a spoken form, "spoken", for the voice, which names none.
+## the species, through four beats: open, build, peak, close. Each stretch of time (a turn
+## in the code) tell() first moves the open threads on by one beat, oldest first, then
+## opens new ones, within MAX_LINES sentences and MAX_CHARS characters: a passage of
+## several sentences. A thread marked "repeat" in data/threads.json builds over several
+## stretches, up to that many times, until its peak holds. A stretch with no beat has no
+## filler line: an open repeat thread goes on instead. Every line has a written form,
+## "text", which names regions and events, and a spoken form, "spoken", for the voice,
+## which names none.
 ## The threads and their lines are in data/threads.json; the facts they name are the FACTS
 ## below, read from the game state.
 ## Plain data, no nodes: the lines are picked with the seed, so the same seed and the same
@@ -23,17 +26,18 @@ const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
 const BUILD := 1
+const PEAK := 2
 const CLOSE := 3
-## The limit of sentences in a turn. Every line is one sentence, but a choice's may be two.
-const MAX_LINES := 3
-const MAX_CHARS := 240
+## The limit of sentences in a stretch's passage. A line is one or two sentences.
+const MAX_LINES := 8
+const MAX_CHARS := 900
+## A passage shorter than this goes on with the open threads (issue #138).
+const MIN_SENTENCES := 3
 const EVENT := "event"
 const REGION := "region"
 const SPECIES := "species"
 ## The thread of the species' end, which closes every other thread.
 const END_THREAD := "end"
-## The thread of a turn where no other thread has a beat. It has a single beat.
-const QUIET_THREAD := "quiet"
 ## The thread of a spread or move back into a land the species left. It has a single beat,
 ## told first on the turn after the choice.
 const RETURN_THREAD := "return"
@@ -85,9 +89,23 @@ const RECORD_CHOICE := "choice"
 ##   as many regions as at the last turn, and at least one;
 ## - species_alive: the species holds a region;
 ## - species_gone: the species holds no region at all;
-## - quiet: no other thread has a beat this turn, and the player made no choice in it;
-## - quiet_after_choice: no other thread has a beat this turn, but the player spread,
-##   moved or unlocked a trait in it;
+## - species_aging: some of them died of age in the stretch that ended;
+## - species_aging_many: AGE_MANY or more of them died of age in it;
+## - life_began: no time has passed yet: the opening tell of new_game();
+## - life_confined: the species holds the region where life began and no other;
+## - life_spread_out: the species holds a region other than the one where life began;
+## - region_wanted: the region is closed to the species, a trait of the tree would open
+##   it, the species does not hold it but holds a neighbor of it;
+## - region_closed: the region is closed to the species, which does not hold it;
+## - region_opened: the region is open to the species, which does not hold it;
+## - region_out_of_reach: the species holds neither the region nor any neighbor of it;
+## - region_boom: the species holds the region, with more there than at the last tell,
+##   and births of BOOM_PERCENT or more of those there at the last tell;
+## - region_hungry: the species holds the region, and some there died of hunger;
+## - region_crashed: the species holds the region, and deaths there took CRASH_PERCENT or
+##   more of those there at the last tell;
+## - region_levelled: the species holds the region, within LEVEL_BAND of its number at
+##   the last tell;
 ## - returned: the player spread or moved back into a land the story had told them gone
 ##   from, by a flee or a gone beat.
 const FACTS: Array[String] = [
@@ -117,14 +135,27 @@ const FACTS: Array[String] = [
 	"species_steady",
 	"species_alive",
 	"species_gone",
-	"quiet",
-	"quiet_after_choice",
+	"species_aging",
+	"species_aging_many",
+	"life_began",
+	"life_confined",
+	"life_spread_out",
+	"region_wanted",
+	"region_closed",
+	"region_opened",
+	"region_out_of_reach",
+	"region_boom",
+	"region_hungry",
+	"region_crashed",
+	"region_levelled",
 	RETURN_FACT,
 ]
-const QUIET_FACT := "quiet"
-const QUIET_AFTER_CHOICE_FACT := "quiet_after_choice"
 const FEW := 5
 const THRIVING := 60
+const BOOM_PERCENT := 25
+const CRASH_PERCENT := 25
+const LEVEL_BAND := 2
+const AGE_MANY := 5
 ## The counts of regions held at which the species' range is worth a thread. Every new
 ## record would open it again each time it closed.
 const WIDE: Array[int] = [3, 6, 10, 15]
@@ -144,7 +175,6 @@ var _kinds: Dictionary = {}
 ## The ids of _kinds in file order, the order new threads open in.
 var _kind_order: Array[String] = []
 var _end: Array = []
-var _quiet: Array = []
 var _return: Array = []
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
 var _left: Dictionary = {}
@@ -266,9 +296,9 @@ func region_of(beat: Dictionary) -> int:
 
 
 ## Whether a beat starts a new thread in the story: its opening beat, or the single beat
-## of the quiet and end threads.
+## of the end thread.
 static func starts_thread(beat: Dictionary) -> bool:
-	return beat["beat"] == BEATS[OPEN] or beat["thread"] in [QUIET_THREAD, END_THREAD]
+	return beat["beat"] == BEATS[OPEN] or beat["thread"] == END_THREAD
 
 
 func _tell(game: RefCounted) -> Array[Dictionary]:
@@ -304,22 +334,62 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		if not _fits(told + reserved, beat):
 			continue
 		told.append(beat)
-		thread["next"] = due["index"] + 1
+		_advance(thread, due["index"])
 		if due["index"] == CLOSE:
 			_open.erase(thread)
 			closed.append(thread)
+	var going_on_at := told.size()
 	told.append_array(reserved)
 	if not choice_thread.is_empty():
 		choice_thread["next"] = BUILD
 		_open.append(choice_thread)
 	_open_new(game, told, closed)
-	# The opening tell comes before any time has passed, so it has nothing quiet to say.
-	if told.is_empty() and _has_told:
-		var quiet_thread := {"id": QUIET_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
-		told.append(_beat(quiet_thread, _quiet_case(game)))
+	# The opening tell comes before any time has passed, so it has nothing to go on with.
+	# The open threads go on before the new ones open, as their beats are told.
+	if _has_told and _sentences(told) < MIN_SENTENCES:
+		for beat: Dictionary in _going_on(game, told):
+			told.insert(going_on_at, beat)
+			going_on_at += 1
 	_has_told = true
 	_remember(game)
 	return told
+
+
+## A thread marked "repeat" stays on its build beat while it builds, up to that many times.
+func _advance(thread: Dictionary, index: int) -> void:
+	if index == BUILD and _kinds[thread["id"]].has("repeat"):
+		thread["builds"] = thread.get("builds", 0) + 1
+		return
+	thread["next"] = index + 1
+
+
+## For a stretch told in fewer than MIN_SENTENCES: builds of the open repeat threads not
+## told yet, oldest first, past their limit, until the passage has MIN_SENTENCES, since a
+## filler line would say nothing. Fewer when no more threads go on.
+func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
+	var beats: Array[Dictionary] = []
+	for thread: Dictionary in _open:
+		if _sentences(told + beats) >= MIN_SENTENCES:
+			break
+		var kind: Dictionary = _kinds[thread["id"]]
+		if not kind.has("repeat") or thread["next"] != BUILD:
+			continue
+		if _names_a_return(thread, told):
+			continue
+		var is_told := told.any(
+			func(b: Dictionary) -> bool:
+				return b["thread"] == thread["id"] and b["subject"] == thread["subject"]
+		)
+		var case := _holding(kind["beats"]["build"], game, thread)
+		if is_told or case.is_empty():
+			continue
+		var beat := _beat(thread, case, BUILD)
+		# Past its limit the thread goes on through its lines in turn, not its "again" line
+		# told stretch after stretch, as seed 117 did from its 13th stretch.
+		beat["text"] = _filled(case["lines"][beat["line"]], thread["slots"])
+		if _fits(told + beats, beat):
+			beats.append(beat)
+	return beats
 
 
 ## A beat for each spread or move of the turn that ended that went back into a land they
@@ -351,21 +421,6 @@ static func _names_a_return(thread: Dictionary, told: Array[Dictionary]) -> bool
 		func(beat: Dictionary) -> bool:
 			return beat["thread"] == RETURN_THREAD and beat["slots"] == thread["slots"]
 	)
-
-
-## The quiet case of the turn that ended: after a spread, a move or an unlock, one whose
-## lines do not say that nothing happened.
-func _quiet_case(game: RefCounted) -> Dictionary:
-	var ended_turn: int = game.turn - 1
-	var chose := record.any(
-		func(entry: Dictionary) -> bool:
-			return entry["kind"] == RECORD_CHOICE and entry["turn"] == ended_turn
-	)
-	var fact := QUIET_AFTER_CHOICE_FACT if chose else QUIET_FACT
-	for case: Dictionary in _quiet:
-		if case["fact"] == fact:
-			return case
-	return _quiet[0]
 
 
 ## The thread of the event whose choice has just opened, not yet open, or empty.
@@ -467,6 +522,8 @@ func _due(thread: Dictionary, game: RefCounted) -> Dictionary:
 		for case: Dictionary in beats["close"]:
 			if kind.get("early_close", []).has(case["fact"]) and _holds(case, game, thread):
 				return {"index": CLOSE, "case": case}
+	if kind.has("repeat") and thread["next"] == BUILD:
+		return _due_repeat(thread, game)
 	var index: int = thread["next"]
 	while index < BEATS.size():
 		var case := _holding(beats[BEATS[index]], game, thread)
@@ -476,6 +533,23 @@ func _due(thread: Dictionary, game: RefCounted) -> Dictionary:
 			return {}
 		index += 1
 	return {}
+
+
+## The beat due of a repeat thread on its build: the peak as soon as it holds, else
+## another build while the thread has built fewer times than its "repeat", else its close
+## if one holds, else none. A want with no close that holds stays open while they wait.
+func _due_repeat(thread: Dictionary, game: RefCounted) -> Dictionary:
+	var kind: Dictionary = _kinds[thread["id"]]
+	var peak := _holding(kind["beats"]["peak"], game, thread)
+	if not peak.is_empty():
+		return {"index": PEAK, "case": peak}
+	if thread.get("builds", 0) >= int(kind["repeat"]):
+		var close := _holding(kind["beats"]["close"], game, thread)
+		return {} if close.is_empty() else {"index": CLOSE, "case": close}
+	var build := _holding(kind["beats"]["build"], game, thread)
+	if build.is_empty():
+		return {}
+	return {"index": BUILD, "case": build}
 
 
 func _holding(cases: Array, game: RefCounted, thread: Dictionary) -> Dictionary:
@@ -492,7 +566,71 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 		return _holds_event_fact(fact, game, subject)
 	if fact.begins_with("species_"):
 		return _holds_species_fact(fact, game)
+	if fact.begins_with("life_"):
+		return _holds_life_fact(fact, game)
+	if fact in ["region_boom", "region_hungry", "region_crashed", "region_levelled"]:
+		return _holds_numbers_fact(fact, game, subject)
+	if fact in ["region_wanted", "region_closed", "region_opened", "region_out_of_reach"]:
+		return _holds_reach_fact(fact, game, subject)
 	return _holds_region_fact(fact, game, subject)
+
+
+func _holds_life_fact(fact: String, game: RefCounted) -> bool:
+	var beyond: bool = game.populations.keys().any(
+		func(id: int) -> bool: return id != game.start_region
+	)
+	match fact:
+		"life_began":
+			return not _has_told
+		"life_confined":
+			return game.populations.has(game.start_region) and not beyond
+		"life_spread_out":
+			return beyond
+	push_error("threads.json names an unknown fact: %s" % fact)
+	return false
+
+
+## The facts of what the stretch that ended did to the numbers in the region.
+func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
+	if not game.populations.has(subject):
+		return false
+	var size: int = game.populations[subject]
+	var before: int = _before.get(subject, 0)
+	var deaths: Dictionary = game.last_deaths.get(subject, {})
+	match fact:
+		"region_boom":
+			var births: int = game.last_births.get(subject, 0)
+			return before > 0 and size > before and births * 100 >= before * BOOM_PERCENT
+		"region_hungry":
+			return deaths.get(game.DEATH_HUNGER, 0) > 0
+		"region_crashed":
+			var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
+			return before > 0 and died * 100 >= before * CRASH_PERCENT
+		"region_levelled":
+			return before > 0 and absi(size - before) <= LEVEL_BAND
+	push_error("threads.json names an unknown fact: %s" % fact)
+	return false
+
+
+## The facts of whether the species can reach the region.
+func _holds_reach_fact(fact: String, game: RefCounted, subject: int) -> bool:
+	if game.populations.has(subject):
+		return false
+	var next_to: bool = game.region_map.regions[subject]["neighbors"].any(
+		func(id: int) -> bool: return game.populations.has(id)
+	)
+	match fact:
+		"region_wanted":
+			var near := _near(game, subject) != NO_REGION
+			return not game.is_open(subject) and near and not game.openers_of(subject).is_empty()
+		"region_closed":
+			return not game.is_open(subject)
+		"region_opened":
+			return game.is_open(subject)
+		"region_out_of_reach":
+			return not next_to
+	push_error("threads.json names an unknown fact: %s" % fact)
+	return false
 
 
 func _holds_event_fact(fact: String, game: RefCounted, subject: int) -> bool:
@@ -590,6 +728,10 @@ func _holds_species_fact(fact: String, game: RefCounted) -> bool:
 			holds = count > 0
 		"species_gone":
 			holds = count == 0
+		"species_aging":
+			holds = _age_deaths(game) > 0
+		"species_aging_many":
+			holds = _age_deaths(game) >= AGE_MANY
 		_:
 			push_error("threads.json names an unknown fact: %s" % fact)
 	return holds
@@ -621,6 +763,23 @@ func _shrank(game: RefCounted, region_id: int) -> bool:
 	)
 
 
+static func _age_deaths(game: RefCounted) -> int:
+	var total := 0
+	for deaths: Dictionary in game.last_deaths.values():
+		total += deaths.get(game.DEATH_AGE, 0)
+	return total
+
+
+## The first region in the region's neighbor order that the species holds and that has
+## another name, or NO_REGION. A want on land named like their own reads as nonsense:
+## "Next to the Volcanic Vents lay the Volcanic Vents, and it was closed to them."
+func _near(game: RefCounted, region_id: int) -> int:
+	for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+		if game.populations.has(neighbor) and _region_names[neighbor] != _region_names[region_id]:
+			return neighbor
+	return NO_REGION
+
+
 static func _holds_any(game: RefCounted, region_ids: Array) -> bool:
 	return region_ids.any(func(id: int) -> bool: return game.populations.has(id))
 
@@ -643,12 +802,20 @@ func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
 
 ## The names a thread's lines may use: {region}, such as "Plains", for a region thread;
 ## {event}, such as "dust storm", and {where}, such as "the Plains" or "the whole planet",
-## for an event thread; none for the species thread.
+## for an event thread; none for a species thread, but {home}, the land where life
+## began, for one marked "home". A region thread marked "near" also has {near}, the land
+## they hold next to the region, from _near().
 func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 	if kind["subject"] == SPECIES:
+		if kind.get("home", false):
+			return {"home": _region_names[game.start_region]}
 		return {}
 	if kind["subject"] == REGION:
-		return {"region": _region_names[subject]}
+		var slots := {"region": _region_names[subject]}
+		var near := _near(game, subject)
+		if kind.get("near", false) and near != NO_REGION:
+			slots["near"] = _region_names[near]
+		return slots
 	var event: Dictionary = game.events[subject]
 	var where := "the whole planet"
 	if not _is_global(game, event):
@@ -726,13 +893,27 @@ static func _sentences(beats: Array) -> int:
 
 ## A thread clashes with another of the same subject, such as one event told twice, or
 ## with the same names, such as two volcanoes over the Plains or two threads on the
-## Highlands: both would read as one story that contradicts itself.
+## Highlands: both would read as one story that contradicts itself. Threads that name
+## nothing, such as the species' range and its generations, do not clash by names.
+## The land a want lies next to is not what it is about, so {near} takes no part.
 static func _clashes(thread: Dictionary, others: Array[Dictionary]) -> bool:
 	var key := _key(thread)
+	var names := subject_names(thread["slots"])
 	return others.any(
 		func(other: Dictionary) -> bool:
-			return _key(other) == key or other["slots"] == thread["slots"]
+			return (
+				_key(other) == key
+				or (not names.is_empty() and subject_names(other["slots"]) == names)
+			)
 	)
+
+
+## The slots that name what a thread is about: all but {near} and {home}.
+static func subject_names(slots: Dictionary) -> Dictionary:
+	var names := slots.duplicate()
+	names.erase("near")
+	names.erase("home")
+	return names
 
 
 static func _of_kind(thread: Dictionary, id: String) -> bool:
@@ -760,5 +941,4 @@ func _load(path: String) -> void:
 		if kind.has("choice"):
 			_choice_kind = kind["id"]
 	_end = data["end"]
-	_quiet = data["quiet"]
 	_return = data["return"]
