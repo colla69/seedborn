@@ -66,7 +66,6 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -520.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -81,24 +80,33 @@ theme_override_constants/margin_bottom = 32
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="CloseButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
+[node name="TitleRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetColumn"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+text_overrun_behavior = 3
+
+[node name="CloseButton" type="Button" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(170, 88)
 layout_mode = 2
-size_flags_horizontal = 8
+size_flags_vertical = 0
 text = "Close"
 
 [node name="DetailsScroll" type="ScrollContainer" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
 [node name="Details" type="RichTextLabel" parent="Sheet/SheetMargin/SheetColumn/DetailsScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"SmallRichText"
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
