@@ -75,4 +75,4 @@ func test_the_icons_show_in_a_rich_text_label() -> void:
 
 
 func _icon(id: String, color: String) -> String:
-	return "[img width=26 height=26 color=#%s]res://assets/icons/%s.svg[/img]" % [color, id]
+	return "[img width=22 height=22 color=#%s]res://assets/icons/%s.svg[/img]" % [color, id]

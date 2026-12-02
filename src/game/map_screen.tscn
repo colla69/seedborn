@@ -70,14 +70,14 @@ horizontal_alignment = 2
 
 [node name="HistoryButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 64)
+custom_minimum_size = Vector2(119, 88)
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "History"
 
 [node name="VoiceButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 64)
+custom_minimum_size = Vector2(102, 88)
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "Voice"
@@ -105,7 +105,7 @@ theme_override_constants/separation = 8
 
 [node name="Board" type="Control" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 300)
+custom_minimum_size = Vector2(0, 255)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_board")
@@ -144,7 +144,7 @@ theme_override_constants/separation = 16
 
 [node name="FleeButton" type="Button" parent="Margin/Column/Board/StoryStrip/StoryColumn/ChoiceButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
@@ -152,7 +152,7 @@ text = "Flee"
 
 [node name="StayButton" type="Button" parent="Margin/Column/Board/StoryStrip/StoryColumn/ChoiceButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
@@ -160,7 +160,7 @@ text = "Stay"
 
 [node name="Info" type="RichTextLabel" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 200)
+custom_minimum_size = Vector2(0, 170)
 layout_mode = 2
 bbcode_enabled = true
 fit_content = true
@@ -170,7 +170,7 @@ autowrap_mode = 3
 [node name="SkipVoiceButton" type="Button" parent="Margin/Column"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "Skip the rest of the voice"
@@ -181,19 +181,19 @@ theme_override_constants/separation = 16
 
 [node name="DebugButton" type="Button" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 96)
+custom_minimum_size = Vector2(170, 88)
 layout_mode = 2
 text = "Debug"
 
 [node name="EvolveButton" type="Button" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 96)
+custom_minimum_size = Vector2(170, 88)
 layout_mode = 2
 text = "Evolve"
 
 [node name="EndTurnButton" type="Button" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "End turn"
@@ -201,7 +201,7 @@ text = "End turn"
 [node name="ActionMenu" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(320, 0)
+custom_minimum_size = Vector2(272, 0)
 layout_mode = 0
 script = ExtResource("4_menu")
 

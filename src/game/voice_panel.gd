@@ -10,8 +10,8 @@ extends Control
 const VoiceSettings := preload("res://src/audio/voice_settings.gd")
 
 const SPEED_STEP := 0.05
-## Above the 48 px a finger needs.
-const ROW_HEIGHT := 64
+## The 88 px a thumb needs, about 48 dp on a phone.
+const ROW_HEIGHT := 88
 const DIM_COLOR := Color(0, 0, 0, 0.5)
 const MARGIN := 24
 
@@ -32,7 +32,7 @@ func _init() -> void:
 	add_child(center)
 	var sheet := PanelContainer.new()
 	sheet.name = "Sheet"
-	sheet.custom_minimum_size.x = 560
+	sheet.custom_minimum_size.x = 476
 	center.add_child(sheet)
 	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:

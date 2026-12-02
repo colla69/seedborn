@@ -114,18 +114,19 @@ func _lower_button(screen: Control) -> Button:
 	return null
 
 
-## A game whose tree is wider and taller than a phone: twelve branches of three tiers.
+## A game whose tree is wider and taller than a phone: one seed with twelve branches of
+## three tiers after it, so four columns.
 func _wide_and_tall() -> RefCounted:
 	var game := GameState.new_game(42, true)
-	game.tree = []
+	game.tree = [_entry("seed", 0, [])]
 	for index: int in 12:
 		var root := "root_%d" % index
-		game.tree.append(_entry(root, 1, []))
+		game.tree.append(_entry(root, 1, ["seed"]))
 		var middle := "middle_%d" % index
 		game.tree.append(_entry(middle, 2, [root]))
 		game.tree.append(_entry("tip_%d" % index, 3, [middle]))
-	game.unlocked = ["root_0"] as Array[String]
-	game.starting_count = 1
+	game.unlocked = ["seed", "root_0"] as Array[String]
+	game.starting_count = 2
 	return game
 
 

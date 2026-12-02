@@ -19,8 +19,8 @@ const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
-## Room for a name of two lines in the theme's small size.
-const NODE_SIZE := Vector2(180, 64)
+## Room for a name of two lines in the theme's small size, and the 88 px a thumb needs.
+const NODE_SIZE := Vector2(153, 88)
 ## Between columns: room for the lanes of the lines and for an "or" beside a column.
 const COLUMN_GAP := 80.0
 const ROW_GAP := 16.0
@@ -48,7 +48,7 @@ const EXCLUSIVE_DASH := 12.0
 ## How far right of a column the line between two exclusive traits in it runs down.
 const PAIR_SIDE_OFFSET := 8.0
 const OR_RADIUS := 20.0
-const OR_FONT_SIZE := 20
+const OR_FONT_SIZE := 17
 const OR_BACKGROUND := Color("1e2229")
 ## The details sheet's height. The map has this much room below its last row, so that any
 ## trait can scroll up above the open sheet.

@@ -37,7 +37,7 @@ const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const NUMBER_COLOR := Color.WHITE
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
-const NUMBER_SIZE := 30
+const NUMBER_SIZE := 26
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
 ## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.

@@ -19,8 +19,8 @@ const VOICE_AUTOLOAD := "Voice"
 const END_TURN_TEXT := "End turn"
 ## The End turn button while the turn waits for the voice.
 const WAITING_TEXT := "Waiting…"
-## Above the 48 px a finger needs.
-const BANNER_HEIGHT := 64
+## The 88 px a thumb needs, about 48 dp on a phone.
+const BANNER_HEIGHT := 88
 ## Room between a banner's changes and its right edge.
 const BANNER_PADDING := 16
 const NEWS_FADE_SECONDS := 0.5
