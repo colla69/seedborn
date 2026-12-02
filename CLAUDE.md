@@ -17,6 +17,7 @@ builds it, with agents through minion-army (issues → pull requests into `dev`)
 | Task | Command |
 |---|---|
 | Test (all) | `./scripts/test.sh` |
+| Test while working: only the files or folders the change touches; the full suite runs in CI | `./scripts/test.sh tests/story tests/game/test_game_state.gd` |
 | Lint (format, gdlint, determinism rule) | `./scripts/lint.sh`, or `./scripts/lint.sh --fix` to format first |
 | Run Godot (editor, game, any flag) | `./scripts/godot.sh <args>` |
 | Open the globe preview | `./scripts/godot.sh --path . res://src/render/globe_preview.tscn` |
