@@ -8,6 +8,10 @@ export const TEST_SEED = 42;
 export async function openGame(page) {
   await page.goto(`index.html?test=1&seed=${TEST_SEED}`);
   await expect.poll(() => state(page), { timeout: 60_000 }).toMatchObject({ screen: "MapScreen" });
+  // A fresh browser has not seen the intro, so the game opens it over the map.
+  await expect.poll(async () => "IntroSkipButton" in (await state(page)).buttons).toBe(true);
+  await tapButton(page, "IntroSkipButton");
+  await expect.poll(async () => "IntroSkipButton" in (await state(page)).buttons).toBe(false);
 }
 
 export async function state(page) {
