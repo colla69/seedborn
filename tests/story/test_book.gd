@@ -217,7 +217,9 @@ func test_a_choice_names_its_region_or_trait() -> void:
 ## Seed 175 told "Some of them spread into the Plains." six times, the Plains being where
 ## the seed woke, and its book ran past its length. A spread or a move names a region the
 ## book has not named before, unless the species had left every land of that name, or the
-## book told them gone from it.
+## book told them gone from it. A return the story tells ("returning") may name the land
+## again: seed 4 fled a quake into an Open Sea and two turns later spread back into the
+## quake-struck one. That is a return in "went back into the Open Sea" words, not a repeat.
 func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 	var dropped := 0
 	for seed_value: int in SEEDS:
@@ -253,7 +255,7 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 				named.append(region)
 				left.erase("the %s" % region)
 				continue
-			var again: bool = named.has(region) and entry["held"]
+			var again: bool = named.has(region) and entry["held"] and not entry["returning"]
 			again = again and not left.has("the %s" % region)
 			left.erase("the %s" % region)
 			assert_true(not again, "seed %d: %s named again" % [seed_value, region])

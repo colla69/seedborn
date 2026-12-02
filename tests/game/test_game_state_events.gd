@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 ## A trait that needs gravity at most 2, so a quake (gravity +1) on gravity 2 breaks it.
 const LOW_GRAVITY := {"requires": {"gravity": {"max": 2}}}
@@ -144,7 +145,7 @@ func test_same_seed_stays_equal_over_sixty_turns() -> void:
 
 
 ## A game whose species has only LOW_GRAVITY, with gravity 2 in regions 0 and 1 and a
-## single quake on region 0 from start_turn to end_turn.
+## single quake on region 0 from start_turn to end_turn, on a map with every region open.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	var game := GameState.new_game(3, true)
 	var entry: Dictionary = LOW_GRAVITY.duplicate()
@@ -160,4 +161,4 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	game.events = [
 		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
 	]
-	return game
+	return OpenMap.all_open(game)
