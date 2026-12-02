@@ -1,0 +1,44 @@
+[
+  {
+    "id": "reef_snapper",
+    "name": "Reef Snapper",
+    "description": "A jaw on a tail that waits in the weed and bites what swims past.",
+    "biomes": ["shallows", "open_sea"],
+    "protected_by": ["clam_shell", "dart_fins", "wave_racer"]
+  },
+  {
+    "id": "dune_stalker",
+    "name": "Dune Stalker",
+    "description": "A long, low hunter the colour of sand. It runs down the slow ones.",
+    "biomes": ["dust_desert", "plains"],
+    "protected_by": ["plated_hide", "bound_runner", "dust_scales"]
+  },
+  {
+    "id": "cave_lurker",
+    "name": "Cave Lurker",
+    "description": "It hangs from the roof in the dark and drops on whatever moves below.",
+    "biomes": ["deep_caves"],
+    "protected_by": ["squat_shell", "tremor_whiskers", "scent_tendrils"]
+  },
+  {
+    "id": "frost_wisp",
+    "name": "Frost Wisp",
+    "description": "A pale drifter that settles on the warm and drinks their heat.",
+    "biomes": ["ice_sheet", "highlands"],
+    "protected_by": ["thorn_hide", "glider_flaps", "ground_ears"]
+  },
+  {
+    "id": "cinder_maw",
+    "name": "Cinder Maw",
+    "description": "A mouth in a crust of slag that opens wherever the ground is hot.",
+    "biomes": ["volcanic_vents", "lava_field"],
+    "protected_by": ["magma_crust", "spark_legs", "heat_pits"]
+  },
+  {
+    "id": "shard_wing",
+    "name": "Shard Wing",
+    "description": "It glides between the spires on glass wings and strikes from the glare.",
+    "biomes": ["crystal_spires", "highlands"],
+    "protected_by": ["facet_shell", "spring_limbs", "prism_eyes"]
+  }
+]
