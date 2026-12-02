@@ -124,6 +124,37 @@ func _show_planet() -> void:
 	var starting := TraitPicker.starting_traits(tree)
 	%PossibleTraits.text = "possible: %s" % _names(possible)
 	%StartingTraits.text = "starting: %s" % _names(starting)
+	_show_last_points()
+
+
+## The EP breakdown of the kept game, only while the shown seed and Mild are its own.
+func _show_last_points() -> void:
+	var label: Label = %LastPoints
+	label.visible = (
+		_kept_game != null
+		and _kept_game.world_seed == _seed
+		and _kept_game.mild == _mild_toggle.button_pressed
+	)
+	if label.visible:
+		label.text = _last_points_text(_kept_game)
+
+
+## How the game in progress earned its EP in the last skip.
+static func _last_points_text(game: RefCounted) -> String:
+	# Before the first skip there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
+	if game.turn == 1:
+		return "Last skip: none yet"
+	var regions: int = game.last_regions_held
+	return (
+		"Last skip: +%d base (%d + %d %s), +%d pressure"
+		% [
+			game.last_base_points,
+			GameState.BASE_POINTS,
+			regions,
+			"region" if regions == 1 else "regions",
+			game.last_pressure_points,
+		]
+	)
 
 
 func _names(entries: Array) -> String:
