@@ -123,6 +123,48 @@ func test_a_turn_with_a_return_tells_no_region_thread_on_its_name() -> void:
 	assert_true(returns > 0, "no game told a return")
 
 
+## Seed 688 (wild) went back into the Ice Sheet, and the close of the storm it had fled
+## told "some still lived where it had struck": "still" reads as "they never left". Seed 27
+## (mild) closed a stayed volcano and a returned storm with one frame, "The {event} faded,
+## and some of them still lived in its path." A close after a return names the return.
+func test_a_close_after_a_return_shares_no_frame_with_a_survived_close() -> void:
+	var told := 0
+	for game: RefCounted in TestBook._printout_games():
+		for entry: Dictionary in game.narration.record:
+			if entry.get("fact", "") != "event_over_returned":
+				continue
+			told += 1
+			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
+			var survived := _case_of(game.narration, entry["thread"], "close", "event_survived")
+			var lines: Array = survived["lines"] + [survived["again"]]
+			var text: String = entry["text"]
+			assert_true(not text.contains(" still "), "%s: %s" % [label, text])
+			for line: String in lines:
+				var other := Narration._filled(line, entry["slots"])
+				assert_true(text != other, "%s: %s" % [label, text])
+				for clause: String in _clauses(other):
+					assert_true(not _clauses(text).has(clause), "%s: %s" % [label, text])
+	assert_true(told > 0, "no book closed an event after a return")
+
+
+## The case of fact in the beat of the thread id, as data/threads.json has it.
+static func _case_of(narration: RefCounted, id: String, beat: String, fact: String) -> Dictionary:
+	for case: Dictionary in narration._kinds[id]["beats"][beat]:
+		if case["fact"] == fact:
+			return case
+	return {}
+
+
+## The clauses of a sentence, split at its commas and full stops: "The volcano faded, and
+## some of them still lived in its path." has two, and a line that shares either one
+## shares its frame.
+static func _clauses(text: String) -> Array[String]:
+	var clauses: Array[String] = []
+	for part: String in text.replace(".", ",").split(",", false):
+		clauses.append(part.strip_edges().trim_prefix("and ").trim_prefix("but "))
+	return clauses
+
+
 static func _return_told_in_turn(record: Array[Dictionary], choice: Dictionary) -> bool:
 	return record.any(
 		func(e: Dictionary) -> bool:
