@@ -8,7 +8,9 @@
 ## when its list has no other. A thread with a
 ## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
 ## turns or more between two kept beats starts a new paragraph with a join, such as
-## "Seasons went by."
+## "Seasons went by.", and so does a thread's open beat, where a new strand of the story
+## starts, so a chapter of 40 turns does not read as one block. An open beat right after
+## a join or another open beat joins that paragraph.
 ## The lines of data/book.json are picked with the seed, so the same seed and the same
 ## choices give the same book.
 ##
@@ -37,19 +39,25 @@ const CLOSING := "closing"
 static func chapter_one(game: RefCounted, path: String = DEFAULT_PATH) -> Array[String]:
 	var paragraphs: Array[String] = []
 	var texts: Array[String] = []
+	var after_start := false
 	for sentence: Dictionary in sentences(game, path):
-		if sentence["kind"] == JOIN and not texts.is_empty():
+		# An open beat right after a join or another open beat stays in its paragraph, so
+		# neither stands alone: two threads that open together are told together.
+		var starts: bool = sentence["kind"] == JOIN or (sentence["opens"] and not after_start)
+		if starts and not texts.is_empty():
 			paragraphs.append(" ".join(texts))
 			texts = []
 		texts.append(sentence["text"])
+		after_start = sentence["kind"] == JOIN or sentence["opens"]
 	if not texts.is_empty():
 		paragraphs.append(" ".join(texts))
 	return paragraphs
 
 
-## The chapter's sentences in order, each {"kind", "turn", "text"}: kind is a record
-## kind of narration.gd, JOIN or CLOSING, and turn that of its record entry, or of the
-## entry after a join or before the closing line.
+## The chapter's sentences in order, each {"kind", "turn", "text", "opens"}: kind is a
+## record kind of narration.gd, JOIN or CLOSING, turn that of its record entry, or of the
+## entry after a join or before the closing line, and opens whether it is a thread's open
+## beat or a choice told by one.
 static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Dictionary]:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
@@ -63,10 +71,11 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		if repeats.has(index) or told_for_choice.values().has(index):
 			continue
 		var entry: Dictionary = narration.record[index]
+		var told_entry: Dictionary = (
+			narration.record[told_for_choice[index]] if told_for_choice.has(index) else entry
+		)
 		var text: String = (
-			narration.record[told_for_choice[index]]["text"]
-			if told_for_choice.has(index)
-			else _text_of(entry, data, lines, game)
+			told_entry["text"] if told_for_choice.has(index) else _text_of(entry, data, lines, game)
 		)
 		if text.is_empty():
 			continue
@@ -74,7 +83,9 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		var turn: int = entry["turn"]
 		if last_turn >= 0 and turn - last_turn >= JOIN_TURNS:
 			told.append(_sentence(JOIN, turn, lines.pick(JOIN, data["joins"], {})))
-		told.append(_sentence(entry["kind"], turn, text))
+		var sentence := _sentence(entry["kind"], turn, text)
+		sentence["opens"] = told_entry.get("beat", "") == "open"
+		told.append(sentence)
 		last_turn = turn
 	if narration.has_ended():
 		told.append(_sentence(CLOSING, last_turn, lines.pick(CLOSING, data["closing"], {})))
@@ -223,7 +234,7 @@ static func _is_kept_beat(entry: Dictionary, narration: RefCounted) -> bool:
 
 
 static func _sentence(kind: String, turn: int, text: String) -> Dictionary:
-	return {"kind": kind, "turn": turn, "text": text}
+	return {"kind": kind, "turn": turn, "text": text, "opens": false}
 
 
 static func word_count(paragraphs: Array[String]) -> int:
