@@ -221,6 +221,7 @@ func _show_game(animate: bool) -> void:
 	_show_survival()
 	_board.show_populations(_game.populations, animate)
 	_board.show_rivals(_game.rivals)
+	_board.show_predators(_predator_counts())
 	_show_selection()
 	_show_events()
 
@@ -261,6 +262,31 @@ func _show_events() -> void:
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
 	_board.show_closed(_closed_regions())
+
+
+## Region id → the number of predators there.
+func _predator_counts() -> Dictionary:
+	var counts := {}
+	for region_id: int in _game.predators:
+		counts[region_id] = _game.predators[region_id]["count"]
+	return counts
+
+
+## What hunts in the region, how much of the species it eats, and what protects against
+## it. Empty in a region without predators.
+func _predator_info(region_id: int) -> String:
+	if not _game.predators.has(region_id):
+		return ""
+	var count: int = _game.predators[region_id]["count"]
+	var kind: Dictionary = _game.predator_kinds[_game.predators[region_id]["kind"]]
+	var text := (
+		"%d %s: eat %d%% of your life here a turn"
+		% [count, kind["name"], _game.predator_share(region_id)]
+	)
+	var protections: Array[String] = _game.protections_against(region_id)
+	if protections.is_empty():
+		return text + ". Nothing this world grows protects against them."
+	return text + ". Protects: %s" % ", ".join(protections)
 
 
 ## The regions no unlocked trait opens yet.
@@ -548,6 +574,9 @@ func _region_info(region_id: int) -> String:
 	var rival: int = _game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, _rival_text(rival, region_id))
+	var predator_text := _predator_info(region_id)
+	if not predator_text.is_empty():
+		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
 		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]

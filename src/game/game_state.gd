@@ -27,7 +27,9 @@ const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
 const Narration := preload("res://src/story/narration.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
+const RivalTurn := preload("res://src/game/rival_turn.gd")
 
 # First guesses, to tune by play.
 const START_POPULATION := 10
@@ -66,6 +68,20 @@ const DEATH_RIVALS := "rivals"
 const RIVAL_SPREAD_PERCENT := 50
 ## rival_at() of a region no rival holds.
 const NO_RIVAL := -1
+## Each predator in a region eats this percent of the species there a turn.
+const PREDATOR_EAT_PERCENT := 3
+## Each protecting trait the species has takes this percent off what predators eat.
+const PROTECTION_PERCENT := 50
+## Predators eat at most this percent of a population a turn.
+const PREDATOR_MAX_SHARE := 60
+## A predator is born for every this many of the species the predators of a region ate.
+const PREY_PER_PREDATOR_BIRTH := 2
+## Predators that starve each turn, in percent of their number, rounded up.
+const PREDATOR_DEATH_PERCENT := 25
+## A region of predators never drops below this many, nor goes above PREDATOR_MAX: they
+## live on other prey too, and wait for the species.
+const PREDATOR_MIN := 1
+const PREDATOR_MAX := 20
 ## Each turn adds BASE_POINTS plus one point for each region held as a base.
 const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
@@ -136,6 +152,10 @@ var events: Array = []
 var event_types: Dictionary = {}
 ## Region id → population size.
 var populations: Dictionary = {}
+## Region id → {"kind": String, "count": int}, for each region with predators.
+var predators: Dictionary = {}
+## Predator kind id → that kind's entry in data/predators.json.
+var predator_kinds: Dictionary = {}
 ## What happened, oldest first, for the player to look back on. Each entry is
 ## {"turn": int, "kind": String, "text": String, "region": int}, kind one of the HISTORY_
 ## constants, region NO_REGION when the entry is not about one region.
@@ -181,6 +201,10 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.evolution_points = START_POINTS
 	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
 	game.populations[game.start_region] = START_POPULATION
+	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
+	for kind: Dictionary in kinds:
+		game.predator_kinds[kind["id"]] = kind
+	game.predators = PredatorMap.place(seed_value, game.region_map, game.start_region, kinds)
 	game.events = EventSchedule.schedule(seed_value, game.planet, game.region_map, SCHEDULE_TURNS)
 	for event: Dictionary in EventCatalog.load_file(EventCatalog.DEFAULT_PATH).events:
 		game.event_types[event["id"]] = event
@@ -213,11 +237,11 @@ func end_turn() -> void:
 	last_deaths = {}
 	# Before the species' own births and deaths, so a region lost in a fight has none.
 	for index: int in rivals.size():
-		_rival_turn(index)
+		RivalTurn.play(self, index)
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
-		var change := _next_size(region_id, size, region_fit)
+		var change := _next_size(region_id, size, region_fit, unlocked)
 		last_births[region_id] = change["births"]
 		last_deaths[region_id] = change["deaths"]
 		var next: int = change["next"]
@@ -229,6 +253,7 @@ func end_turn() -> void:
 		if region_fit < GROWTH_FIT:
 			pressure += floori(_percent(next, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
 	_count_fight_deaths()
+	_feed_predators()
 	last_population_change = total_population() - total_before
 	last_regions_held = populations.size()
 	last_base_points = BASE_POINTS + last_regions_held
@@ -253,10 +278,11 @@ func _tell_story() -> void:
 
 
 ## A region's population after one turn by the species' rules, as
-## {"births": int, "deaths": {cause: int}, "next": int}. Rivals live by the same rules.
-func _next_size(region_id: int, size: int, region_fit: int) -> Dictionary:
+## {"births": int, "deaths": {cause: int}, "next": int}. Rivals live by the same rules,
+## each with its own traits.
+func _next_size(region_id: int, size: int, region_fit: int, traits: Array) -> Dictionary:
 	var births := _births(size, region_fit, _season_percent(region_id))
-	var deaths := _deaths(region_id, size, region_fit)
+	var deaths := _deaths(region_id, size, region_fit, traits)
 	var next := size + births
 	# Each cause takes from those still alive, so the counts add up to the loss.
 	for cause: String in deaths:
@@ -276,58 +302,6 @@ func _count_fight_deaths() -> void:
 	for region_id: int in last_deaths:
 		last_deaths[region_id][DEATH_RIVALS] = _fight_deaths.get(region_id, 0)
 	_fight_deaths = {}
-
-
-## One turn of the rival: its populations live by the species' rules, then it may spread.
-func _rival_turn(index: int) -> void:
-	var held: Dictionary = rivals[index]["populations"]
-	for region_id: int in held.keys():
-		var next: int = _next_size(region_id, held[region_id], rival_fit(index, region_id))["next"]
-		if next <= 0:
-			held.erase(region_id)
-		else:
-			held[region_id] = next
-	_rival_spread(index)
-
-
-## The simple seeded rule of a rival's spread: on RIVAL_SPREAD_PERCENT of turns, half of
-## its largest population, if it has SPREAD_MIN_POPULATION, goes to a neighbor that is open
-## to it and no rival holds, picked at random. A neighbor the species holds means a fight.
-func _rival_spread(index: int) -> void:
-	var held: Dictionary = rivals[index]["populations"]
-	var source := NO_REGION
-	for region_id: int in held:
-		if source == NO_REGION or held[region_id] > held[source]:
-			source = region_id
-		elif held[region_id] == held[source] and region_id < source:
-			source = region_id
-	if source == NO_REGION or held[source] < SPREAD_MIN_POPULATION:
-		return
-	var spread_seed := SeedRng.derive(world_seed, "rivals")
-	var rng := SeedRng.new(SeedRng.derive(spread_seed, "spread:%d:%d" % [index, turn]))
-	if rng.next_range(1, 100) > RIVAL_SPREAD_PERCENT:
-		return
-	var targets: Array[int] = []
-	for neighbor: int in region_map.regions[source]["neighbors"]:
-		if is_open_to_rival(index, neighbor) and rival_at(neighbor) == NO_RIVAL:
-			targets.append(neighbor)
-	if targets.is_empty():
-		return
-	var target: int = targets[rng.next_int(targets.size())]
-	var moving: int = floori(held[source] / 2.0)
-	held[source] -= moving
-	if not populations.has(target):
-		held[target] = moving
-		return
-	var rival_name: String = rivals[index]["name"]
-	var where: String = _region_names[target]
-	if not attacker_wins(rival_fit(index, target), fit(target)):
-		_log(HISTORY_REGION, "Held %s against the %s" % [where, rival_name], target)
-		return
-	_fight_deaths[target] = _fight_deaths.get(target, 0) + populations[target]
-	populations.erase(target)
-	held[target] = moving
-	_log(HISTORY_REGION, "Lost %s to the %s" % [where, rival_name], target)
 
 
 ## The rule of every fight for a region: the side whose traits fit the region better wins,
@@ -932,7 +906,7 @@ static func _births(size: int, region_fit: int, season_percent: int) -> int:
 
 
 ## Deaths of the turn by cause, in the order they take their share.
-func _deaths(region_id: int, size: int, region_fit: int) -> Dictionary:
+func _deaths(region_id: int, size: int, region_fit: int, traits: Array) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
 		ceili(hungry * HUNGER_DEATH_PERCENT / 100.0), ceili(size * HUNGER_MAX_PERCENT / 100.0)
@@ -944,10 +918,53 @@ func _deaths(region_id: int, size: int, region_fit: int) -> Dictionary:
 		DEATH_AGE: _percent(size, AGE_DEATH_PERCENT),
 		DEATH_HUNGER: hunger,
 		DEATH_EVENTS: _percent(size, EVENT_DEATH_PERCENT * hitting.size()),
-		# Predators come in a later issue; their deaths go here. Rivals kill in fights, which
-		# _count_fight_deaths() adds.
-		DEATH_PREDATORS: 0,
+		# Rivals kill in fights, which _count_fight_deaths() adds.
+		DEATH_PREDATORS: _percent(size, _share_eaten(region_id, traits)),
 	}
+
+
+## The percent of the species in the region that its predators eat a turn: their number
+## times PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT for each protecting trait the
+## species has, at most PREDATOR_MAX_SHARE. 0 in a region without predators.
+func predator_share(region_id: int) -> int:
+	return _share_eaten(region_id, unlocked)
+
+
+## predator_share() for a population with these traits.
+func _share_eaten(region_id: int, traits: Array) -> int:
+	if not predators.has(region_id):
+		return 0
+	var share: int = predators[region_id]["count"] * PREDATOR_EAT_PERCENT
+	for trait_id: String in _predator_kind(region_id)["protected_by"]:
+		if traits.has(trait_id):
+			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
+	return mini(share, PREDATOR_MAX_SHARE)
+
+
+## Names of the traits of this game's tree that protect against the region's predators,
+## in the order of data/predators.json. Traits this planet cannot grow are left out.
+func protections_against(region_id: int) -> Array[String]:
+	var names: Array[String] = []
+	for trait_id: String in _predator_kind(region_id)["protected_by"]:
+		var entry := _tree_entry(trait_id)
+		if not entry.is_empty():
+			names.append(entry["name"])
+	return names
+
+
+func _predator_kind(region_id: int) -> Dictionary:
+	return predator_kinds[predators[region_id]["kind"]]
+
+
+## Predators multiply on what they ate this turn and starve at PREDATOR_DEATH_PERCENT, so
+## they boom after the prey does and crash after it falls.
+func _feed_predators() -> void:
+	for region_id: int in predators:
+		var count: int = predators[region_id]["count"]
+		var eaten: int = last_deaths.get(region_id, {}).get(DEATH_PREDATORS, 0)
+		var births := floori(eaten / float(PREY_PER_PREDATOR_BIRTH))
+		var deaths := ceili(count * PREDATOR_DEATH_PERCENT / 100.0)
+		predators[region_id]["count"] = clampi(count + births - deaths, PREDATOR_MIN, PREDATOR_MAX)
 
 
 ## The season's swing of births in the region on this turn, in percent. Seeded per

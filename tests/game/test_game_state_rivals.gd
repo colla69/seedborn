@@ -78,6 +78,33 @@ func test_same_seed_and_actions_give_the_same_rivals_and_fights() -> void:
 		assert_eq(first.last_deaths, second.last_deaths, "seed %d" % seed_value)
 
 
+## Predators eat a rival by its own protections, not by the species' traits.
+func test_predators_eat_a_rival_by_its_own_protections() -> void:
+	var bare := _rival_among_predators(["fits", "plain"])
+	var shelled := _rival_among_predators(["fits", "clam_shell"])
+	bare.end_turn()
+	shelled.end_turn()
+	var bare_left: int = bare.rivals[0]["populations"].values().reduce(
+		func(sum: int, size: int) -> int: return sum + size
+	)
+	var shelled_left: int = shelled.rivals[0]["populations"].values().reduce(
+		func(sum: int, size: int) -> int: return sum + size
+	)
+	assert_true(bare_left < shelled_left, "bare %d, shelled %d" % [bare_left, shelled_left])
+
+
+## The species holds clam_shell, the protection against reef_snapper, and the rival holds
+## rival_traits, with 10 reef snappers in the rival's region. "plain" fits as clam_shell
+## does, but protects against nothing.
+func _rival_among_predators(rival_traits: Array[String]) -> RefCounted:
+	var game := _game_with_fight(["fits", "clam_shell"], rival_traits)
+	for id: String in ["clam_shell", "plain"]:
+		game.tree.append({"id": id, "name": id.capitalize(), "tier": 1, "requires": {}})
+	game.rivals[0]["populations"][RIVAL_REGION] = 60
+	game.predators = {RIVAL_REGION: {"kind": "reef_snapper", "count": 10}}
+	return game
+
+
 ## Species in region 0 with 20, one rival in region 1 with 10. "fits" fits every region,
 ## "never" none, so the side with more "never" fits worse. Every biome is open to "fits".
 func _game_with_fight(species: Array[String], rival: Array[String]) -> RefCounted:
