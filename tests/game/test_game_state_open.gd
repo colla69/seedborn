@@ -42,9 +42,7 @@ func test_every_seed_has_a_tier_one_trait_that_opens_a_neighbor_of_the_first_reg
 	for seed_value: int in range(1, SEEDS + 1):
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var neighbors: Array = game.region_map.regions[game.start_region]["neighbors"]
-		var opened := neighbors.any(
-			func(id: int) -> bool: return _tier_one_opener(game, id) != ""
-		)
+		var opened := neighbors.any(func(id: int) -> bool: return _tier_one_opener(game, id) != "")
 		assert_true(opened, "seed %d" % seed_value)
 
 
@@ -60,9 +58,7 @@ func test_openers_of_names_the_tree_traits_that_open_a_region() -> void:
 	var game := GameState.new_game(42, true)
 	var neighbor: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	var opener := _tier_one_opener(game, neighbor)
-	var entry: Dictionary = game.tree.filter(
-		func(e: Dictionary) -> bool: return e["id"] == opener
-	)[0]
+	var entry: Dictionary = game.tree.filter(func(e: Dictionary) -> bool: return e["id"] == opener)[0]
 	assert_true(game.openers_of(neighbor).has(entry["name"]), str(game.openers_of(neighbor)))
 
 
