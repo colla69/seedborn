@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 ## Every screen, on many seeds, as a phone shows it: nothing reaches past the screen,
 ## nothing needs a sideways scroll, every button is big enough to tap. A new screen gets
 ## a test here.
