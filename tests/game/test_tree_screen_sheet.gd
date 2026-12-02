@@ -54,6 +54,36 @@ func test_a_tap_slides_the_sheet_up_and_the_trait_scrolls_above_it_for_10_seeds(
 		phone.free()
 
 
+func test_the_sheet_is_no_taller_than_its_content_plus_its_margins() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	(screen.get_node("%Canvas").get_node(NodePath(game.tree[0]["id"])) as Button).pressed.emit()
+	await _slide()
+	var sheet: Control = screen.get_node("%Sheet")
+	var margin: MarginContainer = sheet.get_node("SheetMargin")
+	var column: VBoxContainer = margin.get_node("SheetColumn")
+	var content := (
+		margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
+	)
+	var details_scroll: Control = screen.get_node("%DetailsScroll")
+	var shown := 0
+	for child: Control in column.get_children():
+		if child.visible:
+			shown += 1
+			if child != details_scroll:
+				content += child.get_combined_minimum_size().y
+	content += column.get_theme_constant("separation") * (shown - 1)
+	content += (screen.get_node("%Details") as RichTextLabel).get_content_height()
+	assert_true(
+		sheet.size.y <= content + Phone.SLACK,
+		"sheet %d px, content %d px" % [sheet.size.y, content]
+	)
+	assert_true(sheet.size.y <= TreeScreen.MAX_SHEET_HEIGHT, "at most 60%% of the screen")
+	phone.free()
+
+
 func test_close_and_a_tap_on_empty_tree_space_hide_the_sheet() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
