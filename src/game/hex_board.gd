@@ -85,7 +85,7 @@ func setup(region_map: RefCounted) -> void:
 
 ## With animate, the circles and numbers move from what is drawn now to the new values.
 func show_populations(populations: Dictionary, animate: bool) -> void:
-	_from = _drawn_populations()
+	_from = drawn_populations()
 	_to = populations.duplicate()
 	if _tween != null:
 		_tween.kill()
@@ -235,7 +235,8 @@ func _draw_predators(region_id: int, font: Font) -> void:
 	)
 
 
-func _drawn_populations() -> Dictionary:
+## Region id → the population the board draws now, mid-animation as well.
+func drawn_populations() -> Dictionary:
 	var drawn := {}
 	for id: int in _to.keys() + _from.keys():
 		drawn[id] = lerpf(_from.get(id, 0), _to.get(id, 0), blend)

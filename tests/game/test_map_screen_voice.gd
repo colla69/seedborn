@@ -25,7 +25,7 @@ func test_end_turn_pressed_while_the_voice_speaks_waits_for_the_last_line() -> v
 	assert_eq(game.turn, 2, "still waiting while the last line speaks")
 	voice.speaker._finish(voice.speaker._line)
 	assert_eq(game.turn, 3, "the turn ended with the last line")
-	assert_eq(button.text, screen.END_TURN_TEXT)
+	assert_eq(button.text, GameState.skip_text())
 	assert_true(not screen.get_node("%SkipVoiceButton").visible, "the skip hides")
 	VoiceTestAudio.reset(voice)
 	screen.free()

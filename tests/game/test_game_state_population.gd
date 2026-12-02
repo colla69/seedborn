@@ -2,6 +2,7 @@
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
 
 const NEVER_MET := {"light": {"min": 5}}
 
@@ -18,10 +19,10 @@ func test_region_with_no_fit_starves_over_a_few_turns() -> void:
 	assert_eq(game.fit(0), 0)
 	game.end_turn()
 	assert_eq(game.last_births[0], 0)
-	assert_eq(game.last_deaths[0][GameState.DEATH_HUNGER], 6, "hunger takes 60% a turn")
-	assert_eq(game.populations[0], 4)
-	game.end_turn()
-	game.end_turn()
+	assert_eq(game.last_deaths[0][GameState.DEATH_HUNGER], 5, "15% a step, of fewer each step")
+	assert_eq(game.populations[0], 5)
+	for _turn: int in 4:
+		game.end_turn()
 	assert_eq(game.populations, {})
 
 
@@ -64,18 +65,19 @@ func test_good_region_grows_slowly_then_fast_then_levels_off() -> void:
 		assert_true(absi(gain) <= food * 0.1, "a steady level near %d: %s" % [food, sizes])
 
 
-func test_population_above_its_food_crashes_then_recovers() -> void:
+func test_population_above_its_food_crashes_back_to_it() -> void:
 	var game := _game_with_traits([{"requires": {}}, {"requires": NEVER_MET}])
 	var food := GameState.food(game.fit(0))
 	game.populations[0] = GameState.MAX_POPULATION
 	game.end_turn()
 	var crashed: int = game.populations[0]
-	assert_true(crashed < food, "the crash falls below the food of %d: %d" % [food, crashed])
+	var lost := GameState.MAX_POPULATION - crashed
+	assert_true(lost * 2 >= GameState.MAX_POPULATION - food, "a crash in one skip: %d" % crashed)
 	assert_true(game.last_deaths[0][GameState.DEATH_HUNGER] > 0, "hunger caused it")
 	for _turn: int in 10:
 		game.end_turn()
-	assert_true(game.populations[0] > crashed, "it recovers: %s" % [game.populations])
-	assert_true(game.populations[0] >= food * 0.75, "close to its food: %s" % [game.populations])
+	var size: int = game.populations[0]
+	assert_true(size >= food * 0.75 and size <= food, "close to its food: %s" % [game.populations])
 
 
 func test_each_cause_of_death_is_counted_on_its_own() -> void:
@@ -85,29 +87,19 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	game.populations = {0: 100, 1: 40}
 	assert_eq(GameState.food(100), 80)
 	game.end_turn()
-	# Region 0: 5% of 100 of age, 150% of the 20 above the food of hunger, 10% of the event.
-	assert_eq(game.last_births[0], 0, "a hungry population has no births")
-	assert_eq(
-		game.last_deaths[0],
-		{
-			GameState.DEATH_AGE: 5,
-			GameState.DEATH_HUNGER: 30,
-			GameState.DEATH_EVENTS: 10,
-			GameState.DEATH_PREDATORS: 0,
-			GameState.DEATH_RIVALS: 0,
-		}
-	)
-	assert_eq(
-		game.last_deaths[1],
-		{
-			GameState.DEATH_AGE: 2,
-			GameState.DEATH_HUNGER: 0,
-			GameState.DEATH_EVENTS: 0,
-			GameState.DEATH_PREDATORS: 0,
-			GameState.DEATH_RIVALS: 0,
-		},
-		"no event and enough food"
-	)
+	# Region 0 starts 20 above its food of 80 and is hit by the event, so in the first
+	# step it has no births and loses 1 of age (5%), 8 of hunger (150% of 20, rounded up)
+	# and 2 of the event (10%), each a quarter of a skip's share.
+	assert_eq(game.last_steps[0][0], 89)
+	var deaths: Dictionary = game.last_deaths[0]
+	for cause: String in [GameState.DEATH_AGE, GameState.DEATH_HUNGER, GameState.DEATH_EVENTS]:
+		assert_true(deaths[cause] > 0, "%s: %s" % [cause, deaths])
+	assert_eq(deaths[GameState.DEATH_PREDATORS], 0)
+	assert_eq(deaths[GameState.DEATH_RIVALS], 0)
+	var other: Dictionary = game.last_deaths[1]
+	assert_true(other[GameState.DEATH_AGE] >= 2, "5%% of 40 of age: %s" % [other])
+	assert_eq(other[GameState.DEATH_HUNGER], 0, "enough food")
+	assert_eq(other[GameState.DEATH_EVENTS], 0, "no event")
 	var lost: int = 0
 	for count: int in game.last_deaths[0].values():
 		lost += count
@@ -133,6 +125,27 @@ func test_same_seed_gives_the_same_births_and_deaths() -> void:
 		second.end_turn()
 		assert_eq(first.last_births, second.last_births)
 		assert_eq(first.last_deaths, second.last_deaths)
+
+
+func test_a_skip_runs_its_inner_steps_and_ends_on_the_last() -> void:
+	var game := _game_with_traits([{"requires": {}}])
+	game.end_turn()
+	assert_eq(game.last_steps.size(), GameState.SKIP_STEPS)
+	assert_eq(game.last_steps[-1], game.populations, "the skip ends on its last step")
+	var sizes := {10: true}
+	for step: Dictionary in game.last_steps:
+		sizes[step[0]] = true
+	assert_eq(sizes.size(), GameState.SKIP_STEPS + 1, "a growing group changes every step")
+
+
+func test_same_seed_and_actions_give_the_same_inner_steps() -> void:
+	var first := GameState.new_game(7, false)
+	var second := GameState.new_game(7, false)
+	for _turn: int in 20:
+		ScriptedPlay.play_turn(first)
+		ScriptedPlay.play_turn(second)
+		assert_eq(first.last_steps, second.last_steps)
+		assert_eq(first.populations, second.populations)
 
 
 ## A game whose species has exactly these traits, all unlocked from the start.

@@ -32,6 +32,13 @@ const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 
 # First guesses, to tune by play.
+## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
+## only ever sees years. A number to tune by playtesting.
+const SKIP_YEARS := 1000
+## How many times the population rules run in one skip, so the numbers change during
+## the stretch and the map can play it out. The rates below are per skip, and each step
+## takes its share of them, see _step_share(); MIN_BIRTHS holds once a skip.
+const SKIP_STEPS := 4
 const START_POPULATION := 10
 const MAX_POPULATION := 100
 const FIT_MAX := 100
@@ -42,16 +49,16 @@ const FOOD_AT_FULL_FIT := 80
 ## Births per turn, in percent of the population, in a region of full fit and an
 ## average season. They scale with the fit.
 const BIRTH_PERCENT_AT_FULL_FIT := 40
-## A population in a region it fits at all has at least this many births a turn, so a
-## small group can grow.
+## A population in a region it fits at all has at least this many births a skip, on its
+## first step, so a small group can grow.
 const MIN_BIRTHS := 1
-## The season swings births between these percents of their average, per region and turn.
+## The season swings births between these percents of their average, per region and step.
 const SEASON_MIN_PERCENT := 50
 const SEASON_MAX_PERCENT := 150
 ## Deaths of age per turn, in percent of the population.
 const AGE_DEATH_PERCENT := 5
-## Deaths of hunger per turn, in percent of those above what the region feeds. Above
-## 100, so a boom that overshoots crashes below the food line and then recovers.
+## Deaths of hunger per turn, in percent of those above what the region feeds. Split over
+## the steps of a skip, a boom that overshoots shrinks back toward the food line.
 const HUNGER_DEATH_PERCENT := 150
 ## Hunger kills at most this percent of the population a turn, so even a region that
 ## feeds nobody leaves a few turns to move away or evolve.
@@ -145,6 +152,10 @@ var last_births: Dictionary = {}
 ## Region id → {cause: deaths} in the last end_turn(), one entry for each DEATH_ cause,
 ## for each region that had a population, also one that died out.
 var last_deaths: Dictionary = {}
+## The populations after each inner step of the last end_turn(), SKIP_STEPS of them in
+## order, so the map can play the skip out. The last one equals populations before any
+## move or spread.
+var last_steps: Array[Dictionary] = []
 ## The planet events of event_schedule.gd, in start order.
 var events: Array = []
 ## Event id → that event's entry in data/events.json, with its name, description and
@@ -226,33 +237,28 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	return game
 
 
-## A choice still waiting is answered with stay(). The map screen holds End turn until
-## the player picks.
+## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
+## with stay(). The map screen holds the skip button until the player picks.
 func end_turn() -> void:
 	if pending_choice != NO_CHOICE:
 		stay()
-	var pressure := 0
 	var total_before := total_population()
 	last_births = {}
 	last_deaths = {}
 	# Before the species' own births and deaths, so a region lost in a fight has none.
 	for index: int in rivals.size():
 		RivalTurn.play(self, index)
-	for region_id: int in populations.keys():
-		var size: int = populations[region_id]
+	last_steps = []
+	for step: int in SKIP_STEPS:
+		_live_step(step)
+		last_steps.append(populations.duplicate())
+	RivalTurn.count_fight_deaths(self)
+	var pressure := 0
+	for region_id: int in populations:
 		var region_fit := fit(region_id)
-		var change := _next_size(region_id, size, region_fit, unlocked)
-		last_births[region_id] = change["births"]
-		last_deaths[region_id] = change["deaths"]
-		var next: int = change["next"]
-		if next <= 0:
-			populations.erase(region_id)
-			_log(HISTORY_REGION, "Lost %s" % _region_names[region_id], region_id)
-			continue
-		populations[region_id] = next
 		if region_fit < GROWTH_FIT:
-			pressure += floori(_percent(next, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
-	_count_fight_deaths()
+			var size: int = populations[region_id]
+			pressure += floori(_percent(size, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
 	_feed_predators()
 	last_population_change = total_population() - total_before
 	last_regions_held = populations.size()
@@ -272,36 +278,43 @@ func end_turn() -> void:
 	_tell_story()
 
 
+## One inner step of a skip: each population is born and dies once by the rules above.
+## The births and deaths add up in last_births and last_deaths.
+func _live_step(step: int) -> void:
+	for region_id: int in populations.keys():
+		var size: int = populations[region_id]
+		var change := _next_size(region_id, size, fit(region_id), unlocked, step)
+		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
+		var deaths: Dictionary = change["deaths"]
+		var counted: Dictionary = last_deaths.get(region_id, {})
+		for cause: String in deaths:
+			counted[cause] = counted.get(cause, 0) + deaths[cause]
+		last_deaths[region_id] = counted
+		var next: int = change["next"]
+		if next <= 0:
+			populations.erase(region_id)
+			_log(HISTORY_REGION, "Lost %s" % _region_names[region_id], region_id)
+			continue
+		populations[region_id] = next
+
+
 func _tell_story() -> void:
 	last_story = narration.tell(self)
 	story.append_array(last_story)
 
 
-## A region's population after one turn by the species' rules, as
+## A region's population after one inner step by the species' rules, as
 ## {"births": int, "deaths": {cause: int}, "next": int}. Rivals live by the same rules,
 ## each with its own traits.
-func _next_size(region_id: int, size: int, region_fit: int, traits: Array) -> Dictionary:
-	var births := _births(size, region_fit, _season_percent(region_id))
-	var deaths := _deaths(region_id, size, region_fit, traits)
+func _next_size(region_id: int, size: int, region_fit: int, traits: Array, step: int) -> Dictionary:
+	var births := _births(size, region_fit, _season_percent(region_id, step), step)
+	var deaths := _deaths(region_id, size, region_fit, traits, step)
 	var next := size + births
 	# Each cause takes from those still alive, so the counts add up to the loss.
 	for cause: String in deaths:
 		deaths[cause] = mini(deaths[cause], next)
 		next -= deaths[cause]
 	return {"births": births, "deaths": deaths, "next": mini(next, MAX_POPULATION)}
-
-
-## Puts the species' deaths in fights since the last turn into last_deaths, also for a
-## region it lost or never won.
-func _count_fight_deaths() -> void:
-	for region_id: int in _fight_deaths:
-		if not last_deaths.has(region_id):
-			last_deaths[region_id] = {
-				DEATH_AGE: 0, DEATH_HUNGER: 0, DEATH_EVENTS: 0, DEATH_PREDATORS: 0
-			}
-	for region_id: int in last_deaths:
-		last_deaths[region_id][DEATH_RIVALS] = _fight_deaths.get(region_id, 0)
-	_fight_deaths = {}
 
 
 ## The rule of every fight for a region: the side whose traits fit the region better wins,
@@ -331,15 +344,6 @@ func rival_traits(index: int) -> Array:
 ## fit() for the rival's traits.
 func rival_fit(index: int, region_id: int) -> int:
 	return _fit_of(rival_traits(index), region_id, active_at(turn))
-
-
-## A rival may enter its home and the regions of the biomes its traits open, as is_open()
-## lets the species.
-func is_open_to_rival(index: int, region_id: int) -> bool:
-	if region_id == rivals[index]["home"]:
-		return true
-	var openers: Array = opened_by.get(region_map.regions[region_id]["biome"], [])
-	return openers.any(func(id: String) -> bool: return rivals[index]["traits"].has(id))
 
 
 ## Answers the waiting choice with flight: each population in a region the event hits
@@ -427,7 +431,7 @@ func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
 	if rival_at(to_id) != NO_RIVAL:
-		_fight_rival(from_id, to_id)
+		RivalTurn.species_attack(self, from_id, to_id)
 		return true
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
 	var moving: int = floori(populations[from_id] / 2.0)
@@ -437,31 +441,6 @@ func spread(from_id: int, to_id: int) -> bool:
 	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
 	return true
-
-
-## The species' spread into a rival's region: the attackers win it and the rival there
-## dies, or they die.
-func _fight_rival(from_id: int, to_id: int) -> void:
-	var index := rival_at(to_id)
-	var rival_name: String = rivals[index]["name"]
-	var moving: int = floori(populations[from_id] / 2.0)
-	populations[from_id] -= moving
-	evolution_points -= SPREAD_COST
-	var where: String = _region_names[to_id]
-	if attacker_wins(fit(to_id), rival_fit(index, to_id)):
-		rivals[index]["populations"].erase(to_id)
-		narration.note_choice(self, "spread", {"region": where})
-		_log_arrival(to_id)
-		populations[to_id] = moving
-		_log(HISTORY_ACTION, "Won %s from the %s: %d went" % [where, rival_name, moving], to_id)
-		return
-	_fight_deaths[to_id] = _fight_deaths.get(to_id, 0) + moving
-	# Not an action entry: the book tells each action as a step they took, and none did.
-	_log(
-		HISTORY_REGION,
-		"Lost a fight for %s to the %s: %d died" % [where, rival_name, moving],
-		to_id
-	)
 
 
 func can_spread(from_id: int, to_id: int) -> bool:
@@ -748,7 +727,7 @@ func _log_turn_start() -> void:
 
 func _log_announcement(event: Dictionary) -> void:
 	var wait: int = event["start_turn"] - turn
-	_log(HISTORY_EVENT, "%s announced: in %d turns" % [_event_name(event), wait])
+	_log(HISTORY_EVENT, "%s announced: in about %s" % [_event_name(event), years_text(wait)])
 
 
 ## Call before the population arrives in region_id.
@@ -886,6 +865,28 @@ static func _biome_names(ids: Array) -> String:
 	return ", ".join(names)
 
 
+## The years of this many skips, as the player reads them, such as "3,000 years".
+static func years_text(skips: int) -> String:
+	var years := skips * SKIP_YEARS
+	return "%s %s" % [grouped(years), "year" if years == 1 else "years"]
+
+
+## The skip button's text, such as "Skip 1,000 years".
+static func skip_text() -> String:
+	return "Skip %s" % years_text(1)
+
+
+## A whole number with commas between groups of three digits, such as "12,000".
+static func grouped(number: int) -> String:
+	var digits := str(absi(number))
+	var groups: Array[String] = []
+	while digits.length() > 3:
+		groups.push_front(digits.right(3))
+		digits = digits.left(digits.length() - 3)
+	groups.push_front(digits)
+	return ("-" if number < 0 else "") + ",".join(groups)
+
+
 ## How many a region of this fit can feed. A population above it goes hungry.
 static func food(region_fit: int) -> int:
 	return floori(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
@@ -895,31 +896,33 @@ static func food(region_fit: int) -> int:
 ## population, above food(), has none. Near food() they slow to the room left below it,
 ## which a good season stretches a little, so a population levels off near its food
 ## instead of swinging around it.
-static func _births(size: int, region_fit: int, season_percent: int) -> int:
+static func _births(size: int, region_fit: int, season_percent: int, step: int) -> int:
 	var region_food := food(region_fit)
 	if size <= 0 or region_fit <= 0 or size > region_food:
 		return 0
 	var percent := BIRTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX)
-	var births := floori(size * percent * season_percent / 100.0 / 100.0)
+	var births := _step_share(size * percent * season_percent / 100.0 / 100.0, step)
 	var room := floori((region_food - size) * season_percent / 100.0)
-	return maxi(mini(births, room), MIN_BIRTHS)
+	var least := MIN_BIRTHS if step == 0 else 0
+	return maxi(mini(births, room), least)
 
 
-## Deaths of the turn by cause, in the order they take their share.
-func _deaths(region_id: int, size: int, region_fit: int, traits: Array) -> Dictionary:
+## Deaths of one inner step by cause, in the order they take their share.
+func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: int) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
-		ceili(hungry * HUNGER_DEATH_PERCENT / 100.0), ceili(size * HUNGER_MAX_PERCENT / 100.0)
+		_step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step),
+		_step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step)
 	)
 	var hitting := active_at(turn).filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
 	return {
-		DEATH_AGE: _percent(size, AGE_DEATH_PERCENT),
+		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
 		DEATH_HUNGER: hunger,
-		DEATH_EVENTS: _percent(size, EVENT_DEATH_PERCENT * hitting.size()),
+		DEATH_EVENTS: _step_share(size * EVENT_DEATH_PERCENT * hitting.size() / 100.0, step),
 		# Rivals kill in fights, which _count_fight_deaths() adds.
-		DEATH_PREDATORS: _percent(size, _share_eaten(region_id, traits)),
+		DEATH_PREDATORS: _step_share(size * _share_eaten(region_id, traits) / 100.0, step),
 	}
 
 
@@ -967,13 +970,27 @@ func _feed_predators() -> void:
 		predators[region_id]["count"] = clampi(count + births - deaths, PREDATOR_MIN, PREDATOR_MAX)
 
 
-## The season's swing of births in the region on this turn, in percent. Seeded per
-## region and turn, so it does not depend on which regions the species holds.
-func _season_percent(region_id: int) -> int:
+## The season's swing of births in the region on this inner step of the turn, in
+## percent. Seeded per region, turn and step, so it does not depend on which regions the
+## species holds.
+func _season_percent(region_id: int, step: int) -> int:
 	var seasons_seed := SeedRng.derive(world_seed, "seasons")
-	var rng := SeedRng.new(SeedRng.derive(seasons_seed, "%d:%d" % [region_id, turn]))
+	var key := "%d:%d:%d" % [region_id, turn, step]
+	var rng := SeedRng.new(SeedRng.derive(seasons_seed, key))
 	return rng.next_range(SEASON_MIN_PERCENT, SEASON_MAX_PERCENT)
 
 
 static func _percent(size: int, percent: int) -> int:
 	return floori(size * percent / 100.0)
+
+
+## This step's whole share of an amount per skip. The shares of all steps add up to the
+## amount rounded down, so a small amount, such as 5% of 20, still happens once a skip
+## and does not round to 0 on every step.
+static func _step_share(per_skip: float, step: int) -> int:
+	return floori(per_skip * (step + 1) / SKIP_STEPS) - floori(per_skip * step / SKIP_STEPS)
+
+
+## Like _step_share(), with the amount rounded up, so a hungry few still starve.
+static func _step_share_up(per_skip: float, step: int) -> int:
+	return ceili(per_skip * (step + 1) / SKIP_STEPS) - ceili(per_skip * step / SKIP_STEPS)

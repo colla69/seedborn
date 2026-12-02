@@ -12,16 +12,16 @@ func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> v
 	assert_eq(_banner_texts(screen), [] as Array[String], "turn 1 is too early")
 	var board: Control = screen.get_node("%Board")
 	_end_turns(screen, 1)
-	assert_eq(_banner_texts(screen), ["Quake in 3 turns"] as Array[String])
+	assert_eq(_banner_texts(screen), ["Quake in about %s" % _years(3)] as Array[String])
 	assert_eq(board.warned, [0] as Array[int])
 	_end_turns(screen, 2)
-	assert_eq(_banner_texts(screen), ["Quake in 1 turn"] as Array[String])
+	assert_eq(_banner_texts(screen), ["Quake in about %s" % _years(1)] as Array[String])
 	_end_turns(screen, 1)
-	assert_eq(_banner_texts(screen), ["Quake: 2 turns left"] as Array[String])
+	assert_eq(_banner_texts(screen), ["Quake: %s left" % _years(2)] as Array[String])
 	assert_eq(board.struck, [0] as Array[int])
 	assert_eq(board.warned, [] as Array[int])
 	_end_turns(screen, 1)
-	assert_eq(_banner_texts(screen), ["Quake: 1 turn left"] as Array[String])
+	assert_eq(_banner_texts(screen), ["Quake: %s left" % _years(1)] as Array[String])
 	_end_turns(screen, 1)
 	assert_eq(_banner_texts(screen), [] as Array[String], "the quake has ended")
 	assert_eq(board.struck, [] as Array[int])
@@ -37,7 +37,7 @@ func test_tapping_a_banner_shows_what_the_event_changes_and_why() -> void:
 	var info: String = screen.get_node("%Info").text
 	assert_true(info.contains("Radiation Storm"), info)
 	assert_true(info.contains("A crackling storm"), info)
-	assert_true(info.contains("%s +2 for 3 turns" % ConditionIcons.icon("radiation")), info)
+	assert_true(info.contains("%s +2 for %s" % [ConditionIcons.icon("radiation"), _years(3)]), info)
 	assert_true(info.contains("because radiation is 3"), info)
 	screen.free()
 
@@ -75,7 +75,7 @@ func test_tapping_a_warned_hex_shows_the_fit_during_the_event() -> void:
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
 	assert_true(info.contains("fit 100%"), info)
-	var during := "Quake in 2 turns: %s +1, fit 0%%" % ConditionIcons.icon("gravity")
+	var during := "Quake in about %s: %s +1, fit 0%%" % [_years(2), ConditionIcons.icon("gravity")]
 	assert_true(info.contains(during), info)
 	screen.free()
 
@@ -89,7 +89,9 @@ func test_fit_during_an_upcoming_event_leaves_out_events_ended_by_then() -> void
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
-	var during := "Drought in 3 turns: %s -1, fit 100%%" % ConditionIcons.icon("light")
+	var during := (
+		"Drought in about %s: %s -1, fit 100%%" % [_years(3), ConditionIcons.icon("light")]
+	)
 	assert_true(info.contains(during), info)
 	screen.free()
 
@@ -199,6 +201,10 @@ func _news_without_hint(screen: Control, game: RefCounted) -> String:
 func _end_turns(screen: Control, count: int) -> void:
 	for _turn: int in count:
 		screen.get_node("%EndTurnButton").pressed.emit()
+
+
+func _years(skips: int) -> String:
+	return GameState.years_text(skips)
 
 
 func _banner_texts(screen: Control) -> Array[String]:
