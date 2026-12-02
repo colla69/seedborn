@@ -196,6 +196,60 @@
     "requires": {}
   },
   {
+    "id": "stubby_legs",
+    "name": "Stubby Legs",
+    "description": "Short, sturdy legs that carry a body over open ground.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
+    "id": "grip_claws",
+    "name": "Grip Claws",
+    "description": "Hooked claws that climb steep rock and sharp crystal.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
+    "id": "burrow_claws",
+    "name": "Burrow Claws",
+    "description": "Broad claws that dig down into the dark under the ground.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
+    "id": "paddle_flippers",
+    "name": "Paddle Flippers",
+    "description": "Flat flippers that push a body through any sea.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}}
+  },
+  {
+    "id": "frost_feet",
+    "name": "Frost Feet",
+    "description": "Wide, furry feet that walk on ice without freezing.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {"temperature": {"max": 1}}
+  },
+  {
+    "id": "heat_soles",
+    "name": "Heat Soles",
+    "description": "Thick, stony soles that walk on hot ground.",
+    "kind": "body",
+    "tier": 1,
+    "after": ["seed_of_life"],
+    "requires": {}
+  },
+  {
     "id": "scent_tendrils",
     "name": "Scent Tendrils",
     "description": "Soft tendrils that sniff out food on the wind.",
@@ -980,7 +1034,8 @@
     "after": [
       "squat_shell", "stilt_legs", "glider_flaps", "fin_tail", "dust_scales", "fluff_coat",
       "mirror_hide", "jelly_body", "plated_hide", "coil_tail", "facet_shell", "magma_crust",
-      "acid_spit"
+      "acid_spit", "stubby_legs", "grip_claws", "burrow_claws", "paddle_flippers", "frost_feet",
+      "heat_soles"
     ],
     "requires": {}
   },

@@ -30,6 +30,8 @@ const LIT_COLOR := Color("ffe14d")
 const WARNING_COLOR := Color("ff8c1a")
 ## Tints a hex an active event hits.
 const STRUCK_COLOR := Color(0.85, 0.1, 0.1, 0.45)
+## Darkens a hex the species may not enter yet.
+const CLOSED_COLOR := Color(0, 0, 0, 0.55)
 const EDGE_COLOR := Color(0, 0, 0, 0.4)
 const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const NUMBER_COLOR := Color.WHITE
@@ -54,6 +56,8 @@ var lit: Array[int] = []
 var warned: Array[int] = []
 ## Hexes an active event hits.
 var struck: Array[int] = []
+## Hexes no unlocked trait opens yet.
+var closed: Array[int] = []
 
 var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
@@ -88,6 +92,11 @@ func show_selection(selected_id: int, lit_ids: Array[int]) -> void:
 func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 	warned = warned_ids
 	struck = struck_ids
+	queue_redraw()
+
+
+func show_closed(closed_ids: Array[int]) -> void:
+	closed = closed_ids
 	queue_redraw()
 
 
@@ -138,6 +147,8 @@ func _draw() -> void:
 		var outline := _corners(center, radius)
 		var biome_color: Color = BIOME_COLORS.get(region["biome"], UNKNOWN_BIOME_COLOR)
 		draw_colored_polygon(outline.slice(0, 6), biome_color)
+		if closed.has(id):
+			draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
 		if struck.has(id):
 			draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
 		draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)

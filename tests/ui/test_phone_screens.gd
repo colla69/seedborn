@@ -204,6 +204,64 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		phone.free()
 
 
+## A new game shows every region but the first as closed; a tap on a closed neighbor names
+## the traits that open it, in Info and in the action menu, and the screen still fits.
+func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var board: Control = screen.get_node("%Board")
+		var label := "seed %d" % seed_value
+		var start: int = game.start_region
+		assert_eq(board.closed.size(), game.region_map.regions.size() - 1, label)
+		assert_true(not board.closed.has(start), "%s: the first region is open" % label)
+		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
+		var openers: String = ", ".join(game.openers_of(neighbor))
+		board.region_tapped.emit(start)
+		board.region_tapped.emit(neighbor)
+		await Phone.lay_out()
+		var info: String = screen.get_node("%Info").text
+		assert_true(info.contains("Opened by: %s" % openers), "%s: %s" % [label, info])
+		var spread: Button = screen.get_node("%SpreadChoice")
+		var move: Button = screen.get_node("%MoveChoice")
+		assert_true(spread.disabled and move.disabled, label)
+		var needs: String = "needs %s" % game.openers_of(neighbor)[0]
+		assert_true(spread.text.contains(needs), "%s: %s" % [label, spread.text])
+		assert_true(move.text.contains(needs), "%s: %s" % [label, move.text])
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		phone.free()
+
+
+## The tree marks the traits that open closed ground, and their sheet names that ground.
+func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var canvas: Control = screen.get_node("%Canvas")
+		var marked := 0
+		for entry: Dictionary in game.tree:
+			var label := "seed %d, %s" % [seed_value, entry["id"]]
+			var mark: Control = canvas.get_node(NodePath(entry["id"])).get_node("Ground")
+			var opens: bool = not game.opens_ground(entry["id"]).is_empty()
+			assert_eq(mark.visible, opens, label)
+			if opens and entry["tier"] == 1:
+				marked += 1
+				var lines: Array[String] = screen.worth_lines(entry["id"])
+				var ground := "Opens new ground: %s." % ", ".join(game.opens_ground(entry["id"]))
+				assert_true(lines.has(ground), "%s: %s" % [label, lines])
+		assert_true(marked > 0, "seed %d marks no tier 1 trait" % seed_value)
+		phone.free()
+
+
 ## The History panel with the longest story of SEEDS seeds after BOOK_TURNS scripted turns.
 func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 	var longest: RefCounted

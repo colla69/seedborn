@@ -1,6 +1,7 @@
 ## The handmade biomes that a planet's regions are made of, loaded from data/biomes.json.
 ## A biome's "requires" is checked against the planet, in the format of conditions.gd.
 ## Its "modifiers" add whole numbers to the planet's level dials in that region.
+## Its "opened_by" lists the traits that let the species enter its regions: any one is enough.
 ##
 ##   var catalog := BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
@@ -66,7 +67,17 @@ static func _check_biome(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 		found.append("%s: name is empty" % label)
 	found.append_array(check_planet_requires(label, entry.get("requires")))
 	found.append_array(check_modifiers(label, entry.get("modifiers")))
+	found.append_array(_check_opened_by(label, entry.get("opened_by")))
 	return found
+
+
+## A biome that no trait opens would stay closed for good, so the list must not be empty.
+static func _check_opened_by(label: String, opened_by: Variant) -> Array[String]:
+	if not opened_by is Array or opened_by.is_empty():
+		return ["%s: opened_by must be a non-empty list of trait ids" % label]
+	if not opened_by.all(func(id: Variant) -> bool: return id is String and not id.is_empty()):
+		return ["%s: opened_by must hold only trait ids" % label]
+	return []
 
 
 ## The problems in a "requires" that is checked against the planet alone, which has no

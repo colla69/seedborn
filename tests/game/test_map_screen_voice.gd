@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
@@ -45,7 +46,7 @@ func test_skip_the_rest_stops_the_voice_and_ends_the_waiting_turn() -> void:
 
 
 func test_a_spread_while_the_turn_waits_keeps_end_turn_waiting() -> void:
-	var game := GameState.new_game(7, true)
+	var game := OpenMap.all_open(GameState.new_game(7, true))
 	var screen := _open_screen(game)
 	var voice := _voice_with_test_audio(screen)
 	var button: Button = screen.get_node("%EndTurnButton")

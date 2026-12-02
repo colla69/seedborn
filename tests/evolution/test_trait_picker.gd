@@ -81,6 +81,12 @@ func test_possible_traits_follow_requires() -> void:
 			"fluff_coat",
 			"slow_burner",
 			"rock_licker",
+			"stubby_legs",
+			"grip_claws",
+			"burrow_claws",
+			"paddle_flippers",
+			"frost_feet",
+			"heat_soles",
 			"jelly_body"
 		]
 	)
