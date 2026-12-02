@@ -144,7 +144,7 @@ func _draw() -> void:
 	for region: Dictionary in _regions:
 		var id: int = region["id"]
 		var center := center_of(id)
-		var outline := _corners(center, radius)
+		var outline := corners(center, radius)
 		var biome_color: Color = BIOME_COLORS.get(region["biome"], UNKNOWN_BIOME_COLOR)
 		draw_colored_polygon(outline.slice(0, 6), biome_color)
 		if closed.has(id):
@@ -155,11 +155,11 @@ func _draw() -> void:
 		# Inside the selection outlines, so a warned hex can still show as lit or selected.
 		if warned.has(id):
 			var inset := radius - OUTLINE_WIDTH * 2.0
-			draw_polyline(_corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
+			draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
 		if lit.has(id):
-			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
+			draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
 		if id == selected:
-			draw_polyline(_corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
+			draw_polyline(corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
 		var population := lerpf(_from.get(id, 0), _to.get(id, 0), blend)
 		if population < 0.5:
 			continue
@@ -184,9 +184,9 @@ func _radius() -> float:
 
 
 ## Pointy-top corners, closed back to the first one for an outline.
-static func _corners(center: Vector2, radius: float) -> PackedVector2Array:
-	var corners := PackedVector2Array()
+static func corners(center: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
 	for corner: int in 7:
 		var angle := deg_to_rad(60.0 * corner - 90.0)
-		corners.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	return corners
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	return points

@@ -59,6 +59,12 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"setup": on_game,
 			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
 		},
+		{
+			"name": "key",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%LegendButton", 0.0)
+		},
 		{"name": "tree", "scene": TreeScreenScene, "setup": on_game},
 		{
 			"name": "tree sheet",
@@ -387,6 +393,30 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	assert_true(screen.get_node("VoicePanel").visible, "open")
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	phone.free()
+
+
+## The Key panel open over the map screen, scrolled to its top and to its end.
+func test_the_key_panel_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%LegendButton").pressed.emit()
+	await Phone.lay_out()
+	var panel: Control = screen.get_node("LegendPanel")
+	assert_true(panel.visible, "open")
+	var scroll: ScrollContainer = panel.find_child("LegendScroll", true, false)
+	for end: String in ["top", "bottom"]:
+		if end == "bottom":
+			scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+			await Phone.lay_out()
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [end, "; ".join(found.slice(0, 3))])
+	var last: Control = scroll.get_child(0).get_children().back()
+	assert_true(
+		scroll.get_global_rect().grow(Phone.SLACK).encloses(last.get_global_rect()),
+		"the last row can be scrolled into view"
+	)
 	phone.free()
 
 
