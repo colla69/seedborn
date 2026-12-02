@@ -15,6 +15,7 @@ const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
+const LegendPanel := preload("res://src/game/legend_panel.gd")
 const VOICE_AUTOLOAD := "Voice"
 const END_TURN_TEXT := "End turn"
 ## The End turn button while the turn waits for the voice.
@@ -40,6 +41,7 @@ var _target := -1
 var _biome_names: Dictionary = {}
 var _history: Control
 var _voice_panel: Control
+var _legend: Control
 
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -82,6 +84,9 @@ func _ready() -> void:
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
+	_legend = LegendPanel.new()
+	add_child(_legend)
+	%LegendButton.pressed.connect(_on_legend_pressed)
 	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
@@ -162,6 +167,12 @@ func _on_voice_pressed() -> void:
 	_target = -1
 	_show_selection()
 	_voice_panel.open(_voice())
+
+
+func _on_legend_pressed() -> void:
+	_target = -1
+	_show_selection()
+	_legend.open()
 
 
 ## The game's voice player, the autoload "Voice".
