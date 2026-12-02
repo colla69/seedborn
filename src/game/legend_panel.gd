@@ -116,11 +116,18 @@ func _fill(names: Dictionary) -> void:
 	for biome_id: String in HexBoard.BIOME_COLORS:
 		var swatch := Swatch.new()
 		swatch.ground = HexBoard.BIOME_COLORS[biome_id]
-		_add_row("Biome_" + biome_id, swatch, names.get(biome_id, ""), BIOME_LINES.get(biome_id, ""))
-	_add_mark("Lit", "Reachable", "Your species can spread or move here.", {"outline": HexBoard.LIT_COLOR})
+		_add_row(
+			"Biome_" + biome_id, swatch, names.get(biome_id, ""), BIOME_LINES.get(biome_id, "")
+		)
+	_add_mark(
+		"Lit", "Reachable", "Your species can spread or move here.", {"outline": HexBoard.LIT_COLOR}
+	)
 	_add_mark("Selected", "Selected", "The hex you tapped.", {"outline": HexBoard.SELECTED_COLOR})
 	_add_mark(
-		"Warning", "Event coming", "An event will strike here soon.", {"inset": HexBoard.WARNING_COLOR}
+		"Warning",
+		"Event coming",
+		"An event will strike here soon.",
+		{"inset": HexBoard.WARNING_COLOR}
 	)
 	_add_mark("Struck", "Event", "An event strikes here now.", {"tint": HexBoard.STRUCK_COLOR})
 	_add_mark(
@@ -177,7 +184,6 @@ static func _biome_names() -> Dictionary:
 class Swatch:
 	extends Control
 
-	const HexBoard := preload("res://src/game/hex_board.gd")
 	const CLEAR := Color(0, 0, 0, 0)
 	const SAMPLE_NUMBER := "7"
 
