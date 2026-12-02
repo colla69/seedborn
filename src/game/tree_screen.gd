@@ -50,9 +50,10 @@ const PAIR_SIDE_OFFSET := 8.0
 const OR_RADIUS := 20.0
 const OR_FONT_SIZE := 17
 const OR_BACKGROUND := Color("1e2229")
-## The details sheet's height. The map has this much room below its last row, so that any
+## The details sheet is as tall as its content, up to 60% of the 1280 px screen. Longer
+## text scrolls inside it. The map has this much room below its last row, so that any
 ## trait can scroll up above the open sheet.
-const SHEET_HEIGHT := 520.0
+const MAX_SHEET_HEIGHT := 768.0
 const SLIDE_SECONDS := 0.2
 ## Opaque, so the map under the sheet does not show through.
 const SHEET_COLOR := Color("252a33")
@@ -125,10 +126,15 @@ var _ancestors: Dictionary = {}
 var _descendants: Dictionary = {}
 ## Where a press on empty map space started, to tell a tap from a drag.
 var _press_at := Vector2.INF
+var _sheet_height := 0.0
+var _slide: Tween
 
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _sheet: Control = %Sheet
+@onready var _sheet_margin: MarginContainer = $Sheet/SheetMargin
+@onready var _title: Label = %Title
+@onready var _details_scroll: ScrollContainer = %DetailsScroll
 @onready var _details: RichTextLabel = %Details
 @onready var _unlock_button: Button = %UnlockButton
 
@@ -144,7 +150,6 @@ func _ready() -> void:
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_canvas.draw.connect(_draw_lines)
 	_canvas.gui_input.connect(_on_canvas_input)
-	_sheet.offset_top = -SHEET_HEIGHT
 	var sheet_style := StyleBoxFlat.new()
 	sheet_style.bg_color = SHEET_COLOR
 	sheet_style.corner_radius_top_left = 24
@@ -213,9 +218,9 @@ func _reach(trait_id: String, links: Dictionary) -> Dictionary:
 
 func _open_sheet() -> void:
 	_sheet.visible = true
-	var shown_y := size.y - SHEET_HEIGHT
-	var slide := create_tween()
-	slide.tween_property(_sheet, "position:y", shown_y, SLIDE_SECONDS).from(size.y)
+	var shown_y := size.y - _sheet_height
+	_slide = create_tween()
+	_slide.tween_property(_sheet, "position:y", shown_y, SLIDE_SECONDS).from(size.y)
 
 
 func _close_sheet() -> void:
@@ -230,7 +235,7 @@ func _close_sheet() -> void:
 ## sheet, with a row gap to spare. The sheet's place is where it ends its slide.
 func _scroll_into_view(button: Button) -> void:
 	var area := _scroll.get_global_rect()
-	area.end.y = minf(area.end.y, get_global_rect().end.y - SHEET_HEIGHT)
+	area.end.y = minf(area.end.y, get_global_rect().end.y - _sheet_height)
 	var rect := button.get_global_rect().grow(ROW_GAP)
 	if rect.end.y > area.end.y:
 		_scroll.scroll_vertical += ceili(rect.end.y - area.end.y)
@@ -272,7 +277,7 @@ func _build_nodes() -> void:
 		var at := Vector2(cell.x * (NODE_SIZE.x + COLUMN_GAP), tops[cell.y])
 		_add_node(entry, at)
 		far_corner = far_corner.max(at + NODE_SIZE)
-	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, SHEET_HEIGHT)
+	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, MAX_SHEET_HEIGHT)
 
 
 ## The x where the lines from a child's parents run along its lane.
@@ -384,12 +389,14 @@ func _chemistry_color() -> Color:
 func _show_details() -> void:
 	_unlock_button.visible = false
 	if _selected == "":
+		_title.text = ""
 		_details.text = ""
 		return
 	var entry: Dictionary = _entries[_selected]
 	var cause := Story.trait_cause(entry, _game.planet, _game.chemistry["id"])
+	_title.text = entry["name"]
 	var lines: Array[String] = [
-		"%s (%s, tier %d)" % [entry["name"], entry["kind"], entry["tier"]],
+		"%s, tier %d" % [String(entry["kind"]).capitalize(), entry["tier"]],
 		entry["description"],
 	]
 	var state: GameState.NodeState = _game.node_state(_selected)
@@ -407,6 +414,27 @@ func _show_details() -> void:
 			lines.append("%s %s" % [mark, requirement["text"]])
 	_unlock_button.visible = _game.can_unlock(_selected) == ""
 	_details.text = "\n".join(lines)
+	_fit_sheet()
+
+
+## Makes the sheet as tall as its content, up to MAX_SHEET_HEIGHT; the details scroll
+## inside it when they are longer. Measured at the width the details get on the sheet,
+## since the sheet may not have been laid out yet.
+func _fit_sheet() -> void:
+	var margins := (
+		_sheet_margin.get_theme_constant("margin_left")
+		+ _sheet_margin.get_theme_constant("margin_right")
+	)
+	_details.size.x = _sheet.size.x - margins
+	_details_scroll.custom_minimum_size.y = 0
+	var frame_height := _sheet.get_combined_minimum_size().y
+	_sheet_height = minf(frame_height + _details.get_content_height(), MAX_SHEET_HEIGHT)
+	_details_scroll.custom_minimum_size.y = _sheet_height - frame_height
+	# A slide still running would end where the sheet of the trait tapped before ends.
+	if _slide != null:
+		_slide.kill()
+	_sheet.offset_top = -_sheet_height
+	_sheet.offset_bottom = 0
 
 
 ## What the trait would do for the species on this map: where it fits, how it changes the
