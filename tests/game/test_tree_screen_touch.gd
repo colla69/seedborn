@@ -76,7 +76,7 @@ func test_a_tap_on_a_trait_opens_it() -> void:
 	var button := _lower_button(screen)
 	DragInput.tap(button.get_global_rect().get_center())
 	assert_true(screen.get_node("%Sheet").visible, "the sheet opens")
-	assert_true(screen.get_node("%Details").text.begins_with(button.text))
+	assert_eq(screen.get_node("%Title").text, button.text)
 	screen.free()
 
 

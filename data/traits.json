@@ -524,7 +524,7 @@
   {
     "id": "mind_bloom",
     "name": "Mind Bloom",
-    "description": "A swollen brain that turns the smells it remembers into plans.",
+    "description": "A swollen brain that makes plans out of the smells it remembers.",
     "kind": "sense",
     "tier": 3,
     "after": ["scent_map"],
@@ -644,7 +644,7 @@
   {
     "id": "forge_blood",
     "name": "Forge Blood",
-    "description": "The ground iron turns into hot, rich blood that keeps the body going in any cold.",
+    "description": "The ground iron becomes hot, rich blood that keeps the body going in any cold.",
     "kind": "metabolism",
     "tier": 3,
     "after": ["ore_gizzard"],

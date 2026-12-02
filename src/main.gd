@@ -139,14 +139,14 @@ func _show_last_points() -> void:
 		label.text = _last_points_text(_kept_game)
 
 
-## How the game in progress earned its EP last turn.
+## How the game in progress earned its EP in the last skip.
 static func _last_points_text(game: RefCounted) -> String:
-	# Before the first turn there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
+	# Before the first skip there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
 	if game.turn == 1:
-		return "Last turn: none yet"
+		return "Last skip: none yet"
 	var regions: int = game.last_regions_held
 	return (
-		"Last turn: +%d base (%d + %d %s), +%d pressure"
+		"Last skip: +%d base (%d + %d %s), +%d pressure"
 		% [
 			game.last_base_points,
 			GameState.BASE_POINTS,

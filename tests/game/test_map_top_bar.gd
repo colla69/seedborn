@@ -58,12 +58,12 @@ func test_the_seed_and_the_ep_breakdown_are_only_on_the_debug_screen() -> void:
 	root.add_child(screen)
 	for label: Node in screen.find_children("*", "Label", true, false):
 		var text: String = (label as Label).text
-		assert_true(not text.contains("Seed") and not text.contains("Last turn"), text)
+		assert_true(not text.contains("Seed") and not text.contains("Last skip"), text)
 	screen.get_node("%DebugButton").pressed.emit()
 	var debug: Control = root.get_node("Main")
 	assert_eq(debug.get_node("%SeedEdit").text, "42")
 	assert_true(debug.get_node("%LastPoints").visible, "the breakdown shows")
-	assert_true(debug.get_node("%LastPoints").text.begins_with("Last turn: +"))
+	assert_true(debug.get_node("%LastPoints").text.begins_with("Last skip: +"))
 	screen.free()
 	debug.free()
 
