@@ -2,6 +2,8 @@
 ## Run it with ./scripts/test.sh.
 extends SceneTree
 
+const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
+
 
 func _initialize() -> void:
 	# Deferred so the root is inside the tree: a scene test needs _ready to run.
@@ -11,6 +13,8 @@ func _initialize() -> void:
 func _run_all() -> void:
 	var failed := 0
 	var passed := 0
+	# A test must not wait for the voice because of audio the game ships in assets/voice/.
+	VoiceTestAudio.take_away_audio(root.get_node("Voice"))
 	for path in _find_tests("res://tests"):
 		var script: GDScript = load(path)
 		for method in script.get_script_method_list():
