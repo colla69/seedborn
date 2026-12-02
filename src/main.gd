@@ -57,9 +57,6 @@ func _ready() -> void:
 	%GlobeButton.pressed.connect(_on_globe_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
-	%LastPoints.visible = _kept_game != null
-	if _kept_game != null:
-		%LastPoints.text = _last_points_text(_kept_game)
 	if _seed_given:
 		_show_planet()
 	else:
@@ -127,6 +124,19 @@ func _show_planet() -> void:
 	var starting := TraitPicker.starting_traits(tree)
 	%PossibleTraits.text = "possible: %s" % _names(possible)
 	%StartingTraits.text = "starting: %s" % _names(starting)
+	_show_last_points()
+
+
+## The EP breakdown of the kept game, only while the shown seed and Mild are its own.
+func _show_last_points() -> void:
+	var label: Label = %LastPoints
+	label.visible = (
+		_kept_game != null
+		and _kept_game.world_seed == _seed
+		and _kept_game.mild == _mild_toggle.button_pressed
+	)
+	if label.visible:
+		label.text = _last_points_text(_kept_game)
 
 
 ## How the game in progress earned its EP last turn.

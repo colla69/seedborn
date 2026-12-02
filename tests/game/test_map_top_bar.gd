@@ -6,6 +6,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const DebugScene := preload("res://src/main.tscn")
 
 const SCRIPTED_TURNS := 20
 ## The board on seed 5 after SCRIPTED_TURNS turns, while turn, EP, life, seed and the EP
@@ -28,6 +29,26 @@ func test_the_top_bar_leaves_the_board_room() -> void:
 	phone.free()
 
 
+## Info grows with a tapped region's text and takes the room from the board. The hexes
+## stay where they are, so the player can tap a neighbor next.
+func test_a_longer_info_does_not_move_the_hexes() -> void:
+	var game := GameState.new_game(5, true)
+	for turn: int in SCRIPTED_TURNS:
+		ScriptedPlay.play_turn(game)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	var held: int = game.populations.keys()[0]
+	var before: Rect2 = board.get_global_rect()
+	var hex: Rect2 = board.hex_rect(held)
+	board.region_tapped.emit(held)
+	await Phone.lay_out()
+	assert_true(board.size.y < before.size.y, "the region's text takes room from the board")
+	assert_eq(board.global_position + board.hex_rect(held).position, before.position + hex.position)
+	phone.free()
+
+
 func test_the_seed_and_the_ep_breakdown_are_only_on_the_debug_screen() -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var game := GameState.new_game(42, true)
@@ -47,8 +68,25 @@ func test_the_seed_and_the_ep_breakdown_are_only_on_the_debug_screen() -> void:
 	debug.free()
 
 
+func test_the_breakdown_hides_while_the_debug_screen_shows_another_seed() -> void:
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var debug: Control = DebugScene.instantiate()
+	debug.start_with(42, true)
+	debug.keep_game(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(debug)
+	var label: Control = debug.get_node("%LastPoints")
+	assert_true(label.visible, "the game's own seed")
+	(debug.get_node("%SeedEdit") as LineEdit).text_submitted.emit("7")
+	assert_true(not label.visible, "another seed")
+	(debug.get_node("%SeedEdit") as LineEdit).text_submitted.emit("42")
+	debug.get_node("%MildToggle").button_pressed = false
+	assert_true(not label.visible, "another Mild")
+	debug.free()
+
+
 func test_the_debug_screen_without_a_game_hides_the_breakdown() -> void:
-	var debug: Control = (load("res://src/main.tscn") as PackedScene).instantiate()
+	var debug: Control = DebugScene.instantiate()
 	debug.start_with(42, true)
 	(Engine.get_main_loop() as SceneTree).root.add_child(debug)
 	assert_true(not debug.get_node("%LastPoints").visible, "no game, no breakdown")
