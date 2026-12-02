@@ -69,6 +69,7 @@ func test_end_turn_with_no_audio_files_does_not_wait() -> void:
 	var game := GameState.new_game(7, true)
 	var screen := _open_screen(game)
 	var voice := _voice_with_test_audio(screen)
+	# Silences the opening line and takes every audio file away.
 	VoiceTestAudio.reset(voice)
 	screen.get_node("%EndTurnButton").pressed.emit()
 	screen.get_node("%EndTurnButton").pressed.emit()

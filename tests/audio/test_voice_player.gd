@@ -123,6 +123,7 @@ func test_skip_rest_stops_the_voice_and_lets_the_game_go_on() -> void:
 func test_lines_without_audio_never_hold_the_game() -> void:
 	var setup := _player()
 	var player: Node = setup[0]
+	VoiceTestAudio.take_away_audio(player)
 	var game := GameState.new_game(7, true)
 	game.end_turn()
 	player.say(game.last_story)
