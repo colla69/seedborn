@@ -139,6 +139,12 @@ func _fill(names: Dictionary) -> void:
 	_add_mark(
 		"Population", "Population", "How many of your species live here.", {"population": true}
 	)
+	_add_mark(
+		"Predators",
+		"Predators",
+		"Predators here, and how many.",
+		{"badge": HexBoard.PREDATOR_COLOR}
+	)
 
 
 ## mark sets the Swatch fields that differ from a plain hex of MARK_GROUND.
@@ -192,6 +198,8 @@ class Swatch:
 	var outline := CLEAR
 	var inset := CLEAR
 	var population := false
+	## The predator badge, at the top of the hex as on the board.
+	var badge := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -206,15 +214,21 @@ class Swatch:
 		var width := HexBoard.OUTLINE_WIDTH / 2.0
 		draw_polyline(HexBoard.corners(center, radius - width * 2.0), inset, width)
 		draw_polyline(HexBoard.corners(center, radius - width), outline, width)
-		if not population:
-			return
-		draw_circle(center, radius * HexBoard.MAX_CIRCLE * 0.7, HexBoard.POPULATION_COLOR)
+		if population:
+			draw_circle(center, radius * HexBoard.MAX_CIRCLE * 0.7, HexBoard.POPULATION_COLOR)
+			_draw_number(center, roundi(HexBoard.NUMBER_SIZE * 0.8))
+		if badge.a > 0.0:
+			var badge_center := center - Vector2(0, radius * HexBoard.PREDATOR_LIFT)
+			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
+			draw_rect(Rect2(badge_center - half, half * 2.0), badge)
+			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
+
+	func _draw_number(at: Vector2, font_size: int) -> void:
 		var font := get_theme_default_font()
-		var font_size := roundi(HexBoard.NUMBER_SIZE * 0.8)
 		var text_size := font.get_string_size(
 			SAMPLE_NUMBER, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
 		)
-		var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
+		var baseline := at + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
 		draw_string(
 			font,
 			baseline,

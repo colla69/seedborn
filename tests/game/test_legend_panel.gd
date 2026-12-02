@@ -6,7 +6,9 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 
-const MARKS: Array[String] = ["Lit", "Selected", "Warning", "Struck", "Closed", "Population"]
+const MARKS: Array[String] = [
+	"Lit", "Selected", "Warning", "Struck", "Closed", "Population", "Predators"
+]
 
 
 ## A biome added to the board later fails here until the key names and explains it.
@@ -46,6 +48,7 @@ func test_every_mark_the_board_draws_has_a_row_in_the_board_color() -> void:
 	assert_eq(swatch.call("Struck").tint, HexBoard.STRUCK_COLOR)
 	assert_eq(swatch.call("Closed").tint, HexBoard.CLOSED_COLOR)
 	assert_true(swatch.call("Population").population)
+	assert_eq(swatch.call("Predators").badge, HexBoard.PREDATOR_COLOR)
 	panel.free()
 
 
