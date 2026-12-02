@@ -7,14 +7,19 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
-const TOUCH_MIN := 48.0
-const MIN_FONT_SIZE := 20
+## About 48 dp on a typical phone.
+const TOUCH_MIN := 88.0
+## The theme's SmallButton size, which the owner set on 2 Dec 2026.
+const MIN_FONT_SIZE := 19
 ## Lanes closer than this read as one line.
 const MIN_LANE_STEP := 5.0
 const GAP_MIN := 16.0
 ## The height of the tree on seed 42 in the layout of #77, which stacked the tiers top to
 ## bottom. Measured on dev at d0b53ce, 29 Nov 2026.
 const OLD_HEIGHT_SEED_42 := 3936.0
+## The node height then. Nodes grew to the 88 px a thumb needs on 2 Dec 2026, so the old
+## height is scaled by the same share before the two are compared.
+const OLD_NODE_HEIGHT := 64.0
 
 
 func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
@@ -68,7 +73,8 @@ func test_the_tree_on_seed_42_takes_at_most_half_the_old_height() -> void:
 	var lowest := 0.0
 	for button: Button in screen.get_node("%Canvas").get_children():
 		lowest = maxf(lowest, button.get_rect().end.y)
-	assert_true(lowest <= OLD_HEIGHT_SEED_42 / 2, "%d px" % lowest)
+	var old_height := OLD_HEIGHT_SEED_42 * TreeScreen.NODE_SIZE.y / OLD_NODE_HEIGHT
+	assert_true(lowest <= old_height / 2, "%d px" % lowest)
 	screen.free()
 
 

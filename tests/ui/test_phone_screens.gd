@@ -22,6 +22,90 @@ const Book := preload("res://src/story/book.gd")
 const SEEDS := 20
 const STORY_TURNS := 20
 const BOOK_TURNS := 40
+## About 48 dp on a typical phone, the least a thumb can tap.
+const TAP_HEIGHT := 88.0
+
+
+## Every visible button of every screen, each with its panels and menus open, at 720 x 1280.
+func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
+	assert_eq(Phone.MIN_TAP_HEIGHT, TAP_HEIGHT, "the fit tests check the same height")
+	var game := _game_with_two_events_on_the_held_region()
+	var played := GameState.new_game(5, true)
+	for turn: int in STORY_TURNS:
+		ScriptedPlay.play_turn(played)
+	var on_game := func(screen: Control) -> void: screen.start_with(game)
+	var cases: Array[Dictionary] = [
+		{
+			"name": "debug",
+			"scene": MainScene,
+			"setup": func(s: Control) -> void: s.start_with(5, true)
+		},
+		{"name": "map after a turn", "scene": MapScreenScene, "setup": on_game, "after": _end_turn},
+		{
+			"name": "action menu",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _open_menu.bind(game)
+		},
+		{
+			"name": "voice",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%VoiceButton", 0.0)
+		},
+		{
+			"name": "history",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
+		},
+		{"name": "tree", "scene": TreeScreenScene, "setup": on_game},
+		{
+			"name": "tree sheet",
+			"scene": TreeScreenScene,
+			"setup": on_game,
+			"after": _open_sheet.bind(game.tree[0]["id"])
+		},
+		{
+			"name": "book",
+			"scene": BookScreenScene,
+			"setup": func(s: Control) -> void: s.start_with(played)
+		},
+	]
+	for case: Dictionary in cases:
+		var phone := Phone.open(case["scene"], case["setup"])
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		if case.has("after"):
+			await (case["after"] as Callable).call(screen)
+			await Phone.lay_out()
+		var buttons := screen.find_children("*", "BaseButton", true, false)
+		assert_true(not buttons.is_empty(), case["name"])
+		for node: Node in buttons:
+			var button := node as BaseButton
+			if button.is_visible_in_tree():
+				assert_true(
+					button.size.y >= TAP_HEIGHT,
+					"%s: %s is %d px high" % [case["name"], button.name, button.size.y]
+				)
+		phone.free()
+
+
+func _end_turn(screen: Control) -> void:
+	screen.get_node("%EndTurnButton").pressed.emit()
+
+
+func _open_menu(screen: Control, game: RefCounted) -> void:
+	var source: int = game.populations.keys()[0]
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(source)
+	board.region_tapped.emit(game.region_map.regions[source]["neighbors"][0])
+	assert_true(screen.get_node("%ActionMenu").visible, "the action menu opens")
+
+
+func _press(screen: Control, button: String, slide_seconds: float) -> void:
+	screen.get_node(button).pressed.emit()
+	await screen.get_tree().create_timer(slide_seconds + 0.1).timeout
 
 
 func test_the_debug_screen_fits_a_phone() -> void:
@@ -126,7 +210,7 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
 		assert_true(board.get_global_rect().grow(Phone.SLACK).encloses(strip), label)
 		for button: String in ["%FleeButton", "%StayButton"]:
-			assert_true((screen.get_node(button) as Control).size.y >= 48, label)
+			assert_true((screen.get_node(button) as Control).size.y >= Phone.MIN_TAP_HEIGHT, label)
 		phone.free()
 	assert_true(shown > 0, "no seed handed a choice")
 

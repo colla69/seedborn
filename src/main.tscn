@@ -37,7 +37,7 @@ theme_override_constants/separation = 24
 
 [node name="BackButton" type="Button" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Back"
 
@@ -52,7 +52,7 @@ theme_override_constants/separation = 16
 
 [node name="SeedEdit" type="LineEdit" parent="Margin/Scroll/Column/SeedRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Seed"
@@ -60,25 +60,25 @@ virtual_keyboard_type = 2
 
 [node name="ShowButton" type="Button" parent="Margin/Scroll/Column/SeedRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 80)
+custom_minimum_size = Vector2(136, 88)
 layout_mode = 2
 text = "Show"
 
 [node name="NewSeedButton" type="Button" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "New seed"
 
 [node name="MildToggle" type="CheckButton" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Mild"
 
 [node name="GlobeButton" type="Button" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Globe"
 

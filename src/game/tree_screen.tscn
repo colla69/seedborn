@@ -35,7 +35,7 @@ theme_override_constants/separation = 16
 
 [node name="BackButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 96)
+custom_minimum_size = Vector2(170, 88)
 layout_mode = 2
 text = "Back"
 
@@ -83,7 +83,7 @@ theme_override_constants/separation = 16
 
 [node name="CloseButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 72)
+custom_minimum_size = Vector2(170, 88)
 layout_mode = 2
 size_flags_horizontal = 8
 text = "Close"
@@ -106,6 +106,6 @@ autowrap_mode = 3
 
 [node name="UnlockButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Unlock"
