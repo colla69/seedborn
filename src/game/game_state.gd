@@ -641,8 +641,8 @@ func _relocate(from_id: int, to_id: int) -> int:
 
 
 ## The neighbor of region_id with the best fit, the lowest id on a tie, that is open, that
-## has room and that neither the event nor another regional event striking now hits, or
-## NO_REGION when there is none: a flight never runs into another event.
+## has room and that neither the event nor another regional event hits from now until the
+## event ends, or NO_REGION when there is none: a flight never runs into another event.
 func _refuge(region_id: int, event: Dictionary) -> int:
 	return _refuge_in(populations, region_id, event)
 
@@ -650,7 +650,10 @@ func _refuge(region_id: int, event: Dictionary) -> int:
 ## _refuge() as it would be with these sizes, region id → population.
 func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
 	var struck := {}
-	for other: Dictionary in active_at(turn):
+	for other: Dictionary in events:
+		# The choice opens before the event starts, so what strikes later counts too.
+		if other["end_turn"] < turn or other["start_turn"] > event["end_turn"]:
+			continue
 		# A global event strikes every neighbor alike, so it cannot set one apart.
 		if event_types[other["event_id"]]["scope"] == EventCatalog.GLOBAL:
 			continue

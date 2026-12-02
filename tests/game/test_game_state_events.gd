@@ -93,13 +93,14 @@ func test_no_flight_when_the_refuges_lack_room_for_all() -> void:
 
 
 ## Seed 0 once fled a volcano into a land the methane rain struck, and the book later
-## found them back in the rain with no return told.
+## found them back in the rain with no return told. The choice opens before the event
+## starts, so a rain that starts later, while the fled event still strikes, counts too.
 func test_a_flight_never_runs_into_another_regional_event() -> void:
-	var game := _game_with_quake_on_region_0(1, 1)
+	var game := _game_with_quake_on_region_0(4, 5)
 	var neighbors: Array = game.region_map.regions[0]["neighbors"]
 	var open: int = neighbors[neighbors.size() - 1]
 	var rained: Array = neighbors.filter(func(id: int) -> bool: return id != open)
-	game.events.append({"event_id": "quake", "start_turn": 1, "end_turn": 1, "regions": rained})
+	game.events.append({"event_id": "quake", "start_turn": 5, "end_turn": 6, "regions": rained})
 	game.pending_choice = 0
 	assert_true(game.flee())
 	assert_eq(game.populations, {open: 10})
