@@ -36,7 +36,6 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 	screen.get_node("%StayButton").pressed.emit()
 	screen.get_node("%EndTurnButton").pressed.emit()
 	assert_true(strip.visible, "a story after the first turn")
-	assert_eq(strip.mouse_filter, Control.MOUSE_FILTER_IGNORE, "taps reach the board")
 	assert_eq(story.text, Narration.text_of(game.last_story))
 	assert_true(not story.text.is_empty(), "the text of the first turn")
 	screen.free()

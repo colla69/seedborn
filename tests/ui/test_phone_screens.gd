@@ -181,16 +181,13 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 		var label := "seed %d, turn %d" % [seed_value, longest_turn]
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		# On the board, so it takes no room from the buttons below it.
-		var board: Control = screen.get_node("%Board")
-		var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
-		assert_true(board.get_global_rect().grow(Phone.SLACK).encloses(strip), label)
+		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
 		phone.free()
 	assert_true(shown > 0, "no seed told a story")
 
 
 ## The first choice of each seed's scripted play, waiting on the map screen: its two
-## answers in the story strip, which stays on the board, and End turn held.
+## answers in the story strip, which covers no hex, and End turn held.
 func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 	var shown := 0
 	for seed_value: int in SEEDS:
@@ -212,13 +209,24 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		assert_true(screen.get_node("%EndTurnButton").disabled, label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		var board: Control = screen.get_node("%Board")
-		var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
-		assert_true(board.get_global_rect().grow(Phone.SLACK).encloses(strip), label)
+		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
 		for button: String in ["%FleeButton", "%StayButton"]:
 			assert_true((screen.get_node(button) as Control).size.y >= Phone.MIN_TAP_HEIGHT, label)
 		phone.free()
 	assert_true(shown > 0, "no seed handed a choice")
+
+
+## The regions whose hex the story strip covers, even in part.
+func _hexes_under_the_story(screen: Control, game: RefCounted) -> Array[int]:
+	var board: Control = screen.get_node("%Board")
+	var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
+	var covered: Array[int] = []
+	for region_id: int in game.region_map.regions.size():
+		var hex: Rect2 = board.hex_rect(region_id)
+		hex.position += board.global_position
+		if hex.intersects(strip):
+			covered.append(region_id)
+	return covered
 
 
 ## The number of scripted turns after which the narrator's text is the longest, or 0
@@ -237,6 +245,7 @@ func _longest_story_turn(seed_value: int) -> int:
 
 
 ## The fullest map screen: after a turn, with news and a hint, Info on any tapped region.
+## Info keeps its height, so a tap moves neither the board nor the buttons below it.
 func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> void:
 	var games: Array[RefCounted] = [_game_with_two_events_on_the_held_region()]
 	for seed_value: int in SEEDS:
@@ -251,6 +260,10 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 		if game == games[0]:
 			assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
 			assert_true(not TurnHint.text(game).is_empty(), "a hint in the news")
+		await Phone.lay_out()
+		var bottom_bar: Control = screen.get_node("%EvolveButton").get_parent()
+		var board_rect := board.get_global_rect()
+		var bar_rect := bottom_bar.get_global_rect()
 		for region_id: int in game.region_map.regions.size():
 			# A held region is selected on the first tap, which adds the most Info lines.
 			board.region_tapped.emit(region_id)
@@ -258,6 +271,8 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 			var label := "seed %d, region %d" % [game.world_seed, region_id]
 			var found := Phone.problems(phone)
 			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+			assert_eq(board.get_global_rect(), board_rect, "%s: the board stays" % label)
+			assert_eq(bottom_bar.get_global_rect(), bar_rect, "%s: the bottom bar stays" % label)
 			# The second tap clears the selection for the next region.
 			board.region_tapped.emit(region_id)
 		phone.free()
