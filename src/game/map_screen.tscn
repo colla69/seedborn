@@ -167,6 +167,14 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 3
 
+[node name="SkipVoiceButton" type="Button" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "Skip the rest of the voice"
+
 [node name="BottomBar" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
 theme_override_constants/separation = 16

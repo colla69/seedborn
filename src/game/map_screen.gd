@@ -16,6 +16,9 @@ const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const VOICE_AUTOLOAD := "Voice"
+const END_TURN_TEXT := "End turn"
+## The End turn button while the turn waits for the voice.
+const WAITING_TEXT := "Waiting…"
 ## Above the 48 px a finger needs.
 const BANNER_HEIGHT := 64
 ## Room between a banner's changes and its right edge.
@@ -79,6 +82,7 @@ func _ready() -> void:
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
+	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 	_show_story()
@@ -97,8 +101,31 @@ func _input(event: InputEvent) -> void:
 		_show_selection()
 
 
-## When the species dies out, the book of the game opens in place of the map.
+## The turn waits while the voice holds the game, until it is quiet or the player skips
+## the rest of it.
 func _on_end_turn_pressed() -> void:
+	var voice := _voice()
+	if not voice.holds_game():
+		_end_turn()
+		return
+	%EndTurnButton.disabled = true
+	%EndTurnButton.text = WAITING_TEXT
+	%SkipVoiceButton.visible = true
+	voice.quiet.connect(_on_voice_quiet, CONNECT_ONE_SHOT)
+
+
+func _on_voice_quiet() -> void:
+	%EndTurnButton.text = END_TURN_TEXT
+	%SkipVoiceButton.visible = false
+	_end_turn()
+
+
+func _on_skip_voice_pressed() -> void:
+	_voice().skip_rest()
+
+
+## When the species dies out, the book of the game opens in place of the map.
+func _end_turn() -> void:
 	_game.end_turn()
 	_voice().say(_game.last_story)
 	if _game.populations.is_empty():
@@ -296,12 +323,12 @@ func _show_story() -> void:
 
 
 ## The answers of the waiting choice under the story, and End turn held until one is
-## picked.
+## picked, or while the turn waits for the voice.
 func _show_choice() -> void:
 	var waiting: bool = _game.pending_choice != GameState.NO_CHOICE
 	var beat := _choice_beat()
 	%ChoiceButtons.visible = waiting and not beat.is_empty()
-	%EndTurnButton.disabled = waiting
+	%EndTurnButton.disabled = waiting or %SkipVoiceButton.visible
 	if not %ChoiceButtons.visible:
 		return
 	var can_flee: bool = _game.can_flee()
