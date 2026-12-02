@@ -65,6 +65,8 @@ const RECORD_CHOICE := "choice"
 ##   with the same rule on its regions;
 ## - event_over_fled: the event is over, the player had answered with Flee, and the
 ##   species holds none of the regions it hit;
+## - event_over_returned: the event is over, the player had answered with Flee, and the
+##   species holds a region it hit again, so its close must not say they never left;
 ## - region_new_kind: the species holds the region, and held no region of its biome before;
 ## - region_thriving: the species holds the region, fits it well enough to grow, and has
 ##   THRIVING or more there, after fewer than THRIVING at the last turn;
@@ -99,6 +101,7 @@ const FACTS: Array[String] = [
 	"event_struck_fled",
 	"event_struck_stayed",
 	"event_over_fled",
+	"event_over_returned",
 	"region_new_kind",
 	"region_thriving",
 	"region_came_to_fit",
@@ -235,6 +238,12 @@ func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
 		)
 		entry["returning"] = _left.erase("the %s" % slots["region"])
 	record.append(entry)
+
+
+## Counts where, such as "the Plains", as a land the story told them gone from, so a
+## later spread or move into a land of that name is told as a return.
+func note_left(where: String) -> void:
+	_left[where] = true
 
 
 func has_ended() -> bool:
@@ -521,6 +530,8 @@ func _holds_answer_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			holds = not _is_coming(game, subject) and stayed
 		"event_over_fled":
 			holds = _is_over(game, subject) and fled
+		"event_over_returned":
+			holds = _is_over(game, subject) and _answered(game, subject, game.FLED) and in_path
 		_:
 			push_error("threads.json names an unknown fact: %s" % fact)
 	return holds

@@ -496,6 +496,9 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 			"event_over_fled":
 				var over: bool = event["end_turn"] < game.turn
 				return over and answer == GameState.FLED and not hits_held
+			"event_over_returned":
+				var ended: bool = event["end_turn"] < game.turn
+				return ended and answer == GameState.FLED and hits_held
 			"event_announced":
 				var ahead: int = event["start_turn"] - game.turn
 				return 0 < ahead and ahead <= GameState.ANNOUNCE_TURNS and (is_global or hits_held)

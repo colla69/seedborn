@@ -1,9 +1,11 @@
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 ## A trait that needs gravity at most 2, so a quake (gravity +1) on gravity 2 breaks it.
 const LOW_GRAVITY := {"requires": {"gravity": {"max": 2}}}
+const NO_REGION: int = GameState.NO_REGION
 
 
 func test_new_game_schedules_events_for_two_hundred_turns() -> void:
@@ -61,6 +63,68 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	)
 
 
+## A flight into a neighbor with little room once left the rest in the event's path,
+## though another neighbor had room.
+func test_flee_sends_what_does_not_fit_the_best_refuge_on_to_the_next() -> void:
+	var game := _game_with_quake_on_region_0(4, 4)
+	game.region_map.regions[6]["dials"]["gravity"] = 5
+	assert_true(game.fit(1) > game.fit(6), "region 1 is the best refuge")
+	game.populations = {0: 60, 1: 80}
+	game.pending_choice = 0
+	assert_true(game.flee())
+	assert_true(not game.populations.has(0), "all left the quake: %s" % [game.populations])
+	assert_eq(game.populations[1], GameState.MAX_POPULATION)
+	assert_eq(game.total_population(), 140)
+
+
+## Seeds 3 and 10 once fled with every refuge full, left some in the path, and the book
+## told an escape and then that they held their ground.
+func test_no_flight_when_the_refuges_lack_room_for_all() -> void:
+	var game := _game_with_quake_on_region_0(4, 4)
+	var neighbors: Array = game.region_map.regions[0]["neighbors"]
+	game.populations = {0: 60}
+	for neighbor: int in neighbors:
+		game.populations[neighbor] = GameState.MAX_POPULATION - 10
+	game.pending_choice = 0
+	assert_true(neighbors.size() * 10 < 60, "the neighbors hold fewer than 60 more")
+	assert_true(not game.can_flee())
+	assert_true(not game.flee())
+	assert_eq(game.populations[0], 60)
+
+
+## Seed 0 once fled a volcano into a land the methane rain struck, and the book later
+## found them back in the rain with no return told. The choice opens before the event
+## starts, so a rain that starts later, while the fled event still strikes, counts too.
+func test_a_flight_never_runs_into_another_regional_event() -> void:
+	var game := _game_with_quake_on_region_0(4, 5)
+	var neighbors: Array = game.region_map.regions[0]["neighbors"]
+	var open: int = neighbors[neighbors.size() - 1]
+	var rained: Array = neighbors.filter(func(id: int) -> bool: return id != open)
+	game.events.append({"event_id": "quake", "start_turn": 5, "end_turn": 6, "regions": rained})
+	game.pending_choice = 0
+	assert_true(game.flee())
+	assert_eq(game.populations, {open: 10})
+
+
+## Seed 4 once fled a quake out of two lands, and the story counted only the land most of
+## them left: a later spread back into the other one went untold as a return.
+func test_a_flight_out_of_two_lands_counts_both_as_left() -> void:
+	var game := _game_with_quake_on_region_0(1, 1)
+	var other := NO_REGION
+	for neighbor: int in game.region_map.regions[0]["neighbors"]:
+		if game._region_names[neighbor] != game._region_names[0]:
+			other = neighbor
+			break
+	assert_true(other != NO_REGION, "region 0 has a neighbor of another name")
+	game.events[0]["regions"] = [0, other]
+	game.populations = {0: 30, other: 5}
+	game.pending_choice = 0
+	assert_true(game.flee())
+	var name: String = game._region_names[other]
+	game.narration.note_choice(game, "spread", {"region": name})
+	assert_true(game.narration.record.back()["returning"], "a spread into the %s" % name)
+
+
 func test_no_survival_points_before_the_event_ends() -> void:
 	var game := _game_with_quake_on_region_0(1, 2)
 	game.end_turn()
@@ -82,7 +146,7 @@ func test_same_seed_stays_equal_over_sixty_turns() -> void:
 
 
 ## A game whose species has only LOW_GRAVITY, with gravity 2 in regions 0 and 1 and a
-## single quake on region 0 from start_turn to end_turn.
+## single quake on region 0 from start_turn to end_turn, on a map with every region open.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	var game := GameState.new_game(3, true)
 	var entry: Dictionary = LOW_GRAVITY.duplicate()
@@ -98,4 +162,4 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	game.events = [
 		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
 	]
-	return game
+	return OpenMap.all_open(game)
