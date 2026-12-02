@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 ## Every screen, on many seeds, as a phone shows it: nothing reaches past the screen,
 ## nothing needs a sideways scroll, every button is big enough to tap. A new screen gets
 ## a test here.
@@ -402,6 +403,33 @@ func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> 
 		assert_true(move.text.contains(needs), "%s: %s" % [label, move.text])
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		phone.free()
+
+
+## Every rival shows on the board, and a tap on its region names it and its traits, while
+## the screen still fits.
+func test_the_map_screen_shows_rivals_and_their_traits_on_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var board: Control = screen.get_node("%Board")
+		var label := "seed %d" % seed_value
+		assert_true(not game.rivals.is_empty(), label)
+		for index: int in game.rivals.size():
+			var home: int = game.rivals[index]["home"]
+			assert_eq(board.rivals.get(home, {}).get("rival", -1), index, label)
+			board.region_tapped.emit(home)
+			await Phone.lay_out()
+			var info: String = screen.get_node("%Info").text
+			assert_true(info.contains("Rival: the %s" % game.rivals[index]["name"]), info)
+			for entry: Dictionary in game.rival_traits(index):
+				assert_true(info.contains(entry["name"]), "%s: %s" % [label, info])
+			var found := Phone.problems(phone)
+			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		phone.free()
 
 
