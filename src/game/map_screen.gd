@@ -506,9 +506,11 @@ func _show_selection() -> void:
 func _place_menu() -> void:
 	if not _menu.visible:
 		return
+	var offset := _board.global_position - global_position
 	var field: Rect2 = _board.hex_rect(_target)
-	field.position += _board.global_position - global_position
-	_menu.open_at(field, Rect2(Vector2.ZERO, size))
+	field.position += offset
+	var areas: Array[Rect2] = [Rect2(offset, _board.size), Rect2(Vector2.ZERO, size)]
+	_menu.open_at(field, areas)
 
 
 ## What a spread to _target does, or why it cannot.
