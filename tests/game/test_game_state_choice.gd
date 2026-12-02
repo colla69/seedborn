@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -126,6 +127,15 @@ func test_flee_cannot_be_picked_when_every_neighbor_is_hit() -> void:
 	assert_true(game.pending_choice != GameState.NO_CHOICE, "the choice still waits")
 
 
+## Seed 42 opens its first volcano's choice on turn 1, when only the first region is open.
+func test_flee_cannot_go_into_a_closed_region() -> void:
+	var game := GameState.new_game(42, true)
+	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
+	assert_true(not game.can_flee(), "every neighbor is closed")
+	assert_true(not game.flee())
+	assert_true(OpenMap.all_open(game).can_flee(), "with the map open, it can flee")
+
+
 func test_an_event_over_the_whole_planet_leaves_nowhere_to_flee() -> void:
 	var found := 0
 	for seed_value: int in 60:
@@ -232,7 +242,7 @@ func test_the_stay_lines_wait_for_the_species_to_be_in_the_path() -> void:
 ## The fled lines say they left the event's path. On seed 42 the species flees its first
 ## volcano and then goes back into a hit region, so the plain event lines must tell the rest.
 func test_the_fled_lines_wait_for_the_species_to_be_out_of_the_path() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
 	assert_true(game.flee(), "seed 42 can flee its first volcano")
 	var hit: Array = game.events[0]["regions"]
@@ -319,7 +329,7 @@ static func _threads_choice() -> Array:
 static func _game_with_choice(wanted: Callable, seed_value: int = -1) -> RefCounted:
 	var seeds: Array = range(SEEDS) if seed_value < 0 else [seed_value]
 	for each: int in seeds:
-		var game := GameState.new_game(each, each % 2 == 0)
+		var game := OpenMap.all_open(GameState.new_game(each, each % 2 == 0))
 		for turn: int in TURNS:
 			if game.pending_choice != GameState.NO_CHOICE and wanted.call(game):
 				return game

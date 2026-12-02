@@ -235,8 +235,11 @@ of this section, they win.
 - **Traits open the map.** Each kind of region is closed until the species has a trait
   that lets it get there and live there: fins for the seas, legs for land, and later
   traits for ice, lava, vents and the rest. With only the seed of life the species
-  cannot leave its first region. The map shows each closed region with the trait that
-  opens it, so the skill tree has a visible goal. Expanding is hard on purpose.
+  holds its first region and cannot spread; the first trait is what lets it move
+  (decided 2 Dec 2026). Every other region is closed, those of the home biome too, and
+  every biome has a tier 1 trait that opens it. The map shows each closed region with
+  the trait that opens it, and the skill tree marks the traits that open new ground, so
+  the tree has a visible goal. Expanding is hard on purpose.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger

@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 ## On seed 42 the species starts in region 4, and a volcano hits regions 4, 5 and 9 from
 ## turn 4. Region 3, a neighbor of region 4, is Deep Caves.
@@ -57,7 +58,7 @@ func test_a_refused_action_logs_nothing() -> void:
 
 ## End turns to turn 4, when the volcano hits; spread, move back, unlock; then on to turn 8.
 func _scripted_game() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	for turn: int in 3:
 		game.end_turn()
 	assert_true(game.spread(START, NEIGHBOR), "spread")

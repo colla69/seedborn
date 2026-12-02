@@ -259,6 +259,16 @@ func _show_events() -> void:
 		_add_banner("%s in %s" % [_event_name(event), _turns(wait)], event)
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
+	_board.show_closed(_closed_regions())
+
+
+## The regions no unlocked trait opens yet.
+func _closed_regions() -> Array[int]:
+	var closed: Array[int] = []
+	for region: Dictionary in _game.region_map.regions:
+		if not _game.is_open(region["id"]):
+			closed.append(region["id"])
+	return closed
 
 
 func _add_banner(text: String, event: Dictionary) -> void:
@@ -457,19 +467,22 @@ func _place_menu() -> void:
 
 ## What a spread to _target does, or why it cannot.
 func _spread_detail() -> String:
+	if not _game.is_open(_target):
+		return _closed_detail()
 	var population: int = _game.populations.get(_selected, 0)
 	if population < GameState.SPREAD_MIN_POPULATION:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
 	if _game.evolution_points < GameState.SPREAD_COST:
 		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
-	# Counted as GameState.spread() counts. GameState is at the linter's limit of public
-	# methods, so the count is repeated here, and the tests check it against the result.
+	# Counted as GameState.spread() counts; the tests check it against the result.
 	var going := floori(population / 2.0)
 	return "%d go, %d stay" % [going, population - going]
 
 
 ## What a move to _target does, or why it cannot.
 func _move_detail() -> String:
+	if not _game.is_open(_target):
+		return _closed_detail()
 	if _game.evolution_points < GameState.MOVE_COST:
 		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
 	var population: int = _game.populations.get(_selected, 0)
@@ -481,6 +494,12 @@ func _move_detail() -> String:
 	if going == population:
 		return "all %d go" % going
 	return "%d go, %d stay" % [going, population - going]
+
+
+## Why the species may not enter _target: the first trait of the tree that opens it. Info
+## names them all; the menu has room for one.
+func _closed_detail() -> String:
+	return "needs %s" % _game.openers_of(_target)[0]
 
 
 func _is_neighbor_of_selected(region_id: int) -> bool:
@@ -506,6 +525,8 @@ func _region_info(region_id: int) -> String:
 		FitReport.reasons(_game, region_id),
 		"  ".join(dial_texts),
 	]
+	if not _game.is_open(region_id):
+		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
 		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]

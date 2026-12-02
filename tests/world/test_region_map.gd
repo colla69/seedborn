@@ -7,6 +7,7 @@ const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const SEED_COUNT := 200
 
@@ -129,12 +130,31 @@ func test_bad_biome_fields_are_errors() -> void:
 	assert_eq(BiomeCatalog.from_data([_biome({}), _biome({})]).errors.size(), 1)
 
 
+func test_a_biome_without_a_trait_that_opens_it_is_an_error() -> void:
+	var expected: Array[String] = ["test_bog: opened_by must be a non-empty list of trait ids"]
+	var entry := _biome({})
+	entry.erase("opened_by")
+	assert_eq(BiomeCatalog.from_data([entry]).errors, expected)
+	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": []})]).errors, expected)
+	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": [3]})]).errors.size(), 1)
+
+
+func test_every_shipped_biome_is_opened_by_catalog_traits() -> void:
+	var trait_ids := {}
+	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
+		trait_ids[entry["id"]] = true
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		for id: String in biome["opened_by"]:
+			assert_true(trait_ids.has(id), "%s: unknown trait %s" % [biome["id"], id])
+
+
 func _biome(overrides: Dictionary) -> Dictionary:
 	var entry := {
 		"id": "test_bog",
 		"name": "Test Bog",
 		"requires": {"light": {"max": 2}},
 		"modifiers": {"light": -1},
+		"opened_by": ["fin_tail"],
 	}
 	entry.merge(overrides, true)
 	return entry

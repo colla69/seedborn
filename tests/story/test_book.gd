@@ -6,6 +6,7 @@ const Book := preload("res://src/story/book.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -264,7 +265,7 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 ## so it told the volcano finding none of them there and then them meeting the next event
 ## there. A return into a land the book named is told.
 func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var start: int = game.populations.keys()[0]
 	var home: String = game.narration._region_names[start]
 	var away := -1
@@ -388,7 +389,7 @@ func test_the_book_tells_an_answer_to_an_event_once() -> void:
 
 func test_the_answer_to_an_events_choice_is_a_choice_in_the_book() -> void:
 	for answer: String in ["flee", "stay"]:
-		var game := GameState.new_game(42, true)
+		var game := OpenMap.all_open(GameState.new_game(42, true))
 		assert_true(game.pending_choice != game.NO_CHOICE, "seed 42 hands a choice at once")
 		var event_name: String = game._event_name(game.events[game.pending_choice]).to_lower()
 		var answered: bool = game.flee() if answer == "flee" else game.stay()
@@ -435,7 +436,7 @@ func test_a_flee_into_land_of_the_same_name_does_not_name_it() -> void:
 ## the name of the land it is fled from (same_name) or a name of its own (not same_name).
 static func _fleeing_at_once(same_name: bool) -> RefCounted:
 	for seed_value: int in 200:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := OpenMap.all_open(GameState.new_game(seed_value, seed_value % 2 == 0))
 		if not game.can_flee():
 			continue
 		var event: Dictionary = game.events[game.pending_choice]

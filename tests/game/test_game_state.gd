@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 const NEVER_MET := {"light": {"min": 5}}
 
@@ -195,7 +196,10 @@ func test_move_that_is_not_allowed_changes_nothing() -> void:
 
 
 func test_same_seed_and_same_moves_give_the_same_game() -> void:
-	var games: Array[RefCounted] = [GameState.new_game(42, true), GameState.new_game(42, true)]
+	var games: Array[RefCounted] = [
+		OpenMap.all_open(GameState.new_game(42, true)),
+		OpenMap.all_open(GameState.new_game(42, true)),
+	]
 	for game: RefCounted in games:
 		game.evolution_points = 10
 		var start: int = game.populations.keys()[0]
@@ -223,4 +227,4 @@ func _game_with_traits(traits: Array) -> RefCounted:
 	game.starting_count = traits.size()
 	game.populations = {0: 10}
 	game.evolution_points = 0
-	return game
+	return OpenMap.all_open(game)

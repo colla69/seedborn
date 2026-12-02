@@ -3,60 +3,70 @@
     "id": "plains",
     "name": "Plains",
     "requires": {},
-    "modifiers": {}
+    "modifiers": {},
+    "opened_by": ["stubby_legs", "stilt_legs", "spring_limbs", "wire_limbs"]
   },
   {
     "id": "highlands",
     "name": "Highlands",
     "requires": {},
-    "modifiers": {"light": 1, "atmosphere": -1, "temperature": -1}
+    "modifiers": {"light": 1, "atmosphere": -1, "temperature": -1},
+    "opened_by": ["stubby_legs", "grip_claws", "stilt_legs", "glider_flaps"]
   },
   {
     "id": "deep_caves",
     "name": "Deep Caves",
     "requires": {},
-    "modifiers": {"light": -2, "radiation": -1}
+    "modifiers": {"light": -2, "radiation": -1},
+    "opened_by": ["burrow_claws", "tremor_whiskers"]
   },
   {
     "id": "open_sea",
     "name": "Open Sea",
     "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}},
-    "modifiers": {"gravity": -1, "light": -1}
+    "modifiers": {"gravity": -1, "light": -1},
+    "opened_by": ["paddle_flippers", "fin_tail", "dart_fins"]
   },
   {
     "id": "shallows",
     "name": "Shallows",
     "requires": {"liquid": {"in": ["water", "ammonia", "methane"]}},
-    "modifiers": {"light": 1}
+    "modifiers": {"light": 1},
+    "opened_by": ["paddle_flippers", "fin_tail", "clam_shell"]
   },
   {
     "id": "ice_sheet",
     "name": "Ice Sheet",
     "requires": {"temperature": {"max": 1}},
-    "modifiers": {"temperature": -1, "light": 1}
+    "modifiers": {"temperature": -1, "light": 1},
+    "opened_by": ["frost_feet", "fluff_coat", "sand_skimmer"]
   },
   {
     "id": "volcanic_vents",
     "name": "Volcanic Vents",
     "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}},
-    "modifiers": {"temperature": 1, "radiation": 1}
+    "modifiers": {"temperature": 1, "radiation": 1},
+    "opened_by": ["heat_soles", "lava_gut", "fume_claws"]
   },
   {
     "id": "lava_field",
     "name": "Lava Field",
     "requires": {"temperature": {"min": 4}},
-    "modifiers": {"radiation": 1, "atmosphere": -1}
+    "modifiers": {"radiation": 1, "atmosphere": -1},
+    "opened_by": ["heat_soles", "lava_gut", "magma_crust"]
   },
   {
     "id": "crystal_spires",
     "name": "Crystal Spires",
     "requires": {"geology": {"any": ["crystal"]}},
-    "modifiers": {"light": 1, "radiation": 1}
+    "modifiers": {"light": 1, "radiation": 1},
+    "opened_by": ["grip_claws", "facet_shell"]
   },
   {
     "id": "dust_desert",
     "name": "Dust Desert",
     "requires": {"liquid": {"in": ["none"]}},
-    "modifiers": {"temperature": 1, "atmosphere": -1}
+    "modifiers": {"temperature": 1, "atmosphere": -1},
+    "opened_by": ["stubby_legs", "dust_scales", "sand_skimmer"]
   }
 ]
