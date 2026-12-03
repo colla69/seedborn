@@ -2,6 +2,7 @@
 ## rival met (issue #139).
 extends "res://tests/test_case.gd"
 
+const Book := preload("res://src/story/book.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
@@ -22,6 +23,20 @@ func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
 
 func test_a_rival_thread_opens_and_closes_in_a_scripted_game() -> void:
 	assert_true(_seeds_where_thread_opens_and_closes("rival") > 0)
+
+
+## Predators already down to the fewest when the species arrives did not starve on it: the
+## thread must not close as starved (review of #178).
+func test_predators_at_the_fewest_on_arrival_are_not_told_starved() -> void:
+	var game := _game_meeting_a_rival()
+	game.rivals = [] as Array[Dictionary]
+	game.predators = {SPECIES_REGION: {"kind": game.predator_kinds.keys()[0], "count": 1}}
+	for turn: int in 6:
+		var count_before: int = game.predators[SPECIES_REGION]["count"]
+		game.end_turn()
+		for beat: Dictionary in game.last_story:
+			if beat["fact"] == "predator_starved":
+				assert_true(count_before > GameState.PREDATOR_MIN, "turn %d: %s" % [turn, beat])
 
 
 func test_the_rival_choice_opens_on_the_first_meeting_only() -> void:
@@ -102,6 +117,27 @@ func test_a_species_a_rival_ends_gets_an_end_with_that_cause() -> void:
 	)
 	assert_eq(ends.size(), 1)
 	assert_eq(ends[0]["fact"], "rival_took_land")
+
+
+## The book of a species a rival ended tells a fight's outcome and ends with that cause,
+## not with a closing line that names none (review of #178).
+func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() -> void:
+	var game := GameState.new_game(LOST_TO_RIVAL_SEED, true)
+	for turn: int in TURNS:
+		ScriptedPlay.play_turn(game)
+		if game.populations.is_empty():
+			break
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+	var told: Array[Dictionary] = Book.sentences(game)
+	var rival_peaks: Array = game.narration.record.filter(
+		func(e: Dictionary) -> bool: return e.get("thread", "") == "rival" and e["beat"] == "peak"
+	)
+	var texts: Array = told.map(func(s: Dictionary) -> String: return s["text"])
+	var peaks_told: Array = rival_peaks.filter(
+		func(e: Dictionary) -> bool: return texts.has(e["text"])
+	)
+	assert_true(not peaks_told.is_empty(), "the book tells no fight with a rival")
+	assert_true(data["closing_by_end"]["rival_took_land"].has(told.back()["text"]))
 
 
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits

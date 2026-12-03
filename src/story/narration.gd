@@ -192,6 +192,8 @@ var _ever_opened: Dictionary = {}
 var _rng: SeedRng
 ## Population per region at the last tell().
 var _before: Dictionary = {}
+## Number of predators per region at the last tell().
+var _predators_before: Dictionary = {}
 ## Biomes of every region the species has held, at the last tell().
 var _biomes_held: Dictionary = {}
 ## The species' fit per region with no event counted, at the last tell().
@@ -292,6 +294,12 @@ func has_ended() -> bool:
 ## none: the turn tells them, but they would push the book past its length.
 func is_in_book(thread_id: String, beat: String) -> bool:
 	return _kinds.get(thread_id, {}).get("book", BEATS).has(beat)
+
+
+## Whether the book keeps only the first beat it keeps of each subject of the thread, as
+## "book_once" in data/threads.json asks: a rival fights often, but the book tells one fight.
+func is_once_in_book(thread_id: String) -> bool:
+	return _kinds.get(thread_id, {}).get("book_once", false)
 
 
 ## The region a beat tells of, the subject of a region thread, or NO_REGION for any
@@ -589,7 +597,7 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 	var fact: String = case["fact"]
 	var subject: int = thread["subject"]
 	if EnemyFacts.FACTS.has(fact):
-		return EnemyFacts.holds(fact, game, subject, _before)
+		return EnemyFacts.holds(fact, game, subject, _before, _predators_before)
 	if fact.begins_with("event_"):
 		return _holds_event_fact(fact, game, subject)
 	if fact.begins_with("species_"):
@@ -962,6 +970,8 @@ static func _key(thread: Dictionary) -> String:
 
 func _remember(game: RefCounted) -> void:
 	_before = game.populations.duplicate()
+	for region_id: int in game.predators:
+		_predators_before[region_id] = game.predators[region_id]["count"]
 	_most_regions = maxi(_most_regions, game.populations.size())
 	for region: Dictionary in game.region_map.regions:
 		_fit_before[region["id"]] = game.fit_with(region["id"], [])

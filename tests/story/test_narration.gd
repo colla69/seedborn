@@ -480,8 +480,9 @@ static func _cases(data: Dictionary) -> Array:
 	return cases
 
 
-## What the game showed up to now, from what it showed before: "populations" per region
-## and "fits" with no event counted, both as they are now; "biomes" and "most" regions
+## What the game showed up to now, from what it showed before: "populations" and
+## "predators" per region and "fits" with no event counted, all as they are now; "biomes"
+## and "most" regions
 ## held, up to now.
 static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
 	var biomes: Dictionary = before.get("biomes", {}).duplicate()
@@ -490,8 +491,12 @@ static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
 	var fits := {}
 	for region: Dictionary in game.region_map.regions:
 		fits[region["id"]] = game.fit_with(region["id"], [])
+	var predators := {}
+	for region_id: int in game.predators:
+		predators[region_id] = game.predators[region_id]["count"]
 	return {
 		"populations": game.populations.duplicate(),
+		"predators": predators,
 		"biomes": biomes,
 		"fits": fits,
 		"most": maxi(before.get("most", 0), game.populations.size()),
@@ -506,8 +511,9 @@ static func _age_deaths(game: RefCounted) -> int:
 
 
 ## The predator and rival facts, read from the game state as a player would see them.
-static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, before: Dictionary) -> bool:
+static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) -> bool:
 	var subject: int = beat["subject"]
+	var before: Dictionary = seen["populations"]
 	var held: bool = game.populations.has(subject)
 	var hunted: bool = held and game.predators.has(subject)
 	var eaten: int = game.last_deaths.get(subject, {}).get(GameState.DEATH_PREDATORS, 0)
@@ -533,14 +539,19 @@ static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, before: Dictio
 			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
 			return hunted and kind["protected_by"].any(game.unlocked.has)
 		"predator_starved":
-			return hunted and game.predators[subject]["count"] == GameState.PREDATOR_MIN
+			var count: int = game.predators[subject]["count"] if hunted else 0
+			var fell: bool = seen["predators"].get(subject, 0) > count
+			return hunted and count == GameState.PREDATOR_MIN and fell
 		"predator_left":
 			return not held
 		"rival_borders":
 			return not game.contact.borders(game, subject).is_empty()
 		"rival_took_land":
-			return last_stretch.any(
-				func(f: Dictionary) -> bool: return not f["won"] and before.has(f["region"])
+			return before.keys().all(
+				func(id: int) -> bool:
+					return last_stretch.any(
+						func(f: Dictionary) -> bool: return not f["won"] and f["region"] == id
+					)
 			)
 		"rival_fight_lost":
 			return not recent.is_empty() and not recent.back()["won"]
@@ -561,7 +572,7 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	var held: Dictionary = game.populations
 	var before: Dictionary = seen["populations"]
 	if beat["thread"] in ["predator", "rival"] or beat["fact"] == "rival_took_land":
-		return _enemy_fact_holds(game, beat, before)
+		return _enemy_fact_holds(game, beat, seen)
 	match beat["fact"]:
 		Narration.RETURN_FACT:
 			return beat["thread"] == Narration.RETURN_THREAD

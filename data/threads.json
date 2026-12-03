@@ -327,7 +327,8 @@
       "id": "rival",
       "subject": "rival",
       "repeat": 3,
-      "book": [],
+      "book": ["peak"],
+      "book_once": true,
       "early_close": ["rival_apart"],
       "choice": [
         {"text": "At the edge of their land, they met the {rival}. Another kind had come this far, and it wanted the same ground.",
@@ -345,19 +346,23 @@
       ],
       "beats": {
         "open": [
-          {"fact": "rival_fight_lost", "lines": [
-            "They and the {rival} fought at the border. The {rival} won.",
-            "A fight with the {rival} broke out at the border. They lost it."
+          {"fact": "rival_fight_lost",
+            "again": "Once more it came to a fight with the {rival}. They lost it.",
+            "lines": [
+            "The old quarrel with the {rival} broke out again at the border. The {rival} won.",
+            "The border with the {rival} flared up again. They lost the fight."
           ], "spoken": [
-            "They and another kind fought at the border. The other kind won.",
-            "A fight with another kind broke out at the border. They lost it."
+            "The old quarrel with the other kind broke out again at the border. The other kind won.",
+            "The border with the other kind flared up again. They lost the fight."
           ]},
-          {"fact": "rival_fight_won", "lines": [
-            "The {rival} fought them for the border, and lost.",
-            "A fight with the {rival} broke out at the border. They won it."
+          {"fact": "rival_fight_won",
+            "again": "Once more it came to a fight with the {rival}. They won it.",
+            "lines": [
+            "The old quarrel with the {rival} broke out again at the border. They won.",
+            "The border with the {rival} flared up again. They won the fight."
           ], "spoken": [
-            "Another kind fought them for the border, and lost.",
-            "A fight with another kind broke out at the border. They won it."
+            "The old quarrel with the other kind broke out again at the border. They won.",
+            "The border with the other kind flared up again. They won the fight."
           ]}
         ],
         "build": [
@@ -365,12 +370,14 @@
             "Along the border, the {rival} watched them, and they watched back.",
             "The {rival} grew on its side of the border. They grew on theirs.",
             "Neither they nor the {rival} gave up an inch of the border.",
-            "The border with the {rival} held, for now."
+            "The border with the {rival} held, for now.",
+            "They and the {rival} kept to their own sides of the border, and waited."
           ], "spoken": [
             "Along the border, the other kind watched them, and they watched back.",
             "The other kind grew on its side of the border. They grew on theirs.",
             "Neither side gave up an inch of the border.",
-            "The border with the other kind held, for now."
+            "The border with the other kind held, for now.",
+            "They and the other kind kept to their own sides of the border, and waited."
           ]}
         ],
         "peak": [
@@ -402,11 +409,11 @@
             "The other kind was behind them now. No border joined them anymore."
           ]},
           {"fact": "rival_land_theirs", "lines": [
-            "The {rival} held the land they had fought for. They did not take it back.",
-            "The {rival} had the better of them. They did not try again."
+            "The {rival} held the land they had fought for. For now, it stayed that way.",
+            "The {rival} had the better of them. For a while, they let the border be."
           ], "spoken": [
-            "The other kind held the land they had fought for. They did not take it back.",
-            "The other kind had the better of them. They did not try again."
+            "The other kind held the land they had fought for. For now, it stayed that way.",
+            "The other kind had the better of them. For a while, they let the border be."
           ]},
           {"fact": "rival_land_ours", "lines": [
             "The land they had fought the {rival} for was theirs. The {rival} kept its distance.",
@@ -443,12 +450,14 @@
             "In the {region}, the {predators} ate their fill of them.",
             "The {predators} of the {region} hunted them, year after year.",
             "Some of them never came back. The {predators} of the {region} were fed.",
-            "The {predators} took more of them in the {region}."
+            "The {predators} took more of them in the {region}.",
+            "In the {region}, they learned to fear the {predators}. Not all of them learned in time."
           ], "spoken": [
             "The hunters ate their fill of them.",
             "The hunters came for them, year after year.",
             "Some of them never came back. The hunters were fed.",
-            "The hunters took more of them."
+            "The hunters took more of them.",
+            "They learned to fear the hunters. Not all of them learned in time."
           ]}
         ],
         "peak": [
@@ -471,10 +480,10 @@
             "What they had become kept the hunters at bay."
           ]},
           {"fact": "predator_starved", "lines": [
-            "The {predators} of the {region} had eaten too well. Few hunters were left.",
+            "The {predators} of the {region} went hungry. Few hunters were left.",
             "In the {region}, the {predators} dwindled. The hunt was over."
           ], "spoken": [
-            "The hunters had eaten too well. Few hunters were left.",
+            "The hunters went hungry. Few hunters were left.",
             "The hunters dwindled. The hunt was over."
           ]},
           {"fact": "predator_left", "lines": [

@@ -42,6 +42,26 @@ func test_no_build_case_of_a_repeat_thread_is_also_a_peak_case() -> void:
 			assert_true(not peak_facts.has(case["fact"]), "%s: %s" % [kind["id"], case["fact"]])
 
 
+## The review of PR 178 found the rival thread opening a second time in the words of a first
+## fight, right after a close that said it was over. The enemy threads follow narrator.md:
+## a repeat thread has at least repeat + 2 build lines, and the rival thread, which can
+## open again, has an "again" line on each open case.
+func test_the_enemy_threads_follow_the_repeat_thread_rule() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	for kind: Dictionary in data["threads"]:
+		if not kind["id"] in ["predator", "rival"]:
+			continue
+		var build_lines := 0
+		for case: Dictionary in kind["beats"]["build"]:
+			build_lines += case["lines"].size()
+		assert_true(
+			build_lines >= kind["repeat"] + 2, "%s: %d build lines" % [kind["id"], build_lines]
+		)
+		if kind["id"] == "rival":
+			for case: Dictionary in kind["beats"]["open"]:
+				assert_true(case.has("again"), "rival open %s has no again line" % case["fact"])
+
+
 ## The review of PR 162 found a level-off peak followed at once by a level-off close
 ## (seed 5, stretches 7-8): "came to rest", then "found their level". The close tells the
 ## same fact as the peak, so it said nothing new. No numbers close repeats its peak's fact.
