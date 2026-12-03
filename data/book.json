@@ -33,6 +33,16 @@
       "They braced for the {event}.",
       "They did not run from the {event}."
     ],
+    "fight": [
+      "They went to fight the {rival}.",
+      "They took the fight to the {rival}.",
+      "They would not give the {rival} their border."
+    ],
+    "move_away": [
+      "They drew back from the {rival}.",
+      "They gave the {rival} their border and moved on.",
+      "They left the border to the {rival}."
+    ],
     "move": [
       "A whole band of them moved to the {region}.",
       "One group left its home for the {region}.",
@@ -68,5 +78,12 @@
     "In the end, none of them were left.",
     "One season, none of them woke. Their kind had died out.",
     "The last of them died, and the planet did not notice."
-  ]
+  ],
+  "closing_by_end": {
+    "rival_took_land": [
+      "In the end, another kind held all the land that had been theirs.",
+      "The last of their ground went to a rival kind, and none of them were left.",
+      "A rival kind won their last land from them. Their kind was gone."
+    ]
+  }
 }

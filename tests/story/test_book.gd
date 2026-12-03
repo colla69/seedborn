@@ -95,12 +95,21 @@ func test_the_book_keeps_only_the_beats_a_thread_lists() -> void:
 		# The open beat of a land a flee reached is listed, but the flee line tells it.
 		var flee_opens := Book._answers_told_twice(game.narration)
 		var record: Array[Dictionary] = game.narration.record
+		# A "book_once" thread, such as a rival's, is told by its first kept beat only.
+		var told_once := {}
 		for index: int in record.size():
 			var entry: Dictionary = record[index]
 			if entry["kind"] != Narration.RECORD_BEAT or not listed.has(entry["thread"]):
 				continue
 			var kept: bool = listed[entry["thread"]].has(entry["beat"])
 			assert_eq(game.narration.is_in_book(entry["thread"], entry["beat"]), kept, str(entry))
+			var once_key := "%s:%d" % [entry["thread"], entry["subject"]]
+			var once: bool = game.narration.is_once_in_book(entry["thread"])
+			# A later beat may repeat the first one's text, so the text cannot show it left out.
+			if once and told_once.has(once_key):
+				continue
+			if kept and once:
+				told_once[once_key] = true
 			var told: bool = kept and not flee_opens.has(index)
 			assert_eq(sentences.has(entry["text"]), told, "seed %d: %s" % [seed_value, entry])
 			if not kept:

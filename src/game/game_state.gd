@@ -30,6 +30,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
+const RivalContact := preload("res://src/game/rival_contact.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -190,8 +191,8 @@ var opened_by: Dictionary = {}
 ## The native rival species, as RivalGenerator.generate() makes them. Their populations
 ## change each turn by the species' rules. A region holds the species or one rival, never both.
 var rivals: Array[Dictionary] = []
-## Region id → the species' deaths in fights with rivals since the last end_turn().
-var _fight_deaths: Dictionary = {}
+## The choice of a rival met, fight or move away, and every fight with the rivals.
+var contact: RefCounted = RivalContact.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -231,6 +232,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	for event: Dictionary in announced:
 		game._log_announcement(event)
 	game._open_choice(announced)
+	game.contact.open(game)
 	game.narration = Narration.create(game, GROWTH_FIT, ANNOUNCE_TURNS)
 	# An event can be announced before the first turn, and its choice must show then.
 	game._tell_story()
@@ -275,6 +277,7 @@ func end_turn() -> void:
 			func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
 		)
 	)
+	contact.open(self)
 	_tell_story()
 
 

@@ -1,5 +1,6 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
-## then the beats that mattered, and one closing line when the species has died out. It
+## then the beats that mattered, and one closing line when the species has died out, from
+## "closing_by_end" of data/book.json when it has lines for the end fact that held. It
 ## keeps every thread's open, peak and close and every unlock, flee and stay, and drops the
 ## builds and the end thread, whose place the closing line takes. A spread
 ## or move that opens a region thread on its region is told by that thread's open beat, in
@@ -65,6 +66,7 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	var told_for_choice := _opens_told_for_choices(narration)
 	var repeats := _repeated_moves(narration, told_for_choice)
 	repeats.merge(_answers_told_twice(narration))
+	var told_once := {}
 	for index: int in narration.record.size():
 		if repeats.has(index) or told_for_choice.values().has(index):
 			continue
@@ -75,8 +77,11 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		var text: String = (
 			told_entry["text"] if told_for_choice.has(index) else _text_of(entry, data, lines, game)
 		)
-		if text.is_empty():
+		var once_key := _once_key(entry, narration)
+		if text.is_empty() or told_once.has(once_key):
 			continue
+		if not once_key.is_empty():
+			told_once[once_key] = true
 		lines.told[text] = true
 		var turn: int = entry["turn"]
 		if last_turn >= 0 and turn - last_turn >= JOIN_TURNS:
@@ -86,8 +91,25 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		told.append(sentence)
 		last_turn = turn
 	if narration.has_ended():
-		told.append(_sentence(CLOSING, last_turn, lines.pick(CLOSING, data["closing"], {})))
+		var closings: Array = data["closing_by_end"].get(_end_fact(narration), data["closing"])
+		told.append(_sentence(CLOSING, last_turn, lines.pick(CLOSING, closings, {})))
 	return told
+
+
+## "<thread>:<subject>" for a beat of a "book_once" thread, of which the book tells one beat
+## per subject, or "" for any other entry.
+static func _once_key(entry: Dictionary, narration: RefCounted) -> String:
+	if entry["kind"] != Narration.RECORD_BEAT or not narration.is_once_in_book(entry["thread"]):
+		return ""
+	return "%s:%d" % [entry["thread"], entry["subject"]]
+
+
+## The fact of the end beat that told why the species died out, such as "rival_took_land".
+static func _end_fact(narration: RefCounted) -> String:
+	for entry: Dictionary in narration.record:
+		if entry.get("thread", "") == Narration.END_THREAD:
+			return entry["fact"]
+	return ""
 
 
 ## The record indices of the lines that tell an answer to an event a second time, which

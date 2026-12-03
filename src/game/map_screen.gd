@@ -90,8 +90,8 @@ func _ready() -> void:
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	%HistoryButton.pressed.connect(_on_history_pressed)
-	%FleeButton.pressed.connect(_on_choice_pressed.bind(_game.flee))
-	%StayButton.pressed.connect(_on_choice_pressed.bind(_game.stay))
+	%FleeButton.pressed.connect(_on_choice_pressed.bind(_answer_first))
+	%StayButton.pressed.connect(_on_choice_pressed.bind(_answer_second))
 	# Last, so it lies above the menu and everything else.
 	_history = HistoryPanel.new()
 	add_child(_history)
@@ -242,7 +242,7 @@ func _on_action_pressed(action: Callable) -> void:
 		_show_choice()
 
 
-## answer is the game's flee or stay. The story stays on screen, without the buttons.
+## answer is _answer_first or _answer_second. The story stays on screen, without the buttons.
 func _on_choice_pressed(answer: Callable) -> void:
 	if answer.call():
 		_selected = -1
@@ -417,23 +417,52 @@ func _show_story() -> void:
 
 ## The answers of the waiting choice under the story, and the skip button held until one
 ## is picked, or while the skip waits for the voice.
+## A rival's choice waits only while one of its answers can be given: a move or spread
+## before it can take that away, and the turn's end lets it pass.
 func _show_choice() -> void:
-	var waiting: bool = _game.pending_choice != GameState.NO_CHOICE
+	var event_waits: bool = _game.pending_choice != GameState.NO_CHOICE
+	var can_fight: bool = _game.contact.can_fight(_game)
+	var can_move_away: bool = _game.contact.can_move_away(_game)
+	var waiting: bool = event_waits or can_fight or can_move_away
 	var beat := _choice_beat()
 	%ChoiceButtons.visible = waiting and not beat.is_empty()
 	%EndTurnButton.disabled = waiting or %SkipVoiceButton.visible
 	if not %ChoiceButtons.visible:
 		return
+	if not event_waits:
+		%FleeButton.text = beat["fight"] if can_fight else beat["no_fight"]
+		%FleeButton.disabled = not can_fight
+		%StayButton.text = beat["move_away"] if can_move_away else beat["no_move_away"]
+		%StayButton.disabled = not can_move_away
+		return
 	var can_flee: bool = _game.can_flee()
 	%FleeButton.text = beat["flee"] if can_flee else beat["no_flee"]
 	%FleeButton.disabled = not can_flee
 	%StayButton.text = beat["stay"]
+	%StayButton.disabled = false
+
+
+## The first answer of the waiting choice: flee an event, or fight a rival.
+func _answer_first() -> bool:
+	if _game.pending_choice != GameState.NO_CHOICE:
+		return _game.flee()
+	return _game.contact.fight(_game)
+
+
+## The second answer of the waiting choice: stay for an event, or move away from a rival.
+func _answer_second() -> bool:
+	if _game.pending_choice != GameState.NO_CHOICE:
+		return _game.stay()
+	return _game.contact.move_away(_game)
 
 
 ## The beat of the last story that hands the player the waiting choice, or empty.
 func _choice_beat() -> Dictionary:
 	for beat: Dictionary in _game.last_story:
 		if beat["fact"] == Narration.CHOICE_FACT and beat["subject"] == _game.pending_choice:
+			return beat
+		var rival: int = _game.contact.pending
+		if beat["fact"] == Narration.RIVAL_CHOICE_FACT and beat["subject"] == rival:
 			return beat
 	return {}
 

@@ -57,33 +57,45 @@ static func _spread(game: RefCounted, index: int) -> void:
 	_fight(game, index, target, moving)
 
 
-## The species' spread from from_id into a rival's region to_id: the attackers win it and
-## the rival there dies, or they die.
+## The species' spread from from_id into a rival's region to_id, for SPREAD_COST: see
+## attack().
 static func species_attack(game: RefCounted, from_id: int, to_id: int) -> void:
+	game.evolution_points -= game.SPREAD_COST
+	# Noted before the attack changes game.populations, as note_choice() asks.
+	if game.attacker_wins(game.fit(to_id), game.rival_fit(game.rival_at(to_id), to_id)):
+		game.narration.note_choice(game, "spread", {"region": game._region_names[to_id]})
+	attack(game, from_id, to_id)
+
+
+## Half of from_id's population, rounded down, attacks the rival's region to_id: the
+## attackers win it and the rival there dies, or they die. Returns whether they won.
+static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 	var index: int = game.rival_at(to_id)
 	var rival_name: String = game.rivals[index]["name"]
 	var moving: int = floori(game.populations[from_id] / 2.0)
 	game.populations[from_id] -= moving
-	game.evolution_points -= game.SPREAD_COST
 	var where: String = game._region_names[to_id]
-	if game.attacker_wins(game.fit(to_id), game.rival_fit(index, to_id)):
+	var won: bool = game.attacker_wins(game.fit(to_id), game.rival_fit(index, to_id))
+	game.contact.note_fight(game, index, to_id, won)
+	if won:
 		game.rivals[index]["populations"].erase(to_id)
-		game.narration.note_choice(game, "spread", {"region": where})
 		game._log_arrival(to_id)
 		game.populations[to_id] = moving
 		var text := "Won %s from the %s: %d went" % [where, rival_name, moving]
 		game._log(game.HISTORY_ACTION, text, to_id)
-		return
-	game._fight_deaths[to_id] = game._fight_deaths.get(to_id, 0) + moving
+		return true
+	game.contact.fight_deaths[to_id] = game.contact.fight_deaths.get(to_id, 0) + moving
 	# Not an action entry: the book tells each action as a step they took, and none did.
 	var lost := "Lost a fight for %s to the %s: %d died" % [where, rival_name, moving]
 	game._log(game.HISTORY_REGION, lost, to_id)
+	return false
 
 
 ## Puts the species' deaths in fights since the last turn into game.last_deaths, also for
 ## a region it lost or never won.
 static func count_fight_deaths(game: RefCounted) -> void:
-	for region_id: int in game._fight_deaths:
+	var fight_deaths: Dictionary = game.contact.fight_deaths
+	for region_id: int in fight_deaths:
 		if not game.last_deaths.has(region_id):
 			game.last_deaths[region_id] = {
 				game.DEATH_AGE: 0,
@@ -92,8 +104,8 @@ static func count_fight_deaths(game: RefCounted) -> void:
 				game.DEATH_PREDATORS: 0
 			}
 	for region_id: int in game.last_deaths:
-		game.last_deaths[region_id][game.DEATH_RIVALS] = game._fight_deaths.get(region_id, 0)
-	game._fight_deaths = {}
+		game.last_deaths[region_id][game.DEATH_RIVALS] = fight_deaths.get(region_id, 0)
+	game.contact.fight_deaths = {}
 
 
 ## A rival may enter its home and the regions of the biomes its traits open, as is_open()
@@ -111,10 +123,13 @@ static func _is_open(game: RefCounted, index: int, region_id: int) -> bool:
 static func _fight(game: RefCounted, index: int, target: int, moving: int) -> void:
 	var rival_name: String = game.rivals[index]["name"]
 	var where: String = game._region_names[target]
-	if not game.attacker_wins(game.rival_fit(index, target), game.fit(target)):
+	var lost: bool = game.attacker_wins(game.rival_fit(index, target), game.fit(target))
+	game.contact.note_fight(game, index, target, not lost)
+	if not lost:
 		game._log(game.HISTORY_REGION, "Held %s against the %s" % [where, rival_name], target)
 		return
-	game._fight_deaths[target] = game._fight_deaths.get(target, 0) + game.populations[target]
+	var fight_deaths: Dictionary = game.contact.fight_deaths
+	fight_deaths[target] = fight_deaths.get(target, 0) + game.populations[target]
 	game.populations.erase(target)
 	game.rivals[index]["populations"][target] = moving
 	game._log(game.HISTORY_REGION, "Lost %s to the %s" % [where, rival_name], target)

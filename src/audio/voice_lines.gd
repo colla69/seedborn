@@ -34,7 +34,7 @@ static func all(path: String) -> Array[Dictionary]:
 		var choice: Array = thread.get("choice", [])
 		for index: int in choice.size():
 			var id := _id(
-				thread["id"], Narration.BEATS[Narration.OPEN], Narration.CHOICE_FACT, index
+				thread["id"], Narration.BEATS[Narration.OPEN], Narration.choice_fact(thread), index
 			)
 			lines.append({"id": id, "text": choice[index]["spoken"]})
 		for beat: String in thread["beats"]:
