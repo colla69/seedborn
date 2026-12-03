@@ -67,9 +67,10 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 0
 alignment = 1
 
-[node name="TurnRow" type="HBoxContainer" parent="Margin/Column/TopBar/Stats"]
+[node name="TurnRow" type="HFlowContainer" parent="Margin/Column/TopBar/Stats"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 0
 
 [node name="Turn" type="Label" parent="Margin/Column/TopBar/Stats/TurnRow"]
 unique_name_in_owner = true
@@ -103,6 +104,14 @@ custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 text = "Key"
+
+[node name="IntroButton" type="Button" parent="Margin/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+tooltip_text = "How to play"
+theme_type_variation = &"SmallButton"
+text = "?"
 
 [node name="VoiceButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
