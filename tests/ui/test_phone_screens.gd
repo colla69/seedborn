@@ -545,6 +545,45 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	phone.free()
 
 
+## While History or Voice is open, an opaque sheet covers the whole screen, so nothing of
+## the map shows through its text. The Voice slider has a visible track across the
+## screen's width, and its switch is as large as a button.
+func test_the_history_and_voice_sheets_cover_the_whole_screen_opaquely() -> void:
+	var game := GameState.new_game(42, true)
+	for panel_name: String in ["HistoryPanel", "VoicePanel"]:
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var button := "%HistoryButton" if panel_name == "HistoryPanel" else "%VoiceButton"
+		await _press(screen, button, HistoryPanel.SLIDE_SECONDS)
+		await Phone.lay_out()
+		var sheet: Control = screen.get_node(panel_name).get_node("Sheet")
+		assert_true(sheet.is_visible_in_tree(), panel_name)
+		var area := sheet.get_global_rect()
+		assert_eq(
+			Rect2i(area.position.round(), area.size.round()), Rect2i(Vector2i.ZERO, Phone.SIZE)
+		)
+		var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_true(style != null and style.draw_center, "%s has a filled panel" % panel_name)
+		assert_eq(style.bg_color.a, 1.0, "%s is opaque" % panel_name)
+		if panel_name == "VoicePanel":
+			_assert_the_voice_controls_are_easy_to_see(sheet)
+		phone.free()
+
+
+func _assert_the_voice_controls_are_easy_to_see(sheet: Control) -> void:
+	var slider := sheet.find_child("SpeedSlider", true, false) as HSlider
+	var track := slider.get_theme_stylebox("slider") as StyleBoxFlat
+	assert_true(track != null and track.get_minimum_size().y >= 8, "a visible track")
+	assert_true(track.bg_color.a == 1.0, "an opaque track")
+	assert_true(slider.size.x >= Phone.SIZE.x * 0.9, "the slider is %d px wide" % slider.size.x)
+	var toggle := sheet.find_child("VoiceToggle", true, false) as Control
+	var close := sheet.find_child("CloseButton", true, false) as Control
+	assert_true(toggle.size.x >= close.size.x and toggle.size.y >= close.size.y, "the switch")
+
+
 ## Each page of the intro, opened from the map screen, scrolled to its end.
 func test_every_page_of_the_intro_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
