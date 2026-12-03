@@ -124,7 +124,10 @@ func _front(game: RefCounted) -> Array[int]:
 	var from: int = game.NO_REGION
 	for region_id: int in borders(game, pending):
 		var size: int = game.populations[region_id]
-		if size >= game.SPREAD_MIN_POPULATION and (from == game.NO_REGION or size > game.populations[from]):
+		if (
+			size >= game.SPREAD_MIN_POPULATION
+			and (from == game.NO_REGION or size > game.populations[from])
+		):
 			from = region_id
 	if from == game.NO_REGION:
 		return []

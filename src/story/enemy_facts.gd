@@ -116,9 +116,7 @@ static func _took_land(game: RefCounted, index: int, before: Dictionary) -> bool
 	return _fights(game, index).any(
 		func(fight: Dictionary) -> bool:
 			return (
-				fight["turn"] == game.turn - 1
-				and not fight["won"]
-				and before.has(fight["region"])
+				fight["turn"] == game.turn - 1 and not fight["won"] and before.has(fight["region"])
 			)
 	)
 

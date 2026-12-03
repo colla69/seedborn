@@ -39,9 +39,8 @@ func test_the_rival_choice_opens_on_the_first_meeting_only() -> void:
 func test_the_choice_beat_has_both_answers_with_the_rival_named_in_text_only() -> void:
 	var game := _game_meeting_a_rival()
 	game.end_turn()
-	var beat: Dictionary = game.last_story.filter(
-		func(b: Dictionary) -> bool: return b["fact"] == Narration.RIVAL_CHOICE_FACT
-	)[0]
+	var is_choice := func(b: Dictionary) -> bool: return b["fact"] == Narration.RIVAL_CHOICE_FACT
+	var beat: Dictionary = game.last_story.filter(is_choice)[0]
 	for label: String in ["fight", "no_fight", "move_away", "no_move_away"]:
 		assert_true(not beat[label].is_empty(), label)
 	assert_true(beat["text"].contains("Testlings"), beat["text"])
