@@ -5,6 +5,7 @@ const Narration := preload("res://src/story/narration.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 
 const SEEDS := 20
 const TURNS := 30
@@ -15,9 +16,12 @@ const CLOSING_TURNS := 15
 const SENTENCE_END := "[.!?](\\s|$)"
 ## The slots a thread's lines may use, by its subject, and those a thread flag adds.
 const SLOTS := {
-	Narration.EVENT: ["event", "where"], Narration.REGION: ["region"], Narration.SPECIES: []
+	Narration.EVENT: ["event", "where"],
+	Narration.REGION: ["region"],
+	Narration.SPECIES: [],
+	Narration.RIVAL: ["rival"],
 }
-const FLAG_SLOTS := {"home": "home", "near": "near"}
+const FLAG_SLOTS := {"home": "home", "near": "near", "hunted": "predators"}
 ## The seeds and stretches of issue #138's check of passages.
 const FIRST_STRETCH_SEEDS: Array[int] = [5, 42, 175]
 const FIRST_STRETCHES := 10
@@ -323,7 +327,8 @@ func test_every_line_in_the_data_is_one_or_two_sentences_with_known_slots() -> v
 		if kind.has("choice_again"):
 			checked.append([kind["choice_again"], SLOTS[kind["subject"]]])
 	for case: Dictionary in _cases(data):
-		assert_true(Narration.FACTS.has(case["fact"]), "unknown fact %s" % case["fact"])
+		var known: bool = Narration.FACTS.has(case["fact"]) or EnemyFacts.FACTS.has(case["fact"])
+		assert_true(known, "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
 		var lines: Array = case["lines"] + ([case["again"]] if case.has("again") else [])
 		for line: String in lines:
@@ -500,11 +505,63 @@ static func _age_deaths(game: RefCounted) -> int:
 	return total
 
 
+## The predator and rival facts, read from the game state as a player would see them.
+static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, before: Dictionary) -> bool:
+	var subject: int = beat["subject"]
+	var held: bool = game.populations.has(subject)
+	var hunted: bool = held and game.predators.has(subject)
+	var eaten: int = game.last_deaths.get(subject, {}).get(GameState.DEATH_PREDATORS, 0)
+	var last_stretch: Array = game.contact.fights.filter(
+		func(fight: Dictionary) -> bool: return fight["turn"] == game.turn - 1
+	)
+	var with_rival: Array = game.contact.fights.filter(
+		func(fight: Dictionary) -> bool: return fight["rival"] == subject
+	)
+	var recent: Array = last_stretch.filter(
+		func(fight: Dictionary) -> bool: return fight["rival"] == subject
+	)
+	match beat["fact"]:
+		Narration.RIVAL_CHOICE_FACT:
+			return game.contact.pending == subject
+		"predator_met":
+			return hunted
+		"predator_ate":
+			return hunted and eaten > 0
+		"predator_feast":
+			return hunted and eaten * 100 >= before.get(subject, 0) * EnemyFacts.FEAST_PERCENT
+		"predator_warded":
+			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
+			return hunted and kind["protected_by"].any(game.unlocked.has)
+		"predator_starved":
+			return hunted and game.predators[subject]["count"] == GameState.PREDATOR_MIN
+		"predator_left":
+			return not held
+		"rival_borders":
+			return not game.contact.borders(game, subject).is_empty()
+		"rival_took_land":
+			return last_stretch.any(
+				func(f: Dictionary) -> bool: return not f["won"] and before.has(f["region"])
+			)
+		"rival_fight_lost":
+			return not recent.is_empty() and not recent.back()["won"]
+		"rival_fight_won":
+			return not recent.is_empty() and recent.back()["won"]
+		"rival_land_theirs":
+			return not with_rival.is_empty() and not with_rival.back()["won"]
+		"rival_land_ours":
+			return not with_rival.is_empty() and with_rival.back()["won"]
+		"rival_apart":
+			return recent.is_empty() and game.contact.borders(game, subject).is_empty()
+	return false
+
+
 ## seen is what _seen() gave after the turn before.
 static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) -> bool:
 	var subject: int = beat["subject"]
 	var held: Dictionary = game.populations
 	var before: Dictionary = seen["populations"]
+	if beat["thread"] in ["predator", "rival"] or beat["fact"] == "rival_took_land":
+		return _enemy_fact_holds(game, beat, before)
 	match beat["fact"]:
 		Narration.RETURN_FACT:
 			return beat["thread"] == Narration.RETURN_THREAD

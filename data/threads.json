@@ -324,6 +324,177 @@
       }
     },
     {
+      "id": "rival",
+      "subject": "rival",
+      "repeat": 3,
+      "book": [],
+      "early_close": ["rival_apart"],
+      "choice": [
+        {"text": "At the edge of their land, they met the {rival}. Another kind had come this far, and it wanted the same ground.",
+          "spoken": "At the edge of their land, they met another kind. It had come this far, and it wanted the same ground.",
+          "fight": "Fight the {rival}", "no_fight": "Too few to fight", "move_away": "Move away", "no_move_away": "Nowhere to go"},
+        {"text": "The {rival} lived on the next land over. Two kinds now shared one border.",
+          "spoken": "Another kind lived on the next land over. Two kinds now shared one border.",
+          "fight": "Drive them back", "no_fight": "Too few to fight", "move_away": "Give way", "no_move_away": "No room to give"},
+        {"text": "They were not alone. The {rival} had spread right up to their edge.",
+          "spoken": "They were not alone. Another kind had spread right up to their edge.",
+          "fight": "Take their land", "no_fight": "Too few to fight", "move_away": "Keep away", "no_move_away": "Nowhere to go"},
+        {"text": "Across the border stood the {rival}, a kind born by the same rules as theirs. Only one of them could hold the land between.",
+          "spoken": "Across the border stood another kind, born by the same rules as theirs. Only one of them could hold the land between.",
+          "fight": "Fight for it", "no_fight": "Too few to fight", "move_away": "Leave it to them", "no_move_away": "No room to leave"}
+      ],
+      "beats": {
+        "open": [
+          {"fact": "rival_fight_lost", "lines": [
+            "They and the {rival} fought at the border. The {rival} won.",
+            "A fight with the {rival} broke out at the border. They lost it."
+          ], "spoken": [
+            "They and another kind fought at the border. The other kind won.",
+            "A fight with another kind broke out at the border. They lost it."
+          ]},
+          {"fact": "rival_fight_won", "lines": [
+            "The {rival} fought them for the border, and lost.",
+            "A fight with the {rival} broke out at the border. They won it."
+          ], "spoken": [
+            "Another kind fought them for the border, and lost.",
+            "A fight with another kind broke out at the border. They won it."
+          ]}
+        ],
+        "build": [
+          {"fact": "rival_borders", "lines": [
+            "Along the border, the {rival} watched them, and they watched back.",
+            "The {rival} grew on its side of the border. They grew on theirs.",
+            "Neither they nor the {rival} gave up an inch of the border.",
+            "The border with the {rival} held, for now."
+          ], "spoken": [
+            "Along the border, the other kind watched them, and they watched back.",
+            "The other kind grew on its side of the border. They grew on theirs.",
+            "Neither side gave up an inch of the border.",
+            "The border with the other kind held, for now."
+          ]}
+        ],
+        "peak": [
+          {"fact": "rival_fight_lost", "lines": [
+            "The {rival} and they fought for the border. The {rival} won, and many of them died.",
+            "They fought the {rival} for the land and lost. Many of them died there.",
+            "The fight with the {rival} went badly. Many of them died there."
+          ], "spoken": [
+            "They fought the other kind for the border. The other kind won, and many of them died.",
+            "They fought the other kind for the land and lost. Many of them died there.",
+            "The fight with the other kind went badly. Many of them died there."
+          ]},
+          {"fact": "rival_fight_won", "lines": [
+            "The {rival} and they fought for the border. They won, and the {rival} fell back.",
+            "They fought the {rival} for the land and won it.",
+            "The fight with the {rival} went their way. The land was theirs."
+          ], "spoken": [
+            "They fought the other kind for the border. They won, and the other kind fell back.",
+            "They fought the other kind for the land and won it.",
+            "The fight with the other kind went their way. The land was theirs."
+          ]}
+        ],
+        "close": [
+          {"fact": "rival_apart", "lines": [
+            "They and the {rival} no longer shared a border. Each kept to its own land.",
+            "The {rival} was behind them now. No border joined them anymore."
+          ], "spoken": [
+            "They and the other kind no longer shared a border. Each kept to its own land.",
+            "The other kind was behind them now. No border joined them anymore."
+          ]},
+          {"fact": "rival_land_theirs", "lines": [
+            "The {rival} held the land they had fought for. They did not take it back.",
+            "The {rival} had the better of them. They did not try again."
+          ], "spoken": [
+            "The other kind held the land they had fought for. They did not take it back.",
+            "The other kind had the better of them. They did not try again."
+          ]},
+          {"fact": "rival_land_ours", "lines": [
+            "The land they had fought the {rival} for was theirs. The {rival} kept its distance.",
+            "They held their side against the {rival}. The {rival} kept its distance."
+          ], "spoken": [
+            "The land they had fought for was theirs. The other kind kept its distance.",
+            "They held their side. The other kind kept its distance."
+          ]}
+        ]
+      }
+    },
+    {
+      "id": "predator",
+      "subject": "region",
+      "hunted": true,
+      "single": true,
+      "once": true,
+      "repeat": 3,
+      "early_close": ["predator_warded", "predator_starved", "predator_left"],
+      "beats": {
+        "open": [
+          {"fact": "predator_met", "lines": [
+            "In the {region}, something hunted them. The {predators} had found a new prey.",
+            "They were not alone in the {region}. The {predators} lived there, and they were hungry.",
+            "The {region} had hunters of its own. The {predators} took notice of the newcomers."
+          ], "spoken": [
+            "On their new land, something hunted them. The hunters had found a new prey.",
+            "They were not alone on their new land. Hunters lived there, and they were hungry.",
+            "Their new land had hunters of its own. The hunters took notice of the newcomers."
+          ]}
+        ],
+        "build": [
+          {"fact": "predator_ate", "lines": [
+            "In the {region}, the {predators} ate their fill of them.",
+            "The {predators} of the {region} hunted them, year after year.",
+            "Some of them never came back. The {predators} of the {region} were fed.",
+            "The {predators} took more of them in the {region}."
+          ], "spoken": [
+            "The hunters ate their fill of them.",
+            "The hunters came for them, year after year.",
+            "Some of them never came back. The hunters were fed.",
+            "The hunters took more of them."
+          ]}
+        ],
+        "peak": [
+          {"fact": "predator_feast", "lines": [
+            "The {predators} feasted in the {region}. Many of them were eaten.",
+            "It was a bad time in the {region}. The {predators} took a great many of them.",
+            "In the {region}, the {predators} ate as never before."
+          ], "spoken": [
+            "The hunters feasted. Many of them were eaten.",
+            "It was a bad time. The hunters took a great many of them.",
+            "The hunters ate as never before."
+          ]}
+        ],
+        "close": [
+          {"fact": "predator_warded", "lines": [
+            "In the {region}, the {predators} could no longer get at them so easily. Something in them now kept them safe.",
+            "What they had become kept the {predators} of the {region} at bay."
+          ], "spoken": [
+            "The hunters could no longer get at them so easily. Something in them now kept them safe.",
+            "What they had become kept the hunters at bay."
+          ]},
+          {"fact": "predator_starved", "lines": [
+            "The {predators} of the {region} had eaten too well. Few hunters were left.",
+            "In the {region}, the {predators} dwindled. The hunt was over."
+          ], "spoken": [
+            "The hunters had eaten too well. Few hunters were left.",
+            "The hunters dwindled. The hunt was over."
+          ]},
+          {"fact": "predator_left", "lines": [
+            "None of them were left in the {region}. The {predators} had to hunt something else.",
+            "They were gone from the {region}, and out of reach of the {predators}."
+          ], "spoken": [
+            "None of them were left on that land. The hunters had to hunt something else.",
+            "They were gone from that land, and out of reach of the hunters."
+          ]},
+          {"fact": "predator_met", "lines": [
+            "In the {region}, they learned to live beside the {predators}.",
+            "The {predators} still hunted in the {region}, but they had learned to bear it."
+          ], "spoken": [
+            "They learned to live beside the hunters.",
+            "The hunters still hunted, but they had learned to bear it."
+          ]}
+        ]
+      }
+    },
+    {
       "id": "numbers",
       "subject": "region",
       "single": true,
@@ -1087,6 +1258,15 @@
     }
   ],
   "end": [
+    {"fact": "rival_took_land", "lines": [
+      "Another kind took the last of their land, and none of them were left.",
+      "Their last ground fell to a rival kind. The planet now belonged to others.",
+      "A rival kind fought them for their last land, and won. Their kind was gone."
+    ], "spoken": [
+      "Another kind took the last of their land, and none of them were left.",
+      "Their last ground fell to a rival kind. The planet now belonged to others.",
+      "A rival kind fought them for their last land, and won. Their kind was gone."
+    ]},
     {"fact": "species_gone", "lines": [
       "The last of them died, and the planet went on without them.",
       "Nothing of them was left, and the planet did not notice.",

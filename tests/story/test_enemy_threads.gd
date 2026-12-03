@@ -1,0 +1,161 @@
+## The story of the species' enemies: the predator and rival threads, and the choice of a
+## rival met (issue #139).
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const Narration := preload("res://src/story/narration.gd")
+const ScriptedPlay := preload("res://tools/scripted_play.gd")
+
+const SEEDS := 20
+const TURNS := 40
+## Region 1 of the 6-wide map neighbors 0, 2, 6 and 7; region 2 also neighbors 3 and 8,
+## which do not border region 1, so the species has room to move away.
+const SPECIES_REGION := 2
+const RIVAL_REGION := 1
+## A mild game the rivals ended on stretch 20 with no cause told (issue #139).
+const LOST_TO_RIVAL_SEED := 339
+
+
+func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
+	assert_true(_seeds_where_thread_opens_and_closes("predator") > 0)
+
+
+func test_a_rival_thread_opens_and_closes_in_a_scripted_game() -> void:
+	assert_true(_seeds_where_thread_opens_and_closes("rival") > 0)
+
+
+func test_the_rival_choice_opens_on_the_first_meeting_only() -> void:
+	var game := _game_meeting_a_rival()
+	game.end_turn()
+	assert_eq(game.contact.pending, 0)
+	assert_eq(_choice_facts(game), [Narration.RIVAL_CHOICE_FACT] as Array[String])
+	assert_true(game.contact.move_away(game))
+	game.populations[SPECIES_REGION] = 20
+	game.end_turn()
+	assert_eq(game.contact.pending, GameState.NO_RIVAL)
+	assert_eq(_choice_facts(game), [] as Array[String])
+
+
+func test_the_choice_beat_has_both_answers_with_the_rival_named_in_text_only() -> void:
+	var game := _game_meeting_a_rival()
+	game.end_turn()
+	var beat: Dictionary = game.last_story.filter(
+		func(b: Dictionary) -> bool: return b["fact"] == Narration.RIVAL_CHOICE_FACT
+	)[0]
+	for label: String in ["fight", "no_fight", "move_away", "no_move_away"]:
+		assert_true(not beat[label].is_empty(), label)
+	assert_true(beat["text"].contains("Testlings"), beat["text"])
+	assert_true(not beat["spoken"].contains("Testlings"), beat["spoken"])
+
+
+func test_a_fight_attacks_the_rival_at_no_cost() -> void:
+	var game := _game_meeting_a_rival()
+	game.end_turn()
+	var points: int = game.evolution_points
+	assert_true(game.contact.fight(game))
+	assert_eq(game.evolution_points, points)
+	assert_true(game.populations.has(RIVAL_REGION), "the species, which fits better, won")
+	assert_true(not game.rivals[0]["populations"].has(RIVAL_REGION))
+	assert_eq(game.contact.answers[0], game.contact.FOUGHT)
+	assert_eq(game.contact.pending, GameState.NO_RIVAL)
+
+
+func test_moving_away_takes_the_border_away_from_the_rival() -> void:
+	var game := _game_meeting_a_rival()
+	game.end_turn()
+	assert_true(game.contact.move_away(game))
+	assert_true(game.contact.borders(game, 0).is_empty(), "%s" % [game.populations])
+	assert_true(not game.populations.is_empty())
+	assert_eq(game.rivals[0]["populations"].keys(), [RIVAL_REGION])
+	assert_eq(game.contact.answers[0], game.contact.MOVED_AWAY)
+
+
+func test_the_answers_lead_to_different_games() -> void:
+	var fought := _game_meeting_a_rival()
+	var moved := _game_meeting_a_rival()
+	fought.end_turn()
+	moved.end_turn()
+	fought.contact.fight(fought)
+	moved.contact.move_away(moved)
+	assert_true(fought.populations != moved.populations)
+
+
+## The rival's fight is told: its peak names the rival, and a later turn closes it.
+func test_a_lost_fight_with_a_rival_is_told() -> void:
+	var game := _game_meeting_a_rival()
+	game.unlocked = ["fits", "never"] as Array[String]
+	game.end_turn()
+	assert_true(game.contact.fight(game))
+	game.end_turn()
+	var facts: Array = game.last_story.map(func(b: Dictionary) -> String: return b["fact"])
+	assert_true(facts.has("rival_fight_lost"), "%s" % [facts])
+
+
+func test_a_species_a_rival_ends_gets_an_end_with_that_cause() -> void:
+	var game := GameState.new_game(LOST_TO_RIVAL_SEED, true)
+	for turn: int in TURNS:
+		ScriptedPlay.play_turn(game)
+		if game.populations.is_empty():
+			break
+	assert_true(game.populations.is_empty(), "seed %d no longer dies" % LOST_TO_RIVAL_SEED)
+	var ends: Array = game.narration.record.filter(
+		func(e: Dictionary) -> bool: return e.get("thread", "") == Narration.END_THREAD
+	)
+	assert_eq(ends.size(), 1)
+	assert_eq(ends[0]["fact"], "rival_took_land")
+
+
+## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits
+## better: "fits" fits every region and "never" none.
+func _game_meeting_a_rival() -> RefCounted:
+	var game := GameState.new_game(3, true)
+	game.tree = [
+		{"id": "fits", "name": "Fits", "tier": 1, "requires": {}},
+		{"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 5}}},
+	]
+	game.unlocked = ["fits"] as Array[String]
+	game.starting_count = 1
+	for biome: String in game.opened_by:
+		game.opened_by[biome] = ["fits"]
+	game.predators = {}
+	game.populations = {SPECIES_REGION: 20}
+	var rival := {
+		"name": "Testlings",
+		"traits": ["fits", "never"],
+		"home": RIVAL_REGION,
+		"populations": {RIVAL_REGION: 10}
+	}
+	game.rivals = [rival] as Array[Dictionary]
+	game.contact.answers = {}
+	game.contact.pending = GameState.NO_RIVAL
+	return game
+
+
+static func _choice_facts(game: RefCounted) -> Array[String]:
+	var facts: Array[String] = []
+	for beat: Dictionary in game.last_story:
+		if beat["fact"] == Narration.RIVAL_CHOICE_FACT:
+			facts.append(beat["fact"])
+	return facts
+
+
+## The seeds of the scripted play in which a thread of the id opens and later closes.
+static func _seeds_where_thread_opens_and_closes(thread_id: String) -> int:
+	var found := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var opened := false
+		for turn: int in TURNS:
+			ScriptedPlay.play_turn(game)
+			for beat: Dictionary in game.last_story:
+				if beat["thread"] != thread_id:
+					continue
+				opened = opened or beat["beat"] == "open"
+				if opened and beat["beat"] == "close":
+					found += 1
+					break
+			if found > 0 or game.populations.is_empty():
+				break
+		if found > 0:
+			return found
+	return found

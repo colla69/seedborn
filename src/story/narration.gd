@@ -22,6 +22,7 @@ extends RefCounted
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
+const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -36,6 +37,8 @@ const MIN_SENTENCES := 3
 const EVENT := "event"
 const REGION := "region"
 const SPECIES := "species"
+## A thread on a rival, an index in game.rivals, which it names {rival}.
+const RIVAL := "rival"
 ## The thread of the species' end, which closes every other thread.
 const END_THREAD := "end"
 ## The thread of a spread or move back into a land the species left. It has a single beat,
@@ -108,6 +111,7 @@ const RECORD_CHOICE := "choice"
 ##   the last tell;
 ## - returned: the player spread or moved back into a land the story had told them gone
 ##   from, by a flee or a gone beat.
+## The facts of the predators and the rivals are in src/story/enemy_facts.gd.
 const FACTS: Array[String] = [
 	"event_announced",
 	"event_coming",
@@ -159,8 +163,9 @@ const AGE_MANY := 5
 ## The counts of regions held at which the species' range is worth a thread. Every new
 ## record would open it again each time it closed.
 const WIDE: Array[int] = [3, 6, 10, 15]
-## The fact of the opening beat that hands the player an event's choice.
+## The fact of the opening beat that hands the player an event's choice, and a rival's.
 const CHOICE_FACT := "event_choice"
+const RIVAL_CHOICE_FACT := "rival_choice"
 const SENTENCE_END := "[.!?](\\s|$)"
 ## What region_of() gives for a beat that is not about one region.
 const NO_REGION := -1
@@ -199,9 +204,9 @@ var _announce_turns: int
 var _ended := false
 ## Whether tell() has run before: the first run is new_game()'s opening tell.
 var _has_told := false
-## The id of the event thread that opens with a choice, the one with "choice" in
-## data/threads.json.
-var _choice_kind := ""
+## Subject, EVENT or RIVAL → the id of the thread on it that opens with a choice, the one
+## with "choice" in data/threads.json.
+var _choice_kinds: Dictionary = {}
 ## "<thread>/<beat>/<fact>" → indices of the lines told since the last time all were.
 var _used: Dictionary = {}
 ## The texts of every beat told so far, so a second event of one kind over one land is not
@@ -309,7 +314,8 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		_ended = true
 		_open.clear()
 		var end_thread := {"id": END_THREAD, "subject": -1, "next": CLOSE, "slots": {}}
-		told.append(_beat(end_thread, _end[0]))
+		# The first end that holds tells the cause, such as a rival that took their last land.
+		told.append(_beat(end_thread, _holding(_end, game, end_thread)))
 		return told
 	var returns := _return_beats(game)
 	var choice_thread := _choice_thread(game)
@@ -425,16 +431,27 @@ static func _names_a_return(thread: Dictionary, told: Array[Dictionary]) -> bool
 	)
 
 
-## The thread of the event whose choice has just opened, not yet open, or empty.
+## The thread of the event or, when none waits, the rival whose choice has just opened, not
+## yet open, or empty.
 func _choice_thread(game: RefCounted) -> Dictionary:
 	var subject: int = game.pending_choice
+	var id: String = _choice_kinds.get(EVENT, "")
 	if subject == game.NO_CHOICE:
+		subject = game.contact.pending
+		id = _choice_kinds.get(RIVAL, "")
+	if subject == game.NO_RIVAL or id.is_empty():
 		return {}
-	var thread := {"id": _choice_kind, "subject": subject, "next": OPEN, "slots": {}}
+	var thread := {"id": id, "subject": subject, "next": OPEN, "slots": {}}
 	if _open.any(func(other: Dictionary) -> bool: return _key(other) == _key(thread)):
 		return {}
-	thread["slots"] = _slots(_kinds[_choice_kind], subject, game)
+	thread["slots"] = _slots(_kinds[id], subject, game)
 	return thread
+
+
+## The fact of the opening beat of the choice of the thread kind: CHOICE_FACT for an event,
+## RIVAL_CHOICE_FACT for a rival.
+static func choice_fact(kind: Dictionary) -> String:
+	return RIVAL_CHOICE_FACT if kind["subject"] == RIVAL else CHOICE_FACT
 
 
 ## Drops the open threads on the choice thread's names, untold. The choice must open,
@@ -446,23 +463,25 @@ func _silence_clashes(choice_thread: Dictionary) -> void:
 	)
 
 
-## The choice's opening beat, with the texts of its answers: flee, no_flee and stay.
+## The choice's opening beat, with the texts of its answers, the option's other fields: for
+## an event flee, no_flee and stay, for a rival fight, no_fight, move_away, no_move_away.
+## Both labels of an answer, since a move or spread before it can open or close the way.
 func _choice_beat(thread: Dictionary) -> Dictionary:
-	var options: Array = _kinds[_choice_kind]["choice"]
+	var kind: Dictionary = _kinds[thread["id"]]
+	var options: Array = kind["choice"]
 	var texts: Array = options.map(func(option: Dictionary) -> String: return option["text"])
 	var spoken: Array = options.map(func(option: Dictionary) -> String: return option["spoken"])
 	var case := {
-		"fact": CHOICE_FACT,
+		"fact": choice_fact(kind),
 		"lines": texts,
 		"spoken": spoken,
-		"again": _kinds[_choice_kind].get("choice_again", ""),
+		"again": kind.get("choice_again", ""),
 	}
 	var beat := _beat(thread, case, OPEN)
 	var option: Dictionary = options[beat["line"]]
-	# Both flee labels, since a move or spread before the answer can open or close the way.
-	beat["flee"] = _filled(option["flee"], thread["slots"])
-	beat["no_flee"] = _filled(option["no_flee"], thread["slots"])
-	beat["stay"] = _filled(option["stay"], thread["slots"])
+	for label: String in option:
+		if not FORMS.has(label):
+			beat[label] = _filled(option[label], thread["slots"])
 	return beat
 
 
@@ -573,6 +592,8 @@ func _holding(cases: Array, game: RefCounted, thread: Dictionary) -> Dictionary:
 func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 	var fact: String = case["fact"]
 	var subject: int = thread["subject"]
+	if EnemyFacts.FACTS.has(fact):
+		return EnemyFacts.holds(fact, game, subject, _before)
 	if fact.begins_with("event_"):
 		return _holds_event_fact(fact, game, subject)
 	if fact.begins_with("species_"):
@@ -581,8 +602,6 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 		return _holds_life_fact(fact, game)
 	if fact in ["region_boom", "region_hungry", "region_crashed", "region_levelled"]:
 		return _holds_numbers_fact(fact, game, subject)
-	if fact in ["region_wanted", "region_closed", "region_opened", "region_out_of_reach"]:
-		return _holds_reach_fact(fact, game, subject)
 	return _holds_region_fact(fact, game, subject)
 
 
@@ -687,6 +706,8 @@ func _holds_answer_fact(fact: String, game: RefCounted, subject: int) -> bool:
 
 
 func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
+	if fact in ["region_wanted", "region_closed", "region_opened", "region_out_of_reach"]:
+		return _holds_reach_fact(fact, game, subject)
 	var held: bool = game.populations.has(subject)
 	var holds := false
 	match fact:
@@ -806,6 +827,8 @@ func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
 			count = game.events.size()
 		REGION:
 			count = game.region_map.regions.size()
+		RIVAL:
+			count = game.rivals.size()
 	var subjects: Array[int] = []
 	subjects.assign(range(count))
 	return subjects
@@ -815,17 +838,23 @@ func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
 ## {event}, such as "dust storm", and {where}, such as "the Plains" or "the whole planet",
 ## for an event thread; none for a species thread, but {home}, the land where life
 ## began, for one marked "home". A region thread marked "near" also has {near}, the land
-## they hold next to the region, from _near().
+## they hold next to the region, from _near(). One marked "hunted" has {predators}, such as
+## "reef snappers", when predators live there. A rival thread has {rival}, its name.
 func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 	if kind["subject"] == SPECIES:
 		if kind.get("home", false):
 			return {"home": _region_names[game.start_region]}
 		return {}
+	if kind["subject"] == RIVAL:
+		return {"rival": game.rivals[subject]["name"]}
 	if kind["subject"] == REGION:
 		var slots := {"region": _region_names[subject]}
 		var near := _near(game, subject)
 		if kind.get("near", false) and near != NO_REGION:
 			slots["near"] = _region_names[near]
+		if kind.get("hunted", false) and game.predators.has(subject):
+			var hunter: String = game.predator_kinds[game.predators[subject]["kind"]]["name"]
+			slots["predators"] = "%ss" % hunter.to_lower()
 		return slots
 	var event: Dictionary = game.events[subject]
 	var where := "the whole planet"
@@ -950,6 +979,6 @@ func _load(path: String) -> void:
 		_kinds[kind["id"]] = kind
 		_kind_order.append(kind["id"])
 		if kind.has("choice"):
-			_choice_kind = kind["id"]
+			_choice_kinds[kind["subject"]] = kind["id"]
 	_end = data["end"]
 	_return = data["return"]
