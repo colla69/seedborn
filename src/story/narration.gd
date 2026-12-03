@@ -297,12 +297,6 @@ func region_of(beat: Dictionary) -> int:
 	return NO_REGION
 
 
-## Whether a beat starts a new thread in the story: its opening beat, or the single beat
-## of the end thread.
-static func starts_thread(beat: Dictionary) -> bool:
-	return beat["beat"] == BEATS[OPEN] or beat["thread"] == END_THREAD
-
-
 func _tell(game: RefCounted) -> Array[Dictionary]:
 	var told: Array[Dictionary] = []
 	if _ended:
