@@ -237,18 +237,20 @@ static func create(
 
 
 ## The beats of this turn, in the order they are told: each is {"thread", "subject",
-## "beat", "fact", "slots", "text"}, subject an index in game.events for an event thread and a
-## region id for a region thread. When game.pending_choice has just opened, its event's
+## "beat", "fact", "slots", "text", "turn"}, turn the one the record files it under,
+## subject an index in game.events for an event thread and a region id for a region
+## thread. When game.pending_choice has just opened, its event's
 ## thread opens with a beat of fact CHOICE_FACT that also has "flee" and "stay", the
 ## texts of its answers, "flee", "no_flee" and "stay", and whose "spoken" is that of its
 ## "text" alone. That beat always finds room. Call once after each end_turn().
 func tell(game: RefCounted) -> Array[Dictionary]:
 	var told := _tell(game)
+	# What new_game() tells before any turn has ended belongs to the arrival's turn.
+	var turn: int = maxi(game.turn - 1, record[0]["turn"])
 	for beat: Dictionary in told:
+		beat["turn"] = turn
 		var entry := beat.duplicate()
 		entry["kind"] = RECORD_BEAT
-		# What new_game() tells before any turn has ended belongs to the arrival's turn.
-		entry["turn"] = maxi(game.turn - 1, record[0]["turn"])
 		record.append(entry)
 		_told_texts[beat["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
@@ -298,12 +300,6 @@ func region_of(beat: Dictionary) -> int:
 	if _kinds.get(beat["thread"], {}).get("subject", "") == REGION:
 		return beat["subject"]
 	return NO_REGION
-
-
-## Whether a beat starts a new thread in the story: its opening beat, or the single beat
-## of the end thread.
-static func starts_thread(beat: Dictionary) -> bool:
-	return beat["beat"] == BEATS[OPEN] or beat["thread"] == END_THREAD
 
 
 func _tell(game: RefCounted) -> Array[Dictionary]:

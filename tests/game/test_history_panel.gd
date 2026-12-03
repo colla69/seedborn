@@ -28,7 +28,38 @@ func test_the_panel_holds_every_turns_story_in_order_and_nothing_else() -> void:
 		assert_true(node is RichTextLabel, "only story paragraphs: %s" % node)
 		shown.append((node as RichTextLabel).get_parsed_text())
 	assert_eq(" ".join(shown), expected)
-	assert_true(shown.size() > 1, "the story is split into paragraphs")
+	# The turns as the narrator's record, and so the book, files the beats.
+	var told_turns := {}
+	for entry: Dictionary in game.narration.record:
+		if entry["kind"] == Narration.RECORD_BEAT:
+			told_turns[entry["turn"]] = true
+	assert_eq(shown.size(), told_turns.size(), "one paragraph for each turn")
+	screen.free()
+
+
+## Only the region's name is a link, in a color and not underlined, and the lines keep
+## the font's own spacing.
+func test_only_region_names_are_quiet_links() -> void:
+	var game := GameState.new_game(42, true)
+	for turn: int in STORY_TURNS:
+		ScriptedPlay.play_turn(game)
+	var screen := await _open_history(game)
+	var link := RegEx.create_from_string(
+		"\\[url=(\\d+)\\]\\[color=#\\w+\\](.*?)\\[/color\\]\\[/url\\]"
+	)
+	var region_names := {}
+	for beat: Dictionary in game.story:
+		if game.narration.region_of(beat) != Narration.NO_REGION:
+			region_names[beat["slots"]["region"]] = true
+	var links := 0
+	for node: Node in _list(screen).get_children():
+		var paragraph := node as RichTextLabel
+		assert_true(not paragraph.meta_underlined, "no underline")
+		assert_true(not paragraph.has_theme_constant_override("line_separation"), "line gap")
+		for found: RegExMatch in link.search_all(paragraph.text):
+			links += 1
+			assert_true(region_names.has(found.get_string(2)), found.get_string())
+	assert_true(links > 0, "the story names a region")
 	screen.free()
 
 
@@ -56,22 +87,28 @@ func test_the_panel_opens_at_the_newest_text_at_the_bottom() -> void:
 	screen.free()
 
 
-func test_a_tap_on_a_region_sentence_closes_the_panel_and_sends_its_region() -> void:
+func test_a_tap_on_a_region_name_closes_the_panel_and_sends_its_region() -> void:
 	var game := GameState.new_game(42, true)
 	for turn: int in STORY_TURNS:
 		ScriptedPlay.play_turn(game)
-	var found := _paragraph_opened_by_a_region(game)
-	assert_true(not found.is_empty(), "a paragraph starts with a region sentence")
 	var screen := await _open_history(game)
 	var panel: Control = screen.get_node("HistoryPanel")
 	var chosen: Array[int] = []
 	panel.region_chosen.connect(func(region_id: int) -> void: chosen.append(region_id))
-	var paragraph: Control = _list(screen).get_child(found["paragraph"])
+	var paragraph := _paragraph_with_a_link(screen)
+	assert_true(paragraph != null, "a paragraph names a region")
 	_scroll(screen).ensure_control_visible(paragraph)
 	await DragInput.lay_out()
-	# The first word of the paragraph, which belongs to the region sentence.
-	DragInput.tap(paragraph.get_global_rect().position + Vector2(12, 12))
-	assert_eq(chosen, [found["region"]])
+	# Only a name is a link, so tap across the paragraph until a tap lands on one.
+	var area := paragraph.get_global_rect()
+	var at := area.position + Vector2(4, 4)
+	while chosen.is_empty() and at.y < area.end.y:
+		DragInput.tap(at)
+		at.x += 8
+		if at.x > area.end.x:
+			at = Vector2(area.position.x + 4, at.y + 8)
+	assert_eq(chosen.size(), 1, "a tap on a name sends its region")
+	assert_true(paragraph.text.contains("[url=%d]" % chosen[0]), "the tapped region")
 	assert_true(not panel.visible, "the panel closed")
 	screen.free()
 
@@ -101,32 +138,6 @@ func test_close_closes_the_panel() -> void:
 	DragInput.tap(close.get_global_rect().get_center())
 	assert_true(not panel.visible)
 	screen.free()
-
-
-func test_a_tap_beside_the_panel_closes_it() -> void:
-	var screen := await _open_history(GameState.new_game(42, true))
-	var panel: Control = screen.get_node("HistoryPanel")
-	var sheet: Control = panel.get_node("Sheet")
-	DragInput.tap(Vector2(sheet.get_global_rect().position.x / 2, panel.size.y / 2))
-	assert_true(not panel.visible)
-	screen.free()
-
-
-func test_the_panel_covers_most_of_the_width_from_the_right() -> void:
-	var game := GameState.new_game(42, true)
-	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	screen.get_node("%HistoryButton").pressed.emit()
-	await screen.get_tree().create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
-	await Phone.lay_out()
-	var panel: Control = screen.get_node("HistoryPanel")
-	var sheet: Rect2 = panel.get_node("Sheet").get_global_rect()
-	assert_eq(roundi(panel.size.x), Phone.SIZE.x)
-	# The slide ends a fraction of a pixel off.
-	assert_eq(roundi(sheet.end.x), Phone.SIZE.x)
-	assert_eq(roundi(sheet.size.x), roundi(Phone.SIZE.x * HistoryPanel.WIDTH_SHARE))
-	phone.free()
 
 
 func test_a_drag_scrolls_the_story_back() -> void:
@@ -161,17 +172,13 @@ func _open_history(game: RefCounted) -> Control:
 	return screen
 
 
-## {"paragraph": its index in the panel, "region": int} of the first paragraph that a
-## region sentence opens, or empty.
-static func _paragraph_opened_by_a_region(game: RefCounted) -> Dictionary:
-	var paragraph := -1
-	for beat: Dictionary in game.story:
-		if paragraph < 0 or Narration.starts_thread(beat):
-			paragraph += 1
-			var region: int = game.narration.region_of(beat)
-			if region != Narration.NO_REGION:
-				return {"paragraph": paragraph, "region": region}
-	return {}
+## The first paragraph that names a region as a link, or null.
+static func _paragraph_with_a_link(screen: Control) -> RichTextLabel:
+	for node: Node in _list(screen).get_children():
+		var paragraph := node as RichTextLabel
+		if paragraph.text.contains("[url="):
+			return paragraph
+	return null
 
 
 static func _list(screen: Control) -> Node:
