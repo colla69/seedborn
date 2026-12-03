@@ -5,6 +5,8 @@ extends "res://tests/test_case.gd"
 const Book := preload("res://src/story/book.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
+const Passage := preload("res://src/story/passage.gd")
+const PrintStories := preload("res://tools/print_stories.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 
 const SEEDS := 20
@@ -138,6 +140,23 @@ func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() ->
 	)
 	assert_true(not peaks_told.is_empty(), "the book tells no fight with a rival")
 	assert_true(data["closing_by_end"]["rival_took_land"].has(told.back()["text"]))
+
+
+## Two rivals that tell the same case in one stretch do not say the same line, since the
+## spoken form names no rival (review of #178, seeds 1 and 141).
+func test_no_spoken_passage_of_the_printed_seeds_says_a_line_twice() -> void:
+	for mild: bool in [true, false]:
+		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
+		for seed_value: int in seeds:
+			var game := GameState.new_game(seed_value, mild)
+			for turn: int in range(1, PrintStories.STORY_TURNS + 1):
+				ScriptedPlay.play_turn(game)
+				var said: Dictionary = {}
+				for beat: Dictionary in game.last_story:
+					for sentence: String in Passage.sentences_of(beat["spoken"]):
+						var where := "seed %d, turn %d: %s" % [seed_value, turn, sentence]
+						assert_true(not said.has(sentence), where)
+						said[sentence] = true
 
 
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits

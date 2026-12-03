@@ -23,6 +23,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
+const Passage := preload("res://src/story/passage.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -214,6 +215,8 @@ var _used: Dictionary = {}
 ## The texts of every beat told so far, so a second event of one kind over one land is not
 ## told in the words of the first.
 var _told_texts: Dictionary = {}
+## The spoken sentences of the beats picked for this stretch's passage, as passage.gd keeps.
+var _passage_said: Dictionary = {}
 
 
 ## growth_fit and announce_turns are the game's GROWTH_FIT and ANNOUNCE_TURNS.
@@ -312,6 +315,7 @@ func region_of(beat: Dictionary) -> int:
 
 func _tell(game: RefCounted) -> Array[Dictionary]:
 	var told: Array[Dictionary] = []
+	_passage_said.clear()
 	if _ended:
 		return told
 	if game.populations.is_empty():
@@ -871,8 +875,6 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 	return {"event": name.to_lower(), "where": where}
 
 
-## A beat of the thread with a line of the case, picked with the seed among the lines not
-## told yet, so a game repeats a line only after it has told all of them.
 ## A beat of the case, in a line whose text this game has not told yet. When the case has
 ## told every line with these names, as for a second radiation storm over the Open Sea, it
 ## tells the case's "again" line, which says it happened once more. The spoken form keeps
@@ -891,9 +893,16 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 	var choices: Array = fresh.filter(func(i: int) -> bool: return untold.has(i))
 	if choices.is_empty():
 		choices = untold if not untold.is_empty() else fresh
+	var unsaid := Passage.unsaid(case["spoken"], _passage_said)
+	var unsaid_choices: Array = choices.filter(func(i: int) -> bool: return unsaid.has(i))
+	if not unsaid_choices.is_empty():
+		choices = unsaid_choices
+	elif not unsaid.is_empty():
+		choices = unsaid
 	var picked: int = _rng.pick(choices)
 	used.append(picked)
 	_used[used_key] = used
+	Passage.note_said(case["spoken"][picked], _passage_said)
 	var text := _filled(lines[picked], slots)
 	var again: String = case.get("again", "")
 	if _told_texts.has(text) and not again.is_empty():
