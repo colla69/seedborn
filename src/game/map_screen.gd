@@ -17,6 +17,7 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const IntroPanel := preload("res://src/game/intro_panel.gd")
 const VOICE_AUTOLOAD := "Voice"
 ## The skip button while the skip waits for the voice.
 const WAITING_TEXT := "Waiting…"
@@ -36,6 +37,10 @@ const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 const FIRST_GAME_MILD := true
 const LOSS_COLOR := Color(1, 0.35, 0.3)
 
+## The file that remembers whether the player has seen the intro. Set it before the
+## screen enters the tree.
+var intro_settings_path := IntroPanel.SETTINGS_PATH
+
 var _game: RefCounted
 var _selected := -1
 ## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
@@ -45,6 +50,7 @@ var _history: Control
 var _voice_panel: Control
 var _steps_tween: Tween
 var _legend: Control
+var _intro: Control
 
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -59,7 +65,10 @@ func start_with(game: RefCounted) -> void:
 
 
 func _ready() -> void:
-	if _game == null:
+	# Only the game the app starts on launch is a player's first. A game handed in by
+	# another screen comes after one.
+	var launched := _game == null
+	if launched:
 		# Picking a seed is not generation, so the global RNG is fine here: the world
 		# itself still comes only from the seed. A browser test may ask for a fixed seed.
 		var start_seed := WebTestHook.requested_seed()
@@ -94,6 +103,12 @@ func _ready() -> void:
 	add_child(_legend)
 	%LegendButton.pressed.connect(_on_legend_pressed)
 	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
+	_intro = IntroPanel.new()
+	_intro.settings_path = intro_settings_path
+	add_child(_intro)
+	%IntroButton.pressed.connect(_on_intro_pressed)
+	if launched and not IntroPanel.was_seen(intro_settings_path):
+		_intro.open()
 	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 	_show_story()
@@ -192,6 +207,12 @@ func _on_legend_pressed() -> void:
 	_target = -1
 	_show_selection()
 	_legend.open()
+
+
+func _on_intro_pressed() -> void:
+	_target = -1
+	_show_selection()
+	_intro.open()
 
 
 ## The game's voice player, the autoload "Voice".

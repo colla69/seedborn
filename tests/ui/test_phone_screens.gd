@@ -12,6 +12,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const IntroPanel := preload("res://src/game/intro_panel.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 const Narration := preload("res://src/story/narration.gd")
@@ -65,6 +66,12 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"scene": MapScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%LegendButton", 0.0)
+		},
+		{
+			"name": "intro",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%IntroButton", 0.0)
 		},
 		{"name": "tree", "scene": TreeScreenScene, "setup": on_game},
 		{
@@ -575,6 +582,33 @@ func _assert_the_voice_controls_are_easy_to_see(sheet: Control) -> void:
 	var toggle := sheet.find_child("VoiceToggle", true, false) as Control
 	var close := sheet.find_child("CloseButton", true, false) as Control
 	assert_true(toggle.size.x >= close.size.x and toggle.size.y >= close.size.y, "the switch")
+
+
+## Each page of the intro, opened from the map screen, scrolled to its end.
+func test_every_page_of_the_intro_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%IntroButton").pressed.emit()
+	var intro: Control = screen.get_node("IntroPanel")
+	var scroll: ScrollContainer = intro.find_child("IntroScroll", true, false)
+	var next: Button = intro.find_child("IntroNextButton", true, false)
+	for page: int in IntroPanel.PAGES.size():
+		await Phone.lay_out()
+		scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+		await Phone.lay_out()
+		var label := "page %d" % (page + 1)
+		assert_eq(intro.page, page, label)
+		assert_true(intro.visible, label)
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		for button: String in ["IntroSkipButton", "IntroNextButton"]:
+			var shown: Button = intro.find_child(button, true, false)
+			assert_true(shown.is_visible_in_tree(), "%s: %s" % [label, button])
+			assert_true(shown.size.y >= TAP_HEIGHT, "%s: %s" % [label, button])
+		if page + 1 < IntroPanel.PAGES.size():
+			next.pressed.emit()
+	phone.free()
 
 
 ## The Key panel open over the map screen, scrolled to its top and to its end.
