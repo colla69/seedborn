@@ -18,9 +18,11 @@ func test_the_panel_sends_its_changes_to_the_player() -> void:
 	root.add_child(panel)
 	panel.open(player)
 	(panel.find_child("SpeedSlider", true, false) as HSlider).value = 1.25
-	(panel.find_child("VoiceToggle", true, false) as CheckButton).button_pressed = false
+	var toggle := panel.find_child("VoiceToggle", true, false) as Button
+	toggle.button_pressed = false
 	assert_eq(player.settings.speed, 1.25, "speed")
 	assert_true(not player.settings.enabled, "off")
+	assert_eq(toggle.text, "Off")
 	assert_eq((panel.find_child("SpeedLabel", true, false) as Label).text, "Speed: 1.25×")
 	panel.free()
 	player.free()
