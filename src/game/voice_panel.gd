@@ -1,6 +1,7 @@
-## The Voice panel of the map screen: the narrator's voice on or off, and its speed from
-## 1× to 1.5×. It is an opaque sheet over the whole screen, and closes on Close. Each
-## change goes to the voice player at once, which saves it.
+## The Voice panel of the map screen: the narrator's voice on or off, its speed from 1×
+## to 1.5×, and the device's text-to-speech voice. It is an opaque sheet over the whole
+## screen, and closes on Close. Each change goes to the voice player at once, which saves
+## it.
 ##
 ##   var panel: Control = VoicePanel.new()
 ##   add_child(panel)
@@ -18,11 +19,17 @@ const TRACK_HEIGHT := 12
 const TRACK_COLOR := Color(0.4, 0.4, 0.43)
 const FILL_COLOR := Color(0.55, 0.8, 1.0)
 const GRABBER_SIZE := 44
+const DEFAULT_VOICE_NAME := "Default"
+## The gap between the voice list's rows, so each row is tall enough to tap.
+const POPUP_ROW_GAP := 48
+## The open voice list scrolls past this height, so it stays on a phone's screen.
+const POPUP_MAX_HEIGHT := 1000
 
 var _player: Node
 var _toggle: Button
 var _speed_label: Label
 var _slider: HSlider
+var _voice_list: OptionButton
 
 
 func _init() -> void:
@@ -45,20 +52,60 @@ func _init() -> void:
 	_style_slider(_slider)
 	_slider.value_changed.connect(_on_speed_changed)
 	column.add_child(_slider)
+	var voice_label := Label.new()
+	voice_label.text = "Device voice"
+	column.add_child(voice_label)
+	_voice_list = OptionButton.new()
+	_voice_list.name = "VoiceList"
+	_voice_list.custom_minimum_size.y = ROW_HEIGHT
+	_voice_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A device voice may have a long name, and the list must not widen the sheet.
+	_voice_list.fit_to_longest_item = false
+	_voice_list.clip_text = true
+	var popup := _voice_list.get_popup()
+	popup.add_theme_constant_override("v_separation", POPUP_ROW_GAP)
+	popup.max_size.y = POPUP_MAX_HEIGHT
+	_voice_list.item_selected.connect(_on_voice_picked)
+	var voice_row := HBoxContainer.new()
+	voice_row.add_child(_voice_list)
+	var play := Button.new()
+	play.name = "PlayButton"
+	play.text = "Play"
+	play.custom_minimum_size = Vector2(SWITCH_WIDTH, ROW_HEIGHT)
+	play.pressed.connect(func() -> void: _player.play_sample())
+	voice_row.add_child(play)
+	column.add_child(voice_row)
 
 
-## Shows the player's settings. player is the voice player, voice_player.gd.
+## Shows the player's settings. player is the voice player, voice_player.gd. The voices
+## are listed on each opening, since a browser may list them late.
 func open(player: Node) -> void:
 	_player = player
 	_toggle.set_pressed_no_signal(player.settings.enabled)
 	_show_switch(player.settings.enabled)
 	_slider.set_value_no_signal(player.settings.speed)
 	_show_speed(player.settings.speed)
+	_list_voices(player.english_voices(), player.settings.voice)
 	show()
 
 
 func close() -> void:
 	hide()
+
+
+## Default first, then each voice by name, with the voice's id as its metadata. A saved
+## voice the device no longer lists shows as Default, as the speaker then uses Default.
+func _list_voices(voices: Array[Dictionary], picked: String) -> void:
+	_voice_list.clear()
+	_voice_list.add_item(DEFAULT_VOICE_NAME)
+	_voice_list.set_item_metadata(0, VoiceSettings.DEFAULT_VOICE)
+	_voice_list.select(0)
+	for voice: Dictionary in voices:
+		var index := _voice_list.item_count
+		_voice_list.add_item(str(voice["name"]))
+		_voice_list.set_item_metadata(index, str(voice["id"]))
+		if voice["id"] == picked:
+			_voice_list.select(index)
 
 
 ## "Read the story aloud" and a switch the size of a button, showing On or Off.
@@ -129,6 +176,10 @@ func _show_switch(on: bool) -> void:
 func _on_speed_changed(speed: float) -> void:
 	_player.set_speed(speed)
 	_show_speed(speed)
+
+
+func _on_voice_picked(index: int) -> void:
+	_player.set_voice(str(_voice_list.get_item_metadata(index)))
 
 
 func _show_speed(speed: float) -> void:

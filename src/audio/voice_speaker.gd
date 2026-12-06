@@ -44,6 +44,12 @@ const STATE_CANCELLED := "cancelled"
 const STATE_TIMED_OUT := "dropped by the time-out"
 const STATE_NO_VOICE := "not spoken, no voice"
 
+## The id of the voice the player picked, or "" for Default. A voice the device no longer
+## lists counts as Default.
+var voice := ""
+## Gives the device's English voices as [{"id", "name"}]. The headless test run has no
+## text-to-speech, so a test points it at made-up voices.
+var list_voices: Callable = _device_english_voices
 var _player := AudioStreamPlayer.new()
 ## The number of the line that speaks now, counted from 1. It is also the line's
 ## utterance id, so a late report of a stopped line is told apart.
@@ -73,15 +79,15 @@ func speak(line: Dictionary, speed: float) -> void:
 	_done = false
 	var path: String = line.get("audio", "")
 	var stream: AudioStream = null if path.is_empty() else load(path)
-	var voice := _tts_voice()
+	var tts_voice := _tts_voice()
 	var longest := SLACK_SECONDS
 	if stream != null:
 		_last_state = STATE_STARTED
 		_play_file(stream, speed)
 		longest += stream.get_length() / speed
-	elif not voice.is_empty():
+	elif not tts_voice.is_empty():
 		_last_state = STATE_SENT
-		DisplayServer.tts_speak(line["text"], voice, TTS_VOLUME, TTS_PITCH, speed, _line)
+		DisplayServer.tts_speak(line["text"], tts_voice, TTS_VOLUME, TTS_PITCH, speed, _line)
 		longest += str(line["text"]).length() * SECONDS_PER_CHAR / speed
 	else:
 		_last_state = STATE_NO_VOICE
@@ -105,16 +111,13 @@ func unlock() -> void:
 ## Debug screen. "voice" is the voice the next line would use, or "none".
 func status() -> Dictionary:
 	var tts := DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
-	var voice := _tts_voice()
+	var tts_voice := _tts_voice()
 	var voices: Array = DisplayServer.tts_get_voices() if tts else []
-	var english: PackedStringArray = (
-		DisplayServer.tts_get_voices_for_language(TTS_LANGUAGE) if tts else PackedStringArray()
-	)
 	return {
 		"text_to_speech": tts,
 		"voices": voices.size(),
-		"english_voices": english.size(),
-		"voice": "none" if voice.is_empty() else voice,
+		"english_voices": english_voices().size(),
+		"voice": "none" if tts_voice.is_empty() else tts_voice,
 		"last_line": _last_state,
 		"unlocked": _unlocked,
 	}
@@ -170,16 +173,38 @@ func _play_file(stream: AudioStream, speed: float) -> void:
 	_player.play()
 
 
-## An English voice of the device, any voice if it has none, or "" with no text-to-speech.
-## A browser may list its voices only some time after the page loads, so it is asked on
-## every line.
+## The device's English voices, [{"id", "name"}], in the device's order.
+func english_voices() -> Array[Dictionary]:
+	var listed: Array[Dictionary] = list_voices.call()
+	return listed
+
+
+## The picked voice while the device lists it, else the first English voice, else any
+## voice, or "" with no text-to-speech. A browser may list its voices only some time
+## after the page loads, so it is asked on every line.
 func _tts_voice() -> String:
+	var english := english_voices()
+	for listed: Dictionary in english:
+		if not voice.is_empty() and listed["id"] == voice:
+			return voice
+	if not english.is_empty():
+		return english[0]["id"]
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		return ""
-	var english := DisplayServer.tts_get_voices_for_language(TTS_LANGUAGE)
-	if not english.is_empty():
-		return english[0]
 	var voices := DisplayServer.tts_get_voices()
 	if voices.is_empty():
 		return ""
 	return str(voices[0].get("id", ""))
+
+
+static func _device_english_voices() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return found
+	var names := {}
+	for listed: Dictionary in DisplayServer.tts_get_voices():
+		names[listed.get("id", "")] = listed.get("name", "")
+	for id: String in DisplayServer.tts_get_voices_for_language(TTS_LANGUAGE):
+		var name_of := str(names.get(id, ""))
+		found.append({"id": id, "name": id if name_of.is_empty() else name_of})
+	return found

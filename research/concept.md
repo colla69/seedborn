@@ -124,6 +124,8 @@ line of text under the map far too little.
 - **The owner must make the audio.** Until the owner runs the voice tool, the game has no
   voice to play (checked on 1 Dec 2026: `assets/voice/` does not exist).
 - **A speed setting**, about 1× to 1.5×, at a natural pitch.
+- **The player picks the device's text-to-speech voice** in the Voice panel (decided
+  6 Dec 2026). Default keeps the automatic pick.
 - **Ambience** plays under the voice: soft music and sound.
 
 Size: a few hundred lines of about 6 seconds, compressed, is roughly 10–20 MB. Longer

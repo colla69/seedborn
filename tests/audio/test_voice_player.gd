@@ -140,6 +140,35 @@ func test_a_speed_outside_the_range_is_clamped() -> void:
 	assert_eq(settings.speed, VoiceSettings.MIN_SPEED)
 
 
+func test_a_saved_voice_loads_again_and_a_file_without_one_gives_default() -> void:
+	DirAccess.remove_absolute(SETTINGS_PATH)
+	var old := ConfigFile.new()
+	old.set_value(VoiceSettings.SECTION, "speed", 1.25)
+	old.save(SETTINGS_PATH)
+	var settings := VoiceSettings.load_from(SETTINGS_PATH)
+	assert_eq(settings.voice, VoiceSettings.DEFAULT_VOICE, "no voice saved")
+	settings.voice = "made-up-voice"
+	settings.save()
+	assert_eq(VoiceSettings.load_from(SETTINGS_PATH).voice, "made-up-voice")
+	DirAccess.remove_absolute(SETTINGS_PATH)
+
+
+func test_a_picked_voice_is_saved_set_on_the_speaker_and_speaks_a_sample() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var speaker: Node = setup[1]
+	player.set_voice("made-up-voice")
+	assert_eq(speaker.voice, "made-up-voice", "the speaker")
+	assert_eq(VoiceSettings.load_from(SETTINGS_PATH).voice, "made-up-voice", "saved")
+	assert_eq(speaker.spoken.size(), 1, "a sample")
+	assert_eq(speaker.spoken[0][0]["text"], player.SAMPLE_TEXT)
+	assert_true(not player.holds_game(), "the sample does not hold the game")
+	player.free()
+	var again: Node = _player(false)[0]
+	assert_eq(again.speaker.voice, "made-up-voice", "set again after a restart")
+	again.free()
+
+
 func test_the_first_tap_unlocks_speech_once_before_any_line() -> void:
 	var setup := _player()
 	var player: Node = setup[0]
