@@ -26,6 +26,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
 const Narration := preload("res://src/story/narration.gd")
+const TraitLands := preload("res://src/story/trait_lands.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
@@ -571,17 +572,16 @@ func cost(trait_id: String) -> int:
 	return TIER_COSTS[tier] + (unlocked.size() - starting_count) * COST_PER_UNLOCK
 
 
-## Pays cost() and adds the trait. Returns false and changes nothing when can_unlock()
-## gives a reason.
+## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
 func unlock(trait_id: String) -> bool:
 	if can_unlock(trait_id) != "":
 		return false
 	var price := cost(trait_id)
+	var slots := {"trait": _tree_entry(trait_id)["name"], "lands": TraitLands.told(self, trait_id)}
 	evolution_points -= price
 	unlocked.append(trait_id)
-	var trait_name: String = _tree_entry(trait_id)["name"]
-	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [trait_name, price])
-	narration.note_choice(self, "unlock", {"trait": trait_name})
+	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
+	narration.note_choice(self, "unlock", slots)
 	return true
 
 

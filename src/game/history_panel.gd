@@ -1,5 +1,6 @@
 ## The History panel of the map screen: the whole story the narrator has told so far,
-## oldest first like a book, one paragraph for each turn. It is an opaque sheet over the
+## oldest first like a book, one paragraph for each turn, with a line for each trait the
+## species evolved in the turn it was chosen. It is an opaque sheet over the
 ## whole screen that slides in from the right, opens scrolled to the newest text at the
 ## bottom, and closes on Close. A region's name in the text is a link: a tap on it closes
 ## the panel and sends region_chosen.
@@ -15,11 +16,19 @@ signal region_chosen(region_id: int)
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const Narration := preload("res://src/story/narration.gd")
+const Book := preload("res://src/story/book.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
+## The first unlock line is drawn below this; a multiple of every list's length keeps
+## each line as likely.
+const FIRST_LINE_DRAW := 60
 
 const SLIDE_SECONDS := 0.25
 const PARAGRAPH_GAP := 16
 ## The color of a region's name, so the player sees it can be tapped.
 const LINK_COLOR := Color(0.55, 0.8, 1.0)
+
+## The "history" lines of data/book.json, read once.
+static var _lines: Dictionary = {}
 
 var _sheet: PanelContainer
 var _scroll: ScrollContainer
@@ -66,21 +75,57 @@ func _scroll_to_bottom() -> void:
 	_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
 
 
-## One paragraph for each turn that told something, oldest first.
+## One paragraph for each turn that told something, oldest first: the narrator's beats
+## and a line for each trait the species evolved, in the order of the narrator's record.
 func _fill(game: RefCounted) -> void:
 	for old: Node in _list.get_children():
 		_list.remove_child(old)
 		old.queue_free()
 	var sentences: Array[String] = []
 	var paragraph_turn := -1
-	for beat: Dictionary in game.story:
-		if beat["turn"] != paragraph_turn and not sentences.is_empty():
+	var unlocks := first_unlock_line(game.world_seed)
+	for entry: Dictionary in game.narration.record:
+		var text := ""
+		if entry["kind"] == Narration.RECORD_BEAT:
+			text = _sentence(entry, game.narration.region_of(entry))
+		elif entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "unlock":
+			text = unlock_line(entry["slots"], unlocks).replace("[", "[lb]")
+			unlocks += 1
+		if text.is_empty():
+			continue
+		if entry["turn"] != paragraph_turn and not sentences.is_empty():
 			_list.add_child(_paragraph(sentences))
 			sentences = []
-		paragraph_turn = beat["turn"]
-		sentences.append(_sentence(beat, game.narration.region_of(beat)))
+		paragraph_turn = entry["turn"]
+		sentences.append(text)
 	if not sentences.is_empty():
 		_list.add_child(_paragraph(sentences))
+
+
+## The line that tells a trait evolved, from "history" in data/book.json: slots are the
+## unlock's, {"trait", "lands"}, and the line names the lands when the trait opened any.
+## index picks the line, so the unlocks of a game take turns through the list: the first
+## unlock's index is first_unlock_line(), and each next one is one more.
+static func unlock_line(slots: Dictionary, index: int) -> String:
+	var list_name := "unlock" if slots.get("lands", "").is_empty() else "unlock_opens"
+	var lines: Array = _history_lines()[list_name]
+	var text: String = lines[index % lines.size()]
+	for slot: String in slots:
+		text = text.replace("{%s}" % slot, slots[slot])
+	return text
+
+
+## The index of the first unlock's line, drawn with the seed, so two games do not start
+## on the same line, and the same seed always does.
+static func first_unlock_line(world_seed: int) -> int:
+	return SeedRng.new(SeedRng.derive(world_seed, "history_unlock")).next_int(FIRST_LINE_DRAW)
+
+
+static func _history_lines() -> Dictionary:
+	if _lines.is_empty():
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+		_lines = data["history"]
+	return _lines
 
 
 ## The beat's text as BBCode. When it tells of a region, the region's name in it is a
