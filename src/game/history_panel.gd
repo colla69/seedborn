@@ -21,6 +21,8 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 ## The first unlock line is drawn below this; a multiple of every list's length keeps
 ## each line as likely.
 const FIRST_LINE_DRAW := 60
+## The narrator's facts that tell a land as newly open to the species.
+const LAND_OPENED_FACTS: Array[String] = ["region_opened", "region_came_to_fit"]
 
 const SLIDE_SECONDS := 0.25
 const PARAGRAPH_GAP := 16
@@ -58,7 +60,7 @@ func _init() -> void:
 	_scroll.get_v_scroll_bar().changed.connect(_scroll_to_bottom)
 
 
-## Fills the panel with game.story and slides in.
+## Fills the panel with the beats and unlocks of game.narration.record and slides in.
 func open(game: RefCounted) -> void:
 	_fill(game)
 	show()
@@ -89,7 +91,8 @@ func _fill(game: RefCounted) -> void:
 		if entry["kind"] == Narration.RECORD_BEAT:
 			text = _sentence(entry, game.narration.region_of(entry))
 		elif entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "unlock":
-			text = unlock_line(entry["slots"], unlocks).replace("[", "[lb]")
+			text = unlock_line(told_slots(game.narration.record, entry), unlocks)
+			text = text.replace("[", "[lb]")
 			unlocks += 1
 		if text.is_empty():
 			continue
@@ -113,6 +116,23 @@ static func unlock_line(slots: Dictionary, index: int) -> String:
 	for slot: String in slots:
 		text = text.replace("{%s}" % slot, slots[slot])
 	return text
+
+
+## The slots of an unlock in the record as its line tells them: without "lands" when a
+## beat of the same turn already tells one of those lands as opened, so the paragraph
+## does not give the same news twice.
+static func told_slots(record: Array, unlock: Dictionary) -> Dictionary:
+	var lands: String = unlock["slots"].get("lands", "")
+	for entry: Dictionary in record:
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and entry["turn"] == unlock["turn"]
+			and LAND_OPENED_FACTS.has(entry["fact"])
+			and entry["slots"].has("region")
+			and lands.contains("the %s" % entry["slots"]["region"])
+		):
+			return {"trait": unlock["slots"]["trait"]}
+	return unlock["slots"]
 
 
 ## The index of the first unlock's line, drawn with the seed, so two games do not start

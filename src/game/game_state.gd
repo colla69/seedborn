@@ -177,8 +177,6 @@ var history: Array[Dictionary] = []
 ## Narration.tell() returns them.
 var narration: RefCounted
 var last_story: Array[Dictionary] = []
-## Every beat the narrator told this game, oldest first: each turn's last_story in turn.
-var story: Array[Dictionary] = []
 ## The index in events of the announced event whose choice waits for the player: flee()
 ## or stay(). At most one opens a turn: the first event announced on it that hits a
 ## region the species holds.
@@ -225,7 +223,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 		game._biome_names_by_id[biome["id"]] = biome["name"]
 		game.opened_by[biome["id"]] = biome["opened_by"]
 	for region: Dictionary in game.region_map.regions:
-		game._region_names[region["id"]] = game._biome_name(region["biome"])
+		game._region_names[region["id"]] = game.biome_name(region["biome"])
 	game.rivals = RivalGenerator.generate(
 		seed_value, game.tree, game.region_map, game.start_region, game.opened_by
 	)
@@ -304,7 +302,6 @@ func _live_step(step: int) -> void:
 
 func _tell_story() -> void:
 	last_story = narration.tell(self)
-	story.append_array(last_story)
 
 
 ## A region's population after one inner step by the species' rules, as
@@ -511,7 +508,7 @@ func opens_ground(trait_id: String) -> Array[String]:
 	var names: Array[String] = []
 	for biome_id: String in opened_by:
 		if on_map.has(biome_id) and opened_by[biome_id].has(trait_id):
-			names.append(_biome_name(biome_id))
+			names.append(biome_name(biome_id))
 	return names
 
 
@@ -856,7 +853,8 @@ func _lives_in_any(biomes: Array) -> bool:
 	)
 
 
-func _biome_name(biome_id: String) -> String:
+## The name of a biome, such as "Deep Caves", for the texts.
+func biome_name(biome_id: String) -> String:
 	return _biome_names_by_id.get(biome_id, biome_id)
 
 

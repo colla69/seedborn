@@ -30,7 +30,8 @@ func test_the_panel_holds_every_turns_story_in_order_and_nothing_else() -> void:
 		if entry["kind"] == Narration.RECORD_BEAT:
 			told.append(entry["text"])
 		elif entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "unlock":
-			told.append(HistoryPanel.unlock_line(entry["slots"], first_line + unlocks))
+			var slots := HistoryPanel.told_slots(game.narration.record, entry)
+			told.append(HistoryPanel.unlock_line(slots, first_line + unlocks))
 			unlocks += 1
 		else:
 			continue
@@ -54,6 +55,46 @@ func test_the_first_unlock_line_comes_from_the_seed() -> void:
 		assert_eq(first, HistoryPanel.first_unlock_line(world_seed), "the same seed, the same line")
 		firsts[first % 3] = true
 	assert_true(firsts.size() > 1, "games do not all start on one line")
+
+
+## Most games evolve more than three traits: six lines keep them from repeating soon.
+func test_six_unlocks_in_a_row_tell_six_different_lines() -> void:
+	for lands: String in ["", "the Deep Caves"]:
+		var lines := {}
+		for index: int in 6:
+			lines[HistoryPanel.unlock_line({"trait": "Glow Eyes", "lands": lands}, index)] = true
+		assert_eq(lines.size(), 6, "lands: '%s'" % lands)
+
+
+## The want thread's beat in the same stretch already tells the land as opened, so the
+## trait's line leaves the land out; in another stretch it names it.
+func test_a_land_the_stretch_tells_as_opened_is_not_told_twice() -> void:
+	var unlock := {
+		"kind": Narration.RECORD_CHOICE,
+		"turn": 5,
+		"choice": "unlock",
+		"slots": {"trait": "Burrow Claws", "lands": "the Deep Caves and the Open Sea"},
+	}
+	for fact: String in HistoryPanel.LAND_OPENED_FACTS:
+		var beat := {
+			"kind": Narration.RECORD_BEAT,
+			"turn": 5,
+			"fact": fact,
+			"slots": {"region": "Deep Caves"}
+		}
+		var told := HistoryPanel.told_slots([unlock, beat], unlock)
+		assert_eq(told, {"trait": "Burrow Claws"}, fact)
+		assert_true(HistoryPanel.unlock_line(told, 0).contains("Burrow Claws"))
+		assert_true(not HistoryPanel.unlock_line(told, 0).contains("Deep Caves"), fact)
+		beat["turn"] = 6
+		assert_eq(HistoryPanel.told_slots([unlock, beat], unlock), unlock["slots"], "next stretch")
+	var other_land := {
+		"kind": Narration.RECORD_BEAT,
+		"turn": 5,
+		"fact": "region_opened",
+		"slots": {"region": "Highlands"},
+	}
+	assert_eq(HistoryPanel.told_slots([unlock, other_land], unlock), unlock["slots"])
 
 
 ## Before this, the History told only the narrator's beats, and an evolved trait was
@@ -86,7 +127,7 @@ func test_a_trait_that_opens_a_land_names_it() -> void:
 		return not lands.is_empty()
 	var trait_name := _unlock_first(game, opens_land)
 	assert_true(not trait_name.is_empty(), "a trait that opens a land")
-	game.end_turn()
+	# Before the stretch is told, nothing else in the paragraph names the land.
 	var screen := await _open_history(game)
 	var text := (_list(screen).get_children().back() as RichTextLabel).get_parsed_text()
 	var at := text.find(trait_name)
@@ -94,6 +135,13 @@ func test_a_trait_that_opens_a_land_names_it() -> void:
 	var sentence := text.substr(at).get_slice(".", 0)
 	for land: String in lands:
 		assert_true(sentence.contains(land), "%s in: %s" % [land, sentence])
+	screen.free()
+	# After it, the land is still told in the paragraph, by the trait or by the narrator.
+	game.end_turn()
+	screen = await _open_history(game)
+	text = (_list(screen).get_children().back() as RichTextLabel).get_parsed_text()
+	for land: String in lands:
+		assert_true(text.contains(land), "%s in: %s" % [land, text])
 	screen.free()
 
 
@@ -108,7 +156,9 @@ func test_only_region_names_are_quiet_links() -> void:
 		"\\[url=(\\d+)\\]\\[color=#\\w+\\](.*?)\\[/color\\]\\[/url\\]"
 	)
 	var region_names := {}
-	for beat: Dictionary in game.story:
+	for beat: Dictionary in game.narration.record:
+		if beat["kind"] != Narration.RECORD_BEAT:
+			continue
 		if game.narration.region_of(beat) != Narration.NO_REGION:
 			region_names[beat["slots"]["region"]] = true
 	var links := 0
