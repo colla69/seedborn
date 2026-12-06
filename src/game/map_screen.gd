@@ -51,6 +51,8 @@ var _voice_panel: Control
 var _steps_tween: Tween
 var _legend: Control
 var _intro: Control
+## The trait the way-out hint names, or "" while it is hidden.
+var _way_out_trait := ""
 
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -89,6 +91,7 @@ func _ready() -> void:
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
+	%WayOutHint.pressed.connect(_on_way_out_pressed)
 	%HistoryButton.pressed.connect(_on_history_pressed)
 	%FleeButton.pressed.connect(_on_choice_pressed.bind(_answer_first))
 	%StayButton.pressed.connect(_on_choice_pressed.bind(_answer_second))
@@ -261,6 +264,13 @@ func _on_debug_pressed() -> void:
 func _on_evolve_pressed() -> void:
 	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game)
+	ScreenSwap.replace(self, screen)
+
+
+func _on_way_out_pressed() -> void:
+	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
+	screen.start_with(_game)
+	screen.focus_on(_way_out_trait)
 	ScreenSwap.replace(self, screen)
 
 
@@ -543,6 +553,7 @@ func _show_selection() -> void:
 			if _game.can_spread(_selected, neighbor) or _game.can_move(_selected, neighbor):
 				lit.append(neighbor)
 	_board.show_selection(_selected, lit)
+	_show_way_out()
 	if _target < 0:
 		_menu.hide()
 		return
@@ -552,6 +563,20 @@ func _show_selection() -> void:
 	_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
 	_menu.show()
 	_place_menu()
+
+
+## While the selected region has no open neighbour, a hint names a trait to evolve now
+## that opens one. Without it, a new player taps closed lands and thinks the taps fail.
+func _show_way_out() -> void:
+	var entry: Dictionary = {} if _selected < 0 else TurnHint.way_out(_game, _selected)
+	_way_out_trait = entry.get("id", "")
+	var hint: Button = %WayOutHint
+	hint.visible = not entry.is_empty()
+	if hint.visible:
+		hint.text = (
+			"Your species can't leave here yet. Evolve %s to open a land next to it."
+			% entry["name"]
+		)
 
 
 func _place_menu() -> void:

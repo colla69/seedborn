@@ -142,6 +142,24 @@ func test_the_map_screen_fits_a_phone() -> void:
 		)
 
 
+## Home selected at the start of a game: the way-out hint shows above Info.
+func test_the_map_screen_with_the_way_out_hint_fits_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		await _expect_fit(
+			MapScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"seed %d" % seed_value,
+			_select_home.bind(game)
+		)
+
+
+func _select_home(screen: Control, game: RefCounted) -> void:
+	screen.get_node("%Board").region_tapped.emit(game.start_region)
+	assert_true(screen.get_node("%WayOutHint").visible, "the way-out hint shows")
+	await Phone.lay_out()
+
+
 ## After a turn the survival line, the news and a hint all show at once.
 func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
 	var hinted := 0

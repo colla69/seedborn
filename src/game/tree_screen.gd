@@ -128,6 +128,8 @@ var _descendants: Dictionary = {}
 var _press_at := Vector2.INF
 var _sheet_height := 0.0
 var _slide: Tween
+## The trait to tap once the screen is ready, or "".
+var _focus := ""
 
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
@@ -142,6 +144,11 @@ var _slide: Tween
 ## Call before the screen enters the tree.
 func start_with(game: RefCounted) -> void:
 	_game = game
+
+
+## Call before the screen enters the tree: the screen opens with the trait tapped.
+func focus_on(trait_id: String) -> void:
+	_focus = trait_id
 
 
 func _ready() -> void:
@@ -170,6 +177,9 @@ func _ready() -> void:
 		_biome_names[biome["id"]] = biome["name"]
 	_build_nodes()
 	_show_tree()
+	if _focus != "":
+		# Deferred: the sheet slides up from the screen's height, known after layout.
+		_on_node_pressed.call_deferred(_focus)
 
 
 ## Whether the trait is on the path of the tapped trait, or no trait is tapped.
