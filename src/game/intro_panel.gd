@@ -30,8 +30,10 @@ const PAGES: Array[Dictionary] = [
 		"title": "A turn",
 		"text":
 		(
-			"Each turn is {years}. First you act: spread, move or evolve. "
-			+ 'Then tap the "{skip}" button to end the turn.\n\n'
+			"Each turn is {years}. At first your species cannot leave home: every land "
+			+ "around it is closed. So your first act is to evolve a trait that opens one. "
+			+ "After that you spread, move or evolve, "
+			+ 'then tap the "{skip}" button to end the turn.\n\n'
 			+ "While the years pass, your species is born, eats and dies. "
 			+ "Then you earn evolution points, EP."
 		),

@@ -18,6 +18,25 @@ static func text(game: RefCounted) -> String:
 	return ""
 
 
+## While every neighbour of the region is closed: the tree entry of the first trait, in
+## tree order, that opens one of them and that the species can unlock now. Empty once a
+## neighbour is open, or when no such trait can be unlocked yet.
+static func way_out(game: RefCounted, region_id: int) -> Dictionary:
+	var neighbors: Array = game.region_map.regions[region_id]["neighbors"]
+	if neighbors.any(game.is_open):
+		return {}
+	var biomes := {}
+	for neighbor: int in neighbors:
+		biomes[game.region_map.regions[neighbor]["biome"]] = true
+	for entry: Dictionary in game.tree:
+		var opens_one := biomes.keys().any(
+			func(biome_id: String) -> bool: return game.opened_by.get(biome_id, []).has(entry["id"])
+		)
+		if opens_one and game.can_unlock(entry["id"]) == "":
+			return entry
+	return {}
+
+
 ## The soonest announced event that will hit a held region. Not the event of a waiting
 ## choice: the story strip already asks to flee or stay, and the phone has no room twice.
 static func _event_hint(game: RefCounted, names: Dictionary) -> String:

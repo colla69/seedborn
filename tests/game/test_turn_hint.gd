@@ -107,3 +107,11 @@ func _name(game: RefCounted, region_id: int) -> String:
 		if entry["id"] == biome:
 			return entry["name"]
 	return biome
+
+
+func test_way_out_names_no_trait_the_species_cannot_pay_for() -> void:
+	var game := GameState.new_game(42, true)
+	var start: int = game.start_region
+	assert_true(not TurnHint.way_out(game, start).is_empty(), "the start pays for an opener")
+	game.evolution_points = 0
+	assert_eq(TurnHint.way_out(game, start), {})
