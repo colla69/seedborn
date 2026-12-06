@@ -98,7 +98,10 @@ line of text under the map far too little.
   the fallback is to fade the voice out and start the new line.
 - **The game waits for the voice** (decided 1 Dec 2026). The passages are long now, so
   the next time skip plays its years only once the voice has finished, or the player
-  taps to skip the rest of the passage.
+  taps to skip the rest of the passage. Replaced on 6 Dec 2026 by the clock (see "Time
+  runs on a clock" in chapter 1): the clock does not wait for the voice.
+- **The voice speaks only at 1×** (decided 6 Dec 2026). At a faster speed it stays
+  silent, and the story text still shows.
 - **Made with Kokoro, locally and for free** (decided 1 Dec 2026). The voice tool
   `tools/voice/make_voice.gd` makes the files with Kokoro, a free text-to-speech model
   (Apache 2.0) that runs on the owner's machine with no key. Its `--preview` speaks a few
@@ -213,7 +216,8 @@ blob in a different color". An early prototype of step 2 should test this.
 
 ## Chapter 1: the loop
 
-Decided on 28 Nov 2026. Seedborn is a **strategy game**, and it is **turn-based**: short
+Decided on 28 Nov 2026 (the turns became a clock on 6 Dec 2026, see "Time runs on a
+clock" below). Seedborn is a **strategy game**, and it is **turn-based**: short
 turns fit a phone, the same seed and the same choices always give the same game, and
 earlier chapters can keep running in the background (one turn in chapter 2 moves
 chapter 1 a few turns on). When a turn resolves, the player watches it as an animation,
@@ -232,6 +236,17 @@ of this section, they win.
   1,000 years, a civilization 10. The exact lengths are an open question for
   playtesting, so each chapter keeps its length as one number that is easy to change.
   Inside the code a skip may still be a turn.
+- **Time runs on a clock** (decided 6 Dec 2026; replaces the skip button). Time passes on
+  its own, and the player sees it happen: populations rise and fall smoothly instead of
+  jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
+  - The player can pause, and run time faster at 2× and 4×. The clock pauses itself while
+    a choice waits (an event, a rival meeting, a fight) and while a screen covers the map.
+  - Every rate that moves with time follows one number, years per second at 1×, so the
+    pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
+    change it on the phone.
+  - Inside the code the rules still run in skips and inner steps, so the same seed and
+    the same choices give the same game. The clock only decides when the next step runs,
+    and the map shows the numbers moving between steps.
 - **The seed of life.** The species starts with one trait, the seed of life, and lives in
   a single region. It is the root of the skill tree. The seed no longer hands out three
   starting traits. The game also starts with enough evolution points for the first trait,
