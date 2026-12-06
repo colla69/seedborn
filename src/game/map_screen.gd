@@ -37,6 +37,9 @@ const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
 const LOSS_COLOR := Color(1, 0.35, 0.3)
+## The look of a choice that costs the species dearly, such as an attack it would lose.
+const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
+const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
@@ -90,7 +93,9 @@ func _ready() -> void:
 	%EndTurnButton.text = GameState.skip_text()
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
+	_spread_choice.pressed.connect(_on_spread_pressed)
+	%AttackButton.pressed.connect(_on_attack_confirmed)
+	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	%WayOutHint.pressed.connect(_on_way_out_pressed)
@@ -275,6 +280,30 @@ func _on_action_pressed(action: Callable) -> void:
 		_show_game(true)
 		# A move or spread can open or close the way out of the event's regions.
 		_show_choice()
+
+
+## An attack the species would lose asks first, since all its attackers would die.
+func _on_spread_pressed() -> void:
+	if not _losing_attack():
+		_on_action_pressed(_game.spread)
+		return
+	%AttackQuestion.text = (
+		"Attack the %s? All %d attackers will die."
+		% [_game.rivals[_game.rival_at(_target)]["name"], _spreading()]
+	)
+	_menu.hide()
+	%AttackConfirm.show()
+
+
+func _on_attack_confirmed() -> void:
+	%AttackConfirm.hide()
+	_on_action_pressed(_game.spread)
+
+
+## Back to the menu on the same target, so the player can move or pick another.
+func _on_attack_cancelled() -> void:
+	%AttackConfirm.hide()
+	_show_selection()
 
 
 ## answer is _answer_first or _answer_second. The story stays on screen, without the buttons.
@@ -596,7 +625,9 @@ func _show_selection() -> void:
 		_menu.hide()
 		return
 	_spread_choice.disabled = not _game.can_spread(_selected, _target)
-	_spread_choice.text = "Spread · %d EP\n%s" % [GameState.SPREAD_COST, _spread_detail()]
+	var verb := "Spread" if _game.rival_at(_target) == GameState.NO_RIVAL else "Attack"
+	_spread_choice.text = "%s · %d EP\n%s" % [verb, GameState.SPREAD_COST, _spread_detail()]
+	_show_warning_on_spread()
 	_move_choice.disabled = not _game.can_move(_selected, _target)
 	_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
 	_menu.show()
@@ -636,13 +667,42 @@ func _spread_detail() -> String:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
 	if _game.evolution_points < GameState.SPREAD_COST:
 		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
-	# Counted as GameState.spread() counts; the tests check it against the result.
-	var going := floori(population / 2.0)
+	var going := _spreading()
 	var rival: int = _game.rival_at(_target)
 	if rival != GameState.NO_RIVAL:
-		var fits := [_game.fit(_target), _game.rival_fit(rival, _target)]
-		return "%d fight: fit %d%% vs %d%%" % ([going] + fits)
+		var fit: int = _game.fit(_target)
+		var rival_fit: int = _game.rival_fit(rival, _target)
+		var outcome := (
+			"you win" if GameState.attacker_wins(fit, rival_fit) else "all %d die" % going
+		)
+		return "%d attack · fit %d%% vs %d%% · %s" % [going, fit, rival_fit, outcome]
 	return "%d go, %d stay" % [going, population - going]
+
+
+## How many a spread from _selected sends, counted as GameState.spread() counts; the tests
+## check it against the result.
+func _spreading() -> int:
+	return floori(_game.populations.get(_selected, 0) / 2.0)
+
+
+## Whether a spread to _target is an attack the species would lose, all attackers dying.
+## A tie is a loss, as GameState.attacker_wins() decides.
+func _losing_attack() -> bool:
+	var rival: int = _game.rival_at(_target)
+	return (
+		rival != GameState.NO_RIVAL
+		and _game.can_spread(_selected, _target)
+		and not GameState.attacker_wins(_game.fit(_target), _game.rival_fit(rival, _target))
+	)
+
+
+func _show_warning_on_spread() -> void:
+	var warn := _losing_attack()
+	for state: StringName in WARNING_STATES:
+		if warn:
+			_spread_choice.add_theme_stylebox_override(state, WARNING_STYLE)
+		else:
+			_spread_choice.remove_theme_stylebox_override(state)
 
 
 ## What a move to _target does, or why it cannot.
