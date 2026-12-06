@@ -7,6 +7,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/history.svg" id="5_history"]
 [ext_resource type="Texture2D" path="res://assets/ui/voice.svg" id="6_voice"]
 [ext_resource type="Texture2D" path="res://assets/ui/debug.svg" id="7_debug"]
+[ext_resource type="Texture2D" path="res://assets/ui/key.svg" id="8_key"]
+[ext_resource type="Texture2D" path="res://assets/ui/burger.svg" id="9_burger"]
+[ext_resource type="Texture2D" path="res://assets/ui/tutorial.svg" id="10_tutorial"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story"]
 content_margin_left = 16.0
@@ -102,32 +105,17 @@ expand_icon = true
 unique_name_in_owner = true
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
-theme_type_variation = &"SmallButton"
-text = "Key"
-
-[node name="IntroButton" type="Button" parent="Margin/Column/TopBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
-layout_mode = 2
-tooltip_text = "How to play"
-theme_type_variation = &"SmallButton"
-text = "?"
-
-[node name="VoiceButton" type="Button" parent="Margin/Column/TopBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
-layout_mode = 2
-tooltip_text = "Voice"
-icon = ExtResource("6_voice")
+tooltip_text = "Key"
+icon = ExtResource("8_key")
 icon_alignment = 1
 expand_icon = true
 
-[node name="DebugButton" type="Button" parent="Margin/Column/TopBar"]
+[node name="BurgerButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
-tooltip_text = "Debug"
-icon = ExtResource("7_debug")
+tooltip_text = "Menu"
+icon = ExtResource("9_burger")
 icon_alignment = 1
 expand_icon = true
 
@@ -274,3 +262,38 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 theme_override_colors/font_disabled_color = Color(0.78, 0.78, 0.78, 1)
 text = "Move"
+
+[node name="BurgerMenu" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="Entries" type="VBoxContainer" parent="BurgerMenu"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="IntroButton" type="Button" parent="BurgerMenu/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Tutorial"
+icon = ExtResource("10_tutorial")
+alignment = 0
+
+[node name="VoiceButton" type="Button" parent="BurgerMenu/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Voice"
+icon = ExtResource("6_voice")
+alignment = 0
+
+[node name="DebugButton" type="Button" parent="BurgerMenu/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Debug"
+icon = ExtResource("7_debug")
+alignment = 0
