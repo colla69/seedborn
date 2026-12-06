@@ -23,7 +23,7 @@ const VoiceSpeaker := preload("res://src/audio/voice_speaker.gd")
 
 ## The line a newly picked voice speaks. It has no audio file, so text-to-speech reads it.
 const SAMPLE_ID := "voice-sample"
-const SAMPLE_TEXT := "This is how I will tell your story."
+const SAMPLE_TEXT := "The seed fell on a cold world. Life took hold."
 
 ## The file the settings load from and save to. Set it before the node enters the tree.
 var settings_path := VoiceSettings.DEFAULT_PATH
