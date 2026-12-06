@@ -577,11 +577,12 @@ func unlock(trait_id: String) -> bool:
 	if can_unlock(trait_id) != "":
 		return false
 	var price := cost(trait_id)
+	var why: Dictionary = preload("res://src/story/unlock_reasons.gd").of(self, trait_id)
 	evolution_points -= price
 	unlocked.append(trait_id)
 	var trait_name: String = _tree_entry(trait_id)["name"]
 	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [trait_name, price])
-	narration.note_choice(self, "unlock", {"trait": trait_name})
+	narration.note_choice(self, "unlock", {"trait": trait_name}, why)
 	return true
 
 

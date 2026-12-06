@@ -270,8 +270,9 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 ## changes game.populations: those also note "held", whether the species held a region of
 ## that name already, and "returning", whether the story told them gone from a land of
 ## that name since they last went into one, so the book and the turn after tell a return.
-func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
+func note_choice(game: RefCounted, choice: String, slots: Dictionary, why: Dictionary = {}) -> void:
 	var entry := {"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots}
+	entry.merge({"why": why} if not why.is_empty() else {})
 	if choice in FLEE_CHOICES:
 		_left[slots["where"]] = true
 	if choice in MOVE_CHOICES:
