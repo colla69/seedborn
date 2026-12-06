@@ -12,6 +12,8 @@ const SEEDS := 20
 const TURNS := 40
 const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
 
+static var _printout_cache: Array[RefCounted] = []
+
 
 func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 	var choices_seen := 0
@@ -306,14 +308,19 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 		_assert_no_fled_event_closes_with_them_still_there(game)
 		var record: Array[Dictionary] = game.narration.record
 		var repeats := _repeats_of(game)
-		# Event name → the land the book last told them gone from, as "the Plains".
+		# Event subject → {"event", "where"}: the land the book last told them gone from, as
+		# "the Plains". By subject, since seed 16 fled one volcano and stayed for a second.
 		var gone := {}
+		var opened := {}
 		for index: int in record.size():
 			var entry: Dictionary = record[index]
 			if entry["kind"] == Narration.RECORD_CHOICE:
 				if Narration.FLEE_CHOICES.has(entry["choice"]):
 					if _left_the_path(record, index):
-						gone[entry["slots"]["event"]] = entry["slots"]["where"]
+						var fled_event: String = entry["slots"]["event"]
+						gone[opened.get(fled_event)] = {
+							"event": fled_event, "where": entry["slots"]["where"]
+						}
 					continue
 				if repeats.has(index) or not entry["slots"].has("region"):
 					continue
@@ -321,27 +328,31 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 				# event's path: seed 6 fled a quake in the Volcanic Vents, then spread into
 				# an Ice Sheet the quake also struck.
 				var into: String = entry["slots"]["region"]
-				for event: String in gone.keys():
-					if gone[event] == "the %s" % into or _path_names(game, event).has(into):
-						gone.erase(event)
+				for subject: Variant in gone.keys():
+					var left: Dictionary = gone[subject]
+					if (
+						left["where"] == "the %s" % into
+						or _path_names(game, left["event"]).has(into)
+					):
+						gone.erase(subject)
 						returns += 1
-			elif (
-				entry["kind"] == Narration.RECORD_BEAT
-				and entry["slots"].has("where")
-				and Book._is_kept_beat(entry, game.narration)
-			):
+			elif entry["kind"] == Narration.RECORD_BEAT and entry["slots"].has("where"):
 				var event: String = entry["slots"]["event"]
+				if entry["beat"] == "open":
+					opened[event] = entry["subject"]
+				if not Book._is_kept_beat(entry, game.narration):
+					continue
 				if Narration.GONE_FACTS.has(entry["fact"]):
-					gone[event] = entry["slots"]["where"]
+					gone[entry["subject"]] = {"event": event, "where": entry["slots"]["where"]}
 				elif entry["fact"] == "event_survived":
 					var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
 					assert_true(
-						not gone.has(event),
-						"%s: back in %s, no return told" % [label, gone.get(event)]
+						not gone.has(entry["subject"]),
+						"%s: back in %s, no return told" % [label, gone.get(entry["subject"])]
 					)
 				# Seed 688 has a second radiation storm after the first one is over.
 				if entry["beat"] == "close":
-					gone.erase(event)
+					gone.erase(entry["subject"])
 	assert_true(returns > 0, "no book told a return into an event's land")
 
 
@@ -350,25 +361,28 @@ func test_no_event_in_the_book_finds_them_back_without_a_return() -> void:
 ## After a flight that took them out of the path, the close tells them back, not still there.
 func _assert_no_fled_event_closes_with_them_still_there(game: RefCounted) -> void:
 	var record: Array[Dictionary] = game.narration.record
+	# Keyed by the event's thread subject: seed 16 fled one volcano and stayed for a second.
 	var fled := {}
+	var opened := {}
 	for index: int in record.size():
 		var entry: Dictionary = record[index]
 		if entry["kind"] == Narration.RECORD_CHOICE:
 			if Narration.FLEE_CHOICES.has(entry["choice"]) and _left_the_path(record, index):
-				fled[entry["slots"]["event"]] = true
-		elif (
-			entry["kind"] == Narration.RECORD_BEAT
-			and entry["slots"].has("event")
-			and Book._is_kept_beat(entry, game.narration)
-		):
+				fled[opened.get(entry["slots"]["event"])] = true
+		elif entry["kind"] == Narration.RECORD_BEAT and entry["slots"].has("event"):
 			var event: String = entry["slots"]["event"]
+			if entry["beat"] == "open":
+				opened[event] = entry["subject"]
+			if not Book._is_kept_beat(entry, game.narration):
+				continue
 			if entry["fact"] == "event_survived":
 				var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
 				assert_true(
-					not fled.has(event), "%s: the %s fled, told still there" % [label, event]
+					not fled.has(entry["subject"]),
+					"%s: the %s fled, told still there" % [label, event]
 				)
 			if entry["beat"] == "close":
-				fled.erase(event)
+				fled.erase(entry["subject"])
 
 
 ## Seed 175's book ran to 425 words once flee and stay were choices, and told each answer
@@ -550,15 +564,17 @@ static func _path_names(game: RefCounted, event: String) -> Array[String]:
 
 
 ## The games of _played and those of tools/print_stories.gd, played as its books are.
+## Played once per run: 40 games of a 50-trait tree take about a minute, and the story
+## tests only read them.
 static func _printout_games() -> Array[RefCounted]:
-	var games: Array[RefCounted] = []
-	for seed_value: int in SEEDS:
-		games.append(_played(seed_value))
-	for mild: bool in [true, false]:
-		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
-		for seed_value: int in seeds:
-			games.append(_printout_game(seed_value, mild))
-	return games
+	if _printout_cache.is_empty():
+		for seed_value: int in SEEDS:
+			_printout_cache.append(_played(seed_value))
+		for mild: bool in [true, false]:
+			var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
+			for seed_value: int in seeds:
+				_printout_cache.append(_printout_game(seed_value, mild))
+	return _printout_cache.duplicate()
 
 
 ## Whether the flee at index took every one of them out of the event's path: seed 6 fled

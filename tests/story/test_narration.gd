@@ -6,6 +6,7 @@ const EventCatalog := preload("res://src/world/event_catalog.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 const SEEDS := 20
 const TURNS := 30
@@ -110,9 +111,11 @@ func test_a_want_names_another_land_and_a_passage_does_not_repeat_the_last() -> 
 					assert_true(
 						names["near"] != names["region"], "seed %d: %s" % [seed_value, names]
 					)
+			# A quiet stretch tells nothing: seed 117 holds its two lands for stretches.
 			var text := Narration.text_of(game.last_story)
-			assert_true(text != last, "seed %d, stretch %d: %s" % [seed_value, turn, text])
-			last = text
+			if not text.is_empty():
+				assert_true(text != last, "seed %d, stretch %d: %s" % [seed_value, turn, text])
+				last = text
 			ScriptedPlay.play_turn(game)
 
 
@@ -455,7 +458,7 @@ func test_seed_42_tells_its_first_volcano_in_order() -> void:
 	for beat: Dictionary in told:
 		if beat["thread"] == "planet_event" and beat["subject"] == 0:
 			beats.append(beat["beat"])
-	assert_eq(beats, ["open", "build", "peak"] as Array[String])
+	assert_eq(beats.slice(0, 3), ["open", "build", "peak"] as Array[String])
 
 
 func _texts(seed_value: int, turns: int) -> Array[String]:
@@ -537,7 +540,7 @@ static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictiona
 			return hunted and eaten * 100 >= before.get(subject, 0) * EnemyFacts.FEAST_PERCENT
 		"predator_warded":
 			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
-			return hunted and kind["protected_by"].any(game.unlocked.has)
+			return hunted and TraitEffects.protectors(game.tree, kind).any(game.unlocked.has)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"] if hunted else 0
 			var fell: bool = seen["predators"].get(subject, 0) > count

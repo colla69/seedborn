@@ -63,15 +63,6 @@ func test_chemistry_line_names_the_material_it_needs() -> void:
 	assert_eq(Story.tell(5, true)[1], "Iron life — because the planet is rich in iron.")
 
 
-func test_trait_that_needs_a_chemistry_names_it() -> void:
-	var found := false
-	for world_seed: int in SEED_COUNT:
-		for line: String in Story.tell_tree(world_seed, false):
-			if line.contains("life is "):
-				found = true
-	assert_true(found, "no trait line names its chemistry in %d seeds" % SEED_COUNT)
-
-
 func test_same_seed_gives_same_tree() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
@@ -94,10 +85,9 @@ func test_every_tree_line_gives_its_cause_and_parents() -> void:
 
 func test_tree_has_one_line_per_trait_by_tier_then_id() -> void:
 	var planet := PlanetGenerator.generate(5, true)
-	var chemistry_id: String = ChemistryPicker.chemistry(5, planet)["id"]
 	var keys: Array[String] = []
 	var heads := {}
-	for entry: Dictionary in SkillTree.build(planet, chemistry_id, RegionMap.generate(5, planet)):
+	for entry: Dictionary in SkillTree.build(5, planet, RegionMap.generate(5, planet)):
 		var key := "%d %s" % [int(entry["tier"]), entry["id"]]
 		keys.append(key)
 		heads[key] = "T%d %s (" % [int(entry["tier"]), entry["name"]]
@@ -112,8 +102,7 @@ func test_trait_that_excludes_one_in_the_tree_closes_it() -> void:
 	var found := false
 	for world_seed: int in SEED_COUNT:
 		var planet := PlanetGenerator.generate(world_seed, false)
-		var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-		var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
+		var tree := SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))
 		var ids := tree.map(func(entry: Dictionary) -> String: return entry["id"])
 		var lines := Array(Story.tell_tree(world_seed, false))
 		for entry: Dictionary in tree:

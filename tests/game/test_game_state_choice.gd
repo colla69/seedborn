@@ -84,9 +84,7 @@ func test_flee_moves_every_population_out_of_the_hit_regions_at_no_cost() -> voi
 
 
 func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
-	var game := _game_with_choice(
-		func(candidate: RefCounted) -> bool: return candidate.can_flee(), 0
-	)
+	var game := _game_with_choice(func(candidate: RefCounted) -> bool: return candidate.can_flee())
 	var event: Dictionary = game.events[game.pending_choice]
 	var from: int = event["regions"].filter(func(id: int) -> bool: return game.populations.has(id))[0]
 	var best := -1

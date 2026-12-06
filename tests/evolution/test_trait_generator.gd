@@ -8,21 +8,23 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-const BRANCHES := 6
+const RegionMap := preload("res://src/world/region_map.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
+
+## Six branches of three and the four forks of TraitGenerator.FORKS.
+const COUNT := 22
 const SEEDS := 50
 
 
 func test_the_same_seed_and_planet_give_the_same_traits() -> void:
 	var planet := PlanetGenerator.generate(7, false)
-	assert_eq(
-		TraitGenerator.generate(7, planet, BRANCHES), TraitGenerator.generate(7, planet, BRANCHES)
-	)
+	assert_eq(_generate(7, planet), _generate(7, planet))
 
 
 func test_another_seed_gives_other_traits() -> void:
 	var planet := PlanetGenerator.generate(7, false)
-	var first := TraitGenerator.generate(7, planet, BRANCHES)
-	var other := TraitGenerator.generate(8, planet, BRANCHES)
+	var first := _generate(7, planet)
+	var other := _generate(8, planet)
 	assert_true(first != other, "seeds 7 and 8 gave the same traits")
 
 
@@ -30,12 +32,10 @@ func test_generated_traits_pass_the_trait_catalog_checks() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		var entries: Array = [_root()]
-		entries.append_array(TraitGenerator.generate(seed_value, planet, BRANCHES))
+		entries.append_array(_generate(seed_value, planet))
 		var catalog := TraitCatalog.from_data(entries)
 		assert_eq(catalog.errors, [], "seed %d" % seed_value)
-		assert_eq(
-			catalog.traits.size(), 1 + BRANCHES * TraitGenerator.TOP_TIER, "seed %d" % seed_value
-		)
+		assert_eq(catalog.traits.size(), 1 + COUNT, "seed %d" % seed_value)
 
 
 func test_every_trait_has_an_effect_the_rules_read() -> void:
@@ -47,7 +47,7 @@ func test_every_trait_has_an_effect_the_rules_read() -> void:
 	)
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, BRANCHES):
+		for entry: Dictionary in _generate(seed_value, planet):
 			var label := "seed %d, %s" % [seed_value, entry["id"]]
 			assert_true(_power(entry) > 0, "%s has no effect" % label)
 			for biome: String in entry["opens"]:
@@ -62,7 +62,7 @@ func test_every_trait_has_an_effect_the_rules_read() -> void:
 func test_a_child_keeps_its_parents_material_and_has_a_stronger_effect() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		var traits := TraitGenerator.generate(seed_value, planet, BRANCHES)
+		var traits := _generate(seed_value, planet)
 		var by_id := {}
 		for entry: Dictionary in traits:
 			by_id[entry["id"]] = entry
@@ -82,8 +82,8 @@ func test_a_child_keeps_its_parents_material_and_has_a_stronger_effect() -> void
 
 
 func test_tier_one_follows_the_planet() -> void:
-	var ice := TraitGenerator.generate(1, _ice_planet(), BRANCHES)
-	var lava := TraitGenerator.generate(1, _lava_planet(), BRANCHES)
+	var ice := _generate(1, _ice_planet())
+	var lava := _generate(1, _lava_planet())
 	var ice_materials := _tier_one_materials(ice)
 	var lava_materials := _tier_one_materials(lava)
 	assert_true(ice_materials.has("frost"), str(ice_materials))
@@ -92,16 +92,58 @@ func test_tier_one_follows_the_planet() -> void:
 		assert_true(not lava_materials.has(material), "both planets grow %s" % material)
 
 
-func test_a_third_tier_needs_the_land_its_branch_opened() -> void:
-	var traits := TraitGenerator.generate(1, _lava_planet(), BRANCHES)
+func test_a_third_tier_needs_the_land_its_parent_opened() -> void:
+	var traits := _generate(1, _lava_planet())
+	var by_id := _by_id(traits)
 	var checked := 0
-	for index: int in range(0, traits.size(), TraitGenerator.TOP_TIER):
-		var first: Dictionary = traits[index]
-		var top: Dictionary = traits[index + TraitGenerator.TOP_TIER - 1]
-		if not first["opens"].is_empty():
-			assert_eq(top["needs_region"], first["opens"], top["id"])
+	for top: Dictionary in traits:
+		var parent: Dictionary = by_id.get(top["after"][0], {})
+		if int(top["tier"]) == TraitGenerator.TOP_TIER and not parent["opens"].is_empty():
+			assert_eq(top["needs_region"], parent["opens"], top["id"])
 			checked += 1
 	assert_true(checked > 0, "no branch opened a land")
+
+
+func test_each_given_biome_has_a_tier_one_opener_and_no_other_biome_opens() -> void:
+	var biomes := ["plains", "deep_caves", "ice_sheet"]
+	for seed_value: int in SEEDS:
+		var traits := TraitGenerator.generate(seed_value, _ice_planet(), biomes, COUNT)
+		for biome: String in biomes:
+			var openers := traits.filter(
+				func(entry: Dictionary) -> bool:
+					return int(entry["tier"]) == 1 and entry["opens"].has(biome)
+			)
+			assert_true(not openers.is_empty(), "seed %d: nothing opens %s" % [seed_value, biome])
+		for entry: Dictionary in traits:
+			for biome: String in entry["opens"]:
+				assert_true(biomes.has(biome), "%s opens %s, not on the map" % [entry["id"], biome])
+
+
+## A branch whose last two effects were both +1 EP forked into two tier 3 traits that
+## differed only in name: an "or" pair with nothing to choose. Such twins fork last.
+func test_forks_go_first_to_branches_whose_two_choices_differ() -> void:
+	var twins: Array = [{"opens": "plains"}, {"ep": 1}, {"ep": 1}, {"ep": 1}]
+	var differ: Array = [{"opens": "plains"}, {"ep": 1}, {"ep": 1}, {"protects": "snapper"}]
+	var all_steps: Array = [twins, differ, twins, differ]
+	assert_eq(TraitGenerator._fork_picks(all_steps, 2), [1, 3] as Array[int])
+	assert_eq(TraitGenerator._fork_picks(all_steps, 3), [1, 3, 0] as Array[int])
+
+
+func test_a_fork_is_two_tier_three_traits_of_one_parent_that_exclude_each_other() -> void:
+	for seed_value: int in SEEDS:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		var traits := _generate(seed_value, planet)
+		var by_id := _by_id(traits)
+		var forks := 0
+		for entry: Dictionary in traits:
+			for other_id: String in entry.get("excludes", []):
+				var other: Dictionary = by_id[other_id]
+				var label := "seed %d, %s or %s" % [seed_value, entry["id"], other_id]
+				assert_eq(int(entry["tier"]), TraitGenerator.TOP_TIER, label)
+				assert_eq(entry["after"], other["after"], label)
+				assert_true(entry["name"] != other["name"], label + ": one name")
+				forks += 1
+		assert_eq(forks, 2 * TraitGenerator.FORKS, "seed %d" % seed_value)
 
 
 func test_a_part_grows_only_where_the_planet_meets_its_needs() -> void:
@@ -109,7 +151,7 @@ func test_a_part_grows_only_where_the_planet_meets_its_needs() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		var dials := planet.to_dict()
-		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, BRANCHES):
+		for entry: Dictionary in _generate(seed_value, planet):
 			var label := "seed %d, %s" % [seed_value, entry["id"]]
 			var needs: Dictionary = parts[entry["part"]].get("when", {})
 			assert_true(Conditions.meets(dials, needs), label + ": planet fails the part")
@@ -126,7 +168,7 @@ func test_a_dark_airless_planet_grows_no_eyes_and_no_lungs() -> void:
 	planet.light = 0
 	planet.atmosphere = 0
 	for seed_value: int in SEEDS:
-		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, BRANCHES):
+		for entry: Dictionary in _generate(seed_value, planet):
 			var label := "seed %d, %s" % [seed_value, entry["id"]]
 			assert_true(not ["eyes", "lungs"].has(entry["part"]), label)
 
@@ -134,8 +176,20 @@ func test_a_dark_airless_planet_grows_no_eyes_and_no_lungs() -> void:
 func test_tier_one_descriptions_put_no_article_before_a_plural() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, BRANCHES):
+		for entry: Dictionary in _generate(seed_value, planet):
 			assert_true(not str(entry["description"]).begins_with("A first"), entry["description"])
+
+
+static func _generate(seed_value: int, planet: Planet) -> Array[Dictionary]:
+	var biomes := SkillTree.biomes_on(RegionMap.generate(seed_value, planet))
+	return TraitGenerator.generate(seed_value, planet, biomes, COUNT)
+
+
+static func _by_id(traits: Array[Dictionary]) -> Dictionary:
+	var found := {}
+	for entry: Dictionary in traits:
+		found[entry["id"]] = entry
+	return found
 
 
 static func _parts_by_id() -> Dictionary:

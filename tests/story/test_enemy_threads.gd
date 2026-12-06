@@ -15,8 +15,9 @@ const TURNS := 40
 ## which do not border region 1, so the species has room to move away.
 const SPECIES_REGION := 2
 const RIVAL_REGION := 1
-## A mild game the rivals ended on stretch 20 with no cause told (issue #139).
-const LOST_TO_RIVAL_SEED := 339
+## A mild game the rivals end. Seed 339 ended on stretch 20 with no cause told (issue
+## #139); with each game's generated tree, seed 55 is the first a rival ends.
+const LOST_TO_RIVAL_SEED := 55
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:

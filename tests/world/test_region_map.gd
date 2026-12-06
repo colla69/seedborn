@@ -162,7 +162,7 @@ func _biome(overrides: Dictionary) -> Dictionary:
 
 func _fits(world_seed: int, planet: Planet, map: RefCounted) -> Array[int]:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(planet, chemistry_id, map)
+	var tree := SkillTree.build(world_seed, planet, map)
 	var starting := tree.filter(func(entry: Dictionary) -> bool: return int(entry["tier"]) == 1)
 	var fits: Array[int] = []
 	for region: Dictionary in map.regions:

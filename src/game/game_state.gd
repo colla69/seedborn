@@ -207,7 +207,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.planet = PlanetGenerator.generate(seed_value, is_mild)
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
-	game.tree = SkillTree.build(game.planet, game.chemistry["id"], game.region_map)
+	game.tree = SkillTree.build(seed_value, game.planet, game.region_map)
 	for entry: Dictionary in TraitPicker.starting_traits(game.tree):
 		game.unlocked.append(entry["id"])
 	game.starting_count = game.unlocked.size()

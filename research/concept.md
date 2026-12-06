@@ -304,6 +304,11 @@ of this section, they win.
     added over time.
   - **Shared seeds may break** with this change; a seed still gives the same tree on
     every device.
+  - **How the seed builds it** (decided 6 Dec 2026): the seed of life and 49 generated
+    traits, in branches of three tiers. The first branches each open one biome on the
+    map at tier 1, so every biome has a way in. A few branches fork at tier 3 into two
+    traits that close each other: these are the tree's "or" choices. For now the
+    generated traits ignore chemistry, and no handwritten rarities are mixed in yet.
 
   Each game shows only the part its planet and chemistry allow. The player sees the whole tree from the
   start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
