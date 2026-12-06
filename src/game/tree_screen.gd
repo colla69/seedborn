@@ -1,10 +1,13 @@
 ## The skill tree of one game as a compact map that reads left to right: the seed of life
 ## in the first column, the tier 1 traits right of it, their children right of them, the
-## branches under each other. The map
-## pans both ways. Tap a trait and it lights up with every trait that leads to it and every
-## trait it opens, while the rest dims, and a sheet slides up over the bottom of the map: it
-## tells why the trait fits the planet and what it costs, and unlocks it. Close, or a tap on
-## empty map space, hides the sheet and the path. Back returns to the map of the same game.
+## branches under each other. The map pans both ways. On a screen too narrow for all
+## columns, such as a phone, the seed of life stands in a row of its own above the tier 1
+## traits instead, its lines run down a trunk left of them, and the map fits the width and
+## scrolls only up and down. Tap a trait and it lights up with every trait that leads to it
+## and every trait it opens, while the rest dims, and a sheet slides up over the bottom of
+## the map: it tells why the trait fits the planet and what it costs, and unlocks it. Close,
+## or a tap on empty map space, hides the sheet and the path. Back returns to the map of the
+## same game.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -31,6 +34,10 @@ const RIGHT_MARGIN := 32.0
 ## The theme type variation of a trait node, which gives its font size.
 const NODE_THEME_TYPE := &"SmallButton"
 const SIDE_PADDING := 8
+## On a narrow screen, the room left of the tier 1 traits for the trunk of the seed's lines.
+const TRUNK_MARGIN := 2 * LANE_START
+## The meta of a ScrollContainer that pans both ways, which tests/ui/phone.gd reads.
+const PAN_META := &"pans_both_ways"
 const OPEN_LINE := {"color": Color("9be38a"), "width": 5.0}
 const SHUT_LINE := {"color": Color(1, 1, 1, 0.18), "width": 2.0}
 ## A line on the path of the tapped trait, and any other line while a trait is tapped.
@@ -121,6 +128,12 @@ var _children: Dictionary = {}
 ## Child id → its lane left of its column, from TreeLayout.lanes.
 var _lanes: Dictionary = {}
 var _lane_step := LANE_GAP
+## Trait id → Vector2i(column, row), from TreeLayout.arrange.
+var _cells: Dictionary = {}
+## The single root of the tree, such as the seed of life, or "".
+var _root_id := ""
+## Whether the root stands in a row above the tier 1 traits, not in a column of its own.
+var _narrow := false
 ## The traits that lead to the tapped one and the traits it opens, the tapped one in both.
 var _ancestors: Dictionary = {}
 var _descendants: Dictionary = {}
@@ -133,6 +146,7 @@ var _focus := ""
 
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
+@onready var _margin: MarginContainer = $Margin
 @onready var _sheet: Control = %Sheet
 @onready var _sheet_margin: MarginContainer = $Sheet/SheetMargin
 @onready var _title: Label = %Title
@@ -176,10 +190,16 @@ func _ready() -> void:
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biome_names[biome["id"]] = biome["name"]
 	_build_nodes()
+	get_viewport().size_changed.connect(_on_viewport_resized)
 	_show_tree()
 	if _focus != "":
 		# Deferred: the sheet slides up from the screen's height, known after layout.
 		_on_node_pressed.call_deferred(_focus)
+
+
+## Whether the seed of life stands in a row above the tier 1 traits.
+func is_narrow() -> bool:
+	return _narrow
 
 
 ## Whether the trait is on the path of the tapped trait, or no trait is tapped.
@@ -274,18 +294,58 @@ func _on_unlock_pressed() -> void:
 
 
 func _build_nodes() -> void:
-	var cells := TreeLayout.arrange(_game.tree)
+	_cells = TreeLayout.arrange(_game.tree)
 	_parents = TreeLayout.parents_in_tree(_game.tree)
 	_children = TreeLayout.children_in_tree(_game.tree)
-	_lanes = TreeLayout.lanes(_game.tree, cells)
+	_lanes = TreeLayout.lanes(_game.tree, _cells)
 	_lane_step = _fit_lanes()
-	var tops := _row_tops(cells)
-	var far_corner := Vector2.ZERO
+	var roots: Array = _cells.keys().filter(
+		func(id: String) -> bool: return (_cells[id] as Vector2i).x == 0
+	)
+	_root_id = roots[0] if roots.size() == 1 else ""
 	for entry: Dictionary in _game.tree:
 		_entries[entry["id"]] = entry
-		var cell: Vector2i = cells[entry["id"]]
+		_add_node(entry)
+	_place_nodes()
+
+
+## Places the nodes again when the screen turns from narrow to wide or back.
+func _on_viewport_resized() -> void:
+	if _wants_narrow() != _narrow:
+		_place_nodes()
+		_show_tree()
+
+
+## The root goes above the tier 1 traits when the screen is narrower than the map with
+## the root in a column of its own.
+func _wants_narrow() -> bool:
+	if _root_id == "":
+		return false
+	var columns := 0
+	for cell: Vector2i in _cells.values():
+		columns = maxi(columns, cell.x + 1)
+	var wide_width := columns * NODE_SIZE.x + (columns - 1) * COLUMN_GAP + RIGHT_MARGIN
+	var sides := (
+		_margin.get_theme_constant("margin_left") + _margin.get_theme_constant("margin_right")
+	)
+	return get_viewport_rect().size.x - sides < wide_width
+
+
+func _place_nodes() -> void:
+	_narrow = _wants_narrow()
+	# A narrow map fits the width of the screen, so it scrolls only up and down.
+	_scroll.set_meta(PAN_META, not _narrow)
+	var tops := _row_tops(_cells)
+	var root_room := NODE_SIZE.y + ROW_GAP if _narrow else 0.0
+	var far_corner := Vector2.ZERO
+	for id: String in _cells:
+		var cell: Vector2i = _cells[id]
 		var at := Vector2(cell.x * (NODE_SIZE.x + COLUMN_GAP), tops[cell.y])
-		_add_node(entry, at)
+		if _narrow:
+			var column := maxi(cell.x - 1, 0)
+			var top: float = 0.0 if id == _root_id else tops[cell.y] + root_room
+			at = Vector2(TRUNK_MARGIN + column * (NODE_SIZE.x + COLUMN_GAP), top)
+		(_buttons[id] as Button).position = at
 		far_corner = far_corner.max(at + NODE_SIZE)
 	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, MAX_SHEET_HEIGHT)
 
@@ -328,11 +388,10 @@ func _row_tops(cells: Dictionary) -> Dictionary:
 	return tops
 
 
-func _add_node(entry: Dictionary, at: Vector2) -> void:
+func _add_node(entry: Dictionary) -> void:
 	var button := Button.new()
 	button.name = entry["id"]
 	button.text = entry["name"]
-	button.position = at
 	button.size = NODE_SIZE
 	button.custom_minimum_size = NODE_SIZE
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -493,12 +552,17 @@ func _line_look(parent_id: String, child_id: String) -> Dictionary:
 
 ## The corners of the line from a parent's right side to a child's left side. In one row
 ## it is straight. From another row it runs along the child's lane in the gap left of the
-## child, so it crosses no trait.
+## child, so it crosses no trait. On a narrow screen, the line from the root above the
+## child leaves the root's left side and runs down the trunk left of the child.
 func parent_line(parent_id: String, child_id: String) -> PackedVector2Array:
 	var parent := (_buttons[parent_id] as Button).get_rect()
 	var child := (_buttons[child_id] as Button).get_rect()
 	var from := Vector2(parent.end.x, parent.get_center().y)
 	var to := Vector2(child.position.x, child.get_center().y)
+	if _narrow and parent_id == _root_id:
+		from.x = parent.position.x
+		var trunk_x := child.position.x - LANE_START
+		return PackedVector2Array([from, Vector2(trunk_x, from.y), Vector2(trunk_x, to.y), to])
 	if is_equal_approx(from.y, to.y):
 		return PackedVector2Array([from, to])
 	var x := lane_x(child_id)
