@@ -21,6 +21,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
 
 const SEEDS := 20
 const STORY_TURNS := 20
@@ -696,6 +697,26 @@ func test_the_map_screen_with_the_burger_menu_open_fits_a_phone() -> void:
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	var bar: Control = screen.get_node("Margin/Column/TopBar")
 	assert_true(menu.get_global_rect().position.y >= bar.get_global_rect().end.y, "below the bar")
+	phone.free()
+
+
+func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
+	var game := FightGame.make(["fits", "never"], ["fits"])
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(FightGame.SPECIES_REGION)
+	board.region_tapped.emit(FightGame.RIVAL_REGION)
+	await Phone.lay_out()
+	assert_eq(Phone.problems(phone), [] as Array[String], "the menu on the attack")
+	screen.get_node("%SpreadChoice").pressed.emit()
+	await Phone.lay_out()
+	assert_true(screen.get_node("%AttackConfirm").visible, "open")
+	assert_eq(Phone.problems(phone), [] as Array[String])
+	for button: String in ["%AttackButton", "%CancelAttackButton"]:
+		var height: float = screen.get_node(button).size.y
+		assert_true(height >= Phone.MIN_TAP_HEIGHT, "%s is %.0f high" % [button, height])
 	phone.free()
 
 
