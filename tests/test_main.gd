@@ -38,6 +38,21 @@ func test_the_screen_credits_the_icons() -> void:
 	screen.free()
 
 
+## The headless run has no text-to-speech, so no voice is found.
+func test_the_screen_shows_the_voice_status() -> void:
+	var screen := _open_screen()
+	var text: String = screen.get_node("%VoiceStatus").text
+	for field: String in [
+		"text-to-speech: no",
+		"voices: 0 (0 English)",
+		"voice picked: none",
+		"last line: ",
+		"unlocked by a tap: ",
+	]:
+		assert_true(text.contains(field), "%s in %s" % [field, text])
+	screen.free()
+
+
 func test_exports_carry_the_icon_credits() -> void:
 	var presets := ConfigFile.new()
 	assert_eq(presets.load("res://export_presets.cfg"), OK)

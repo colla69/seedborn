@@ -22,6 +22,7 @@ const LIQUID_COLORS := ConditionIcons.LIQUID_COLORS
 ## The game must credit the icons' authors, under CC BY 3.0.
 const CREDITS_PATH := "res://assets/icons/CREDITS.md"
 const ROW_HEIGHT := 41
+const VOICE_AUTOLOAD := "Voice"
 
 var _seed := 0
 var _start_mild := false
@@ -57,6 +58,8 @@ func _ready() -> void:
 	%GlobeButton.pressed.connect(_on_globe_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
+	var voice := get_tree().root.get_node_or_null(VOICE_AUTOLOAD)
+	%VoiceStatus.text = "Voice: not loaded" if voice == null else _voice_text(voice.status())
 	if _seed_given:
 		_show_planet()
 	else:
@@ -153,6 +156,24 @@ static func _last_points_text(game: RefCounted) -> String:
 			regions,
 			"region" if regions == 1 else "regions",
 			game.last_pressure_points,
+		]
+	)
+
+
+## Why the voice may be silent on this device, such as an iPhone, from VoiceSpeaker.status().
+static func _voice_text(status: Dictionary) -> String:
+	return (
+		(
+			"Voice\ntext-to-speech: %s\nvoices: %d (%d English)\nvoice picked: %s"
+			+ "\nlast line: %s\nunlocked by a tap: %s"
+		)
+		% [
+			"yes" if status["text_to_speech"] else "no",
+			status["voices"],
+			status["english_voices"],
+			status["voice"],
+			status["last_line"],
+			"yes" if status["unlocked"] else "no",
 		]
 	)
 

@@ -7,6 +7,15 @@ signal finished
 var spoken: Array = []
 var stops := 0
 var speaking := false
+var unlocks := 0
+## How many lines were spoken before the first unlock(), or -1 with none.
+var lines_before_unlock := -1
+
+
+func unlock() -> void:
+	if unlocks == 0:
+		lines_before_unlock = spoken.size()
+	unlocks += 1
 
 
 func speak(line: Dictionary, speed: float) -> void:

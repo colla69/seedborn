@@ -13,6 +13,9 @@
 ##   var id := "quiet-close-quiet-0"
 ##   var line := {"id": id, "text": "A quiet stretch.", "audio": VoiceLines.audio_path(id)}
 ##   speaker.speak(line, 1.25)
+##
+## WebKit, the engine of every browser on an iPhone, speaks only after a page has started
+## speech inside a tap. The voice player calls unlock() on the first tap for that.
 extends Node
 
 signal finished
@@ -30,22 +33,37 @@ const TTS_PITCH := 1.0
 ## and the queue must not wait on it for ever.
 const SECONDS_PER_CHAR := 0.1
 const SLACK_SECONDS := 2.0
+## The utterance id of unlock(). Lines count from 1, so its reports never match a line.
+const UNLOCK_UTTERANCE := -1
+## What became of the last line, for the Debug screen.
+const STATE_NONE := "none"
+const STATE_SENT := "sent, not started"
+const STATE_STARTED := "started"
+const STATE_ENDED := "ended"
+const STATE_CANCELLED := "cancelled"
+const STATE_TIMED_OUT := "dropped by the time-out"
+const STATE_NO_VOICE := "not spoken, no voice"
 
 var _player := AudioStreamPlayer.new()
 ## The number of the line that speaks now, counted from 1. It is also the line's
 ## utterance id, so a late report of a stopped line is told apart.
 var _line := 0
 var _done := true
+var _last_state := STATE_NONE
+var _unlocked := false
 
 
 func _ready() -> void:
 	_player.bus = BUS
 	_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_player)
-	_player.finished.connect(func() -> void: _finish(_line))
+	_player.finished.connect(func() -> void: _on_ended(_line))
 	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_ENDED, _finish)
-		DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, _finish)
+		DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_STARTED, _on_started)
+		DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_ENDED, _on_ended)
+		DisplayServer.tts_set_utterance_callback(
+			DisplayServer.TTS_UTTERANCE_CANCELED, _on_cancelled
+		)
 
 
 ## line is {"id", "text", "audio"}, "audio" the path of its file or "" with none; speed is
@@ -58,15 +76,48 @@ func speak(line: Dictionary, speed: float) -> void:
 	var voice := _tts_voice()
 	var longest := SLACK_SECONDS
 	if stream != null:
+		_last_state = STATE_STARTED
 		_play_file(stream, speed)
 		longest += stream.get_length() / speed
 	elif not voice.is_empty():
+		_last_state = STATE_SENT
 		DisplayServer.tts_speak(line["text"], voice, TTS_VOLUME, TTS_PITCH, speed, _line)
 		longest += str(line["text"]).length() * SECONDS_PER_CHAR / speed
 	else:
+		_last_state = STATE_NO_VOICE
 		_finish.call_deferred(_line)
 		return
-	get_tree().create_timer(longest).timeout.connect(_finish.bind(_line))
+	get_tree().create_timer(longest).timeout.connect(_on_time_out.bind(_line))
+
+
+## Speaks a silent utterance, so WebKit lets the page speak from then on. Call it inside
+## a tap's input handler. A device without text-to-speech has nothing to unlock.
+func unlock() -> void:
+	_unlocked = true
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	# With an empty voice list the browser takes its default voice. The next line asks
+	# for the list again, as every line does.
+	DisplayServer.tts_speak(" ", _tts_voice(), 0, TTS_PITCH, 1.0, UNLOCK_UTTERANCE)
+
+
+## {"text_to_speech", "voices", "english_voices", "voice", "last_line", "unlocked"} for the
+## Debug screen. "voice" is the voice the next line would use, or "none".
+func status() -> Dictionary:
+	var tts := DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
+	var voice := _tts_voice()
+	var voices: Array = DisplayServer.tts_get_voices() if tts else []
+	var english: PackedStringArray = (
+		DisplayServer.tts_get_voices_for_language(TTS_LANGUAGE) if tts else PackedStringArray()
+	)
+	return {
+		"text_to_speech": tts,
+		"voices": voices.size(),
+		"english_voices": english.size(),
+		"voice": "none" if voice.is_empty() else voice,
+		"last_line": _last_state,
+		"unlocked": _unlocked,
+	}
 
 
 func stop() -> void:
@@ -74,6 +125,29 @@ func stop() -> void:
 	_player.stop()
 	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		DisplayServer.tts_stop()
+
+
+func _on_started(line: int) -> void:
+	if line == _line and not _done:
+		_last_state = STATE_STARTED
+
+
+func _on_ended(line: int) -> void:
+	_end_with(line, STATE_ENDED)
+
+
+func _on_cancelled(line: int) -> void:
+	_end_with(line, STATE_CANCELLED)
+
+
+func _on_time_out(line: int) -> void:
+	_end_with(line, STATE_TIMED_OUT)
+
+
+func _end_with(line: int, state: String) -> void:
+	if line == _line and not _done:
+		_last_state = state
+	_finish(line)
 
 
 ## Sends finished once for line number line, and not for a line stopped or done before.
