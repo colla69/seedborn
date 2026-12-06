@@ -9,24 +9,84 @@
 ## The order of the children of one trait comes from the barycenter method: each tier is
 ## sorted by the average place of the traits it links to, in passes down and up the tiers.
 ##
+## The traits stand in bands by their kind, one band under the other in the order of
+## KINDS, and the rules above hold inside each band. A trait of a kind outside KINDS, such
+## as the seed of life, stands in the first band and is a parent in every band. A trait
+## whose parents are all in other bands starts a branch in the column of its tier.
+##
 ##   var cells := TreeLayout.arrange(game.tree)
 ##   var cell: Vector2i = cells["thick_fur"]  # x is the column, y the row
+##   var rows: Vector2i = TreeLayout.bands(game.tree, cells)["body"]  # first and last row
 extends RefCounted
 
 const TIERS := [0, 1, 2, 3]
 ## Down and up passes of the barycenter method.
 const PASSES := 3
+## The kinds of traits that get a band, from the top down.
+const KINDS: Array[String] = ["body", "sense", "metabolism"]
 
 
-## Trait id → Vector2i(column, row) for every entry of the tree. The rows of each branch
-## come after the rows of the branch above it.
+## Trait id → Vector2i(column, row) for every entry of the tree. The rows of each band come
+## after the rows of the band above it, and so do the rows of each branch in a band.
 static func arrange(tree: Array) -> Dictionary:
-	var parents := parents_in_tree(tree)
+	var lowest_tier: int = TIERS[-1]
+	var tiers := {}
+	for entry: Dictionary in tree:
+		tiers[entry["id"]] = int(entry["tier"])
+		lowest_tier = mini(lowest_tier, int(entry["tier"]))
 	var cells := {}
 	var first_row := 0
-	for levels: Array in branches(tree):
-		first_row = _arrange_branch(levels, _in_branch(parents, levels), first_row, cells)
+	for band: Array in _band_trees(tree):
+		var parents := parents_in_tree(band)
+		var band_cells := {}
+		for levels: Array in branches(band):
+			var root: String = levels[0][0]
+			var start := Vector2i(int(tiers[root]) - lowest_tier, first_row)
+			first_row = _arrange_branch(levels, _in_branch(parents, levels), start, band_cells)
+		# Without overwrite: a trait outside the bands keeps its cell in the first band.
+		cells.merge(band_cells)
 	return cells
+
+
+## Kind → Vector2i(first row, last row) of its band, from the top down, for each kind with
+## traits in the tree. The first band starts at row 0.
+static func bands(tree: Array, cells: Dictionary) -> Dictionary:
+	var last_rows := {}
+	for entry: Dictionary in tree:
+		var kind: String = entry.get("kind", "")
+		if KINDS.has(kind):
+			var row: int = (cells[entry["id"]] as Vector2i).y
+			last_rows[kind] = maxi(int(last_rows.get(kind, row)), row)
+	var found := {}
+	var first_row := 0
+	for kind: String in KINDS:
+		if last_rows.has(kind):
+			found[kind] = Vector2i(first_row, last_rows[kind])
+			first_row = last_rows[kind] + 1
+	return found
+
+
+## The entries of each band, in the order of the tree. A tree with no kind of KINDS is one
+## band. A trait outside the bands is in the first band and in each band it is a parent in.
+static func _band_trees(tree: Array) -> Array:
+	var found: Array = []
+	for kind: String in KINDS:
+		var named := {}
+		for entry: Dictionary in tree:
+			if entry.get("kind", "") == kind:
+				for parent_id: String in entry.get("after", []):
+					named[parent_id] = true
+		var band: Array = tree.filter(
+			func(entry: Dictionary) -> bool:
+				var own: String = entry.get("kind", "")
+				if own == kind:
+					return true
+				var outside := not KINDS.has(own)
+				return outside and (found.is_empty() or named.has(entry["id"]))
+		)
+		if band.any(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind):
+			found.append(band)
+	return found if not found.is_empty() else [tree]
 
 
 ## The branches from the top down. A branch is a list of levels: its first trait alone,
@@ -172,10 +232,10 @@ static func _in_branch(parents: Dictionary, levels: Array) -> Dictionary:
 	return found
 
 
-## Puts the cells of one branch into cells, from first_row on, and returns the row after
-## the branch. Sorts the levels in place.
+## Puts the cells of one branch into cells, its first trait in the start cell, and returns
+## the row after the branch. Sorts the levels in place.
 static func _arrange_branch(
-	levels: Array, parents: Dictionary, first_row: int, cells: Dictionary
+	levels: Array, parents: Dictionary, start: Vector2i, cells: Dictionary
 ) -> int:
 	_order_levels(levels, parents, _children(parents))
 	# Each trait hangs under its first parent, which is in the branch by the rule of
@@ -188,7 +248,7 @@ static func _arrange_branch(
 			if not parent_ids.is_empty():
 				hanging[parent_ids[0]].append(id)
 	var root: String = levels[0][0]
-	return _place(root, 0, first_row, hanging, cells)
+	return _place(root, start.x, start.y, hanging, cells)
 
 
 ## Places the trait in the row and its children from that row down, and returns the first
