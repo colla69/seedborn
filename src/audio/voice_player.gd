@@ -24,8 +24,8 @@ const VoiceSpeaker := preload("res://src/audio/voice_speaker.gd")
 ## The file the settings load from and save to. Set it before the node enters the tree.
 var settings_path := VoiceSettings.DEFAULT_PATH
 ## Speaks a line {"id", "text", "audio"} with speak(line, speed), sends finished when it
-## is done, and stops with stop(). Set it before the node enters the tree to replace the
-## default.
+## is done, stops with stop(), unlocks speech with unlock() and reports with status().
+## Set it before the node enters the tree to replace the default.
 var speaker: Node
 ## Gives the path of a line's audio file from its id. A test points it at test audio.
 var audio_path_of: Callable = VoiceLines.audio_path
@@ -36,6 +36,7 @@ var _speaking := false
 var _current: Dictionary = {}
 ## The last beats said, so a screen that shows the same story again does not repeat it.
 var _last_said: Array[Dictionary] = []
+var _unlocked := false
 
 
 func _ready() -> void:
@@ -45,6 +46,21 @@ func _ready() -> void:
 	if speaker.get_parent() == null:
 		add_child(speaker)
 	speaker.finished.connect(_on_line_finished)
+
+
+## The first tap unlocks speech inside its input handler, as WebKit on an iPhone needs.
+## _input runs before any button sees the tap. The tap counts on release, as a browser's
+## touchend or click does.
+func _input(event: InputEvent) -> void:
+	if _unlocked or not _is_tap_end(event):
+		return
+	_unlocked = true
+	speaker.unlock()
+
+
+## What the speaker found on this device, for the Debug screen: see VoiceSpeaker.status().
+func status() -> Dictionary:
+	return speaker.status()
 
 
 ## Queues the spoken lines of beats, as Narration.tell() returned them. The same beats
@@ -103,6 +119,14 @@ func _line_of(beat: Dictionary) -> Dictionary:
 	var path: String = audio_path_of.call(id)
 	var audio := path if ResourceLoader.exists(path) else ""
 	return {"id": id, "text": beat["spoken"], "audio": audio}
+
+
+static func _is_tap_end(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		return not event.pressed
+	if event is InputEventMouseButton:
+		return not event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	return false
 
 
 static func _has_audio(line: Dictionary) -> bool:
