@@ -7,9 +7,10 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const PlayedGames := preload("res://tests/story/played_games.gd")
 
 const SEEDS := 20
-const TURNS := 40
+const TURNS := PlayedGames.TURNS
 const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
 
 static var _printout_cache: Array[RefCounted] = []
@@ -136,11 +137,13 @@ func test_the_book_keeps_only_the_beats_a_thread_lists() -> void:
 	assert_true(left_out > 0, "no beat was left out of a book")
 
 
+## Four seeds, mild and wild, since a game of 40 turns takes about two seconds:
+## test_narration checks the same of the turn texts on all of SEEDS.
 func test_the_same_seed_and_actions_give_the_same_book() -> void:
-	for seed_value: int in SEEDS:
+	for seed_value: int in 4:
 		assert_eq(
 			Book.chapter_one(_played(seed_value)),
-			Book.chapter_one(_played(seed_value)),
+			Book.chapter_one(PlayedGames.play(seed_value)),
 			"seed %d" % seed_value
 		)
 
@@ -564,14 +567,10 @@ static func _book_data() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
 
 
-## TURNS turns of the scripted play, or fewer when the species dies out before.
+## TURNS turns of the scripted play, or fewer when the species dies out before, shared
+## with the other story tests: a test must only read it.
 static func _played(seed_value: int) -> RefCounted:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-	for turn: int in TURNS:
-		if game.populations.is_empty():
-			break
-		ScriptedPlay.play_turn(game)
-	return game
+	return PlayedGames.played(seed_value)
 
 
 ## The record indices of the choices and beats the book leaves out as told already.

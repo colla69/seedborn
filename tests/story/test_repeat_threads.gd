@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const PlayedGames := preload("res://tests/story/played_games.gd")
 
 const SEEDS := 20
 const STORY_TURNS := 40
@@ -13,11 +14,10 @@ const STORY_TURNS := 40
 ## had fallen. Its close tells a change after a swing, so it follows a peak of the thread.
 func test_the_numbers_thread_closes_only_after_its_peak() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var stories := PlayedGames.stories(seed_value)
 		var peaked := {}
 		for turn: int in STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in stories[turn]:
 				if beat["thread"] != "numbers":
 					continue
 				if beat["beat"] == "peak":
@@ -67,11 +67,10 @@ func test_the_enemy_threads_follow_the_repeat_thread_rule() -> void:
 ## same fact as the peak, so it said nothing new. No numbers close repeats its peak's fact.
 func test_no_numbers_close_tells_the_fact_of_its_peak() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var stories := PlayedGames.stories(seed_value)
 		var peak_fact := {}
 		for turn: int in STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in stories[turn]:
 				if beat["thread"] != "numbers":
 					continue
 				if beat["beat"] == "peak":

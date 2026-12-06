@@ -47,6 +47,10 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		for entry: Dictionary in record:
 			if entry["kind"] != Narration.RECORD_CHOICE or not entry["slots"].has("region"):
 				continue
+			# Seed 13 grew into a Highlands on its own, with no choice in the record, and
+			# fled it: the land a flee left was held, and a step into that name returns.
+			if Narration.FLEE_CHOICES.has(entry["choice"]):
+				held.append((entry["slots"]["where"] as String).trim_prefix("the "))
 			var region: String = entry["slots"]["region"]
 			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
 			if Narration.MOVE_CHOICES.has(entry["choice"]) and not held.has(region):

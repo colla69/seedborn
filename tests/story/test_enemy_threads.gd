@@ -16,8 +16,9 @@ const TURNS := 40
 const SPECIES_REGION := 2
 const RIVAL_REGION := 1
 ## A mild game the rivals end. Seed 339 ended on stretch 20 with no cause told (issue
-## #139); with each game's generated tree, seed 55 is the first a rival ends.
-const LOST_TO_RIVAL_SEED := 55
+## #139); with each game's generated tree and a scripted play that spreads, seed 95 is the
+## first a rival ends.
+const LOST_TO_RIVAL_SEED := 95
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
@@ -143,6 +144,29 @@ func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() ->
 	var fights_told: Array = fight_lines.filter(func(line: String) -> bool: return texts.has(line))
 	assert_true(not fights_told.is_empty(), "the book tells no fight with a rival")
 	assert_true(data["closing_by_end"]["rival_took_land"].has(told.back()["text"]))
+
+
+## Seed 141 said "The other kind kept its distance." twice in a stretch: two rivals told
+## rival_land_ours, and both of its spoken lines end with that sentence. The second beat
+## speaks only what the passage has not said yet.
+func test_two_rivals_closing_on_one_case_say_its_shared_sentence_once() -> void:
+	var narration: RefCounted = GameState.new_game(5, true).narration
+	var case: Dictionary = {}
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	for thread: Dictionary in data["threads"]:
+		for each: Dictionary in thread["beats"].get("close", []):
+			if each["fact"] == "rival_land_ours":
+				case = each
+	assert_true(not case.is_empty(), "no case rival_land_ours")
+	if case.is_empty():
+		return
+	var beats: Array[Dictionary] = []
+	for subject: int in 2:
+		var thread := {"id": "rival", "subject": subject, "slots": {"rival": "Quopax%d" % subject}}
+		beats.append(narration._beat(thread, case))
+	var spoken: Array = Passage.sentences_of(Narration.spoken_of(beats))
+	for sentence: String in spoken:
+		assert_eq(spoken.count(sentence), 1, Narration.spoken_of(beats))
 
 
 ## Two rivals that tell the same case in one stretch do not say the same line, since the
