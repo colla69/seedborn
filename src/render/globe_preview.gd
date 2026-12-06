@@ -1,5 +1,6 @@
 ## Globe preview: shows the globe a seed produces, so the owner can look at many seeds.
-## Drag to turn the globe; let go and it keeps its slow spin.
+## Drag to turn the globe; let go and it keeps its slow spin. Opened from the map with
+## show_game, it shows only the planet of that game, with no seed controls.
 extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
@@ -7,6 +8,8 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two
 # preloads would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
+const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
+const GAME_TITLE := "Your planet"
 
 ## Radians the globe turns per pixel of horizontal drag.
 const TURN_PER_PIXEL := 0.01
@@ -16,6 +19,8 @@ var _start_mild := false
 var _seed_given := false
 ## The map screen's game, handed back to the debug screen on Back.
 var _kept_game: RefCounted
+## The game whose planet the preview shows, handed back to the map screen on Back.
+var _played_game: RefCounted
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
@@ -33,6 +38,12 @@ func keep_game(game: RefCounted) -> void:
 	_kept_game = game
 
 
+## Call before the preview enters the tree: shows the planet of this game, the player's own.
+func show_game(game: RefCounted) -> void:
+	start_with(game.world_seed, game.mild)
+	_played_game = game
+
+
 func _ready() -> void:
 	_mild_toggle.button_pressed = _start_mild
 	_seed_edit.text_submitted.connect(_on_seed_submitted)
@@ -41,6 +52,10 @@ func _ready() -> void:
 	%BackButton.pressed.connect(_on_back_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_globe())
 	%GlobeView.gui_input.connect(_on_globe_view_input)
+	if _played_game != null:
+		%Title.text = GAME_TITLE
+		for control: Control in [%SeedRow, %NewSeedButton, _mild_toggle]:
+			control.hide()
 	if _seed_given:
 		_show_globe()
 	else:
@@ -48,6 +63,11 @@ func _ready() -> void:
 
 
 func _on_back_pressed() -> void:
+	if _played_game != null:
+		var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
+		map.start_with(_played_game)
+		ScreenSwap.replace(self, map)
+		return
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_seed, _mild_toggle.button_pressed)
 	screen.keep_game(_kept_game)

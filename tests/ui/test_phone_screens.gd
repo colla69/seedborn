@@ -19,6 +19,7 @@ const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
+const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
 
 const SEEDS := 20
@@ -87,6 +88,11 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"after": _open_sheet.bind(game.tree[0]["id"])
 		},
 		{
+			"name": "globe of the game",
+			"scene": GlobePreviewScene,
+			"setup": func(s: Control) -> void: s.show_game(game)
+		},
+		{
 			"name": "book",
 			"scene": BookScreenScene,
 			"setup": func(s: Control) -> void: s.start_with(played)
@@ -105,7 +111,7 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			var button := node as BaseButton
 			if button.is_visible_in_tree():
 				assert_true(
-					button.size.y >= TAP_HEIGHT,
+					button.size.y >= Phone.tap_height(button),
 					"%s: %s is %d px high" % [case["name"], button.name, button.size.y]
 				)
 		phone.free()
@@ -759,6 +765,17 @@ func test_the_tree_screen_fits_a_phone() -> void:
 		await _expect_fit(
 			TreeScreenScene,
 			func(screen: Control) -> void: screen.start_with(game),
+			"seed %d" % seed_value
+		)
+
+
+## The globe of the player's own planet, opened from the map's top bar.
+func test_the_globe_of_a_game_fits_a_phone() -> void:
+	for seed_value: int in [5, 42]:
+		var game := GameState.new_game(seed_value, true)
+		await _expect_fit(
+			GlobePreviewScene,
+			func(screen: Control) -> void: screen.show_game(game),
 			"seed %d" % seed_value
 		)
 

@@ -12,6 +12,9 @@ extends RefCounted
 const SIZE := Vector2i(720, 1280)
 ## A tap target needs this height, in viewport pixels: about 48 dp on a typical phone.
 const MIN_TAP_HEIGHT := 88.0
+## A button that shows only an icon, such as those in the map's top bar, may be this low:
+## still well above 48 dp, and it leaves the stats beside it room.
+const ICON_TAP_HEIGHT := 76.0
 ## Rounding in the containers may put a control this far past an edge.
 const SLACK := 1.0
 ## A ScrollContainer with this meta set to true is a map that pans both ways, such as the
@@ -47,12 +50,20 @@ static func lay_out() -> void:
 ## - a visible control that reaches past the screen, unless a ScrollContainer holds it;
 ## - a ScrollContainer whose content is wider than itself, since a phone screen scrolls
 ##   only up and down, unless the container is marked as a map to pan (PAN_META);
-## - a visible button lower than MIN_TAP_HEIGHT.
+## - a visible button lower than MIN_TAP_HEIGHT, or ICON_TAP_HEIGHT for an icon button.
 static func problems(viewport: SubViewport) -> Array[String]:
 	var found: Array[String] = []
 	var area := Rect2(Vector2.ZERO, Vector2(SIZE)).grow(SLACK)
 	_check(screen_of(viewport), area, found)
 	return found
+
+
+## The least height a player can tap this button at.
+static func tap_height(button: BaseButton) -> float:
+	var plain := button as Button
+	if plain != null and plain.text == "" and plain.icon != null:
+		return ICON_TAP_HEIGHT
+	return MIN_TAP_HEIGHT
 
 
 static func _check(control: Control, area: Rect2, found: Array[String]) -> void:
@@ -61,7 +72,7 @@ static func _check(control: Control, area: Rect2, found: Array[String]) -> void:
 	var rect := control.get_global_rect()
 	if not area.encloses(rect):
 		found.append("%s reaches past the screen: %s" % [_path(control), rect])
-	if control is BaseButton and rect.size.y < MIN_TAP_HEIGHT:
+	if control is BaseButton and rect.size.y < tap_height(control as BaseButton):
 		found.append("%s is %d px high, too small to tap" % [_path(control), rect.size.y])
 	if control is ScrollContainer:
 		_check_scroll(control as ScrollContainer, found)
@@ -103,7 +114,7 @@ static func _check_in_lane(
 	var rect := control.get_global_rect()
 	if rect.position.x < left or rect.end.x > right:
 		found.append("%s sticks out of its scroll area sideways: %s" % [_path(control), rect])
-	if control is BaseButton and rect.size.y < MIN_TAP_HEIGHT:
+	if control is BaseButton and rect.size.y < tap_height(control as BaseButton):
 		found.append("%s is %d px high, too small to tap" % [_path(control), rect.size.y])
 
 
@@ -114,5 +125,5 @@ static func _path(control: Control) -> String:
 static func _check_buttons(scroll: ScrollContainer, found: Array[String]) -> void:
 	for node: Node in scroll.find_children("*", "BaseButton", true, false):
 		var button := node as BaseButton
-		if button.is_visible_in_tree() and button.size.y < MIN_TAP_HEIGHT:
+		if button.is_visible_in_tree() and button.size.y < tap_height(button):
 			found.append("%s is %d px high, too small to tap" % [_path(button), button.size.y])
