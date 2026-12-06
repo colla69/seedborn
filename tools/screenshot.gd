@@ -12,12 +12,19 @@
 ## - show=Text: scroll so the Label with this text (internal children too) sits near the
 ##   top, such as a heading in the middle of the skill tree;
 ## - size=WxH: render at another size, such as size=1280x1280 for the wide layout;
-## - wait=S: wait S seconds, such as for a panel that slides in.
+## - wait=S: wait S seconds, such as for a panel that slides in;
+## - fight=win or fight=lose: instead of the seed's world, open the species next to one
+##   rival it would beat or lose to, from tests/game/fight_game.gd: the species is in
+##   region 0, the rival in region 1;
+## - tap=N: tap region N on the map, such as tap=0 tap=1 to open the menu on region 1.
+##
+##   ./scripts/screenshot.sh build/shots/attack.png map 3 fight=lose tap=0 tap=1
 extends SceneTree
 
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
 
 const SCENES := {
 	"debug": "res://src/main.tscn",
@@ -44,6 +51,7 @@ func _run() -> void:
 				(
 					"usage: <out.png> <%s> <seed> [turns=N] [press=Name] [scroll=Name]"
 					+ " [show=Text] [size=WxH] [wait=S]"
+					+ " [fight=win|lose] [tap=N]"
 				)
 				% "|".join(SCENES.keys())
 			)
@@ -55,7 +63,11 @@ func _run() -> void:
 	var steps := args.slice(3)
 	var game := GameState.new_game(world_seed, true)
 	for step: String in steps:
-		if step.begins_with("turns="):
+		if step == "fight=win":
+			game = FightGame.make(["fits"], ["fits", "never"])
+		elif step == "fight=lose":
+			game = FightGame.make(["fits", "never"], ["fits"])
+		elif step.begins_with("turns="):
 			for turn: int in int(step.trim_prefix("turns=")):
 				ScriptedPlay.play_turn(game)
 	var setup := func(screen: Control) -> void: screen.start_with(game)
@@ -127,7 +139,15 @@ static func _do(screen: Control, step: String) -> String:
 		await tree.process_frame
 	elif step.begins_with("wait="):
 		await tree.create_timer(float(value)).timeout
-	elif not step.begins_with("turns=") and not step.begins_with("size="):
+	elif step.begins_with("tap="):
+		var board := screen.find_child("Board", true, false) as Control
+		if board == null or not board.has_signal("region_tapped"):
+			return "no map board to tap"
+		board.region_tapped.emit(int(value))
+		await tree.process_frame
+	elif not (
+		step.begins_with("turns=") or step.begins_with("size=") or step.begins_with("fight=")
+	):
 		return "unknown step %s" % step
 	return ""
 
