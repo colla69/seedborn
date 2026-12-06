@@ -63,7 +63,9 @@ static func species_attack(game: RefCounted, from_id: int, to_id: int) -> void:
 	game.evolution_points -= game.SPREAD_COST
 	# Noted before the attack changes game.populations, as note_choice() asks.
 	if game.attacker_wins(game.fit(to_id), game.rival_fit(game.rival_at(to_id), to_id)):
-		game.narration.note_choice(game, "spread", {"region": game._region_names[to_id]})
+		game.narration.note_choice(
+			game, "spread", {"region": game._region_names[to_id]}, {"to": to_id}
+		)
 	attack(game, from_id, to_id)
 
 

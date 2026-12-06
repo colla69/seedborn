@@ -19,8 +19,9 @@
 ## - An unlock is told as the answer to what it answered, when the record keeps a reason
 ##   (src/story/unlock_reasons.gd): before the close of the event it helped them bear, or
 ##   of the hunters it kept off, or before the first sentence that takes them into the land
-##   it opened. Every other unlock waits, and those of a paragraph are told together in one
-##   sentence at its end, or after the close of the event told in it.
+##   it opened, when that comes within JOIN_TURNS turns. Every other unlock waits, and
+##   those of a paragraph are told together in one sentence at its end, or after the close
+##   of the event told in it.
 ## - A paragraph starts at a gap of JOIN_TURNS turns or more, or at a thread's open beat,
 ##   unless an open beat just started one. Every paragraph after the first starts with a
 ##   lead from "leads", tied to the sentence before: "Years after the fight with the
@@ -212,7 +213,9 @@ static func _instances(narration: RefCounted) -> Array[Dictionary]:
 			going[key] = instance
 			all.append(instance)
 		(instance["beats"] as Array).append(index)
-		if entry["beat"] in ["open", "peak", "close"]:
+		# The first peak, the one "book_once" tells: a rival fights often, and seed 27 told
+		# its first fight in the old words while "fights" went to the last one.
+		if entry["beat"] in ["open", "close"] or (entry["beat"] == "peak" and instance["peak"] < 0):
 			instance[entry["beat"]] = index
 		if entry["beat"] == "close":
 			going.erase(key)
@@ -253,6 +256,11 @@ static func _plan_instance(plan: Dictionary, instance: Dictionary, narration: Re
 			_plan_event(plan, instance, narration)
 		RIVAL_THREAD:
 			_plan_fight(plan, instance, narration)
+		WANT_THREAD:
+			# The want's open tells the map, not something that happened: "Long after, the
+			# Plains began where the Open Sea ended." read as if the Plains came late.
+			if instance["open"] >= 0:
+				plan["marks"][instance["open"]] = {"no_lead": true}
 
 
 ## An event in two sentences: its open with its answer, and its close in place of its peak.
@@ -363,7 +371,7 @@ static func _answered_by(
 			}
 		if (
 			instance["thread"] == PREDATOR_THREAD
-			and why.get("hunters", "") == instance["slots"]["region"]
+			and why.get("hunters", Narration.NO_REGION) == instance["subject"]
 			and instance["close"] > index
 			and instance["slots"].has("predators")
 		):
@@ -372,8 +380,8 @@ static func _answered_by(
 				"list": "unlocks_for_hunters",
 				"slots": {"predators": instance["slots"]["predators"]},
 			}
-	var land: String = why.get("opens", "")
-	if land.is_empty():
+	var land: int = why.get("opens", Narration.NO_REGION)
+	if land == Narration.NO_REGION:
 		return {}
 	var target := _first_into(land, index, narration, plan)
 	if target < 0:
@@ -383,14 +391,14 @@ static func _answered_by(
 			return (
 				instance["thread"] == WANT_THREAD
 				and not instance.get("dropped", false)
-				and instance["slots"]["region"] == land
+				and instance["subject"] == land
 				and instance["open"] < index
 			)
 	)
 	return {
 		"target": target,
 		"list": "unlocks_for_wanted" if wanted else "unlocks_for_land",
-		"slots": {"region": land},
+		"slots": {"region": why["opens_name"]},
 	}
 
 
@@ -401,24 +409,30 @@ static func _fled(instance: Dictionary, narration: RefCounted) -> bool:
 
 
 ## The record index of the first entry after index that the book tells and that takes
-## them into or names land: a spread or move into it, or a kept beat on it. -1 when none.
-static func _first_into(land: String, index: int, narration: RefCounted, plan: Dictionary) -> int:
+## them into the region land, by id: a spread, move or flee into it, or a kept beat of a
+## region thread on it. -1 when none comes within JOIN_TURNS turns of the unlock, since a
+## trait told as the answer to a land is told where the land comes, and seed 12 told
+## Stubby Legs, grown in the solar flare, after a fight long after it.
+static func _first_into(land: int, index: int, narration: RefCounted, plan: Dictionary) -> int:
 	var record: Array[Dictionary] = narration.record
+	var unlocked: int = record[index]["turn"]
 	for later: int in range(index + 1, record.size()):
 		var entry: Dictionary = record[later]
-		var names_it: bool = entry.get("slots", {}).get("region", "") == land
+		if entry["turn"] - unlocked >= JOIN_TURNS:
+			return -1
+		var into_it: bool = entry.get("to", Narration.NO_REGION) == land
 		if plan["answer_open"].has(later):
-			if names_it:
+			if into_it:
 				return plan["answer_open"][later]
 			continue
 		if plan["skip"].has(later) and not plan["told_for_choice"].has(later):
 			continue
 		match entry["kind"]:
 			Narration.RECORD_CHOICE:
-				if names_it and Narration.MOVE_CHOICES.has(entry["choice"]):
+				if into_it and Narration.MOVE_CHOICES.has(entry["choice"]):
 					return later
 			Narration.RECORD_BEAT:
-				if names_it and _is_kept_beat(entry, narration):
+				if narration.region_of(entry) == land and _is_kept_beat(entry, narration):
 					return later
 	return -1
 
@@ -719,12 +733,13 @@ class _Writer:
 		return "%s and %s" % [", ".join(first), traits[-1]]
 
 	## Puts a lead in front of the paragraph's first sentence, "Years after the volcano,
-	## ...", and returns true. When its first word must keep its capital, a join starts
-	## the paragraph instead, and it returns false: the sentence no longer starts it.
+	## ...", and returns true. When its first word must keep its capital, or the sentence
+	## tells the land and not something that happened ("no_lead"), a join starts the
+	## paragraph instead, and it returns false: the sentence no longer starts it.
 	func _lead_into(sentence: Dictionary) -> bool:
 		var text: String = sentence["text"]
 		var first_word := text.get_slice(" ", 0).trim_suffix(",")
-		if not LOWER_WORDS.has(first_word):
+		if not LOWER_WORDS.has(first_word) or sentence.get("no_lead", false):
 			var join := _lines.pick(JOIN, _data["joins"], {})
 			told.append(
 				{

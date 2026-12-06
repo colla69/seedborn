@@ -138,7 +138,7 @@
     ],
     "event_survived": [
       "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",
-      "The {event} fell on them where they had stayed. When it passed, their kind still held its ground.",
+      "The {event} fell on them where they had stayed. When it passed, their kind was still there.",
       "The {event} struck {where} with them still in it. It faded at last, and some of them were left."
     ],
     "event_over": [
@@ -148,7 +148,7 @@
   },
   "fights": {
     "rival_fight_lost": [
-      "Across their border lived another kind, the {rival}. It fought them for that land and won, and many of them died.",
+      "Across their border lived another kind, the {rival}. It fought them for that land and won, and many of their kind died there.",
       "They met the {rival}, a kind born by the same rules as theirs, and lost the fight for the border.",
       "The {rival}, another kind, wanted the land at their border. It took that land from them in a fight."
     ],

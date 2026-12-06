@@ -62,9 +62,10 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 		var game := _played(seed_value)
 		var sentences := Book.sentences(game)
 		for entry: Dictionary in game.narration.record:
-			var land: String = entry.get("why", {}).get("opens", "")
-			if land.is_empty():
+			var land_id: int = entry.get("why", {}).get("opens", Narration.NO_REGION)
+			if land_id == Narration.NO_REGION:
 				continue
+			var land: String = entry["why"]["opens_name"]
 			var trait_name: String = entry["slots"]["trait"]
 			var at := _index_of(sentences, trait_name)
 			var label := "seed %d: %s" % [seed_value, trait_name]
@@ -77,6 +78,43 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 			assert_true(at + 1 < sentences.size(), label)
 			assert_true((sentences[at + 1]["text"] as String).contains(land), label)
 	assert_true(lands > 0, "no book told a trait with the land it opened")
+
+
+## Seed 12 had two lands named Open Sea: Fin Tail opened the other one, but the book told it
+## before a line on the one they lived in. The land is matched by id, not by name.
+func test_an_unlock_answers_the_land_it_opened_not_one_of_the_same_name() -> void:
+	var narration: RefCounted = GameState.new_game(5, true).narration
+	narration.record.assign(_fin_tail_record(2))
+	var plan := {"answer_open": {}, "skip": {}, "told_for_choice": {}}
+	assert_eq(Book._first_into(2, 0, narration, plan), 2, "the spread into the land it opened")
+	assert_eq(Book._first_into(3, 0, narration, plan), -1, "no entry into region 3")
+
+
+## Seed 12 told Stubby Legs, grown during the solar flare, after a fight long after it: a
+## trait is told as the answer to a land only when they go there soon after.
+func test_an_unlock_is_not_told_for_a_land_reached_long_after() -> void:
+	var narration: RefCounted = GameState.new_game(5, true).narration
+	narration.record.assign(_fin_tail_record(1 + Book.JOIN_TURNS))
+	var plan := {"answer_open": {}, "skip": {}, "told_for_choice": {}}
+	assert_eq(Book._first_into(2, 0, narration, plan), -1)
+
+
+## "Long after, the Plains began where the Open Sea ended." read as if the Plains came late:
+## a want's open tells the map, so a paragraph it starts takes a join, never a time lead.
+func test_a_want_open_takes_no_time_lead() -> void:
+	var checked := 0
+	for seed_value: int in SEEDS:
+		var game := _played(seed_value)
+		for sentence: Dictionary in Book.sentences(game):
+			if not sentence.get("no_lead", false):
+				continue
+			checked += 1
+			var told: String = sentence["text"]
+			var texts: Array = game.narration.record.map(
+				func(entry: Dictionary) -> String: return entry.get("text", "")
+			)
+			assert_true(texts.has(told), "seed %d: %s" % [seed_value, told])
+	assert_true(checked > 0, "no book told a want's open")
 
 
 ## The book never claims a reason the game does not support: the land a trait opens is a
@@ -147,13 +185,23 @@ func test_a_close_follows_its_own_open() -> void:
 
 
 ## A fight is one sentence that says who the rival is: "They went to fight the Quopax. The
-## fight with the Quopax went badly." told it twice.
+## fight with the Quopax went badly." told it twice. Seed 27 told its fights in the old
+## words, since "fights" went to a rival's last peak and the book tells only its first.
 func test_a_fight_is_told_in_one_sentence() -> void:
 	var data := _data()
 	var fights := 0
 	for seed_value: int in SEEDS:
 		var game := _played(seed_value)
-		var book_text := " ".join(Book.chapter_one(game))
+		var book_text := " ".join(Book.chapter_one(game)).to_lower()
+		for instance: Dictionary in Book._instances(game.narration):
+			if instance["thread"] != Book.RIVAL_THREAD or instance["peak"] < 0:
+				continue
+			var rival: String = instance["slots"]["rival"]
+			var said := false
+			for fact: String in data["fights"]:
+				for line: String in data["fights"][fact]:
+					said = said or book_text.contains(line.replace("{rival}", rival).to_lower())
+			assert_true(said, "seed %d: the fight with the %s" % [seed_value, rival])
 		for entry: Dictionary in game.narration.record:
 			if entry["kind"] != Narration.RECORD_CHOICE or entry["choice"] != "fight":
 				continue
@@ -164,12 +212,45 @@ func test_a_fight_is_told_in_one_sentence() -> void:
 	assert_true(fights > 0, "no seed fought")
 
 
-static func _opens_a_held_neighbour(game: RefCounted, trait_id: String, land: String) -> bool:
+## Fin Tail unlocked on turn 1 for region 2, then on turn 1 a line on the hunters of region
+## 1, which bears the same name, then on spread_turn a spread into region 2.
+static func _fin_tail_record(spread_turn: int) -> Array[Dictionary]:
+	return [
+		{
+			"kind": Narration.RECORD_CHOICE,
+			"turn": 1,
+			"choice": "unlock",
+			"slots": {"trait": "Fin Tail"},
+			"why": {"opens": 2},
+		},
+		{
+			"kind": Narration.RECORD_BEAT,
+			"turn": 1,
+			"thread": Book.PREDATOR_THREAD,
+			"subject": 1,
+			"beat": "open",
+			"fact": "",
+			"text": "They were not alone in the Open Sea.",
+			"slots": {"region": "Open Sea"},
+		},
+		{
+			"kind": Narration.RECORD_CHOICE,
+			"turn": spread_turn,
+			"choice": "spread",
+			"slots": {"region": "Open Sea"},
+			"to": 2,
+			"held": true,
+			"returning": false,
+		},
+	]
+
+
+static func _opens_a_held_neighbour(game: RefCounted, trait_id: String, land: int) -> bool:
 	for region_id: int in game.populations:
 		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
 			var biome: String = game.region_map.regions[neighbor]["biome"]
 			if (
-				game._region_names[neighbor] == land
+				neighbor == land
 				and not game.is_open(neighbor)
 				and game.opened_by.get(biome, []).has(trait_id)
 			):
