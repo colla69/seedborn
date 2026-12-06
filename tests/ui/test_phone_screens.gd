@@ -68,7 +68,7 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
 		},
 		{
-			"name": "key",
+			"name": "map guide",
 			"scene": MapScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%LegendButton", 0.0)
@@ -680,8 +680,8 @@ func test_the_map_screen_with_the_burger_menu_open_fits_a_phone() -> void:
 	phone.free()
 
 
-## The Key panel open over the map screen, scrolled to its top and to its end.
-func test_the_key_panel_fits_a_phone() -> void:
+## The Map guide open over the map screen, scrolled to its top and to its end.
+func test_the_map_guide_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)

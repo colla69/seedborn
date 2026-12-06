@@ -50,7 +50,7 @@ const PAGES: Array[Dictionary] = [
 		),
 		"hexes":
 		[
-			{"caption": "Your species", "mark": {"population": true}},
+			{"caption": "Your species", "mark": {"circle": HexBoard.POPULATION_COLOR}},
 			{"caption": "Can reach", "mark": {"outline": HexBoard.LIT_COLOR}},
 			{"caption": "Closed", "mark": {"tint": HexBoard.CLOSED_COLOR}},
 		],
