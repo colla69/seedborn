@@ -6,6 +6,7 @@
 extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
@@ -115,7 +116,7 @@ static func _is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	if region_id == rival["home"]:
 		return true
 	var biome: String = game.region_map.regions[region_id]["biome"]
-	var openers: Array = game.opened_by.get(biome, [])
+	var openers := TraitEffects.openers(game.tree, game.opened_by, biome)
 	return openers.any(func(id: String) -> bool: return rival["traits"].has(id))
 
 

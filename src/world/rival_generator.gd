@@ -8,6 +8,7 @@ extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 const MIN_RIVALS := 1
 const MAX_RIVALS := 3
@@ -41,12 +42,13 @@ static func generate(
 		var rival_name := _name(rng, names)
 		names.append(rival_name)
 		var biome: String = region_map.regions[home]["biome"]
+		var openers := _in_tree(TraitEffects.openers(tree, opened_by, biome), tree)
 		(
 			rivals
 			. append(
 				{
 					"name": rival_name,
-					"traits": _traits(rng, tree, _in_tree(opened_by.get(biome, []), tree)),
+					"traits": _traits(rng, tree, openers),
 					"home": home,
 					"populations": {home: START_POPULATION},
 				}
@@ -73,7 +75,8 @@ static func _homes(
 		var same_biome_neighbor: bool = region["neighbors"].any(
 			func(other: int) -> bool: return region_map.regions[other]["biome"] == biome
 		)
-		if same_biome_neighbor and not _in_tree(opened_by.get(biome, []), tree).is_empty():
+		var openers := _in_tree(TraitEffects.openers(tree, opened_by, biome), tree)
+		if same_biome_neighbor and not openers.is_empty():
 			roomy.append(id)
 	return roomy if not roomy.is_empty() else far
 
