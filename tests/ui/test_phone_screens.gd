@@ -588,12 +588,25 @@ func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 	phone.free()
 
 
-## The Voice panel open over the map screen, at the highest speed.
+## The Voice panel open over the map screen, at the highest speed, on a device with 27
+## English voices, as the owner's iPhone has.
 func test_the_voice_panel_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
+	var speaker: Node = screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD).speaker
+	var device_voices: Callable = speaker.list_voices
+	speaker.list_voices = func() -> Array[Dictionary]:
+		var voices: Array[Dictionary] = []
+		for index: int in 27:
+			var name_of := "Made-up voice %d with a name much, much too long to fit on a phone"
+			voices.append({"id": "voice-%d" % index, "name": name_of % index})
+		return voices
 	screen.get_node("%VoiceButton").pressed.emit()
+	speaker.list_voices = device_voices
+	var list := screen.get_node("VoicePanel").find_child("VoiceList", true, false) as OptionButton
+	assert_eq(list.item_count, 28, "Default and every voice")
+	assert_true(list.get_popup().max_size.y <= Phone.SIZE.y, "the open list scrolls on screen")
 	# Without the signal, so the test does not save over the game's settings.
 	var slider := screen.get_node("VoicePanel").find_child("SpeedSlider", true, false) as HSlider
 	slider.set_value_no_signal(1.5)
