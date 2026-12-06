@@ -55,6 +55,20 @@ reach yet ("The vents to the east glowed warm, but none who went there came back
 closes when a trait or a crossing gets it there. That is the player's reason to evolve.
 The old limit of three sentences and about 240 characters per turn is dropped.
 
+Decided on 6 Dec 2026, with the clock (see "Time runs on a clock" in chapter 1): the
+story comes **when something happens**, not at the end of each turn. Where this clashes
+with "at the end of each turn" and "each stretch of time" above, this wins.
+- A passage comes after a moment: an event is announced, arrives or ends, the species
+  reaches new land, a trait evolves, a rival appears, a fight ends, or a population dies
+  out.
+- When nothing has happened for a while, a quiet passage comes now and then. The gap is
+  counted in game years, so it follows the clock's pace number and leaves time to read
+  at 1×.
+- Moments close together make one passage, not a stack.
+- Each passage goes into the book as it is written, so the book grows during play.
+- At 2× and 4× the passages still show as text and go into the book; only the voice is
+  silent.
+
 Decided on 30 Nov 2026: when the species spreads or moves back into a land the story
 told them gone from, by a flight or an event that found the land empty, the book and the
 turn text say they went back ("Some of them went back into the Plains."). The line for
