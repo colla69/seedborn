@@ -116,7 +116,6 @@ func _ready() -> void:
 		entry.pressed.connect(_burger_menu.hide)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
-	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 	_show_story()
 	# Back from another screen, the player knows this story and does not say it again.

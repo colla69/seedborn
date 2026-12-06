@@ -276,6 +276,29 @@ func _longest_story_turn(seed_value: int) -> int:
 	return best_turn
 
 
+## A coming event's warning shows under the story box, and the board starts right under
+## the top bar.
+func test_the_map_screen_with_a_warning_fits_a_phone_and_shows_it_below_the_story() -> void:
+	var game := _game_with_two_events_on_the_held_region()
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%EndTurnButton").pressed.emit()
+	await Phone.lay_out()
+	var banners: Control = screen.get_node("%EventBanners")
+	assert_true(banners.get_child_count() > 0, "a warning shows")
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	var top_bar: Control = screen.get_node("%BurgerButton").get_parent()
+	var board: Control = screen.get_node("%Board")
+	var story: Control = screen.get_node("%StoryStrip")
+	var gap: float = board.global_position.y - top_bar.get_global_rect().end.y
+	assert_true(gap <= 8.0, "the board starts under the top bar, gap %s" % gap)
+	assert_true(banners.global_position.y >= board.get_global_rect().end.y, "below the board")
+	if story.visible:
+		assert_true(banners.global_position.y >= story.get_global_rect().end.y, "below the story")
+	phone.free()
+
+
 ## The fullest map screen: after a turn, with news and a hint, Info on any tapped region.
 ## Info keeps its height, so a tap moves neither the board nor the buttons below it.
 func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> void:
