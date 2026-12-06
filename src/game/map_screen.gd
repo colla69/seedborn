@@ -32,6 +32,7 @@ const STEP_SECONDS := 0.5
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
+const GLOBE_SCREEN_PATH := "res://src/render/globe_preview.tscn"
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
@@ -94,6 +95,7 @@ func _ready() -> void:
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	%WayOutHint.pressed.connect(_on_way_out_pressed)
 	%HistoryButton.pressed.connect(_on_history_pressed)
+	%GlobeButton.pressed.connect(_on_globe_pressed)
 	%FleeButton.pressed.connect(_on_choice_pressed.bind(_answer_first))
 	%StayButton.pressed.connect(_on_choice_pressed.bind(_answer_second))
 	# Last, so it lies above the menu and everything else.
@@ -289,6 +291,12 @@ func _on_debug_pressed() -> void:
 	screen.start_with(_game.world_seed, _game.mild)
 	screen.keep_game(_game)
 	ScreenSwap.replace(self, screen)
+
+
+func _on_globe_pressed() -> void:
+	var globe: Control = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
+	globe.show_game(_game)
+	ScreenSwap.replace(self, globe)
 
 
 func _on_evolve_pressed() -> void:
