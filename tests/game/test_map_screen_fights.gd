@@ -46,11 +46,8 @@ func test_the_next_action_clears_the_line_and_the_flash() -> void:
 	screen.get_node("%SpreadChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	var board: Control = screen.get_node("%Board")
-	var free_neighbor: int = (
-		game.region_map.regions[SPECIES_REGION]["neighbors"].filter(
-			func(id: int) -> bool: return id != RIVAL_REGION
-		)[0]
-	)
+	var neighbors: Array = game.region_map.regions[SPECIES_REGION]["neighbors"]
+	var free_neighbor: int = neighbors.filter(func(id: int) -> bool: return id != RIVAL_REGION)[0]
 	board.region_tapped.emit(SPECIES_REGION)
 	board.region_tapped.emit(free_neighbor)
 	screen.get_node("%MoveChoice").pressed.emit()
