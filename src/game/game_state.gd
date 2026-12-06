@@ -390,8 +390,7 @@ func flee() -> bool:
 	else:
 		slots["region"] = _region_names[main_refuge]
 		narration.note_choice(self, "flee", slots, {"to": main_refuge})
-	# A flight out of several lands leaves each of them, so a later move into any of them
-	# is a return, though "where" names only one.
+	# Every land they fled counts as left, though "where" names only one.
 	for where: String in left:
 		narration.note_left(where)
 	_answer(FLED)
