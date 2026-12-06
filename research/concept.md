@@ -265,11 +265,17 @@ of this section, they win.
 - **Each turn:** a population grows where its traits fit the region and shrinks where
   they do not. Its size gives evolution points, which the player spends on three
   actions:
-  - **Spread:** expand into a neighbouring region, and fight native rivals for it.
+  - **Spread:** expand into a neighbouring region that no rival holds.
+  - **Fight:** on a region a rival holds, the only action (6 Dec 2026): half the
+    population attacks, and the side whose traits fit the region better wins. A tie
+    goes to the rival, and losing attackers all die. Before the tap, the button says
+    the outcome; a fight the species would lose asks first. Right after it, the map
+    says how it ended (#208, #209, #210).
   - **Feed:** choose what the species lives on in a region, such as iron-rich ground for
     iron life or volcanic vents for sulfur life.
-  - **Move:** the whole population leaves a region for a neighbour. Cheaper than
-    Spread, but the empty region gives no base point and can be lost to others.
+  - **Move:** the whole population leaves a region for a neighbour no rival holds.
+    Cheaper than Spread, but the empty region gives no base point and can be lost to
+    others.
   - **Evolve:** unlock a trait in the skill tree (see below).
 - **Pressure:** seeded planet events (an ice age, a radiation storm, a volcano) change
   the dials of regions for a few turns, so the fit there drops. Native rival species,
