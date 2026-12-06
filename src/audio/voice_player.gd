@@ -21,11 +21,16 @@ const VoiceLines := preload("res://src/audio/voice_lines.gd")
 const VoiceSettings := preload("res://src/audio/voice_settings.gd")
 const VoiceSpeaker := preload("res://src/audio/voice_speaker.gd")
 
+## The line a newly picked voice speaks. It has no audio file, so text-to-speech reads it.
+const SAMPLE_ID := "voice-sample"
+const SAMPLE_TEXT := "The seed fell on a cold world. Life took hold."
+
 ## The file the settings load from and save to. Set it before the node enters the tree.
 var settings_path := VoiceSettings.DEFAULT_PATH
 ## Speaks a line {"id", "text", "audio"} with speak(line, speed), sends finished when it
 ## is done, stops with stop(), unlocks speech with unlock() and reports with status().
-## Set it before the node enters the tree to replace the default.
+## It speaks text-to-speech in the voice of its "voice" and lists the device's English
+## voices with english_voices(). Set it before the node enters the tree to replace the default.
 var speaker: Node
 ## Gives the path of a line's audio file from its id. A test points it at test audio.
 var audio_path_of: Callable = VoiceLines.audio_path
@@ -45,6 +50,7 @@ func _ready() -> void:
 		speaker = VoiceSpeaker.new()
 	if speaker.get_parent() == null:
 		add_child(speaker)
+	speaker.voice = settings.voice
 	speaker.finished.connect(_on_line_finished)
 
 
@@ -98,6 +104,27 @@ func set_enabled(on: bool) -> void:
 func set_speed(speed: float) -> void:
 	settings.speed = speed
 	settings.save()
+
+
+## The device's English voices, [{"id", "name"}], for the player to pick from.
+func english_voices() -> Array[Dictionary]:
+	return speaker.english_voices()
+
+
+## voice is an id from english_voices(), or VoiceSettings.DEFAULT_VOICE. The sample line
+## speaks in the new voice, so the player hears it.
+func set_voice(voice: String) -> void:
+	settings.voice = voice
+	settings.save()
+	speaker.voice = voice
+	play_sample()
+
+
+## Drops the lines still waiting and speaks the sample line in the voice now chosen.
+func play_sample() -> void:
+	skip_rest()
+	_queue.append({"id": SAMPLE_ID, "text": SAMPLE_TEXT, "audio": ""})
+	_speak_next()
 
 
 func is_speaking() -> bool:

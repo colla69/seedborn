@@ -22,7 +22,8 @@ var pending: int = -1
 ## Rival index → FOUGHT, MOVED_AWAY or LET_PASS, for every rival whose choice opened.
 var answers: Dictionary = {}
 ## Every fight for a region between the species and a rival, oldest first:
-## {"turn", "rival", "region", "won"}, won when the species won it.
+## {"turn", "rival", "region", "won", "by_species", "count"}: won when the species won it,
+## by_species when the species attacked, count the species that died or moved in.
 var fights: Array[Dictionary] = []
 ## Region id → the species' deaths in fights with rivals since the last end_turn().
 var fight_deaths: Dictionary = {}
@@ -113,8 +114,11 @@ func borders(game: RefCounted, index: int) -> Array[int]:
 
 
 ## Called by every fight for a region between the species and the rival.
-func note_fight(game: RefCounted, index: int, region_id: int, won: bool) -> void:
-	fights.append({"turn": game.turn, "rival": index, "region": region_id, "won": won})
+## outcome holds "rival", "region", "won", "by_species" and "count", as fights describes them.
+func note_fight(game: RefCounted, outcome: Dictionary) -> void:
+	var noted := outcome.duplicate()
+	noted["turn"] = game.turn
+	fights.append(noted)
 
 
 ## [from, to]: the largest population on the border with SPREAD_MIN_POPULATION or more,

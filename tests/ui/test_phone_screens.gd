@@ -21,6 +21,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
 
 const SEEDS := 20
 const STORY_TURNS := 20
@@ -588,12 +589,25 @@ func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 	phone.free()
 
 
-## The Voice panel open over the map screen, at the highest speed.
+## The Voice panel open over the map screen, at the highest speed, on a device with 27
+## English voices, as the owner's iPhone has.
 func test_the_voice_panel_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
+	var speaker: Node = screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD).speaker
+	var device_voices: Callable = speaker.list_voices
+	speaker.list_voices = func() -> Array[Dictionary]:
+		var voices: Array[Dictionary] = []
+		for index: int in 27:
+			var name_of := "Made-up voice %d with a name much, much too long to fit on a phone"
+			voices.append({"id": "voice-%d" % index, "name": name_of % index})
+		return voices
 	screen.get_node("%VoiceButton").pressed.emit()
+	speaker.list_voices = device_voices
+	var list := screen.get_node("VoicePanel").find_child("VoiceList", true, false) as OptionButton
+	assert_eq(list.item_count, 28, "Default and every voice")
+	assert_true(list.get_popup().max_size.y <= Phone.SIZE.y, "the open list scrolls on screen")
 	# Without the signal, so the test does not save over the game's settings.
 	var slider := screen.get_node("VoicePanel").find_child("SpeedSlider", true, false) as HSlider
 	slider.set_value_no_signal(1.5)
@@ -683,6 +697,54 @@ func test_the_map_screen_with_the_burger_menu_open_fits_a_phone() -> void:
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	var bar: Control = screen.get_node("Margin/Column/TopBar")
 	assert_true(menu.get_global_rect().position.y >= bar.get_global_rect().end.y, "below the bar")
+	phone.free()
+
+
+func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
+	var game := FightGame.make(["fits", "never"], ["fits"])
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(FightGame.SPECIES_REGION)
+	board.region_tapped.emit(FightGame.RIVAL_REGION)
+	await Phone.lay_out()
+	assert_eq(Phone.problems(phone), [] as Array[String], "the menu on the attack")
+	screen.get_node("%SpreadChoice").pressed.emit()
+	await Phone.lay_out()
+	assert_true(screen.get_node("%AttackConfirm").visible, "open")
+	assert_eq(Phone.problems(phone), [] as Array[String])
+	for button: String in ["%AttackButton", "%CancelAttackButton"]:
+		var height: float = screen.get_node(button).size.y
+		assert_true(height >= Phone.MIN_TAP_HEIGHT, "%s is %.0f high" % [button, height])
+	phone.free()
+
+
+## The line after a lost attack, with the longest biome name and a long rival name: it
+## wraps, and every line of it shows.
+func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
+	var game := FightGame.make(["fits", "never"], ["fits"])
+	game.rivals[0]["name"] = "Longest-Named Wandering Testlings of the Far Spires"
+	var longest: String = game.opened_by.keys()[0]
+	for biome: String in game.opened_by:
+		if game.biome_name(biome).length() > game.biome_name(longest).length():
+			longest = biome
+	game.region_map.regions[FightGame.RIVAL_REGION]["biome"] = longest
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(FightGame.SPECIES_REGION)
+	board.region_tapped.emit(FightGame.RIVAL_REGION)
+	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%AttackButton").pressed.emit()
+	await Phone.lay_out()
+	var news: Label = screen.get_node("%FightNews")
+	assert_true(news.visible, "the line shows")
+	assert_true(news.text.contains(game.biome_name(longest)), news.text)
+	assert_true(news.get_line_count() > 1, "the long line wraps")
+	assert_eq(news.get_visible_line_count(), news.get_line_count(), "no line is cut off")
+	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()
 
 

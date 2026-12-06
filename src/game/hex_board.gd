@@ -32,6 +32,11 @@ const WARNING_COLOR := Color("ff8c1a")
 const STRUCK_COLOR := Color(0.85, 0.1, 0.1, 0.45)
 ## Darkens a hex the species may not enter yet.
 const CLOSED_COLOR := Color(0, 0, 0, 0.55)
+## Outlines a hex where a fight with a rival has just ended, and fades.
+const FIGHT_COLOR := Color("ff2d2d")
+## How long a fight's outline stays at full strength, then how long it takes to fade.
+const FIGHT_HOLD_SECONDS := 1.0
+const FIGHT_FADE_SECONDS := 1.0
 const EDGE_COLOR := Color(0, 0, 0, 0.4)
 const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const NUMBER_COLOR := Color.WHITE
@@ -102,6 +107,12 @@ const MARKS: Array[Dictionary] = [
 		"line": "Predators here, and how many.",
 		"swatch": {"badge": PREDATOR_COLOR},
 	},
+	{
+		"id": "Fight",
+		"title": "Fight",
+		"line": "A fight with a rival just ended here. It fades.",
+		"swatch": {"outline": FIGHT_COLOR},
+	},
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
@@ -127,7 +138,15 @@ var closed: Array[int] = []
 var rivals: Dictionary = {}
 ## Region id → the number of predators there.
 var predators: Dictionary = {}
+## Hexes where a fight has just ended.
+var fought: Array[int] = []
+## From 1 to 0, how strong the outline of the fought hexes is as it fades.
+var fight_glow: float = 0.0:
+	set(value):
+		fight_glow = value
+		queue_redraw()
 
+var _fight_tween: Tween
 var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
 var _to: Dictionary = {}
@@ -177,6 +196,19 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 		for region_id: int in held:
 			rivals[region_id] = {"rival": index, "size": held[region_id]}
 	queue_redraw()
+
+
+## Outlines the hexes, holds the outline, then fades it. An empty list clears it.
+func flash_fights(region_ids: Array[int]) -> void:
+	fought = region_ids
+	if _fight_tween != null:
+		_fight_tween.kill()
+	fight_glow = 0.0 if fought.is_empty() else 1.0
+	if fought.is_empty() or not is_inside_tree():
+		return
+	_fight_tween = create_tween()
+	_fight_tween.tween_interval(FIGHT_HOLD_SECONDS)
+	_fight_tween.tween_property(self, "fight_glow", 0.0, FIGHT_FADE_SECONDS)
 
 
 func show_predators(counts: Dictionary) -> void:
@@ -251,6 +283,9 @@ func _draw() -> void:
 			draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
 		if id == selected:
 			draw_polyline(corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
+		if fought.has(id) and fight_glow > 0.0:
+			var glow := Color(FIGHT_COLOR, fight_glow)
+			draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
 		if predators.has(id):
 			_draw_predators(id, font)
 		if rivals.has(id):

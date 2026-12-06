@@ -37,6 +37,9 @@ const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
 const LOSS_COLOR := Color(1, 0.35, 0.3)
+## The look of a choice that costs the species dearly, such as an attack it would lose.
+const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
+const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
@@ -90,7 +93,9 @@ func _ready() -> void:
 	%EndTurnButton.text = GameState.skip_text()
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
+	_spread_choice.pressed.connect(_on_spread_pressed)
+	%AttackButton.pressed.connect(_on_attack_confirmed)
+	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_on_evolve_pressed)
 	%WayOutHint.pressed.connect(_on_way_out_pressed)
@@ -168,6 +173,7 @@ func _on_skip_voice_pressed() -> void:
 
 ## When the species dies out, the book of the game opens in place of the map.
 func _end_turn() -> void:
+	var fights_before: int = _game.contact.fights.size()
 	_game.end_turn()
 	_voice().say(_game.last_story)
 	if _game.populations.is_empty():
@@ -179,6 +185,7 @@ func _end_turn() -> void:
 	_target = -1
 	_show_game(true)
 	_play_steps()
+	_show_fights(fights_before)
 	_show_news()
 	_show_story()
 
@@ -269,20 +276,48 @@ func _show_region(region_id: int) -> void:
 
 ## action is the game's spread or move.
 func _on_action_pressed(action: Callable) -> void:
+	var fights_before: int = _game.contact.fights.size()
 	if action.call(_selected, _target):
 		_selected = -1
 		_target = -1
 		_show_game(true)
+		_show_fights(fights_before)
 		# A move or spread can open or close the way out of the event's regions.
 		_show_choice()
 
 
+## An attack the species would lose asks first, since all its attackers would die.
+func _on_spread_pressed() -> void:
+	if not _losing_attack():
+		_on_action_pressed(_game.spread)
+		return
+	%AttackQuestion.text = (
+		"Attack the %s? All %d attackers will die."
+		% [_game.rivals[_game.rival_at(_target)]["name"], _spreading()]
+	)
+	_menu.hide()
+	%AttackConfirm.show()
+
+
+func _on_attack_confirmed() -> void:
+	%AttackConfirm.hide()
+	_on_action_pressed(_game.spread)
+
+
+## Back to the menu on the same target, so the player can move or pick another.
+func _on_attack_cancelled() -> void:
+	%AttackConfirm.hide()
+	_show_selection()
+
+
 ## answer is _answer_first or _answer_second. The story stays on screen, without the buttons.
 func _on_choice_pressed(answer: Callable) -> void:
+	var fights_before: int = _game.contact.fights.size()
 	if answer.call():
 		_selected = -1
 		_target = -1
 		_show_game(true)
+		_show_fights(fights_before)
 		_show_choice()
 
 
@@ -451,6 +486,35 @@ func _show_news() -> void:
 		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
 
 
+## A line on FightNews for each fight since the first `since` in game.contact.fights, and
+## their hexes flashed on the board. Without new fights it clears both, so a line stays
+## until the next action or the turn's end.
+func _show_fights(since: int) -> void:
+	var lines: Array[String] = []
+	var regions: Array[int] = []
+	for fight: Dictionary in _game.contact.fights.slice(since):
+		lines.append(_fight_text(fight))
+		regions.append(fight["region"])
+	var news: Label = %FightNews
+	news.text = "\n".join(lines)
+	news.visible = not lines.is_empty()
+	_board.flash_fights(regions)
+
+
+## Such as "Lost the fight for Plains to the Velkari: 23 died". Not the narrator's text.
+func _fight_text(fight: Dictionary) -> String:
+	var region: String = _game.biome_name(_game.region_map.regions[fight["region"]]["biome"])
+	var rival: String = _game.rivals[fight["rival"]]["name"]
+	var count: int = fight["count"]
+	if fight["by_species"]:
+		if fight["won"]:
+			return "Won %s from the %s: %d moved in" % [region, rival, count]
+		return "Lost the fight for %s to the %s: %d died" % [region, rival, count]
+	if fight["won"]:
+		return "The %s attacked %s and lost" % [rival, region]
+	return "The %s took %s: %d died" % [rival, region, count]
+
+
 ## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its
 ## own row between the board and Info, so it never covers a hex.
 func _show_story() -> void:
@@ -596,7 +660,9 @@ func _show_selection() -> void:
 		_menu.hide()
 		return
 	_spread_choice.disabled = not _game.can_spread(_selected, _target)
-	_spread_choice.text = "Spread · %d EP\n%s" % [GameState.SPREAD_COST, _spread_detail()]
+	var verb := "Spread" if _game.rival_at(_target) == GameState.NO_RIVAL else "Attack"
+	_spread_choice.text = "%s · %d EP\n%s" % [verb, GameState.SPREAD_COST, _spread_detail()]
+	_show_warning_on_spread()
 	_move_choice.disabled = not _game.can_move(_selected, _target)
 	_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
 	_menu.show()
@@ -636,13 +702,42 @@ func _spread_detail() -> String:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
 	if _game.evolution_points < GameState.SPREAD_COST:
 		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
-	# Counted as GameState.spread() counts; the tests check it against the result.
-	var going := floori(population / 2.0)
+	var going := _spreading()
 	var rival: int = _game.rival_at(_target)
 	if rival != GameState.NO_RIVAL:
-		var fits := [_game.fit(_target), _game.rival_fit(rival, _target)]
-		return "%d fight: fit %d%% vs %d%%" % ([going] + fits)
+		var fit: int = _game.fit(_target)
+		var rival_fit: int = _game.rival_fit(rival, _target)
+		var outcome := (
+			"you win" if GameState.attacker_wins(fit, rival_fit) else "all %d die" % going
+		)
+		return "%d attack · fit %d%% vs %d%% · %s" % [going, fit, rival_fit, outcome]
 	return "%d go, %d stay" % [going, population - going]
+
+
+## How many a spread from _selected sends, counted as GameState.spread() counts; the tests
+## check it against the result.
+func _spreading() -> int:
+	return floori(_game.populations.get(_selected, 0) / 2.0)
+
+
+## Whether a spread to _target is an attack the species would lose, all attackers dying.
+## A tie is a loss, as GameState.attacker_wins() decides.
+func _losing_attack() -> bool:
+	var rival: int = _game.rival_at(_target)
+	return (
+		rival != GameState.NO_RIVAL
+		and _game.can_spread(_selected, _target)
+		and not GameState.attacker_wins(_game.fit(_target), _game.rival_fit(rival, _target))
+	)
+
+
+func _show_warning_on_spread() -> void:
+	var warn := _losing_attack()
+	for state: StringName in WARNING_STATES:
+		if warn:
+			_spread_choice.add_theme_stylebox_override(state, WARNING_STYLE)
+		else:
+			_spread_choice.remove_theme_stylebox_override(state)
 
 
 ## What a move to _target does, or why it cannot.

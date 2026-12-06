@@ -31,6 +31,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
+const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
@@ -200,6 +201,8 @@ var contact: RefCounted = RivalContact.new()
 var _region_names: Dictionary = {}
 ## Biome id → its name.
 var _biome_names_by_id: Dictionary = {}
+## total_population() when the running skip started, for last_population_change.
+var _total_before_skip: int = 0
 
 
 static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
@@ -244,31 +247,38 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 ## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
 ## with stay(). The map screen holds the skip button until the player picks.
+## game_clock.gd runs the same parts one at a time, on real time.
 func end_turn() -> void:
+	start_skip()
+	for step: int in SKIP_STEPS:
+		run_step(step)
+	finish_skip()
+
+
+func start_skip() -> void:
 	if pending_choice != NO_CHOICE:
 		stay()
-	var total_before := total_population()
+	_total_before_skip = total_population()
 	last_births = {}
 	last_deaths = {}
 	# Before the species' own births and deaths, so a region lost in a fight has none.
 	for index: int in rivals.size():
 		RivalTurn.play(self, index)
 	last_steps = []
-	for step: int in SKIP_STEPS:
-		_live_step(step)
-		last_steps.append(populations.duplicate())
+
+
+func run_step(step: int) -> void:
+	_live_step(step)
+	last_steps.append(populations.duplicate())
+
+
+func finish_skip() -> void:
 	RivalTurn.count_fight_deaths(self)
-	var pressure := 0
-	for region_id: int in populations:
-		var region_fit := fit(region_id)
-		if region_fit < GROWTH_FIT:
-			var size: int = populations[region_id]
-			pressure += floori(_percent(size, GROWTH_FIT - region_fit) / float(PRESSURE_DIVISOR))
-	_feed_predators()
-	last_population_change = total_population() - total_before
+	last_pressure_points = SkipEnd.pressure_points(self)
+	SkipEnd.feed_predators(self)
+	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
 	last_base_points = BASE_POINTS + last_regions_held
-	last_pressure_points = pressure
 	last_survival_points = _survival_points()
 	last_trait_points = TraitEffects.points(species_traits())
 	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
@@ -962,17 +972,6 @@ func _predator_kind(region_id: int) -> Dictionary:
 	return predator_kinds[predators[region_id]["kind"]]
 
 
-## Predators multiply on what they ate this turn and starve at PREDATOR_DEATH_PERCENT, so
-## they boom after the prey does and crash after it falls.
-func _feed_predators() -> void:
-	for region_id: int in predators:
-		var count: int = predators[region_id]["count"]
-		var eaten: int = last_deaths.get(region_id, {}).get(DEATH_PREDATORS, 0)
-		var births := floori(eaten / float(PREY_PER_PREDATOR_BIRTH))
-		var deaths := ceili(count * PREDATOR_DEATH_PERCENT / 100.0)
-		predators[region_id]["count"] = clampi(count + births - deaths, PREDATOR_MIN, PREDATOR_MAX)
-
-
 ## The season's swing of births in the region on this inner step of the turn, in
 ## percent. Seeded per region, turn and step, so it does not depend on which regions the
 ## species holds.
@@ -981,10 +980,6 @@ func _season_percent(region_id: int, step: int) -> int:
 	var key := "%d:%d:%d" % [region_id, turn, step]
 	var rng := SeedRng.new(SeedRng.derive(seasons_seed, key))
 	return rng.next_range(SEASON_MIN_PERCENT, SEASON_MAX_PERCENT)
-
-
-static func _percent(size: int, percent: int) -> int:
-	return floori(size * percent / 100.0)
 
 
 ## This step's whole share of an amount per skip. The shares of all steps add up to the

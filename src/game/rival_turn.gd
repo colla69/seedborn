@@ -79,7 +79,9 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 	game.populations[from_id] -= moving
 	var where: String = game._region_names[to_id]
 	var won: bool = game.attacker_wins(game.fit(to_id), game.rival_fit(index, to_id))
-	game.contact.note_fight(game, index, to_id, won)
+	game.contact.note_fight(
+		game, {"rival": index, "region": to_id, "won": won, "by_species": true, "count": moving}
+	)
 	if won:
 		game.rivals[index]["populations"].erase(to_id)
 		game._log_arrival(to_id)
@@ -127,7 +129,11 @@ static func _fight(game: RefCounted, index: int, target: int, moving: int) -> vo
 	var rival_name: String = game.rivals[index]["name"]
 	var where: String = game._region_names[target]
 	var lost: bool = game.attacker_wins(game.rival_fit(index, target), game.fit(target))
-	game.contact.note_fight(game, index, target, not lost)
+	var dead: int = game.populations[target] if lost else 0
+	game.contact.note_fight(
+		game,
+		{"rival": index, "region": target, "won": not lost, "by_species": false, "count": dead}
+	)
 	if not lost:
 		game._log(game.HISTORY_REGION, "Held %s against the %s" % [where, rival_name], target)
 		return

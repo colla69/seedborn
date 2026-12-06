@@ -10,6 +10,13 @@ var speaking := false
 var unlocks := 0
 ## How many lines were spoken before the first unlock(), or -1 with none.
 var lines_before_unlock := -1
+## The voice the player set, and the made-up voices english_voices() lists.
+var voice := ""
+var voices: Array[Dictionary] = []
+
+
+func english_voices() -> Array[Dictionary]:
+	return voices
 
 
 func unlock() -> void:

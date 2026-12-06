@@ -1,0 +1,33 @@
+## Parts of the end of a skip in a GameState: the pressure points, and the predators
+## breeding and starving. They live beside GameState and not in it, since GameState is at
+## its limit of lines.
+##
+##   game.last_pressure_points = SkipEnd.pressure_points(game)
+##   SkipEnd.feed_predators(game)
+extends RefCounted
+
+
+## The evolution points from pressure: in each region held below GROWTH_FIT, the percent
+## of the population the fit lacks, divided by PRESSURE_DIVISOR.
+static func pressure_points(game: RefCounted) -> int:
+	var pressure := 0
+	for region_id: int in game.populations:
+		var region_fit: int = game.fit(region_id)
+		if region_fit < game.GROWTH_FIT:
+			var size: int = game.populations[region_id]
+			var lacking := floori(size * (game.GROWTH_FIT - region_fit) / 100.0)
+			pressure += floori(lacking / float(game.PRESSURE_DIVISOR))
+	return pressure
+
+
+## Predators multiply on what they ate this turn and starve at PREDATOR_DEATH_PERCENT, so
+## they boom after the prey does and crash after it falls.
+static func feed_predators(game: RefCounted) -> void:
+	for region_id: int in game.predators:
+		var count: int = game.predators[region_id]["count"]
+		var eaten: int = game.last_deaths.get(region_id, {}).get(game.DEATH_PREDATORS, 0)
+		var births := floori(eaten / float(game.PREY_PER_PREDATOR_BIRTH))
+		var deaths := ceili(count * game.PREDATOR_DEATH_PERCENT / 100.0)
+		game.predators[region_id]["count"] = clampi(
+			count + births - deaths, game.PREDATOR_MIN, game.PREDATOR_MAX
+		)
