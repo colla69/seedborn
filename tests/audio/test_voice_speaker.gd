@@ -68,6 +68,18 @@ func test_each_report_of_a_line_sets_its_state_and_the_unlock_reports_touch_noth
 	speaker.free()
 
 
+func test_the_picked_voice_is_used_while_listed_and_default_when_not() -> void:
+	var speaker := _speaker()
+	speaker.list_voices = func() -> Array[Dictionary]:
+		return [{"id": "first", "name": "First"}, {"id": "second", "name": "Second"}]
+	assert_eq(speaker.status()["voice"], "first", "Default takes the first English voice")
+	speaker.voice = "second"
+	assert_eq(speaker.status()["voice"], "second", "the picked voice")
+	speaker.voice = "gone"
+	assert_eq(speaker.status()["voice"], "first", "a voice no longer listed gives Default")
+	speaker.free()
+
+
 func _speaker() -> Node:
 	var speaker: Node = VoiceSpeaker.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(speaker)
