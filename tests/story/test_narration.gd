@@ -71,12 +71,13 @@ func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		for turn: int in STORY_TURNS:
 			ScriptedPlay.play_turn(game)
-			var texts := [Narration.text_of(game.last_story), Narration.spoken_of(game.last_story)]
-			for text: String in texts:
-				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
-				assert_true(sentence.search_all(text).size() <= Narration.MAX_LINES, label)
-				assert_true(text.length() <= Narration.MAX_CHARS, label)
-				assert_true(not text.contains("{") and not text.contains("}"), label)
+			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				var texts := [Narration.text_of(passage), Narration.spoken_of(passage)]
+				for text: String in texts:
+					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
+					assert_true(sentence.search_all(text).size() <= Narration.MAX_LINES, label)
+					assert_true(text.length() <= Narration.MAX_CHARS, label)
+					assert_true(not text.contains("{") and not text.contains("}"), label)
 
 
 ## Issue #138: a stretch of time is told in a passage of several sentences, not in a
@@ -89,11 +90,12 @@ func test_the_first_stretches_tell_passages_of_three_sentences_or_more() -> void
 		var game := GameState.new_game(seed_value, true)
 		for turn: int in FIRST_STRETCHES:
 			ScriptedPlay.play_turn(game)
-			var text := Narration.text_of(game.last_story)
-			var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, text]
-			assert_true(sentence.search_all(text).size() >= 3, label)
-			var spoken := Narration.spoken_of(game.last_story)
-			assert_true(sentence.search_all(spoken).size() >= 3, label)
+			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				var text := Narration.text_of(passage)
+				var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, text]
+				assert_true(sentence.search_all(text).size() >= 3, label)
+				var spoken := Narration.spoken_of(passage)
+				assert_true(sentence.search_all(spoken).size() >= 3, label)
 
 
 ## The narrator's review of issue #138 found seed 117 telling "Next to the Volcanic Vents
@@ -104,15 +106,16 @@ func test_a_want_names_another_land_and_a_passage_does_not_repeat_the_last() -> 
 		var game := GameState.new_game(seed_value, true)
 		var last := ""
 		for turn: int in 20:
-			for beat: Dictionary in game.last_story:
-				if beat["thread"] == "want" and beat["beat"] == "open":
-					var names: Dictionary = beat["slots"]
-					assert_true(
-						names["near"] != names["region"], "seed %d: %s" % [seed_value, names]
-					)
-			var text := Narration.text_of(game.last_story)
-			assert_true(text != last, "seed %d, stretch %d: %s" % [seed_value, turn, text])
-			last = text
+			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				for beat: Dictionary in passage:
+					if beat["thread"] == "want" and beat["beat"] == "open":
+						var names: Dictionary = beat["slots"]
+						assert_true(
+							names["near"] != names["region"], "seed %d: %s" % [seed_value, names]
+						)
+				var text := Narration.text_of(passage)
+				assert_true(text != last, "seed %d, stretch %d: %s" % [seed_value, turn, text])
+				last = text
 			ScriptedPlay.play_turn(game)
 
 
@@ -353,7 +356,7 @@ func test_thin_ground_opens_where_a_population_shrinks_and_closes_when_it_holds(
 	var facts: Array[String] = []
 	for size: int in [15, 12, 12, 12]:
 		game.populations[0] = size
-		facts.append_array(_thin_ground_facts(narration.tell(game)))
+		facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
 	var expected: Array[String] = [
 		"open:region_barely_fits", "build:region_shrank", "peak:region_held", "close:region_held"
 	]
@@ -365,9 +368,9 @@ func test_thin_ground_closes_when_the_region_is_lost() -> void:
 	var game: RefCounted = setup["game"]
 	var narration: RefCounted = setup["narration"]
 	game.populations[0] = 15
-	var facts := _thin_ground_facts(narration.tell(game))
+	var facts := _thin_ground_facts(narration.tell(game, game.turn))
 	game.populations.erase(0)
-	facts.append_array(_thin_ground_facts(narration.tell(game)))
+	facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
 	assert_eq(facts, ["open:region_barely_fits", "close:region_lost"] as Array[String])
 
 
@@ -387,7 +390,7 @@ func test_an_open_told_in_every_line_is_told_again_in_its_again_line() -> void:
 	while opens.size() <= lines.size() and texts.size() < 200:
 		for size: int in [15, 12, 12, 12]:
 			game.populations[0] = size
-			for beat: Dictionary in narration.tell(game):
+			for beat: Dictionary in narration.tell(game, game.turn):
 				# Other threads, such as a want that goes on, may tell their again line often.
 				if beat["thread"] != "thin_ground":
 					continue
