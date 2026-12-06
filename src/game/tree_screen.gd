@@ -1,6 +1,7 @@
 ## The skill tree of one game as a compact map that reads left to right: the seed of life
 ## in the first column, the tier 1 traits right of it, their children right of them, the
-## branches under each other. The map pans both ways. On a screen too narrow for all
+## branches under each other. The traits stand in bands by kind, Body, Senses and
+## Metabolism, each under a heading. The map pans both ways. On a screen too narrow for all
 ## columns, such as a phone, the seed of life stands in a row of its own above the tier 1
 ## traits instead, its lines run down a trunk left of them, and the map fits the width and
 ## scrolls only up and down. Tap a trait and it lights up with every trait that leads to it
@@ -29,6 +30,10 @@ const COLUMN_GAP := 80.0
 const ROW_GAP := 16.0
 ## Extra space above each branch but the first, so the branches read apart.
 const BRANCH_GAP := 16.0
+## Above the first row of each band: room for its heading.
+const HEADING_HEIGHT := 44.0
+## The heading of each band, by the kind of its traits.
+const BAND_HEADINGS := {"body": "Body", "sense": "Senses", "metabolism": "Metabolism"}
 ## Right of the last column: room for the "or" of a pair in that column.
 const RIGHT_MARGIN := 32.0
 ## The theme type variation of a trait node, which gives its font size.
@@ -130,6 +135,10 @@ var _lanes: Dictionary = {}
 var _lane_step := LANE_GAP
 ## Trait id → Vector2i(column, row), from TreeLayout.arrange.
 var _cells: Dictionary = {}
+## Kind → Vector2i(first row, last row) of its band, from TreeLayout.bands.
+var _bands: Dictionary = {}
+## Kind → the heading above its band.
+var _headings: Dictionary = {}
 ## The single root of the tree, such as the seed of life, or "".
 var _root_id := ""
 ## Whether the root stands in a row above the tier 1 traits, not in a column of its own.
@@ -295,6 +304,7 @@ func _on_unlock_pressed() -> void:
 
 func _build_nodes() -> void:
 	_cells = TreeLayout.arrange(_game.tree)
+	_bands = TreeLayout.bands(_game.tree, _cells)
 	_parents = TreeLayout.parents_in_tree(_game.tree)
 	_children = TreeLayout.children_in_tree(_game.tree)
 	_lanes = TreeLayout.lanes(_game.tree, _cells)
@@ -306,7 +316,27 @@ func _build_nodes() -> void:
 	for entry: Dictionary in _game.tree:
 		_entries[entry["id"]] = entry
 		_add_node(entry)
+	for kind: String in _bands:
+		_add_heading(kind)
 	_place_nodes()
+
+
+## A label above the band. Internal, so it is not one of the trait buttons among the
+## canvas's children, and at the front, so it lies behind the buttons.
+func _add_heading(kind: String) -> void:
+	var heading := Label.new()
+	heading.name = "Heading_%s" % kind
+	heading.text = BAND_HEADINGS.get(kind, kind.capitalize())
+	heading.size = Vector2(NODE_SIZE.x, HEADING_HEIGHT)
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(heading, false, Node.INTERNAL_MODE_FRONT)
+	_headings[kind] = heading
+
+
+## The heading above the band of the kind, on the canvas.
+func band_heading(kind: String) -> Label:
+	return _headings[kind]
 
 
 ## Places the nodes again when the screen turns from narrow to wide or back.
@@ -347,6 +377,14 @@ func _place_nodes() -> void:
 			at = Vector2(TRUNK_MARGIN + column * (NODE_SIZE.x + COLUMN_GAP), top)
 		(_buttons[id] as Button).position = at
 		far_corner = far_corner.max(at + NODE_SIZE)
+	# Over the first column of the bands, which is clear of lines: they run in the gaps.
+	var heading_x := TRUNK_MARGIN if _narrow else NODE_SIZE.x + COLUMN_GAP
+	if _root_id == "":
+		heading_x = 0.0
+	for kind: String in _headings:
+		var first_row: int = (_bands[kind] as Vector2i).x
+		var top: float = tops[first_row] - HEADING_HEIGHT + (root_room if _narrow else 0.0)
+		(_headings[kind] as Label).position = Vector2(heading_x, top)
 	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, MAX_SHEET_HEIGHT)
 
 
@@ -366,9 +404,13 @@ func _fit_lanes() -> float:
 	return minf(LANE_GAP, room / maxi(count - 1, 1))
 
 
-## Row → its top on the canvas. A row that starts a branch is BRANCH_GAP lower. Under a
-## single root, such as the seed of life, the branches start in the column after it.
+## Row → its top on the canvas. A row that starts a band is HEADING_HEIGHT lower, and any
+## other row that starts a branch BRANCH_GAP lower. Under a single root, such as the seed
+## of life, the branches start in the column after it.
 func _row_tops(cells: Dictionary) -> Dictionary:
+	var starts_band := {}
+	for rows: Vector2i in _bands.values():
+		starts_band[rows.x] = true
 	var roots := cells.values().filter(func(cell: Vector2i) -> bool: return cell.x == 0)
 	var branch_column := 1 if roots.size() == 1 else 0
 	var rows := 0
@@ -381,7 +423,9 @@ func _row_tops(cells: Dictionary) -> Dictionary:
 	var tops := {}
 	var top := 0.0
 	for row: int in rows:
-		if row > 0 and starts_branch.has(row):
+		if starts_band.has(row):
+			top += HEADING_HEIGHT
+		elif row > 0 and starts_branch.has(row):
 			top += BRANCH_GAP
 		tops[row] = top
 		top += NODE_SIZE.y + ROW_GAP
