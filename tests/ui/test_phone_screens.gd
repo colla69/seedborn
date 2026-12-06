@@ -558,7 +558,13 @@ func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 			if game.populations.is_empty():
 				break
 			ScriptedPlay.play_turn(game)
-		var length := Narration.text_of(game.story).length()
+		var beats: Array[Dictionary] = []
+		beats.assign(
+			game.narration.record.filter(
+				func(entry: Dictionary) -> bool: return entry["kind"] == Narration.RECORD_BEAT
+			)
+		)
+		var length := Narration.text_of(beats).length()
 		if length > longest_length:
 			longest_length = length
 			longest = game
