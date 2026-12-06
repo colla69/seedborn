@@ -9,6 +9,9 @@
 ## - turns=N: play N turns with ScriptedPlay before the screen opens;
 ## - press=Name: press the button with this node name (unique names work without the %);
 ## - scroll=Name: scroll the ScrollContainer with this node name to its end;
+## - show=Text: scroll so the Label with this text (internal children too) sits near the
+##   top, such as a heading in the middle of the skill tree;
+## - size=WxH: render at another size, such as size=1280x1280 for the wide layout;
 ## - wait=S: wait S seconds, such as for a panel that slides in.
 extends SceneTree
 
@@ -24,6 +27,9 @@ const SCENES := {
 }
 ## Long enough for the slide of a panel after a press.
 const SETTLE_SECONDS := 0.6
+## How far below the top of its ScrollContainer show= puts the label, so what is above it
+## shows too.
+const SHOW_MARGIN := 400
 
 
 func _initialize() -> void:
@@ -35,7 +41,10 @@ func _run() -> void:
 	if args.size() < 3 or not SCENES.has(args[1]):
 		_fail(
 			(
-				"usage: <out.png> <%s> <seed> [turns=N] [press=Name] [scroll=Name] [wait=S]"
+				(
+					"usage: <out.png> <%s> <seed> [turns=N] [press=Name] [scroll=Name]"
+					+ " [show=Text] [size=WxH] [wait=S]"
+				)
 				% "|".join(SCENES.keys())
 			)
 		)
@@ -54,6 +63,10 @@ func _run() -> void:
 		setup = func(screen: Control) -> void: screen.start_with(world_seed, true)
 	var phone := Phone.open(load(SCENES[screen_name]) as PackedScene, setup)
 	phone.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for step: String in steps:
+		if step.begins_with("size="):
+			var wh := step.trim_prefix("size=").split("x")
+			phone.size = Vector2i(int(wh[0]), int(wh[1]))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	for step: String in steps:
@@ -88,9 +101,24 @@ func _do(screen: Control, step: String) -> String:
 			return "no ScrollContainer named %s" % value
 		await Phone.lay_out()
 		scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+	elif step.begins_with("show="):
+		var label := _label(screen, step.trim_prefix("show="))
+		if label == null:
+			return "no label with the text %s" % step.trim_prefix("show=")
+		var node: Node = label
+		while node != null and not node is ScrollContainer:
+			node = node.get_parent()
+		if node == null:
+			return "the label %s is in no ScrollContainer" % label.text
+		var scroll := node as ScrollContainer
+		scroll.scroll_vertical = (
+			int(label.global_position.y - scroll.global_position.y) - SHOW_MARGIN
+		)
+		await process_frame
+		await process_frame
 	elif step.begins_with("wait="):
 		await create_timer(float(value)).timeout
-	elif not step.begins_with("turns="):
+	elif not step.begins_with("turns=") and not step.begins_with("size="):
 		return "unknown step %s" % step
 	return ""
 
@@ -98,3 +126,15 @@ func _do(screen: Control, step: String) -> String:
 func _fail(message: String) -> void:
 	printerr("screenshot: " + message)
 	quit(1)
+
+
+## The first Label with this text, searching internal children too: the skill tree adds its
+## band headings as internal children.
+func _label(node: Node, text: String) -> Label:
+	if node is Label and (node as Label).text == text:
+		return node
+	for child: Node in node.get_children(true):
+		var found := _label(child, text)
+		if found != null:
+			return found
+	return null
