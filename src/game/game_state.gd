@@ -32,6 +32,7 @@ const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -147,6 +148,7 @@ var last_base_points: int = 0
 var last_regions_held: int = 0
 var last_pressure_points: int = 0
 var last_survival_points: int = 0
+var last_trait_points: int = 0
 ## total_population() after the last end_turn() minus that before it.
 var last_population_change: int = 0
 ## Region id → births in the last end_turn(), for each region that had a population.
@@ -266,7 +268,8 @@ func end_turn() -> void:
 	last_base_points = BASE_POINTS + last_regions_held
 	last_pressure_points = pressure
 	last_survival_points = _survival_points()
-	var gained := last_base_points + last_pressure_points + last_survival_points
+	last_trait_points = TraitEffects.points(species_traits())
+	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
 	evolution_points += gained
 	_log_turn_end(gained)
 	turn += 1
@@ -484,13 +487,13 @@ func can_move(from_id: int, to_id: int) -> bool:
 func is_open(region_id: int) -> bool:
 	if region_id == start_region:
 		return true
-	var openers: Array = opened_by.get(region_map.regions[region_id]["biome"], [])
+	var openers := TraitEffects.openers(tree, opened_by, region_map.regions[region_id]["biome"])
 	return openers.any(func(id: String) -> bool: return unlocked.has(id))
 
 
 ## Names of the traits of this game's tree that open the region's biome, in tree order.
 func openers_of(region_id: int) -> Array[String]:
-	var openers: Array = opened_by.get(region_map.regions[region_id]["biome"], [])
+	var openers := TraitEffects.openers(tree, opened_by, region_map.regions[region_id]["biome"])
 	var names: Array[String] = []
 	for entry: Dictionary in tree:
 		if openers.has(entry["id"]):
@@ -507,7 +510,7 @@ func opens_ground(trait_id: String) -> Array[String]:
 			on_map[region["biome"]] = true
 	var names: Array[String] = []
 	for biome_id: String in opened_by:
-		if on_map.has(biome_id) and opened_by[biome_id].has(trait_id):
+		if on_map.has(biome_id) and TraitEffects.openers(tree, opened_by, biome_id).has(trait_id):
 			names.append(biome_name(biome_id))
 	return names
 
@@ -939,7 +942,7 @@ func _share_eaten(region_id: int, traits: Array) -> int:
 	if not predators.has(region_id):
 		return 0
 	var share: int = predators[region_id]["count"] * PREDATOR_EAT_PERCENT
-	for trait_id: String in _predator_kind(region_id)["protected_by"]:
+	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
 		if traits.has(trait_id):
 			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
 	return mini(share, PREDATOR_MAX_SHARE)
@@ -949,7 +952,7 @@ func _share_eaten(region_id: int, traits: Array) -> int:
 ## in the order of data/predators.json. Traits this planet cannot grow are left out.
 func protections_against(region_id: int) -> Array[String]:
 	var names: Array[String] = []
-	for trait_id: String in _predator_kind(region_id)["protected_by"]:
+	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
 		var entry := _tree_entry(trait_id)
 		if not entry.is_empty():
 			names.append(entry["name"])

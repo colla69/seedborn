@@ -1,0 +1,141 @@
+{
+  "parts": {
+    "body": [
+      {"id": "fins", "names": ["Fins", "Rudder", "Diver"], "noun": "fins"},
+      {"id": "legs", "names": ["Legs", "Stride", "Strider"], "noun": "legs"},
+      {"id": "shell", "names": ["Shell", "Dome", "Fortress"], "noun": "shell"},
+      {"id": "hide", "names": ["Hide", "Mantle", "Armour"], "noun": "hide"},
+      {"id": "claws", "names": ["Claws", "Talons", "Delver"], "noun": "claws"},
+      {"id": "tail", "names": ["Tail", "Lash", "Sweeper"], "noun": "tail"}
+    ],
+    "sense": [
+      {"id": "eyes", "names": ["Eyes", "Gaze", "Seer"], "noun": "eyes"},
+      {"id": "whiskers", "names": ["Whiskers", "Feelers", "Listener"], "noun": "whiskers"},
+      {"id": "horn", "names": ["Horn", "Crown", "Herald"], "noun": "horn"},
+      {"id": "fronds", "names": ["Fronds", "Veil", "Dreamer"], "noun": "fronds"}
+    ],
+    "metabolism": [
+      {"id": "gut", "names": ["Gut", "Belly", "Furnace"], "noun": "gut"},
+      {"id": "lungs", "names": ["Lungs", "Bellows", "Breather"], "noun": "lungs"},
+      {"id": "cells", "names": ["Cells", "Bloom", "Swarm"], "noun": "cells"},
+      {"id": "blood", "names": ["Blood", "Veins", "Heart"], "noun": "blood"}
+    ]
+  },
+  "materials": [
+    {
+      "id": "basalt",
+      "names": ["Basalt", "Basalt", "Magma"],
+      "adjective": "black, hot",
+      "when": {"temperature": {"min": 3}},
+      "biomes": ["lava_field", "volcanic_vents"]
+    },
+    {
+      "id": "frost",
+      "names": ["Frost", "Frost", "Glacier"],
+      "adjective": "pale, frozen",
+      "when": {"temperature": {"max": 1}},
+      "biomes": ["ice_sheet", "highlands"]
+    },
+    {
+      "id": "rust",
+      "names": ["Rust", "Rust", "Iron"],
+      "adjective": "red, flaking",
+      "when": {"geology": {"any": ["iron"]}},
+      "biomes": ["volcanic_vents", "highlands", "plains"]
+    },
+    {
+      "id": "glass",
+      "names": ["Glass", "Glass", "Prism"],
+      "adjective": "clear, glinting",
+      "when": {"geology": {"any": ["crystal", "silicon"]}},
+      "biomes": ["crystal_spires", "dust_desert"]
+    },
+    {
+      "id": "brine",
+      "names": ["Brine", "Brine", "Tide"],
+      "adjective": "salty, dripping",
+      "when": {"liquid": {"in": ["water", "ammonia", "methane"]}},
+      "biomes": ["shallows", "open_sea"]
+    },
+    {
+      "id": "spark",
+      "names": ["Spark", "Spark", "Storm"],
+      "adjective": "crackling",
+      "when": {"radiation": {"min": 2}},
+      "biomes": ["highlands", "crystal_spires", "plains"]
+    },
+    {
+      "id": "dust",
+      "names": ["Dust", "Dust", "Dune"],
+      "adjective": "dry, rattling",
+      "when": {"liquid": {"in": ["none"]}},
+      "biomes": ["dust_desert", "plains"]
+    },
+    {
+      "id": "gloom",
+      "names": ["Gloom", "Gloom", "Abyss"],
+      "adjective": "dark, soft",
+      "when": {"light": {"max": 1}},
+      "biomes": ["deep_caves"]
+    },
+    {
+      "id": "sulfur",
+      "names": ["Sulfur", "Sulfur", "Brimstone"],
+      "adjective": "yellow, reeking",
+      "when": {"geology": {"any": ["sulfur"]}},
+      "biomes": ["volcanic_vents", "deep_caves"]
+    },
+    {
+      "id": "copper",
+      "names": ["Copper", "Copper", "Thunder"],
+      "adjective": "green, humming",
+      "when": {"geology": {"any": ["copper"]}},
+      "biomes": ["volcanic_vents", "plains"]
+    },
+    {
+      "id": "loam",
+      "names": ["Loam", "Loam", "Root"],
+      "adjective": "soft, earthy",
+      "when": {"geology": {"any": ["carbon"]}},
+      "biomes": ["plains", "shallows"]
+    },
+    {
+      "id": "gale",
+      "names": ["Gale", "Gale", "Tempest"],
+      "adjective": "wind-blown",
+      "when": {"atmosphere": {"min": 3}},
+      "biomes": ["highlands", "plains"]
+    },
+    {
+      "id": "stone",
+      "names": ["Stone", "Stone", "Mountain"],
+      "adjective": "heavy, grey",
+      "when": {"gravity": {"min": 3}},
+      "biomes": ["deep_caves", "highlands"]
+    },
+    {
+      "id": "feather",
+      "names": ["Feather", "Feather", "Cloud"],
+      "adjective": "light, airy",
+      "when": {"gravity": {"max": 1}},
+      "biomes": ["highlands", "plains"]
+    },
+    {
+      "id": "sun",
+      "names": ["Sun", "Sun", "Dawn"],
+      "adjective": "bright, golden",
+      "when": {"light": {"min": 3}},
+      "biomes": ["plains", "shallows", "dust_desert"]
+    }
+  ],
+  "descriptions": [
+    ["{Adjective} {noun}, made to {effects}.", "A first {noun} of {material}, made to {effects}."],
+    ["Grown {adjective} {noun}, strong enough to {effects}.", "Thicker {material} {noun}, able to {effects}."],
+    ["A whole body shaped around {adjective} {noun}, able to {effects}.", "The last form of {material} {noun}, born to {effects}."]
+  ],
+  "effects": {
+    "opens": "carry life into the {biome}",
+    "protects": "keep the {predator} at bay",
+    "ep": "feed new growth"
+  }
+}

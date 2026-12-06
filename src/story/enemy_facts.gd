@@ -28,6 +28,8 @@
 ##   EnemyFacts.holds("predator_ate", game, region_id, before, predators_before)
 extends RefCounted
 
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+
 const FACTS: Array[String] = [
 	"predator_met",
 	"predator_ate",
@@ -80,7 +82,9 @@ static func _holds_predator_fact(
 			return was > 0 and eaten * 100 >= was * FEAST_PERCENT
 		"predator_warded":
 			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
-			return kind["protected_by"].any(func(id: String) -> bool: return game.unlocked.has(id))
+			return TraitEffects.protectors(game.tree, kind).any(
+				func(id: String) -> bool: return game.unlocked.has(id)
+			)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"]
 			return count <= game.PREDATOR_MIN and predators_before.get(subject, 0) > count
