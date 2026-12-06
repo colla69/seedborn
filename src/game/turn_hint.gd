@@ -6,6 +6,7 @@ extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 
 ## The checks run in this order, and the first that finds something gives the hint.
@@ -30,7 +31,8 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 		biomes[game.region_map.regions[neighbor]["biome"]] = true
 	for entry: Dictionary in game.tree:
 		var opens_one := biomes.keys().any(
-			func(biome_id: String) -> bool: return game.opened_by.get(biome_id, []).has(entry["id"])
+			func(biome_id: String) -> bool:
+				return TraitEffects.openers(game.tree, game.opened_by, biome_id).has(entry["id"])
 		)
 		if opens_one and game.can_unlock(entry["id"]) == "":
 			return entry
