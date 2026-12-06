@@ -23,6 +23,8 @@ builds it, with agents through minion-army (issues → pull requests into `dev`)
 | Open the globe preview | `./scripts/godot.sh --path . res://src/render/globe_preview.tscn` |
 | Browser tests of the web build (Playwright, emulated iPhone Safari and Android) | `./scripts/web_test.sh`, or `--no-export` to test the build in `build/web/` |
 | Build for phones | `./scripts/export.sh web` or `./scripts/export.sh android` (Android needs an SDK and the key from `scripts/make_signing_key.sh`) |
+| Screenshot of a screen at 720×1280 (needs a display) | `./scripts/screenshot.sh build/shots/map.png map 42 turns=3 press=LegendButton`; screens: `debug`, `map`, `tree`, `book`; options in `tools/screenshot.gd` |
+| Attach screenshots to a pull request | `./scripts/pr_shots.sh <pr number> <png>...` pushes them to the branch `shots/pr-<n>` and prints Markdown image links for the PR body or a comment |
 
 Every push to `dev` publishes the web build to https://colla69.github.io/seedborn/ and the APK to `/seedborn.apk` there (`.github/workflows/phone-builds.yml`). The web build uses the `gl_compatibility` renderer, so a scene must work with it.
 
@@ -62,6 +64,9 @@ Haiku and reports only what failed.
   screen with `tests/ui/phone.gd`, since the headless test window is 1280 px wide.
 - A bug fix comes with a test that fails without it and checks the cause, so the same
   mistake cannot come back unnoticed.
+- A pull request that changes what a screen shows puts screenshots in its description:
+  before (on `dev`) and after (on the branch), made with `scripts/screenshot.sh` and
+  attached with `scripts/pr_shots.sh`.
 
 ## Boundaries
 
