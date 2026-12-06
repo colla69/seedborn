@@ -7,14 +7,17 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 
-func test_the_top_bar_holds_the_stats_history_map_guide_and_the_burger() -> void:
+func test_the_top_bar_holds_the_stats_history_globe_map_guide_and_the_burger() -> void:
 	var phone := _open()
 	await Phone.lay_out()
 	var bar := Phone.screen_of(phone).get_node("Margin/Column/TopBar")
 	var names: Array[String] = []
 	for child: Node in bar.get_children():
 		names.append(child.name)
-	assert_eq(names, ["Stats", "HistoryButton", "LegendButton", "BurgerButton"] as Array[String])
+	var expected: Array[String] = [
+		"Stats", "HistoryButton", "GlobeButton", "LegendButton", "BurgerButton"
+	]
+	assert_eq(names, expected)
 	phone.free()
 
 
