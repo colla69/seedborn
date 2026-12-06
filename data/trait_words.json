@@ -9,14 +9,14 @@
       {"id": "tail", "names": ["Tail", "Lash", "Sweeper"], "noun": "tail"}
     ],
     "sense": [
-      {"id": "eyes", "names": ["Eyes", "Gaze", "Seer"], "noun": "eyes"},
+      {"id": "eyes", "names": ["Eyes", "Gaze", "Seer"], "noun": "eyes", "when": {"light": {"min": 1}}},
       {"id": "whiskers", "names": ["Whiskers", "Feelers", "Listener"], "noun": "whiskers"},
       {"id": "horn", "names": ["Horn", "Crown", "Herald"], "noun": "horn"},
       {"id": "fronds", "names": ["Fronds", "Veil", "Dreamer"], "noun": "fronds"}
     ],
     "metabolism": [
       {"id": "gut", "names": ["Gut", "Belly", "Furnace"], "noun": "gut"},
-      {"id": "lungs", "names": ["Lungs", "Bellows", "Breather"], "noun": "lungs"},
+      {"id": "lungs", "names": ["Lungs", "Bellows", "Breather"], "noun": "lungs", "when": {"atmosphere": {"min": 1}}},
       {"id": "cells", "names": ["Cells", "Bloom", "Swarm"], "noun": "cells"},
       {"id": "blood", "names": ["Blood", "Veins", "Heart"], "noun": "blood"}
     ]
@@ -129,7 +129,7 @@
     }
   ],
   "descriptions": [
-    ["{Adjective} {noun}, made to {effects}.", "A first {noun} of {material}, made to {effects}."],
+    ["{Adjective} {noun}, made to {effects}.", "First {noun} of {material}, made to {effects}."],
     ["Grown {adjective} {noun}, strong enough to {effects}.", "Thicker {material} {noun}, able to {effects}."],
     ["A whole body shaped around {adjective} {noun}, able to {effects}.", "The last form of {material} {noun}, born to {effects}."]
   ],

@@ -51,7 +51,10 @@ static func generate(world_seed: int, planet: Planet, branch_count: int) -> Arra
 	for index: int in branch_count:
 		var kind: String = KINDS[index % KINDS.size()]
 		var material: Dictionary = materials[index % materials.size()]
-		var part := _unused_part(words["parts"][kind], material, used_pairs, rng)
+		var parts: Array = words["parts"][kind].filter(
+			func(option: Dictionary) -> bool: return Conditions.meets(dials, option.get("when", {}))
+		)
+		var part := _unused_part(parts, material, used_pairs, rng)
 		if part.is_empty():
 			continue
 		var steps := _effect_steps(kind, material, biomes, predators, rng)
@@ -131,7 +134,7 @@ static func _make_trait(
 		"name": "%s %s" % [material["names"][tier - 1], part["names"][tier - 1]],
 		"kind": kind,
 		"tier": tier,
-		"requires": material["when"].duplicate(true),
+		"requires": _requires(material, part),
 		"material": material["id"],
 		"part": part["id"],
 		OPENS: [],
@@ -166,6 +169,19 @@ static func _make_trait(
 		)
 	)
 	return entry
+
+
+## The material's condition and the part's own, such as light for eyes. A dial both name
+## keeps both bounds; the planet met both, so they never contradict.
+static func _requires(material: Dictionary, part: Dictionary) -> Dictionary:
+	var requires: Dictionary = material["when"].duplicate(true)
+	var needs: Dictionary = part.get("when", {})
+	for dial: String in needs:
+		if requires.has(dial):
+			requires[dial].merge(needs[dial])
+		else:
+			requires[dial] = needs[dial].duplicate(true)
+	return requires
 
 
 ## "a", "a and b", "a, b and c".
