@@ -173,6 +173,7 @@ func _on_skip_voice_pressed() -> void:
 
 ## When the species dies out, the book of the game opens in place of the map.
 func _end_turn() -> void:
+	var fights_before: int = _game.contact.fights.size()
 	_game.end_turn()
 	_voice().say(_game.last_story)
 	if _game.populations.is_empty():
@@ -184,6 +185,7 @@ func _end_turn() -> void:
 	_target = -1
 	_show_game(true)
 	_play_steps()
+	_show_fights(fights_before)
 	_show_news()
 	_show_story()
 
@@ -274,10 +276,12 @@ func _show_region(region_id: int) -> void:
 
 ## action is the game's spread or move.
 func _on_action_pressed(action: Callable) -> void:
+	var fights_before: int = _game.contact.fights.size()
 	if action.call(_selected, _target):
 		_selected = -1
 		_target = -1
 		_show_game(true)
+		_show_fights(fights_before)
 		# A move or spread can open or close the way out of the event's regions.
 		_show_choice()
 
@@ -308,10 +312,12 @@ func _on_attack_cancelled() -> void:
 
 ## answer is _answer_first or _answer_second. The story stays on screen, without the buttons.
 func _on_choice_pressed(answer: Callable) -> void:
+	var fights_before: int = _game.contact.fights.size()
 	if answer.call():
 		_selected = -1
 		_target = -1
 		_show_game(true)
+		_show_fights(fights_before)
 		_show_choice()
 
 
@@ -478,6 +484,35 @@ func _show_news() -> void:
 	if news.visible and is_inside_tree():
 		news.modulate.a = 0.0
 		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
+
+
+## A line on FightNews for each fight since the first `since` in game.contact.fights, and
+## their hexes flashed on the board. Without new fights it clears both, so a line stays
+## until the next action or the turn's end.
+func _show_fights(since: int) -> void:
+	var lines: Array[String] = []
+	var regions: Array[int] = []
+	for fight: Dictionary in _game.contact.fights.slice(since):
+		lines.append(_fight_text(fight))
+		regions.append(fight["region"])
+	var news: Label = %FightNews
+	news.text = "\n".join(lines)
+	news.visible = not lines.is_empty()
+	_board.flash_fights(regions)
+
+
+## Such as "Lost the fight for Plains to the Velkari: 23 died". Not the narrator's text.
+func _fight_text(fight: Dictionary) -> String:
+	var region: String = _game.biome_name(_game.region_map.regions[fight["region"]]["biome"])
+	var rival: String = _game.rivals[fight["rival"]]["name"]
+	var count: int = fight["count"]
+	if fight["by_species"]:
+		if fight["won"]:
+			return "Won %s from the %s: %d moved in" % [region, rival, count]
+		return "Lost the fight for %s to the %s: %d died" % [region, rival, count]
+	if fight["won"]:
+		return "The %s attacked %s and lost" % [rival, region]
+	return "The %s took %s: %d died" % [rival, region, count]
 
 
 ## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its

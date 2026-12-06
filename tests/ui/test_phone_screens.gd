@@ -720,6 +720,34 @@ func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
 	phone.free()
 
 
+## The line after a lost attack, with the longest biome name and a long rival name: it
+## wraps, and every line of it shows.
+func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
+	var game := FightGame.make(["fits", "never"], ["fits"])
+	game.rivals[0]["name"] = "Longest-Named Wandering Testlings of the Far Spires"
+	var longest: String = game.opened_by.keys()[0]
+	for biome: String in game.opened_by:
+		if game.biome_name(biome).length() > game.biome_name(longest).length():
+			longest = biome
+	game.region_map.regions[FightGame.RIVAL_REGION]["biome"] = longest
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(FightGame.SPECIES_REGION)
+	board.region_tapped.emit(FightGame.RIVAL_REGION)
+	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%AttackButton").pressed.emit()
+	await Phone.lay_out()
+	var news: Label = screen.get_node("%FightNews")
+	assert_true(news.visible, "the line shows")
+	assert_true(news.text.contains(game.biome_name(longest)), news.text)
+	assert_true(news.get_line_count() > 1, "the long line wraps")
+	assert_eq(news.get_visible_line_count(), news.get_line_count(), "no line is cut off")
+	assert_eq(Phone.problems(phone), [] as Array[String])
+	phone.free()
+
+
 ## The Map guide open over the map screen, scrolled to its top and to its end.
 func test_the_map_guide_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)

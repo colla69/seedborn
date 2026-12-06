@@ -179,6 +179,15 @@ size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
 text = "Stay"
 
+[node name="FightNews" type="Label" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.3, 1)
+theme_type_variation = &"SmallLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="EventNews" type="Label" parent="Margin/Column"]
 unique_name_in_owner = true
 visible = false
