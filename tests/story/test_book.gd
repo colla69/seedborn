@@ -524,6 +524,16 @@ func test_no_line_follows_itself_when_its_list_starts_over() -> void:
 			last = line
 
 
+## An event's name can start with a vowel, so "a {event}" prints "a ice age". A line puts
+## a word such as "coming" or "great" between the article and the name.
+func test_no_line_puts_an_article_right_before_an_event() -> void:
+	var article := RegEx.create_from_string("(?i)\\ban? \\{event\\}")
+	for path: String in [Book.DEFAULT_PATH, Narration.DEFAULT_PATH]:
+		var text := FileAccess.get_file_as_string(path)
+		var found := article.search(text)
+		assert_true(found == null, "%s: %s" % [path, found.get_string() if found else ""])
+
+
 ## The sentence that tells the warning of the game's first event and the answer to it. The
 ## book leaves out an event that has not struck yet, so this plans the event by hand.
 static func _event_open_line(game: RefCounted) -> String:
