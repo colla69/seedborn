@@ -95,6 +95,9 @@ func last_turn_passages(game: RefCounted) -> Array[Array]:
 	for entry: Dictionary in game.narration.record:
 		if entry["kind"] != Narration.RECORD_BEAT or entry["turn"] != turn:
 			continue
+		# The opening, passage 0, is filed under the first turn, but told before it.
+		if entry["passage"] == 0 and game.turn > 1:
+			continue
 		if entry["passage"] != last:
 			passages.append([] as Array[Dictionary])
 			last = entry["passage"]

@@ -44,7 +44,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 		var slots_of := {}
 		for turn: int in TURNS + CLOSING_TURNS:
 			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in _turn_beats(game):
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
 				if beat["fact"] == Narration.CHOICE_FACT:
 					for other: String in open.keys():
@@ -173,7 +173,7 @@ func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
 		var open := {}
 		for turn: int in STORY_TURNS:
 			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in _turn_beats(game):
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
 				if beat["beat"] == "open":
 					open[key] = beat["thread"]
@@ -254,7 +254,7 @@ func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
 			var taken := open.duplicate()
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in _turn_beats(game):
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
 				if beat["beat"] == "open":
 					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
@@ -504,6 +504,14 @@ static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
 		"fits": fits,
 		"most": maxi(before.get("most", 0), game.populations.size()),
 	}
+
+
+## Every beat told in the skip that ended, in all its passages, oldest first.
+static func _turn_beats(game: RefCounted) -> Array[Dictionary]:
+	var beats: Array[Dictionary] = []
+	for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+		beats.append_array(passage)
+	return beats
 
 
 static func _age_deaths(game: RefCounted) -> int:

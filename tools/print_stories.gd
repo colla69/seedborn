@@ -88,9 +88,7 @@ static func turn_stories(world_seed: int, mild: bool) -> Array[String]:
 	for turn: int in range(1, STORY_TURNS + 1):
 		ScriptedPlay.play_turn(game)
 		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
-			# The opening, passage 0, is filed under the first turn too.
-			if passage[0]["passage"] > 0:
-				_add_passage(lines, turn, passage)
+			_add_passage(lines, turn, passage)
 	return lines
 
 
