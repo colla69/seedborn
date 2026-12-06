@@ -67,6 +67,8 @@ Haiku and reports only what failed.
 - A pull request that changes what a screen shows puts screenshots in its description:
   before (on `dev`) and after (on the branch), made with `scripts/screenshot.sh` and
   attached with `scripts/pr_shots.sh`.
+- A new mark on the map gets its row in the Map guide in the same change: add it to
+  `MARKS` in `src/game/hex_board.gd`, and the Map guide builds the row from it.
 
 ## Boundaries
 
