@@ -62,6 +62,8 @@ Haiku and reports only what failed.
   screen with `tests/ui/phone.gd`, since the headless test window is 1280 px wide.
 - A bug fix comes with a test that fails without it and checks the cause, so the same
   mistake cannot come back unnoticed.
+- A new mark on the map gets its row in the Map guide in the same change: add it to
+  `MARKS` in `src/game/hex_board.gd`, and the Map guide builds the row from it.
 
 ## Boundaries
 

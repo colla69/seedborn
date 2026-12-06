@@ -1,4 +1,4 @@
-## The map screen's top bar holds the stats, History, Key and a burger button. The burger
+## The map screen's top bar holds the stats, History, Map guide and a burger button. The burger
 ## opens a menu with Tutorial, Voice and Debug, so the stats keep the room.
 extends "res://tests/test_case.gd"
 
@@ -7,7 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 
-func test_the_top_bar_holds_the_stats_history_key_and_the_burger() -> void:
+func test_the_top_bar_holds_the_stats_history_map_guide_and_the_burger() -> void:
 	var phone := _open()
 	await Phone.lay_out()
 	var bar := Phone.screen_of(phone).get_node("Margin/Column/TopBar")
