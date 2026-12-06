@@ -41,8 +41,14 @@ func test_unlocks_held_together_are_told_in_one_sentence() -> void:
 ## opens is told before the sentence that takes them there.
 func test_an_unlock_is_told_before_what_it_answered() -> void:
 	var event := {
-		"thread": Book.EVENT_THREAD, "subject": 2, "slots": {"event": "volcano"},
-		"end": 10, "answer": -1, "open": 3, "close": 10, "peak": 8,
+		"thread": Book.EVENT_THREAD,
+		"subject": 2,
+		"slots": {"event": "volcano"},
+		"end": 10,
+		"answer": -1,
+		"open": 3,
+		"close": 10,
+		"peak": 8,
 	}
 	var instances: Array[Dictionary] = [event]
 	var group := Book._answered_by({"event": 2}, 5, instances, null, {})

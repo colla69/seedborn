@@ -35,7 +35,10 @@ static func _event_answered(game: RefCounted, requires: Dictionary) -> int:
 		for region_id: int in event["regions"]:
 			if not game.populations.has(region_id):
 				continue
-			if _meets(game, region_id, [event], requires) and not _meets(game, region_id, [], requires):
+			if (
+				_meets(game, region_id, [event], requires)
+				and not _meets(game, region_id, [], requires)
+			):
 				return game.events.find(event)
 	return -1
 

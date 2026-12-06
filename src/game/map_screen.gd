@@ -105,6 +105,7 @@ func _ready() -> void:
 	%VoiceButton.pressed.connect(_on_voice_pressed)
 	_legend = LegendPanel.new()
 	add_child(_legend)
+	_legend.show_rivals(_rival_names())
 	%LegendButton.pressed.connect(_on_legend_pressed)
 	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
 	_intro = IntroPanel.new()
@@ -116,7 +117,6 @@ func _ready() -> void:
 		entry.pressed.connect(_burger_menu.hide)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
-	_info.text = "Tap a hex with a population to spread or move from it."
 	_show_game(false)
 	_show_story()
 	# Back from another screen, the player knows this story and does not say it again.
@@ -233,6 +233,13 @@ func _on_legend_pressed() -> void:
 	_target = -1
 	_show_selection()
 	_legend.open()
+
+
+func _rival_names() -> Array[String]:
+	var names: Array[String] = []
+	for rival: Dictionary in _game.rivals:
+		names.append(rival["name"])
+	return names
 
 
 func _on_intro_pressed() -> void:

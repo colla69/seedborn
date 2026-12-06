@@ -1,16 +1,18 @@
-## The Key panel of the map screen: what each biome color and each mark on the board means.
-## It lies over the map and scrolls up and down. A tap anywhere closes it, also on the Key
-## button under it, but a drag only scrolls. The colors come from hex_board.gd, so the key
-## shows what the board draws.
+## The Map guide of the map screen: what each biome color and each mark on the board means.
+## It lies over the map and scrolls up and down. A tap anywhere closes it, also on the
+## Map guide button under it, but a drag only scrolls. The colors and the marks come from
+## hex_board.gd, so the guide shows what the board draws.
 ##
 ##   var panel: Control = LegendPanel.new()
 ##   add_child(panel)
+##   panel.show_rivals(["Threnkari", "Ossuvel"])
 ##   panel.open()
 extends Control
 
 const HexBoard := preload("res://src/game/hex_board.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
 ## One short line for each biome in HexBoard.BIOME_COLORS.
 const BIOME_LINES := {
@@ -36,8 +38,11 @@ const PADDING := 24
 ## The marks drawn on a hex of this biome, so a see-through mark shows as on the board.
 const MARK_GROUND := "plains"
 const NO_PRESS := Vector2(-INF, -INF)
+const TITLE := "Map guide"
 
 var _list: VBoxContainer
+## The index in _list of the first rival row.
+var _rival_rows := 0
 ## Where the finger went down on the open panel, or NO_PRESS.
 var _press_at := NO_PRESS
 
@@ -57,6 +62,7 @@ func _init() -> void:
 	add_child(outer)
 	var sheet := PanelContainer.new()
 	sheet.name = "Sheet"
+	sheet.add_theme_stylebox_override("panel", FullScreenSheet.background())
 	outer.add_child(sheet)
 	var inner := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -66,7 +72,8 @@ func _init() -> void:
 	column.add_theme_constant_override("separation", 16)
 	inner.add_child(column)
 	var title := Label.new()
-	title.text = "Key"
+	title.name = "GuideTitle"
+	title.text = TITLE
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var scroll := ScrollContainer.new()
@@ -93,7 +100,7 @@ func close() -> void:
 
 
 ## A tap closes the panel wherever it lands; a press that moves farther is a drag that
-## scrolls. The panel lies over the Key button and takes its press, so a tap there only
+## scrolls. The panel lies over the Map guide button and takes its press, so a tap there only
 ## closes it.
 func _input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
@@ -119,41 +126,46 @@ func _fill(names: Dictionary) -> void:
 		_add_row(
 			"Biome_" + biome_id, swatch, names.get(biome_id, ""), BIOME_LINES.get(biome_id, "")
 		)
-	_add_mark(
-		"Lit", "Reachable", "Your species can spread or move here.", {"outline": HexBoard.LIT_COLOR}
-	)
-	_add_mark("Selected", "Selected", "The hex you tapped.", {"outline": HexBoard.SELECTED_COLOR})
-	_add_mark(
-		"Warning",
-		"Event coming",
-		"An event will strike here soon.",
-		{"inset": HexBoard.WARNING_COLOR}
-	)
-	_add_mark("Struck", "Event", "An event strikes here now.", {"tint": HexBoard.STRUCK_COLOR})
-	_add_mark(
-		"Closed",
-		"Closed",
-		"Your species needs a new trait to enter.",
-		{"tint": HexBoard.CLOSED_COLOR}
-	)
-	_add_mark(
-		"Population", "Population", "How many of your species live here.", {"population": true}
-	)
-	_add_mark(
-		"Predators",
-		"Predators",
-		"Predators here, and how many.",
-		{"badge": HexBoard.PREDATOR_COLOR}
-	)
+	for mark: Dictionary in HexBoard.MARKS:
+		if mark.get("per_rival", false):
+			_rival_rows = _list.get_child_count()
+			var no_rivals: Array[String] = []
+			_add_rival_rows(mark, no_rivals)
+		else:
+			_add_mark("Mark_" + mark["id"], mark["title"], mark["line"], mark["swatch"])
 
 
-## mark sets the Swatch fields that differ from a plain hex of MARK_GROUND.
-func _add_mark(id: String, title: String, line: String, mark: Dictionary) -> void:
+## One row per rival, named and in its color, in place of the one generic rival row.
+## names in the order of the game's rivals.
+func show_rivals(names: Array[String]) -> void:
+	for row: Node in _list.get_children():
+		if row.name.begins_with("Mark_Rival"):
+			_list.remove_child(row)
+			row.free()
+	for mark: Dictionary in HexBoard.MARKS:
+		if mark.get("per_rival", false):
+			_add_rival_rows(mark, names)
+
+
+func _add_rival_rows(mark: Dictionary, names: Array[String]) -> void:
+	if names.is_empty():
+		_add_mark("Mark_" + mark["id"], mark["title"], mark["line"], mark["swatch"])
+		_list.move_child(_list.get_child(-1), _rival_rows)
+		return
+	for index: int in names.size():
+		var swatch: Dictionary = mark["swatch"].duplicate()
+		swatch["circle"] = HexBoard.RIVAL_COLORS[index % HexBoard.RIVAL_COLORS.size()]
+		_add_mark("Mark_%s_%d" % [mark["id"], index], names[index], mark["line"], swatch)
+		_list.move_child(_list.get_child(-1), _rival_rows + index)
+
+
+## swatch_fields sets the Swatch fields that differ from a plain hex of MARK_GROUND.
+func _add_mark(row_name: String, title: String, line: String, swatch_fields: Dictionary) -> void:
 	var swatch := Swatch.new()
 	swatch.ground = HexBoard.BIOME_COLORS[MARK_GROUND]
-	for field: String in mark:
-		swatch.set(field, mark[field])
-	_add_row("Mark_" + id, swatch, title, line)
+	for field: String in swatch_fields:
+		swatch.set(field, swatch_fields[field])
+	_add_row(row_name, swatch, title, line)
 
 
 func _add_row(row_name: String, swatch: Control, title: String, line: String) -> void:
@@ -197,7 +209,10 @@ class Swatch:
 	var tint := CLEAR
 	var outline := CLEAR
 	var inset := CLEAR
-	var population := false
+	## The population circle with a sample number, as on the board.
+	var circle := CLEAR
+	## The ring around a rival's circle.
+	var circle_edge := CLEAR
 	## The predator badge, at the top of the hex as on the board.
 	var badge := CLEAR
 
@@ -214,8 +229,10 @@ class Swatch:
 		var width := HexBoard.OUTLINE_WIDTH / 2.0
 		draw_polyline(HexBoard.corners(center, radius - width * 2.0), inset, width)
 		draw_polyline(HexBoard.corners(center, radius - width), outline, width)
-		if population:
-			draw_circle(center, radius * HexBoard.MAX_CIRCLE * 0.7, HexBoard.POPULATION_COLOR)
+		if circle.a > 0.0:
+			var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.7
+			draw_circle(center, circle_radius, circle)
+			draw_arc(center, circle_radius, 0.0, TAU, 24, circle_edge, HexBoard.EDGE_WIDTH)
 			_draw_number(center, roundi(HexBoard.NUMBER_SIZE * 0.8))
 		if badge.a > 0.0:
 			var badge_center := center - Vector2(0, radius * HexBoard.PREDATOR_LIFT)

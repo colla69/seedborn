@@ -43,7 +43,8 @@ test("History opens the history panel and Close shuts it", async ({ page }, info
   await expect.poll(closeShown).toBe(false);
 });
 
-test("a finger drag pans the skill tree sideways", async ({ page }) => {
+// On a phone the seed of life stands above the tier 1 traits, so the tree fits the width.
+test("a sideways finger drag does not move the skill tree", async ({ page }) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
   await expect.poll(async () => (await state(page)).screen).toBe("TreeScreen");
@@ -51,5 +52,5 @@ test("a finger drag pans the skill tree sideways", async ({ page }) => {
   const viewport = page.viewportSize();
   const from = { x: viewport.width * 0.7, y: back.y + viewport.height * 0.3 };
   await drag(page, from, { x: from.x - viewport.width * 0.4, y: from.y });
-  await expect.poll(async () => (await state(page)).scroll[0]).toBeGreaterThan(0);
+  expect((await state(page)).scroll[0]).toBe(0);
 });

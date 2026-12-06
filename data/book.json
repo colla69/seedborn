@@ -186,6 +186,24 @@
       "One band went back to the {region}, every one of them."
     ]
   },
+  "history": {
+    "unlock": [
+      "In that time, some of them were born with {trait}.",
+      "Over many lives, {trait} became part of them.",
+      "Before long, most of them carried {trait}.",
+      "In those years, their young began to carry {trait}.",
+      "In time, {trait} became common among them.",
+      "Generation by generation, more of them had {trait}."
+    ],
+    "unlock_opens": [
+      "With {trait}, they could go into {lands}.",
+      "Once {trait} took hold, {lands} no longer kept them out.",
+      "{trait} passed from parent to young, and they could live in {lands}.",
+      "Bit by bit, {trait} changed them, until they could stay alive in {lands}.",
+      "After {trait} came to them, they could make a home in {lands}.",
+      "Now that they had {trait}, they could survive in {lands}."
+    ]
+  },
   "closing": [
     "Then the last of them was gone, and the world went on without them.",
     "In the end, none of them were left.",

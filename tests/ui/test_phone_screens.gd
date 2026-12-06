@@ -68,7 +68,7 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
 		},
 		{
-			"name": "key",
+			"name": "map guide",
 			"scene": MapScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%LegendButton", 0.0)
@@ -274,6 +274,29 @@ func _longest_story_turn(seed_value: int) -> int:
 			best_length = length
 			best_turn = turn
 	return best_turn
+
+
+## A coming event's warning shows under the story box, and the board starts right under
+## the top bar.
+func test_the_map_screen_with_a_warning_fits_a_phone_and_shows_it_below_the_story() -> void:
+	var game := _game_with_two_events_on_the_held_region()
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%EndTurnButton").pressed.emit()
+	await Phone.lay_out()
+	var banners: Control = screen.get_node("%EventBanners")
+	assert_true(banners.get_child_count() > 0, "a warning shows")
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	var top_bar: Control = screen.get_node("%BurgerButton").get_parent()
+	var board: Control = screen.get_node("%Board")
+	var story: Control = screen.get_node("%StoryStrip")
+	var gap: float = board.global_position.y - top_bar.get_global_rect().end.y
+	assert_true(gap <= 8.0, "the board starts under the top bar, gap %s" % gap)
+	assert_true(banners.global_position.y >= board.get_global_rect().end.y, "below the board")
+	if story.visible:
+		assert_true(banners.global_position.y >= story.get_global_rect().end.y, "below the story")
+	phone.free()
 
 
 ## The fullest map screen: after a turn, with news and a hint, Info on any tapped region.
@@ -535,7 +558,13 @@ func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 			if game.populations.is_empty():
 				break
 			ScriptedPlay.play_turn(game)
-		var length := Narration.text_of(game.story).length()
+		var beats: Array[Dictionary] = []
+		beats.assign(
+			game.narration.record.filter(
+				func(entry: Dictionary) -> bool: return entry["kind"] == Narration.RECORD_BEAT
+			)
+		)
+		var length := Narration.text_of(beats).length()
 		if length > longest_length:
 			longest_length = length
 			longest = game
@@ -651,8 +680,8 @@ func test_the_map_screen_with_the_burger_menu_open_fits_a_phone() -> void:
 	phone.free()
 
 
-## The Key panel open over the map screen, scrolled to its top and to its end.
-func test_the_key_panel_fits_a_phone() -> void:
+## The Map guide open over the map screen, scrolled to its top and to its end.
+func test_the_map_guide_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
