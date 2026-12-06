@@ -68,12 +68,10 @@ func _run() -> void:
 			var wh := step.trim_prefix("size=").split("x")
 			phone.size = Vector2i(int(wh[0]), int(wh[1]))
 	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	for step: String in steps:
-		var problem: String = await _do(screen, step)
-		if problem != "":
-			_fail(problem)
-			return
+	var problem: String = await run_steps(phone, steps)
+	if problem != "":
+		_fail(problem)
+		return
 	await Phone.lay_out()
 	await create_timer(SETTLE_SECONDS).timeout
 	await RenderingServer.frame_post_draw
@@ -86,15 +84,26 @@ func _run() -> void:
 	quit()
 
 
+## Runs the steps in order; returns what went wrong, or "". A press may swap the screen
+## for another, so each step looks up the screen the phone shows now.
+static func run_steps(phone: SubViewport, steps: Array) -> String:
+	for step: String in steps:
+		var problem: String = await _do(Phone.screen_of(phone), step)
+		if problem != "":
+			return problem
+	return ""
+
+
 ## Runs one step on the open screen; returns what went wrong, or "".
-func _do(screen: Control, step: String) -> String:
+static func _do(screen: Control, step: String) -> String:
+	var tree := Engine.get_main_loop() as SceneTree
 	var value := step.get_slice("=", 1)
 	if step.begins_with("press="):
 		var button := screen.find_child(value, true, false) as BaseButton
 		if button == null:
 			return "no button named %s" % value
 		button.pressed.emit()
-		await create_timer(SETTLE_SECONDS).timeout
+		await tree.create_timer(SETTLE_SECONDS).timeout
 	elif step.begins_with("scroll="):
 		var scroll := screen.find_child(value, true, false) as ScrollContainer
 		if scroll == null:
@@ -114,10 +123,10 @@ func _do(screen: Control, step: String) -> String:
 		scroll.scroll_vertical = (
 			int(label.global_position.y - scroll.global_position.y) - SHOW_MARGIN
 		)
-		await process_frame
-		await process_frame
+		await tree.process_frame
+		await tree.process_frame
 	elif step.begins_with("wait="):
-		await create_timer(float(value)).timeout
+		await tree.create_timer(float(value)).timeout
 	elif not step.begins_with("turns=") and not step.begins_with("size="):
 		return "unknown step %s" % step
 	return ""
@@ -130,7 +139,7 @@ func _fail(message: String) -> void:
 
 ## The first Label with this text, searching internal children too: the skill tree adds its
 ## band headings as internal children.
-func _label(node: Node, text: String) -> Label:
+static func _label(node: Node, text: String) -> Label:
 	if node is Label and (node as Label).text == text:
 		return node
 	for child: Node in node.get_children(true):

@@ -389,9 +389,8 @@ func flee() -> bool:
 		narration.note_choice(self, "flee_nearby", slots)
 	else:
 		slots["region"] = _region_names[main_refuge]
-		narration.note_choice(self, "flee", slots)
-	# A flight out of several lands leaves each of them, so a later move into any of them
-	# is a return, though "where" names only one.
+		narration.note_choice(self, "flee", slots, {"to": main_refuge})
+	# Every land they fled counts as left, though "where" names only one.
 	for where: String in left:
 		narration.note_left(where)
 	_answer(FLED)
@@ -437,7 +436,7 @@ func spread(from_id: int, to_id: int) -> bool:
 	if rival_at(to_id) != NO_RIVAL:
 		RivalTurn.species_attack(self, from_id, to_id)
 		return true
-	narration.note_choice(self, "spread", {"region": _region_names[to_id]})
+	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving: int = floori(populations[from_id] / 2.0)
 	_log_arrival(to_id)
 	populations[from_id] -= moving
@@ -462,7 +461,7 @@ func can_spread(from_id: int, to_id: int) -> bool:
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
-	narration.note_choice(self, "move", {"region": _region_names[to_id]})
+	narration.note_choice(self, "move", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving := _relocate(from_id, to_id)
 	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
@@ -577,11 +576,12 @@ func unlock(trait_id: String) -> bool:
 	if can_unlock(trait_id) != "":
 		return false
 	var price := cost(trait_id)
+	var why: Dictionary = preload("res://src/story/unlock_reasons.gd").of(self, trait_id)
 	var slots := {"trait": _tree_entry(trait_id)["name"], "lands": TraitLands.told(self, trait_id)}
 	evolution_points -= price
 	unlocked.append(trait_id)
 	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
-	narration.note_choice(self, "unlock", slots)
+	narration.note_choice(self, "unlock", slots, {"why": why})
 	return true
 
 

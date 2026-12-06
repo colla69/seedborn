@@ -1,17 +1,31 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out, from
 ## "closing_by_end" of data/book.json when it has lines for the end fact that held. It
-## keeps every thread's open, peak and close and every unlock, flee and stay, and drops the
-## builds and the end thread, whose place the closing line takes. A spread
-## or move that opens a region thread on its region is told by that thread's open beat, in
-## the choice's place. Any other spread or move is kept only into a region the book has not
-## named yet. A line of data/book.json whose text the book told already is picked only
-## when its list has no other. A thread with a
-## "book" list in data/threads.json keeps only the beats it lists. A gap of JOIN_TURNS
-## turns or more between two kept beats starts a new paragraph with a join, such as
-## "Seasons went by.", and so does a thread's open beat, where a new strand of the story
-## starts, so a chapter of 40 turns does not read as one block. An open beat right after
-## a join or another open beat joins that paragraph.
+## keeps every thread's open, peak and close, every flee, stay, spread and move, and every
+## unlock, and drops the builds and the end thread, whose place the closing line takes. A
+## spread or move that opens a region thread on its region is told by that thread's open
+## beat, in the choice's place. Any other spread or move is kept only into a region the
+## book has not named yet. A line of data/book.json whose text the book told already is
+## picked only when its list has no other. A thread with a "book" list in data/threads.json
+## keeps only the beats it lists.
+##
+## So the chapter reads as a story and not a list (issue #185):
+## - An event is told in two sentences: its open with the answer to it, from "event_opens"
+##   by answer, and its close, from "event_ends" by close fact, in place of its peak.
+## - A fight is told in one sentence, from "fights": the rival's peak, which also says who
+##   the rival is. The fight choices on that rival are left out.
+## - A thread of UNFINISHED_DROPPED that the book never tells past its open, such as a
+##   drought still to come when the chapter ends, is left out, its answer too.
+## - An unlock is told as the answer to what it answered, when the record keeps a reason
+##   (src/story/unlock_reasons.gd): before the close of the event it helped them bear, or
+##   of the hunters it kept off, or before the first sentence that takes them into the land
+##   it opened, when that comes within JOIN_TURNS turns. Every other unlock waits, and
+##   those of a paragraph are told together in one sentence at its end, or after the close
+##   of the event told in it.
+## - A paragraph starts at a gap of JOIN_TURNS turns or more, or at a thread's open beat,
+##   unless an open beat just started one. Every paragraph after the first starts with a
+##   lead from "leads", tied to the sentence before: "Years after the fight with the
+##   Quopax, ...". A first word a lead cannot put in lower case takes a join instead.
 ## The lines of data/book.json are picked with the seed, so the same seed and the same
 ## choices give the same book.
 ##
@@ -29,71 +43,403 @@ const DROPPED_BEATS: Array[String] = ["build"]
 const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.RETURN_THREAD]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
+const EVENT_THREAD := "planet_event"
+const RIVAL_THREAD := "rival"
+const PREDATOR_THREAD := "predator"
+const WANT_THREAD := "want"
+## The threads the book leaves out when it tells neither their peak nor their close, so no
+## strand of the story stops halfway: "They braced for the drought." as the last line.
+const UNFINISHED_DROPPED: Array[String] = [EVENT_THREAD, PREDATOR_THREAD, WANT_THREAD]
+## The answers to an event, as "event_opens" of data/book.json names them.
+const ANSWERS: Array[String] = ["flee", "flee_nearby", "stay"]
+const NO_ANSWER := "none"
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
+const TRAITS := "traits"
+## The first words of a sentence that a lead may put in lower case: "Over the Plains, ..."
+## becomes "Years after the volcano, over the Plains, ...". A name, such as a trait's,
+## keeps its capital, so a paragraph that starts with one takes a join instead.
+const LOWER_WORDS: Array[String] = [
+	"A",
+	"An",
+	"Across",
+	"Another",
+	"At",
+	"Behind",
+	"Beyond",
+	"From",
+	"In",
+	"It",
+	"Many",
+	"Next",
+	"None",
+	"Nothing",
+	"One",
+	"Over",
+	"Part",
+	"Signs",
+	"Some",
+	"Something",
+	"The",
+	"Their",
+	"They",
+	"This",
+	"With",
+]
 
 
 ## The chapter as paragraphs, for the book screen.
 static func chapter_one(game: RefCounted, path: String = DEFAULT_PATH) -> Array[String]:
 	var paragraphs: Array[String] = []
 	var texts: Array[String] = []
-	var after_start := false
 	for sentence: Dictionary in sentences(game, path):
-		# An open beat right after a join or another open beat stays in its paragraph, so
-		# neither stands alone: two threads that open together are told together.
-		var starts: bool = sentence["kind"] == JOIN or (sentence["opens"] and not after_start)
-		if starts and not texts.is_empty():
+		if sentence["starts"] and not texts.is_empty():
 			paragraphs.append(" ".join(texts))
 			texts = []
 		texts.append(sentence["text"])
-		after_start = sentence["kind"] == JOIN or sentence["opens"]
 	if not texts.is_empty():
 		paragraphs.append(" ".join(texts))
 	return paragraphs
 
 
-## The chapter's sentences in order, each {"kind", "turn", "text", "opens"}: kind is a
-## record kind of narration.gd, JOIN or CLOSING, turn that of its record entry, or of the
-## entry after a join or before the closing line, and opens whether it is a thread's open
-## beat or a choice told by one.
+## The chapter's sentences in order, each {"kind", "turn", "text", "opens", "starts"}:
+## kind is a record kind of narration.gd, JOIN, TRAITS or CLOSING, turn that of its record
+## entry, opens whether it is a thread's open beat or a choice told by one, and starts
+## whether it starts a paragraph.
 static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Dictionary]:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
 	var narration: RefCounted = game.narration
-	var told: Array[Dictionary] = []
-	var last_turn := -1
-	var told_for_choice := _opens_told_for_choices(narration)
-	var repeats := _repeated_moves(narration, told_for_choice)
-	repeats.merge(_answers_told_twice(narration))
+	var plan := _plan(narration)
+	var told_for_choice: Dictionary = plan["told_for_choice"]
+	var writer := _Writer.new(data, lines)
 	var told_once := {}
 	for index: int in narration.record.size():
-		if repeats.has(index) or told_for_choice.values().has(index):
+		if plan["skip"].has(index):
 			continue
 		var entry: Dictionary = narration.record[index]
+		if plan["plain"].has(index):
+			writer.hold(entry["slots"]["trait"], entry["turn"])
+			continue
 		var told_entry: Dictionary = (
 			narration.record[told_for_choice[index]] if told_for_choice.has(index) else entry
 		)
-		var text: String = (
-			told_entry["text"] if told_for_choice.has(index) else _text_of(entry, data, lines, game)
-		)
+		var text := ""
+		if plan["texts"].has(index):
+			text = _picked(plan["texts"][index], data, lines)
+		elif told_for_choice.has(index):
+			text = told_entry["text"]
+		else:
+			text = _text_of(entry, data, lines, game)
 		var once_key := _once_key(entry, narration)
 		if text.is_empty() or told_once.has(once_key):
 			continue
 		if not once_key.is_empty():
 			told_once[once_key] = true
 		lines.told[text] = true
-		var turn: int = entry["turn"]
-		if last_turn >= 0 and turn - last_turn >= JOIN_TURNS:
-			told.append(_sentence(JOIN, turn, lines.pick(JOIN, data["joins"], {})))
-		var sentence := _sentence(entry["kind"], turn, text)
-		sentence["opens"] = told_entry.get("beat", "") == "open"
-		told.append(sentence)
-		last_turn = turn
+		var opens: bool = told_entry.get("beat", "") == "open"
+		for group: Dictionary in plan["before"].get(index, []):
+			var traits := _sentence(TRAITS, entry["turn"], writer.group_text(group))
+			traits["opens"] = opens
+			writer.add(traits)
+			opens = false
+		var sentence := _sentence(entry["kind"], entry["turn"], text)
+		sentence["opens"] = opens
+		sentence.merge(plan["marks"].get(index, {}))
+		writer.add(sentence)
+	writer.flush()
 	if narration.has_ended():
 		var closings: Array = data["closing_by_end"].get(_end_fact(narration), data["closing"])
-		told.append(_sentence(CLOSING, last_turn, lines.pick(CLOSING, closings, {})))
-	return told
+		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(CLOSING, closings, {})))
+	return writer.told
+
+
+## What the book does with each record entry, by record index:
+## - "skip": left out;
+## - "texts": told with a line of data/book.json, as {"list", "key", "slots"};
+## - "marks": fields its sentence gets, "event_open" or "event_end" with the event's
+##   subject, and "lead", the lead the next paragraph takes from it;
+## - "before": groups of unlocks told right before it, each {"list", "slots", "traits"};
+## - "plain": unlocks told with no reason, in the paragraph's group;
+## - "told_for_choice": as _opens_told_for_choices() gives it.
+static func _plan(narration: RefCounted) -> Dictionary:
+	var told_for_choice := _opens_told_for_choices(narration)
+	var skip := _repeated_moves(narration, told_for_choice)
+	skip.merge(_answers_told_twice(narration))
+	for index: int in told_for_choice.values():
+		skip[index] = true
+	var plan := {
+		"skip": skip,
+		"texts": {},
+		"marks": {},
+		"before": {},
+		"plain": {},
+		"answer_open": {},
+		"events_told": {},
+		"told_for_choice": told_for_choice,
+	}
+	var instances := _instances(narration)
+	for instance: Dictionary in instances:
+		_plan_instance(plan, instance, narration)
+	_plan_unlocks(plan, instances, narration)
+	return plan
+
+
+## One telling of a thread on one subject in the record: {"thread", "subject", "slots",
+## "beats" (record indices of its kept beats), "open", "peak", "close" (record indices of
+## those kept beats, or -1), "answer" (record index of the answer to its event, or -1)}.
+static func _instances(narration: RefCounted) -> Array[Dictionary]:
+	var record: Array[Dictionary] = narration.record
+	var going := {}
+	var all: Array[Dictionary] = []
+	for index: int in record.size():
+		var entry: Dictionary = record[index]
+		if entry["kind"] != Narration.RECORD_BEAT or not _is_kept_beat(entry, narration):
+			continue
+		var key := "%s:%d" % [entry["thread"], entry["subject"]]
+		var instance: Dictionary = going.get(key, {})
+		if entry["beat"] == "open" or instance.is_empty():
+			instance = {
+				"thread": entry["thread"],
+				"subject": entry["subject"],
+				"slots": entry["slots"],
+				"beats": [],
+				"open": -1,
+				"peak": -1,
+				"close": -1,
+				"answer": -1,
+			}
+			going[key] = instance
+			all.append(instance)
+		(instance["beats"] as Array).append(index)
+		# The first peak, the one "book_once" tells: a rival fights often, and seed 27 told
+		# its first fight in the old words while "fights" went to the last one.
+		if entry["beat"] in ["open", "close"] or (entry["beat"] == "peak" and instance["peak"] < 0):
+			instance[entry["beat"]] = index
+		if entry["beat"] == "close":
+			going.erase(key)
+	for instance: Dictionary in all:
+		if instance["thread"] == EVENT_THREAD and instance["open"] >= 0:
+			instance["answer"] = _answer_to(narration, instance)
+	return all
+
+
+## The record index of the first flee or stay after the event's open beat that names the
+## event, before its close, or -1.
+static func _answer_to(narration: RefCounted, instance: Dictionary) -> int:
+	var record: Array[Dictionary] = narration.record
+	var last: int = instance["close"] if instance["close"] >= 0 else record.size() - 1
+	for index: int in range(instance["open"] + 1, last + 1):
+		var entry: Dictionary = record[index]
+		if (
+			entry["kind"] == Narration.RECORD_CHOICE
+			and ANSWERS.has(entry["choice"])
+			and entry["slots"].get("event", "") == instance["slots"]["event"]
+		):
+			return index
+	return -1
+
+
+static func _plan_instance(plan: Dictionary, instance: Dictionary, narration: RefCounted) -> void:
+	var skip: Dictionary = plan["skip"]
+	var finished: bool = instance["peak"] >= 0 or instance["close"] >= 0
+	if UNFINISHED_DROPPED.has(instance["thread"]) and not finished:
+		for index: int in instance["beats"]:
+			skip[index] = true
+		if instance["answer"] >= 0:
+			skip[instance["answer"]] = true
+		instance["dropped"] = true
+		return
+	match instance["thread"]:
+		EVENT_THREAD:
+			_plan_event(plan, instance, narration)
+		RIVAL_THREAD:
+			_plan_fight(plan, instance, narration)
+		WANT_THREAD:
+			# The want's open tells the map, not something that happened: "Long after, the
+			# Plains began where the Open Sea ended." read as if the Plains came late.
+			if instance["open"] >= 0:
+				plan["marks"][instance["open"]] = {"no_lead": true}
+
+
+## An event in two sentences: its open with its answer, and its close in place of its peak.
+static func _plan_event(plan: Dictionary, instance: Dictionary, narration: RefCounted) -> void:
+	if instance["open"] < 0:
+		return
+	var record: Array[Dictionary] = narration.record
+	var slots: Dictionary = {
+		"event": instance["slots"]["event"], "where": instance["slots"]["where"]
+	}
+	var answer := NO_ANSWER
+	if instance["answer"] >= 0:
+		var choice: Dictionary = record[instance["answer"]]
+		answer = choice["choice"]
+		if choice["slots"].has("region"):
+			slots["region"] = choice["slots"]["region"]
+		plan["skip"][instance["answer"]] = true
+		plan["answer_open"][instance["answer"]] = instance["open"]
+	# The same event over the same land again is told in "again" words, so four dust storms
+	# over the Highlands do not run out of lines.
+	var seen := "%s|%s" % [slots["event"], slots["where"]]
+	var list := "event_opens_again" if plan["events_told"].has(seen) else "event_opens"
+	plan["events_told"][seen] = true
+	plan["texts"][instance["open"]] = {"list": list, "key": answer, "slots": slots}
+	plan["marks"][instance["open"]] = {"event_open": instance["subject"]}
+	var end: int = instance["peak"]
+	if instance["close"] >= 0:
+		end = instance["close"]
+		if instance["peak"] >= 0:
+			plan["skip"][instance["peak"]] = true
+		var fact: String = record[end]["fact"]
+		plan["texts"][end] = {"list": "event_ends", "key": fact, "slots": slots}
+	instance["end"] = end
+	plan["marks"][end] = {
+		"event_end": instance["subject"],
+		"lead": {"key": "event", "slots": {"event": slots["event"]}},
+	}
+
+
+## A fight in one sentence: the rival's peak, which says who the rival is, in place of the
+## fight choices on it.
+static func _plan_fight(plan: Dictionary, instance: Dictionary, narration: RefCounted) -> void:
+	if instance["peak"] < 0:
+		return
+	var record: Array[Dictionary] = narration.record
+	var peak: Dictionary = record[instance["peak"]]
+	var slots := {"rival": instance["slots"]["rival"]}
+	if not plan["texts"].has(instance["peak"]):
+		plan["texts"][instance["peak"]] = {"list": "fights", "key": peak["fact"], "slots": slots}
+		plan["marks"][instance["peak"]] = {"lead": {"key": "rival", "slots": slots}}
+	for index: int in record.size():
+		var entry: Dictionary = record[index]
+		if entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "fight":
+			if entry["slots"]["rival"] == slots["rival"]:
+				plan["skip"][index] = true
+
+
+## Where each unlock is told: before the sentence it answers, or with the plain ones.
+static func _plan_unlocks(
+	plan: Dictionary, instances: Array[Dictionary], narration: RefCounted
+) -> void:
+	var record: Array[Dictionary] = narration.record
+	for index: int in record.size():
+		var entry: Dictionary = record[index]
+		if entry["kind"] != Narration.RECORD_CHOICE or entry["choice"] != "unlock":
+			continue
+		var why: Dictionary = entry.get("why", {})
+		var group := _answered_by(why, index, instances, narration, plan)
+		if group.is_empty():
+			plan["plain"][index] = true
+			continue
+		plan["skip"][index] = true
+		var target: int = group["target"]
+		var groups: Array = plan["before"].get(target, [])
+		var same: Array = groups.filter(
+			func(other: Dictionary) -> bool: return other["list"] == group["list"]
+		)
+		if same.is_empty():
+			group["traits"] = [entry["slots"]["trait"]]
+			groups.append(group)
+		else:
+			(same[0]["traits"] as Array).append(entry["slots"]["trait"])
+		plan["before"][target] = groups
+
+
+## The group an unlock at index joins for its reason, {"target", "list", "slots"}, or
+## empty when the book tells none of what it answered.
+static func _answered_by(
+	why: Dictionary,
+	index: int,
+	instances: Array[Dictionary],
+	narration: RefCounted,
+	plan: Dictionary
+) -> Dictionary:
+	for instance: Dictionary in instances:
+		if instance.get("dropped", false):
+			continue
+		if (
+			instance["thread"] == EVENT_THREAD
+			and why.get("event", -1) == instance["subject"]
+			and instance.get("end", -1) > index
+			and not _fled(instance, narration)
+		):
+			return {
+				"target": instance["end"],
+				"list": "unlocks_for_event",
+				"slots": {"event": instance["slots"]["event"]},
+			}
+		if (
+			instance["thread"] == PREDATOR_THREAD
+			and why.get("hunters", Narration.NO_REGION) == instance["subject"]
+			and instance["close"] > index
+			and instance["slots"].has("predators")
+		):
+			return {
+				"target": instance["close"],
+				"list": "unlocks_for_hunters",
+				"slots": {"predators": instance["slots"]["predators"]},
+			}
+	var land: int = why.get("opens", Narration.NO_REGION)
+	if land == Narration.NO_REGION:
+		return {}
+	var target := _first_into(land, index, narration, plan)
+	if target < 0:
+		return {}
+	var wanted := instances.any(
+		func(instance: Dictionary) -> bool:
+			return (
+				instance["thread"] == WANT_THREAD
+				and not instance.get("dropped", false)
+				and instance["subject"] == land
+				and instance["open"] < index
+			)
+	)
+	return {
+		"target": target,
+		"list": "unlocks_for_wanted" if wanted else "unlocks_for_land",
+		"slots": {"region": why["opens_name"]},
+	}
+
+
+static func _fled(instance: Dictionary, narration: RefCounted) -> bool:
+	if instance["answer"] < 0:
+		return false
+	return Narration.FLEE_CHOICES.has(narration.record[instance["answer"]]["choice"])
+
+
+## The record index of the first entry after index that the book tells and that takes
+## them into the region land, by id: a spread, move or flee into it, or a kept beat of a
+## region thread on it. -1 when none comes within JOIN_TURNS turns of the unlock, since a
+## trait told as the answer to a land is told where the land comes, and seed 12 told
+## Stubby Legs, grown in the solar flare, after a fight long after it.
+static func _first_into(land: int, index: int, narration: RefCounted, plan: Dictionary) -> int:
+	var record: Array[Dictionary] = narration.record
+	var unlocked: int = record[index]["turn"]
+	for later: int in range(index + 1, record.size()):
+		var entry: Dictionary = record[later]
+		if entry["turn"] - unlocked >= JOIN_TURNS:
+			return -1
+		var into_it: bool = entry.get("to", Narration.NO_REGION) == land
+		if plan["answer_open"].has(later):
+			if into_it:
+				return plan["answer_open"][later]
+			continue
+		if plan["skip"].has(later) and not plan["told_for_choice"].has(later):
+			continue
+		match entry["kind"]:
+			Narration.RECORD_CHOICE:
+				if into_it and Narration.MOVE_CHOICES.has(entry["choice"]):
+					return later
+			Narration.RECORD_BEAT:
+				if narration.region_of(entry) == land and _is_kept_beat(entry, narration):
+					return later
+	return -1
+
+
+static func _picked(text: Dictionary, data: Dictionary, lines: _Lines) -> String:
+	var list_name := "%s/%s" % [text["list"], text["key"]]
+	return lines.pick(list_name, data[text["list"]][text["key"]], text["slots"])
 
 
 ## "<thread>:<subject>" for a beat of a "book_once" thread, of which the book tells one beat
@@ -116,7 +462,9 @@ static func _end_fact(narration: RefCounted) -> String:
 ## seed 175's book needed to stay within its length once flee and stay were choices:
 ## the open beat of the land a flee reached on its turn, after "They escaped the volcano
 ## into the Open Sea.", and a stay whose event's strike tells it, as "The ice age struck
-## the whole planet, and they took it where they stood."
+## the whole planet, and they took it where they stood." A predator's open beat is kept:
+## it tells who hunts there, and without it seed 5 told "In the Highlands, they learned to
+## live beside the shard wings." of hunters the book had never named.
 static func _answers_told_twice(narration: RefCounted) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
 	var twice := {}
@@ -132,6 +480,7 @@ static func _answers_told_twice(narration: RefCounted) -> Dictionary:
 				if (
 					beat["kind"] == Narration.RECORD_BEAT
 					and beat["beat"] == "open"
+					and beat["thread"] != PREDATOR_THREAD
 					and beat["slots"].get("region", "") == choice["slots"]["region"]
 				):
 					twice[j] = true
@@ -254,7 +603,7 @@ static func _is_kept_beat(entry: Dictionary, narration: RefCounted) -> bool:
 
 
 static func _sentence(kind: String, turn: int, text: String) -> Dictionary:
-	return {"kind": kind, "turn": turn, "text": text, "opens": false}
+	return {"kind": kind, "turn": turn, "text": text, "opens": false, "starts": false}
 
 
 static func word_count(paragraphs: Array[String]) -> int:
@@ -291,6 +640,121 @@ static func _arrival_slots(entry: Dictionary, game: RefCounted) -> Dictionary:
 		"chemistry": (game.chemistry["name"] as String).to_lower(),
 		"region": entry["region"],
 	}
+
+
+## Lays the sentences out in paragraphs: marks where each starts, gives it its lead, and
+## holds the plain unlocks until the paragraph's end or the close of the event told in it.
+class _Writer:
+	extends RefCounted
+
+	var told: Array[Dictionary] = []
+	var last_turn := -1
+	var _data: Dictionary
+	var _lines: _Lines
+	## Names of the plain unlocks not told yet.
+	var _held: Array[String] = []
+	var _after_start := false
+	## Whether the held unlocks are told before the next sentence: an event's end was told,
+	## and the unlocks of its time follow it.
+	var _flush_due := false
+	## Subjects of the events whose open is told and whose end is not yet.
+	var _events_going := {}
+	## The lead the next paragraph takes, from the last sentence that was not a trait group.
+	var _lead: Dictionary = {}
+
+	func _init(data: Dictionary, lines: _Lines) -> void:
+		_data = data
+		_lines = lines
+
+	func hold(trait_name: String, turn: int) -> void:
+		_held.append(trait_name)
+		if last_turn < 0:
+			last_turn = turn
+
+	func add(sentence: Dictionary) -> void:
+		if _flush_due and _events_going.is_empty():
+			flush()
+		var turn: int = sentence["turn"]
+		var gap := last_turn >= 0 and turn - last_turn >= JOIN_TURNS
+		var starts: bool = told.is_empty() or gap or (sentence["opens"] and not _after_start)
+		# An event told in a paragraph ends in it: its open and its close stay together.
+		starts = starts and (told.is_empty() or _events_going.is_empty())
+		if starts and not told.is_empty():
+			if _events_going.is_empty():
+				flush()
+			starts = _lead_into(sentence)
+		sentence["starts"] = starts
+		told.append(sentence)
+		_after_start = starts or sentence["opens"] or told.size() == 1
+		last_turn = turn
+		if sentence.has("event_open"):
+			_events_going[sentence["event_open"]] = true
+		if sentence["kind"] != TRAITS:
+			_lead = sentence.get("lead", {})
+		if sentence.has("event_end"):
+			_events_going.erase(sentence["event_end"])
+			_flush_due = true
+
+	## Tells the held unlocks in one sentence at the end of the paragraph.
+	func flush() -> void:
+		_flush_due = false
+		if _held.is_empty():
+			return
+		var group := {"list": "unlocks", "slots": {}, "traits": _held.duplicate()}
+		_held.clear()
+		var turn := maxi(last_turn, 0)
+		var sentence := {
+			"kind": TRAITS,
+			"turn": turn,
+			"text": group_text(group),
+			"opens": false,
+			"starts": told.is_empty()
+		}
+		told.append(sentence)
+
+	## The sentence of a group of unlocks: one trait in "unlock" of "choices" when the
+	## group is plain, else the group's list, with {traits} and the group's slots.
+	func group_text(group: Dictionary) -> String:
+		var traits: Array = group["traits"]
+		var slots: Dictionary = group["slots"].duplicate()
+		slots["traits"] = trait_list(traits)
+		if group["list"] == "unlocks":
+			if traits.size() == 1:
+				return _lines.pick("unlock", _data["choices"]["unlock"], {"trait": traits[0]})
+			return _lines.pick("unlocks_grouped", _data["unlocks_grouped"], slots)
+		return _lines.pick(group["list"], _data[group["list"]], slots)
+
+	## "Fin Tail", "Fin Tail and Echo Horn", "Fin Tail, Echo Horn and Sun Sail".
+	static func trait_list(traits: Array) -> String:
+		if traits.size() == 1:
+			return traits[0]
+		var first: Array[String] = []
+		first.assign(traits.slice(0, -1))
+		return "%s and %s" % [", ".join(first), traits[-1]]
+
+	## Puts a lead in front of the paragraph's first sentence, "Years after the volcano,
+	## ...", and returns true. When its first word must keep its capital, or the sentence
+	## tells the land and not something that happened ("no_lead"), a join starts the
+	## paragraph instead, and it returns false: the sentence no longer starts it.
+	func _lead_into(sentence: Dictionary) -> bool:
+		var text: String = sentence["text"]
+		var first_word := text.get_slice(" ", 0).trim_suffix(",")
+		if not LOWER_WORDS.has(first_word) or sentence.get("no_lead", false):
+			var join := _lines.pick(JOIN, _data["joins"], {})
+			told.append(
+				{
+					"kind": JOIN,
+					"turn": sentence["turn"],
+					"text": join,
+					"opens": false,
+					"starts": true
+				}
+			)
+			return false
+		var key: String = _lead.get("key", "default")
+		var lead := _lines.pick("lead_" + key, _data["leads"][key], _lead.get("slots", {}))
+		sentence["text"] = lead + text.left(1).to_lower() + text.substr(1)
+		return true
 
 
 ## Picks a line of a list among those not told yet, so the book repeats a line only after

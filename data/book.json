@@ -39,9 +39,9 @@
       "They would not give the {rival} their border."
     ],
     "move_away": [
-      "They drew back from the {rival}.",
-      "They gave the {rival} their border and moved on.",
-      "They left the border to the {rival}."
+      "At their border they met the {rival}, another kind, and drew back from it.",
+      "They met the {rival}, a kind born by the same rules as theirs, and gave it their border.",
+      "Another kind, the {rival}, came to their border. They left that land to it."
     ],
     "move": [
       "A whole band of them moved to the {region}.",
@@ -50,16 +50,129 @@
       "A group moved, every one, into the {region}."
     ],
     "unlock": [
-      "In time, {trait} appeared.",
+      "Then {trait} appeared.",
       "Slowly, {trait} became common.",
       "{trait} showed in their young.",
-      "Over many lives, {trait} took shape.",
+      "Bit by bit, {trait} took shape.",
       "{trait} became part of them.",
       "Now they carried {trait}.",
       "Soon all of them carried {trait}.",
       "{trait} spread through their kind.",
-      "Then came {trait}.",
       "Among them, {trait} took hold."
+    ]
+  },
+  "unlocks_grouped": [
+    "Over many lives, they grew {traits}.",
+    "In those years, {traits} took shape among them.",
+    "Slowly, their young came to carry {traits}.",
+    "Their kind changed: {traits} became part of them."
+  ],
+  "unlocks_for_event": [
+    "To bear the {event}, they grew {traits}.",
+    "Under the {event}, those born with {traits} lived on, and so did their young.",
+    "The {event} changed them: they came out of it with {traits}."
+  ],
+  "unlocks_for_hunters": [
+    "Against the {predators}, they grew {traits}.",
+    "Those with {traits} slipped the {predators}, and lived to have young.",
+    "With {traits}, they were harder prey for the {predators}."
+  ],
+  "unlocks_for_wanted": [
+    "To reach the {region} at last, they grew {traits}.",
+    "The {region} still called them, and they grew {traits} to go there."
+  ],
+  "unlocks_for_land": [
+    "They grew {traits}, and the {region} lay open to them.",
+    "Their young were born with {traits}, and the {region} became a land they could live in.",
+    "With {traits}, they could live in the {region} at last."
+  ],
+  "event_opens": {
+    "flee": [
+      "Signs of a coming {event} showed over {where}, and they fled before it into the {region}.",
+      "Over {where}, a great {event} began to stir. They did not wait for it, and went into the {region}.",
+      "When the signs over {where} warned of a looming {event}, they left for the {region}."
+    ],
+    "flee_nearby": [
+      "Signs of a coming {event} showed over {where}, and they left its path for the land next to it.",
+      "Over {where}, a great {event} began to stir, and they moved to the land next door.",
+      "When the signs over {where} warned of a looming {event}, they stepped out of its way."
+    ],
+    "stay": [
+      "Signs of a coming {event} showed over {where}, but they stayed to face it.",
+      "Over {where}, a great {event} began to stir. They did not run, and braced for it.",
+      "When the signs over {where} warned of a looming {event}, they held their ground."
+    ],
+    "none": [
+      "Signs of a coming {event} showed over {where}.",
+      "Over {where}, a great {event} began to stir.",
+      "The signs over {where} warned of a looming {event}."
+    ]
+  },
+  "event_opens_again": {
+    "flee": [
+      "Once more a great {event} gathered over {where}, and once more they fled, this time into the {region}.",
+      "Again the signs of a coming {event} showed over {where}. They knew them now, and left for the {region}."
+    ],
+    "flee_nearby": [
+      "Once more a great {event} gathered over {where}, and once more they stepped out of its path.",
+      "Again the signs of a coming {event} showed over {where}. They knew them now, and moved to the land next door."
+    ],
+    "stay": [
+      "Once more a great {event} gathered over {where}, and once more they stayed.",
+      "Again the signs of a coming {event} showed over {where}. They knew them now, and did not run.",
+      "Another {event} came to {where}. They had lived through one before, and held their ground."
+    ],
+    "none": [
+      "Once more, the signs of a coming {event} showed over {where}.",
+      "Again a great {event} began to gather over {where}."
+    ]
+  },
+  "event_ends": {
+    "event_over_fled": [
+      "The {event} struck {where} and found none of them there. They had lived through it by giving up their old home.",
+      "Behind them, the {event} fell on {where} and wore itself out. They had been spared, at the price of that land."
+    ],
+    "event_over_returned": [
+      "The {event} struck, and wore down at last. Those who had gone back lived through its end.",
+      "The {event} broke and spent itself, and those who had returned outlasted it."
+    ],
+    "event_survived": [
+      "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",
+      "The {event} fell on them where they had stayed. When it passed, their kind was still there.",
+      "The {event} struck {where} with them still in it. It faded at last, and some of them were left."
+    ],
+    "event_over": [
+      "The {event} came to {where}, and at last it wore itself out.",
+      "The {event} broke over {where}, then passed, and quiet came back."
+    ]
+  },
+  "fights": {
+    "rival_fight_lost": [
+      "Across their border lived another kind, the {rival}. It fought them for that land and won, and many of their kind died there.",
+      "They met the {rival}, a kind born by the same rules as theirs, and lost the fight for the border.",
+      "The {rival}, another kind, wanted the land at their border. It took that land from them in a fight."
+    ],
+    "rival_fight_won": [
+      "Across their border lived another kind, the {rival}. They fought it for that land and drove it back.",
+      "They met the {rival}, a kind born by the same rules as theirs, and drove it back from the border.",
+      "The {rival}, another kind, wanted the land at their border. They fought it, and the land stayed theirs."
+    ]
+  },
+  "leads": {
+    "event": [
+      "Years after the {event}, ",
+      "Long after the {event}, ",
+      "When the {event} was only a memory, "
+    ],
+    "rival": [
+      "Years after the fight with the {rival}, ",
+      "Long after the {rival} fight, ",
+      "Long after they fought the {rival}, "
+    ],
+    "default": [
+      "Years later, ",
+      "Generations later, ",
+      "Long after, "
     ]
   },
   "returns": {

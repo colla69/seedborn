@@ -136,10 +136,12 @@ func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() ->
 		func(e: Dictionary) -> bool: return e.get("thread", "") == "rival" and e["beat"] == "peak"
 	)
 	var texts: Array = told.map(func(s: Dictionary) -> String: return s["text"])
-	var peaks_told: Array = rival_peaks.filter(
-		func(e: Dictionary) -> bool: return texts.has(e["text"])
-	)
-	assert_true(not peaks_told.is_empty(), "the book tells no fight with a rival")
+	var fight_lines: Array[String] = []
+	for peak: Dictionary in rival_peaks:
+		for line: String in data["fights"].get(peak["fact"], []):
+			fight_lines.append(line.replace("{rival}", peak["slots"]["rival"]))
+	var fights_told: Array = fight_lines.filter(func(line: String) -> bool: return texts.has(line))
+	assert_true(not fights_told.is_empty(), "the book tells no fight with a rival")
 	assert_true(data["closing_by_end"]["rival_took_land"].has(told.back()["text"]))
 
 
