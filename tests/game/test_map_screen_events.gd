@@ -28,6 +28,31 @@ func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> v
 	screen.free()
 
 
+func test_the_info_area_has_no_idle_hint_before_a_tap() -> void:
+	var screen := _open_screen(_game_with_quake_on_region_0(5, 6))
+	var info: String = screen.get_node("%Info").text
+	assert_true(not info.contains("Tap a hex with a population"), info)
+	screen.free()
+
+
+func test_the_warnings_sit_below_the_story_box_and_not_above_the_board() -> void:
+	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
+	var column: Node = screen.get_node("%Board").get_parent()
+	var board_index: int = screen.get_node("%Board").get_index()
+	var story_index: int = screen.get_node("%StoryStrip").get_index()
+	assert_eq(
+		screen.get_node("%BurgerButton").get_parent().get_index() + 1,
+		board_index,
+		"the board follows the top bar"
+	)
+	for warning: String in ["%EventNews", "%EventBanners"]:
+		var node: Node = screen.get_node(warning)
+		assert_eq(node.get_parent(), column, warning)
+		assert_true(node.get_index() > story_index, "%s below the story box" % warning)
+		assert_true(node.get_index() < screen.get_node("%InfoScroll").get_index(), warning)
+	screen.free()
+
+
 func test_tapping_a_banner_shows_what_the_event_changes_and_why() -> void:
 	var game := _game_with_quake_on_region_0(3, 4)
 	game.events[0]["event_id"] = "radiation_storm"
