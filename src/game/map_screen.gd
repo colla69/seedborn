@@ -57,6 +57,7 @@ var _way_out_trait := ""
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
 @onready var _menu: PanelContainer = %ActionMenu
+@onready var _burger_menu: PanelContainer = %BurgerMenu
 @onready var _spread_choice: Button = %SpreadChoice
 @onready var _move_choice: Button = %MoveChoice
 
@@ -110,6 +111,9 @@ func _ready() -> void:
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
 	%IntroButton.pressed.connect(_on_intro_pressed)
+	%BurgerButton.pressed.connect(_on_burger_pressed)
+	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
+		entry.pressed.connect(_burger_menu.hide)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
 	_info.text = "Tap a hex with a population to spread or move from it."
@@ -119,15 +123,22 @@ func _ready() -> void:
 	_voice().say(_game.last_story)
 
 
-## A tap outside the open menu closes it. A tap on another neighbor then opens it there,
-## since the board still gets the tap.
+## A tap outside an open menu closes it. A tap on another neighbor then opens the action
+## menu there, since the board still gets the tap. A tap on the burger button is left to
+## the button, which closes its menu itself.
 func _input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
-	if press == null or not press.pressed or not _menu.visible:
+	if press == null or not press.pressed:
 		return
-	if not _menu.get_global_rect().has_point(press.position):
+	if _burger_menu.visible and not _taps(press, _burger_menu) and not _taps(press, %BurgerButton):
+		_burger_menu.hide()
+	if _menu.visible and not _taps(press, _menu):
 		_target = -1
 		_show_selection()
+
+
+static func _taps(press: InputEventMouseButton, control: Control) -> bool:
+	return control.get_global_rect().has_point(press.position)
 
 
 ## The turn waits while the voice holds the game, until it is quiet or the player skips
@@ -198,6 +209,18 @@ func _on_history_pressed() -> void:
 	_target = -1
 	_show_selection()
 	_history.open(_game)
+
+
+## The menu opens below the burger button, its right edge under the button's.
+func _on_burger_pressed() -> void:
+	if _burger_menu.visible:
+		_burger_menu.hide()
+		return
+	var button: Control = %BurgerButton
+	_burger_menu.reset_size()
+	var corner := button.get_global_rect().end
+	_burger_menu.global_position = Vector2(corner.x - _burger_menu.size.x, corner.y + 8)
+	_burger_menu.show()
 
 
 func _on_voice_pressed() -> void:

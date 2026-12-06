@@ -50,6 +50,12 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"after": _open_menu.bind(game)
 		},
 		{
+			"name": "burger menu",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%BurgerButton", 0.0)
+		},
+		{
 			"name": "voice",
 			"scene": MapScreenScene,
 			"setup": on_game,
@@ -626,6 +632,22 @@ func test_every_page_of_the_intro_fits_a_phone() -> void:
 			assert_true(shown.size.y >= TAP_HEIGHT, "%s: %s" % [label, button])
 		if page + 1 < IntroPanel.PAGES.size():
 			next.pressed.emit()
+	phone.free()
+
+
+## The burger menu open below the top bar, with its three entries.
+func test_the_map_screen_with_the_burger_menu_open_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%BurgerButton").pressed.emit()
+	await Phone.lay_out()
+	var menu: Control = screen.get_node("%BurgerMenu")
+	assert_true(menu.visible, "open")
+	assert_eq(Phone.problems(phone), [] as Array[String])
+	var bar: Control = screen.get_node("Margin/Column/TopBar")
+	assert_true(menu.get_global_rect().position.y >= bar.get_global_rect().end.y, "below the bar")
 	phone.free()
 
 
