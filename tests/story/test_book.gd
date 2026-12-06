@@ -161,6 +161,20 @@ func test_the_book_tells_no_sentence_twice() -> void:
 			told.append(text)
 
 
+## Seed 42 grew Sulfur Tail to reach the Deep Caves and fled into them on the turn it woke,
+## and its book then told "they could reach the edge of the Deep Caves, and no further":
+## the trait was told before the flee's warning, and the closed land after it. A land the
+## book told open is never told closed after it.
+func test_no_land_is_told_closed_after_the_traits_that_opened_it() -> void:
+	for game: RefCounted in _printout_games():
+		var opened: Array[String] = []
+		for sentence: Dictionary in Book.sentences(game):
+			if sentence.has("opened_land"):
+				opened.append(sentence["opened_land"])
+			var closed: String = sentence.get("closed_land", "")
+			assert_true(not opened.has(closed), "seed %d: %s" % [game.world_seed, sentence["text"]])
+
+
 ## Two events of one kind over one land once told the same words, and the book dropped the
 ## second warning: seed 2's second radiation storm over the Open Sea struck with none. Each
 ## event the book ends follows its own warning, in the same paragraph (issue #185).

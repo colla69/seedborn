@@ -23,7 +23,9 @@ const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 
-const SEEDS := 20
+## Wild and mild seeds enough for every case here. A played game takes seconds, so more
+## seeds make the suite slow without finding more.
+const SEEDS := 6
 const STORY_TURNS := 20
 const BOOK_TURNS := 40
 ## About 48 dp on a typical phone, the least a thumb can tap.

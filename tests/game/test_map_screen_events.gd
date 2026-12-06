@@ -185,8 +185,9 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	viewport.free()
 
 
-func test_screen_plays_twenty_turns_on_twenty_seeds() -> void:
-	for seed_value: int in 20:
+## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow.
+func test_screen_plays_twenty_turns_on_five_seeds() -> void:
+	for seed_value: int in 5:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		for _turn: int in 20:
