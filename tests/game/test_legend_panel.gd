@@ -6,12 +6,8 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 
-const MARKS: Array[String] = [
-	"Lit", "Selected", "Warning", "Struck", "Closed", "Population", "Predators"
-]
 
-
-## A biome added to the board later fails here until the key names and explains it.
+## A biome added to the board later fails here until the Map guide names and explains it.
 func test_every_biome_on_the_board_has_a_named_and_explained_row_in_its_color() -> void:
 	var panel: Control = LegendPanel.new()
 	for biome_id: String in HexBoard.BIOME_COLORS:
@@ -33,54 +29,93 @@ func test_the_shallows_are_called_shallows() -> void:
 	panel.free()
 
 
+## Without a game, each mark in HexBoard.MARKS has one row, the rivals one generic row.
 func test_every_mark_the_board_draws_has_a_row_in_the_board_color() -> void:
 	var panel: Control = LegendPanel.new()
-	for mark: String in MARKS:
-		var row := panel.find_child("Mark_" + mark, true, false)
-		assert_true(row != null, "no row for %s" % mark)
-		if row != null:
-			assert_true(not _text(row, "Line").is_empty(), mark)
-	var swatch := func(mark: String) -> Control:
-		return panel.find_child("Mark_" + mark, true, false).get_child(0)
-	assert_eq(swatch.call("Lit").outline, HexBoard.LIT_COLOR)
-	assert_eq(swatch.call("Selected").outline, HexBoard.SELECTED_COLOR)
-	assert_eq(swatch.call("Warning").inset, HexBoard.WARNING_COLOR)
-	assert_eq(swatch.call("Struck").tint, HexBoard.STRUCK_COLOR)
-	assert_eq(swatch.call("Closed").tint, HexBoard.CLOSED_COLOR)
-	assert_true(swatch.call("Population").population)
-	assert_eq(swatch.call("Predators").badge, HexBoard.PREDATOR_COLOR)
+	for mark: Dictionary in HexBoard.MARKS:
+		var row := panel.find_child("Mark_" + mark["id"], true, false)
+		assert_true(row != null, "no row for %s" % mark["id"])
+		if row == null:
+			continue
+		assert_true(not _text(row, "Title").is_empty(), "%s has no title" % mark["id"])
+		assert_true(not _text(row, "Line").is_empty(), "%s has no line" % mark["id"])
+		for field: String in mark["swatch"]:
+			assert_eq(row.get_child(0).get(field), mark["swatch"][field], mark["id"] + " " + field)
+	assert_true(panel.find_child("Mark_Rival", true, false) != null, "the generic rival row")
 	panel.free()
 
 
-func test_the_key_button_opens_the_panel_and_a_tap_on_the_panel_closes_it() -> void:
+## A color the board draws a mark in, but that no mark in HexBoard.MARKS shows, is a mark
+## the Map guide does not explain.
+func test_every_mark_color_of_the_board_is_in_its_list_of_marks() -> void:
+	var not_marks: Array[String] = [
+		"BIOME_COLORS", "UNKNOWN_BIOME_COLOR", "EDGE_COLOR", "NUMBER_COLOR", "RIVAL_COLORS"
+	]
+	var shown: Array[Color] = []
+	for mark: Dictionary in HexBoard.MARKS:
+		for field: String in mark["swatch"]:
+			shown.append(mark["swatch"][field])
+	var constants: Dictionary = (HexBoard as GDScript).get_script_constant_map()
+	for constant: String in constants:
+		if constant.ends_with("_COLOR") or constant.ends_with("_COLORS"):
+			if not not_marks.has(constant):
+				assert_true(shown.has(constants[constant]), "%s is in no mark" % constant)
+
+
+func test_each_rival_of_the_game_has_a_row_with_its_name_in_its_color() -> void:
 	var screen := await _open_map()
 	var panel: Control = screen.get_node("LegendPanel")
-	DragInput.tap(_key_center(screen))
+	var game_rivals: Array[Dictionary] = screen._game.rivals
+	assert_true(not game_rivals.is_empty(), "seed 42 has rivals")
+	assert_true(panel.find_child("Mark_Rival", true, false) == null, "no generic row")
+	for index: int in game_rivals.size():
+		var row := panel.find_child("Mark_Rival_%d" % index, true, false)
+		assert_true(row != null, "no row for rival %d" % index)
+		if row == null:
+			continue
+		assert_eq(_text(row, "Title"), game_rivals[index]["name"])
+		assert_eq(row.get_child(0).circle, HexBoard.RIVAL_COLORS[index], "rival %d" % index)
+		assert_eq(row.get_child(0).circle_edge, HexBoard.RIVAL_EDGE_COLOR)
+	screen.free()
+
+
+func test_the_panel_is_called_map_guide() -> void:
+	var screen := await _open_map()
+	var panel: Control = screen.get_node("LegendPanel")
+	assert_eq((panel.find_child("GuideTitle", true, false) as Label).text, "Map guide")
+	assert_eq((screen.get_node("%LegendButton") as Control).tooltip_text, "Map guide")
+	screen.free()
+
+
+func test_the_map_guide_button_opens_the_panel_and_a_tap_on_the_panel_closes_it() -> void:
+	var screen := await _open_map()
+	var panel: Control = screen.get_node("LegendPanel")
+	DragInput.tap(_guide_center(screen))
 	assert_true(panel.visible, "open")
 	DragInput.tap(panel.get_global_rect().get_center())
 	assert_true(not panel.visible, "closed by a tap on the panel")
 	screen.free()
 
 
-func test_a_second_tap_on_the_key_button_closes_the_panel() -> void:
+func test_a_second_tap_on_the_map_guide_button_closes_the_panel() -> void:
 	var screen := await _open_map()
 	var panel: Control = screen.get_node("LegendPanel")
-	DragInput.tap(_key_center(screen))
+	DragInput.tap(_guide_center(screen))
 	assert_true(panel.visible, "open")
-	DragInput.tap(_key_center(screen))
+	DragInput.tap(_guide_center(screen))
 	await DragInput.lay_out()
 	assert_true(not panel.visible, "closed, and not opened again")
 	screen.free()
 
 
-func test_a_drag_scrolls_the_key_and_leaves_it_open() -> void:
+func test_a_drag_scrolls_the_map_guide_and_leaves_it_open() -> void:
 	var screen := await _open_map()
 	var panel: Control = screen.get_node("LegendPanel")
-	DragInput.tap(_key_center(screen))
+	DragInput.tap(_guide_center(screen))
 	await DragInput.lay_out()
 	var scroll: ScrollContainer = panel.find_child("LegendScroll", true, false)
 	var bar := scroll.get_v_scroll_bar()
-	assert_true(bar.max_value > bar.page, "the key is longer than its scroll area")
+	assert_true(bar.max_value > bar.page, "the guide is longer than its scroll area")
 	var start := scroll.get_global_rect().get_center()
 	await DragInput.drag(start, start - Vector2(0, 100))
 	assert_true(panel.visible, "still open")
@@ -96,7 +131,7 @@ func _open_map() -> Control:
 	return screen
 
 
-static func _key_center(screen: Control) -> Vector2:
+static func _guide_center(screen: Control) -> Vector2:
 	return (screen.get_node("%LegendButton") as Control).get_global_rect().get_center()
 
 

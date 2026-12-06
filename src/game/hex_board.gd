@@ -48,6 +48,61 @@ const PREDATOR_NUMBER_SIZE := 20
 ## hex radius.
 const PREDATOR_BADGE := 0.22
 const PREDATOR_LIFT := 0.6
+## Every mark _draw puts on a hex, in the order the Map guide lists them. The Map guide
+## builds one row from each, so a mark added to _draw belongs here too, or the guide
+## cannot explain it. swatch holds the LegendPanel.Swatch fields that draw the mark on a
+## plain hex. A mark with per_rival gets one row per rival, in that rival's color.
+const MARKS: Array[Dictionary] = [
+	{
+		"id": "Lit",
+		"title": "Reachable",
+		"line": "Your species can spread or move here.",
+		"swatch": {"outline": LIT_COLOR},
+	},
+	{
+		"id": "Selected",
+		"title": "Selected",
+		"line": "The hex you tapped.",
+		"swatch": {"outline": SELECTED_COLOR}
+	},
+	{
+		"id": "Warning",
+		"title": "Event coming",
+		"line": "An event will strike here soon.",
+		"swatch": {"inset": WARNING_COLOR},
+	},
+	{
+		"id": "Struck",
+		"title": "Event",
+		"line": "An event strikes here now.",
+		"swatch": {"tint": STRUCK_COLOR}
+	},
+	{
+		"id": "Closed",
+		"title": "Closed",
+		"line": "Your species needs a new trait to enter.",
+		"swatch": {"tint": CLOSED_COLOR},
+	},
+	{
+		"id": "Population",
+		"title": "Population",
+		"line": "How many of your species live here.",
+		"swatch": {"circle": POPULATION_COLOR},
+	},
+	{
+		"id": "Rival",
+		"title": "Rival",
+		"line": "A rival species, and how many of them live here.",
+		"swatch": {"circle": RIVAL_COLORS[0], "circle_edge": RIVAL_EDGE_COLOR},
+		"per_rival": true,
+	},
+	{
+		"id": "Predators",
+		"title": "Predators",
+		"line": "Predators here, and how many.",
+		"swatch": {"badge": PREDATOR_COLOR},
+	},
+]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
 ## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.
