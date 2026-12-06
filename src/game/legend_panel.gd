@@ -12,6 +12,7 @@ extends Control
 const HexBoard := preload("res://src/game/hex_board.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
 ## One short line for each biome in HexBoard.BIOME_COLORS.
 const BIOME_LINES := {
@@ -40,8 +41,6 @@ const NO_PRESS := Vector2(-INF, -INF)
 const TITLE := "Map guide"
 
 var _list: VBoxContainer
-## The rivals' names in the order of the game's rivals, empty before a game has rivals.
-var _rival_names: Array[String] = []
 ## The index in _list of the first rival row.
 var _rival_rows := 0
 ## Where the finger went down on the open panel, or NO_PRESS.
@@ -63,6 +62,7 @@ func _init() -> void:
 	add_child(outer)
 	var sheet := PanelContainer.new()
 	sheet.name = "Sheet"
+	sheet.add_theme_stylebox_override("panel", FullScreenSheet.background())
 	outer.add_child(sheet)
 	var inner := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -129,7 +129,8 @@ func _fill(names: Dictionary) -> void:
 	for mark: Dictionary in HexBoard.MARKS:
 		if mark.get("per_rival", false):
 			_rival_rows = _list.get_child_count()
-			_add_rival_rows(mark, _rival_names)
+			var no_rivals: Array[String] = []
+			_add_rival_rows(mark, no_rivals)
 		else:
 			_add_mark("Mark_" + mark["id"], mark["title"], mark["line"], mark["swatch"])
 
@@ -137,7 +138,6 @@ func _fill(names: Dictionary) -> void:
 ## One row per rival, named and in its color, in place of the one generic rival row.
 ## names in the order of the game's rivals.
 func show_rivals(names: Array[String]) -> void:
-	_rival_names = names
 	for row: Node in _list.get_children():
 		if row.name.begins_with("Mark_Rival"):
 			_list.remove_child(row)

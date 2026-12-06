@@ -87,6 +87,17 @@ func test_the_panel_is_called_map_guide() -> void:
 	screen.free()
 
 
+## The default theme's panel is half see-through, so the map and the story showed through.
+func test_the_map_guide_sheet_is_opaque() -> void:
+	var panel: Control = LegendPanel.new()
+	var sheet: PanelContainer = panel.find_child("Sheet", true, false)
+	var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(style != null, "the sheet has a flat background")
+	if style != null:
+		assert_eq(style.bg_color.a, 1.0)
+	panel.free()
+
+
 func test_the_map_guide_button_opens_the_panel_and_a_tap_on_the_panel_closes_it() -> void:
 	var screen := await _open_map()
 	var panel: Control = screen.get_node("LegendPanel")
