@@ -1,0 +1,78 @@
+## The game clock: runs the inner steps of GameState on real time. advance() takes the
+## real seconds that passed and runs every inner step whose years have passed, in order.
+## A skip runs as GameState.end_turn() does: start_skip() with its first step, then the
+## steps, then finish_skip() after its last step. The clock makes no random draw, so a
+## seed plays the same game at every speed and frame rate.
+##
+##     var clock: RefCounted = GameClock.new(game)
+##     clock.speed = GameClock.SPEED_2X
+##     clock.advance(delta)
+##     var shown: int = clock.shown_population(region_id)
+extends RefCounted
+
+const GameState := preload("res://src/game/game_state.gd")
+
+## How many years pass in one real second at 1×: 1,000 years in 5 minutes. The only
+## number that sets how fast time runs; every rate that moves with time follows it.
+const YEARS_PER_SECOND := 1000.0 / 300.0
+const YEARS_PER_STEP := float(GameState.SKIP_YEARS) / GameState.SKIP_STEPS
+
+const SPEED_PAUSED := 0
+const SPEED_1X := 1
+const SPEED_2X := 2
+const SPEED_4X := 4
+const SPEEDS: Array[int] = [SPEED_PAUSED, SPEED_1X, SPEED_2X, SPEED_4X]
+
+## One of SPEEDS, the multiplier of the pace.
+var speed: int = SPEED_1X:
+	set(value):
+		assert(SPEEDS.has(value), "speed must be one of SPEEDS")
+		speed = value
+
+var _game: RefCounted
+## The inner step that runs next, from 0 to GameState.SKIP_STEPS - 1.
+var _next_step: int = 0
+## Years passed since the last inner step.
+var _years: float = 0.0
+
+
+func _init(game: RefCounted) -> void:
+	_game = game
+
+
+## Moves time on by delta real seconds at the current speed, and runs each inner step
+## the years cover.
+func advance(delta: float) -> void:
+	_years += delta * YEARS_PER_SECOND * speed
+	while _years >= YEARS_PER_STEP:
+		_years -= YEARS_PER_STEP
+		_run_next_step()
+
+
+## The way to the next inner step, from 0 just after a step to 1 when it runs.
+func fraction() -> float:
+	return clampf(_years / YEARS_PER_STEP, 0.0, 1.0)
+
+
+## The population the map shows in the region now: at fraction() 0 its value at the
+## last step, at 1 the one the next step gives by the species' rules. Fights with rivals
+## at the start of a skip are not foreseen.
+func shown_population(region_id: int) -> int:
+	var size: int = _game.populations.get(region_id, 0)
+	if size <= 0:
+		return 0
+	# The same rule the step runs, as RivalTurn uses it; it draws nothing and changes nothing.
+	var change: Dictionary = _game._next_size(
+		region_id, size, _game.fit(region_id), _game.unlocked, _next_step
+	)
+	return roundi(lerpf(size, change["next"], fraction()))
+
+
+func _run_next_step() -> void:
+	if _next_step == 0:
+		_game.start_skip()
+	_game.run_step(_next_step)
+	_next_step += 1
+	if _next_step == GameState.SKIP_STEPS:
+		_game.finish_skip()
+		_next_step = 0
