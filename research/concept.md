@@ -180,7 +180,9 @@ be bad. Seedborn solves both with seeds.
   planet seed shares the whole run.
 - **Handmade parts, seeded routes.** The team designs the building blocks by hand:
   traits, body parts, biomes, techs and the tags that link them. The seed only picks
-  and combines them. Every branch can still be tested and balanced by hand.
+  and combines them. Every branch can still be tested and balanced by hand. Traits are
+  the exception: the seed builds most of them from parts (see "Skill tree"), so the tree
+  feels endless. Decided on 6 Dec 2026.
 - **A chain of generators.** Each layer is generated from the seed plus the layer
   before it, the same way the chain works in play:
   1. Seed → planet and biomes (the easier part).
@@ -284,8 +286,26 @@ of this section, they win.
   survive, or that survive a planet event. The player chooses each turn between safe
   growth in good regions and fast evolution at the harsh edges.
 - **Skill tree:** traits are the nodes, in tiers. The seed of life is the root, and
-  tier 1 grows from it; higher tiers build on lower ones. The whole tree is written by hand; each game shows
-  only the part its planet and chemistry allow. The player sees the whole tree from the
+  tier 1 grows from it; higher tiers build on lower ones. The tree must never feel the
+  same twice: two games share almost no traits, so the player has the feeling of an
+  endless tree (decided 6 Dec 2026, replacing the single handwritten tree):
+  - **50 traits per game**, in the three kinds Body, Senses and Metabolism.
+  - **Most traits are generated** from a part (by kind: legs, fins, shell, eyes,
+    whiskers, gut, lungs …), a material taken from the planet's biomes, chemistry and
+    dials (basalt, frost, rust, glass, brine …) and an effect from the game's rules
+    (opens a biome, shields from an event, raises fit, gives EP). The name and the
+    description come from the parts, through word lists and sentence patterns the
+    narrator writes. A higher tier makes its parent's effect stronger and keeps its
+    material, so a branch reads as one line of growth (Basalt Fins → Basalt Rudder →
+    Magma Diver). Tier 1 follows the planet, so an ice planet's tree looks unlike a
+    lava planet's.
+  - **Handwritten traits are rarities.** The seed mixes a few into each game, and none
+    is in every game. The pool of rarities keeps growing: new handwritten traits are
+    added over time.
+  - **Shared seeds may break** with this change; a seed still gives the same tree on
+    every device.
+
+  Each game shows only the part its planet and chemistry allow. The player sees the whole tree from the
   start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
   at least one tier 2 trait, and each tier 2 trait to at least one tier 3 trait, so no
   branch stops before tier 3 (decided 29 Nov 2026). Points unlock a node once its parent is unlocked. Some
