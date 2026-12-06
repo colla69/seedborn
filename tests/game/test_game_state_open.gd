@@ -61,7 +61,7 @@ func test_opens_ground_names_closed_biomes_and_forgets_them_once_open() -> void:
 	game.pending_choice = GameState.NO_CHOICE
 	var neighbor: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	var opener := _tier_one_opener(game, neighbor)
-	var biome_name: String = game._biome_name(game.region_map.regions[neighbor]["biome"])
+	var biome_name: String = game.biome_name(game.region_map.regions[neighbor]["biome"])
 	assert_true(game.opens_ground(opener).has(biome_name), str(game.opens_ground(opener)))
 	assert_eq(game.opens_ground("seed_of_life"), [] as Array[String])
 	game.evolution_points = 100
