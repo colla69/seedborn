@@ -47,8 +47,7 @@ func test_a_losing_attack_asks_first_and_cancel_changes_nothing() -> void:
 	screen.get_node("%SpreadChoice").pressed.emit()
 	assert_true(confirm.visible, "a loss asks first")
 	assert_eq(
-		screen.get_node("%AttackQuestion").text,
-		"Attack the Testlings? All 10 attackers will die."
+		screen.get_node("%AttackQuestion").text, "Attack the Testlings? All 10 attackers will die."
 	)
 	assert_eq(game.populations, {SPECIES_REGION: 20}, "no attack before the answer")
 	screen.get_node("%CancelAttackButton").pressed.emit()
