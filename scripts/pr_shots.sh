@@ -13,14 +13,27 @@ branch="shots/pr-$1"
 shift
 repo="$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')"
 
+# A later run for the same pull request adds to the branch. ls-remote exits with 2 when
+# the branch does not exist yet; any other failure stops the script.
+parent=()
+found=0
+git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null || found=$?
+if [[ $found -eq 0 ]]; then
+  git fetch -q origin "refs/heads/$branch"
+  parent=(-p "$(git rev-parse FETCH_HEAD)")
+elif [[ $found -ne 2 ]]; then
+  exit "$found"
+fi
+
 # Builds the commit in a private index, so the checkout and its index stay as they are.
+# git reads an existing empty file as a broken index, so the file is removed and only its
+# name is kept.
 index="$(mktemp)"
+rm -f "$index"
 trap 'rm -f "$index"' EXIT
 export GIT_INDEX_FILE="$index"
-parent=()
-if git fetch -q origin "refs/heads/$branch" 2>/dev/null; then
-  parent=(-p "$(git rev-parse FETCH_HEAD)")
-  git read-tree FETCH_HEAD
+if [[ ${#parent[@]} -gt 0 ]]; then
+  git read-tree "${parent[1]}"
 else
   git read-tree --empty
 fi
