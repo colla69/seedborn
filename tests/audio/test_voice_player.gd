@@ -140,6 +140,33 @@ func test_a_speed_outside_the_range_is_clamped() -> void:
 	assert_eq(settings.speed, VoiceSettings.MIN_SPEED)
 
 
+func test_the_first_tap_unlocks_speech_once_before_any_line() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var speaker: Node = setup[1]
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	root.push_input(press)
+	assert_eq(speaker.unlocks, 0, "a touch counts as a tap when it ends, as on the web")
+	var release := InputEventScreenTouch.new()
+	root.push_input(release)
+	assert_eq(speaker.unlocks, 1, "the first tap unlocks")
+	assert_eq(speaker.lines_before_unlock, 0, "before any line")
+	var game := GameState.new_game(7, true)
+	game.end_turn()
+	player.say(game.last_story)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click)
+	click.pressed = false
+	root.push_input(click)
+	root.push_input(release)
+	assert_eq(speaker.unlocks, 1, "only once")
+	player.free()
+
+
 ## [player, speaker], the player in the tree. fresh deletes the saved settings first.
 func _player(fresh: bool = true) -> Array:
 	if fresh:
