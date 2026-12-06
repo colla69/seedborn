@@ -77,7 +77,7 @@
       "near": true,
       "single": true,
       "repeat": 4,
-      "book": ["open"],
+      "book": ["open", "close"],
       "early_close": ["region_out_of_reach"],
       "beats": {
         "open": [
@@ -253,12 +253,16 @@
             "Then the {event} came, and they were still there to meet it.",
             "The {event} struck {where}, and they took it where they stood.",
             "The {event} fell on them where they had stayed.",
-            "The {event} broke over {where}, and they met it as they were."
+            "The {event} broke over {where}, and they met it as they were.",
+            "The {event} reached {where}, and found them still there.",
+            "Then the {event} came down on {where}, all around them."
           ], "spoken": [
             "Then the danger came, and they were still there to meet it.",
             "The danger struck, and they took the blow where they stood.",
             "The danger fell on them where they had stayed.",
-            "The danger broke over them, and they met it as they were."
+            "The danger broke over them, and they met it as they were.",
+            "The danger came, and found them still there.",
+            "Then the danger came down, all around them."
           ]},
           {"fact": "event_struck",
             "again": "Once again, the {event} broke over {where}.", "lines": [
@@ -384,11 +388,15 @@
           {"fact": "rival_fight_lost", "lines": [
             "The {rival} and they fought for the border. The {rival} won, and many of them died.",
             "They fought the {rival} for the land and lost. Many of them died there.",
-            "The fight with the {rival} went badly. Many of them died there."
+            "The fight with the {rival} went badly. Many of them died there.",
+            "The {rival} beat them at the border, and they paid for it in lives.",
+            "The border went to the {rival}. Their dead lay along it."
           ], "spoken": [
             "They fought the other kind for the border. The other kind won, and many of them died.",
             "They fought the other kind for the land and lost. Many of them died there.",
-            "The fight with the other kind went badly. Many of them died there."
+            "The fight with the other kind went badly. Many of them died there.",
+            "The other kind beat them at the border, and they paid for it in lives.",
+            "The border went to the other kind. Their dead lay along it."
           ]},
           {"fact": "rival_fight_won", "lines": [
             "The {rival} and they fought for the border. They won, and the {rival} fell back.",

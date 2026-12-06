@@ -266,12 +266,13 @@ func tell(game: RefCounted) -> Array[Dictionary]:
 ## Adds the player's choice on this turn to the record: choice is "spread", "move",
 ## "unlock", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
 ## slots the names its line may use, {"region"}, {"trait"} or {"event"}, and for a flee
-## also {"where"}, the land they left. Call it for a spread or a move before the choice
-## changes game.populations: those also note "held", whether the species held a region of
-## that name already, and "returning", whether the story told them gone from a land of
-## that name since they last went into one, so the book and the turn after tell a return.
-func note_choice(game: RefCounted, choice: String, slots: Dictionary) -> void:
+## also {"where"}, the land they left; extra goes into the entry: an unlock's "why", or "to",
+## the region id a spread, move or flee went into. Call it for a spread or a move before
+## the choice changes game.populations: those note "held", whether they held a region of
+## that name already, and "returning", whether the story told them gone from such a land.
+func note_choice(game: RefCounted, choice: String, slots: Dictionary, extra := {}) -> void:
 	var entry := {"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots}
+	entry.merge(extra)
 	if choice in FLEE_CHOICES:
 		_left[slots["where"]] = true
 	if choice in MOVE_CHOICES:

@@ -19,35 +19,49 @@ func test_a_chapter_of_more_than_one_turn_has_more_than_one_paragraph() -> void:
 		assert_true(paragraphs.size() > 1, "seed %d: %s" % [seed_value, paragraphs])
 
 
-## A thread's open beat starts a paragraph, unless a join or another open beat just
-## started one: then it follows them, so neither stands alone.
+## A thread's open beat starts a paragraph, unless a sentence that started one or another
+## open beat comes just before it, so neither stands alone, or an event told in the
+## paragraph has not ended yet: an event's warning and its end stay together (issue #185).
 func test_a_thread_that_opens_starts_a_paragraph() -> void:
 	var opens := 0
 	var shared := 0
 	for seed_value: int in SEEDS:
-		var game := _played(seed_value)
-		var paragraphs := Book.chapter_one(game)
-		var sentences := Book.sentences(game)
+		var sentences := Book.sentences(_played(seed_value))
+		var going := {}
 		for i: int in range(1, sentences.size()):
-			if not sentences[i]["opens"]:
-				continue
-			opens += 1
-			var first := i
-			while first > 0 and _starts_a_run(sentences[first - 1]):
-				first -= 1
-			shared += 1 if first < i else 0
-			var texts: Array = sentences.slice(first, i + 1).map(
-				func(s: Dictionary) -> String: return s["text"]
-			)
-			var start := " ".join(texts)
-			var starts := paragraphs.any(func(p: String) -> bool: return p.begins_with(start))
-			assert_true(starts, "seed %d: %s" % [seed_value, start])
+			var sentence: Dictionary = sentences[i]
+			var before: Dictionary = sentences[i - 1]
+			if sentence["opens"] and going.is_empty():
+				opens += 1
+				var follows: bool = before["starts"] or before["opens"]
+				shared += 1 if follows and not sentence["starts"] else 0
+				assert_true(
+					sentence["starts"] or follows, "seed %d: %s" % [seed_value, sentence["text"]]
+				)
+			if sentence.has("event_open"):
+				going[sentence["event_open"]] = true
+			going.erase(sentence.get("event_end", -1))
 	assert_true(opens > 0, "no thread opened in the book")
 	assert_true(shared > 0, "no two threads opened together")
 
 
-static func _starts_a_run(sentence: Dictionary) -> bool:
-	return sentence["kind"] == Book.JOIN or sentence["opens"]
+## "Years after the fight with the Quopax, ..." Each paragraph after the first starts with
+## a lead tied to the one before, or with a join when its first word keeps its capital.
+func test_every_paragraph_after_the_first_starts_with_a_lead_or_a_join() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+	var starts: Array[String] = []
+	for key: String in data["leads"]:
+		for lead: String in data["leads"][key]:
+			starts.append(lead.get_slice("{", 0))
+	starts.append_array(data["joins"])
+	var leads := 0
+	for seed_value: int in SEEDS:
+		var paragraphs := Book.chapter_one(_played(seed_value))
+		for paragraph: String in paragraphs.slice(1):
+			var led := starts.any(func(s: String) -> bool: return paragraph.begins_with(s))
+			assert_true(led, "seed %d: %s" % [seed_value, paragraph])
+			leads += 1 if not data["joins"].any(paragraph.begins_with) else 0
+	assert_true(leads > 0, "no paragraph started with a lead")
 
 
 static func _played(seed_value: int) -> RefCounted:
