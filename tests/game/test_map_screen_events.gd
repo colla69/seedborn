@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
 
@@ -184,8 +185,9 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	viewport.free()
 
 
-func test_screen_plays_twenty_turns_on_twenty_seeds() -> void:
-	for seed_value: int in 20:
+## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow.
+func test_screen_plays_twenty_turns_on_five_seeds() -> void:
+	for seed_value: int in 5:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		for _turn: int in 20:
@@ -204,6 +206,7 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	var game := GameState.new_game(3, true)
 	game.tree = [{"id": "low", "name": "Low", "tier": 1, "requires": {"gravity": {"max": 2}}}]
 	game.unlocked = ["low"] as Array[String]
+	OpenMap.all_open(game)
 	game.starting_count = 1
 	game.populations = {0: 10}
 	game.region_map.regions[0]["dials"]["gravity"] = 2

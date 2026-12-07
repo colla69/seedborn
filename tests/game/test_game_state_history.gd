@@ -10,7 +10,8 @@ const NEIGHBOR := 3
 
 
 func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
-	var history: Array[Dictionary] = _scripted_game().history
+	var game := _scripted_game()
+	var history: Array[Dictionary] = game.history
 	for entry: Dictionary in [
 		_entry(1, "event", "Volcano announced: in about %s" % GameState.years_text(3), -1),
 		_entry(4, "event", "Volcano hits Plains", START),
@@ -19,7 +20,7 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(4, "action", "Spread to Deep Caves: 15 went", NEIGHBOR),
 		_entry(4, "region", "Left Deep Caves", NEIGHBOR),
 		_entry(4, "action", "Moved to Plains: 15 went", START),
-		_entry(4, "evolve", "Unlocked Heat Pits for 5 EP", -1),
+		_entry(4, "evolve", "Unlocked %s for 5 EP" % _first_trait(game)["name"], -1),
 		_entry(7, "event", "Volcano ends", -1),
 		_entry(7, "event", "Survivors: +4 EP", -1),
 		_entry(7, "points", "+7 EP: 3 base, 0 pressure, 4 survivors", -1),
@@ -63,10 +64,18 @@ func _scripted_game() -> RefCounted:
 		game.end_turn()
 	assert_true(game.spread(START, NEIGHBOR), "spread")
 	assert_true(game.move(NEIGHBOR, START), "move")
-	assert_true(game.unlock("heat_pits"), "unlock")
+	assert_true(game.unlock(_first_trait(game)["id"]), "unlock")
 	for turn: int in 4:
 		game.end_turn()
 	return game
+
+
+## The first tier 1 trait of the game's tree that the species may unlock in its start region.
+static func _first_trait(game: RefCounted) -> Dictionary:
+	for entry: Dictionary in game.tree:
+		if int(entry["tier"]) == 1 and entry.get("needs_region", []).is_empty():
+			return entry
+	return {}
 
 
 ## Seed 42 announces a volcano over its start region before the first turn.

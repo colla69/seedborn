@@ -34,6 +34,7 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const TreeIndex := preload("res://src/evolution/tree_index.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -139,6 +140,7 @@ var region_map: RefCounted
 var chemistry: Dictionary
 ## This game's skill tree, in catalog order.
 var tree: Array = []
+var tree_index: RefCounted = TreeIndex.new()
 ## Ids of the traits the species has: the starting ones first, then in unlock order.
 var unlocked: Array[String] = []
 var starting_count: int = 0
@@ -210,7 +212,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.planet = PlanetGenerator.generate(seed_value, is_mild)
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
-	game.tree = SkillTree.build(game.planet, game.chemistry["id"], game.region_map)
+	game.tree = SkillTree.build(seed_value, game.planet, game.region_map)
 	for entry: Dictionary in TraitPicker.starting_traits(game.tree):
 		game.unlocked.append(entry["id"])
 	game.starting_count = game.unlocked.size()
@@ -496,8 +498,8 @@ func can_move(from_id: int, to_id: int) -> bool:
 func is_open(region_id: int) -> bool:
 	if region_id == start_region:
 		return true
-	var openers := TraitEffects.openers(tree, opened_by, region_map.regions[region_id]["biome"])
-	return openers.any(func(id: String) -> bool: return unlocked.has(id))
+	var biome: String = region_map.regions[region_id]["biome"]
+	return unlocked.any(tree_index.opens.bind(biome, tree, opened_by))
 
 
 ## Names of the traits of this game's tree that open the region's biome, in tree order.
@@ -519,7 +521,7 @@ func opens_ground(trait_id: String) -> Array[String]:
 			on_map[region["biome"]] = true
 	var names: Array[String] = []
 	for biome_id: String in opened_by:
-		if on_map.has(biome_id) and TraitEffects.openers(tree, opened_by, biome_id).has(trait_id):
+		if on_map.has(biome_id) and tree_index.opens(trait_id, biome_id, tree, opened_by):
 			names.append(biome_name(biome_id))
 	return names
 
@@ -844,10 +846,7 @@ static func _requirement(text: String, met: bool) -> Dictionary:
 
 
 func _tree_entry(trait_id: String) -> Dictionary:
-	for entry: Dictionary in tree:
-		if entry["id"] == trait_id:
-			return entry
-	return {}
+	return tree_index.entry(tree, trait_id)
 
 
 ## Only the parents in this game's tree: the others can never be unlocked.

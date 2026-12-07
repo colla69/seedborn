@@ -2,6 +2,7 @@
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 const SEEDS := 200
 
@@ -71,7 +72,8 @@ func test_opens_ground_names_closed_biomes_and_forgets_them_once_open() -> void:
 
 ## The id of a tier 1 trait of the game's tree that opens the region, or "".
 static func _tier_one_opener(game: RefCounted, region_id: int) -> String:
-	var openers: Array = game.opened_by[game.region_map.regions[region_id]["biome"]]
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	var openers := TraitEffects.openers(game.tree, game.opened_by, biome)
 	for entry: Dictionary in game.tree:
 		if entry["tier"] == 1 and openers.has(entry["id"]):
 			return entry["id"]

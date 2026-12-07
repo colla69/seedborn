@@ -1,7 +1,10 @@
-## Makes skill tree traits from a seed and a planet, each from a part, a material and an
-## effect, with the words in data/trait_words.json. A branch is three traits, tier 1 to 3,
-## of one part and one material. Tier 1 takes a material this planet has; each higher tier
-## keeps its parent's material and adds one effect to the parent's.
+## Makes the traits of a skill tree from a seed, a planet and the biomes on its map, each
+## from a part, a material and an effect, with the words in data/trait_words.json. A branch
+## is three traits, tier 1 to 3, of one part and one material. Tier 1 takes a material this
+## planet has; each higher tier keeps its parent's material and adds one effect to the
+## parent's. The first branches each open one biome of the map at tier 1, so every biome
+## has a way in. A few branches fork at the top into two tier 3 traits that exclude each
+## other: the "or" pairs of the tree.
 ##
 ## The entries have the shape of data/traits.json, plus "material", "part" and the effects:
 ## "opens" (biome ids, as "opened_by" in data/biomes.json), "protects" (predator kind ids,
@@ -9,7 +12,7 @@
 ## game_state.gd reads these effects. "requires" is the material's planet condition, so the
 ## trait raises fit where the material is found.
 ##
-##   var traits := TraitGenerator.generate(world_seed, planet, 6)
+##   var traits := TraitGenerator.generate(world_seed, planet, ["plains", "shallows"], 49)
 extends RefCounted
 
 const Planet := preload("res://src/world/planet.gd")
@@ -32,86 +35,180 @@ const EFFECT_ORDER := {
 	"metabolism": [EP, OPENS, PROTECTS],
 }
 const EP_PER_STEP := 1
+## How many branches fork at the top when the count allows it. Each fork is one "or" pair.
+const FORKS := 4
+## The index in a part's "names" of the second tier 3 trait of a fork.
+const FORK_FORM := TOP_TIER
+const FORK_SUFFIX := "fork"
+
+## The shipped data, loaded once: a tree is built for every new game and every rival check.
+static var _words: Dictionary
+static var _predators: Array
+static var _biome_names := {}
+static var _predator_names := {}
+
+var _rng: SeedRng
+var _dials: Dictionary
+var _materials: Array
+var _map_biomes: Array
+var _used_pairs := {}
 
 
-## branch_count branches of TOP_TIER traits each, tier 1 after the seed of life. Fewer when
-## the planet's materials and the parts run out of new pairs.
-static func generate(world_seed: int, planet: Planet, branch_count: int) -> Array[Dictionary]:
-	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WORDS_PATH))
-	var rng := SeedRng.new(SeedRng.derive(world_seed, "traits"))
-	var dials := planet.to_dict()
-	var materials: Array = words["materials"].filter(
-		func(material: Dictionary) -> bool: return Conditions.meets(dials, material["when"])
+## trait_count traits, tier 1 after the seed of life: as many whole branches as fit beside
+## FORKS forks, the first ones opening the biomes of map_biomes in order, then a fork on
+## the first branches until the count is reached. Fewer when the planet's materials and
+## the parts run out of new pairs.
+static func generate(
+	world_seed: int, planet: Planet, map_biomes: Array, trait_count: int
+) -> Array[Dictionary]:
+	var maker := new()
+	maker._start(world_seed, planet, map_biomes)
+	var plans := maker._plans(floori((trait_count - FORKS) / float(TOP_TIER)))
+	var forks := mini(trait_count - plans.size() * TOP_TIER, plans.size())
+	var all_steps: Array = plans.map(
+		func(plan: Dictionary) -> Array: return maker._effect_steps(plan)
 	)
-	var biomes := _planet_biomes(dials)
-	var predators := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
-	_shuffle(materials, rng)
+	var forked := _fork_picks(all_steps, forks)
 	var traits: Array[Dictionary] = []
-	var used_pairs := {}
-	for index: int in branch_count:
-		var kind: String = KINDS[index % KINDS.size()]
-		var material: Dictionary = materials[index % materials.size()]
-		var parts: Array = words["parts"][kind].filter(
-			func(option: Dictionary) -> bool: return Conditions.meets(dials, option.get("when", {}))
-		)
-		var part := _unused_part(parts, material, used_pairs, rng)
-		if part.is_empty():
-			continue
-		var steps := _effect_steps(kind, material, biomes, predators, rng)
-		var parent := ROOT_ID
-		for tier: int in range(1, TOP_TIER + 1):
-			var entry := _make_trait(words, kind, part, material, tier, steps.slice(0, tier), rng)
-			entry["after"] = [parent]
-			if tier == TOP_TIER and not traits[-2][OPENS].is_empty():
-				entry["needs_region"] = traits[-2][OPENS].duplicate()
-			traits.append(entry)
-			parent = entry["id"]
+	for index: int in plans.size():
+		traits.append_array(maker._branch(plans[index], all_steps[index], forked.has(index)))
 	return traits
 
 
-## Biome id → biome entry, for the biomes this planet can have.
-static func _planet_biomes(dials: Dictionary) -> Dictionary:
-	var found := {}
+## The indexes of the count branches that fork: first those whose two tier 3 choices
+## differ, in order, so an "or" pair is a real choice; twins only when nothing else is left.
+static func _fork_picks(all_steps: Array, count: int) -> Array[int]:
+	var picks: Array[int] = []
+	for twins: bool in [false, true]:
+		for index: int in all_steps.size():
+			var steps: Array = all_steps[index]
+			var same: bool = steps[TOP_TIER - 1] == steps[TOP_TIER]
+			if picks.size() < count and same == twins:
+				picks.append(index)
+	return picks
+
+
+func _start(world_seed: int, planet: Planet, map_biomes: Array) -> void:
+	_load_data()
+	_rng = SeedRng.new(SeedRng.derive(world_seed, "traits"))
+	_dials = planet.to_dict()
+	_map_biomes = map_biomes
+	_materials = _words["materials"].filter(
+		func(material: Dictionary) -> bool: return Conditions.meets(_dials, material["when"])
+	)
+	_shuffle(_materials, _rng)
+
+
+static func _load_data() -> void:
+	if not _words.is_empty():
+		return
+	_words = JSON.parse_string(FileAccess.get_file_as_string(WORDS_PATH))
+	_predators = PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
+	for predator: Dictionary in _predators:
+		_predator_names[predator["id"]] = predator["name"]
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		if Conditions.meets(dials, biome["requires"]):
-			found[biome["id"]] = biome
-	return found
+		_biome_names[biome["id"]] = str(biome["name"]).to_lower()
 
 
-static func _unused_part(
-	parts: Array, material: Dictionary, used_pairs: Dictionary, rng: SeedRng
-) -> Dictionary:
-	var order := parts.duplicate()
-	_shuffle(order, rng)
-	for part: Dictionary in order:
-		var pair := "%s_%s" % [material["id"], part["id"]]
-		if not used_pairs.has(pair):
-			used_pairs[pair] = true
-			return part
+## Up to wanted branch plans, each {"kind", "material", "part", "opened"}: first one that
+## opens each map biome, then the kinds in turn with the materials in turn.
+func _plans(wanted: int) -> Array[Dictionary]:
+	var plans: Array[Dictionary] = []
+	for biome: String in _map_biomes:
+		if plans.size() < wanted:
+			var plan := _opener_plan(biome)
+			if not plan.is_empty():
+				plans.append(plan)
+	var index := 0
+	var misses := 0
+	while plans.size() < wanted and misses < KINDS.size() * _materials.size():
+		var plan := _plan(KINDS[index % KINDS.size()], _materials[index % _materials.size()])
+		index += 1
+		misses = misses + 1 if plan.is_empty() else 0
+		if not plan.is_empty():
+			plans.append(plan)
+	return plans
+
+
+## A branch whose tier 1 opens biome: of a material found there when the planet has one,
+## and of a body part when one is left.
+func _opener_plan(biome: String) -> Dictionary:
+	var materials := _materials.filter(
+		func(material: Dictionary) -> bool: return material["biomes"].has(biome)
+	)
+	materials.append_array(
+		_materials.filter(
+			func(material: Dictionary) -> bool: return not material["biomes"].has(biome)
+		)
+	)
+	for material: Dictionary in materials:
+		for kind: String in KINDS:
+			var plan := _plan(kind, material)
+			if not plan.is_empty():
+				plan["opened"] = [biome]
+				return plan
 	return {}
 
 
-## TOP_TIER effects, each {"opens": id}, {"protects": id} or {"ep": n}, taking the kind's
-## effect types in turn. A type with nothing left on this planet is skipped; EP never runs out.
-static func _effect_steps(
-	kind: String, material: Dictionary, biomes: Dictionary, predators: Array, rng: SeedRng
-) -> Array[Dictionary]:
-	var lands: Array = material["biomes"].filter(func(id: String) -> bool: return biomes.has(id))
-	var hunters: Array = predators.filter(
+## A plan with an unused part of kind for material, or {} when none is left.
+func _plan(kind: String, material: Dictionary) -> Dictionary:
+	var parts: Array = _words["parts"][kind].filter(
+		func(option: Dictionary) -> bool: return Conditions.meets(_dials, option.get("when", {}))
+	)
+	_shuffle(parts, _rng)
+	for part: Dictionary in parts:
+		var pair := "%s_%s" % [material["id"], part["id"]]
+		if not _used_pairs.has(pair):
+			_used_pairs[pair] = true
+			return {"kind": kind, "material": material, "part": part, "opened": []}
+	return {}
+
+
+## The TOP_TIER traits of the plan, and with forked a second tier 3 trait that takes the
+## next effect of steps in place of the last one. The two tier 3 traits exclude each other.
+func _branch(plan: Dictionary, steps: Array[Dictionary], forked: bool) -> Array[Dictionary]:
+	var traits: Array[Dictionary] = []
+	var parent := ROOT_ID
+	for tier: int in range(1, TOP_TIER + 1):
+		traits.append(_make_trait(plan, tier, tier - 1, steps.slice(0, tier), parent))
+		parent = traits[-1]["id"]
+	if forked:
+		var fork_steps := steps.slice(0, TOP_TIER - 1)
+		fork_steps.append(steps[TOP_TIER])
+		var fork := _make_trait(plan, TOP_TIER, FORK_FORM, fork_steps, traits[-2]["id"])
+		traits[-1]["excludes"] = [fork["id"]]
+		fork["excludes"] = [traits[-1]["id"]]
+		traits.append(fork)
+	return traits
+
+
+## TOP_TIER + 1 effects, each {"opens": id}, {"protects": id} or {"ep": n}: the plan's
+## opened biomes first, then the kind's effect types in turn. A type with nothing left on
+## this map is skipped; EP never runs out.
+func _effect_steps(plan: Dictionary) -> Array[Dictionary]:
+	var material: Dictionary = plan["material"]
+	var opened: Array = plan["opened"]
+	var lands: Array = material["biomes"].filter(
+		func(id: String) -> bool: return _map_biomes.has(id) and not opened.has(id)
+	)
+	var around: Array = lands + opened
+	var hunters: Array = _predators.filter(
 		func(predator: Dictionary) -> bool:
-			return predator["biomes"].any(func(id: String) -> bool: return lands.has(id))
+			return predator["biomes"].any(func(id: String) -> bool: return around.has(id))
 	)
 	var candidates := {
 		OPENS: lands.duplicate(),
 		PROTECTS: hunters.map(func(predator: Dictionary) -> String: return predator["id"]),
 		EP: [],
 	}
-	_shuffle(candidates[OPENS], rng)
-	_shuffle(candidates[PROTECTS], rng)
+	_shuffle(candidates[OPENS], _rng)
+	_shuffle(candidates[PROTECTS], _rng)
 	var steps: Array[Dictionary] = []
-	while steps.size() < TOP_TIER:
-		for effect: String in EFFECT_ORDER[kind]:
-			if steps.size() == TOP_TIER:
+	for biome: String in opened:
+		steps.append({OPENS: biome})
+	while steps.size() <= TOP_TIER:
+		for effect: String in EFFECT_ORDER[plan["kind"]]:
+			if steps.size() > TOP_TIER:
 				break
 			if effect == EP:
 				steps.append({EP: EP_PER_STEP})
@@ -120,20 +217,20 @@ static func _effect_steps(
 	return steps
 
 
-static func _make_trait(
-	words: Dictionary,
-	kind: String,
-	part: Dictionary,
-	material: Dictionary,
-	tier: int,
-	steps: Array[Dictionary],
-	rng: SeedRng
+## form is the index of the name in the part's and the material's "names": tier - 1, or
+## FORK_FORM for the second tier 3 trait of a fork.
+func _make_trait(
+	plan: Dictionary, tier: int, form: int, steps: Array[Dictionary], parent: String
 ) -> Dictionary:
+	var material: Dictionary = plan["material"]
+	var part: Dictionary = plan["part"]
+	var suffix := FORK_SUFFIX if form == FORK_FORM else str(tier)
 	var entry := {
-		"id": "%s_%s_%d" % [material["id"], part["id"], tier],
-		"name": "%s %s" % [material["names"][tier - 1], part["names"][tier - 1]],
-		"kind": kind,
+		"id": "%s_%s_%s" % [material["id"], part["id"], suffix],
+		"name": "%s %s" % [material["names"][tier - 1], part["names"][form]],
+		"kind": plan["kind"],
 		"tier": tier,
+		"after": [parent],
 		"requires": _requires(material, part),
 		"material": material["id"],
 		"part": part["id"],
@@ -141,22 +238,41 @@ static func _make_trait(
 		PROTECTS: [],
 		EP: 0,
 	}
-	var phrases: Array[String] = []
 	for step: Dictionary in steps:
 		if step.has(EP):
 			entry[EP] += step[EP]
 		else:
 			var effect: String = step.keys()[0]
 			entry[effect].append(step[effect])
+	if tier == TOP_TIER:
+		_add_needed_region(entry, steps.slice(0, TOP_TIER - 1))
+	entry["description"] = _description(entry, part, material)
+	return entry
+
+
+## A tier 3 trait needs the land that its tier 2 parent opened, from parent_steps, if any.
+static func _add_needed_region(entry: Dictionary, parent_steps: Array[Dictionary]) -> void:
+	var lands: Array = []
+	for step: Dictionary in parent_steps:
+		if step.has(OPENS):
+			lands.append(step[OPENS])
+	if not lands.is_empty():
+		entry["needs_region"] = lands
+
+
+func _description(entry: Dictionary, part: Dictionary, material: Dictionary) -> String:
+	var effects: Dictionary = _words["effects"]
+	var phrases: Array[String] = []
 	for biome: String in entry[OPENS]:
-		phrases.append(words["effects"][OPENS].format({"biome": _biome_name(biome)}))
+		phrases.append(effects[OPENS].format({"biome": _biome_names.get(biome, biome)}))
 	for predator: String in entry[PROTECTS]:
-		phrases.append(words["effects"][PROTECTS].format({"predator": _predator_name(predator)}))
+		var name: String = _predator_names.get(predator, predator)
+		phrases.append(effects[PROTECTS].format({"predator": name}))
 	if entry[EP] > 0:
-		phrases.append(words["effects"][EP])
+		phrases.append(effects[EP])
 	var adjective: String = material["adjective"]
-	var pattern: String = rng.pick(words["descriptions"][tier - 1])
-	entry["description"] = (
+	var pattern: String = _rng.pick(_words["descriptions"][int(entry["tier"]) - 1])
+	return (
 		pattern
 		. format(
 			{
@@ -168,7 +284,6 @@ static func _make_trait(
 			}
 		)
 	)
-	return entry
 
 
 ## The material's condition and the part's own, such as light for eyes. A dial both name
@@ -189,20 +304,6 @@ static func _join(phrases: Array[String]) -> String:
 	if phrases.size() == 1:
 		return phrases[0]
 	return ", ".join(phrases.slice(0, -1)) + " and " + phrases[-1]
-
-
-static func _biome_name(biome_id: String) -> String:
-	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		if biome["id"] == biome_id:
-			return str(biome["name"]).to_lower()
-	return biome_id
-
-
-static func _predator_name(predator_id: String) -> String:
-	for predator: Dictionary in PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH):
-		if predator["id"] == predator_id:
-			return predator["name"]
-	return predator_id
 
 
 ## Fisher–Yates through the seeded stream, since Array.shuffle() uses the global random.

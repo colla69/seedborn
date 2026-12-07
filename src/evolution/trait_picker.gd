@@ -3,7 +3,7 @@
 ##
 ##   var planet := PlanetGenerator.generate(world_seed, true)
 ##   var chemistry := ChemistryPicker.chemistry(world_seed, planet)
-##   var tree := SkillTree.build(planet, chemistry["id"], region_map)
+##   var tree := SkillTree.build(world_seed, planet, region_map)
 ##   var first := TraitPicker.starting_traits(tree)
 extends RefCounted
 
@@ -29,6 +29,14 @@ static func starting_traits(tree: Array) -> Array:
 	return tree.filter(
 		func(entry: Dictionary) -> bool: return int(entry["tier"]) == TraitCatalog.ROOT_TIER
 	)
+
+
+## The root of every skill tree, from the catalog.
+static func seed_of_life() -> Dictionary:
+	var roots: Array = _shipped_catalog().traits.filter(
+		func(entry: Dictionary) -> bool: return int(entry["tier"]) == TraitCatalog.ROOT_TIER
+	)
+	return roots[0].duplicate(true)
 
 
 static func _shipped_catalog() -> RefCounted:

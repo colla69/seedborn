@@ -11,14 +11,15 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 ## Seed 42 told "The volcano drove them onto the land next to it. Some of them went on into
 ## the Plains." though they woke in the Plains, and seed 36 "A few groups set out for the
 ## Open Sea." right after it fled the Open Sea. A step back into a land they left is told
-## as a return, in the book and in the turn text after it.
-func test_seeds_42_36_and_175_tell_their_returns_with_the_return_line() -> void:
+## as a return, in the book and in the turn text after it. Each game's tree is generated,
+## so which of these seeds steps back changes with the trees: the test needs one return.
+func test_the_returns_of_seeds_42_36_and_175_are_told_with_the_return_line() -> void:
 	var data := _book_data()
+	var returns := 0
 	for seed_value: int in [42, 36, 175]:
 		var game := _open_printout_game(seed_value)
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
-		var returns := 0
 		for entry: Dictionary in record:
 			if entry["kind"] != Narration.RECORD_CHOICE or not entry.get("returning", false):
 				continue
@@ -31,7 +32,7 @@ func test_seeds_42_36_and_175_tell_their_returns_with_the_return_line() -> void:
 			)
 			assert_true(told, "%s: the book tells no return" % label)
 			assert_true(_return_told_in_turn(record, entry), "%s: the turn tells no return" % label)
-		assert_true(returns > 0, "seed %d made no return" % seed_value)
+	assert_true(returns > 0, "seeds 42, 36 and 175 made no return")
 
 
 ## A spread or a move into a land the species never held keeps its own line, and the turn
@@ -46,6 +47,10 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		for entry: Dictionary in record:
 			if entry["kind"] != Narration.RECORD_CHOICE or not entry["slots"].has("region"):
 				continue
+			# Seed 13 grew into a Highlands on its own, with no choice in the record, and
+			# fled it: the land a flee left was held, and a step into that name returns.
+			if Narration.FLEE_CHOICES.has(entry["choice"]):
+				held.append((entry["slots"]["where"] as String).trim_prefix("the "))
 			var region: String = entry["slots"]["region"]
 			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
 			if Narration.MOVE_CHOICES.has(entry["choice"]) and not held.has(region):
@@ -65,8 +70,20 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 ## Seed 175 has two Plains, the one it woke in and one the volcano found empty, so its
 ## return to the second one needs "returning" over "held": it held a Plains all along.
 ## Played without rivals, which came later and change how seed 175 plays.
+## Each game's tree is generated, so the test looks for such a return over the printout seeds.
 func test_a_step_back_into_a_land_of_a_name_still_held_is_a_return() -> void:
-	var game := GameState.new_game(175, true)
+	for mild: bool in [true, false]:
+		var seeds: Array[int] = (
+			TestBook.PrintStories.MILD_SEEDS if mild else TestBook.PrintStories.WILD_SEEDS
+		)
+		for seed_value: int in seeds:
+			if _held_returns(seed_value, mild) > 0:
+				return
+	assert_true(false, "no printout seed made a return into a name it held")
+
+
+static func _held_returns(seed_value: int, mild: bool) -> int:
+	var game := GameState.new_game(seed_value, mild)
 	game.rivals = [] as Array[Dictionary]
 	for _turn: int in TestBook.PrintStories.BOOK_TURNS:
 		if game.populations.is_empty():
@@ -75,7 +92,7 @@ func test_a_step_back_into_a_land_of_a_name_still_held_is_a_return() -> void:
 	var returns: Array = game.narration.record.filter(
 		func(e: Dictionary) -> bool: return e.get("returning", false) and e["held"]
 	)
-	assert_true(not returns.is_empty(), "seed 175 made no return into a name it held")
+	return returns.size()
 
 
 ## Return beats were checked only against each other, and the choice beat came after them

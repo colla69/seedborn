@@ -41,7 +41,7 @@ static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 	var chemistry := ChemistryPicker.chemistry(world_seed, planet)
 	var chemistry_id: String = chemistry["id"]
 	var lines := PackedStringArray([_planet_line(planet), _chemistry_line(chemistry, planet)])
-	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
+	var tree := SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))
 	for entry: Dictionary in TraitPicker.starting_traits(tree):
 		lines.append(_trait_line(entry, planet, chemistry_id))
 	return lines
@@ -52,7 +52,7 @@ static func tell(world_seed: int, mild: bool) -> PackedStringArray:
 static func tell_tree(world_seed: int, mild: bool) -> PackedStringArray:
 	var planet := PlanetGenerator.generate(world_seed, mild)
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
+	var tree := SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))
 	tree.sort_custom(_before_in_tree)
 	var names := {}
 	for entry: Dictionary in tree:

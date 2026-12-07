@@ -3,7 +3,6 @@ extends "res://tests/test_case.gd"
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
-const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 
@@ -60,12 +59,11 @@ func _rivals(seed_value: int, world: Dictionary) -> Array[Dictionary]:
 func _world(seed_value: int) -> Dictionary:
 	var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 	var map := RegionMap.generate(seed_value, planet)
-	var chemistry: Dictionary = ChemistryPicker.chemistry(seed_value, planet)
 	var opened_by := {}
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		opened_by[biome["id"]] = biome["opened_by"]
 	return {
-		"tree": SkillTree.build(planet, chemistry["id"], map),
+		"tree": SkillTree.build(seed_value, planet, map),
 		"map": map,
 		"start": RegionMap.start_region(seed_value, planet, map),
 		"opened_by": opened_by,

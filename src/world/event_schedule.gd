@@ -129,20 +129,33 @@ static func _place(rng: SeedRng, event: Dictionary, map: RefCounted) -> Array[in
 static func _starts(event: Dictionary, map: RefCounted) -> Array[int]:
 	var candidates := _candidates(event, map)
 	var min_size := int(event["size"]["min"])
+	# Each group is walked once, not once for each of its regions: a new game draws over 30
+	# events, and the walk per region made a third of a second of every test that starts one.
+	var group_size := {}
+	for id: int in candidates:
+		if not group_size.has(id):
+			var group := _group(id, candidates, map)
+			for member: int in group:
+				group_size[member] = group.size()
 	var found: Array[int] = []
 	for id: int in candidates:
-		if _group(id, candidates, map).size() >= min_size:
+		if group_size[id] >= min_size:
 			found.append(id)
 	return found
 
 
 ## The candidates reachable from start through neighbors that are candidates too.
 static func _group(start: int, candidates: Array[int], map: RefCounted) -> Array[int]:
+	var is_candidate := {}
+	for id: int in candidates:
+		is_candidate[id] = true
 	var reached: Array[int] = [start]
+	var seen := {start: true}
 	var index := 0
 	while index < reached.size():
 		for other: int in map.regions[reached[index]]["neighbors"]:
-			if candidates.has(other) and not reached.has(other):
+			if is_candidate.has(other) and not seen.has(other):
+				seen[other] = true
 				reached.append(other)
 		index += 1
 	return reached
