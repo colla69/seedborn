@@ -1,7 +1,7 @@
 ## The main screen of chapter 1: the region map, where the player spreads or moves the
 ## species from hex to hex and skips stretches of time. Tap a populated hex to select it, then a
-## neighbor to open a menu on it with Spread and Move. Tapping any hex tells why it is
-## good or bad for the species.
+## neighbor to open a menu on it with Spread and Move, or with only Fight on a rival's hex.
+## Tapping any hex tells why it is good or bad for the species.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -26,6 +26,11 @@ const BANNER_HEIGHT := 88
 ## Room between a banner's changes and its right edge.
 const BANNER_PADDING := 16
 const NEWS_FADE_SECONDS := 0.5
+## The info box's height on an ordinary turn, and the least it shrinks to when a long
+## story and the news would push the screen past the bottom. It scrolls, so its text
+## stays reachable.
+const INFO_HEIGHT := 160.0
+const INFO_LEAST_HEIGHT := 96.0
 ## How long the map shows each inner step of a skip as it plays the stretch out.
 const STEP_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
@@ -64,6 +69,7 @@ var _way_out_trait := ""
 @onready var _burger_menu: PanelContainer = %BurgerMenu
 @onready var _spread_choice: Button = %SpreadChoice
 @onready var _move_choice: Button = %MoveChoice
+@onready var _fight_choice: Button = %FightChoice
 
 
 ## Call before the screen enters the tree; without it the screen starts a new game.
@@ -87,13 +93,16 @@ func _ready() -> void:
 	_board.setup(_game.region_map)
 	_board.region_tapped.connect(_on_region_tapped)
 	DragScroll.attach(%InfoScroll)
+	%Column.minimum_size_changed.connect(_fit_info_box)
+	resized.connect(_fit_info_box)
 	# The story strip and its answers take room from the board, which moves the hexes
 	# away from under the menu.
 	_board.resized.connect(_place_menu)
 	%EndTurnButton.text = GameState.skip_text()
 	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_spread_choice.pressed.connect(_on_spread_pressed)
+	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
+	_fight_choice.pressed.connect(_on_fight_pressed)
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
@@ -286,8 +295,9 @@ func _on_action_pressed(action: Callable) -> void:
 		_show_choice()
 
 
-## An attack the species would lose asks first, since all its attackers would die.
-func _on_spread_pressed() -> void:
+## A fight is a spread into the rival's region. One the species would lose asks first,
+## since all its attackers would die.
+func _on_fight_pressed() -> void:
 	if not _losing_attack():
 		_on_action_pressed(_game.spread)
 		return
@@ -304,7 +314,7 @@ func _on_attack_confirmed() -> void:
 	_on_action_pressed(_game.spread)
 
 
-## Back to the menu on the same target, so the player can move or pick another.
+## Back to the menu on the same target, so the player can pick another.
 func _on_attack_cancelled() -> void:
 	%AttackConfirm.hide()
 	_show_selection()
@@ -515,6 +525,22 @@ func _fight_text(fight: Dictionary) -> String:
 	return "The %s took %s: %d died" % [rival, region, count]
 
 
+## The info box keeps INFO_HEIGHT, and gives up only what the rest of the column needs
+## to fit on the screen, down to INFO_LEAST_HEIGHT.
+func _fit_info_box() -> void:
+	var info: Control = %InfoScroll
+	var margin: MarginContainer = $Margin
+	var room := (
+		size.y
+		- margin.get_theme_constant("margin_top")
+		- margin.get_theme_constant("margin_bottom")
+	)
+	var rest: float = %Column.get_combined_minimum_size().y - info.custom_minimum_size.y
+	var height := clampf(room - rest, INFO_LEAST_HEIGHT, INFO_HEIGHT)
+	if info.custom_minimum_size.y != height:
+		info.custom_minimum_size.y = height
+
+
 ## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its
 ## own row between the board and Info, so it never covers a hex.
 func _show_story() -> void:
@@ -659,12 +685,19 @@ func _show_selection() -> void:
 	if _target < 0:
 		_menu.hide()
 		return
-	_spread_choice.disabled = not _game.can_spread(_selected, _target)
-	var verb := "Spread" if _game.rival_at(_target) == GameState.NO_RIVAL else "Attack"
-	_spread_choice.text = "%s · %d EP\n%s" % [verb, GameState.SPREAD_COST, _spread_detail()]
-	_show_warning_on_spread()
-	_move_choice.disabled = not _game.can_move(_selected, _target)
-	_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
+	var rival_holds: bool = _game.rival_at(_target) != GameState.NO_RIVAL
+	_spread_choice.visible = not rival_holds
+	_move_choice.visible = not rival_holds
+	_fight_choice.visible = rival_holds
+	if rival_holds:
+		_fight_choice.disabled = not _game.can_spread(_selected, _target)
+		_fight_choice.text = "Fight · %d EP\n%s" % [GameState.SPREAD_COST, _fight_detail()]
+	else:
+		_spread_choice.disabled = not _game.can_spread(_selected, _target)
+		_spread_choice.text = "Spread · %d EP\n%s" % [GameState.SPREAD_COST, _spread_detail()]
+		_move_choice.disabled = not _game.can_move(_selected, _target)
+		_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
+	_show_warning_on_fight()
 	_menu.show()
 	_place_menu()
 
@@ -695,23 +728,35 @@ func _place_menu() -> void:
 
 ## What a spread to _target does, or why it cannot.
 func _spread_detail() -> String:
+	var blocker := _spread_blocker()
+	if not blocker.is_empty():
+		return blocker
+	var going := _spreading()
+	return "%d go, %d stay" % [going, _game.populations.get(_selected, 0) - going]
+
+
+## What a fight for the rival's _target does, or why it cannot. A fight is a spread, so
+## the same things stop it.
+func _fight_detail() -> String:
+	var blocker := _spread_blocker()
+	if not blocker.is_empty():
+		return blocker
+	var going := _spreading()
+	var fit: int = _game.fit(_target)
+	var rival_fit: int = _game.rival_fit(_game.rival_at(_target), _target)
+	var outcome := "you win" if GameState.attacker_wins(fit, rival_fit) else "all %d die" % going
+	return "%d attack · fit %d%% vs %d%% · %s" % [going, fit, rival_fit, outcome]
+
+
+## Why a spread from _selected to _target cannot happen, or "" when it can.
+func _spread_blocker() -> String:
 	if not _game.is_open(_target):
 		return _closed_detail()
-	var population: int = _game.populations.get(_selected, 0)
-	if population < GameState.SPREAD_MIN_POPULATION:
+	if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
 	if _game.evolution_points < GameState.SPREAD_COST:
 		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
-	var going := _spreading()
-	var rival: int = _game.rival_at(_target)
-	if rival != GameState.NO_RIVAL:
-		var fit: int = _game.fit(_target)
-		var rival_fit: int = _game.rival_fit(rival, _target)
-		var outcome := (
-			"you win" if GameState.attacker_wins(fit, rival_fit) else "all %d die" % going
-		)
-		return "%d attack · fit %d%% vs %d%% · %s" % [going, fit, rival_fit, outcome]
-	return "%d go, %d stay" % [going, population - going]
+	return ""
 
 
 ## How many a spread from _selected sends, counted as GameState.spread() counts; the tests
@@ -720,7 +765,7 @@ func _spreading() -> int:
 	return floori(_game.populations.get(_selected, 0) / 2.0)
 
 
-## Whether a spread to _target is an attack the species would lose, all attackers dying.
+## Whether a fight for _target is one the species would lose, all attackers dying.
 ## A tie is a loss, as GameState.attacker_wins() decides.
 func _losing_attack() -> bool:
 	var rival: int = _game.rival_at(_target)
@@ -731,13 +776,13 @@ func _losing_attack() -> bool:
 	)
 
 
-func _show_warning_on_spread() -> void:
+func _show_warning_on_fight() -> void:
 	var warn := _losing_attack()
 	for state: StringName in WARNING_STATES:
 		if warn:
-			_spread_choice.add_theme_stylebox_override(state, WARNING_STYLE)
+			_fight_choice.add_theme_stylebox_override(state, WARNING_STYLE)
 		else:
-			_spread_choice.remove_theme_stylebox_override(state)
+			_fight_choice.remove_theme_stylebox_override(state)
 
 
 ## What a move to _target does, or why it cannot.
@@ -746,8 +791,6 @@ func _move_detail() -> String:
 		return _closed_detail()
 	if _game.evolution_points < GameState.MOVE_COST:
 		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
-	if _game.rival_at(_target) != GameState.NO_RIVAL:
-		return "a rival holds it"
 	var population: int = _game.populations.get(_selected, 0)
 	# As GameState.move() counts: all that fit into the target.
 	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)

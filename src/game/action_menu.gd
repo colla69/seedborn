@@ -1,6 +1,7 @@
 ## The small menu on the field the player picked as a target, with the Spread and Move
-## buttons. It opens above, below or beside the field, on the board when it fits there, so
-## it leaves the stat lines and the buttons around the board free.
+## buttons, or the Fight button on a rival's field. It opens above, below or beside the
+## field, on the board when it fits there, so it leaves the stat lines and the buttons
+## around the board free.
 ##
 ##   menu.open_at(field_rect, [board_rect, Rect2(Vector2.ZERO, screen.size)])
 extends PanelContainer

@@ -2,17 +2,19 @@
 ## from a part, a material and an effect, with the words in data/trait_words.json. A branch
 ## is three traits, tier 1 to 3, of one part and one material. Tier 1 takes a material this
 ## planet has; each higher tier keeps its parent's material and adds one effect to the
-## parent's. The first branches each open one biome of the map at tier 1, so every biome
-## has a way in, with a part that biome lists in data/biomes.json. A few branches fork at
-## the top into two tier 3 traits that exclude each other: the "or" pairs of the tree.
+## parent's. A material can belong to a life chemistry: it then grows only in a species of
+## that chemistry, and its branches come first. The first branches each open one biome of
+## the map at tier 1, so every biome has a way in, with a part that biome lists in
+## data/biomes.json. A few branches fork at the top into two tier 3 traits that exclude
+## each other: the "or" pairs of the tree.
 ##
 ## The entries have the shape of data/traits.json, plus "material", "part" and the effects:
 ## "opens" (biome ids, as "opened_by" in data/biomes.json), "protects" (predator kind ids,
 ## as "protected_by" in data/predators.json) and "ep" (evolution points each turn).
-## game_state.gd reads these effects. "requires" is the material's planet condition, so the
-## trait raises fit where the material is found.
+## game_state.gd reads these effects. "requires" is the material's condition, the chemistry
+## included, so the trait raises fit where the material is found.
 ##
-##   var traits := TraitGenerator.generate(world_seed, planet, ["plains", "shallows"], 49)
+##   var traits := TraitGenerator.generate(world_seed, planet, "iron", ["plains"], 49)
 extends RefCounted
 
 const Planet := preload("res://src/world/planet.gd")
@@ -62,10 +64,10 @@ var _used_pairs := {}
 ## the first branches until the count is reached. Fewer when the planet's materials and
 ## the parts run out of new pairs.
 static func generate(
-	world_seed: int, planet: Planet, map_biomes: Array, trait_count: int
+	world_seed: int, planet: Planet, chemistry_id: String, map_biomes: Array, trait_count: int
 ) -> Array[Dictionary]:
 	var maker := new()
-	maker._start(world_seed, planet, map_biomes)
+	maker._start(world_seed, planet, chemistry_id, map_biomes)
 	var plans := maker._plans(floori((trait_count - FORKS) / float(TOP_TIER)))
 	var forks := mini(trait_count - plans.size() * TOP_TIER, plans.size())
 	var all_steps: Array = plans.map(
@@ -91,15 +93,26 @@ static func _fork_picks(all_steps: Array, count: int) -> Array[int]:
 	return picks
 
 
-func _start(world_seed: int, planet: Planet, map_biomes: Array) -> void:
+func _start(world_seed: int, planet: Planet, chemistry_id: String, map_biomes: Array) -> void:
 	_load_data()
 	_rng = SeedRng.new(SeedRng.derive(world_seed, "traits"))
 	_dials = planet.to_dict()
+	_dials[Conditions.CHEMISTRY_DIAL] = chemistry_id
 	_map_biomes = map_biomes
-	_materials = _words["materials"].filter(
+	var allowed: Array = _words["materials"].filter(
 		func(material: Dictionary) -> bool: return Conditions.meets(_dials, material["when"])
 	)
-	_shuffle(_materials, _rng)
+	_shuffle(allowed, _rng)
+	# The chemistry's own materials first, so its traits show in every tree that allows them.
+	_materials = allowed.filter(is_of_chemistry)
+	_materials.append_array(
+		allowed.filter(func(material: Dictionary) -> bool: return not is_of_chemistry(material))
+	)
+
+
+## True when material grows only in one life chemistry.
+static func is_of_chemistry(material: Dictionary) -> bool:
+	return material["when"].has(Conditions.CHEMISTRY_DIAL)
 
 
 static func _load_data() -> void:
