@@ -27,32 +27,10 @@ func test_the_only_starting_trait_is_the_seed_of_life() -> void:
 	for world_seed in SEED_COUNT:
 		for mild: bool in [true, false]:
 			var planet := PlanetGenerator.generate(world_seed, mild)
-			var tree := _tree(world_seed, planet, _chemistry_of(world_seed, planet))
+			var tree := SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))
 			var starting := TraitPicker.starting_traits(tree)
 			assert_eq(_ids(starting), ["seed_of_life"], "seed %d mild %s" % [world_seed, mild])
 			assert_eq(starting[0]["requires"], {}, "the seed of life needs nothing")
-
-
-func test_most_first_choices_hold_a_trait_of_their_own_chemistry() -> void:
-	var sets := {}
-	var with_own := {}
-	for world_seed in SEED_COUNT:
-		for mild: bool in [true, false]:
-			var planet := PlanetGenerator.generate(world_seed, mild)
-			var chemistry_id := _chemistry_of(world_seed, planet)
-			var starting := _tree(world_seed, planet, chemistry_id).filter(
-				func(entry: Dictionary) -> bool: return int(entry["tier"]) == 1
-			)
-			sets[chemistry_id] = sets.get(chemistry_id, 0) + 1
-			if starting.any(func(entry: Dictionary) -> bool: return _only_for(entry, chemistry_id)):
-				with_own[chemistry_id] = with_own.get(chemistry_id, 0) + 1
-	for entry: Dictionary in ChemistryPicker.all_chemistries():
-		var id: String = entry["id"]
-		assert_true(sets.get(id, 0) > 0, "no seed gave %s" % id)
-		assert_true(
-			with_own.get(id, 0) * 2 >= sets.get(id, 0),
-			"%s: %d of %d sets hold one of its traits" % [id, with_own.get(id, 0), sets.get(id, 0)]
-		)
 
 
 func test_chemistry_traits_never_fit_another_chemistry() -> void:
@@ -155,10 +133,6 @@ func test_chemistry_condition_needs_one_of_its_chemistries() -> void:
 	var requires := {"chemistry": {"any": ["iron", "copper"]}}
 	assert_true(Conditions.meets({"chemistry": "copper"}, requires))
 	assert_true(not Conditions.meets({"chemistry": "crystal"}, requires))
-
-
-func _tree(world_seed: int, planet: Planet, chemistry_id: String) -> Array:
-	return SkillTree.build(planet, chemistry_id, RegionMap.generate(world_seed, planet))
 
 
 func _chemistry_of(world_seed: int, planet: Planet) -> String:

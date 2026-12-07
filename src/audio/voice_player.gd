@@ -78,7 +78,9 @@ func say(beats: Array[Dictionary]) -> void:
 	if not settings.enabled:
 		return
 	for beat: Dictionary in beats:
-		_queue.append(_line_of(beat))
+		# A beat whose every sentence the passage already said speaks nothing.
+		if not (beat["spoken"] as String).is_empty():
+			_queue.append(_line_of(beat))
 	_speak_next()
 
 

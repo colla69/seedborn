@@ -53,6 +53,8 @@ const UNFINISHED_DROPPED: Array[String] = [EVENT_THREAD, PREDATOR_THREAD, WANT_T
 ## The answers to an event, as "event_opens" of data/book.json names them.
 const ANSWERS: Array[String] = ["flee", "flee_nearby", "stay"]
 const NO_ANSWER := "none"
+## The lists of data/book.json that tell an unlock as the trait that opened a land.
+const LAND_LISTS: Array[String] = ["unlocks_for_wanted", "unlocks_for_land"]
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
@@ -106,7 +108,8 @@ static func chapter_one(game: RefCounted, path: String = DEFAULT_PATH) -> Array[
 ## The chapter's sentences in order, each {"kind", "turn", "text", "opens", "starts"}:
 ## kind is a record kind of narration.gd, JOIN, TRAITS or CLOSING, turn that of its record
 ## entry, opens whether it is a thread's open beat or a choice told by one, and starts
-## whether it starts a paragraph.
+## whether it starts a paragraph. A sentence that tells a land closed has "closed_land",
+## and one that tells the traits that opened a land has "opened_land", the land's name.
 static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Dictionary]:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
@@ -142,6 +145,8 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		for group: Dictionary in plan["before"].get(index, []):
 			var traits := _sentence(TRAITS, entry["turn"], writer.group_text(group))
 			traits["opens"] = opens
+			if LAND_LISTS.has(group["list"]):
+				traits["opened_land"] = group["slots"]["region"]
 			writer.add(traits)
 			opens = false
 		var sentence := _sentence(entry["kind"], entry["turn"], text)
@@ -260,7 +265,9 @@ static func _plan_instance(plan: Dictionary, instance: Dictionary, narration: Re
 			# The want's open tells the map, not something that happened: "Long after, the
 			# Plains began where the Open Sea ended." read as if the Plains came late.
 			if instance["open"] >= 0:
-				plan["marks"][instance["open"]] = {"no_lead": true}
+				plan["marks"][instance["open"]] = {
+					"no_lead": true, "closed_land": instance["slots"]["region"]
+				}
 
 
 ## An event in two sentences: its open with its answer, and its close in place of its peak.
@@ -386,20 +393,37 @@ static func _answered_by(
 	var target := _first_into(land, index, narration, plan)
 	if target < 0:
 		return {}
-	var wanted := instances.any(
+	var wants: Array = instances.filter(
 		func(instance: Dictionary) -> bool:
 			return (
 				instance["thread"] == WANT_THREAD
 				and not instance.get("dropped", false)
 				and instance["subject"] == land
+				and instance["open"] >= 0
 				and instance["open"] < index
 			)
+	)
+	# The traits come before the sentence that takes them in. When that sentence comes
+	# before the want's open, as an event's warning with the flee into the land does, the
+	# want would tell the land closed after the traits that opened it: seed 42.
+	for want: Dictionary in wants.filter(
+		func(instance: Dictionary) -> bool: return instance["open"] > target
+	):
+		_drop(plan, want)
+	var wanted := wants.any(
+		func(instance: Dictionary) -> bool: return not instance.get("dropped", false)
 	)
 	return {
 		"target": target,
 		"list": "unlocks_for_wanted" if wanted else "unlocks_for_land",
 		"slots": {"region": why["opens_name"]},
 	}
+
+
+static func _drop(plan: Dictionary, instance: Dictionary) -> void:
+	for index: int in instance["beats"]:
+		plan["skip"][index] = true
+	instance["dropped"] = true
 
 
 static func _fled(instance: Dictionary, narration: RefCounted) -> bool:

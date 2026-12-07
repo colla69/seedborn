@@ -1,24 +1,24 @@
 {
   "parts": {
     "body": [
-      {"id": "fins", "names": ["Fins", "Rudder", "Diver"], "noun": "fins"},
-      {"id": "legs", "names": ["Legs", "Stride", "Strider"], "noun": "legs"},
-      {"id": "shell", "names": ["Shell", "Dome", "Fortress"], "noun": "shell"},
-      {"id": "hide", "names": ["Hide", "Mantle", "Armour"], "noun": "hide"},
-      {"id": "claws", "names": ["Claws", "Talons", "Delver"], "noun": "claws"},
-      {"id": "tail", "names": ["Tail", "Lash", "Sweeper"], "noun": "tail"}
+      {"id": "fins", "names": ["Fins", "Rudder", "Diver", "Skimmer"], "noun": "fins"},
+      {"id": "legs", "names": ["Legs", "Stride", "Strider", "Leaper"], "noun": "legs"},
+      {"id": "shell", "names": ["Shell", "Dome", "Fortress", "Bastion"], "noun": "shell"},
+      {"id": "hide", "names": ["Hide", "Mantle", "Armour", "Bulwark"], "noun": "hide"},
+      {"id": "claws", "names": ["Claws", "Talons", "Delver", "Ripper"], "noun": "claws"},
+      {"id": "tail", "names": ["Tail", "Lash", "Sweeper", "Coil"], "noun": "tail"}
     ],
     "sense": [
-      {"id": "eyes", "names": ["Eyes", "Gaze", "Seer"], "noun": "eyes", "when": {"light": {"min": 1}}},
-      {"id": "whiskers", "names": ["Whiskers", "Feelers", "Listener"], "noun": "whiskers"},
-      {"id": "horn", "names": ["Horn", "Crown", "Herald"], "noun": "horn"},
-      {"id": "fronds", "names": ["Fronds", "Veil", "Dreamer"], "noun": "fronds"}
+      {"id": "eyes", "names": ["Eyes", "Gaze", "Seer", "Watcher"], "noun": "eyes", "when": {"light": {"min": 1}}},
+      {"id": "whiskers", "names": ["Whiskers", "Feelers", "Listener", "Seeker"], "noun": "whiskers"},
+      {"id": "horn", "names": ["Horn", "Crown", "Herald", "Caller"], "noun": "horn"},
+      {"id": "fronds", "names": ["Fronds", "Veil", "Dreamer", "Drifter"], "noun": "fronds"}
     ],
     "metabolism": [
-      {"id": "gut", "names": ["Gut", "Belly", "Furnace"], "noun": "gut"},
-      {"id": "lungs", "names": ["Lungs", "Bellows", "Breather"], "noun": "lungs", "when": {"atmosphere": {"min": 1}}},
-      {"id": "cells", "names": ["Cells", "Bloom", "Swarm"], "noun": "cells"},
-      {"id": "blood", "names": ["Blood", "Veins", "Heart"], "noun": "blood"}
+      {"id": "gut", "names": ["Gut", "Belly", "Furnace", "Forge"], "noun": "gut"},
+      {"id": "lungs", "names": ["Lungs", "Bellows", "Breather", "Roarer"], "noun": "lungs", "when": {"atmosphere": {"min": 1}}},
+      {"id": "cells", "names": ["Cells", "Bloom", "Swarm", "Hive"], "noun": "cells"},
+      {"id": "blood", "names": ["Blood", "Veins", "Heart", "Pulse"], "noun": "blood"}
     ]
   },
   "materials": [

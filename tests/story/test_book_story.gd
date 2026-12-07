@@ -252,7 +252,7 @@ static func _opens_a_held_neighbour(game: RefCounted, trait_id: String, land: in
 			if (
 				neighbor == land
 				and not game.is_open(neighbor)
-				and game.opened_by.get(biome, []).has(trait_id)
+				and game.tree_index.opens(trait_id, biome, game.tree, game.opened_by)
 			):
 				return true
 	return false
@@ -278,9 +278,4 @@ static func _data() -> Dictionary:
 
 
 static func _played(seed_value: int) -> RefCounted:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-	for turn: int in TURNS:
-		if game.populations.is_empty():
-			break
-		ScriptedPlay.play_turn(game)
-	return game
+	return preload("res://tests/story/played_games.gd").played(seed_value)
