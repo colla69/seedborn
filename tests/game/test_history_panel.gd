@@ -4,6 +4,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const Narration := preload("res://src/story/narration.gd")
+const HomeLands := preload("res://src/story/home_lands.gd")
 const TraitLands := preload("res://src/story/trait_lands.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
@@ -95,6 +96,11 @@ func test_a_land_the_stretch_tells_as_opened_is_not_told_twice() -> void:
 		"slots": {"region": "Highlands"},
 	}
 	assert_eq(HistoryPanel.told_slots([unlock, other_land], unlock), unlock["slots"])
+	# A want on another land of the start region's biome names it "other Deep Caves", while
+	# the trait's lands name it "the Deep Caves" (issue #224).
+	var home_biome_land := other_land.duplicate(true)
+	home_biome_land["slots"]["region"] = HomeLands.OTHER + "Deep Caves"
+	assert_eq(HistoryPanel.told_slots([unlock, home_biome_land], unlock), {"trait": "Burrow Claws"})
 
 
 ## Before this, the History told only the narrator's beats, and an evolved trait was
