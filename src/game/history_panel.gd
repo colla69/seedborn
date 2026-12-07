@@ -16,6 +16,7 @@ signal region_chosen(region_id: int)
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const Narration := preload("res://src/story/narration.gd")
+const HomeLands := preload("res://src/story/home_lands.gd")
 const Book := preload("res://src/story/book.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 ## The first unlock line is drawn below this; a multiple of every list's length keeps
@@ -129,7 +130,7 @@ static func told_slots(record: Array, unlock: Dictionary) -> Dictionary:
 			and entry["turn"] == unlock["turn"]
 			and LAND_OPENED_FACTS.has(entry["fact"])
 			and entry["slots"].has("region")
-			and lands.contains("the %s" % entry["slots"]["region"])
+			and lands.contains("the %s" % HomeLands.bare_name(entry["slots"]["region"]))
 		):
 			return {"trait": unlock["slots"]["trait"]}
 	return unlock["slots"]
