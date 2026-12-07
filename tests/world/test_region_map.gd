@@ -139,6 +139,15 @@ func test_a_biome_without_a_trait_that_opens_it_is_an_error() -> void:
 	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": [3]})]).errors.size(), 1)
 
 
+func test_a_biome_without_parts_that_fit_it_is_an_error() -> void:
+	var expected: Array[String] = ["test_bog: parts must be a non-empty list of part ids"]
+	var entry := _biome({})
+	entry.erase("parts")
+	assert_eq(BiomeCatalog.from_data([entry]).errors, expected)
+	assert_eq(BiomeCatalog.from_data([_biome({"parts": []})]).errors, expected)
+	assert_eq(BiomeCatalog.from_data([_biome({"parts": [3]})]).errors.size(), 1)
+
+
 func test_every_shipped_biome_is_opened_by_catalog_traits() -> void:
 	var trait_ids := {}
 	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
@@ -155,6 +164,7 @@ func _biome(overrides: Dictionary) -> Dictionary:
 		"requires": {"light": {"max": 2}},
 		"modifiers": {"light": -1},
 		"opened_by": ["fin_tail"],
+		"parts": ["fins"],
 	}
 	entry.merge(overrides, true)
 	return entry

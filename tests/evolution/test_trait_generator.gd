@@ -119,6 +119,30 @@ func test_each_given_biome_has_a_tier_one_opener_and_no_other_biome_opens() -> v
 				assert_true(biomes.has(biome), "%s opens %s, not on the map" % [entry["id"], biome])
 
 
+## Openers took the first body part left, so the books read "Sun Fins" for the Plains.
+func test_every_trait_that_opens_a_land_has_a_part_the_land_lists() -> void:
+	var listed := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		listed[biome["id"]] = biome["parts"]
+	for seed_value: int in SEEDS * 4:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		for entry: Dictionary in _generate(seed_value, planet):
+			for biome: String in entry["opens"]:
+				var label := "seed %d: %s opens %s" % [seed_value, entry["id"], biome]
+				assert_true(listed[biome].has(entry["part"]), label)
+
+
+func test_each_biome_lists_known_parts_and_one_that_grows_on_any_planet() -> void:
+	var parts := _parts_by_id()
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		var unconditional := 0
+		for id: String in biome["parts"]:
+			assert_true(parts.has(id), "%s lists unknown part %s" % [biome["id"], id])
+			if parts.has(id) and not parts[id].has("when"):
+				unconditional += 1
+		assert_true(unconditional > 0, "%s has no part for every planet" % biome["id"])
+
+
 ## A branch whose last two effects were both +1 EP forked into two tier 3 traits that
 ## differed only in name: an "or" pair with nothing to choose. Such twins fork last.
 func test_forks_go_first_to_branches_whose_two_choices_differ() -> void:
