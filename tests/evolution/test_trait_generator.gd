@@ -7,6 +7,7 @@ const Planet := preload("res://src/world/planet.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
@@ -107,7 +108,7 @@ func test_a_third_tier_needs_the_land_its_parent_opened() -> void:
 func test_each_given_biome_has_a_tier_one_opener_and_no_other_biome_opens() -> void:
 	var biomes := ["plains", "deep_caves", "ice_sheet"]
 	for seed_value: int in SEEDS:
-		var traits := TraitGenerator.generate(seed_value, _ice_planet(), biomes, COUNT)
+		var traits := TraitGenerator.generate(seed_value, _ice_planet(), "carbon", biomes, COUNT)
 		for biome: String in biomes:
 			var openers := traits.filter(
 				func(entry: Dictionary) -> bool:
@@ -180,9 +181,44 @@ func test_tier_one_descriptions_put_no_article_before_a_plural() -> void:
 			assert_true(not str(entry["description"]).begins_with("A first"), entry["description"])
 
 
+func test_each_chemistry_grows_its_own_traits_and_never_those_of_another() -> void:
+	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+		var own := 0
+		for seed_value: int in SEEDS:
+			var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+			for entry: Dictionary in _generate_for(seed_value, planet, chemistry["id"]):
+				var needs: Dictionary = entry["requires"].get(Conditions.CHEMISTRY_DIAL, {})
+				if not needs.is_empty():
+					assert_eq(
+						needs["any"], [chemistry["id"]], "seed %d, %s" % [seed_value, entry["id"]]
+					)
+					own += 1
+		assert_true(own > 0, "%s never grew a trait of its own" % chemistry["id"])
+
+
+func test_a_chemistry_material_also_needs_a_planet_dial_or_a_liquid() -> void:
+	var words: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
+	)
+	var chemistries := {}
+	for material: Dictionary in words["materials"]:
+		if TraitGenerator.is_of_chemistry(material):
+			assert_true(material["when"].size() > 1, "%s needs only a chemistry" % material["id"])
+			chemistries[material["when"][Conditions.CHEMISTRY_DIAL]["any"][0]] = true
+	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+		assert_true(chemistries.has(chemistry["id"]), "%s has no material" % chemistry["id"])
+
+
 static func _generate(seed_value: int, planet: Planet) -> Array[Dictionary]:
+	var chemistry_id: String = ChemistryPicker.chemistry(seed_value, planet)["id"]
+	return _generate_for(seed_value, planet, chemistry_id)
+
+
+static func _generate_for(
+	seed_value: int, planet: Planet, chemistry_id: String
+) -> Array[Dictionary]:
 	var biomes := SkillTree.biomes_on(RegionMap.generate(seed_value, planet))
-	return TraitGenerator.generate(seed_value, planet, biomes, COUNT)
+	return TraitGenerator.generate(seed_value, planet, chemistry_id, biomes, COUNT)
 
 
 static func _by_id(traits: Array[Dictionary]) -> Dictionary:

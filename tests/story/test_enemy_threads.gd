@@ -16,9 +16,10 @@ const TURNS := 40
 const SPECIES_REGION := 2
 const RIVAL_REGION := 1
 ## A mild game the rivals end. Seed 339 ended on stretch 20 with no cause told (issue
-## #139); with each game's generated tree and a scripted play that spreads, seed 95 is the
-## first a rival ends.
-const LOST_TO_RIVAL_SEED := 95
+## #139); with each game's generated tree, its chemistry's traits in it and a scripted
+## play that spreads, seed 130 was the first a rival ends. With rarities in the tree (issue
+## #198), seed 129 is the only one up to 400.
+const LOST_TO_RIVAL_SEED := 129
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:

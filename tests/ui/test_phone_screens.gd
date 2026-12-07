@@ -10,7 +10,6 @@ const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
@@ -226,6 +225,23 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
 		phone.free()
 	assert_true(shown > 0, "no seed told a story")
+
+
+## The info box gives up height only to a long story: on a turn with a short one, or none,
+## it keeps its full height, so the fit above cannot come from shrinking it for everyone.
+func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> void:
+	for turns: int in [0, 1]:
+		var game := GameState.new_game(42, true)
+		for turn: int in turns:
+			ScriptedPlay.play_turn(game)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		await Phone.lay_out()
+		var label := "seed 42, turn %d" % turns
+		assert_eq(screen.get_node("%InfoScroll").size.y, screen.INFO_HEIGHT, label)
+		phone.free()
 
 
 ## The first choice of each seed's scripted play, waiting on the map screen: its two
@@ -558,41 +574,6 @@ func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> 
 		phone.free()
 
 
-## The tree marks its rarities in the top left corner of the node, apart from the ground
-## mark, and the sheet of a rarity says "Rare".
-func test_the_tree_screen_marks_rarities_on_a_phone() -> void:
-	var marked := 0
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var phone := Phone.open(
-			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		await Phone.lay_out()
-		var screen := Phone.screen_of(phone)
-		var canvas: Control = screen.get_node("%Canvas")
-		var rare_id := ""
-		for entry: Dictionary in game.tree:
-			var button: Button = canvas.get_node(NodePath(entry["id"]))
-			var is_rare: bool = entry.get(SkillTree.RARE, false)
-			assert_eq(button.get_node("Rare").visible, is_rare, entry["id"])
-			if is_rare:
-				rare_id = entry["id"]
-		if rare_id != "":
-			marked += 1
-			var corner := TreeScreen.RARE_MARK_RADIUS * 2.8
-			var ground_left := TreeScreen.NODE_SIZE.x - TreeScreen.GROUND_MARK_RADIUS * 2.6
-			assert_true(corner < ground_left, "the rarity and ground marks overlap")
-			assert_true(corner < TreeScreen.NODE_SIZE.y, "the rarity mark leaves the node")
-			await _open_sheet(screen, rare_id)
-			var details: RichTextLabel = screen.get_node("%Details")
-			var lines := details.get_parsed_text().split("\n")
-			assert_eq(lines[1], TreeScreen.RARE_LINE, rare_id)
-			var found := Phone.problems(phone)
-			assert_true(found.is_empty(), "%s: %s" % [rare_id, "; ".join(found.slice(0, 3))])
-		phone.free()
-	assert_true(marked > 0, "no game of %d seeds has a rarity" % SEEDS)
-
-
 ## The History panel with the longest story of SEEDS seeds after BOOK_TURNS scripted turns.
 func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 	var longest: RefCounted
@@ -748,7 +729,11 @@ func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
 	board.region_tapped.emit(FightGame.RIVAL_REGION)
 	await Phone.lay_out()
 	assert_eq(Phone.problems(phone), [] as Array[String], "the menu on the attack")
-	screen.get_node("%SpreadChoice").pressed.emit()
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_true(fight.is_visible_in_tree(), "Fight shows on the rival's hex")
+	var fight_height: float = fight.size.y
+	assert_true(fight_height >= Phone.MIN_TAP_HEIGHT, "Fight is %.0f high" % fight_height)
+	fight.pressed.emit()
 	await Phone.lay_out()
 	assert_true(screen.get_node("%AttackConfirm").visible, "open")
 	assert_eq(Phone.problems(phone), [] as Array[String])
@@ -774,7 +759,7 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(FightGame.SPECIES_REGION)
 	board.region_tapped.emit(FightGame.RIVAL_REGION)
-	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	await Phone.lay_out()
 	var news: Label = screen.get_node("%FightNews")

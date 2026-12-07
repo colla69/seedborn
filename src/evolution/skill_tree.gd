@@ -1,8 +1,8 @@
 ## Seed, planet and region map → this game's skill tree of TRAIT_COUNT traits: the seed of
 ## life as the root, a few rarities, and the traits that trait_generator.gd makes for the
-## planet and the biomes on the map. Every biome on the map has a tier 1 trait that opens
-## it, every tier 1 and tier 2 trait leads on to tier 3, and a few tier 3 traits exclude
-## each other.
+## planet, its life chemistry and the biomes on the map. Every biome on the map has a tier
+## 1 trait that opens it, every tier 1 and tier 2 trait leads on to tier 3, and a few tier
+## 3 traits exclude each other.
 ##
 ## A rarity is a handwritten trait of data/traits.json, marked with RARE. The seed picks up
 ## to RARE_BRANCHES of its tier 3 traits that fit the planet, the chemistry and the map,
@@ -32,7 +32,9 @@ static func build(world_seed: int, planet: Planet, region_map: RefCounted) -> Ar
 	var rare := rarities(world_seed, TraitPicker.possible_traits(planet, chemistry_id), biomes)
 	var tree: Array = [TraitPicker.seed_of_life()]
 	tree.append_array(
-		TraitGenerator.generate(world_seed, planet, biomes, TRAIT_COUNT - 1 - rare.size())
+		TraitGenerator.generate(
+			world_seed, planet, chemistry_id, biomes, TRAIT_COUNT - 1 - rare.size()
+		)
 	)
 	tree.append_array(rare)
 	return tree

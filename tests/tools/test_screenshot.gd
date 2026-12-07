@@ -25,7 +25,7 @@ func test_two_taps_open_the_menu_on_the_rival() -> void:
 	await Phone.lay_out()
 	var problem: String = await Screenshot.run_steps(phone, ["tap=0", "tap=1"])
 	assert_eq(problem, "")
-	var spread := Phone.screen_of(phone).find_child("SpreadChoice", true, false) as Button
-	assert_true(spread.is_visible_in_tree())
-	assert_true(spread.text.begins_with("Attack"))
+	var fight := Phone.screen_of(phone).find_child("FightChoice", true, false) as Button
+	assert_true(fight.is_visible_in_tree())
+	assert_true(fight.text.begins_with("Fight"))
 	phone.free()

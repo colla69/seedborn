@@ -10,6 +10,9 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const PlayedGames := preload("res://tests/story/played_games.gd")
 
 const SEEDS := 20
+## Since the trees grow their chemistry's traits, none of the printout games flees into a
+## land it opens; this scripted game does.
+const FLEE_INTO_NEW_LAND_SEED := 262
 const TURNS := PlayedGames.TURNS
 const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
 
@@ -403,7 +406,9 @@ func _assert_no_fled_event_closes_with_them_still_there(game: RefCounted) -> voi
 func test_the_book_tells_an_answer_to_an_event_once() -> void:
 	var flee_opens := 0
 	var stays_told_by_strike := 0
-	for game: RefCounted in _printout_games():
+	var games := _printout_games()
+	games.append(_played(FLEE_INTO_NEW_LAND_SEED))
+	for game: RefCounted in games:
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
 		var texts: Array = sentences.map(func(s: Dictionary) -> String: return s["text"])
