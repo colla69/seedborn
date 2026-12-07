@@ -26,6 +26,11 @@ const BANNER_HEIGHT := 88
 ## Room between a banner's changes and its right edge.
 const BANNER_PADDING := 16
 const NEWS_FADE_SECONDS := 0.5
+## The info box's height on an ordinary turn, and the least it shrinks to when a long
+## story and the news would push the screen past the bottom. It scrolls, so its text
+## stays reachable.
+const INFO_HEIGHT := 160.0
+const INFO_LEAST_HEIGHT := 96.0
 ## How long the map shows each inner step of a skip as it plays the stretch out.
 const STEP_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
@@ -88,6 +93,8 @@ func _ready() -> void:
 	_board.setup(_game.region_map)
 	_board.region_tapped.connect(_on_region_tapped)
 	DragScroll.attach(%InfoScroll)
+	%Column.minimum_size_changed.connect(_fit_info_box)
+	resized.connect(_fit_info_box)
 	# The story strip and its answers take room from the board, which moves the hexes
 	# away from under the menu.
 	_board.resized.connect(_place_menu)
@@ -516,6 +523,22 @@ func _fight_text(fight: Dictionary) -> String:
 	if fight["won"]:
 		return "The %s attacked %s and lost" % [rival, region]
 	return "The %s took %s: %d died" % [rival, region, count]
+
+
+## The info box keeps INFO_HEIGHT, and gives up only what the rest of the column needs
+## to fit on the screen, down to INFO_LEAST_HEIGHT.
+func _fit_info_box() -> void:
+	var info: Control = %InfoScroll
+	var margin: MarginContainer = $Margin
+	var room := (
+		size.y
+		- margin.get_theme_constant("margin_top")
+		- margin.get_theme_constant("margin_bottom")
+	)
+	var rest: float = %Column.get_combined_minimum_size().y - info.custom_minimum_size.y
+	var height := clampf(room - rest, INFO_LEAST_HEIGHT, INFO_HEIGHT)
+	if info.custom_minimum_size.y != height:
+		info.custom_minimum_size.y = height
 
 
 ## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its

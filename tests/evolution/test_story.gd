@@ -83,6 +83,15 @@ func test_every_tree_line_gives_its_cause_and_parents() -> void:
 					assert_true(line.contains(" — after "), "%s: %s" % [label, line])
 
 
+func test_tree_says_why_where_a_trait_comes_from_the_chemistry() -> void:
+	# Seed 5 mild gives iron life, so its tree grows lodestone traits.
+	var lines := Story.tell_tree(5, true)
+	var told := Array(lines).filter(func(line: String) -> bool: return line.contains("Lodestone"))
+	assert_true(not told.is_empty(), "no lodestone trait in the tree")
+	for line: String in told:
+		assert_true(line.contains("because life is iron and gravity is "), line)
+
+
 func test_tree_has_one_line_per_trait_by_tier_then_id() -> void:
 	var planet := PlanetGenerator.generate(5, true)
 	var keys: Array[String] = []
