@@ -4,7 +4,7 @@
 ## - "event": the index in game.events of the first event, announced or striking, over a
 ##   region they hold, whose land the trait fits while it strikes and not without it;
 ## - "opens": the id of a region next to one they hold, closed to them, that the trait opens,
-##   and "opens_name", its name;
+##   and "opens_name", its name as HomeLands.wanted_name() tells it;
 ## - "hunters": the id of a region they hold whose predators the trait protects against.
 ## Regions are told by id, since two lands of one biome share a name (issue #185, seed 12).
 ## A reason that does not hold is left out. Call before the trait is added to game.unlocked,
@@ -14,6 +14,7 @@
 extends RefCounted
 
 const Conditions := preload("res://src/evolution/conditions.gd")
+const HomeLands := preload("res://src/story/home_lands.gd")
 const NONE := -1
 
 
@@ -26,7 +27,7 @@ static func of(game: RefCounted, trait_id: String) -> Dictionary:
 	var opens := _land_opened(game, trait_id)
 	if opens != NONE:
 		why["opens"] = opens
-		why["opens_name"] = game._region_names[opens]
+		why["opens_name"] = HomeLands.wanted_name(game, opens)
 	var hunters := _hunters_warded(game, trait_id)
 	if hunters != NONE:
 		why["hunters"] = hunters
