@@ -21,8 +21,8 @@ const STEP_YEARS := 250
 ## With no moment for this many game years, a quiet passage comes from the open threads.
 const QUIET_STORY_YEARS := 1000
 ## Moments within this many game years of the last passage wait and are told together, in
-## one passage, not as a stack of passages.
-const STORY_GATHER_YEARS := STEP_YEARS
+## one passage, not as a stack of passages. Three inner steps, so a passage has enough to say.
+const STORY_GATHER_YEARS := 3 * STEP_YEARS
 
 ## Game years passed since the game began: STEP_YEARS for each inner step.
 var years: int = 0
@@ -70,16 +70,19 @@ func check(game: RefCounted, story_turn: int) -> void:
 		return
 	var since: int = years - _year
 	var any_moment: bool = moment or game.contact.fights.size() > _fights
-	if (
-		_has_untold_choice(game)
-		or since >= QUIET_STORY_YEARS
-		or (any_moment and since >= STORY_GATHER_YEARS)
-	):
+	if _has_untold_choice(game) or (any_moment and since >= STORY_GATHER_YEARS):
+		_told(game, game.narration.tell_moment(game, story_turn))
+	elif since >= QUIET_STORY_YEARS:
 		tell(game, story_turn)
 
 
+## Tells a quiet passage: a short one goes on with the open threads.
 func tell(game: RefCounted, story_turn: int) -> void:
-	game.last_story = game.narration.tell(game, story_turn)
+	_told(game, game.narration.tell(game, story_turn))
+
+
+func _told(game: RefCounted, passage: Array[Dictionary]) -> void:
+	game.last_story = passage
 	count += 1
 	# Before the counts since the last passage reset, so a listener sees what it was told from.
 	told.emit(game.last_story)

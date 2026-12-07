@@ -40,8 +40,8 @@ func test_a_quiet_passage_comes_after_quiet_story_years_and_none_before() -> voi
 	assert_eq(game.story.count, told + 1)
 
 
-## A moment right after a passage waits for STORY_GATHER_YEARS, and a second moment in
-## that time is told in the same passage.
+## A moment right after a passage waits for STORY_GATHER_YEARS, two inner steps, and a
+## second moment in that time is told in the same passage.
 func test_two_moments_within_the_gather_window_give_one_passage() -> void:
 	var game := _quiet_game()
 	var told: int = game.story.count
@@ -50,6 +50,11 @@ func test_two_moments_within_the_gather_window_give_one_passage() -> void:
 	assert_eq(game.story.count, told, "told before STORY_GATHER_YEARS")
 	_add_doomed_population(game)
 	game.run_step(0)
+	assert_eq(game.story.count, told, "told before STORY_GATHER_YEARS")
+	@warning_ignore("integer_division")
+	var steps: int = StoryTiming.STORY_GATHER_YEARS / StoryTiming.STEP_YEARS
+	for step: int in steps - 1:
+		game.run_step(0)
 	assert_eq(game.story.count, told + 1)
 	game.run_step(0)
 	assert_eq(game.story.count, told + 1, "a second passage with no new moment")
