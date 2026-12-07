@@ -644,7 +644,8 @@ func _show_story() -> void:
 ## The answers of the waiting choice under the story. While they show, the clock waits
 ## for one, see clock_runs().
 ## A rival's choice waits only while one of its answers can be given: a move or spread
-## before it can take that away, and the turn's end lets it pass.
+## before it can take that away. A rival meeting holds the clock until the player fights
+## or moves away.
 func _show_choice() -> void:
 	var event_waits: bool = _game.pending_choice != GameState.NO_CHOICE
 	var can_fight: bool = _game.contact.can_fight(_game)
