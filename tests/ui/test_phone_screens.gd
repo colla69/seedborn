@@ -227,6 +227,23 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 	assert_true(shown > 0, "no seed told a story")
 
 
+## The info box gives up height only to a long story: on a turn with a short one, or none,
+## it keeps its full height, so the fit above cannot come from shrinking it for everyone.
+func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> void:
+	for turns: int in [0, 1]:
+		var game := GameState.new_game(42, true)
+		for turn: int in turns:
+			ScriptedPlay.play_turn(game)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		await Phone.lay_out()
+		var label := "seed 42, turn %d" % turns
+		assert_eq(screen.get_node("%InfoScroll").size.y, screen.INFO_HEIGHT, label)
+		phone.free()
+
+
 ## The first choice of each seed's scripted play, waiting on the map screen: its two
 ## answers in the story strip, which covers no hex, and End turn held.
 func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
@@ -712,7 +729,11 @@ func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
 	board.region_tapped.emit(FightGame.RIVAL_REGION)
 	await Phone.lay_out()
 	assert_eq(Phone.problems(phone), [] as Array[String], "the menu on the attack")
-	screen.get_node("%SpreadChoice").pressed.emit()
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_true(fight.is_visible_in_tree(), "Fight shows on the rival's hex")
+	var fight_height: float = fight.size.y
+	assert_true(fight_height >= Phone.MIN_TAP_HEIGHT, "Fight is %.0f high" % fight_height)
+	fight.pressed.emit()
 	await Phone.lay_out()
 	assert_true(screen.get_node("%AttackConfirm").visible, "open")
 	assert_eq(Phone.problems(phone), [] as Array[String])
@@ -738,7 +759,7 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(FightGame.SPECIES_REGION)
 	board.region_tapped.emit(FightGame.RIVAL_REGION)
-	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	await Phone.lay_out()
 	var news: Label = screen.get_node("%FightNews")

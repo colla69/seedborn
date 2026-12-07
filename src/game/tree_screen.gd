@@ -19,6 +19,7 @@ const TreeLayout := preload("res://src/game/tree_layout.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -112,6 +113,10 @@ const STRIKE_WIDTH := 3.0
 ## A small hex in the top right corner of a trait that opens closed ground on the map.
 const GROUND_MARK_COLOR := Color("ffe14d")
 const GROUND_MARK_RADIUS := 9.0
+## A small diamond in the top left corner of a rarity, a handwritten trait.
+const RARE_MARK_COLOR := Color("c9a2ff")
+const RARE_MARK_RADIUS := 8.0
+const RARE_LINE := "Rare"
 # Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
 # back on.
 const MET_MARK := "√"
@@ -454,6 +459,13 @@ func _add_node(entry: Dictionary) -> void:
 	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ground.draw.connect(_draw_ground_mark.bind(ground))
 	button.add_child(ground)
+	var rare := Control.new()
+	rare.name = "Rare"
+	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rare.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rare.visible = entry.get(SkillTree.RARE, false)
+	rare.draw.connect(_draw_rare_mark.bind(rare))
+	button.add_child(rare)
 	_canvas.add_child(button)
 	_buttons[entry["id"]] = button
 
@@ -512,6 +524,8 @@ func _show_details() -> void:
 		"%s, tier %d" % [String(entry["kind"]).capitalize(), entry["tier"]],
 		entry["description"],
 	]
+	if entry.get(SkillTree.RARE, false):
+		lines.insert(1, RARE_LINE)
 	var state: GameState.NodeState = _game.node_state(_selected)
 	if state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED:
 		lines.append_array(worth_lines(_selected))
@@ -671,6 +685,16 @@ func _draw_ground_mark(mark: Control) -> void:
 		var angle := deg_to_rad(60.0 * corner - 90.0)
 		corners.append(center + Vector2(cos(angle), sin(angle)) * GROUND_MARK_RADIUS)
 	mark.draw_colored_polygon(corners, GROUND_MARK_COLOR)
+
+
+## A small diamond in the top left corner: the trait is a rarity.
+func _draw_rare_mark(mark: Control) -> void:
+	var center := Vector2(RARE_MARK_RADIUS * 1.8, RARE_MARK_RADIUS * 1.8)
+	var corners := PackedVector2Array()
+	for corner: int in 4:
+		var angle := deg_to_rad(90.0 * corner)
+		corners.append(center + Vector2(cos(angle), sin(angle)) * RARE_MARK_RADIUS)
+	mark.draw_colored_polygon(corners, RARE_MARK_COLOR)
 
 
 ## A line through each line of the name.

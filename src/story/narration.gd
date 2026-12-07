@@ -24,6 +24,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const Passage := preload("res://src/story/passage.gd")
+const HomeLands := preload("res://src/story/home_lands.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -855,7 +856,7 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 	if kind["subject"] == RIVAL:
 		return {"rival": game.rivals[subject]["name"]}
 	if kind["subject"] == REGION:
-		var slots := {"region": _region_names[subject]}
+		var slots := {"region": HomeLands.name_in(kind["id"], game, subject)}
 		var near := _near(game, subject)
 		if kind.get("near", false) and near != NO_REGION:
 			slots["near"] = _region_names[near]

@@ -126,6 +126,48 @@
       "adjective": "bright, golden",
       "when": {"light": {"min": 3}},
       "biomes": ["plains", "shallows", "dust_desert"]
+    },
+    {
+      "id": "sap",
+      "names": ["Sap", "Sap", "Amber"],
+      "adjective": "sticky, green",
+      "when": {"chemistry": {"any": ["carbon"]}, "temperature": {"min": 1}},
+      "biomes": ["plains", "shallows"]
+    },
+    {
+      "id": "lodestone",
+      "names": ["Lodestone", "Lodestone", "Magnet"],
+      "adjective": "heavy, magnetic",
+      "when": {"chemistry": {"any": ["iron"]}, "gravity": {"min": 1}},
+      "biomes": ["highlands", "deep_caves"]
+    },
+    {
+      "id": "filament",
+      "names": ["Filament", "Filament", "Beacon"],
+      "adjective": "buzzing, sparking",
+      "when": {"chemistry": {"any": ["copper"]}, "atmosphere": {"min": 1}},
+      "biomes": ["plains", "highlands"]
+    },
+    {
+      "id": "quartz",
+      "names": ["Quartz", "Quartz", "Lens"],
+      "adjective": "faceted, shining",
+      "when": {"chemistry": {"any": ["crystal"]}, "light": {"min": 1}},
+      "biomes": ["crystal_spires", "ice_sheet"]
+    },
+    {
+      "id": "flint",
+      "names": ["Flint", "Flint", "Obsidian"],
+      "adjective": "glassy, stony",
+      "when": {"chemistry": {"any": ["silicon"]}, "radiation": {"max": 3}},
+      "biomes": ["lava_field", "dust_desert"]
+    },
+    {
+      "id": "acid",
+      "names": ["Acid", "Acid", "Venom"],
+      "adjective": "burning, toxic",
+      "when": {"chemistry": {"any": ["sulfur"]}, "temperature": {"min": 1}},
+      "biomes": ["volcanic_vents", "deep_caves"]
     }
   ],
   "descriptions": [

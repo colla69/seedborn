@@ -74,9 +74,11 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 			if not told.contains(land):
 				continue
 			lands += 1
-			# The trait's sentence names the land, and the next one goes into it.
+			# The trait's sentence names the land, and the next one goes into it. The next one
+			# names it as every line but a want does: "Volcanic Vents", not "other Volcanic Vents".
+			var region_name: String = game._region_names[land_id]
 			assert_true(at + 1 < sentences.size(), label)
-			assert_true((sentences[at + 1]["text"] as String).contains(land), label)
+			assert_true((sentences[at + 1]["text"] as String).contains(region_name), label)
 	assert_true(lands > 0, "no book told a trait with the land it opened")
 
 
