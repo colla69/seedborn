@@ -227,6 +227,23 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 	assert_true(shown > 0, "no seed told a story")
 
 
+## The info box gives up height only to a long story: on a turn with a short one, or none,
+## it keeps its full height, so the fit above cannot come from shrinking it for everyone.
+func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> void:
+	for turns: int in [0, 1]:
+		var game := GameState.new_game(42, true)
+		for turn: int in turns:
+			ScriptedPlay.play_turn(game)
+		var phone := Phone.open(
+			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		var screen := Phone.screen_of(phone)
+		await Phone.lay_out()
+		var label := "seed 42, turn %d" % turns
+		assert_eq(screen.get_node("%InfoScroll").size.y, screen.INFO_HEIGHT, label)
+		phone.free()
+
+
 ## The first choice of each seed's scripted play, waiting on the map screen: its two
 ## answers in the story strip, which covers no hex, and End turn held.
 func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
