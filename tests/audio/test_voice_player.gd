@@ -120,6 +120,22 @@ func test_skip_rest_stops_the_voice_and_lets_the_game_go_on() -> void:
 	player.free()
 
 
+func test_fade_out_fades_the_line_and_drops_the_rest() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var speaker: Node = setup[1]
+	VoiceTestAudio.give_every_line_audio(player)
+	var game := GameState.new_game(7, true)
+	game.end_turn()
+	player.say(game.last_story)
+	player.fade_out()
+	assert_eq(speaker.fades, 1, "the line fades")
+	assert_true(not speaker.speaking, "silent")
+	assert_eq(player.waiting_lines(), 0, "the rest was dropped")
+	assert_true(not player.holds_game(), "free")
+	player.free()
+
+
 func test_lines_without_audio_never_hold_the_game() -> void:
 	var setup := _player()
 	var player: Node = setup[0]

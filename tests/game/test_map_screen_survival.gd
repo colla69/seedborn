@@ -4,6 +4,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
+const MapClock := preload("res://tests/game/map_clock.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 
 const FITS := {"id": "fits", "name": "Fits", "tier": 1, "requires": {}}
@@ -95,7 +96,7 @@ func test_tapping_a_region_tells_which_traits_fit_it() -> void:
 
 
 func _end_turn(screen: Control) -> void:
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 
 
 func _open_screen(game: RefCounted) -> Control:
