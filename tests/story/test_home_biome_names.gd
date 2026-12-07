@@ -38,8 +38,7 @@ func _check(game: RefCounted) -> int:
 			continue
 		checked += 1
 		assert_true(
-			name != home,
-			"seed %d: region %d is told as the %s" % [game.world_seed, region, name]
+			name != home, "seed %d: region %d is told as the %s" % [game.world_seed, region, name]
 		)
 	return checked
 
