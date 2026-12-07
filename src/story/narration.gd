@@ -928,10 +928,10 @@ static func _filled(line: String, slots: Dictionary) -> String:
 	return text
 
 
-## Both forms of the beats, with the beat added, stay within the phone's limits.
+## Both forms of the beats, with the beat added, fit the phone, and the beat says something.
 static func _fits(told: Array, beat: Dictionary) -> bool:
 	var beats := told + [beat]
-	var fits := _sentences(beats) <= MAX_LINES
+	var fits := not str(beat["spoken"]).is_empty() and _sentences(beats) <= MAX_LINES
 	for form: String in FORMS:
 		fits = fits and _joined(beats, form).length() <= MAX_CHARS
 	return fits
