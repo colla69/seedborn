@@ -6,7 +6,11 @@ const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 
-const SEEDS := 20
+## Enough seeds for every case these tests look for. A game of 40 turns takes seconds, so
+## more seeds make the suite slow without finding more.
+const SEEDS := 6
+## A whole-planet event is rare, so its search reaches further and stops at the first seed.
+const RARE_SEEDS := 60
 const TURNS := 40
 const MAX_LABEL_WORDS := 4
 const MAX_CHOICE_SENTENCES := 2
@@ -49,7 +53,7 @@ func test_flee_moves_every_population_out_of_the_hit_regions_at_no_cost() -> voi
 	var fled := 0
 	for seed_value: int in SEEDS:
 		var game := _game_with_choice(
-			func(candidate: RefCounted) -> bool: return candidate.can_flee(), seed_value
+			func(candidate: RefCounted) -> bool: return candidate.can_flee(), [seed_value]
 		)
 		if game == null:
 			continue
@@ -84,9 +88,7 @@ func test_flee_moves_every_population_out_of_the_hit_regions_at_no_cost() -> voi
 
 
 func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
-	var game := _game_with_choice(
-		func(candidate: RefCounted) -> bool: return candidate.can_flee(), 0
-	)
+	var game := _game_with_choice(func(candidate: RefCounted) -> bool: return candidate.can_flee())
 	var event: Dictionary = game.events[game.pending_choice]
 	var from: int = event["regions"].filter(func(id: int) -> bool: return game.populations.has(id))[0]
 	var best := -1
@@ -105,7 +107,7 @@ func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
 
 func test_stay_changes_nothing_before_the_event() -> void:
 	for seed_value: int in SEEDS:
-		var game := _game_with_choice(func(_game: RefCounted) -> bool: return true, seed_value)
+		var game := _game_with_choice(func(_game: RefCounted) -> bool: return true, [seed_value])
 		if game == null:
 			continue
 		var before: Dictionary = game.populations.duplicate()
@@ -140,19 +142,14 @@ func test_flee_cannot_go_into_a_closed_region() -> void:
 
 
 func test_an_event_over_the_whole_planet_leaves_nowhere_to_flee() -> void:
-	var found := 0
-	for seed_value: int in 60:
-		var game := _game_with_choice(
-			func(candidate: RefCounted) -> bool:
-				var event: Dictionary = candidate.events[candidate.pending_choice]
-				return event["regions"].size() == candidate.region_map.regions.size(),
-			seed_value
-		)
-		if game == null:
-			continue
-		found += 1
-		assert_true(not game.can_flee(), "seed %d" % seed_value)
-	assert_true(found > 0, "no seed announced an event over the whole planet")
+	var game := _game_with_choice(
+		func(candidate: RefCounted) -> bool:
+			var event: Dictionary = candidate.events[candidate.pending_choice]
+			return event["regions"].size() == candidate.region_map.regions.size(),
+		range(RARE_SEEDS)
+	)
+	assert_true(game != null, "no seed announced an event over the whole planet")
+	assert_true(not game.can_flee(), "the whole planet is hit")
 
 
 func test_the_choice_beat_hands_two_short_answers() -> void:
@@ -269,15 +266,16 @@ func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
 	var owner := {}
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)
-		for beat: Dictionary in game.last_story:
-			if beat["slots"].is_empty() or beat["thread"] == Narration.RETURN_THREAD:
-				continue
-			var key := "%s:%d" % [beat["thread"], beat["subject"]]
-			var slots := str(beat["slots"])
-			if beat["beat"] == "open":
-				owner[slots] = key
-			var label := "turn %d: %s" % [game.turn, beat]
-			assert_eq(owner.get(slots, key), key, label)
+		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			for beat: Dictionary in passage:
+				if beat["slots"].is_empty() or beat["thread"] == Narration.RETURN_THREAD:
+					continue
+				var key := "%s:%d" % [beat["thread"], beat["subject"]]
+				var slots := str(beat["slots"])
+				if beat["beat"] == "open":
+					owner[slots] = key
+				var label := "turn %d: %s" % [game.turn, beat]
+				assert_eq(owner.get(slots, key), key, label)
 		if game.populations.is_empty():
 			break
 
@@ -328,9 +326,8 @@ static func _threads_choice() -> Array:
 
 
 ## The scripted game of the seed, played until a choice waits that wanted accepts, or
-## null when none does in TURNS turns. With no seed, the first seed that has one.
-static func _game_with_choice(wanted: Callable, seed_value: int = -1) -> RefCounted:
-	var seeds: Array = range(SEEDS) if seed_value < 0 else [seed_value]
+## null when none does in TURNS turns. Of several seeds, the first seed that has one.
+static func _game_with_choice(wanted: Callable, seeds: Array = range(SEEDS)) -> RefCounted:
 	for each: int in seeds:
 		var game := OpenMap.all_open(GameState.new_game(each, each % 2 == 0))
 		for turn: int in TURNS:

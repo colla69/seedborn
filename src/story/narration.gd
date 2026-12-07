@@ -167,7 +167,7 @@ const WIDE: Array[int] = [3, 6, 10, 15]
 ## The fact of the opening beat that hands the player an event's choice, and a rival's.
 const CHOICE_FACT := "event_choice"
 const RIVAL_CHOICE_FACT := "rival_choice"
-const SENTENCE_END := "[.!?](\\s|$)"
+const SENTENCE_END := Passage.SENTENCE_END
 ## What region_of() gives for a beat that is not about one region.
 const NO_REGION := -1
 
@@ -513,7 +513,7 @@ static func _joined(beats: Array, form: String) -> String:
 	var texts: Array[String] = []
 	for beat: Dictionary in beats:
 		texts.append(beat[form])
-	return " ".join(texts)
+	return " ".join(texts.filter(func(text: String) -> bool: return not text.is_empty()))
 
 
 ## Opens a thread for every subject whose open fact holds, while there is room, unless it
@@ -876,8 +876,8 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 
 ## A beat of the case, in a line whose text this game has not told yet. When the case has
 ## told every line with these names, as for a second radiation storm over the Open Sea, it
-## tells the case's "again" line, which says it happened once more. The spoken form keeps
-## its line, since it names no land and can repeat.
+## tells the case's "again" line, which says it happened once more. The spoken form keeps its
+## line, since it names no land, less the sentences the passage has said this stretch.
 func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictionary:
 	var lines: Array = case["lines"]
 	var slots: Dictionary = thread["slots"]
@@ -901,7 +901,7 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 	var picked: int = _rng.pick(choices)
 	used.append(picked)
 	_used[used_key] = used
-	Passage.note_said(case["spoken"][picked], _passage_said)
+	var spoken := Passage.say(case["spoken"][picked], _passage_said)
 	var text := _filled(lines[picked], slots)
 	var again: String = case.get("again", "")
 	if _told_texts.has(text) and not again.is_empty():
@@ -913,7 +913,7 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 		"fact": case["fact"],
 		"slots": thread["slots"],
 		"text": text,
-		"spoken": case["spoken"][picked],
+		"spoken": spoken,
 		"line": picked,
 	}
 
@@ -936,10 +936,9 @@ static func _fits(told: Array, beat: Dictionary) -> bool:
 
 ## The sentences of the beats, in the form that has more of them.
 static func _sentences(beats: Array) -> int:
-	var sentence_end := RegEx.create_from_string(SENTENCE_END)
 	var most := 0
 	for form: String in FORMS:
-		most = maxi(most, sentence_end.search_all(_joined(beats, form)).size())
+		most = maxi(most, Passage.count(_joined(beats, form)))
 	return most
 
 

@@ -55,6 +55,35 @@ func test_two_moments_within_the_gather_window_give_one_passage() -> void:
 	assert_eq(game.story.count, told + 1, "a second passage with no new moment")
 
 
+## Seed 5 told "Long years passed…" at the tap of an unlock, before any years had passed,
+## in a passage that said nothing of the unlock. An action's moment waits for the next
+## inner step and is told in its passage.
+func test_an_action_tells_no_passage_at_its_tap() -> void:
+	var game := _quiet_game()
+	var told: int = game.story.count
+	# Past STORY_GATHER_YEARS since the last passage, short of a quiet passage.
+	for step: int in GameState.SKIP_STEPS - 1:
+		game.run_step(step)
+	assert_eq(game.story.count, told, "a passage with no moment")
+	game._log(GameState.HISTORY_EVOLVE, "Unlocked a trait")
+	game.story.after_action(game)
+	assert_eq(game.story.count, told, "a passage at the tap of an action")
+	game.run_step(0)
+	assert_eq(game.story.count, told + 1, "the action's moment was not told at the next step")
+
+
+## A choice opened by an action is told at once, since the player must read it.
+func test_an_untold_choice_is_told_after_an_action() -> void:
+	var game := _quiet_game()
+	game.pending_choice = GameState.NO_CHOICE
+	game.story.tell(game, game.turn)
+	var told: int = game.story.count
+	assert_true(not game.events.is_empty(), "seed %d has no event" % SEED)
+	game.pending_choice = 0
+	game.story.after_action(game)
+	assert_eq(game.story.count, told + 1)
+
+
 ## A species that died out in an early step kept no end passage: a moment later in the
 ## skip told an empty passage over it.
 func test_the_end_passage_stays_after_later_moments() -> void:

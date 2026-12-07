@@ -99,6 +99,8 @@ func _game() -> RefCounted:
 	var game := GameState.new_game(42, true)
 	game.pending_choice = GameState.NO_CHOICE
 	game.evolution_points = 100
+	# Only the made-up trait, so no generated trait of the game opens or protects too.
+	game.tree = game.tree.filter(func(entry: Dictionary) -> bool: return entry["tier"] == 0)
 	return game
 
 

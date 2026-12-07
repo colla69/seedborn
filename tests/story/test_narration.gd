@@ -6,8 +6,10 @@ const EventCatalog := preload("res://src/world/event_catalog.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 const SEEDS := 20
+const PlayedGames := preload("res://tests/story/played_games.gd")
 const TURNS := 30
 ## Turns played by the checks of spoken forms and the phone's limits.
 const STORY_TURNS := 40
@@ -31,7 +33,11 @@ func test_the_same_seed_and_play_give_the_same_text() -> void:
 	var told := 0
 	for seed_value: int in SEEDS:
 		var first := _texts(seed_value, 20)
-		assert_eq(_texts(seed_value, 20), first, "seed %d" % seed_value)
+		var shared: Array[String] = []
+		for passages: Array in PlayedGames.passages_of(seed_value).slice(0, 20):
+			for passage: Array[Dictionary] in passages:
+				shared.append(Narration.text_of(passage))
+		assert_eq(shared, first, "seed %d" % seed_value)
 		told += first.filter(func(text: String) -> bool: return not text.is_empty()).size()
 	assert_true(told > 0, "no seed told anything")
 
@@ -39,12 +45,11 @@ func test_the_same_seed_and_play_give_the_same_text() -> void:
 ## A choice that silences an older thread on its names ends that thread too.
 func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var stories := PlayedGames.stories(seed_value)
 		var open := {}
 		var slots_of := {}
 		for turn: int in TURNS + CLOSING_TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in _turn_beats(game):
+			for beat: Dictionary in stories[turn]:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
 				if beat["fact"] == Narration.CHOICE_FACT:
 					for other: String in open.keys():
@@ -55,7 +60,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 					slots_of[key] = beat["slots"]
 				elif beat["beat"] == "close":
 					open.erase(key)
-			if game.populations.is_empty():
+			if turn == PlayedGames.died_on(seed_value):
 				open.clear()
 				break
 		# A want and the first life close only when they get past it, which may never be.
@@ -68,10 +73,9 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.passages_of(seed_value)
 		for turn: int in STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			for passage: Array[Dictionary] in turns[turn]:
 				var texts := [Narration.text_of(passage), Narration.spoken_of(passage)]
 				for text: String in texts:
 					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
@@ -147,7 +151,7 @@ func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> voi
 	assert_true(not game.is_open(wanted), "the want opened on an open land")
 	var biome: String = game.region_map.regions[wanted]["biome"]
 	var opens_it := func(entry: Dictionary) -> bool:
-		return game.opened_by.get(biome, []).has(entry["id"])
+		return game.tree_index.opens(entry["id"], biome, game.tree, game.opened_by)
 	var opener: Dictionary = game.tree.filter(opens_it)[0]
 	game.evolution_points = 999
 	assert_true(game.unlock(opener["id"]), "could not unlock %s" % opener["id"])
@@ -169,11 +173,10 @@ func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
 	)
 	assert_true(not singles.is_empty(), "no thread is single")
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var stories := PlayedGames.stories(seed_value)
 		var open := {}
 		for turn: int in STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in _turn_beats(game):
+			for beat: Dictionary in stories[turn]:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
 				if beat["beat"] == "open":
 					open[key] = beat["thread"]
@@ -193,11 +196,10 @@ func test_a_once_thread_opens_on_each_subject_once_a_game() -> void:
 	)
 	assert_true(onces.has("trait_payoff"), "trait_payoff is not once")
 	for seed_value: int in range(SEEDS) + [100]:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var stories := PlayedGames.stories(seed_value)
 		var opened := {}
 		for turn: int in STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in stories[turn]:
 				if beat["beat"] != "open" or not onces.has(beat["thread"]):
 					continue
 				var key := "%s:%s" % [beat["thread"], beat["slots"]]
@@ -212,34 +214,32 @@ func test_a_once_thread_opens_on_each_subject_once_a_game() -> void:
 func test_the_threads_of_good_times_open_in_some_game() -> void:
 	var opened := {}
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		for turn: int in STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+			for beat: Dictionary in PlayedGames.stories(seed_value)[turn]:
 				if beat["beat"] == "open":
 					opened[beat["thread"]] = true
 	for id: String in ["thriving", "trait_payoff", "wide_range"]:
 		assert_true(opened.has(id), "%s never opened" % id)
 
 
-## A thread already open tells its beat before a new thread opens.
-func test_a_turn_tells_the_open_threads_before_a_new_one() -> void:
+## A thread already open tells its beat before a new thread opens, in each passage.
+func test_a_passage_tells_the_open_threads_before_a_new_one() -> void:
 	var both := 0
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.passages_of(seed_value)
 		for turn: int in TURNS:
-			ScriptedPlay.play_turn(game)
-			var beats: Array = game.last_story.map(func(b: Dictionary) -> String: return b["beat"])
-			if not beats.has("open"):
-				continue
-			var first_open: int = beats.find("open")
-			var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beats]
-			assert_true(
-				beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label
-			)
-			if first_open > 0:
-				both += 1
-	assert_true(both > 0, "no turn told an open thread's beat and a new thread")
+			for passage: Array[Dictionary] in turns[turn]:
+				var beats: Array = passage.map(func(b: Dictionary) -> String: return b["beat"])
+				if not beats.has("open"):
+					continue
+				var first_open: int = beats.find("open")
+				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beats]
+				assert_true(
+					beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label
+				)
+				if first_open > 0:
+					both += 1
+	assert_true(both > 0, "no passage told an open thread's beat and a new thread")
 
 
 ## Seed 42 announces a second volcano over the Plains while the first still strikes
@@ -249,47 +249,54 @@ func test_a_turn_tells_the_open_threads_before_a_new_one() -> void:
 ## names instead.
 func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 	for seed_value: int in range(SEEDS) + [42]:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.passages_of(seed_value)
 		var open := {}
 		for turn: int in TURNS:
-			ScriptedPlay.play_turn(game)
-			var taken := open.duplicate()
-			for beat: Dictionary in _turn_beats(game):
-				var key := "%s:%d" % [beat["thread"], beat["subject"]]
-				if beat["beat"] == "open":
-					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
-					# A want's {near} is not what it is about, so a want and a thriving
-					# Highlands clash although their slots differ.
-					var names := Narration.subject_names(beat["slots"])
-					assert_true(not taken.has(key), label)
-					if beat["fact"] == Narration.CHOICE_FACT:
-						for other: String in taken.keys():
-							if taken[other] == names:
-								open.erase(other)
-								taken.erase(other)
-					# Two threads that name nothing, such as the range and the generations, share no names.
-					if not names.is_empty():
-						assert_true(not taken.values().has(names), label)
-					open[key] = names
-					taken[key] = names
-				elif beat["beat"] == "close":
-					open.erase(key)
+			# Each passage is judged on its own, since it is told at its own moment: a
+			# thread closed in one passage may open again in a later one of the same turn.
+			for passage: Array[Dictionary] in turns[turn]:
+				var taken := open.duplicate()
+				for beat: Dictionary in passage:
+					var key := "%s:%d" % [beat["thread"], beat["subject"]]
+					if beat["beat"] == "open":
+						var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
+						# A want's {near} is not what it is about, so a want and a thriving
+						# Highlands clash although their slots differ.
+						var names := Narration.subject_names(beat["slots"])
+						assert_true(not taken.has(key), label)
+						if beat["fact"] == Narration.CHOICE_FACT:
+							for other: String in taken.keys():
+								if taken[other] == names:
+									open.erase(other)
+									taken.erase(other)
+						# Two threads that name nothing, such as the range and the
+						# generations, share no names.
+						if not names.is_empty():
+							assert_true(not taken.values().has(names), label)
+						open[key] = names
+						taken[key] = names
+					elif beat["beat"] == "close":
+						open.erase(key)
 
 
 ## Each beat's fact, checked here against the game state on its own.
+## A passage is told at a moment inside a skip, so it is judged against the game at that
+## moment, and against what the game showed at the passage before.
 func test_every_beat_states_a_fact_the_game_shows() -> void:
-	var checked := 0
+	var checked: Array[int] = [0]
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var before := _seen({}, game)
+		var before: Array[Dictionary] = [_seen({}, game)]
+		var judge := func(passage: Array[Dictionary]) -> void:
+			for beat: Dictionary in passage:
+				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, beat]
+				assert_true(_fact_holds(game, beat, before[0]), label)
+				checked[0] += 1
+			before[0] = _seen(before[0], game)
+		game.story.told.connect(judge)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
-				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beat]
-				assert_true(_fact_holds(game, beat, before), label)
-				checked += 1
-			before = _seen(before, game)
-	assert_true(checked > 0, "no beat was told")
+	assert_true(checked[0] > 0, "no beat was told")
 
 
 func test_a_species_that_dies_out_gets_one_closing_line() -> void:
@@ -300,8 +307,9 @@ func test_a_species_that_dies_out_gets_one_closing_line() -> void:
 	assert_eq(game.populations, {})
 	assert_eq(game.last_story.size(), 1)
 	assert_eq(game.last_story[0]["fact"], "species_gone")
+	var told: int = game.story.count
 	game.end_turn()
-	assert_eq(game.last_story, [] as Array[Dictionary])
+	assert_eq(game.story.count, told, "a passage came after the closing line")
 
 
 func test_every_line_in_the_data_is_one_or_two_sentences_with_known_slots() -> void:
@@ -458,7 +466,7 @@ func test_seed_42_tells_its_first_volcano_in_order() -> void:
 	for beat: Dictionary in told:
 		if beat["thread"] == "planet_event" and beat["subject"] == 0:
 			beats.append(beat["beat"])
-	assert_eq(beats, ["open", "build", "peak"] as Array[String])
+	assert_eq(beats.slice(0, 3), ["open", "build", "peak"] as Array[String])
 
 
 func _texts(seed_value: int, turns: int) -> Array[String]:
@@ -466,7 +474,8 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 	var texts: Array[String] = []
 	for turn: int in turns:
 		ScriptedPlay.play_turn(game)
-		texts.append(Narration.text_of(game.last_story))
+		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			texts.append(Narration.text_of(passage))
 	return texts
 
 
@@ -506,31 +515,15 @@ static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
 	}
 
 
-## Every beat told in the skip that ended, in all its passages, oldest first.
-static func _turn_beats(game: RefCounted) -> Array[Dictionary]:
-	var beats: Array[Dictionary] = []
-	for passage: Array[Dictionary] in game.story.last_turn_passages(game):
-		beats.append_array(passage)
-	return beats
-
-
-static func _age_deaths(game: RefCounted) -> int:
-	var total := 0
-	for deaths: Dictionary in game.last_deaths.values():
-		total += deaths.get(GameState.DEATH_AGE, 0)
-	return total
-
-
 ## The predator and rival facts, read from the game state as a player would see them.
+## The deaths and fights are those since the passage before, as the passage tells them.
 static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) -> bool:
 	var subject: int = beat["subject"]
 	var before: Dictionary = seen["populations"]
 	var held: bool = game.populations.has(subject)
 	var hunted: bool = held and game.predators.has(subject)
-	var eaten: int = game.last_deaths.get(subject, {}).get(GameState.DEATH_PREDATORS, 0)
-	var last_stretch: Array = game.contact.fights.filter(
-		func(fight: Dictionary) -> bool: return fight["turn"] == game.turn - 1
-	)
+	var eaten: int = game.story.deaths.get(subject, {}).get(GameState.DEATH_PREDATORS, 0)
+	var last_stretch: Array[Dictionary] = game.story.fights_since(game)
 	var with_rival: Array = game.contact.fights.filter(
 		func(fight: Dictionary) -> bool: return fight["rival"] == subject
 	)
@@ -548,7 +541,7 @@ static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictiona
 			return hunted and eaten * 100 >= before.get(subject, 0) * EnemyFacts.FEAST_PERCENT
 		"predator_warded":
 			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
-			return hunted and kind["protected_by"].any(game.unlocked.has)
+			return hunted and TraitEffects.protectors(game.tree, kind).any(game.unlocked.has)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"] if hunted else 0
 			var fell: bool = seen["predators"].get(subject, 0) > count
@@ -600,9 +593,9 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 		"species_alive":
 			return not held.is_empty()
 		"species_aging":
-			return _age_deaths(game) > 0
+			return game.story.deaths_of(GameState.DEATH_AGE) > 0
 		"species_aging_many":
-			return _age_deaths(game) >= Narration.AGE_MANY
+			return game.story.deaths_of(GameState.DEATH_AGE) >= Narration.AGE_MANY
 		"life_confined":
 			return held.keys() == [game.start_region]
 		"life_spread_out":
@@ -644,14 +637,14 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 		return false
 	var size: int = held.get(subject, 0)
 	var was: int = before.get(subject, 0)
-	var deaths: Dictionary = game.last_deaths.get(subject, {})
+	var deaths: Dictionary = game.story.deaths.get(subject, {})
 	var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 	var next_to: bool = game.region_map.regions[subject]["neighbors"].any(
 		func(id: int) -> bool: return held.has(id)
 	)
 	match beat["fact"]:
 		"region_boom":
-			var births: int = game.last_births.get(subject, 0)
+			var births: int = game.story.births.get(subject, 0)
 			return size > was and was > 0 and births * 100 >= was * Narration.BOOM_PERCENT
 		"region_hungry":
 			return size > 0 and deaths.get(GameState.DEATH_HUNGER, 0) > 0

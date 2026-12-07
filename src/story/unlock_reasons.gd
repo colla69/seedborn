@@ -59,7 +59,7 @@ static func _land_opened(game: RefCounted, trait_id: String) -> int:
 			if game.is_open(neighbor):
 				continue
 			var biome: String = game.region_map.regions[neighbor]["biome"]
-			if game.opened_by.get(biome, []).has(trait_id):
+			if game.tree_index.opens(trait_id, biome, game.tree, game.opened_by):
 				return neighbor
 	return NONE
 

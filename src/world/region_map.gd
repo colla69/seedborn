@@ -52,7 +52,7 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 ## can unlock. The seed of life fits everywhere, so it cannot choose. On a tie, the lowest id.
 static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> int:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(planet, chemistry_id, map)
+	var tree := SkillTree.build(world_seed, planet, map)
 	var starting := tree.filter(
 		func(entry: Dictionary) -> bool: return int(entry["tier"]) == FIRST_UNLOCK_TIER
 	)

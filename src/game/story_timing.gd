@@ -1,6 +1,7 @@
 ## When the story tells a passage: after a moment, and now and then. The game calls
-## check() after each inner step and each action of the player. A choice that has just
-## opened is told at once, since the player must read it. A moment is told once
+## after_step() after each inner step and after_action() after each action of the player.
+## A choice that has just opened is told at once, since the player must read it. A moment
+## is told at an inner step, once
 ## game.STORY_GATHER_YEARS have passed since the last passage, together with the moments
 ## that came meanwhile. With no moment for game.QUIET_STORY_YEARS, a quiet passage comes
 ## from the open threads. Only game years and the game's state decide, so every speed and
@@ -8,6 +9,9 @@
 ##
 ##   game.story.after_action(game)
 extends RefCounted
+
+## A passage was told, at its moment: the game holds the state it was told from.
+signal told(passage: Array[Dictionary])
 
 const Narration := preload("res://src/story/narration.gd")
 
@@ -50,9 +54,12 @@ func after_step(game: RefCounted, step: int) -> void:
 		check(game, game.turn)
 
 
-## Call after each action of the player.
+## Call after each action of the player. Only a choice the action opened is told at once.
+## The action's moment waits for the next inner step: told at the tap, it came before any
+## years had passed and said nothing of the action, as on seed 5.
 func after_action(game: RefCounted) -> void:
-	check(game, game.turn)
+	if _has_untold_choice(game):
+		check(game, game.turn)
 
 
 ## Tells a passage when one is due. story_turn is the turn the book files it under: the
@@ -74,6 +81,8 @@ func check(game: RefCounted, story_turn: int) -> void:
 func tell(game: RefCounted, story_turn: int) -> void:
 	game.last_story = game.narration.tell(game, story_turn)
 	count += 1
+	# Before the counts since the last passage reset, so a listener sees what it was told from.
+	told.emit(game.last_story)
 	_year = years
 	moment = false
 	_fights = game.contact.fights.size()

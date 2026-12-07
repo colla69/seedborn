@@ -1,9 +1,10 @@
 ## A fixed way to play chapter 1, the same on every run, so the story printer and the
-## story tests read the same games. Each turn: unlock the first trait of the tree that can
-## be unlocked; else, on even turns, spread from the largest population into its best
-## fitting empty neighbor; answer a waiting choice, fleeing from an event of even index
-## when it can and staying otherwise, so both answers are played, and fighting a rival
-## met when it can and moving away otherwise; then end the turn.
+## story tests read the same games. Each turn, as a player who both grows and evolves:
+## spread from the largest population into its best fitting empty neighbor, then unlock
+## the first trait of the tree that can be unlocked with the points left; answer a waiting
+## choice, fleeing from an event of even index when it can and staying otherwise, so both
+## answers are played, and fighting a rival met when it can and moving away otherwise; then
+## end the turn.
 ##
 ##   var game := GameState.new_game(42, true)
 ##   for turn: int in 20: ScriptedPlay.play_turn(game)
@@ -17,8 +18,8 @@ static func play_turn(game: RefCounted) -> void:
 
 ## The turn's choices without ending it, for a test that ends it on a screen.
 static func act(game: RefCounted) -> void:
-	if not _unlock_one(game) and game.turn % 2 == 0:
-		_spread_once(game)
+	_spread_once(game)
+	_unlock_one(game)
 	_answer(game)
 
 
@@ -33,11 +34,11 @@ static func _answer(game: RefCounted) -> void:
 		game.stay()
 
 
-static func _unlock_one(game: RefCounted) -> bool:
+static func _unlock_one(game: RefCounted) -> void:
 	for entry: Dictionary in game.tree:
 		if game.can_unlock(entry["id"]) == "":
-			return game.unlock(entry["id"])
-	return false
+			game.unlock(entry["id"])
+			return
 
 
 static func _spread_once(game: RefCounted) -> void:
