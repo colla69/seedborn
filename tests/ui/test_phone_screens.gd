@@ -10,6 +10,7 @@ const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
@@ -555,6 +556,41 @@ func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> 
 				assert_true(lines.has(ground), "%s: %s" % [label, lines])
 		assert_true(marked > 0, "seed %d marks no tier 1 trait" % seed_value)
 		phone.free()
+
+
+## The tree marks its rarities in the top left corner of the node, apart from the ground
+## mark, and the sheet of a rarity says "Rare".
+func test_the_tree_screen_marks_rarities_on_a_phone() -> void:
+	var marked := 0
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(
+			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var canvas: Control = screen.get_node("%Canvas")
+		var rare_id := ""
+		for entry: Dictionary in game.tree:
+			var button: Button = canvas.get_node(NodePath(entry["id"]))
+			var is_rare: bool = entry.get(SkillTree.RARE, false)
+			assert_eq(button.get_node("Rare").visible, is_rare, entry["id"])
+			if is_rare:
+				rare_id = entry["id"]
+		if rare_id != "":
+			marked += 1
+			var corner := TreeScreen.RARE_MARK_RADIUS * 2.8
+			var ground_left := TreeScreen.NODE_SIZE.x - TreeScreen.GROUND_MARK_RADIUS * 2.6
+			assert_true(corner < ground_left, "the rarity and ground marks overlap")
+			assert_true(corner < TreeScreen.NODE_SIZE.y, "the rarity mark leaves the node")
+			await _open_sheet(screen, rare_id)
+			var details: RichTextLabel = screen.get_node("%Details")
+			var lines := details.get_parsed_text().split("\n")
+			assert_eq(lines[1], TreeScreen.RARE_LINE, rare_id)
+			var found := Phone.problems(phone)
+			assert_true(found.is_empty(), "%s: %s" % [rare_id, "; ".join(found.slice(0, 3))])
+		phone.free()
+	assert_true(marked > 0, "no game of %d seeds has a rarity" % SEEDS)
 
 
 ## The History panel with the longest story of SEEDS seeds after BOOK_TURNS scripted turns.

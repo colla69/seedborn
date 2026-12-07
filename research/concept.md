@@ -345,7 +345,13 @@ of this section, they win.
     traits, in branches of three tiers. The first branches each open one biome on the
     map at tier 1, so every biome has a way in. A few branches fork at tier 3 into two
     traits that close each other: these are the tree's "or" choices. For now the
-    generated traits ignore chemistry, and no handwritten rarities are mixed in yet.
+    generated traits ignore chemistry. The seed then mixes in up to two lines of
+    handwritten rarities (7 Dec 2026): a tier 3 trait that fits the planet, the
+    chemistry and the map, with one line of its parents down to tier 1, so a new rarity
+    is only an entry in `data/traits.json`. A rarity has a small diamond on its node
+    and "Rare" on its sheet. Over 40 seeds, two games share about 9% of their traits on
+    average; single pairs share up to a third, because the word lists give only so many
+    part and material pairs.
 
   Each game shows only the part its planet and chemistry allow. The player sees the whole tree from the
   start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
