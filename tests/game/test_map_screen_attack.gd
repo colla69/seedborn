@@ -1,50 +1,73 @@
-## A spread into a rival's region is an attack: the menu says so and names the outcome, a
-## losing attack looks like a warning and asks before it attacks.
+## On a rival's region the menu holds one Fight button, in place of Spread and Move. Fight
+## is a spread into the region: it names the outcome, a losing fight looks like a warning
+## and asks before it attacks. On empty land the menu keeps Spread and Move.
 extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const GameState := preload("res://src/game/game_state.gd")
 
 const SPECIES_REGION := FightGame.SPECIES_REGION
 const RIVAL_REGION := FightGame.RIVAL_REGION
 
 
-func test_a_winning_attack_says_so_and_attacks_at_once() -> void:
+func test_a_rivals_region_shows_only_fight() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
-	var screen := _open_on_the_rival(game)
-	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_eq(spread.text, "Attack · 3 EP\n10 attack · fit %s · you win" % _fits(game))
-	assert_true(not spread.has_theme_stylebox_override("normal"), "no warning on a win")
-	spread.pressed.emit()
-	assert_true(not screen.get_node("%AttackConfirm").visible, "a win needs no question")
-	assert_eq(game.populations, {SPECIES_REGION: 10, RIVAL_REGION: 10})
-	assert_true(not game.rivals[0]["populations"].has(RIVAL_REGION), "the rival lost it")
+	var screen := _open_on(game, RIVAL_REGION)
+	assert_true(screen.get_node("%FightChoice").visible, "Fight shows")
+	assert_true(not screen.get_node("%SpreadChoice").visible, "no Spread")
+	assert_true(not screen.get_node("%MoveChoice").visible, "no Move")
 	screen.free()
 
 
-func test_a_losing_attack_names_the_dead_and_looks_like_a_warning() -> void:
+func test_an_empty_open_region_shows_spread_and_move_but_not_fight() -> void:
+	var game := FightGame.make(["fits"], ["fits", "never"])
+	var screen := _open_on(game, _empty_neighbor(game))
+	assert_true(screen.get_node("%SpreadChoice").visible, "Spread shows")
+	assert_true(screen.get_node("%MoveChoice").visible, "Move shows")
+	assert_true(not screen.get_node("%FightChoice").visible, "no Fight")
+	screen.free()
+
+
+func test_a_winning_fight_says_so_and_attacks_at_once() -> void:
+	var game := FightGame.make(["fits"], ["fits", "never"])
+	var expected := FightGame.make(["fits"], ["fits", "never"])
+	assert_true(expected.spread(SPECIES_REGION, RIVAL_REGION), "the direct spread")
+	var screen := _open_on(game, RIVAL_REGION)
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_eq(fight.text, "Fight · 3 EP\n10 attack · fit %s · you win" % _fits(game))
+	assert_true(not fight.has_theme_stylebox_override("normal"), "no warning on a win")
+	fight.pressed.emit()
+	assert_true(not screen.get_node("%AttackConfirm").visible, "a win needs no question")
+	assert_eq(game.populations, expected.populations)
+	assert_eq(game.rivals[0]["populations"], expected.rivals[0]["populations"])
+	assert_eq(game.evolution_points, expected.evolution_points)
+	screen.free()
+
+
+func test_a_losing_fight_names_the_dead_and_looks_like_a_warning() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
-	var screen := _open_on_the_rival(game)
-	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_eq(spread.text, "Attack · 3 EP\n10 attack · fit %s · all 10 die" % _fits(game))
-	assert_true(spread.has_theme_stylebox_override("normal"), "a warning on a loss")
+	var screen := _open_on(game, RIVAL_REGION)
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_eq(fight.text, "Fight · 3 EP\n10 attack · fit %s · all 10 die" % _fits(game))
+	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a loss")
 	screen.free()
 
 
 func test_a_tie_is_a_loss() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
-	var screen := _open_on_the_rival(game)
-	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_eq(spread.text, "Attack · 3 EP\n10 attack · fit %s · all 10 die" % _fits(game))
-	assert_true(spread.has_theme_stylebox_override("normal"), "a warning on a tie")
+	var screen := _open_on(game, RIVAL_REGION)
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_eq(fight.text, "Fight · 3 EP\n10 attack · fit %s · all 10 die" % _fits(game))
+	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a tie")
 	screen.free()
 
 
-func test_a_losing_attack_asks_first_and_cancel_changes_nothing() -> void:
+func test_a_losing_fight_asks_first_and_cancel_changes_nothing() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
-	var screen := _open_on_the_rival(game)
+	var screen := _open_on(game, RIVAL_REGION)
 	var confirm: Control = screen.get_node("%AttackConfirm")
-	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%FightChoice").pressed.emit()
 	assert_true(confirm.visible, "a loss asks first")
 	assert_eq(
 		screen.get_node("%AttackQuestion").text, "Attack the Testlings? All 10 attackers will die."
@@ -52,18 +75,19 @@ func test_a_losing_attack_asks_first_and_cancel_changes_nothing() -> void:
 	assert_eq(game.populations, {SPECIES_REGION: 20}, "no attack before the answer")
 	screen.get_node("%CancelAttackButton").pressed.emit()
 	assert_true(not confirm.visible, "cancel closes the question")
+	assert_true(screen.get_node("%FightChoice").visible, "back on the same Fight")
 	assert_eq(game.populations, {SPECIES_REGION: 20})
 	assert_eq(game.rivals[0]["populations"], {RIVAL_REGION: 10})
 	assert_eq(game.evolution_points, 10)
 	screen.free()
 
 
-func test_a_confirmed_losing_attack_does_what_spread_does() -> void:
+func test_a_confirmed_losing_fight_does_what_spread_does() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var expected := FightGame.make(["fits", "never"], ["fits"])
 	assert_true(expected.spread(SPECIES_REGION, RIVAL_REGION), "the direct spread")
-	var screen := _open_on_the_rival(game)
-	screen.get_node("%SpreadChoice").pressed.emit()
+	var screen := _open_on(game, RIVAL_REGION)
+	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	assert_true(not screen.get_node("%AttackConfirm").visible, "the question closes")
 	assert_eq(game.populations, expected.populations)
@@ -72,16 +96,42 @@ func test_a_confirmed_losing_attack_does_what_spread_does() -> void:
 	screen.free()
 
 
+func test_fight_is_disabled_and_says_why_with_too_few_here() -> void:
+	var game := FightGame.make(["fits"], ["fits", "never"])
+	game.populations[SPECIES_REGION] = GameState.SPREAD_MIN_POPULATION - 1
+	var screen := _open_on(game, RIVAL_REGION)
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_true(fight.disabled, "too few to fight")
+	assert_eq(fight.text, "Fight · 3 EP\nneeds %d here" % GameState.SPREAD_MIN_POPULATION)
+	screen.free()
+
+
+func test_fight_is_disabled_and_says_why_without_the_ep() -> void:
+	var game := FightGame.make(["fits"], ["fits", "never"])
+	game.evolution_points = GameState.SPREAD_COST - 1
+	var screen := _open_on(game, RIVAL_REGION)
+	var fight: Button = screen.get_node("%FightChoice")
+	assert_true(fight.disabled, "too few EP to fight")
+	assert_eq(fight.text, "Fight · 3 EP\n1 EP short")
+	screen.free()
+
+
 ## Such as "61% vs 40%": the species' fit and the rival's in the rival's region.
 func _fits(game: RefCounted) -> String:
 	return "%d%% vs %d%%" % [game.fit(RIVAL_REGION), game.rival_fit(0, RIVAL_REGION)]
 
 
-func _open_on_the_rival(game: RefCounted) -> Control:
+## A neighbor of the species' region that no one holds.
+func _empty_neighbor(game: RefCounted) -> int:
+	var neighbors: Array = game.region_map.regions[SPECIES_REGION]["neighbors"]
+	return neighbors.filter(func(id: int) -> bool: return id != RIVAL_REGION)[0]
+
+
+func _open_on(game: RefCounted, target: int) -> Control:
 	var screen: Control = MapScreenScene.instantiate()
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(SPECIES_REGION)
-	board.region_tapped.emit(RIVAL_REGION)
+	board.region_tapped.emit(target)
 	return screen

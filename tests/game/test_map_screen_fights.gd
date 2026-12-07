@@ -18,7 +18,7 @@ const FAR_REGION := 5
 func test_a_lost_attack_names_the_region_the_rival_and_the_dead() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var screen := _open_on_the_rival(game)
-	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	var news: Label = screen.get_node("%FightNews")
 	assert_true(news.visible, "the line shows")
@@ -32,7 +32,7 @@ func test_a_lost_attack_names_the_region_the_rival_and_the_dead() -> void:
 func test_a_won_attack_names_the_region_the_rival_and_those_that_moved_in() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
 	var screen := _open_on_the_rival(game)
-	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%FightChoice").pressed.emit()
 	var news: Label = screen.get_node("%FightNews")
 	assert_true(news.visible, "the line shows")
 	assert_eq(news.text, "Won %s from the Testlings: 10 moved in" % _name(game, RIVAL_REGION))
@@ -43,7 +43,7 @@ func test_a_won_attack_names_the_region_the_rival_and_those_that_moved_in() -> v
 func test_the_next_action_clears_the_line_and_the_flash() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var screen := _open_on_the_rival(game)
-	screen.get_node("%SpreadChoice").pressed.emit()
+	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	var board: Control = screen.get_node("%Board")
 	var neighbors: Array = game.region_map.regions[SPECIES_REGION]["neighbors"]

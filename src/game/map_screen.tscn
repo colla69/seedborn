@@ -283,6 +283,14 @@ layout_mode = 2
 theme_override_colors/font_disabled_color = Color(0.78, 0.78, 0.78, 1)
 text = "Move"
 
+[node name="FightChoice" type="Button" parent="ActionMenu/Choices"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+theme_override_colors/font_disabled_color = Color(0.78, 0.78, 0.78, 1)
+text = "Fight"
+
 [node name="BurgerMenu" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
