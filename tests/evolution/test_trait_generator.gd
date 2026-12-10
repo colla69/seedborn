@@ -178,6 +178,20 @@ func test_a_dark_airless_planet_grows_no_eyes_and_no_lungs() -> void:
 			assert_true(not ["eyes", "lungs"].has(entry["part"]), label)
 
 
+## Gliders on a gravity 4 planet read as a break: the handwritten Glider Flaps also
+## needs gravity 2 or less.
+func test_flaps_never_grow_where_gravity_is_above_two() -> void:
+	for seed_value: int in SEEDS:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+			for entry: Dictionary in _generate_for(seed_value, planet, chemistry["id"]):
+				if entry["part"] == "flaps":
+					var label := (
+						"seed %d, %s at gravity %d" % [seed_value, entry["name"], planet.gravity]
+					)
+					assert_true(planet.gravity <= 2, label)
+
+
 func test_tier_one_descriptions_put_no_article_before_a_plural() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)

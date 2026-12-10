@@ -10,7 +10,7 @@
       {"id": "spines", "names": ["Spines", "Quills", "Spikeback", "Bristler"], "noun": "spines"},
       {"id": "jaws", "names": ["Jaws", "Fangs", "Crusher", "Gnasher"], "noun": "jaws"},
       {"id": "arms", "names": ["Arms", "Grip", "Grappler", "Climber"], "noun": "arms"},
-      {"id": "flaps", "names": ["Flaps", "Vanes", "Glider", "Soarer"], "noun": "flaps", "when": {"atmosphere": {"min": 2}}}
+      {"id": "flaps", "names": ["Flaps", "Vanes", "Glider", "Soarer"], "noun": "flaps", "when": {"atmosphere": {"min": 2}, "gravity": {"max": 2}}}
     ],
     "sense": [
       {"id": "eyes", "names": ["Eyes", "Gaze", "Seer", "Watcher"], "noun": "eyes", "when": {"light": {"min": 1}}},
