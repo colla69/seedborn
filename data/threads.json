@@ -386,26 +386,26 @@
         ],
         "peak": [
           {"fact": "rival_fight_lost", "lines": [
-            "The {rival} and they fought for the border. The {rival} won, and many of them died.",
-            "They fought the {rival} for the land and lost. Many of them died there.",
-            "The fight with the {rival} went badly. Many of them died there.",
-            "The {rival} beat them at the border, and they paid for it in lives.",
-            "The border went to the {rival}. Their dead lay along it."
+            "The {rival} and they fought for the border. The {rival} won, and many of them died. The rest pulled back from the border.",
+            "They fought the {rival} for the land and lost. Many of them died there. The land stayed with the {rival}.",
+            "The fight with the {rival} went badly. Many of them died there. Those who lived fled back to their own land.",
+            "The {rival} beat them at the border. They paid for it in lives. Few of those who went to fight came home.",
+            "The border went to the {rival}. Their dead lay along it. Nobody came back for them."
           ], "spoken": [
-            "They fought the other kind for the border. The other kind won, and many of them died.",
-            "They fought the other kind for the land and lost. Many of them died there.",
-            "The fight with the other kind went badly. Many of them died there.",
-            "The other kind beat them at the border, and they paid for it in lives.",
-            "The border went to the other kind. Their dead lay along it."
+            "They fought the other kind for the border. The other kind won, and many of them died. The rest pulled back from the border.",
+            "They fought the other kind for the land and lost. Many of them died there. The land stayed with the other kind.",
+            "The fight with the other kind went badly. Many of them died there. Those who lived fled back to their own land.",
+            "The other kind beat them at the border. They paid for it in lives. Few of those who went to fight came home.",
+            "The border went to the other kind. Their dead lay along it. Nobody came back for them."
           ]},
           {"fact": "rival_fight_won", "lines": [
-            "The {rival} and they fought for the border. They won, and the {rival} fell back.",
-            "They fought the {rival} for the land and won it.",
-            "The fight with the {rival} went their way. The land was theirs."
+            "The {rival} and they fought for the border. They won, and the {rival} fell back. The border moved their way.",
+            "They fought the {rival} for the land. They won it. The {rival} left it to them.",
+            "The fight with the {rival} went their way. The land was theirs. The {rival} kept to its own side after that."
           ], "spoken": [
-            "They fought the other kind for the border. They won, and the other kind fell back.",
-            "They fought the other kind for the land and won it.",
-            "The fight with the other kind went their way. The land was theirs."
+            "They fought the other kind for the border. They won, and the other kind fell back. The border moved their way.",
+            "They fought the other kind for the land. They won it. The other kind left it to them.",
+            "The fight with the other kind went their way. The land was theirs. The other kind kept to its own side after that."
           ]}
         ],
         "close": [
