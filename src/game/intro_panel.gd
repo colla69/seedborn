@@ -44,7 +44,7 @@ const PAGES: Array[Dictionary] = [
 		"text":
 		(
 			"Tap a hex where your species lives, then a lit hex next to it. "
-			+ "Spread sends half of them there. Move sends them all. Both cost EP.\n\n"
+			+ "Spread sends half of them there. Move sends them all. Both are free.\n\n"
 			+ "A dark hex is closed: your species cannot live there yet. "
 			+ "Tap it to see which trait opens it."
 		),

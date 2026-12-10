@@ -58,10 +58,9 @@ static func _spread(game: RefCounted, index: int) -> void:
 	_fight(game, index, target, moving)
 
 
-## The species' spread from from_id into a rival's region to_id, for SPREAD_COST: see
-## attack().
+## The species' spread from from_id into a rival's region to_id, for no evolution
+## points: see attack().
 static func species_attack(game: RefCounted, from_id: int, to_id: int) -> void:
-	game.evolution_points -= game.SPREAD_COST
 	# Noted before the attack changes game.populations, as note_choice() asks.
 	if game.attacker_wins(game.fit(to_id), game.rival_fit(game.rival_at(to_id), to_id)):
 		game.narration.note_choice(
