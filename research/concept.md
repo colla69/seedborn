@@ -291,6 +291,52 @@ of this section, they win.
   region the species cannot reach, the rival at the border, the predator in the
   shallows, the boom and the hunger after it (see "The story").
 
+Decided on 10 Dec 2026, after the owner played the clock: it was not clear how or why to
+evolve. Nothing said whether a trait makes the population grow faster, fit the land
+better, withstand attacks, attack or hide. The points below answer that. Where they clash
+with an older point of this section, they win.
+
+- **Eight stats.** A species has eight stats: **Fertility, Strength, Toughness, Stealth,
+  Senses, Speed, Hardiness, Cunning**. Every trait changes them. Nature is vast, so four
+  were not enough.
+- **Every stat counts in every situation**, with its own weight there. Growth, a fight
+  (attack and defence), a predator, a planet event, spreading and moving each have their
+  own weights, and no weight is zero: every point evolved helps everywhere, more in some
+  places than others. For example, an attack weighs Strength, Speed and Cunning most;
+  a predator weighs Stealth, Senses and Toughness most. The exact weights are open for
+  playtesting.
+- **The land changes the weights.** In the Deep Caves Senses weighs more, on open
+  Plains Speed, in the Volcanic Vents Hardiness. The same fight plays differently in
+  different land, so where to live is part of the strategy. Fit to a region is the
+  species' stats weighed by that land's weights; it replaces the hidden fit number.
+  Opening a land (2 Dec 2026) stays a separate gate: a trait decides whether the
+  species can enter a land at all, the stats decide how well it does there.
+- **What decides a moment is visible.** The top bar shows no stats. A species sheet
+  shows all eight. Each moment shows the two or three stats that weigh most in it side by
+  side, such as the species' Strength against the rival's Toughness, and the rest as one
+  small "everything else" number, so the player sees why it went as it did.
+- **Rivals attack the species**, not only the other way round, so Toughness and Stealth
+  have a job while the player is not the one fighting.
+- **Traits trade, and the downsides can be big.** A trait raises some stats and can
+  lower others a lot: a shell gives Toughness and costs Speed, glass eyes give Senses and
+  cost Stealth. With land weights a big downside pushes the species toward the lands
+  where it matters little, as specialising does in nature. The tree node shows each
+  change, such as "🛡 +3 💨 −2".
+- **Ways out of a bad trade**, so a big downside is hard but never a trap:
+  - **Shedding:** the player can drop a trait, which the narrator tells ("they lost the
+    shell").
+  - **Softening branches:** a higher tier of a branch can soften its parent's downside.
+  - **Drift:** a trait the land does not need fades by itself, slowly and for free, as
+    cave life loses its eyes. Drift is announced before it happens ("their eyes grow
+    dim"), so the player can keep the trait by evolving or by moving.
+  - **Mutation:** now and then a trait the player did not pick appears, seeded like
+    everything else, and is offered as a choice: keep it or let it go. The clock pauses
+    for it as for any other choice.
+- **Spread and Move cost no evolution points.** Evolution points are only for evolving,
+  so every point is a step on the tree. Spreading is paced by population instead: a
+  spread takes part of the source region's population, so a region must grow before it
+  can send life on.
+
 - **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
   lava), generated from the seed.
 - **Each turn:** a population grows where its traits fit the region and shrinks where
@@ -298,15 +344,16 @@ of this section, they win.
   actions:
   - **Spread:** expand into a neighbouring region that no rival holds.
   - **Fight:** on a region a rival holds, the only action (6 Dec 2026): half the
-    population attacks, and the side whose traits fit the region better wins. A tie
+    population attacks, and the side whose stats weigh more in the region wins (10 Dec
+    2026; before, whose traits fit the region better). A tie
     goes to the rival, and losing attackers all die. Before the tap, the button says
     the outcome; a fight the species would lose asks first. Right after it, the map
     says how it ended (#208, #209, #210).
   - **Feed:** choose what the species lives on in a region, such as iron-rich ground for
     iron life or volcanic vents for sulfur life.
   - **Move:** the whole population leaves a region for a neighbour no rival holds.
-    Cheaper than Spread, but the empty region gives no base point and can be lost to
-    others.
+    The empty region gives no base point and can be lost to others. Spread and Move
+    cost no evolution points (10 Dec 2026).
   - **Evolve:** unlock a trait in the skill tree (see below).
 - **Pressure:** seeded planet events (an ice age, a radiation storm, a volcano) change
   the dials of regions for a few turns, so the fit there drops. Native rival species,
@@ -330,7 +377,8 @@ of this section, they win.
   - **Most traits are generated** from a part (by kind: legs, fins, shell, eyes,
     whiskers, gut, lungs …), a material taken from the planet's biomes, chemistry and
     dials (basalt, frost, rust, glass, brine …) and an effect from the game's rules
-    (opens a biome, shields from an event, raises fit, gives EP). The name and the
+    (opens a biome, shields from an event, changes stats, gives EP; since 10 Dec 2026
+    "changes stats" replaces "raises fit"). The name and the
     description come from the parts, through word lists and sentence patterns the
     narrator writes. A higher tier makes its parent's effect stronger and keeps its
     material, so a branch reads as one line of growth (Basalt Fins → Basalt Rudder →
