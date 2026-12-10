@@ -94,29 +94,27 @@ func test_population_that_dies_gives_no_pressure_points() -> void:
 	assert_eq(game.evolution_points, 2)
 
 
-func test_spread_moves_half_to_a_neighbor_and_pays() -> void:
+func test_spread_moves_half_to_a_neighbor_for_no_points() -> void:
 	var game := _game_with_traits([{"requires": {}}])
 	game.populations = {0: 9, 1: 95}
-	game.evolution_points = 5
+	game.evolution_points = 0
 	assert_true(game.spread(0, 6), "0 and 6 are neighbors")
 	assert_eq(game.populations, {0: 5, 1: 95, 6: 4})
-	assert_eq(game.evolution_points, 2)
+	assert_eq(game.evolution_points, 0)
 
 
 func test_spread_into_a_population_adds_up_to_the_cap() -> void:
 	var game := _game_with_traits([{"requires": {}}])
 	game.populations = {0: 9, 1: 98}
-	game.evolution_points = 3
 	assert_true(game.spread(0, 1), "spread into 1")
 	assert_eq(game.populations, {0: 5, 1: 100})
-	assert_eq(game.evolution_points, 0)
 
 
 func test_spread_that_is_not_allowed_changes_nothing() -> void:
 	var cases := [
 		{"why": "not a neighbor", "from": 0, "to": 2, "size": 10, "points": 3},
-		{"why": "too few points", "from": 0, "to": 1, "size": 10, "points": 2},
-		{"why": "population under 4", "from": 0, "to": 1, "size": 3, "points": 3},
+		{"why": "population under 4", "from": 0, "to": 1, "size": 3, "points": 0},
+		{"why": "population under 4 with points", "from": 0, "to": 1, "size": 3, "points": 30},
 		{"why": "no population", "from": 7, "to": 1, "size": 10, "points": 3},
 	]
 	for entry: Dictionary in cases:
@@ -131,25 +129,22 @@ func test_spread_that_is_not_allowed_changes_nothing() -> void:
 func test_move_empties_the_source_and_fills_the_neighbor() -> void:
 	var game := _game_with_traits([{"requires": {}}])
 	game.populations = {0: 9}
-	game.evolution_points = 2
+	game.evolution_points = 0
 	assert_true(game.move(0, 6), "0 and 6 are neighbors")
 	assert_eq(game.populations, {6: 9})
-	assert_eq(game.evolution_points, 1)
+	assert_eq(game.evolution_points, 0, "a move costs no points")
 
 
 func test_move_into_a_population_leaves_behind_what_does_not_fit() -> void:
 	var game := _game_with_traits([{"requires": {}}])
 	game.populations = {0: 9, 1: 95}
-	game.evolution_points = 1
 	assert_true(game.move(0, 1), "move into 1")
 	assert_eq(game.populations, {0: 4, 1: 100})
-	assert_eq(game.evolution_points, 0)
 
 
 func test_move_that_is_not_allowed_changes_nothing() -> void:
 	var cases := [
 		{"why": "not a neighbor", "from": 0, "to": 2, "populations": {0: 10}, "points": 1},
-		{"why": "too few points", "from": 0, "to": 1, "populations": {0: 10}, "points": 0},
 		{"why": "no population", "from": 7, "to": 1, "populations": {0: 10}, "points": 1},
 		{"why": "target full", "from": 0, "to": 1, "populations": {0: 10, 1: 100}, "points": 1},
 	]

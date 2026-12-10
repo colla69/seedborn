@@ -129,7 +129,6 @@ func test_a_spread_does_not_replay_the_news() -> void:
 	_end_turns(screen, 1)
 	var news: Label = screen.get_node("%EventNews")
 	news.text = "seen"
-	game.evolution_points = GameState.SPREAD_COST
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)

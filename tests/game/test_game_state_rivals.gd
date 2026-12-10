@@ -23,10 +23,11 @@ func test_a_rival_spreads_over_time() -> void:
 
 func test_a_spread_into_a_rival_region_wins_it_when_the_species_fits_better() -> void:
 	var game := _game_with_fight(["fits"], ["fits", "never"])
-	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION))
+	game.evolution_points = 0
+	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION), "a fight needs no points")
 	assert_eq(game.populations, {SPECIES_REGION: 10, RIVAL_REGION: 10})
 	assert_eq(game.rival_at(RIVAL_REGION), GameState.NO_RIVAL)
-	assert_eq(game.evolution_points, 10 - GameState.SPREAD_COST)
+	assert_eq(game.evolution_points, 0, "a fight costs no points")
 
 
 func test_a_spread_into_a_rival_region_loses_when_the_rival_fits_better() -> void:
