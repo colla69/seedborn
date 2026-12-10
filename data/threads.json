@@ -97,23 +97,23 @@
         ],
         "build": [
           {"fact": "region_closed",
-            "again": "Another long stretch went by, and the {region} still would not have them. They stayed at its edge.",
+            "again": "Another long stretch went by, and the {region} still would not have them. They stayed at its edge. Those who went past it did not come back.",
             "lines": [
-            "The {region} stayed closed to them. Now and then a few strayed into it, and none came back.",
-            "Still the {region} would not have them. Those who crossed its edge died there.",
-            "Years went by at the edge of the {region}. They lived beside it and could not go in.",
-            "The {region} was right there, and still out of reach. Their bodies could not yet bear it.",
-            "Some of them pushed into the {region}, and the land killed them. The rest kept to its edge.",
-            "Nothing of theirs lived in the {region} yet. The land beside it was as far as they went.",
-            "Long years passed, and the {region} stayed out of reach. What they needed to live there, they did not have yet."
+            "The {region} stayed closed to them. Now and then a few strayed into it, and none came back. Their bodies were still not made for it.",
+            "Still the {region} would not have them. Those who crossed its edge died there. The rest stayed out.",
+            "Years went by at the edge of the {region}. They lived beside it and could not go in. Nothing in them had changed enough.",
+            "The {region} was right there, and still out of reach. Their bodies could not yet bear it. They stayed on the near side of its edge.",
+            "Some of them pushed into the {region}, and the land killed them. The rest kept to its edge. The {region} was still no place for their kind.",
+            "Nothing of theirs lived in the {region} yet. The land beside it was as far as they went. Past that edge, it killed all who tried.",
+            "Long years passed, and the {region} stayed out of reach. What they needed to live there, they did not have yet. Those who went in anyway died there."
           ], "spoken": [
-            "The land they wanted stayed closed to them. Now and then a few strayed into it, and none came back.",
-            "Still the land they wanted would not have them. Those who crossed its edge died there.",
-            "Years went by at the edge of the land they wanted. They lived beside it and could not go in.",
-            "The land they wanted was right there, and still out of reach. Their bodies could not yet bear it.",
-            "Some of them pushed into the land they wanted, and the land killed them. The rest kept to its edge.",
-            "Nothing of theirs lived in the land they wanted yet. The land beside it was as far as they went.",
-            "Long years passed, and the land they wanted stayed out of reach. What they needed to live there, they did not have yet."
+            "The land they wanted stayed closed to them. Now and then a few strayed into it, and none came back. Their bodies were still not made for it.",
+            "Still the land they wanted would not have them. Those who crossed its edge died there. The rest stayed out.",
+            "Years went by at the edge of the land they wanted. They lived beside it and could not go in. Nothing in them had changed enough.",
+            "The land they wanted was right there, and still out of reach. Their bodies could not yet bear it. They stayed on the near side of its edge.",
+            "Some of them pushed into the land they wanted, and the land killed them. The rest kept to its edge. That land was still no place for their kind.",
+            "Nothing of theirs lived in the land they wanted yet. The land beside it was as far as they went. Past that edge, it killed all who tried.",
+            "Long years passed, and the land they wanted stayed out of reach. What they needed to live there, they did not have yet. Those who went in anyway died there."
           ]}
         ],
         "peak": [
@@ -351,22 +351,22 @@
       "beats": {
         "open": [
           {"fact": "rival_fight_lost",
-            "again": "Once more it came to a fight with the {rival}. They lost it.",
+            "again": "Once more it came to a fight with the {rival}. They lost it. Some of them died at the border.",
             "lines": [
-            "The old quarrel with the {rival} broke out again at the border. The {rival} won.",
-            "The border with the {rival} flared up again. They lost the fight."
+            "The old quarrel with the {rival} broke out again at the border. The {rival} won. They came out of it fewer than they went in.",
+            "The border with the {rival} flared up again. They lost the fight. The {rival} kept the upper hand, and they pulled back."
           ], "spoken": [
-            "The old quarrel with the other kind broke out again at the border. The other kind won.",
-            "The border with the other kind flared up again. They lost the fight."
+            "The old quarrel with the other kind broke out again at the border. The other kind won. They came out of it fewer than they went in.",
+            "The border with the other kind flared up again. They lost the fight. The other kind kept the upper hand, and they pulled back."
           ]},
           {"fact": "rival_fight_won",
-            "again": "Once more it came to a fight with the {rival}. They won it.",
+            "again": "Once more it came to a fight with the {rival}. They won it. The {rival} gave way at the border.",
             "lines": [
-            "The old quarrel with the {rival} broke out again at the border. They won.",
-            "The border with the {rival} flared up again. They won the fight."
+            "The old quarrel with the {rival} broke out again at the border. They won. The {rival} drew back from them.",
+            "The border with the {rival} flared up again. They won the fight. For now, the border was theirs to hold."
           ], "spoken": [
-            "The old quarrel with the other kind broke out again at the border. They won.",
-            "The border with the other kind flared up again. They won the fight."
+            "The old quarrel with the other kind broke out again at the border. They won. The other kind drew back from them.",
+            "The border with the other kind flared up again. They won the fight. For now, the border was theirs to hold."
           ]}
         ],
         "build": [
@@ -1099,28 +1099,28 @@
       "beats": {
         "open": [
           {"fact": "species_widest", "lines": [
-            "Their kind now lived in more lands than ever before.",
-            "Never had they spread so far.",
-            "Their kind had spread wider than ever.",
-            "More of the planet held them now than at any time before."
+            "Their kind now lived in more lands than ever before. Each of those lands had its own band of them. A long way of ground lay between the farthest bands.",
+            "Never had they spread so far. Land by land, they had reached out from where they began. The far edges of their range were new ground.",
+            "Their kind had spread wider than ever. Their bands lived far apart now. What struck one land would no longer strike them all.",
+            "More of the planet held them now than at any time before. Their first lands were a small part of their range. Their numbers were spread across all of it."
           ], "spoken": [
-            "Their kind now lived in more lands than ever before.",
-            "Never had they spread so far.",
-            "Their kind had spread wider than ever.",
-            "More of the planet held them now than at any time before."
+            "Their kind now lived in more lands than ever before. Each of those lands had its own band of them. A long way of ground lay between the farthest bands.",
+            "Never had they spread so far. Land by land, they had reached out from where they began. The far edges of their range were new ground.",
+            "Their kind had spread wider than ever. Their bands lived far apart now. What struck one land would no longer strike them all.",
+            "More of the planet held them now than at any time before. Their first lands were a small part of their range. Their numbers were spread across all of it."
           ]}
         ],
         "build": [
           {"fact": "species_spread", "lines": [
-            "They spread wider still.",
-            "Yet more ground came under their kind.",
-            "Their range kept growing.",
-            "Year by year, they reached new land."
+            "They spread wider still. Bands at the edge pushed into the next land over. Their range was larger than it had been.",
+            "Yet more ground came under their kind. Their young settled where none of them had lived before. The edge of their range moved out.",
+            "Their range kept growing. New land took them in. The bands behind the edge kept the ground they had.",
+            "Year by year, they reached new land. The ones at the edge went further than their parents had. Their range was the larger for it."
           ], "spoken": [
-            "They spread wider still.",
-            "Yet more ground came under their kind.",
-            "Their range kept growing.",
-            "Year by year, they reached new land."
+            "They spread wider still. Bands at the edge pushed into the next land over. Their range was larger than it had been.",
+            "Yet more ground came under their kind. Their young settled where none of them had lived before. The edge of their range moved out.",
+            "Their range kept growing. New land took them in. The bands behind the edge kept the ground they had.",
+            "Year by year, they reached new land. The ones at the edge went further than their parents had. Their range was the larger for it."
           ]},
           {"fact": "species_receded", "lines": [
             "At the edges of their range, some ground was lost.",
@@ -1169,15 +1169,15 @@
             "They held less land than at their height."
           ]},
           {"fact": "species_steady", "lines": [
-            "Their range held, wide and still.",
-            "For a time, they held all they had reached.",
-            "Their kind kept its wide range.",
-            "They kept their ground, edge to edge."
+            "Their range held, wide and still. They lived in as many lands as before. Their spread had stopped, for now.",
+            "For a time, they held all they had reached. Their range had stopped growing. It did not shrink either.",
+            "Their kind kept its wide range. Its edges went no further out. Nor did they draw back.",
+            "They kept their ground, edge to edge. Their range was as wide as before, and no wider. Their bands lived on where they were."
           ], "spoken": [
-            "Their range held, wide and still.",
-            "For a time, they held all they had reached.",
-            "Their kind kept its wide range.",
-            "They kept their ground, edge to edge."
+            "Their range held, wide and still. They lived in as many lands as before. Their spread had stopped, for now.",
+            "For a time, they held all they had reached. Their range had stopped growing. It did not shrink either.",
+            "Their kind kept its wide range. Its edges went no further out. Nor did they draw back.",
+            "They kept their ground, edge to edge. Their range was as wide as before, and no wider. Their bands lived on where they were."
           ]}
         ],
         "close": [
@@ -1260,15 +1260,15 @@
         ],
         "close": [
           {"fact": "species_alive", "lines": [
-            "Generation followed generation. Their kind went on, though none of them lasted.",
-            "The old died and the young grew old. That was how their kind went on.",
-            "No one of them lived for long, but their kind did. The line held.",
-            "Each of them had a span, and each span ended. Their kind outlasted all of them."
+            "Generation followed generation. Their kind went on, though none of them lasted. Each young one grew up in the place of an old one.",
+            "The old died and the young grew old. That was how their kind went on. Those born now would one day be the old ones.",
+            "No one of them lived for long, but their kind did. The line held. It ran back, unbroken, to the first of them.",
+            "Each of them had a span, and each span ended. Their kind outlasted all of them. The dead were many by now, and the living went on."
           ], "spoken": [
-            "Generation followed generation. Their kind went on, though none of them lasted.",
-            "The old died and the young grew old. That was how their kind went on.",
-            "No one of them lived for long, but their kind did. The line held.",
-            "Each of them had a span, and each span ended. Their kind outlasted all of them."
+            "Generation followed generation. Their kind went on, though none of them lasted. Each young one grew up in the place of an old one.",
+            "The old died and the young grew old. That was how their kind went on. Those born now would one day be the old ones.",
+            "No one of them lived for long, but their kind did. The line held. It ran back, unbroken, to the first of them.",
+            "Each of them had a span, and each span ended. Their kind outlasted all of them. The dead were many by now, and the living went on."
           ]}
         ]
       }

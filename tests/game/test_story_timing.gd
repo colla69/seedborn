@@ -20,10 +20,15 @@ func test_the_years_match_the_skip() -> void:
 func test_a_moment_gives_a_passage_at_its_step() -> void:
 	var game := _quiet_game()
 	game.start_skip()
-	game.run_step(0)
+	# The steps before the moment's, so STORY_GATHER_YEARS have passed since the opening.
+	@warning_ignore("integer_division")
+	var moment_step: int = StoryTiming.STORY_GATHER_YEARS / StoryTiming.STEP_YEARS - 1
+	assert_true(moment_step < GameState.SKIP_STEPS - 1, "the moment's step is the last")
+	for step: int in moment_step:
+		game.run_step(step)
 	var told: int = game.story.count
 	_add_doomed_population(game)
-	game.run_step(1)
+	game.run_step(moment_step)
 	assert_eq(game.story.count, told + 1)
 
 

@@ -31,7 +31,7 @@ const OPEN := 0
 const BUILD := 1
 const PEAK := 2
 const CLOSE := 3
-## The limit of sentences in a stretch's passage. A line is one or two sentences.
+## The limit of sentences in a stretch's passage. A line is one to three sentences.
 const MAX_LINES := 8
 const MAX_CHARS := 900
 ## A passage shorter than this goes on with the open threads (issue #138).

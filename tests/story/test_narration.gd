@@ -296,6 +296,8 @@ func test_every_beat_states_a_fact_the_game_shows() -> void:
 		game.story.told.connect(judge)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
+		# The listener holds the game, and the game holds the listener: a leak unless cut.
+		game.story.told.disconnect(judge)
 	assert_true(checked[0] > 0, "no beat was told")
 
 
@@ -312,7 +314,7 @@ func test_a_species_that_dies_out_gets_one_closing_line() -> void:
 	assert_eq(game.story.count, told, "a passage came after the closing line")
 
 
-func test_every_line_in_the_data_is_one_or_two_sentences_with_known_slots() -> void:
+func test_every_line_in_the_data_is_one_to_three_sentences_with_known_slots() -> void:
 	var data := _data()
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
@@ -344,7 +346,8 @@ func test_every_line_in_the_data_is_one_or_two_sentences_with_known_slots() -> v
 		var lines: Array = case["lines"] + ([case["again"]] if case.has("again") else [])
 		for line: String in lines:
 			var sentences := sentence.search_all(line).size()
-			assert_true(sentences == 1 or sentences == 2, line)
+			# Up to three, so a moment told alone still makes a passage of several (#219).
+			assert_true(sentences >= 1 and sentences <= 3, line)
 			checked.append([line, slots_of.get(case, [])])
 	for pair: Array in checked:
 		var line: String = pair[0]
@@ -364,6 +367,7 @@ func test_thin_ground_opens_where_a_population_shrinks_and_closes_when_it_holds(
 	var facts: Array[String] = []
 	for size: int in [15, 12, 12, 12]:
 		game.populations[0] = size
+		game.turn += 1
 		facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
 	var expected: Array[String] = [
 		"open:region_barely_fits", "build:region_shrank", "peak:region_held", "close:region_held"
@@ -395,9 +399,14 @@ func test_an_open_told_in_every_line_is_told_again_in_its_again_line() -> void:
 	var lines: Array = case["lines"]
 	var opens: Array[String] = []
 	var texts: Array[String] = []
-	while opens.size() <= lines.size() and texts.size() < 200:
+	var rounds := 0
+	while opens.size() <= lines.size() and rounds < 200:
+		rounds += 1
 		for size: int in [15, 12, 12, 12]:
 			game.populations[0] = size
+			# Each tell is a skip of its own: within one skip a closed thread does not open
+			# again, and this loop would never end.
+			game.turn += 1
 			for beat: Dictionary in narration.tell(game, game.turn):
 				# Other threads, such as a want that goes on, may tell their again line often.
 				if beat["thread"] != "thin_ground":
