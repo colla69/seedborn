@@ -521,17 +521,17 @@
       "beats": {
         "open": [
           {"fact": "region_boom",
-            "again": "Once more the {region} filled with young. Their numbers there leapt again.",
+            "again": "Once more the {region} filled with young. Their numbers there leapt again. The land grew crowded with them once more.",
             "lines": [
-            "Many were born in the {region}, far more than before. Their numbers there leapt.",
-            "The {region} filled with young. In those years, their numbers there rose sharply.",
-            "A great many were born in the {region}. The land was crowded with new life.",
-            "In the {region}, births outran everything. There were suddenly many more of them."
+            "Many were born in the {region}, far more than before. Their numbers there leapt. The land had never held so many of them.",
+            "The {region} filled with young. In those years, their numbers there rose sharply. Wherever one looked, there were more of them.",
+            "A great many were born in the {region}. The land was crowded with new life. The young had little room to spare.",
+            "In the {region}, births outran everything. There were suddenly many more of them. Soon the land would feel their weight."
           ], "spoken": [
-            "Many were born in one land, far more than before. Their numbers there leapt.",
-            "One land filled with young. In those years, their numbers there rose sharply.",
-            "A great many were born in one land. The land was crowded with new life.",
-            "In one land, births outran everything. There were suddenly many more of them."
+            "Many were born in one land, far more than before. Their numbers there leapt. The land had never held so many of them.",
+            "One land filled with young. In those years, their numbers there rose sharply. Wherever one looked, there were more of them.",
+            "A great many were born in one land. The land was crowded with new life. The young had little room to spare.",
+            "In one land, births outran everything. There were suddenly many more of them. Soon the land would feel their weight."
           ]}
         ],
         "build": [
