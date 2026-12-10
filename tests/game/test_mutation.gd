@@ -38,7 +38,9 @@ func test_candidates_leave_out_closed_traits_and_those_without_a_parent() -> voi
 		var id: String = entry["id"]
 		var parents: Array = entry.get("after", [])
 		var parent_held := parents.is_empty() or parents.any(game.unlocked.has)
-		var open: bool = not game.unlocked.has(id) and game.node_state(id) != GameState.NodeState.CLOSED
+		var open: bool = (
+			not game.unlocked.has(id) and game.node_state(id) != GameState.NodeState.CLOSED
+		)
 		assert_eq(candidates.has(id), parent_held and open, id)
 
 

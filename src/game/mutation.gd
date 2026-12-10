@@ -68,7 +68,10 @@ static func candidates_of(game: RefCounted) -> Array[String]:
 		if entry.get("excludes", []).any(func(id: String) -> bool: return game.unlocked.has(id)):
 			continue
 		var parents: Array = entry.get("after", [])
-		if parents.is_empty() or parents.any(func(id: String) -> bool: return game.unlocked.has(id)):
+		if (
+			parents.is_empty()
+			or parents.any(func(id: String) -> bool: return game.unlocked.has(id))
+		):
 			ids.append(entry["id"])
 	return ids
 
