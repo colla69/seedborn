@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const Narration := preload("res://src/story/narration.gd")
 
 ## Real-time slices a skip is cut into: more than its inner steps, so the numbers can be
 ## seen between them.
@@ -43,6 +44,46 @@ func test_the_numbers_move_smoothly_during_a_skip_on_a_phone() -> void:
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	phone.free()
+
+
+## A passage told at an inner step shows in the story strip before the skip ends, so a later
+## passage of the same skip does not replace it unseen.
+func test_a_passage_told_at_an_inner_step_shows_before_the_skip_ends() -> void:
+	var game := GameState.new_game(5, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	VoiceTestAudio.reset(screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD))
+	var board: Control = screen.get_node("%Board")
+	var slice: float = (
+		MapClock.step_seconds(screen) * GameState.SKIP_STEPS * MapClock.SLACK / SLICES
+	)
+	var inner_passages := 0
+	for _slice: int in SLICES * 3:
+		_answer_any_choice(screen)
+		# Stands in for an action's moment, which a passive game lacks: told at an inner step.
+		game.story.moment = true
+		board.blend = 1.0
+		var turn: int = game.turn
+		var told: int = game.story.count
+		screen.pass_time(slice)
+		if game.turn == turn and game.story.count != told and not game.populations.is_empty():
+			inner_passages += 1
+			assert_eq(
+				screen.get_node("%Story").text,
+				Narration.text_of(game.last_story),
+				"turn %d: the inner-step passage shows" % turn
+			)
+	assert_true(inner_passages > 0, "a passage was told at an inner step")
+	phone.free()
+
+
+static func _answer_any_choice(screen: Control) -> void:
+	if not screen.get_node("%ChoiceButtons").visible:
+		return
+	var stay: Button = screen.get_node("%StayButton")
+	var answer: Button = stay if not stay.disabled else screen.get_node("%FleeButton")
+	answer.pressed.emit()
 
 
 static func _rounded(populations: Dictionary) -> Dictionary:
