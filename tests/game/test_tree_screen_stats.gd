@@ -59,9 +59,7 @@ func test_names_fit_above_the_stat_line_in_the_nodes_own_font_for_10_seeds() -> 
 
 func _expect_fits(stats: Label, label: String) -> void:
 	var needed := stats.get_minimum_size()
-	var room := Vector2(
-		TreeScreen.NODE_SIZE.x - 2 * TreeScreen.STATS_INSET, TreeScreen.STATS_ROOM
-	)
+	var room := Vector2(TreeScreen.NODE_SIZE.x - 2 * TreeScreen.STATS_INSET, TreeScreen.STATS_ROOM)
 	assert_true(needed.x <= room.x and needed.y <= room.y, "%s needs %s" % [label, needed])
 
 

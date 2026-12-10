@@ -64,11 +64,14 @@ func test_a_species_starts_at_5_and_adds_its_traits_floored_at_0() -> void:
 	var start := TraitStats.of([{"id": "seed_of_life"}])
 	for id: String in ORDER:
 		assert_eq(start[id], TraitStats.BASE, id)
-	var stats := TraitStats.of(
-		[
-			{"stats": {"toughness": 3, "speed": -4}},
-			{"stats": {"speed": -3, "senses": 2}},
-		]
+	var stats := (
+		TraitStats
+		. of(
+			[
+				{"stats": {"toughness": 3, "speed": -4}},
+				{"stats": {"speed": -3, "senses": 2}},
+			]
+		)
 	)
 	assert_eq(stats["toughness"], 8)
 	assert_eq(stats["senses"], 7)
