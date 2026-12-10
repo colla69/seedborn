@@ -1,5 +1,5 @@
-## The player skips stretches of time and never reads the word "turn": not on the map
-## screen, the tree screen, History or the book.
+## Time runs on the clock, and the player never reads the word "turn" or "skip": not on
+## the map screen, the tree screen, History or the book.
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -8,23 +8,24 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
+const MapClock := preload("res://tests/game/map_clock.gd")
 
 const SEEDS := 10
 const TURNS := 30
+const TURN_WORD := "(?i)\\bturns?\\b"
+const SKIP_WORD := "(?i)\\bskip"
 
 
-func test_the_skip_button_names_the_years_of_one_skip() -> void:
+func test_the_map_screen_says_no_skip_before_or_after_one() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(MapScreenScene, game)
 	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
-	VoiceTestAudio.take_away_audio(voice)
-	var expected := "Skip %s years" % GameState.grouped(GameState.SKIP_YEARS)
-	assert_eq(screen.get_node("%EndTurnButton").text, expected)
-	screen.get_node("%StayButton").pressed.emit()
-	screen.get_node("%EndTurnButton").pressed.emit()
-	assert_eq(game.turn, 2, "the skip ran")
-	assert_eq(screen.get_node("%EndTurnButton").text, expected, "after a skip")
 	VoiceTestAudio.reset(voice)
+	_expect_no_word(screen, SKIP_WORD, "before")
+	screen.get_node("%StayButton").pressed.emit()
+	MapClock.run_skip(screen)
+	assert_eq(game.turn, 2, "the years passed")
+	_expect_no_word(screen, SKIP_WORD, "after")
 	screen.free()
 
 
@@ -67,10 +68,14 @@ func test_no_screen_says_turn() -> void:
 
 
 func _expect_no_turn(screen: Control, label: String) -> void:
-	var turn := RegEx.create_from_string("(?i)\\bturns?\\b")
+	_expect_no_word(screen, TURN_WORD, label)
+
+
+func _expect_no_word(screen: Control, pattern: String, label: String) -> void:
+	var word := RegEx.create_from_string(pattern)
 	for node: Node in screen.find_children("*", "", true, false):
 		var text := _visible_text(node)
-		var found := turn.search(text)
+		var found := word.search(text)
 		assert_true(found == null, '%s: %s says "%s"' % [label, node.name, text])
 
 

@@ -11,8 +11,9 @@ const STORY_TURNS := 40
 
 ## The review of PR 162 found the numbers thread closing straight from its builds with
 ## "Their numbers in the Plains began to rise anew." (seed 5, stretch 4), though nothing
-## had fallen. Its close tells a change after a swing, so it follows a peak of the thread.
-func test_the_numbers_thread_closes_only_after_its_peak() -> void:
+## had fallen. A close that tells a change after a swing follows a peak; with no peak, only
+## the close that says the numbers held after their rise is told.
+func test_the_numbers_thread_closes_after_a_peak_only_in_words_that_need_one() -> void:
 	for seed_value: int in SEEDS:
 		var stories := PlayedGames.stories(seed_value)
 		var peaked := {}
@@ -24,8 +25,34 @@ func test_the_numbers_thread_closes_only_after_its_peak() -> void:
 					peaked[beat["subject"]] = true
 				elif beat["beat"] == "close" and beat["fact"] != "region_lost":
 					var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, beat["text"]]
-					assert_true(peaked.has(beat["subject"]), label)
+					assert_eq(peaked.has(beat["subject"]), beat["fact"] != "region_kept", label)
 					peaked.erase(beat["subject"])
+
+
+## Issue 199: seed 2's numbers thread stayed open from stretch 22 past 45, since a thread
+## that had built its two builds waited for a peak that did not come. It now closes with
+## the numbers held, and that close is never told after a peak.
+func test_a_numbers_thread_with_no_peak_closes_as_held_and_one_with_a_peak_does_not() -> void:
+	var game := GameState.new_game(42, true)
+	var region: int = game.populations.keys()[0]
+	var size: int = game.populations[region]
+	var narration: RefCounted = Narration.create(
+		game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS
+	)
+	var built := {"id": "numbers", "subject": region, "next": Narration.BUILD, "builds": 2}
+	narration._before[region] = size - 100
+	var due: Dictionary = narration._due(built, game)
+	assert_eq(due.get("index", -1), Narration.CLOSE, "builds done, numbers still rising")
+	assert_eq(due.get("case", {}).get("fact", ""), "region_kept", "builds done, no peak")
+	narration._before[region] = size + 1 + Narration.LEVEL_BAND
+	assert_eq(narration._due(built, game), {}, "fell, though short of a crash: not kept")
+	var crashed := {
+		"id": "numbers", "subject": region, "next": Narration.CLOSE, "peak": "region_crashed"
+	}
+	narration._before[region] = size - 100
+	assert_eq(narration._due(crashed, game)["case"]["fact"], "region_grew", "climbs again")
+	narration._before[region] = size + 100
+	assert_eq(narration._due(crashed, game), {}, "after a crash, no held close")
 
 
 ## A case of a repeat thread's build whose fact is also a peak case is never told, since

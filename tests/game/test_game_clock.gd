@@ -92,6 +92,29 @@ func test_shown_population_of_an_empty_region_is_zero() -> void:
 	assert_eq(GameClock.new(game).shown_population(empty), 0)
 
 
+func test_seconds_per_step_follows_the_pace_and_the_speed() -> void:
+	var clock: RefCounted = GameClock.new(GameState.new_game(SEED, false))
+	assert_eq(clock.seconds_per_step(), _step_seconds())
+	clock.years_per_second = GameClock.YEARS_PER_SECOND * 2.0
+	clock.speed = GameClock.SPEED_4X
+	assert_eq(clock.seconds_per_step(), _step_seconds() / 8.0)
+	clock.speed = GameClock.SPEED_PAUSED
+	assert_eq(clock.seconds_per_step(), INF)
+
+
+func test_a_saved_clock_restores_its_place_and_speed() -> void:
+	var game: RefCounted = GameState.new_game(SEED, false)
+	var clock: RefCounted = GameClock.new(game)
+	clock.speed = GameClock.SPEED_2X
+	clock.advance(_step_seconds() * 0.75)
+	var years: float = clock.years_into_skip()
+	assert_true(years > GameClock.YEARS_PER_STEP, "past the first step: %s" % years)
+	var again: RefCounted = GameClock.new(game)
+	again.restore(clock.saved())
+	assert_eq(again.years_into_skip(), years)
+	assert_eq(again.speed, GameClock.SPEED_2X)
+
+
 func _step_seconds() -> float:
 	return GameClock.YEARS_PER_STEP / GameClock.YEARS_PER_SECOND
 
