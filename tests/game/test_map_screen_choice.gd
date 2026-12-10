@@ -7,20 +7,21 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 ## Seed 42 announces a volcano over its start region before the first turn.
-func test_a_waiting_choice_holds_end_turn_until_an_answer() -> void:
+func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var buttons: Control = screen.get_node("%ChoiceButtons")
-	var end_turn: Button = screen.get_node("%EndTurnButton")
 	assert_true(screen.get_node("%StoryStrip").visible, "the choice before the first turn")
 	assert_true(buttons.visible, "the answers")
-	assert_true(end_turn.disabled, "End turn waits")
+	assert_true(not screen.clock_runs(), "the clock waits")
+	screen.pass_time(60.0)
+	assert_eq(game.turn, 1, "no years pass while the choice waits")
 	var flee: Button = screen.get_node("%FleeButton")
 	assert_eq(flee.disabled, not game.can_flee())
 	screen.get_node("%StayButton").pressed.emit()
 	assert_eq(game.choices, {0: GameState.STAYED})
 	assert_true(not buttons.visible, "the answers are gone")
-	assert_true(not end_turn.disabled, "End turn is free")
+	assert_true(screen.clock_runs(), "the clock runs again")
 	screen.free()
 
 

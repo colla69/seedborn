@@ -7,6 +7,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const Narration := preload("res://src/story/narration.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const DebugScene := preload("res://src/main.tscn")
+const MapClock := preload("res://tests/game/map_clock.gd")
 
 var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
 
@@ -21,7 +22,7 @@ func test_screen_opens_on_a_new_game() -> void:
 func test_end_turn_raises_the_turn_by_one() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 	assert_eq(game.turn, 2)
 	assert_eq(screen.get_node("%Turn").text, _year_after_one_skip)
 	assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
@@ -34,7 +35,7 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 	var story: Label = screen.get_node("%Story")
 	var strip: Control = screen.get_node("%StoryStrip")
 	screen.get_node("%StayButton").pressed.emit()
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 	assert_true(strip.visible, "a story after the first turn")
 	assert_eq(story.text, Narration.text_of(game.last_story))
 	assert_true(not story.text.is_empty(), "the text of the first turn")
@@ -49,25 +50,26 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 100}
 	var screen := _open_screen(game)
-	assert_eq(_last_points_on_debug(game), "Last skip: none yet")
-	screen.get_node("%EndTurnButton").pressed.emit()
+	assert_eq(_last_points_on_debug(game), "Last 1,000 years: none yet")
+	MapClock.run_skip(screen)
 	# One region at full fit: 2 + 1 = 3 base, no pressure.
-	assert_eq(_last_points_on_debug(game), "Last skip: +3 base (2 + 1 region), +0 pressure")
+	assert_eq(_last_points_on_debug(game), "Last 1,000 years: +3 base (2 + 1 region), +0 pressure")
 	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
 	# the size left, times 25 / 100 / 3, of pressure.
 	var size: int = game.populations[0]
 	var pressure := floori(size * 25 / 100.0 / 3)
 	assert_true(pressure > 0, "pressure on %d" % size)
 	assert_eq(
-		_last_points_on_debug(game), "Last skip: +3 base (2 + 1 region), +%d pressure" % pressure
+		_last_points_on_debug(game),
+		"Last 1,000 years: +3 base (2 + 1 region), +%d pressure" % pressure
 	)
 	game.populations[1] = 50
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 	assert_eq(
 		_last_points_on_debug(game),
-		"Last skip: +4 base (2 + 2 regions), +%d pressure" % game.last_pressure_points
+		"Last 1,000 years: +4 base (2 + 2 regions), +%d pressure" % game.last_pressure_points
 	)
 	assert_true(game.last_pressure_points >= 2, "pressure from both regions")
 	screen.free()

@@ -74,12 +74,13 @@ func test_the_intro_button_opens_the_intro_again_on_its_first_page() -> void:
 	_forget_settings()
 
 
-func test_the_first_page_names_the_skip_button_as_the_map_shows_it() -> void:
+func test_the_first_page_tells_that_time_runs_and_speaks_of_no_skip() -> void:
 	var intro: Control = IntroPanel.new()
 	intro.settings_path = SETTINGS_PATH
 	intro.open()
 	var text: String = (intro.find_child("IntroText", true, false) as Label).text
-	assert_true(text.contains(GameState.skip_text()), text)
+	assert_true(text.contains("time runs on its own"), text)
+	assert_true(not text.to_lower().contains("skip"), text)
 	assert_true(not text.contains("{"), text)
 	intro.free()
 
