@@ -33,6 +33,9 @@ const TTS_PITCH := 1.0
 ## and the queue must not wait on it for ever.
 const SECONDS_PER_CHAR := 0.1
 const SLACK_SECONDS := 2.0
+## How long fade_out() takes, and how far it lowers a file before it stops it.
+const FADE_SECONDS := 0.6
+const FADED_DB := -40.0
 ## The utterance id of unlock(). Lines count from 1, so its reports never match a line.
 const UNLOCK_UTTERANCE := -1
 ## What became of the last line, for the Debug screen.
@@ -57,6 +60,8 @@ var _line := 0
 var _done := true
 var _last_state := STATE_NONE
 var _unlocked := false
+## The fade of fade_out(), while it runs.
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -130,6 +135,20 @@ func stop() -> void:
 		DisplayServer.tts_stop()
 
 
+## Ends the line as stop() does, but a file fades out over FADE_SECONDS. Text-to-speech
+## has no volume to lower once it speaks, so it stops at once.
+func fade_out() -> void:
+	if not _player.playing or not is_inside_tree():
+		stop()
+		return
+	_done = true
+	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		DisplayServer.tts_stop()
+	_fade = create_tween()
+	_fade.tween_property(_player, "volume_db", FADED_DB, FADE_SECONDS)
+	_fade.tween_callback(_player.stop)
+
+
 func _on_started(line: int) -> void:
 	if line == _line and not _done:
 		_last_state = STATE_STARTED
@@ -162,6 +181,9 @@ func _finish(line: int) -> void:
 
 
 func _play_file(stream: AudioStream, speed: float) -> void:
+	if _fade != null:
+		_fade.kill()
+	_player.volume_db = 0.0
 	_player.stream = stream
 	_player.pitch_scale = speed
 	var bus := AudioServer.get_bus_index(BUS)

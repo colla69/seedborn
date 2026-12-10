@@ -4,6 +4,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const MapClock := preload("res://tests/game/map_clock.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 
 
@@ -179,7 +180,7 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 		(screen.get_node("%EventNews") as Label).text.count("\n"), 2, "two lines of news, a hint"
 	)
 	var visible_area := Rect2(0, 0, 720, 1280)
-	for node_path: String in ["%Turn", "%EndTurnButton"]:
+	for node_path: String in ["%Turn", "%SpeedBar"]:
 		var rect: Rect2 = (screen.get_node(node_path) as Control).get_global_rect()
 		assert_true(visible_area.encloses(rect), "%s at %s" % [node_path, rect])
 	viewport.free()
@@ -228,7 +229,7 @@ func _news_without_hint(screen: Control, game: RefCounted) -> String:
 
 func _end_turns(screen: Control, count: int) -> void:
 	for _turn: int in count:
-		screen.get_node("%EndTurnButton").pressed.emit()
+		MapClock.run_skip(screen)
 
 
 func _years(skips: int) -> String:

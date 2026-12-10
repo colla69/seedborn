@@ -8,6 +8,9 @@
 ##     clock.speed = GameClock.SPEED_2X
 ##     clock.advance(delta)
 ##     var shown: int = clock.shown_population(region_id)
+##
+## A screen that goes away keeps the clock's place in the skip with saved(), and the
+## next screen on the same game picks it up with restore().
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -22,6 +25,9 @@ const SPEED_1X := 1
 const SPEED_2X := 2
 const SPEED_4X := 4
 const SPEEDS: Array[int] = [SPEED_PAUSED, SPEED_1X, SPEED_2X, SPEED_4X]
+
+## The pace at 1×. The Debug screen lets the owner try others on a phone.
+var years_per_second: float = YEARS_PER_SECOND
 
 ## One of SPEEDS, the multiplier of the pace.
 var speed: int = SPEED_1X:
@@ -43,7 +49,7 @@ func _init(game: RefCounted) -> void:
 ## Moves time on by delta real seconds at the current speed, and runs each inner step
 ## the years cover.
 func advance(delta: float) -> void:
-	_years += delta * YEARS_PER_SECOND * speed
+	_years += delta * years_per_second * speed
 	while _years >= YEARS_PER_STEP:
 		_years -= YEARS_PER_STEP
 		_run_next_step()
@@ -52,6 +58,30 @@ func advance(delta: float) -> void:
 ## The way to the next inner step, from 0 just after a step to 1 when it runs.
 func fraction() -> float:
 	return clampf(_years / YEARS_PER_STEP, 0.0, 1.0)
+
+
+## The real seconds one inner step takes at the current speed; INF while paused.
+func seconds_per_step() -> float:
+	if speed == SPEED_PAUSED:
+		return INF
+	return YEARS_PER_STEP / (years_per_second * speed)
+
+
+## The years passed since the skip began, for the year the map shows.
+func years_into_skip() -> float:
+	return _next_step * YEARS_PER_STEP + _years
+
+
+## The clock's place in the skip and its speed, for restore().
+func saved() -> Dictionary:
+	return {"next_step": _next_step, "years": _years, "speed": speed}
+
+
+## Picks up where saved() left off, on the same game.
+func restore(state: Dictionary) -> void:
+	_next_step = state["next_step"]
+	_years = state["years"]
+	speed = state["speed"]
 
 
 ## The population the map shows in the region now: at fraction() 0 its value at the

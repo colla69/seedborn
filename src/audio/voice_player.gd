@@ -92,6 +92,15 @@ func skip_rest() -> void:
 	quiet.emit()
 
 
+## Fades out the line that speaks and drops those waiting, as when time runs faster than
+## the voice can follow.
+func fade_out() -> void:
+	_queue.clear()
+	_speaking = false
+	speaker.fade_out()
+	quiet.emit()
+
+
 ## Turning the voice off skips the rest.
 func set_enabled(on: bool) -> void:
 	settings.enabled = on

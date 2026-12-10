@@ -275,11 +275,13 @@ static func _add_needed_region(entry: Dictionary, parent_steps: Array[Dictionary
 func _description(entry: Dictionary, part: Dictionary, material: Dictionary) -> String:
 	var effects: Dictionary = _words["effects"]
 	var phrases: Array[String] = []
-	for biome: String in entry[OPENS]:
-		phrases.append(effects[OPENS].format({"biome": _biome_names.get(biome, biome)}))
-	for predator: String in entry[PROTECTS]:
-		var name: String = _predator_names.get(predator, predator)
-		phrases.append(effects[PROTECTS].format({"predator": name}))
+	# One phrase per effect type, so two lands read "reach the caves and the plains".
+	if not entry[OPENS].is_empty():
+		var lands := _named(entry[OPENS], _biome_names, effects["land"], "biome")
+		phrases.append(effects[OPENS].format({"lands": _join(lands)}))
+	if not entry[PROTECTS].is_empty():
+		var hunters := _named(entry[PROTECTS], _predator_names, effects["hunter"], "predator")
+		phrases.append(effects[PROTECTS].format({"hunters": _join(hunters)}))
 	if entry[EP] > 0:
 		phrases.append(effects[EP])
 	var adjective: String = material["adjective"]
@@ -311,11 +313,22 @@ static func _requires(material: Dictionary, part: Dictionary) -> Dictionary:
 	return requires
 
 
-## "a", "a and b", "a, b and c".
+## Each id's name from names, put into pattern at its slot, such as "the {biome}".
+static func _named(ids: Array, names: Dictionary, pattern: String, slot: String) -> Array[String]:
+	var named: Array[String] = []
+	for id: String in ids:
+		named.append(pattern.format({slot: names.get(id, id)}))
+	return named
+
+
+## "a", "a and b", "a, b and c". When a phrase has its own "and", a comma marks where the
+## last phrase starts: "reach the caves and the plains, and fend off the Cave Lurker".
 static func _join(phrases: Array[String]) -> String:
 	if phrases.size() == 1:
 		return phrases[0]
-	return ", ".join(phrases.slice(0, -1)) + " and " + phrases[-1]
+	var inner := phrases.any(func(phrase: String) -> bool: return phrase.contains(" and "))
+	var last := ", and " if inner else " and "
+	return ", ".join(phrases.slice(0, -1)) + last + phrases[-1]
 
 
 ## Fisher–Yates through the seeded stream, since Array.shuffle() uses the global random.

@@ -87,6 +87,7 @@ const RECORD_CHOICE := "choice"
 ##   than at the last turn;
 ## - region_few: the species holds the region, with fewer than FEW there;
 ## - region_held: the species holds the region;
+## - region_kept: the species holds the region, with no fewer there than at the last turn;
 ## - region_lost: the species holds the region no more;
 ## - species_widest: the species holds more regions than ever before, and has passed one
 ##   of the WIDE marks for the first time;
@@ -134,6 +135,7 @@ const FACTS: Array[String] = [
 	"region_shrank",
 	"region_few",
 	"region_held",
+	"region_kept",
 	"region_lost",
 	"species_widest",
 	"species_spread",
@@ -600,17 +602,13 @@ func _due(thread: Dictionary, game: RefCounted) -> Dictionary:
 
 ## The beat due of a repeat thread on its build: the peak as soon as it holds, else
 ## another build while the thread has built fewer times than its "repeat", else its close
-## if one holds, else none. A want with no close that holds stays open while they wait. A
-## thread marked "peak_first" never closes from its build, since its close tells what came
-## after the peak: the numbers "climbed again" only after they fell.
+## if one holds, else none. A want with no close that holds stays open while they wait.
 func _due_repeat(thread: Dictionary, game: RefCounted) -> Dictionary:
 	var kind: Dictionary = _kinds[thread["id"]]
 	var peak := _holding(kind["beats"]["peak"], game, thread)
 	if not peak.is_empty():
 		return {"index": PEAK, "case": peak}
 	if thread.get("builds", 0) >= int(kind["repeat"]):
-		if kind.get("peak_first", false):
-			return {}
 		var close := _holding(kind["beats"]["close"], game, thread)
 		return {} if close.is_empty() else {"index": CLOSE, "case": close}
 	var build := _holding(kind["beats"]["build"], game, thread)
@@ -619,12 +617,13 @@ func _due_repeat(thread: Dictionary, game: RefCounted) -> Dictionary:
 	return {"index": BUILD, "case": build}
 
 
-## The first case that holds. A case that lists peaks in "after" holds only once the
-## thread told one of them: the numbers settle "after the swings" only after a crash, not
-## right after a level-off.
+## The first case that holds. A case that lists peaks in "after" holds only once the thread
+## told one of them, and a case marked "no_peak" only while it told none.
 func _holding(cases: Array, game: RefCounted, thread: Dictionary) -> Dictionary:
 	for case: Dictionary in cases:
 		if case.has("after") and not case["after"].has(thread.get("peak", "")):
+			continue
+		if case.get("no_peak", false) and thread.has("peak"):
 			continue
 		if _holds(case, game, thread):
 			return case
@@ -735,8 +734,8 @@ func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			holds = _shrank(game, subject)
 		"region_few":
 			holds = held and game.populations[subject] < FEW
-		"region_held":
-			holds = held
+		"region_held", "region_kept":
+			holds = held and (fact == "region_held" or not _shrank(game, subject))
 		"region_lost":
 			holds = not held
 		_:
