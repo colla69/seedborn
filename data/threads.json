@@ -516,7 +516,6 @@
       "subject": "region",
       "single": true,
       "repeat": 2,
-      "peak_first": true,
       "book": [],
       "early_close": ["region_lost"],
       "beats": {
@@ -607,7 +606,7 @@
             "None of their kind lived in the crowded land anymore. The land that had filled so fast was empty.",
             "The last of them in the crowded land were gone. The land was quiet."
           ]},
-          {"fact": "region_grew", "lines": [
+          {"fact": "region_grew", "after": ["region_crashed", "region_levelled"], "lines": [
             "In the {region}, their numbers climbed again. The land had room for them once more.",
             "In time, their numbers in the {region} rose again. The land had found room for more.",
             "Once again, more were born in the {region} than died there. Their numbers went back up.",
@@ -628,6 +627,17 @@
             "The crowded land kept them at the number it could feed. From then on, that was their way there.",
             "Their numbers in the crowded land found their level. Births and deaths came to balance.",
             "After the swings of those years, the crowded land held them steady. The land set the limit."
+          ]},
+          {"fact": "region_kept", "no_peak": true, "lines": [
+            "The {region} stayed as full as the boom had made it. In time, that was simply how it was there.",
+            "Years went by, and their numbers in the {region} stayed high. The crowded years there became the ordinary ones.",
+            "In the {region}, the many did not grow fewer. A full land was now the only kind they knew.",
+            "Their numbers in the {region} held where the rise had left them. The press of bodies there was now the usual."
+          ], "spoken": [
+            "The crowded land stayed as full as the boom had made it. In time, that was simply how it was there.",
+            "Years went by, and their numbers in the crowded land stayed high. The crowded years there became the ordinary ones.",
+            "In the crowded land, the many did not grow fewer. A full land was now the only kind they knew.",
+            "Their numbers in the crowded land held where the rise had left them. The press of bodies there was now the usual."
           ]}
         ]
       }
