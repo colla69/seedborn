@@ -106,6 +106,22 @@ func test_the_end_passage_stays_after_later_moments() -> void:
 	assert_true(not game.last_story.is_empty(), "the end passage was wiped")
 
 
+## The species dies out one step after a passage, inside the gather window: the end is
+## told at once, since no later step comes to tell it, and the book needs its closing line.
+func test_a_death_inside_the_gather_window_is_told_at_once() -> void:
+	var game := _quiet_game()
+	game.start_skip()
+	for step: int in GameState.SKIP_STEPS - 1:
+		game.run_step(step)
+	game.story.tell(game, game.turn)
+	game.populations = {game.populations.keys()[0]: 0}
+	game.run_step(GameState.SKIP_STEPS - 1)
+	game.finish_skip()
+	assert_true(game.narration.has_ended(), "no end told")
+	assert_eq(game.last_story.size(), 1)
+	assert_eq(game.last_story[0]["fact"], "species_gone")
+
+
 ## Each passage told lands in the record the book reads, in the order it was told.
 func test_every_passage_is_in_the_record_in_order() -> void:
 	var game := GameState.new_game(SEED, true)

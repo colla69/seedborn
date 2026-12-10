@@ -70,7 +70,9 @@ func check(game: RefCounted, story_turn: int) -> void:
 		return
 	var since: int = years - _year
 	var any_moment: bool = moment or game.contact.fights.size() > _fights
-	if _has_untold_choice(game) or (any_moment and since >= STORY_GATHER_YEARS):
+	# The end is told at once: no later step may come to tell it, and the book needs it.
+	var is_end: bool = game.populations.is_empty()
+	if is_end or _has_untold_choice(game) or (any_moment and since >= STORY_GATHER_YEARS):
 		_told(game, game.narration.tell_moment(game, story_turn))
 	elif since >= QUIET_STORY_YEARS:
 		tell(game, story_turn)
