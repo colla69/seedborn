@@ -40,8 +40,7 @@ Write it in the order below, in plain English that a worker cannot misread.
 - **Done when**: checks a worker can run.
   - A bug fix: a test on the cause that fails without the fix (`CLAUDE.md`).
   - A screen: it fits 720×1280 and scrolls only up and down, with a test in
-    `tests/ui/test_phone_screens.gd`. Screenshots of the branch. A before shot only when
-    the change moves or resizes something already on the screen.
+    `tests/ui/test_phone_screens.gd`. No screenshots.
   - Story text: the narrator agent reviews it, and the PR quotes the seeds to read.
   - Tests: the full suite stays at about 8 minutes at most on CI.
   - Pinned numbers: `test_output_is_pinned` stays unchanged. If a pinned number would
