@@ -779,12 +779,12 @@ func _show_selection() -> void:
 	_fight_choice.visible = rival_holds
 	if rival_holds:
 		_fight_choice.disabled = not _game.can_spread(_selected, _target)
-		_fight_choice.text = "Fight · %d EP\n%s" % [GameState.SPREAD_COST, _fight_detail()]
+		_fight_choice.text = "Fight\n%s" % _fight_detail()
 	else:
 		_spread_choice.disabled = not _game.can_spread(_selected, _target)
-		_spread_choice.text = "Spread · %d EP\n%s" % [GameState.SPREAD_COST, _spread_detail()]
+		_spread_choice.text = "Spread\n%s" % _spread_detail()
 		_move_choice.disabled = not _game.can_move(_selected, _target)
-		_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
+		_move_choice.text = "Move\n%s" % _move_detail()
 	_show_warning_on_fight()
 	_menu.show()
 	_place_menu()
@@ -842,8 +842,6 @@ func _spread_blocker() -> String:
 		return _closed_detail()
 	if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
-	if _game.evolution_points < GameState.SPREAD_COST:
-		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
 	return ""
 
 
@@ -877,8 +875,6 @@ func _show_warning_on_fight() -> void:
 func _move_detail() -> String:
 	if not _game.is_open(_target):
 		return _closed_detail()
-	if _game.evolution_points < GameState.MOVE_COST:
-		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
 	var population: int = _game.populations.get(_selected, 0)
 	# As GameState.move() counts: all that fit into the target.
 	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)
@@ -959,10 +955,5 @@ func _region_info(region_id: int) -> String:
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
 	if region_id == _selected and _board.lit.is_empty():
-		lines.append(
-			(
-				"To spread: %d EP and a population of %d. To move: %d EP."
-				% [GameState.SPREAD_COST, GameState.SPREAD_MIN_POPULATION, GameState.MOVE_COST]
-			)
-		)
+		lines.append("To spread: a population of %d." % GameState.SPREAD_MIN_POPULATION)
 	return "\n".join(lines)

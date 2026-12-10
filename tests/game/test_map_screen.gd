@@ -101,11 +101,11 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	board.region_tapped.emit(target)
 	assert_eq(game.populations, {7: 24}, "tapping a neighbor only opens the menu")
 	assert_true(menu.visible, "menu on the target")
-	assert_eq(screen.get_node("%SpreadChoice").text, "Spread · 3 EP\n12 go, 12 stay")
-	assert_eq(screen.get_node("%MoveChoice").text, "Move · 1 EP\nall 24 go")
+	assert_eq(screen.get_node("%SpreadChoice").text, "Spread\n12 go, 12 stay")
+	assert_eq(screen.get_node("%MoveChoice").text, "Move\nall 24 go")
 	screen.get_node("%SpreadChoice").pressed.emit()
 	assert_eq(game.populations, {7: 12, target: 12})
-	assert_eq(game.evolution_points, 0)
+	assert_eq(game.evolution_points, 3, "a spread costs no points")
 	assert_eq(board.selected, -1)
 	assert_true(not menu.visible, "the menu closes after acting")
 	screen.free()
@@ -115,7 +115,7 @@ func test_move_in_the_menu_moves_the_whole_population() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
 	game.populations = {7: 10}
-	game.evolution_points = 1
+	game.evolution_points = 0
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(7)
@@ -129,37 +129,35 @@ func test_move_in_the_menu_moves_the_whole_population() -> void:
 func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.populations = {0: 30, 1: GameState.MAX_POPULATION - 20}
-	game.evolution_points = 1
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
-	assert_eq(screen.get_node("%MoveChoice").text, "Move · 1 EP\n20 go, 10 stay")
+	assert_eq(screen.get_node("%MoveChoice").text, "Move\n20 go, 10 stay")
 	screen.get_node("%MoveChoice").pressed.emit()
 	assert_eq(game.populations, {0: 10, 1: GameState.MAX_POPULATION}, "as the menu said")
-	game.evolution_points = 1
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
-	assert_eq(screen.get_node("%MoveChoice").text, "Move · 1 EP\nno room there")
+	assert_eq(screen.get_node("%MoveChoice").text, "Move\nno room there")
 	assert_true(screen.get_node("%MoveChoice").disabled, "a full target")
 	screen.free()
 
 
-func test_unaffordable_spread_is_dimmed_with_the_reason() -> void:
+func test_spread_and_move_without_points_are_open() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.populations = {0: 10}
-	game.evolution_points = 1
+	game.evolution_points = 0
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
 	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_true(spread.disabled, "1 EP is too few to spread")
-	assert_eq(spread.text, "Spread · 3 EP\n2 EP short")
-	assert_true(not screen.get_node("%MoveChoice").disabled, "1 EP is enough to move")
+	assert_true(not spread.disabled, "0 EP can spread")
+	assert_eq(spread.text, "Spread\n5 go, 5 stay")
+	assert_true(not screen.get_node("%MoveChoice").disabled, "0 EP can move")
 	spread.pressed.emit()
-	assert_eq(game.populations, {0: 10}, "a dimmed button does nothing")
-	assert_eq(game.evolution_points, 1)
+	assert_eq(game.populations, {0: 5, 1: 5})
+	assert_eq(game.evolution_points, 0)
 	screen.free()
 
 
@@ -173,26 +171,30 @@ func test_a_small_population_cannot_spread_and_says_why() -> void:
 	board.region_tapped.emit(1)
 	var spread: Button = screen.get_node("%SpreadChoice")
 	assert_true(spread.disabled, "too few to spread")
-	assert_eq(spread.text, "Spread · 3 EP\nneeds 4 here")
+	assert_eq(spread.text, "Spread\nneeds 4 here")
 	screen.free()
 
 
-func test_tap_without_points_lights_nothing_and_says_why() -> void:
+func test_tap_where_nothing_can_go_lights_nothing_and_says_why() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
-	game.populations = {0: 10}
-	game.evolution_points = 0
+	var populations := {0: GameState.SPREAD_MIN_POPULATION - 1}
+	for neighbor: int in game.region_map.regions[0]["neighbors"]:
+		populations[neighbor] = GameState.MAX_POPULATION
+	game.populations = populations.duplicate()
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	assert_eq(board.lit, [] as Array[int])
-	assert_true(screen.get_node("%Info").text.contains("To spread"), screen.get_node("%Info").text)
+	var info: String = screen.get_node("%Info").text
+	assert_true(info.contains("To spread: a population of 4."), info)
+	assert_true(not info.contains("EP"), info)
 	board.region_tapped.emit(1)
 	var move: Button = screen.get_node("%MoveChoice")
 	assert_true(screen.get_node("%SpreadChoice").disabled, "spread disabled")
 	assert_true(move.disabled, "move disabled")
-	assert_eq(move.text, "Move · 1 EP\n1 EP short")
+	assert_eq(move.text, "Move\nno room there")
 	move.pressed.emit()
-	assert_eq(game.populations, {0: 10})
+	assert_eq(game.populations, populations)
 	screen.free()
 
 

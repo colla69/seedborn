@@ -35,7 +35,7 @@ func test_a_winning_fight_says_so_and_attacks_at_once() -> void:
 	assert_true(expected.spread(SPECIES_REGION, RIVAL_REGION), "the direct spread")
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight · 3 EP\n10 attack · fit %s · you win" % _fits(game))
+	assert_eq(fight.text, "Fight\n10 attack · fit %s · you win" % _fits(game))
 	assert_true(not fight.has_theme_stylebox_override("normal"), "no warning on a win")
 	fight.pressed.emit()
 	assert_true(not screen.get_node("%AttackConfirm").visible, "a win needs no question")
@@ -49,7 +49,7 @@ func test_a_losing_fight_names_the_dead_and_looks_like_a_warning() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight · 3 EP\n10 attack · fit %s · all 10 die" % _fits(game))
+	assert_eq(fight.text, "Fight\n10 attack · fit %s · all 10 die" % _fits(game))
 	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a loss")
 	screen.free()
 
@@ -58,7 +58,7 @@ func test_a_tie_is_a_loss() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight · 3 EP\n10 attack · fit %s · all 10 die" % _fits(game))
+	assert_eq(fight.text, "Fight\n10 attack · fit %s · all 10 die" % _fits(game))
 	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a tie")
 	screen.free()
 
@@ -102,17 +102,17 @@ func test_fight_is_disabled_and_says_why_with_too_few_here() -> void:
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
 	assert_true(fight.disabled, "too few to fight")
-	assert_eq(fight.text, "Fight · 3 EP\nneeds %d here" % GameState.SPREAD_MIN_POPULATION)
+	assert_eq(fight.text, "Fight\nneeds %d here" % GameState.SPREAD_MIN_POPULATION)
 	screen.free()
 
 
-func test_fight_is_disabled_and_says_why_without_the_ep() -> void:
+func test_fight_is_open_without_points() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
-	game.evolution_points = GameState.SPREAD_COST - 1
+	game.evolution_points = 0
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_true(fight.disabled, "too few EP to fight")
-	assert_eq(fight.text, "Fight · 3 EP\n1 EP short")
+	assert_true(not fight.disabled, "0 EP can fight")
+	assert_true(not fight.text.contains("EP"), fight.text)
 	screen.free()
 
 
