@@ -6,6 +6,7 @@ signal finished
 ## [line, speed] of every speak(), oldest first.
 var spoken: Array = []
 var stops := 0
+var fades := 0
 var speaking := false
 var unlocks := 0
 ## How many lines were spoken before the first unlock(), or -1 with none.
@@ -33,6 +34,11 @@ func speak(line: Dictionary, speed: float) -> void:
 
 func stop() -> void:
 	stops += 1
+	speaking = false
+
+
+func fade_out() -> void:
+	fades += 1
 	speaking = false
 
 

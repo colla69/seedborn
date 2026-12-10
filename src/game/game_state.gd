@@ -246,7 +246,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 
 ## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
-## with stay(). The map screen holds the skip button until the player picks.
+## with stay(). The map screen holds the clock until the player picks.
 ## game_clock.gd runs the same parts one at a time, on real time.
 func end_turn() -> void:
 	start_skip()
@@ -882,11 +882,6 @@ static func _biome_names(ids: Array) -> String:
 static func years_text(skips: int) -> String:
 	var years := skips * SKIP_YEARS
 	return "%s %s" % [grouped(years), "year" if years == 1 else "years"]
-
-
-## The skip button's text, such as "Skip 1,000 years".
-static func skip_text() -> String:
-	return "Skip %s" % years_text(1)
 
 
 ## A whole number with commas between groups of three digits, such as "12,000".

@@ -23,7 +23,10 @@ const LIQUID_COLORS := ConditionIcons.LIQUID_COLORS
 const CREDITS_PATH := "res://assets/icons/CREDITS.md"
 const ROW_HEIGHT := 41
 const VOICE_AUTOLOAD := "Voice"
+const ClockSettings := preload("res://src/game/clock_settings.gd")
 
+## The file the pace of the game clock is saved in. Set it before the screen enters the tree.
+var clock_settings_path := ClockSettings.DEFAULT_PATH
 var _seed := 0
 var _start_mild := false
 var _seed_given := false
@@ -56,6 +59,9 @@ func _ready() -> void:
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
 	%GlobeButton.pressed.connect(_on_globe_pressed)
+	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
+	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
+	%PaceButton.pressed.connect(_save_pace)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
 	var voice := get_tree().root.get_node_or_null(VOICE_AUTOLOAD)
@@ -73,8 +79,20 @@ func _on_globe_pressed() -> void:
 	ScreenSwap.replace(self, preview)
 
 
+## Saves the typed pace of the game clock when it is a number above 0. Otherwise the field
+## shows the saved pace again.
+func _save_pace() -> void:
+	var typed: String = %PaceEdit.text.strip_edges()
+	if typed.is_valid_float() and typed.to_float() > 0.0:
+		ClockSettings.save_pace(clock_settings_path, typed.to_float())
+	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
+
+
 func _on_back_pressed() -> void:
+	# A tap on Back does not submit the field, so a typed pace is saved here.
+	_save_pace()
 	var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
+	map.clock_settings_path = clock_settings_path
 	# A tap on Back does not submit the field, so a typed seed is read here.
 	_seed = _seed_from(_seed_edit.text)
 	var mild := _mild_toggle.button_pressed
@@ -146,11 +164,12 @@ func _show_last_points() -> void:
 static func _last_points_text(game: RefCounted) -> String:
 	# Before the first skip there is nothing to explain, and "base 0 (2 + 0 regions)" would not add up.
 	if game.turn == 1:
-		return "Last skip: none yet"
+		return "Last %s: none yet" % GameState.years_text(1)
 	var regions: int = game.last_regions_held
 	return (
-		"Last skip: +%d base (%d + %d %s), +%d pressure"
+		"Last %s: +%d base (%d + %d %s), +%d pressure"
 		% [
+			GameState.years_text(1),
 			game.last_base_points,
 			GameState.BASE_POINTS,
 			regions,
