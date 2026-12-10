@@ -45,7 +45,7 @@ func test_a_quiet_passage_comes_after_quiet_story_years_and_none_before() -> voi
 	assert_eq(game.story.count, told + 1)
 
 
-## A moment right after a passage waits for STORY_GATHER_YEARS, two inner steps, and a
+## A moment right after a passage waits for STORY_GATHER_YEARS, three inner steps, and a
 ## second moment in that time is told in the same passage.
 func test_two_moments_within_the_gather_window_give_one_passage() -> void:
 	var game := _quiet_game()

@@ -291,21 +291,21 @@
             "The danger wore itself out, with none of them there."
           ]},
           {"fact": "event_over_returned",
-            "again": "The {event} gave out once more, and those who had gone back outlived it.", "lines": [
-            "The {event} wore down at last, and those who had gone back lived through its end.",
-            "The {event} died away, and the ones who had come back saw it end.",
-            "The {event} spent itself, and those who had returned outlasted it."
+            "again": "The {event} over {where} gave out once more, and those who had gone back outlived it.", "lines": [
+            "The {event} over {where} wore down at last, and those who had gone back lived through its end.",
+            "The {event} died away over {where}, and the ones who had come back saw it end.",
+            "The {event} spent itself over {where}, and those who had returned outlasted it."
           ], "spoken": [
             "The danger wore down at last, and those who had gone back lived through its end.",
             "The danger died away, and the ones who had come back saw it end.",
             "The danger spent itself, and those who had returned outlasted it."
           ]},
           {"fact": "event_survived",
-            "again": "Once more the {event} passed, and some of them still lived.", "lines": [
-            "When the {event} ended, some still lived where it had struck.",
-            "The {event} was over, and they were still there.",
-            "The {event} faded, and some of them still lived in its path.",
-            "The {event} passed, and their kind still held its ground."
+            "again": "Once more the {event} passed over {where}, and some of them still lived.", "lines": [
+            "When the {event} over {where} ended, some still lived where it had struck.",
+            "The {event} over {where} was done, and they were still there.",
+            "The {event} faded from {where}, and some of them still lived in its path.",
+            "The {event} passed over {where}, and their kind still held its ground."
           ], "spoken": [
             "When the danger ended, some still lived where it had struck.",
             "The danger was over, and they were still there.",
@@ -1270,15 +1270,15 @@
         ],
         "close": [
           {"fact": "species_alive", "lines": [
-            "Generation followed generation. Their kind went on, though none of them lasted. Each young one grew up in the place of an old one.",
-            "The old died and the young grew old. That was how their kind went on. Those born now would one day be the old ones.",
-            "No one of them lived for long, but their kind did. The line held. It ran back, unbroken, to the first of them.",
-            "Each of them had a span, and each span ended. Their kind outlasted all of them. The dead were many by now, and the living went on."
+            "Generation followed generation. Their kind went on, though none of them lasted.",
+            "The old died and the young grew old. That was how their kind went on.",
+            "No one of them lived for long, but their kind did. The line held.",
+            "Each of them had a span, and each span ended. Their kind outlasted all of them."
           ], "spoken": [
-            "Generation followed generation. Their kind went on, though none of them lasted. Each young one grew up in the place of an old one.",
-            "The old died and the young grew old. That was how their kind went on. Those born now would one day be the old ones.",
-            "No one of them lived for long, but their kind did. The line held. It ran back, unbroken, to the first of them.",
-            "Each of them had a span, and each span ended. Their kind outlasted all of them. The dead were many by now, and the living went on."
+            "Generation followed generation. Their kind went on, though none of them lasted.",
+            "The old died and the young grew old. That was how their kind went on.",
+            "No one of them lived for long, but their kind did. The line held.",
+            "Each of them had a span, and each span ended. Their kind outlasted all of them."
           ]}
         ]
       }

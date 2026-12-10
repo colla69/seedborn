@@ -36,7 +36,7 @@ var deaths: Dictionary = {}
 ## Whether a moment came since the last passage: a history entry other than an action or
 ## points. A new fight counts too.
 var moment := false
-## game.game_years at the last passage.
+## years at the last passage.
 var _year: int = 0
 ## The size of game.contact.fights at the last passage.
 var _fights: int = 0
