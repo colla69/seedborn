@@ -56,6 +56,10 @@ const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
 ## The facts of the kept beats that tell the species gone from the event's land {where}.
 ## The build beat event_fled says it too, but only after a flee, which counts already.
 const GONE_FACTS: Array[String] = ["event_struck_fled"]
+## The facts of region threads that tell the species gone from their region. One passage
+## tells it once: seed 5 said "None of them were left in the Plains" and then "The Plains
+## emptied of them".
+const REGION_GONE_FACTS: Array[String] = ["region_lost", "predator_left"]
 ## The kinds of record entries.
 const RECORD_ARRIVAL := "arrival"
 const RECORD_BEAT := "beat"
@@ -380,6 +384,10 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		if due["index"] == BUILD and _built_in_skip.has(_key(thread)):
 			continue
 		var beat := _beat(thread, due["case"], due["index"])
+		if _is_told_gone(beat, told):
+			_open.erase(thread)
+			_closed_in_skip.append(thread)
+			continue
 		if not _fits(told + reserved, beat):
 			continue
 		told.append(beat)
@@ -406,6 +414,18 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 			_built_in_skip["%s:%d" % [beat["thread"], beat["subject"]]] = true
 	_remember(game)
 	return told
+
+
+## Whether the beat tells them gone from a region that the passage already told them gone
+## from. Its thread then closes without its line.
+func _is_told_gone(beat: Dictionary, told: Array[Dictionary]) -> bool:
+	if not REGION_GONE_FACTS.has(beat["fact"]):
+		return false
+	var region := region_of(beat)
+	return told.any(
+		func(b: Dictionary) -> bool:
+			return REGION_GONE_FACTS.has(b["fact"]) and region_of(b) == region
+	)
 
 
 ## A thread marked "repeat" stays on its build beat while it builds, up to that many times.
