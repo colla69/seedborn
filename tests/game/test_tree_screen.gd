@@ -6,6 +6,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 
 ## About 48 dp on a typical phone.
 const TOUCH_MIN := 88.0
@@ -158,6 +159,38 @@ func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
 			)
 			assert_true(text_height <= button.size.y, "%s: %d px high" % [label, text_height])
 		screen.free()
+
+
+## Every name the word lists can make, any material name with any part name, so a new word
+## that is too long fails here and not on a rare seed.
+func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
+	var words: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
+	)
+	var screen := _open_screen(GameState.new_game(1, false))
+	var button: Button = screen.get_node("%Canvas").get_child(0)
+	var font := ThemeDB.fallback_font
+	var font_size := button.get_theme_font_size("font_size")
+	var room := button.size.x - 2 * button.get_theme_stylebox("normal").content_margin_left
+	for material: Dictionary in words["materials"]:
+		for kind: String in words["parts"]:
+			for part: Dictionary in words["parts"][kind]:
+				for material_name: String in material["names"]:
+					for part_name: String in part["names"]:
+						var text := "%s %s" % [material_name, part_name]
+						for word: String in text.split(" "):
+							assert_true(
+								font.get_string_size(word, 0, -1, font_size).x <= room, text
+							)
+						var height := (
+							font
+							. get_multiline_string_size(
+								text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
+							)
+							. y
+						)
+						assert_true(height <= button.size.y, "%s: %d px high" % [text, height])
+	screen.free()
 
 
 func test_tapping_a_node_shows_its_cause_and_cost() -> void:
