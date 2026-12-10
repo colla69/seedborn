@@ -22,8 +22,8 @@ const SEEN_KEY := "seen"
 const NEXT_TEXT := "Next"
 const LAST_NEXT_TEXT := "Play"
 
-## One idea a page. In the text, {years} is the length of a turn and {skip} the text of
-## the button that ends it. hexes are drawn as the board draws them: each has a caption and the
+## One idea a page. In the text, {years} is the length of a turn. The hexes are drawn as
+## the board draws them: each has a caption and the
 ## LegendPanel.Swatch fields that differ from a plain hex of the plains.
 const PAGES: Array[Dictionary] = [
 	{
@@ -32,8 +32,8 @@ const PAGES: Array[Dictionary] = [
 		(
 			"Each turn is {years}. At first your species cannot leave home: every land "
 			+ "around it is closed. So your first act is to evolve a trait that opens one. "
-			+ "After that you spread, move or evolve, "
-			+ 'then tap the "{skip}" button to end the turn.\n\n'
+			+ "After that you spread, move or evolve while time runs on its own. "
+			+ "The buttons at the bottom pause it or run it 2× or 4× as fast.\n\n"
 			+ "While the years pass, your species is born, eats and dies. "
 			+ "Then you earn evolution points, EP."
 		),
@@ -44,7 +44,7 @@ const PAGES: Array[Dictionary] = [
 		"text":
 		(
 			"Tap a hex where your species lives, then a lit hex next to it. "
-			+ "Spread sends half of them there. Move sends them all. Both cost EP.\n\n"
+			+ "Spread sends half of them there. Move sends them all. Both are free.\n\n"
 			+ "A dark hex is closed: your species cannot live there yet. "
 			+ "Tap it to see which trait opens it."
 		),
@@ -182,9 +182,7 @@ func _show_page(index: int) -> void:
 	page = index
 	var shown: Dictionary = PAGES[index]
 	_title.text = shown["title"]
-	_text.text = shown["text"].format(
-		{"years": GameState.years_text(1), "skip": GameState.skip_text()}
-	)
+	_text.text = shown["text"].format({"years": GameState.years_text(1)})
 	for old: Node in _hexes.get_children():
 		_hexes.remove_child(old)
 		old.free()

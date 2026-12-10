@@ -99,10 +99,6 @@ const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
 ## size * (GROWTH_FIT - fit) / 100 / PRESSURE_DIVISOR pressure points.
 const PRESSURE_DIVISOR := 3
-## Evolution points one spread costs.
-const SPREAD_COST := 3
-## Evolution points one move costs.
-const MOVE_COST := 1
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4
 ## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
@@ -246,7 +242,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 
 ## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
-## with stay(). The map screen holds the skip button until the player picks.
+## with stay(). The map screen holds the clock until the player picks.
 ## game_clock.gd runs the same parts one at a time, on real time.
 func end_turn() -> void:
 	start_skip()
@@ -439,9 +435,9 @@ func _someone_in_path() -> bool:
 	return event["regions"].any(func(id: int) -> bool: return populations.has(id))
 
 
-## Moves half of from_id's population, rounded down, into the neighbor to_id and pays
-## SPREAD_COST. Into a rival's region the half fights for it, by attacker_wins(). Returns
-## false and changes nothing when can_spread() says no.
+## Moves half of from_id's population, rounded down, into the neighbor to_id, for no
+## evolution points. Into a rival's region the half fights for it, by attacker_wins().
+## Returns false and changes nothing when can_spread() says no.
 func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
@@ -453,7 +449,6 @@ func spread(from_id: int, to_id: int) -> bool:
 	_log_arrival(to_id)
 	populations[from_id] -= moving
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
-	evolution_points -= SPREAD_COST
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
 	return true
 
@@ -461,31 +456,28 @@ func spread(from_id: int, to_id: int) -> bool:
 func can_spread(from_id: int, to_id: int) -> bool:
 	return (
 		populations.get(from_id, 0) >= SPREAD_MIN_POPULATION
-		and evolution_points >= SPREAD_COST
 		and region_map.regions[from_id]["neighbors"].has(to_id)
 		and is_open(to_id)
 	)
 
 
 ## Moves the whole population of from_id into the neighbor to_id, up to MAX_POPULATION
-## there, and pays MOVE_COST. What does not fit stays behind. Returns false and changes
+## there, for no evolution points. What does not fit stays behind. Returns false and changes
 ## nothing when can_move() says no.
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
 	narration.note_choice(self, "move", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving := _relocate(from_id, to_id)
-	evolution_points -= MOVE_COST
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
 	return true
 
 
-## A move into a full region would only cost points, so it is refused. A rival's region is
+## A move into a full region would move nobody, so it is refused. A rival's region is
 ## taken by a spread, not a move.
 func can_move(from_id: int, to_id: int) -> bool:
 	return (
 		populations.get(from_id, 0) > 0
-		and evolution_points >= MOVE_COST
 		and _room_in(to_id) > 0
 		and rival_at(to_id) == NO_RIVAL
 		and region_map.regions[from_id]["neighbors"].has(to_id)
@@ -882,11 +874,6 @@ static func _biome_names(ids: Array) -> String:
 static func years_text(skips: int) -> String:
 	var years := skips * SKIP_YEARS
 	return "%s %s" % [grouped(years), "year" if years == 1 else "years"]
-
-
-## The skip button's text, such as "Skip 1,000 years".
-static func skip_text() -> String:
-	return "Skip %s" % years_text(1)
 
 
 ## A whole number with commas between groups of three digits, such as "12,000".

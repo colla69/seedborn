@@ -22,6 +22,7 @@ const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const MapClock := preload("res://tests/game/map_clock.gd")
 
 ## Wild and mild seeds enough for every case here. A played game takes seconds, so more
 ## seeds make the suite slow without finding more.
@@ -121,7 +122,7 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 
 
 func _end_turn(screen: Control) -> void:
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 
 
 func _open_menu(screen: Control, game: RefCounted) -> void:
@@ -185,7 +186,7 @@ func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
 			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
 		)
 		var screen := Phone.screen_of(phone)
-		screen.get_node("%EndTurnButton").pressed.emit()
+		MapClock.run_skip(screen)
 		await Phone.lay_out()
 		var news: Label = screen.get_node("%EventNews")
 		var label := "seed %d" % seed_value
@@ -216,7 +217,7 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 		)
 		var screen := Phone.screen_of(phone)
 		# Ended on the screen, so the news shows beside the story.
-		screen.get_node("%EndTurnButton").pressed.emit()
+		MapClock.run_skip(screen)
 		assert_true(screen.get_node("%StoryStrip").visible, "seed %d" % seed_value)
 		await Phone.lay_out()
 		var label := "seed %d, turn %d" % [seed_value, longest_turn]
@@ -245,7 +246,7 @@ func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> vo
 
 
 ## The first choice of each seed's scripted play, waiting on the map screen: its two
-## answers in the story strip, which covers no hex, and End turn held.
+## answers in the story strip, which covers no hex, and the clock held.
 func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 	var shown := 0
 	for seed_value: int in SEEDS:
@@ -264,7 +265,7 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		await Phone.lay_out()
 		var label := "seed %d, turn %d" % [seed_value, game.turn]
 		assert_true(screen.get_node("%ChoiceButtons").visible, label)
-		assert_true(screen.get_node("%EndTurnButton").disabled, label)
+		assert_true(not screen.clock_runs(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
@@ -308,7 +309,7 @@ func test_the_map_screen_with_a_warning_fits_a_phone_and_shows_it_below_the_stor
 	var game := _game_with_two_events_on_the_held_region()
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
-	screen.get_node("%EndTurnButton").pressed.emit()
+	MapClock.run_skip(screen)
 	await Phone.lay_out()
 	var banners: Control = screen.get_node("%EventBanners")
 	assert_true(banners.get_child_count() > 0, "a warning shows")
@@ -337,7 +338,7 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 		)
 		var screen := Phone.screen_of(phone)
 		var board: Control = screen.get_node("%Board")
-		screen.get_node("%EndTurnButton").pressed.emit()
+		MapClock.run_skip(screen)
 		if game == games[0]:
 			assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
 			assert_true(not TurnHint.text(game).is_empty(), "a hint in the news")
@@ -795,22 +796,26 @@ func test_the_map_guide_fits_a_phone() -> void:
 	phone.free()
 
 
-## A turn waiting for the voice: the End turn button says so and the skip shows.
-func test_the_map_screen_waiting_for_the_voice_fits_a_phone() -> void:
+## The clock replaced the skip: no skip button, and the four speed buttons lie on the
+## screen in one row beside Evolve, each tall enough to tap.
+func test_the_map_screens_speed_buttons_fit_a_phone_and_the_skip_is_gone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
-	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
-	voice.settings.enabled = true
-	VoiceTestAudio.give_every_line_audio(voice)
-	screen.get_node("%EndTurnButton").pressed.emit()
-	screen.get_node("%EndTurnButton").pressed.emit()
 	await Phone.lay_out()
-	assert_eq(screen.get_node("%EndTurnButton").text, screen.WAITING_TEXT, "waits")
-	assert_true(screen.get_node("%SkipVoiceButton").is_visible_in_tree(), "the skip shows")
+	for gone: String in ["EndTurnButton", "SkipVoiceButton"]:
+		assert_eq(screen.find_child(gone, true, false), null, "%s is gone" % gone)
+	var visible_area := Rect2(0, 0, 720, 1280)
+	var bar: Control = screen.get_node("%SpeedBar")
+	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 2× and 4×")
+	for node: Node in bar.get_children():
+		var button := node as Button
+		assert_true(button.is_visible_in_tree(), button.name)
+		assert_true(visible_area.encloses(button.get_global_rect()), button.name)
+		assert_true(button.size.y >= Phone.MIN_TAP_HEIGHT, button.name)
+		assert_true(button.size.x >= Phone.MIN_TAP_HEIGHT, "%s is wide enough" % button.name)
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
-	VoiceTestAudio.reset(voice)
 	phone.free()
 
 

@@ -2,23 +2,32 @@
   "parts": {
     "body": [
       {"id": "fins", "names": ["Fins", "Rudder", "Diver", "Skimmer"], "noun": "fins"},
-      {"id": "legs", "names": ["Legs", "Stride", "Strider", "Leaper"], "noun": "legs"},
+      {"id": "legs", "names": ["Limbs", "Stride", "Strider", "Leaper"], "noun": "limbs"},
       {"id": "shell", "names": ["Shell", "Dome", "Fortress", "Bastion"], "noun": "shell"},
-      {"id": "hide", "names": ["Hide", "Mantle", "Armour", "Bulwark"], "noun": "hide"},
-      {"id": "claws", "names": ["Claws", "Talons", "Delver", "Ripper"], "noun": "claws"},
-      {"id": "tail", "names": ["Tail", "Lash", "Sweeper", "Coil"], "noun": "tail"}
+      {"id": "hide", "names": ["Skin", "Mantle", "Armour", "Bulwark"], "noun": "skin"},
+      {"id": "claws", "names": ["Claws", "Talons", "Digger", "Ripper"], "noun": "claws"},
+      {"id": "tail", "names": ["Tail", "Lash", "Thrasher", "Coil"], "noun": "tail"},
+      {"id": "spines", "names": ["Spines", "Quills", "Spikeback", "Bristler"], "noun": "spines"},
+      {"id": "jaws", "names": ["Jaws", "Fangs", "Crusher", "Gnasher"], "noun": "jaws"},
+      {"id": "arms", "names": ["Arms", "Grip", "Grappler", "Climber"], "noun": "arms"},
+      {"id": "flaps", "names": ["Flaps", "Vanes", "Glider", "Soarer"], "noun": "flaps", "when": {"atmosphere": {"min": 2}, "gravity": {"max": 2}}}
     ],
     "sense": [
       {"id": "eyes", "names": ["Eyes", "Gaze", "Seer", "Watcher"], "noun": "eyes", "when": {"light": {"min": 1}}},
-      {"id": "whiskers", "names": ["Whiskers", "Feelers", "Listener", "Seeker"], "noun": "whiskers"},
+      {"id": "whiskers", "names": ["Whiskers", "Bristles", "Seeker", "Tracker"], "noun": "whiskers"},
       {"id": "horn", "names": ["Horn", "Crown", "Herald", "Caller"], "noun": "horn"},
-      {"id": "fronds", "names": ["Fronds", "Veil", "Dreamer", "Drifter"], "noun": "fronds"}
+      {"id": "fronds", "names": ["Fronds", "Veil", "Canopy", "Plume"], "noun": "fronds"},
+      {"id": "ears", "names": ["Ears", "Funnels", "Listener", "Echo"], "noun": "ears"},
+      {"id": "tongue", "names": ["Tongue", "Fork", "Taster", "Sniffer"], "noun": "tongue"}
     ],
     "metabolism": [
-      {"id": "gut", "names": ["Gut", "Belly", "Furnace", "Forge"], "noun": "gut"},
-      {"id": "lungs", "names": ["Lungs", "Bellows", "Breather", "Roarer"], "noun": "lungs", "when": {"atmosphere": {"min": 1}}},
+      {"id": "gut", "names": ["Gut", "Belly", "Kiln", "Forge"], "noun": "gut"},
+      {"id": "lungs", "names": ["Breath", "Bellows", "Roar", "Howl"], "noun": "lungs", "when": {"atmosphere": {"min": 1}}},
       {"id": "cells", "names": ["Cells", "Bloom", "Swarm", "Hive"], "noun": "cells"},
-      {"id": "blood", "names": ["Blood", "Veins", "Heart", "Pulse"], "noun": "blood"}
+      {"id": "blood", "names": ["Blood", "Veins", "Heart", "Pulse"], "noun": "blood"},
+      {"id": "gills", "names": ["Gills", "Slits", "Filter", "Sieve"], "noun": "gills", "when": {"liquid": {"in": ["water", "ammonia", "methane"]}}},
+      {"id": "gizzard", "names": ["Gizzard", "Churn", "Mill", "Millstone"], "noun": "gizzard"},
+      {"id": "roots", "names": ["Roots", "Tendrils", "Taproot", "Web"], "noun": "roots"}
     ]
   },
   "materials": [
@@ -39,7 +48,7 @@
     {
       "id": "rust",
       "names": ["Rust", "Rust", "Iron"],
-      "adjective": "red, flaking",
+      "adjective": "red, gritty",
       "when": {"geology": {"any": ["iron"]}},
       "biomes": ["volcanic_vents", "highlands", "plains"]
     },
@@ -94,7 +103,7 @@
     },
     {
       "id": "loam",
-      "names": ["Loam", "Loam", "Root"],
+      "names": ["Loam", "Loam", "Mire"],
       "adjective": "soft, earthy",
       "when": {"geology": {"any": ["carbon"]}},
       "biomes": ["plains", "shallows"]
@@ -128,6 +137,62 @@
       "biomes": ["plains", "shallows", "dust_desert"]
     },
     {
+      "id": "snow",
+      "names": ["Snow", "Snow", "Blizzard"],
+      "adjective": "white, muffled",
+      "when": {"temperature": {"max": 1}},
+      "biomes": ["ice_sheet", "highlands"]
+    },
+    {
+      "id": "mist",
+      "names": ["Mist", "Mist", "Monsoon"],
+      "adjective": "damp, drifting",
+      "when": {"liquid": {"in": ["water"]}},
+      "biomes": ["shallows", "highlands", "open_sea"]
+    },
+    {
+      "id": "slime",
+      "names": ["Slime", "Slime", "Ooze"],
+      "adjective": "wet, gleaming",
+      "when": {"liquid": {"in": ["ammonia", "methane"]}},
+      "biomes": ["shallows", "deep_caves"]
+    },
+    {
+      "id": "bone",
+      "names": ["Bone", "Bone", "Ivory"],
+      "adjective": "hard, ridged",
+      "when": {"gravity": {"min": 2}, "temperature": {"max": 2}},
+      "biomes": ["plains", "highlands", "deep_caves"]
+    },
+    {
+      "id": "thorn",
+      "names": ["Thorn", "Thorn", "Bramble"],
+      "adjective": "barbed, woody",
+      "when": {"geology": {"any": ["carbon"]}},
+      "biomes": ["plains", "highlands"]
+    },
+    {
+      "id": "salt",
+      "names": ["Salt", "Salt", "Crust"],
+      "adjective": "bitter, crusted",
+      "when": {"liquid": {"in": ["none"]}},
+      "biomes": ["dust_desert", "plains"]
+    },
+    {
+      "id": "halo",
+      "names": ["Halo", "Halo", "Aurora"],
+      "adjective": "shimmering",
+      "when": {"radiation": {"min": 3}},
+      "biomes": ["highlands", "ice_sheet"]
+    },
+    {
+      "id": "shade",
+      "names": ["Shade", "Shade", "Midnight"],
+      "adjective": "dim, hushed",
+      "when": {"light": {"max": 1}},
+      "biomes": ["deep_caves", "plains"]
+    },
+    {
       "id": "sap",
       "names": ["Sap", "Sap", "Amber"],
       "adjective": "sticky, green",
@@ -135,22 +200,29 @@
       "biomes": ["plains", "shallows"]
     },
     {
+      "id": "silk",
+      "names": ["Silk", "Silk", "Cocoon"],
+      "adjective": "fine, clinging",
+      "when": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}},
+      "biomes": ["plains", "highlands"]
+    },
+    {
       "id": "lodestone",
       "names": ["Lodestone", "Lodestone", "Magnet"],
-      "adjective": "heavy, magnetic",
+      "adjective": "heavy, gripping",
       "when": {"chemistry": {"any": ["iron"]}, "gravity": {"min": 1}},
       "biomes": ["highlands", "deep_caves"]
     },
     {
       "id": "filament",
       "names": ["Filament", "Filament", "Beacon"],
-      "adjective": "buzzing, sparking",
+      "adjective": "buzzing, glowing",
       "when": {"chemistry": {"any": ["copper"]}, "atmosphere": {"min": 1}},
       "biomes": ["plains", "highlands"]
     },
     {
       "id": "quartz",
-      "names": ["Quartz", "Quartz", "Lens"],
+      "names": ["Quartz", "Quartz", "Geode"],
       "adjective": "faceted, shining",
       "when": {"chemistry": {"any": ["crystal"]}, "light": {"min": 1}},
       "biomes": ["crystal_spires", "ice_sheet"]
@@ -158,26 +230,28 @@
     {
       "id": "flint",
       "names": ["Flint", "Flint", "Obsidian"],
-      "adjective": "glassy, stony",
+      "adjective": "sharp, glassy",
       "when": {"chemistry": {"any": ["silicon"]}, "radiation": {"max": 3}},
       "biomes": ["lava_field", "dust_desert"]
     },
     {
       "id": "acid",
       "names": ["Acid", "Acid", "Venom"],
-      "adjective": "burning, toxic",
+      "adjective": "hissing, burning",
       "when": {"chemistry": {"any": ["sulfur"]}, "temperature": {"min": 1}},
       "biomes": ["volcanic_vents", "deep_caves"]
     }
   ],
   "descriptions": [
-    ["{Adjective} {noun}, made to {effects}.", "First {noun} of {material}, made to {effects}."],
-    ["Grown {adjective} {noun}, strong enough to {effects}.", "Thicker {material} {noun}, able to {effects}."],
-    ["A whole body shaped around {adjective} {noun}, able to {effects}.", "The last form of {material} {noun}, born to {effects}."]
+    ["{Adjective} {noun}, just enough to {effects}.", "The first {adjective} {noun}, made to {effects}."],
+    ["{Adjective} {noun}, now strong enough to {effects}.", "{Adjective} {noun}, grown thick enough to {effects}."],
+    ["A whole body built around its {adjective} {noun}, able to {effects}.", "{Adjective} {noun} at full size, able to {effects}."]
   ],
   "effects": {
-    "opens": "carry life into the {biome}",
-    "protects": "keep the {predator} at bay",
-    "ep": "feed new growth"
+    "opens": "reach {lands}",
+    "land": "the {biome}",
+    "protects": "fend off {hunters}",
+    "hunter": "the {predator}",
+    "ep": "feed the next change"
   }
 }

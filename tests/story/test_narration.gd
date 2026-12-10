@@ -683,6 +683,8 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 			return size > 0 and size < Narration.FEW
 		"region_held":
 			return size > 0
+		"region_kept":
+			return size > 0 and size >= before.get(subject, 0)
 		"region_lost":
 			return size == 0
 		"species_gone":

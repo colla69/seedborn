@@ -10,6 +10,8 @@ const SEED_COUNT := 300
 const TRAIT_COUNT := 50
 const TOP_TIER := 3
 const KINDS: Array[String] = ["body", "sense", "metabolism"]
+const VARIETY_SEEDS := 40
+const MAX_SHARED := 0.1
 
 
 func test_every_game_has_a_tree_of_fifty_traits_that_passes_the_catalog_checks() -> void:
@@ -109,6 +111,75 @@ func test_the_same_seed_gives_the_same_tree() -> void:
 	for world_seed: int in [0, 7, 42]:
 		assert_eq(_game_tree(world_seed, false), _game_tree(world_seed, false), str(world_seed))
 	assert_true(_game_tree(7, false) != _game_tree(8, false), "seeds 7 and 8 gave one tree")
+
+
+## Over every pair of VARIETY_SEEDS games, two share less than MAX_SHARED of their traits
+## on average, and no trait but the seed of life is in every game. Single pairs share more
+## (up to a third on 6 Dec 2026): the word lists give only so many part and material pairs.
+func test_two_games_share_few_traits() -> void:
+	var trees: Array[Dictionary] = []
+	var counts := {}
+	for world_seed: int in VARIETY_SEEDS:
+		var ids := {}
+		for entry: Dictionary in _game_tree(world_seed, world_seed % 2 == 0).slice(1):
+			ids[entry["id"]] = true
+			counts[entry["id"]] = counts.get(entry["id"], 0) + 1
+		trees.append(ids)
+	var shared := 0
+	var pairs := 0
+	for first: int in trees.size():
+		for second: int in range(first + 1, trees.size()):
+			pairs += 1
+			for id: String in trees[first]:
+				shared += 1 if trees[second].has(id) else 0
+	var share := shared / float(pairs * (TRAIT_COUNT - 1))
+	assert_true(share < MAX_SHARED, "two games share %.1f%% of their traits" % (share * 100))
+	for id: String in counts:
+		assert_true(counts[id] < VARIETY_SEEDS, "%s is in every game" % id)
+
+
+func test_some_games_mix_in_handwritten_rarities_that_are_marked() -> void:
+	var handwritten := {}
+	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
+		handwritten[entry["id"]] = true
+	var seen := {}
+	for world_seed: int in VARIETY_SEEDS:
+		for entry: Dictionary in _game_tree(world_seed, world_seed % 2 == 0).slice(1):
+			var is_handwritten: bool = handwritten.has(entry["id"])
+			assert_eq(entry.get(SkillTree.RARE, false), is_handwritten, entry["id"])
+			if is_handwritten:
+				seen[entry["id"]] = true
+	assert_true(seen.size() > SkillTree.RARE_BRANCHES * TOP_TIER, "rarities: %s" % str(seen.keys()))
+
+
+func test_a_rarity_added_only_in_data_shows_up_in_some_games() -> void:
+	var made_up: Array = [
+		_made_up_trait("test_moss_pads", 1, ["seed_of_life"]),
+		_made_up_trait("test_moss_coat", 2, ["test_moss_pads"]),
+		_made_up_trait("test_moss_crown", 3, ["test_moss_coat"]),
+	]
+	var games := 0
+	for world_seed: int in VARIETY_SEEDS:
+		var planet := PlanetGenerator.generate(world_seed, true)
+		var map := RegionMap.generate(world_seed, planet)
+		var pool: Array = TraitPicker.possible_traits(planet, "carbon") + made_up
+		var rare := SkillTree.rarities(world_seed, pool, SkillTree.biomes_on(map))
+		if _ids(rare).has("test_moss_crown"):
+			games += 1
+			assert_true(_ids(rare).has("test_moss_pads"), str(world_seed))
+	assert_true(games > 0, "the made-up rarity is in no game")
+
+
+func _made_up_trait(id: String, tier: int, after: Array) -> Dictionary:
+	return {
+		"id": id,
+		"name": id,
+		"description": "A made-up trait.",
+		"kind": "body",
+		"tier": tier,
+		"after": after,
+		"requires": {},
+	}
 
 
 func _game_tree(world_seed: int, mild: bool) -> Array:

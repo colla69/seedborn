@@ -15,6 +15,10 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 ## Six branches of three and the four forks of TraitGenerator.FORKS.
 const COUNT := 22
 const SEEDS := 50
+## Words a sentence may repeat without reading badly.
+const JOINING_WORDS: Array[String] = [
+	"a", "an", "the", "and", "or", "of", "to", "into", "in", "on", "at", "it", "its", "with"
+]
 
 
 func test_the_same_seed_and_planet_give_the_same_traits() -> void:
@@ -198,11 +202,51 @@ func test_a_dark_airless_planet_grows_no_eyes_and_no_lungs() -> void:
 			assert_true(not ["eyes", "lungs"].has(entry["part"]), label)
 
 
+## Gliders on a gravity 4 planet read as a break: the handwritten Glider Flaps also
+## needs gravity 2 or less.
+func test_flaps_never_grow_where_gravity_is_above_two() -> void:
+	for seed_value: int in SEEDS:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+			for entry: Dictionary in _generate_for(seed_value, planet, chemistry["id"]):
+				if entry["part"] == "flaps":
+					var label := (
+						"seed %d, %s at gravity %d" % [seed_value, entry["name"], planet.gravity]
+					)
+					assert_true(planet.gravity <= 2, label)
+
+
 func test_tier_one_descriptions_put_no_article_before_a_plural() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		for entry: Dictionary in _generate(seed_value, planet):
 			assert_true(not str(entry["description"]).begins_with("A first"), entry["description"])
+
+
+## "Frost Frost Fins" or "carry life into the caves and carry life into the plains" reads
+## as a bug. Small joining words may repeat.
+func test_no_name_or_description_repeats_a_word() -> void:
+	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+		for seed_value: int in SEEDS:
+			var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+			for entry: Dictionary in _generate_for(seed_value, planet, chemistry["id"]):
+				for text: String in [entry["name"], entry["description"]]:
+					var repeated := _repeated_word(text)
+					assert_eq(repeated, "", "seed %d, %s: %s" % [seed_value, entry["id"], text])
+
+
+func test_every_pattern_fills_without_a_missing_word() -> void:
+	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
+		for seed_value: int in SEEDS:
+			var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+			for entry: Dictionary in _generate_for(seed_value, planet, chemistry["id"]):
+				for text: String in [entry["name"], entry["description"]]:
+					var label := "seed %d, %s: %s" % [seed_value, entry["id"], text]
+					assert_true(not text.contains("{") and not text.contains("}"), label)
+					assert_true(not text.contains("  ") and text == text.strip_edges(), label)
+					assert_true(not text.contains(" ,") and not text.contains(" ."), label)
+				assert_true(str(entry["description"]).ends_with("."), entry["description"])
+				assert_eq(str(entry["description"]).count(". "), 0, entry["description"])
 
 
 func test_each_chemistry_grows_its_own_traits_and_never_those_of_another() -> void:
@@ -261,6 +305,19 @@ static func _parts_by_id() -> Dictionary:
 		for part: Dictionary in words["parts"][kind]:
 			found[part["id"]] = part
 	return found
+
+
+## The first word of text, ignoring case and punctuation, that comes twice, or "".
+static func _repeated_word(text: String) -> String:
+	var seen := {}
+	for raw: String in text.to_lower().split(" ", false):
+		var word := raw.strip_edges().trim_suffix(",").trim_suffix(".")
+		if JOINING_WORDS.has(word):
+			continue
+		if seen.has(word):
+			return word
+		seen[word] = true
+	return ""
 
 
 static func _power(entry: Dictionary) -> int:

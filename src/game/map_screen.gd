@@ -1,5 +1,6 @@
 ## The main screen of chapter 1: the region map, where the player spreads or moves the
-## species from hex to hex and skips stretches of time. Tap a populated hex to select it, then a
+## species from hex to hex while time runs on the game clock. The speed buttons pause time
+## or run it at 1×, 2× or 4×. Tap a populated hex to select it, then a
 ## neighbor to open a menu on it with Spread and Move, or with only Fight on a rival's hex.
 ## Tapping any hex tells why it is good or bad for the species.
 extends Control
@@ -18,9 +19,21 @@ const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
+const GameClock := preload("res://src/game/game_clock.gd")
+const ClockSettings := preload("res://src/game/clock_settings.gd")
 const VOICE_AUTOLOAD := "Voice"
-## The skip button while the skip waits for the voice.
-const WAITING_TEXT := "Waiting…"
+## The meta on the game that keeps the clock's place while another screen shows it.
+const CLOCK_META := &"map_clock"
+## The most real time one frame passes on. A phone that wakes, or a browser tab that comes
+## back, sends one long frame, and the years it missed are not played at once.
+const MAX_FRAME_SECONDS := 0.25
+## Each speed button's node name and text.
+const SPEED_BUTTONS := {
+	GameClock.SPEED_PAUSED: {"name": "PauseButton", "text": "Pause"},
+	GameClock.SPEED_1X: {"name": "Speed1Button", "text": "1×"},
+	GameClock.SPEED_2X: {"name": "Speed2Button", "text": "2×"},
+	GameClock.SPEED_4X: {"name": "Speed4Button", "text": "4×"},
+}
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const BANNER_HEIGHT := 88
 ## Room between a banner's changes and its right edge.
@@ -31,8 +44,6 @@ const NEWS_FADE_SECONDS := 0.5
 ## stays reachable.
 const INFO_HEIGHT := 160.0
 const INFO_LEAST_HEIGHT := 96.0
-## How long the map shows each inner step of a skip as it plays the stretch out.
-const STEP_SECONDS := 0.5
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
@@ -49,15 +60,24 @@ const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
 var intro_settings_path := IntroPanel.SETTINGS_PATH
+## The file that holds the clock's pace from the Debug screen. Set it before the screen
+## enters the tree.
+var clock_settings_path := ClockSettings.DEFAULT_PATH
 
 var _game: RefCounted
+var _clock: RefCounted
+## Speed → its button.
+var _speed_buttons: Dictionary = {}
+## The populations the board was last given by the clock.
+var _shown: Dictionary = {}
+## How many of game.contact.fights FightNews has told.
+var _fights_told := 0
 var _selected := -1
 ## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
 var _target := -1
 var _biome_names: Dictionary = {}
 var _history: Control
 var _voice_panel: Control
-var _steps_tween: Tween
 var _legend: Control
 var _intro: Control
 ## The trait the way-out hint names, or "" while it is hidden.
@@ -88,6 +108,11 @@ func _ready() -> void:
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
 		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
+	_clock = GameClock.new(_game)
+	if _game.has_meta(CLOCK_META):
+		_clock.restore(_game.get_meta(CLOCK_META))
+	_clock.years_per_second = ClockSettings.pace(clock_settings_path)
+	_fights_told = _game.contact.fights.size()
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biome_names[biome["id"]] = biome["name"]
 	_board.setup(_game.region_map)
@@ -98,8 +123,7 @@ func _ready() -> void:
 	# The story strip and its answers take room from the board, which moves the hexes
 	# away from under the menu.
 	_board.resized.connect(_place_menu)
-	%EndTurnButton.text = GameState.skip_text()
-	%EndTurnButton.pressed.connect(_on_end_turn_pressed)
+	_add_speed_buttons()
 	%DebugButton.pressed.connect(_on_debug_pressed)
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_fight_choice.pressed.connect(_on_fight_pressed)
@@ -123,7 +147,6 @@ func _ready() -> void:
 	add_child(_legend)
 	_legend.show_rivals(_rival_names())
 	%LegendButton.pressed.connect(_on_legend_pressed)
-	%SkipVoiceButton.pressed.connect(_on_skip_voice_pressed)
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
@@ -136,7 +159,128 @@ func _ready() -> void:
 	_show_game(false)
 	_show_story()
 	# Back from another screen, the player knows this story and does not say it again.
-	_voice().say(_game.last_story)
+	_say(_game.last_story)
+
+
+## The next screen on this game picks the clock up where it stopped.
+func _exit_tree() -> void:
+	if _clock != null:
+		_game.set_meta(CLOCK_META, _clock.saved())
+
+
+func _process(delta: float) -> void:
+	pass_time(minf(delta, MAX_FRAME_SECONDS))
+
+
+## Runs the clock on by delta real seconds, and shows each inner step as it runs. Time
+## stops for the rest of delta when something holds the clock, such as a choice the new
+## turn opens.
+func pass_time(delta: float) -> void:
+	var left := delta
+	while left > 0.0 and clock_runs():
+		# At most one inner step a round, so a choice that opens stops the next one.
+		var part := minf(left, _clock.seconds_per_step())
+		left -= part
+		var turn: int = _game.turn
+		var steps: int = _game.last_steps.size()
+		_clock.advance(part)
+		if _game.turn != turn:
+			_on_skip_ended()
+			if not is_inside_tree():
+				return
+		elif _game.last_steps.size() != steps:
+			_on_step_ran()
+	_show_time()
+
+
+## False while the player paused time, a choice waits for an answer, or a panel covers the
+## map. A held clock goes on at its old speed once the choice is answered or the panel closes.
+func clock_runs() -> bool:
+	if _clock.speed == GameClock.SPEED_PAUSED:
+		return false
+	if %ChoiceButtons.visible or %AttackConfirm.visible:
+		return false
+	for cover: Control in [_history, _voice_panel, _legend, _intro, _burger_menu]:
+		if cover.visible:
+			return false
+	return true
+
+
+## The chosen speed is marked; the others are not.
+func _add_speed_buttons() -> void:
+	var group := ButtonGroup.new()
+	for speed: int in GameClock.SPEEDS:
+		var button := Button.new()
+		button.name = SPEED_BUTTONS[speed]["name"]
+		button.text = SPEED_BUTTONS[speed]["text"]
+		button.toggle_mode = true
+		button.button_group = group
+		# Square, so a thumb hits "1×" as easily as "Pause".
+		button.custom_minimum_size = Vector2(BANNER_HEIGHT, BANNER_HEIGHT)
+		button.button_pressed = speed == _clock.speed
+		button.pressed.connect(_on_speed_pressed.bind(speed))
+		%SpeedBar.add_child(button)
+		_speed_buttons[speed] = button
+
+
+## Faster than 1×, the voice fades out; it speaks again from the next story at 1×.
+func _on_speed_pressed(speed: int) -> void:
+	_clock.speed = speed
+	if speed > GameClock.SPEED_1X:
+		_voice().fade_out()
+
+
+## The voice speaks only at 1×. Faster, its lines would trail behind the time.
+func _say(beats: Array[Dictionary]) -> void:
+	if _clock.speed == GameClock.SPEED_1X:
+		_voice().say(beats)
+
+
+## The year now, and every population on the board on its way to the next inner step.
+func _show_time() -> void:
+	var years: int = (_game.turn - 1) * GameState.SKIP_YEARS + floori(_clock.years_into_skip())
+	%Turn.text = "Year %s" % GameState.grouped(years)
+	# A spread or move slides its numbers first.
+	if _board.blend < 1.0:
+		return
+	var shown := {}
+	for region_id: int in _game.populations:
+		shown[region_id] = _clock.shown_population(region_id)
+	if shown != _shown:
+		_shown = shown
+		_board.show_populations(shown, false)
+
+
+## Rivals move and fights happen as a skip starts, on its first inner step.
+func _on_step_ran() -> void:
+	if _game.last_steps.size() == 1:
+		_show_new_fights()
+	_forget_lost_selection()
+	_show_survival()
+	_board.show_rivals(_game.rivals)
+	_board.show_predators(_predator_counts())
+	_show_selection()
+
+
+## When the species dies out, the book of the game opens in place of the map.
+func _on_skip_ended() -> void:
+	_say(_game.last_story)
+	if _game.populations.is_empty():
+		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
+		book.start_with(_game)
+		ScreenSwap.replace(self, book)
+		return
+	_forget_lost_selection()
+	_show_game(false)
+	_show_news()
+	_show_story()
+
+
+## A selected region the species lost is no longer selected.
+func _forget_lost_selection() -> void:
+	if _selected >= 0 and not _game.populations.has(_selected):
+		_selected = -1
+		_target = -1
 
 
 ## A tap outside an open menu closes it. A tap on another neighbor then opens the action
@@ -155,60 +299,6 @@ func _input(event: InputEvent) -> void:
 
 static func _taps(press: InputEventMouseButton, control: Control) -> bool:
 	return control.get_global_rect().has_point(press.position)
-
-
-## The turn waits while the voice holds the game, until it is quiet or the player skips
-## the rest of it.
-func _on_end_turn_pressed() -> void:
-	var voice := _voice()
-	if not voice.holds_game():
-		_end_turn()
-		return
-	%EndTurnButton.disabled = true
-	%EndTurnButton.text = WAITING_TEXT
-	%SkipVoiceButton.visible = true
-	voice.quiet.connect(_on_voice_quiet, CONNECT_ONE_SHOT)
-
-
-func _on_voice_quiet() -> void:
-	%EndTurnButton.text = GameState.skip_text()
-	%SkipVoiceButton.visible = false
-	_end_turn()
-
-
-func _on_skip_voice_pressed() -> void:
-	_voice().skip_rest()
-
-
-## When the species dies out, the book of the game opens in place of the map.
-func _end_turn() -> void:
-	var fights_before: int = _game.contact.fights.size()
-	_game.end_turn()
-	_voice().say(_game.last_story)
-	if _game.populations.is_empty():
-		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
-		book.start_with(_game)
-		ScreenSwap.replace(self, book)
-		return
-	_selected = -1
-	_target = -1
-	_show_game(true)
-	_play_steps()
-	_show_fights(fights_before)
-	_show_news()
-	_show_story()
-
-
-## Plays the skip out on the board: the numbers move to the first inner step at once,
-## then to the next one every STEP_SECONDS, and stop at the last one, the skip's result.
-func _play_steps() -> void:
-	if _game.last_steps.is_empty() or not is_inside_tree():
-		return
-	_board.show_populations(_game.last_steps[0], true)
-	_steps_tween = create_tween()
-	for populations: Dictionary in _game.last_steps.slice(1):
-		_steps_tween.tween_interval(STEP_SECONDS)
-		_steps_tween.tween_callback(_board.show_populations.bind(populations, true))
 
 
 func _on_region_tapped(region_id: int) -> void:
@@ -285,12 +375,11 @@ func _show_region(region_id: int) -> void:
 
 ## action is the game's spread or move.
 func _on_action_pressed(action: Callable) -> void:
-	var fights_before: int = _game.contact.fights.size()
 	if action.call(_selected, _target):
 		_selected = -1
 		_target = -1
 		_show_game(true)
-		_show_fights(fights_before)
+		_show_new_fights()
 		# A move or spread can open or close the way out of the event's regions.
 		_show_choice()
 
@@ -322,12 +411,11 @@ func _on_attack_cancelled() -> void:
 
 ## answer is _answer_first or _answer_second. The story stays on screen, without the buttons.
 func _on_choice_pressed(answer: Callable) -> void:
-	var fights_before: int = _game.contact.fights.size()
 	if answer.call():
 		_selected = -1
 		_target = -1
 		_show_game(true)
-		_show_fights(fights_before)
+		_show_new_fights()
 		_show_choice()
 
 
@@ -335,6 +423,7 @@ func _on_debug_pressed() -> void:
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game.world_seed, _game.mild)
 	screen.keep_game(_game)
+	screen.clock_settings_path = clock_settings_path
 	ScreenSwap.replace(self, screen)
 
 
@@ -358,13 +447,10 @@ func _on_way_out_pressed() -> void:
 
 
 func _show_game(animate: bool) -> void:
-	# A spread or move while the skip still plays out shows the game as it is now.
-	if _steps_tween != null:
-		_steps_tween.kill()
-	%Turn.text = "Year %s" % GameState.grouped((_game.turn - 1) * GameState.SKIP_YEARS)
 	%Points.text = "%d EP" % _game.evolution_points
 	_show_survival()
 	_board.show_populations(_game.populations, animate)
+	_show_time()
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
 	_show_selection()
@@ -496,15 +582,17 @@ func _show_news() -> void:
 		create_tween().tween_property(news, "modulate:a", 1.0, NEWS_FADE_SECONDS)
 
 
-## A line on FightNews for each fight since the first `since` in game.contact.fights, and
-## their hexes flashed on the board. Without new fights it clears both, so a line stays
-## until the next action or the turn's end.
-func _show_fights(since: int) -> void:
+## A line on FightNews for each fight in game.contact.fights not told yet, and their hexes
+## flashed on the board. Without new fights it clears both, so a line stays until the
+## next action or the next skip's start.
+func _show_new_fights() -> void:
 	var lines: Array[String] = []
 	var regions: Array[int] = []
-	for fight: Dictionary in _game.contact.fights.slice(since):
+	var fights: Array = _game.contact.fights
+	for fight: Dictionary in fights.slice(_fights_told):
 		lines.append(_fight_text(fight))
 		regions.append(fight["region"])
+	_fights_told = fights.size()
 	var news: Label = %FightNews
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()
@@ -553,10 +641,11 @@ func _show_story() -> void:
 	_show_choice()
 
 
-## The answers of the waiting choice under the story, and the skip button held until one
-## is picked, or while the skip waits for the voice.
+## The answers of the waiting choice under the story. While they show, the clock waits
+## for one, see clock_runs().
 ## A rival's choice waits only while one of its answers can be given: a move or spread
-## before it can take that away, and the turn's end lets it pass.
+## before it can take that away. A rival meeting holds the clock until the player fights
+## or moves away.
 func _show_choice() -> void:
 	var event_waits: bool = _game.pending_choice != GameState.NO_CHOICE
 	var can_fight: bool = _game.contact.can_fight(_game)
@@ -564,7 +653,6 @@ func _show_choice() -> void:
 	var waiting: bool = event_waits or can_fight or can_move_away
 	var beat := _choice_beat()
 	%ChoiceButtons.visible = waiting and not beat.is_empty()
-	%EndTurnButton.disabled = waiting or %SkipVoiceButton.visible
 	if not %ChoiceButtons.visible:
 		return
 	if not event_waits:
@@ -691,12 +779,12 @@ func _show_selection() -> void:
 	_fight_choice.visible = rival_holds
 	if rival_holds:
 		_fight_choice.disabled = not _game.can_spread(_selected, _target)
-		_fight_choice.text = "Fight · %d EP\n%s" % [GameState.SPREAD_COST, _fight_detail()]
+		_fight_choice.text = "Fight\n%s" % _fight_detail()
 	else:
 		_spread_choice.disabled = not _game.can_spread(_selected, _target)
-		_spread_choice.text = "Spread · %d EP\n%s" % [GameState.SPREAD_COST, _spread_detail()]
+		_spread_choice.text = "Spread\n%s" % _spread_detail()
 		_move_choice.disabled = not _game.can_move(_selected, _target)
-		_move_choice.text = "Move · %d EP\n%s" % [GameState.MOVE_COST, _move_detail()]
+		_move_choice.text = "Move\n%s" % _move_detail()
 	_show_warning_on_fight()
 	_menu.show()
 	_place_menu()
@@ -754,8 +842,6 @@ func _spread_blocker() -> String:
 		return _closed_detail()
 	if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
 		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
-	if _game.evolution_points < GameState.SPREAD_COST:
-		return "%d EP short" % (GameState.SPREAD_COST - _game.evolution_points)
 	return ""
 
 
@@ -789,8 +875,6 @@ func _show_warning_on_fight() -> void:
 func _move_detail() -> String:
 	if not _game.is_open(_target):
 		return _closed_detail()
-	if _game.evolution_points < GameState.MOVE_COST:
-		return "%d EP short" % (GameState.MOVE_COST - _game.evolution_points)
 	var population: int = _game.populations.get(_selected, 0)
 	# As GameState.move() counts: all that fit into the target.
 	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)
@@ -871,10 +955,5 @@ func _region_info(region_id: int) -> String:
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
 	if region_id == _selected and _board.lit.is_empty():
-		lines.append(
-			(
-				"To spread: %d EP and a population of %d. To move: %d EP."
-				% [GameState.SPREAD_COST, GameState.SPREAD_MIN_POPULATION, GameState.MOVE_COST]
-			)
-		)
+		lines.append("To spread: a population of %d." % GameState.SPREAD_MIN_POPULATION)
 	return "\n".join(lines)
