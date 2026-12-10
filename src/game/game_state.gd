@@ -33,6 +33,7 @@ const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
+const Mutation := preload("res://src/game/mutation.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
 
@@ -193,6 +194,8 @@ var opened_by: Dictionary = {}
 var rivals: Array[Dictionary] = []
 ## The choice of a rival met, fight or move away, and every fight with the rivals.
 var contact: RefCounted = RivalContact.new()
+## The trait a skip offers now and then: keep it or let it go.
+var mutation: RefCounted = Mutation.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -288,6 +291,7 @@ func finish_skip() -> void:
 		)
 	)
 	contact.open(self)
+	mutation.open(self)
 	_tell_story()
 
 
