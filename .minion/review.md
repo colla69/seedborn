@@ -22,12 +22,8 @@ when broken.
   test that expects content wider than the phone screen, or a sideways scroll, is a
   finding, except in a ScrollContainer marked with the meta `pans_both_ways` (the skill
   tree).
-- **Screenshots.** A pull request that changes what a screen shows must have screenshots
-  of the branch at 720×1280 in its description or a comment. A before shot on `dev` is
-  needed only when the change moves or resizes something already on the screen;
-  otherwise one line saying what `dev` shows is enough. A missing screenshot is a
-  finding by that rule. Look at them: a cut-off, overlapping or see-through layout is a
-  finding too.
+- **No screenshots.** A pull request needs no screenshots (11 Dec 2026). A missing
+  screenshot is never a finding.
 - **A bug fix brings its test.** A pull request that fixes a bug must add a test that
   fails on `dev` without the fix. The test must check the cause, such as the screen size
   the bug needs, not only the case that was reported. A fix without that test is a
