@@ -7,6 +7,7 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 ## About 48 dp on a typical phone.
 const TOUCH_MIN := 88.0
@@ -157,7 +158,8 @@ func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
 				)
 				. y
 			)
-			assert_true(text_height <= button.size.y, "%s: %d px high" % [label, text_height])
+			var name_room := button.size.y - TreeScreen.STATS_ROOM
+			assert_true(text_height <= name_room, "%s: %d px high" % [label, text_height])
 		screen.free()
 
 
@@ -189,7 +191,8 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 							)
 							. y
 						)
-						assert_true(height <= button.size.y, "%s: %d px high" % [text, height])
+						var name_room := button.size.y - TreeScreen.STATS_ROOM
+						assert_true(height <= name_room, "%s: %d px high" % [text, height])
 	screen.free()
 
 
@@ -294,8 +297,9 @@ func test_panel_of_a_locked_trait_on_seed_42_tells_what_it_is_worth() -> void:
 	var fits_line := "Fits %d regions, %d next to you." % [fitting.size(), near.size()]
 	assert_true(details.contains(fits_line), details)
 	var lines := details.split("\n")
-	assert_eq(lines[1], screen._entries[id]["description"])
-	assert_eq(lines[2], fits_line, "under the description")
+	assert_eq(lines[1], TraitStats.label(screen._entries[id][TraitStats.FIELD]))
+	assert_eq(lines[2], screen._entries[id]["description"])
+	assert_eq(lines[3], fits_line, "under the description")
 	var opening: Array[String] = TraitWorth.opens(game, id)
 	if not opening.is_empty():
 		assert_true(details.contains("Opens: %s." % ", ".join(opening)), details)
