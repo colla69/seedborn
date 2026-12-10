@@ -879,7 +879,7 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 ## A beat of the case, in a line whose text this game has not told yet. When the case has
 ## told every line with these names, as for a second radiation storm over the Open Sea, it
 ## tells the case's "again" line, which says it happened once more. The spoken form keeps its
-## line, since it names no land, less the sentences the passage has said this stretch.
+## line, since it names no land, or is empty if the passage said one of its sentences.
 func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictionary:
 	var lines: Array = case["lines"]
 	var slots: Dictionary = thread["slots"]
@@ -903,7 +903,8 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 	var picked: int = _rng.pick(choices)
 	used.append(picked)
 	_used[used_key] = used
-	var spoken := Passage.say(case["spoken"][picked], _passage_said)
+	# Cut short, the line would match no recorded voice line, so _fits leaves it untold.
+	var spoken := Passage.say(case["spoken"][picked], _passage_said) if unsaid.has(picked) else ""
 	var text := _filled(lines[picked], slots)
 	var again: String = case.get("again", "")
 	if _told_texts.has(text) and not again.is_empty():
