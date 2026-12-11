@@ -10,6 +10,7 @@ extends Control
 
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 
@@ -43,7 +44,7 @@ func _init() -> void:
 ## Fills the sheet with the stats of the species of game now, and fades in.
 func open(game: RefCounted) -> void:
 	title().text = game.species_name
-	_fill(TraitStats.of(game.species_traits()))
+	_fill(Bond.species_stats(game), Bond.species_bonuses(game))
 	show()
 	FullScreenSheet.fade_in(self)
 
@@ -65,12 +66,34 @@ func shown_values() -> Dictionary:
 	return values
 
 
-func _fill(values: Dictionary) -> void:
+## The bond lines the sheet shows under the stat id, oldest bond first.
+func bond_lines(stat_id: String) -> Array[String]:
+	var lines: Array[String] = []
+	for line: Node in _list.get_node(stat_id).find_children("BondLine*", "Label", false, false):
+		lines.append((line as Label).text)
+	return lines
+
+
+func _fill(values: Dictionary, bonuses: Array[Dictionary]) -> void:
 	for old: Node in _list.get_children():
 		_list.remove_child(old)
 		old.queue_free()
 	for stat: Dictionary in TraitStats.all():
-		_list.add_child(_row(stat, int(values[stat["id"]])))
+		var row := _row(stat, int(values[stat["id"]]))
+		for bonus: Dictionary in bonuses:
+			if bonus["stat"] == stat["id"]:
+				row.add_child(_bond_line(bonus["rival"], row.get_child_count()))
+		_list.add_child(row)
+
+
+## A line under a stat for one bond; at is its place in the row, for a name of its own.
+func _bond_line(rival_name: String, at: int) -> Label:
+	var line := Label.new()
+	line.name = "BondLine%d" % at
+	line.text = "+%d from the bond with the %s" % [Bond.BONUS, rival_name]
+	line.theme_type_variation = &"SmallLabel"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return line
 
 
 func _row(stat: Dictionary, value: int) -> VBoxContainer:

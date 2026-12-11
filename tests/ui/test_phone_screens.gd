@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const Bond := preload("res://src/game/bond.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
@@ -773,9 +774,11 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 
 
 ## The Species sheet open over the map screen, scrolled to its top and to its end, with
-## all eight stats reachable.
+## all eight stats reachable, with a bond line for every rival.
 func test_the_species_sheet_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
+	for index: int in game.rivals.size():
+		game.bond.turns[index] = Bond.BOND_TURNS
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

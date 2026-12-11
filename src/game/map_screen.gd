@@ -13,7 +13,7 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Bond := preload("res://src/game/bond.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -906,7 +906,7 @@ func _region_info(region_id: int) -> String:
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
-	var stats := TraitStats.of(_game.species_traits())
+	var stats := Bond.species_stats(_game)
 	var lines: Array[String] = [
 		(
 			"%s — fit %d%%"

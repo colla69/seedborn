@@ -10,7 +10,7 @@
 extends RefCounted
 
 const StatScore := preload("res://src/game/stat_score.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Bond := preload("res://src/game/bond.gd")
 
 ## How many of the heaviest stats a fight shows side by side; the rest is one number.
 const SHOWN := 3
@@ -72,8 +72,8 @@ static func fight_text(attacker: Dictionary, defender: Dictionary, land: Diction
 
 
 static func _species_stats(game: RefCounted) -> Dictionary:
-	return TraitStats.of(game.species_traits())
+	return Bond.species_stats(game)
 
 
 static func _rival_stats(game: RefCounted, index: int) -> Dictionary:
-	return TraitStats.of(game.rival_traits(index))
+	return Bond.rival_stats(game, index)
