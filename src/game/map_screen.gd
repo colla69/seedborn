@@ -1,6 +1,6 @@
 ## The main screen of chapter 1: the region map, where the player spreads or moves the
 ## species from hex to hex while time runs on the game clock. The speed buttons pause time
-## or run it at 1×, 2× or 4×. Tap a populated hex to select it, then a
+## or run it at 1×, 5× or 10×. Tap a populated hex to select it, then a
 ## neighbor to open a menu on it with Spread and Move, or with only Fight on a rival's hex.
 ## Tapping any hex tells why it is good or bad for the species.
 extends Control
@@ -34,8 +34,8 @@ const MAX_FRAME_SECONDS := 0.25
 const SPEED_BUTTONS := {
 	GameClock.SPEED_PAUSED: {"name": "PauseButton", "text": "Pause"},
 	GameClock.SPEED_1X: {"name": "Speed1Button", "text": "1×"},
-	GameClock.SPEED_2X: {"name": "Speed2Button", "text": "2×"},
-	GameClock.SPEED_4X: {"name": "Speed4Button", "text": "4×"},
+	GameClock.SPEED_5X: {"name": "Speed5Button", "text": "5×"},
+	GameClock.SPEED_10X: {"name": "Speed10Button", "text": "10×"},
 }
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const BANNER_HEIGHT := 88

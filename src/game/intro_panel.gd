@@ -33,7 +33,7 @@ const PAGES: Array[Dictionary] = [
 			"Each turn is {years}. At first your species cannot leave home: every land "
 			+ "around it is closed. So your first act is to evolve a trait that opens one. "
 			+ "After that you spread, move or evolve while time runs on its own. "
-			+ "The buttons at the bottom pause it or run it 2× or 4× as fast.\n\n"
+			+ "The buttons at the bottom pause it or run it 5× or 10× as fast.\n\n"
 			+ "While the years pass, your species is born, eats and dies. "
 			+ "Then you earn evolution points, EP."
 		),
