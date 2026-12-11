@@ -38,7 +38,7 @@ const HISTORY := {
 ## slots has {rival}, its name, and for a bond formed {gain}, the stat the species gains, and
 ## {give}, the stat the rival gains, as lower-case names such as "toughness".
 var moments: Array[Dictionary] = []
-var _told := 0
+var _untold: Array[Dictionary] = []
 ## Rival index → true, for the rivals met as neighbours and those that shared a region.
 var _met: Dictionary = {}
 var _shared: Dictionary = {}
@@ -57,11 +57,21 @@ func check(game: RefCounted) -> void:
 		_check_rival(game, index)
 
 
-## The moments not taken yet, oldest first. Each is taken once.
+## The moments not taken yet, oldest first. Each is taken once, unless put back.
 func take_untold() -> Array[Dictionary]:
-	var untold := moments.slice(_told)
-	_told = moments.size()
+	var untold := _untold
+	_untold = []
 	return untold
+
+
+## Puts back the moment of a rival's fact that a full passage left out, so the next one
+## tells it. Each fact is noted once per rival, so the two find the moment.
+func put_back(index: int, fact: String) -> void:
+	for moment: Dictionary in moments:
+		if moment["rival"] == index and moment["fact"] == fact and not _untold.has(moment):
+			var waiting := _untold + [moment]
+			_untold.assign(moments.filter(func(each: Dictionary) -> bool: return waiting.has(each)))
+			return
 
 
 func _check_rival(game: RefCounted, index: int) -> void:
@@ -71,9 +81,12 @@ func _check_rival(game: RefCounted, index: int) -> void:
 	var neighbour := Niche.is_neighbour(game, index)
 	var bonded: bool = game.bond.holds(index)
 	var was_neighbour: bool = _was_neighbour.get(index, false)
-	if _met.has(index) and was_neighbour and not neighbour and not _turned.has(index):
-		_turned[index] = true
-		_note(game, index, TURNED_COMPETITOR)
+	if _met.has(index) and was_neighbour and not neighbour:
+		if _turned.has(index):
+			_log(game, index, TURNED_COMPETITOR)
+		else:
+			_turned[index] = true
+			_note(game, index, TURNED_COMPETITOR)
 	if neighbour and near and not _met.has(index):
 		_met[index] = true
 		_note(game, index, NEIGHBOUR_MET)
@@ -81,13 +94,19 @@ func _check_rival(game: RefCounted, index: int) -> void:
 		_shared[index] = true
 		_note(game, index, SHARED)
 	var was_bonded: bool = _was_bonded.get(index, false)
-	if bonded and not was_bonded and not _bond_told.has(index):
-		_bond_told[index] = BOND_FORMED
-		_note(game, index, BOND_FORMED)
-	if was_bonded and not bonded and _bond_told.get(index, "") == BOND_FORMED:
+	if bonded and not was_bonded:
+		if _bond_told.has(index):
+			_log(game, index, BOND_FORMED)
+		else:
+			_bond_told[index] = BOND_FORMED
+			_note(game, index, BOND_FORMED)
+	if was_bonded and not bonded:
 		var ended := BOND_ENDED_APART if neighbour else BOND_ENDED_RIVALS
-		_bond_told[index] = ended
-		_note(game, index, ended)
+		if _bond_told.get(index, "") == BOND_FORMED:
+			_bond_told[index] = ended
+			_note(game, index, ended)
+		else:
+			_log(game, index, ended)
 	_was_neighbour[index] = neighbour
 	_was_bonded[index] = bonded
 
@@ -98,8 +117,15 @@ func _note(game: RefCounted, index: int, fact: String) -> void:
 	if fact == BOND_FORMED:
 		slots["gain"] = _stat_name(Niche.of(TraitStats.of(game.rival_traits(index)))[0])
 		slots["give"] = _stat_name(Niche.of(TraitStats.of(game.species_traits()))[0])
-	moments.append({"turn": game.turn, "fact": fact, "rival": index, "slots": slots})
-	game._log(game.HISTORY_EVENT, HISTORY[fact] % rival_name)
+	var moment := {"turn": game.turn, "fact": fact, "rival": index, "slots": slots}
+	moments.append(moment)
+	_untold.append(moment)
+	_log(game, index, fact)
+
+
+## Only the history line, for a bond or a turn told before: the story tells it once.
+func _log(game: RefCounted, index: int, fact: String) -> void:
+	game._log(game.HISTORY_EVENT, HISTORY[fact] % game.rivals[index]["name"])
 
 
 static func _stat_name(id: String) -> String:

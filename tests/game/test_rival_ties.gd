@@ -90,6 +90,22 @@ func test_a_rival_that_turns_back_and_forth_is_told_turning_and_bonding_once() -
 	]:
 		var told := _facts(game).filter(func(each: String) -> bool: return each == fact)
 		assert_eq(told.size(), 1, fact)
+	var bonds: Array = game.history.filter(
+		func(entry: Dictionary) -> bool:
+			return str(entry["text"]).contains("Bonded with the Loners")
+	)
+	assert_eq(bonds.size(), 2, "the history keeps every bond")
+
+
+## A passage full with other beats leaves a moment out: it waits for the next passage.
+func test_a_moment_put_back_is_taken_again() -> void:
+	var game := _game()
+	game.ties.check(game)
+	var first: Array[Dictionary] = game.ties.take_untold()
+	assert_eq(game.ties.take_untold(), [] as Array[Dictionary], "taken once")
+	game.ties.put_back(LONERS, RivalTies.SHARED)
+	game.ties.put_back(LONERS, RivalTies.NEIGHBOUR_MET)
+	assert_eq(game.ties.take_untold(), first, "both back, oldest first")
 
 
 func test_the_turn_to_competitors_is_noted_before_the_fight_it_starts() -> void:

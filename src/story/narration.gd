@@ -406,6 +406,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 	for beat: Dictionary in returns:
 		if _fits(told + reserved, beat):
 			told.append(beat)
+	MomentBeats.put_back_untold(game, returns, told)
 	for thread: Dictionary in _open.duplicate():
 		if _sentences(told + reserved) >= MAX_LINES:
 			break

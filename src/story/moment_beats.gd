@@ -48,6 +48,14 @@ static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
 	return beats
 
 
+## Puts the tie moments of the beats a full passage left out back in game.ties, so the
+## next passage tells them, and a bond or a turn to competitors is not lost.
+static func put_back_untold(game: RefCounted, beats: Array[Dictionary], told: Array) -> void:
+	for beat: Dictionary in beats:
+		if beat["thread"] in TIE_THREADS and not told.has(beat):
+			game.ties.put_back(beat["subject"], beat["fact"])
+
+
 ## The beats of the moments of the species' ties with its rivals since the last passage,
 ## from game.ties (src/game/rival_ties.gd), in TIE_THREADS. Each line is picked with its
 ## own label, so the lines the rest of the story picks stay as they were.
