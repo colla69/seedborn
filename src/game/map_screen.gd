@@ -91,6 +91,8 @@ var _legend: Control
 var _intro: Control
 ## The trait the way-out hint names, or "" while it is hidden.
 var _way_out_trait := ""
+## The tree screen while it lies open over the map, or null.
+var _tree_screen: Control
 
 @onready var _top_bar: Control = %TopBar
 @onready var _board: Control = %Board
@@ -144,12 +146,12 @@ func _ready() -> void:
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
-	%EvolveButton.pressed.connect(_on_evolve_pressed)
-	%WayOutHint.pressed.connect(_on_way_out_pressed)
+	%EvolveButton.pressed.connect(_open_tree.bind(""))
+	%WayOutHint.pressed.connect(func() -> void: _open_tree(_way_out_trait))
 	%HistoryButton.pressed.connect(_on_history_pressed)
 	%GlobeButton.pressed.connect(_on_globe_pressed)
-	%FleeButton.pressed.connect(_on_choice_pressed.bind(_answer_first))
-	%StayButton.pressed.connect(_on_choice_pressed.bind(_answer_second))
+	%FleeButton.pressed.connect(_on_choice_pressed.bind(ChoiceAnswers.first.bind(_game)))
+	%StayButton.pressed.connect(_on_choice_pressed.bind(ChoiceAnswers.second.bind(_game)))
 	# Last, so it lies above the menu and everything else.
 	_history = HistoryPanel.new()
 	add_child(_history)
@@ -217,7 +219,8 @@ func pass_time(delta: float) -> void:
 
 
 ## False while the player paused time, a choice waits for an answer, or a panel covers the
-## map. A held clock goes on at its old speed once the choice is answered or the panel closes.
+## map or the tree; the tree itself does not. A held clock goes on at its old speed once
+## the choice is answered or the panel closes.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
@@ -226,6 +229,8 @@ func clock_runs() -> bool:
 	for cover: Control in _covers():
 		if cover.visible:
 			return false
+	if _tree_screen != null and _tree_screen.has_open_panel():
+		return false
 	return not _burger_menu.visible
 
 
@@ -276,6 +281,8 @@ func _say(beats: Array[Dictionary]) -> void:
 ## The year now, and every population on the board on its way to the next inner step.
 func _show_time() -> void:
 	_top_bar.show_year(_game, _clock.years_into_skip())
+	if _tree_screen != null:
+		_tree_screen.show_time(_clock.years_into_skip())
 	# A spread or move slides its numbers first.
 	if _board.blend < 1.0:
 		return
@@ -298,6 +305,7 @@ func _on_step_ran() -> void:
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
 	_show_selection()
+	_show_changes_on_tree()
 	# A passage told at an inner step shows at once: a later one would replace it unseen.
 	_show_new_story()
 
@@ -480,7 +488,8 @@ func _on_attack_cancelled() -> void:
 	_show_selection()
 
 
-## answer is _answer_first or _answer_second. The story stays on screen, without the buttons.
+## answer is ChoiceAnswers.first or .second on the game. The story stays on screen,
+## without the buttons.
 func _on_choice_pressed(answer: Callable) -> void:
 	if answer.call():
 		_selected = -1
@@ -505,17 +514,34 @@ func _on_globe_pressed() -> void:
 	ScreenSwap.replace(self, globe)
 
 
-func _on_evolve_pressed() -> void:
-	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
-	screen.start_with(_game)
-	ScreenSwap.replace(self, screen)
+## The tree opens over the map, not in its place, so the clock runs on while the player
+## chooses a trait. A choice that opens meanwhile shows above it. focus is the trait to
+## tap, or "".
+func _open_tree(focus: String) -> void:
+	_make_room_for_cover()
+	# The tree reads the year from the clock's saved place as it opens.
+	_game.set_meta(CLOCK_META, _clock.saved())
+	_tree_screen = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
+	_tree_screen.start_with(_game)
+	if focus != "":
+		_tree_screen.focus_on(focus)
+	_tree_screen.closed.connect(_on_tree_closed)
+	add_child(_tree_screen)
+	move_child(%ChoicePopup, -1)
+	move_child(_intro, -1)
 
 
-func _on_way_out_pressed() -> void:
-	var screen: Control = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
-	screen.start_with(_game)
-	screen.focus_on(_way_out_trait)
-	ScreenSwap.replace(self, screen)
+## The screen the player sees: the tree while it lies open over the map, else the map.
+func shown_screen() -> Control:
+	return _tree_screen if _tree_screen != null else self
+
+
+## The map shows what the player evolved on the tree, such as land a trait opened.
+func _on_tree_closed() -> void:
+	remove_child(_tree_screen)
+	_tree_screen.queue_free()
+	_tree_screen = null
+	_show_game(false)
 
 
 func _show_game(animate: bool) -> void:
@@ -526,6 +552,13 @@ func _show_game(animate: bool) -> void:
 	_board.show_predators(_predator_counts())
 	_show_selection()
 	_show_events()
+	_show_changes_on_tree()
+
+
+## The open tree shows the new EP, and which traits the species can afford now.
+func _show_changes_on_tree() -> void:
+	if _tree_screen != null:
+		_tree_screen.show_changes(_clock.years_into_skip())
 
 
 ## A banner for each active and upcoming event, and their regions marked on the board.
@@ -708,14 +741,6 @@ func _show_mutation() -> void:
 	%Story.text = " ".join(texts).strip_edges()
 	%StoryStrip.visible = true
 	_say(told)
-
-
-func _answer_first() -> bool:
-	return ChoiceAnswers.first(_game)
-
-
-func _answer_second() -> bool:
-	return ChoiceAnswers.second(_game)
 
 
 ## The banner's detail: what the event is, what it changes and why it can happen here.

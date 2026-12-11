@@ -42,6 +42,9 @@ func _process(_delta: float) -> void:
 	var screen := get_tree().current_scene as Control
 	if screen == null:
 		return
+	# The map opens the tree over itself; the tests see the tree as the screen.
+	if screen.has_method("shown_screen"):
+		screen = screen.shown_screen()
 	JavaScriptBridge.eval("window.__seedborn = %s;" % JSON.stringify(state_of(screen)))
 
 
