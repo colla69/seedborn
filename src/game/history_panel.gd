@@ -1,8 +1,8 @@
 ## The History panel of the map screen: the whole story the narrator has told so far,
 ## oldest first like a book, one paragraph for each turn, with a line for each trait the
-## species evolved in the turn it was chosen. It is an opaque sheet over the
-## whole screen that slides in from the right, opens scrolled to the newest text at the
-## bottom, and closes on Close. A region's name in the text is a link: a tap on it closes
+## species evolved in the turn it was chosen. It is a glass popup over the screen that
+## fades in, opens scrolled to the newest text at the bottom, and closes on Close or a tap
+## beside it. A region's name in the text is a link: a tap on it closes
 ## the panel and sends region_chosen.
 ##
 ##   var panel: Control = HistoryPanel.new()
@@ -25,7 +25,6 @@ const FIRST_LINE_DRAW := 60
 ## The narrator's facts that tell a land as newly open to the species.
 const LAND_OPENED_FACTS: Array[String] = ["region_opened", "region_came_to_fit"]
 
-const SLIDE_SECONDS := 0.25
 const PARAGRAPH_GAP := 16
 ## The color of a region's name, so the player sees it can be tapped.
 const LINK_COLOR := Color(0.55, 0.8, 1.0)
@@ -33,7 +32,6 @@ const LINK_COLOR := Color(0.55, 0.8, 1.0)
 ## The "history" lines of data/book.json, read once.
 static var _lines: Dictionary = {}
 
-var _sheet: PanelContainer
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 
@@ -44,7 +42,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var column := FullScreenSheet.build(self, "History", "HistoryCloseButton", close)
-	_sheet = get_node("Sheet")
 	_scroll = ScrollContainer.new()
 	_scroll.name = "HistoryScroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -61,13 +58,12 @@ func _init() -> void:
 	_scroll.get_v_scroll_bar().changed.connect(_scroll_to_bottom)
 
 
-## Fills the panel with the beats and unlocks of game.narration.record and slides in.
+## Fills the panel with the beats and unlocks of game.narration.record and fades in.
 func open(game: RefCounted) -> void:
 	_fill(game)
 	show()
 	_scroll_to_bottom()
-	if is_inside_tree():
-		create_tween().tween_property(_sheet, "position:x", 0.0, SLIDE_SECONDS).from(size.x)
+	FullScreenSheet.fade_in(self)
 
 
 func close() -> void:
