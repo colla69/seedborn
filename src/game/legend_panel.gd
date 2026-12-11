@@ -96,8 +96,21 @@ func _input(event: InputEvent) -> void:
 		return
 	var tapped := _press_at.distance_to(button.position) <= DragScroll.DRAG_THRESHOLD
 	_press_at = NO_PRESS
-	if tapped and get_global_rect().has_point(button.position):
+	if tapped and get_global_rect().has_point(button.position) and not _covered_at(button.position):
 		close()
+
+
+## True when a shown control that lies above the panel, such as a choice's popup, takes a
+## tap at point, so the tap is not on the panel.
+func _covered_at(point: Vector2) -> bool:
+	var parent := get_parent()
+	for index: int in range(get_index() + 1, parent.get_child_count()):
+		var above := parent.get_child(index) as Control
+		if above == null or not above.visible or above.mouse_filter == MOUSE_FILTER_IGNORE:
+			continue
+		if above.get_global_rect().has_point(point):
+			return true
+	return false
 
 
 func _fill(names: Dictionary) -> void:

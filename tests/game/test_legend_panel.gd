@@ -140,6 +140,8 @@ func _open_map() -> Control:
 	var screen: Control = MapScreenScene.instantiate()
 	screen.start_with(GameState.new_game(42, true))
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	screen.get_node("%StayButton").pressed.emit()
 	await DragInput.lay_out()
 	return screen
 

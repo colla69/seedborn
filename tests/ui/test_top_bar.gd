@@ -122,6 +122,8 @@ func test_the_bar_buttons_work_while_a_cover_is_open() -> void:
 	var phone := _open(MapScreenScene)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	screen.get_node("%StayButton").pressed.emit()
 	screen.get_node("%HistoryButton").pressed.emit()
 	await Phone.lay_out()
 	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
@@ -137,6 +139,7 @@ func test_the_menu_opens_over_history() -> void:
 	var phone := _open(MapScreenScene)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
+	screen.get_node("%StayButton").pressed.emit()
 	screen.get_node("%HistoryButton").pressed.emit()
 	await Phone.lay_out()
 	_tap_on(phone, screen.get_node("%TopBar/%BurgerButton"))

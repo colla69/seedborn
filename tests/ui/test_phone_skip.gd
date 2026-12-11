@@ -106,7 +106,7 @@ func test_a_passage_told_by_an_answer_shows_at_once() -> void:
 
 
 static func _answer_any_choice(screen: Control) -> void:
-	if not screen.get_node("%ChoiceButtons").visible:
+	if not screen.get_node("%ChoicePopup").visible:
 		return
 	var stay: Button = screen.get_node("%StayButton")
 	var answer: Button = stay if not stay.disabled else screen.get_node("%FleeButton")
