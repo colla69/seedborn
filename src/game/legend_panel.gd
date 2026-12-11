@@ -1,5 +1,5 @@
 ## The Map guide of the map screen: what each biome color and each mark on the board means.
-## It lies over the map and scrolls up and down. A tap anywhere closes it, also on the
+## It is a glass popup over the map, and scrolls up and down. A tap anywhere closes it, also on the
 ## Map guide button under it, but a drag only scrolls. The colors and the marks come from
 ## hex_board.gd, so the guide shows what the board draws.
 ##
@@ -28,11 +28,6 @@ const BIOME_LINES := {
 	"dust_desert": "Dry dust and sand.",
 }
 const SWATCH_SIZE := Vector2(64, 64)
-const DIM_COLOR := Color(0, 0, 0, 0.5)
-## The panel starts below the map's top bar.
-const MARGIN_TOP := FullScreenSheet.MARGIN_TOP
-const MARGIN_SIDE := 24
-const MARGIN_BOTTOM := 32
 const PADDING := 24
 
 ## The marks drawn on a hex of this biome, so a see-through mark shows as on the board.
@@ -52,18 +47,7 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var outer := MarginContainer.new()
-	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	outer.add_theme_constant_override("margin_left", MARGIN_SIDE)
-	outer.add_theme_constant_override("margin_right", MARGIN_SIDE)
-	outer.add_theme_constant_override("margin_top", MARGIN_TOP)
-	outer.add_theme_constant_override("margin_bottom", MARGIN_BOTTOM)
-	add_child(outer)
-	var sheet := PanelContainer.new()
-	sheet.name = "Sheet"
-	sheet.add_theme_stylebox_override("panel", FullScreenSheet.background())
-	outer.add_child(sheet)
+	var sheet := FullScreenSheet.popup(self, close)
 	var inner := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
 		inner.add_theme_constant_override("margin_" + side, PADDING)
@@ -93,6 +77,7 @@ func _init() -> void:
 func open() -> void:
 	_press_at = NO_PRESS
 	show()
+	FullScreenSheet.fade_in(self)
 
 
 func close() -> void:
@@ -113,10 +98,6 @@ func _input(event: InputEvent) -> void:
 	_press_at = NO_PRESS
 	if tapped and get_global_rect().has_point(button.position):
 		close()
-
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), DIM_COLOR)
 
 
 func _fill(names: Dictionary) -> void:
@@ -215,6 +196,9 @@ class Swatch:
 	var circle_edge := CLEAR
 	## The predator badge, at the top of the hex as on the board.
 	var badge := CLEAR
+	## An icon at the bottom of the hex in icon_color, as the board draws the fight icon.
+	var icon: Texture2D = null
+	var icon_color := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -239,6 +223,12 @@ class Swatch:
 			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
 			draw_rect(Rect2(badge_center - half, half * 2.0), badge)
 			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
+		if icon != null:
+			var icon_center := center + Vector2(0, radius * HexBoard.PREDATOR_LIFT)
+			var icon_half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
+			draw_texture_rect(
+				icon, Rect2(icon_center - icon_half, icon_half * 2.0), false, icon_color
+			)
 
 	func _draw_number(at: Vector2, font_size: int) -> void:
 		var font := get_theme_default_font()

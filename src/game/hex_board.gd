@@ -32,8 +32,10 @@ const WARNING_COLOR := Color("ff8c1a")
 const STRUCK_COLOR := Color(0.85, 0.1, 0.1, 0.45)
 ## Darkens a hex the species may not enter yet.
 const CLOSED_COLOR := Color(0, 0, 0, 0.55)
-## Outlines a hex where a fight with a rival has just ended, and fades.
+## Outlines a hex where a fight with a rival has just ended, and fades. The fight's icon
+## stays on the hex in this color until the next stretch of time starts.
 const FIGHT_COLOR := Color("ff2d2d")
+const FIGHT_ICON := preload("res://assets/icons/fight.svg")
 ## How long a fight's outline stays at full strength, then how long it takes to fade.
 const FIGHT_HOLD_SECONDS := 1.0
 const FIGHT_FADE_SECONDS := 1.0
@@ -46,7 +48,8 @@ const RIVAL_EDGE_COLOR := Color(0, 0, 0, 0.8)
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
-## A region's predators: a red badge with their number at the top of the hex.
+## A region's predators: a red badge with their number at the top of the hex. The fight
+## icon takes the same box at the bottom of the hex.
 const PREDATOR_COLOR := Color("b3261e")
 const PREDATOR_NUMBER_SIZE := 20
 ## The badge's half size and its center's height above the hex center, as shares of the
@@ -110,8 +113,8 @@ const MARKS: Array[Dictionary] = [
 	{
 		"id": "Fight",
 		"title": "Fight",
-		"line": "A fight with a rival just ended here. It fades.",
-		"swatch": {"outline": FIGHT_COLOR},
+		"line": "A fight with a rival happened here in this stretch of time.",
+		"swatch": {"icon": FIGHT_ICON, "icon_color": FIGHT_COLOR},
 	},
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
@@ -138,15 +141,17 @@ var closed: Array[int] = []
 var rivals: Dictionary = {}
 ## Region id → the number of predators there.
 var predators: Dictionary = {}
-## Hexes where a fight has just ended.
+## Hexes where a fight happened in this stretch of time. Each shows the fight icon.
 var fought: Array[int] = []
-## From 1 to 0, how strong the outline of the fought hexes is as it fades.
+## From 1 to 0, how strong the outline of the newest fights' hexes is as it fades.
 var fight_glow: float = 0.0:
 	set(value):
 		fight_glow = value
 		queue_redraw()
 
 var _fight_tween: Tween
+## The hexes of the newest fights, outlined while fight_glow fades.
+var _flashed: Array[int] = []
 var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
 var _to: Dictionary = {}
@@ -198,17 +203,32 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	queue_redraw()
 
 
-## Outlines the hexes, holds the outline, then fades it. An empty list clears it.
-func flash_fights(region_ids: Array[int]) -> void:
-	fought = region_ids
+## Marks the hexes of new fights with the fight icon, beside the marks already there, and
+## outlines them, holds the outline, then fades it. An empty list changes nothing.
+func show_fights(region_ids: Array[int]) -> void:
+	if region_ids.is_empty():
+		return
+	for region_id: int in region_ids:
+		if not fought.has(region_id):
+			fought.append(region_id)
+	_flashed = region_ids
 	if _fight_tween != null:
 		_fight_tween.kill()
-	fight_glow = 0.0 if fought.is_empty() else 1.0
-	if fought.is_empty() or not is_inside_tree():
+	fight_glow = 1.0
+	if not is_inside_tree():
 		return
 	_fight_tween = create_tween()
 	_fight_tween.tween_interval(FIGHT_HOLD_SECONDS)
 	_fight_tween.tween_property(self, "fight_glow", 0.0, FIGHT_FADE_SECONDS)
+
+
+## Takes every fight mark and outline off the board, as a new stretch of time starts.
+func clear_fights() -> void:
+	if _fight_tween != null:
+		_fight_tween.kill()
+	fought = []
+	_flashed = []
+	fight_glow = 0.0
 
 
 func show_predators(counts: Dictionary) -> void:
@@ -218,8 +238,19 @@ func show_predators(counts: Dictionary) -> void:
 
 ## The box of the predator badge on the hex, on the board.
 func predator_rect(region_id: int) -> Rect2:
+	return _badge_rect(region_id, -PREDATOR_LIFT)
+
+
+## The box of the fight icon on the hex, on the board: the predator badge's box mirrored
+## to the bottom of the hex, so both can show.
+func fight_rect(region_id: int) -> Rect2:
+	return _badge_rect(region_id, PREDATOR_LIFT)
+
+
+## drop is the badge center's height below the hex center, as a share of the hex radius.
+func _badge_rect(region_id: int, drop: float) -> Rect2:
 	var radius := _radius()
-	var center := center_of(region_id) - Vector2(0, radius * PREDATOR_LIFT)
+	var center := center_of(region_id) + Vector2(0, radius * drop)
 	var half := Vector2.ONE * radius * PREDATOR_BADGE
 	return Rect2(center - half, half * 2.0)
 
@@ -283,23 +314,32 @@ func _draw() -> void:
 			draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
 		if id == selected:
 			draw_polyline(corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
-		if fought.has(id) and fight_glow > 0.0:
+		if _flashed.has(id) and fight_glow > 0.0:
 			var glow := Color(FIGHT_COLOR, fight_glow)
 			draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
 		if predators.has(id):
 			_draw_predators(id, font)
-		if rivals.has(id):
-			var rival: Dictionary = rivals[id]
-			var circle := _circle_radius(radius, rival["size"])
-			draw_circle(center, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
-			draw_arc(center, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
-			_draw_number(font, center, rival["size"])
-			continue
-		var population := lerpf(_from.get(id, 0), _to.get(id, 0), blend)
-		if population < 0.5:
-			continue
-		draw_circle(center, _circle_radius(radius, population), POPULATION_COLOR)
-		_draw_number(font, center, roundi(population))
+		_draw_population(id, radius, font)
+		# Over the circle, so a full population cannot hide where a fight happened.
+		if fought.has(id):
+			draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
+
+
+## The species' circle and number on the hex, or those of the rival that holds it.
+func _draw_population(region_id: int, radius: float, font: Font) -> void:
+	var center := center_of(region_id)
+	if rivals.has(region_id):
+		var rival: Dictionary = rivals[region_id]
+		var circle := _circle_radius(radius, rival["size"])
+		draw_circle(center, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
+		draw_arc(center, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
+		_draw_number(font, center, rival["size"])
+		return
+	var population := lerpf(_from.get(region_id, 0), _to.get(region_id, 0), blend)
+	if population < 0.5:
+		return
+	draw_circle(center, _circle_radius(radius, population), POPULATION_COLOR)
+	_draw_number(font, center, roundi(population))
 
 
 func _circle_radius(radius: float, population: float) -> float:

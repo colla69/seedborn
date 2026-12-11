@@ -7,6 +7,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
 const SPECIES_REGION := FightGame.SPECIES_REGION
 const RIVAL_REGION := FightGame.RIVAL_REGION
@@ -70,6 +71,8 @@ func test_a_losing_fight_asks_first_and_cancel_changes_nothing() -> void:
 	var confirm: Control = screen.get_node("%AttackConfirm")
 	screen.get_node("%FightChoice").pressed.emit()
 	assert_true(confirm.visible, "a loss asks first")
+	var style := (confirm.get_node("Center/Panel") as Control).get_theme_stylebox("panel")
+	assert_eq((style as StyleBoxFlat).bg_color, FullScreenSheet.GLASS, "the question is glass")
 	assert_eq(
 		screen.get_node("%AttackQuestion").text, "Attack the Testlings? All 10 attackers will die."
 	)
