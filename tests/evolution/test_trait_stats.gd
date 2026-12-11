@@ -36,6 +36,29 @@ func test_every_handwritten_trait_but_the_seed_of_life_rises_in_a_stat() -> void
 			_expect_valid_stats(entry, "data/traits.json")
 
 
+func test_armoured_handwritten_traits_raise_toughness_and_keep_speed() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	var armoured: Array[String] = [
+		"ironclad",
+		"sturdy_frame",
+		"geode_body",
+		"briar_back",
+		"diamond_plates",
+		"verdigris_plates",
+		"acid_armor",
+		"crust_coat",
+		"magma_crust",
+		"giant_growth"
+	]
+	for entry: Dictionary in catalog.traits:
+		if entry["id"] in armoured:
+			var stats: Dictionary = entry[TraitStats.FIELD]
+			assert_true(int(stats.get("toughness", 0)) > 0, entry["id"])
+			assert_true(int(stats.get("speed", 0)) <= 0, entry["id"])
+			armoured.erase(entry["id"])
+	assert_eq(armoured, [] as Array[String], "missing from data/traits.json")
+
+
 func test_a_tier_1_shell_gives_toughness_2_and_speed_minus_2() -> void:
 	var shell := _part("shell")
 	assert_eq(

@@ -415,7 +415,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
-    "stats": {"toughness": -2, "speed": 2},
+    "stats": {"toughness": 2},
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -497,7 +497,7 @@
     "tier": 3,
     "after": ["thorn_hide"],
     "needs_region": ["plains", "highlands"],
-    "stats": {"toughness": -4, "speed": 4},
+    "stats": {"toughness": 4, "fertility": -4},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
   {
@@ -634,7 +634,7 @@
     "tier": 2,
     "after": ["plated_hide", "squat_shell", "rock_licker"],
     "excludes": ["wire_limbs"],
-    "stats": {"toughness": -3, "speed": 3},
+    "stats": {"toughness": 3, "speed": -3},
     "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
   },
   {
@@ -728,7 +728,7 @@
     "tier": 2,
     "after": ["coil_tail", "squat_shell", "rock_licker"],
     "excludes": ["spark_legs"],
-    "stats": {"toughness": -3, "speed": 3},
+    "stats": {"toughness": 3},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -812,7 +812,7 @@
     "tier": 2,
     "after": ["facet_shell", "squat_shell", "rock_licker"],
     "excludes": ["glass_frame"],
-    "stats": {"toughness": -3, "speed": 3},
+    "stats": {"toughness": 3},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -822,7 +822,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["diamond_plates"],
-    "stats": {"toughness": -4, "speed": 4},
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -1005,7 +1005,7 @@
     "tier": 2,
     "after": ["acid_spit", "fluff_coat", "squat_shell", "rock_licker"],
     "excludes": ["puff_sacs", "fume_claws"],
-    "stats": {"toughness": -3, "speed": 3},
+    "stats": {"toughness": 3},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -1026,7 +1026,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["crust_coat"],
-    "stats": {"strength": 1, "toughness": -4, "speed": 4},
+    "stats": {"strength": 1, "toughness": 4},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -1141,7 +1141,7 @@
       "acid_spit", "stubby_legs", "grip_claws", "burrow_claws", "paddle_flippers", "frost_feet",
       "heat_soles"
     ],
-    "stats": {"toughness": -3, "speed": 3},
+    "stats": {"toughness": 3},
     "requires": {}
   },
   {
@@ -1154,7 +1154,7 @@
       "sturdy_frame", "thorn_hide", "spring_limbs", "clam_shell", "dart_fins", "wire_limbs",
       "spark_legs", "sand_skimmer", "puff_sacs", "fume_claws"
     ],
-    "stats": {"toughness": -4, "speed": 4},
+    "stats": {"toughness": 4},
     "requires": {}
   },
   {
