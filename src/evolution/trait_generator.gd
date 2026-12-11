@@ -11,8 +11,9 @@
 ## The entries have the shape of data/traits.json, plus "material", "part" and the effects:
 ## "opens" (biome ids, as "opened_by" in data/biomes.json), "protects" (predator kind ids,
 ## as "protected_by" in data/predators.json) and "ep" (evolution points each turn).
-## game_state.gd reads these effects. "requires" is the material's condition, the chemistry
-## included, so the trait raises fit where the material is found.
+## game_state.gd reads these effects. "stats" holds the trait's own stat changes, which
+## trait_stats.gd works out from the part and the material. "requires" is the material's
+## condition, the chemistry included, so the trait raises fit where the material is found.
 ##
 ##   var traits := TraitGenerator.generate(world_seed, planet, "iron", ["plains"], 49)
 extends RefCounted
@@ -22,6 +23,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 const WORDS_PATH := "res://data/trait_words.json"
 const ROOT_ID := "seed_of_life"
@@ -281,6 +283,7 @@ func _make_trait(
 		OPENS: [],
 		PROTECTS: [],
 		EP: 0,
+		TraitStats.FIELD: TraitStats.changes(part, material, tier),
 	}
 	for step: Dictionary in steps:
 		if step.has(EP):

@@ -89,6 +89,7 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 		game._log(game.HISTORY_ACTION, text, to_id)
 		return true
 	game.contact.fight_deaths[to_id] = game.contact.fight_deaths.get(to_id, 0) + moving
+	game.story.count_deaths(to_id, game.DEATH_RIVALS, moving)
 	# Not an action entry: the book tells each action as a step they took, and none did.
 	var lost := "Lost a fight for %s to the %s: %d died" % [where, rival_name, moving]
 	game._log(game.HISTORY_REGION, lost, to_id)
@@ -138,6 +139,7 @@ static func _fight(game: RefCounted, index: int, target: int, moving: int) -> vo
 		return
 	var fight_deaths: Dictionary = game.contact.fight_deaths
 	fight_deaths[target] = fight_deaths.get(target, 0) + game.populations[target]
+	game.story.count_deaths(target, game.DEATH_RIVALS, game.populations[target])
 	game.populations.erase(target)
 	game.rivals[index]["populations"][target] = moving
 	game._log(game.HISTORY_REGION, "Lost %s to the %s" % [where, rival_name], target)
