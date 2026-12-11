@@ -36,7 +36,9 @@ func test_the_globe_screen_stays_inside_a_wide_window() -> void:
 			area.encloses(control.get_global_rect()), "%s: %s" % [name, control.get_global_rect()]
 		)
 	var toggle: Control = screen.get_node("%MildToggle")
-	assert_true(area.encloses(toggle.get_global_rect()), "MildToggle: %s" % toggle.get_global_rect())
+	assert_true(
+		area.encloses(toggle.get_global_rect()), "MildToggle: %s" % toggle.get_global_rect()
+	)
 	window.free()
 
 
@@ -64,7 +66,9 @@ func _lay_out() -> void:
 ## its middle circle.
 func _globe_edges(window: SubViewport) -> Array[Vector2]:
 	var camera: Camera3D = window.get_node("GlobePreview").get_node("%PlanetGlobe/Camera")
-	var center: Vector3 = window.get_node("GlobePreview").get_node("%PlanetGlobe/Globe").global_position
+	var center: Vector3 = (
+		window.get_node("GlobePreview").get_node("%PlanetGlobe/Globe").global_position
+	)
 	var eye := camera.global_position
 	var distance := eye.distance_to(center)
 	var forward := (center - eye) / distance
