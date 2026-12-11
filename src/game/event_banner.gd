@@ -64,7 +64,8 @@ static func _text(text: String) -> Label:
 
 
 ## The event's changes as icons, such as "[sun] -1". A Button cannot show BBCode, so a
-## label shows them and lets taps through.
+## label shows them and passes taps on to the banner. It takes the mouse itself so each
+## icon names itself on hover.
 static func _changes(modifiers: Dictionary) -> RichTextLabel:
 	var changes := RichTextLabel.new()
 	changes.name = "Changes"
@@ -72,7 +73,7 @@ static func _changes(modifiers: Dictionary) -> RichTextLabel:
 	changes.fit_content = true
 	changes.scroll_active = false
 	changes.autowrap_mode = TextServer.AUTOWRAP_OFF
-	changes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	changes.mouse_filter = Control.MOUSE_FILTER_PASS
 	changes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	changes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	changes.text = ConditionIcons.changes(modifiers)
