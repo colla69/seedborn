@@ -276,7 +276,9 @@ of this section, they win.
   jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
   - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; was 2× and
     4×, which the owner found too slow when testing). The clock pauses itself while
-    a choice waits (an event, a rival meeting, a fight) and while a screen covers the map.
+    a choice waits (an event, a rival meeting, a fight) and while a panel covers the map.
+    Changed on 11 Dec 2026: the skill tree does not pause time. Life goes on while the
+    player chooses a trait, and a choice that opens meanwhile shows over the tree.
   - Every rate that moves with time follows one number, years per second at 1×, so the
     pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
     change it on the phone.
@@ -295,6 +297,18 @@ of this section, they win.
   every biome has a tier 1 trait that opens it. The map shows each closed region with
   the trait that opens it, and the skill tree marks the traits that open new ground, so
   the tree has a visible goal. Expanding is hard on purpose.
+- **The map screen's look** (decided 11 Dec 2026, after the owner played it on a
+  computer).
+  - Notifications sit above the map, below the top bar: the event banners and the lines
+    about events and fights. Each banner is only as tall as its text.
+  - A choice (an event, a rival meeting, a fight) opens as a popup over the screen.
+    Popups and panels (stats, history, map guide, voice, intro) are very dark glass:
+    almost opaque, with the screen beneath only just showing through.
+  - A fight leaves a mark on its hex until the next stretch of time starts, so the
+    player sees where it happened.
+  - On a computer, every icon names what it means when the mouse rests on it.
+  - The species sheet shows each stat's value first, then its name and line. Cards
+    were rejected: they work badly on a phone.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger
