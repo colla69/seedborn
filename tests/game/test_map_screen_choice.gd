@@ -11,7 +11,7 @@ const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
-	var buttons: Control = screen.get_node("%ChoiceButtons")
+	var buttons: Control = screen.get_node("%ChoicePopup")
 	assert_true(screen.get_node("%StoryStrip").visible, "the choice before the first turn")
 	assert_true(buttons.visible, "the answers")
 	assert_true(not screen.clock_runs(), "the clock waits")
@@ -22,6 +22,31 @@ func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 	screen.get_node("%StayButton").pressed.emit()
 	assert_eq(game.choices, {0: GameState.STAYED})
 	assert_true(not buttons.visible, "the answers are gone")
+	assert_true(screen.clock_runs(), "the clock runs again")
+	screen.free()
+
+
+## The choice opens as a popup with the passage that asks it, above an open panel. A tap
+## on its dim does not close it; an answer does, and the clock runs again.
+func test_a_choice_opens_as_a_popup_until_it_is_answered() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var popup: Control = screen.get_node("%ChoicePopup")
+	assert_true(popup.visible, "the choice opens as a popup")
+	assert_eq((screen.get_node("%ChoiceText") as Label).text, screen.get_node("%Story").text)
+	assert_true(not screen.clock_runs(), "the clock holds")
+	assert_eq(popup.get_index(), screen.get_child_count() - 1, "above every panel")
+	screen.get_node("%LegendButton").pressed.emit()
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	for pressed: bool in [true, false]:
+		tap.pressed = pressed
+		popup.gui_input.emit(tap)
+	assert_true(popup.visible, "a tap on the dim does not close it")
+	screen.get_node("%StayButton").pressed.emit()
+	assert_true(not popup.visible, "the answer closes it")
+	assert_true(not screen.clock_runs(), "the Map guide beneath stays open")
+	screen.get_node("%LegendButton").pressed.emit()
 	assert_true(screen.clock_runs(), "the clock runs again")
 	screen.free()
 

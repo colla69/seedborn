@@ -81,8 +81,10 @@ func test_the_sheet_holds_the_clock_while_it_is_open() -> void:
 func test_a_tap_on_the_life_line_opens_the_sheet() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	screen.get_node("%StayButton").pressed.emit()
+	await Phone.lay_out()
 	var target := (screen.get_node("%TopBar/%Values") as Control).get_global_rect()
 	assert_true(
 		target.size.y >= Phone.ICON_TAP_HEIGHT - Phone.SLACK,

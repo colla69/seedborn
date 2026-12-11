@@ -250,6 +250,8 @@ func test_an_empty_region_chosen_in_the_panel_is_highlighted_without_selecting_i
 
 func test_close_closes_the_panel() -> void:
 	var screen := await _open_history(GameState.new_game(42, true))
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	screen.get_node("%StayButton").pressed.emit()
 	var panel: Control = screen.get_node("HistoryPanel")
 	var close: Button = panel.find_child("HistoryCloseButton", true, false)
 	DragInput.tap(close.get_global_rect().get_center())

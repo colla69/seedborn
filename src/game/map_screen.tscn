@@ -130,29 +130,6 @@ mouse_filter = 2
 theme_type_variation = &"SmallLabel"
 autowrap_mode = 3
 
-[node name="ChoiceButtons" type="HBoxContainer" parent="Margin/Column/StoryStrip/StoryColumn"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 16
-
-[node name="FleeButton" type="Button" parent="Margin/Column/StoryStrip/StoryColumn/ChoiceButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SmallButton"
-text = "Flee"
-
-[node name="StayButton" type="Button" parent="Margin/Column/StoryStrip/StoryColumn/ChoiceButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SmallButton"
-text = "Stay"
-
 [node name="FightNews" type="Label" parent="Margin/Column"]
 unique_name_in_owner = true
 visible = false
@@ -343,3 +320,57 @@ theme_override_styles/normal = ExtResource("12_warning")
 theme_override_styles/hover = ExtResource("12_warning")
 theme_override_styles/pressed = ExtResource("12_warning")
 text = "Attack"
+
+[node name="ChoicePopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="ChoicePopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="ChoicePopup/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+
+[node name="Column" type="VBoxContainer" parent="ChoicePopup/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ChoiceText" type="Label" parent="ChoicePopup/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3
+
+[node name="Answers" type="HBoxContainer" parent="ChoicePopup/Center/Panel/Column"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="FleeButton" type="Button" parent="ChoicePopup/Center/Panel/Column/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "Flee"
+
+[node name="StayButton" type="Button" parent="ChoicePopup/Center/Panel/Column/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "Stay"
