@@ -43,12 +43,13 @@ static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
 ## The beat of a trait evolved: the trait, what it lets them do, and what it answered, a
 ## land it opened or hunters it wards off, from UnlockReasons. Its lines take turns, with
 ## no draw of the seed, so the lines the rest of the story picks stay as they were. Empty
-## for a trait with nothing to say it does.
+## for a trait with nothing to say it does, and for one they no longer have, such as a trait
+## shed in the same turn: its shed is the moment, not the trait it took away.
 static func _evolved_beat(
 	narration: RefCounted, game: RefCounted, entry: Dictionary, picked: Array[Dictionary]
 ) -> Dictionary:
 	var does := TraitDoes.of(game, entry["id"])
-	if does.is_empty():
+	if does.is_empty() or not game.unlocked.has(entry["id"]):
 		return {}
 	var slots := {"species": game.species_name, "trait": entry["slots"]["trait"]}
 	slots["trait_does"] = does
