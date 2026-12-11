@@ -11,6 +11,14 @@ const SEEDS: Array[int] = [5, 42, 175]
 const STRETCHES := 12
 
 
+## A bulk rename of an opener once left "After that,some of them" in 72 lines.
+func test_every_comma_in_the_story_data_has_a_space_after_it() -> void:
+	var text := FileAccess.get_file_as_string("res://data/threads.json")
+	var glued := RegEx.create_from_string(",[A-Za-z{]").search_all(text)
+	var found: Array = glued.map(func(m: RegExMatch) -> String: return m.get_string())
+	assert_eq(found, [], "a comma glued to the next word")
+
+
 func test_one_skip_never_tells_the_same_line_twice() -> void:
 	for seed_value: int in SEEDS:
 		var turn := 0

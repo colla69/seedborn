@@ -71,7 +71,9 @@ static func _ordered(narration: RefCounted, beats: Array[Dictionary]) -> Array[D
 		for beat: Dictionary in beats:
 			if not _is_choice(narration, beat) and weight_of(beat) == weight:
 				ordered.append(beat)
-	ordered.append_array(beats.filter(func(beat: Dictionary) -> bool: return _is_choice(narration, beat)))
+	ordered.append_array(
+		beats.filter(func(beat: Dictionary) -> bool: return _is_choice(narration, beat))
+	)
 	return ordered
 
 
@@ -138,7 +140,10 @@ static func _hook(narration: RefCounted, beats: Array[Dictionary]) -> Dictionary
 
 ## Names the species in the first "they" of the passage, unless a line names it already.
 static func _name_species(beats: Array[Dictionary], species: String) -> void:
-	if species.is_empty() or beats.any(func(beat: Dictionary) -> bool: return beat["text"].contains(species)):
+	if (
+		species.is_empty()
+		or beats.any(func(beat: Dictionary) -> bool: return beat["text"].contains(species))
+	):
 		return
 	var they := RegEx.create_from_string(THEY)
 	for beat: Dictionary in beats:
@@ -148,5 +153,7 @@ static func _name_species(beats: Array[Dictionary], species: String) -> void:
 		var the := "The" if found.get_string(1) == "T" else "the"
 		beat[ALONE] = beat.get(ALONE, beat["text"])
 		var text: String = beat["text"]
-		beat["text"] = text.left(found.get_start()) + "%s %s" % [the, species] + text.substr(found.get_end())
+		beat["text"] = (
+			text.left(found.get_start()) + "%s %s" % [the, species] + text.substr(found.get_end())
+		)
 		return
