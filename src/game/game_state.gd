@@ -39,7 +39,7 @@ const TraitDrift := preload("res://src/game/trait_drift.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
 
@@ -215,6 +215,7 @@ var contact: RefCounted = RivalContact.new()
 ## The trait a skip offers now and then: keep it or let it go.
 var mutation: RefCounted = Mutation.new()
 var drift: RefCounted = TraitDrift.new()
+var bond: RefCounted = Bond.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -300,6 +301,7 @@ func run_step(step: int) -> void:
 
 func finish_skip() -> void:
 	RivalTurn.count_fight_deaths(self)
+	bond.count_turn(self)
 	last_pressure_points = SkipEnd.pressure_points(self)
 	SkipEnd.feed_predators(self)
 	last_population_change = total_population() - _total_before_skip
@@ -384,7 +386,7 @@ func rival_traits(index: int) -> Array:
 
 ## fit() for the rival's traits.
 func rival_fit(index: int, region_id: int) -> int:
-	return _fit_of(rival_traits(index), region_id)
+	return _fit_of(rival_traits(index), Bond.rival_stats(self, index), region_id)
 
 
 ## Answers the waiting choice with flight: each population in a region the event hits
@@ -657,7 +659,7 @@ func species_traits() -> Array:
 ## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
 ## by StatScore, scaled by FIT_REFERENCE. A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
-	return _fit_of(species_traits(), region_id)
+	return _fit_of(species_traits(), Bond.species_stats(self), region_id)
 
 
 ## The stat weights of the region's land.
@@ -665,11 +667,11 @@ func weights_of(region_id: int) -> Dictionary:
 	return land_weights.get(region_map.regions[region_id]["biome"], {})
 
 
-## fit() for traits, tree entries. Events do not change it; they kill on their own.
-func _fit_of(traits: Array, region_id: int) -> int:
+## fit() for traits, tree entries, with their stats bonds included. Events do not change it.
+func _fit_of(traits: Array, stats: Dictionary, region_id: int) -> int:
 	if traits.is_empty():
 		return 0
-	var score := StatScore.score(TraitStats.of(traits), StatScore.GROWTH, weights_of(region_id))
+	var score := StatScore.score(stats, StatScore.GROWTH, weights_of(region_id))
 	return clampi(floori(score * FIT_MAX / float(FIT_REFERENCE)), 0, FIT_MAX)
 
 
