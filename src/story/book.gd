@@ -592,8 +592,8 @@ static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) 
 				var region: String = entry["slots"]["region"]
 				var told_and_held: bool = named.has(region) and entry["held"]
 				var repeated: bool = (
-					(told_and_held and not entry["returning"])
-					or _beat_names_in_turn(record, index, region, narration)
+					not entry["returning"]
+					and (told_and_held or _beat_names_in_turn(record, index, region, narration))
 				)
 				if repeated and not told_for_choice.has(index):
 					repeats[index] = true

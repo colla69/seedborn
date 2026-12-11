@@ -4,69 +4,79 @@
     "name": "Plains",
     "requires": {},
     "modifiers": {},
-    "opened_by": ["stubby_legs", "stilt_legs", "spring_limbs", "wire_limbs"]
+    "opened_by": ["stubby_legs", "stilt_legs", "spring_limbs", "wire_limbs"],
+    "parts": ["legs", "hide", "lungs"]
   },
   {
     "id": "highlands",
     "name": "Highlands",
     "requires": {},
     "modifiers": {"light": 1, "atmosphere": -1, "temperature": -1},
-    "opened_by": ["stubby_legs", "grip_claws", "stilt_legs", "glider_flaps"]
+    "opened_by": ["stubby_legs", "grip_claws", "stilt_legs", "glider_flaps"],
+    "parts": ["legs", "hide", "lungs", "blood"]
   },
   {
     "id": "deep_caves",
     "name": "Deep Caves",
     "requires": {},
     "modifiers": {"light": -2, "radiation": -1},
-    "opened_by": ["burrow_claws", "tremor_whiskers"]
+    "opened_by": ["burrow_claws", "tremor_whiskers"],
+    "parts": ["whiskers", "claws", "eyes"]
   },
   {
     "id": "open_sea",
     "name": "Open Sea",
     "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}},
     "modifiers": {"gravity": -1, "light": -1},
-    "opened_by": ["paddle_flippers", "fin_tail", "dart_fins"]
+    "opened_by": ["paddle_flippers", "fin_tail", "dart_fins"],
+    "parts": ["fins", "tail", "fronds"]
   },
   {
     "id": "shallows",
     "name": "Shallows",
     "requires": {"liquid": {"in": ["water", "ammonia", "methane"]}},
     "modifiers": {"light": 1},
-    "opened_by": ["paddle_flippers", "fin_tail", "clam_shell"]
+    "opened_by": ["paddle_flippers", "fin_tail", "clam_shell"],
+    "parts": ["fins", "tail", "shell", "fronds"]
   },
   {
     "id": "ice_sheet",
     "name": "Ice Sheet",
     "requires": {"temperature": {"max": 1}},
     "modifiers": {"temperature": -1, "light": 1},
-    "opened_by": ["frost_feet", "fluff_coat", "sand_skimmer"]
+    "opened_by": ["frost_feet", "fluff_coat", "sand_skimmer"],
+    "parts": ["hide", "legs", "blood"]
   },
   {
     "id": "volcanic_vents",
     "name": "Volcanic Vents",
     "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}},
     "modifiers": {"temperature": 1, "radiation": 1},
-    "opened_by": ["heat_soles", "lava_gut", "fume_claws"]
+    "opened_by": ["heat_soles", "lava_gut", "fume_claws"],
+    "parts": ["gut", "shell", "cells"]
   },
   {
     "id": "lava_field",
     "name": "Lava Field",
     "requires": {"temperature": {"min": 4}},
     "modifiers": {"radiation": 1, "atmosphere": -1},
-    "opened_by": ["heat_soles", "lava_gut", "magma_crust"]
+    "opened_by": ["heat_soles", "lava_gut", "magma_crust"],
+    "parts": ["gut", "hide", "blood"]
   },
   {
     "id": "crystal_spires",
     "name": "Crystal Spires",
     "requires": {"geology": {"any": ["crystal"]}},
     "modifiers": {"light": 1, "radiation": 1},
-    "opened_by": ["grip_claws", "facet_shell"]
+    "opened_by": ["grip_claws", "facet_shell"],
+    "parts": ["claws", "shell", "eyes"]
   },
   {
     "id": "dust_desert",
     "name": "Dust Desert",
     "requires": {"liquid": {"in": ["none"]}},
     "modifiers": {"temperature": 1, "atmosphere": -1},
-    "opened_by": ["stubby_legs", "dust_scales", "sand_skimmer"]
+    "opened_by": ["stubby_legs", "dust_scales", "sand_skimmer"],
+    "parts": ["hide", "legs", "gut"]
   }
 ]
