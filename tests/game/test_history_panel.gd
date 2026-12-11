@@ -29,7 +29,7 @@ func test_the_panel_holds_every_turns_story_in_order_and_nothing_else() -> void:
 	var unlocks := 0
 	for entry: Dictionary in game.narration.record:
 		if entry["kind"] == Narration.RECORD_BEAT:
-			told.append(entry["text"])
+			told.append(entry.get("told", entry["text"]))
 		elif entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "unlock":
 			var slots := HistoryPanel.told_slots(game.narration.record, entry)
 			told.append(HistoryPanel.unlock_line(slots, first_line + unlocks))
