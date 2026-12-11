@@ -1,6 +1,6 @@
 ## The icons of the stats of data/stats.json and of the trait kinds, from assets/icons,
 ## and a trait's stat changes as BBCode for a RichTextLabel with bbcode_enabled: each
-## stat's icon tinted in its color, then the change, such as "[fist] +2 [runner] −2".
+## stat's icon tinted in its color, then the change, such as "[biceps] +2 [sprint] −2".
 ##
 ##   label.text = StatIcons.bbcode(entry["stats"])
 ##   rect.texture = StatIcons.texture("strength")
