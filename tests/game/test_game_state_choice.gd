@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 
@@ -269,6 +270,9 @@ func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
 		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
 			for beat: Dictionary in passage:
 				if beat["slots"].is_empty() or beat["thread"] == Narration.RETURN_THREAD:
+					continue
+				# A tie moment names the rival of its subject, the rival thread's own subject.
+				if beat["thread"] in MomentBeats.TIE_THREADS:
 					continue
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
 				var slots := str(beat["slots"])

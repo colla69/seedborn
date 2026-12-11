@@ -72,6 +72,26 @@ func test_neighbours_turn_competitors_once_and_the_bond_ends_as_rivals() -> void
 	assert_eq(turned.size(), 1)
 
 
+## A rival whose niche swings back and forth would tell the same sentences again, and the
+## book tells each sentence once.
+func test_a_rival_that_turns_back_and_forth_is_told_turning_and_bonding_once() -> void:
+	var game := _game()
+	var neighbour_traits: Array = game.rivals[LONERS]["traits"].duplicate()
+	for swing: int in 2:
+		game.bond.turns[LONERS] = Bond.BOND_TURNS
+		game.ties.check(game)
+		game.bond.turns[LONERS] = 0
+		game.rivals[LONERS]["traits"] = ["fits"]
+		game.ties.check(game)
+		game.rivals[LONERS]["traits"] = neighbour_traits.duplicate()
+		game.ties.check(game)
+	for fact: String in [
+		RivalTies.TURNED_COMPETITOR, RivalTies.BOND_FORMED, RivalTies.BOND_ENDED_RIVALS
+	]:
+		var told := _facts(game).filter(func(each: String) -> bool: return each == fact)
+		assert_eq(told.size(), 1, fact)
+
+
 func test_the_turn_to_competitors_is_noted_before_the_fight_it_starts() -> void:
 	var game := _game()
 	game.end_turn()

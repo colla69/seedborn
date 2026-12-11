@@ -2,7 +2,8 @@
 ## the land" in research/concept.md, which the narrator tells: a neighbour met, a region
 ## first shared, a bond that forms or ends, and neighbours that turn competitors. check()
 ## runs before the rivals' turns, so a turn to competitors is told before the fight it
-## starts, and at the end of a turn, after the bond's count. A moment is noted once, on the
+## starts, and at the end of a turn, after the bond's count. Each moment is noted at most
+## once per rival, on the
 ## check where it happens, in game.history and in moments. It lives beside GameState and
 ## not in it, since GameState is at its limit of lines. Plain data, no nodes, and no draw.
 ##
@@ -41,6 +42,11 @@ var _told := 0
 ## Rival index → true, for the rivals met as neighbours and those that shared a region.
 var _met: Dictionary = {}
 var _shared: Dictionary = {}
+## Rival index → true once its turn to competitors is told. A rival can turn back and forth,
+## but the book tells each sentence once, so the turn is told once.
+var _turned: Dictionary = {}
+## Rival index → the last bond fact told. A bond is told forming once and ending once.
+var _bond_told: Dictionary = {}
 ## Rival index → whether it was a neighbour, and whether the bond held, at the last check.
 var _was_neighbour: Dictionary = {}
 var _was_bonded: Dictionary = {}
@@ -64,7 +70,9 @@ func _check_rival(game: RefCounted, index: int) -> void:
 	var near: bool = sharing or not game.contact.borders(game, index).is_empty()
 	var neighbour := Niche.is_neighbour(game, index)
 	var bonded: bool = game.bond.holds(index)
-	if _met.has(index) and _was_neighbour.get(index, false) and not neighbour:
+	var was_neighbour: bool = _was_neighbour.get(index, false)
+	if _met.has(index) and was_neighbour and not neighbour and not _turned.has(index):
+		_turned[index] = true
 		_note(game, index, TURNED_COMPETITOR)
 	if neighbour and near and not _met.has(index):
 		_met[index] = true
@@ -72,10 +80,14 @@ func _check_rival(game: RefCounted, index: int) -> void:
 	if neighbour and sharing and not _shared.has(index):
 		_shared[index] = true
 		_note(game, index, SHARED)
-	if bonded and not _was_bonded.get(index, false):
+	var was_bonded: bool = _was_bonded.get(index, false)
+	if bonded and not was_bonded and not _bond_told.has(index):
+		_bond_told[index] = BOND_FORMED
 		_note(game, index, BOND_FORMED)
-	if _was_bonded.get(index, false) and not bonded:
-		_note(game, index, BOND_ENDED_APART if neighbour else BOND_ENDED_RIVALS)
+	if was_bonded and not bonded and _bond_told.get(index, "") == BOND_FORMED:
+		var ended := BOND_ENDED_APART if neighbour else BOND_ENDED_RIVALS
+		_bond_told[index] = ended
+		_note(game, index, ended)
 	_was_neighbour[index] = neighbour
 	_was_bonded[index] = bonded
 
