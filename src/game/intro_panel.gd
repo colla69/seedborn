@@ -86,8 +86,8 @@ const PAGES: Array[Dictionary] = [
 ]
 
 const DIM_COLOR := Color(0, 0, 0, 0.7)
-## Room for a phone's status bar at the top, as on the map screen.
-const MARGIN_TOP := 64
+## The panel starts below the map's top bar.
+const MARGIN_TOP := 16
 const MARGIN_SIDE := 24
 const MARGIN_BOTTOM := 32
 const PADDING := 24

@@ -1,5 +1,5 @@
-## The map screen's top bar holds the stats, History, Map guide and a burger button. The burger
-## opens a menu with Species, Tutorial, Voice and Debug, so the stats keep the room.
+## The map screen's top bar holds the values, Stats, History, Globe, Map guide and a burger
+## button. The burger opens a menu with Tutorial, Voice and Debug, so the values keep the room.
 extends "res://tests/test_case.gd"
 
 const Phone := preload("res://tests/ui/phone.gd")
@@ -15,7 +15,7 @@ func test_the_top_bar_holds_the_stats_history_globe_map_guide_and_the_burger() -
 	for child: Node in bar.get_children():
 		names.append(child.name)
 	var expected: Array[String] = [
-		"Stats", "HistoryButton", "GlobeButton", "LegendButton", "BurgerButton"
+		"Values", "StatsButton", "HistoryButton", "GlobeButton", "LegendButton", "BurgerButton"
 	]
 	assert_eq(names, expected)
 	phone.free()
@@ -41,7 +41,7 @@ func test_a_tap_outside_the_open_menu_closes_it() -> void:
 	var menu: Control = screen.get_node("%BurgerMenu")
 	_tap_on(phone, screen.get_node("%BurgerButton"))
 	await Phone.lay_out()
-	_tap_on(phone, screen.get_node("%Turn"))
+	_tap_on(phone, screen.get_node("%TopBar/%Turn"))
 	assert_true(not menu.visible, "a tap on the stats closes the menu")
 	phone.free()
 
@@ -55,12 +55,10 @@ func test_the_tutorial_entry_replays_the_intro_and_closes_the_menu() -> void:
 	phone.free()
 
 
-func test_the_species_entry_opens_the_species_sheet_and_closes_the_menu() -> void:
+## The Species sheet moved to the bar's Stats button.
+func test_the_menu_has_no_species_entry() -> void:
 	var phone := _open()
-	var screen := await _open_menu(phone)
-	_tap_on(phone, screen.get_node("%SpeciesButton"))
-	assert_true(screen.get_node("SpeciesSheet").visible, "the species sheet opens")
-	assert_true(not screen.get_node("%BurgerMenu").visible, "the menu closes")
+	assert_true(not Phone.screen_of(phone).has_node("%SpeciesButton"), "no Species entry")
 	phone.free()
 
 
@@ -85,7 +83,7 @@ func test_the_debug_entry_opens_the_debug_screen_and_closes_the_menu() -> void:
 func test_each_entry_shows_its_icon_and_its_name() -> void:
 	var phone := _open()
 	var screen := Phone.screen_of(phone)
-	for entry: String in ["%SpeciesButton", "%IntroButton", "%VoiceButton", "%DebugButton"]:
+	for entry: String in ["%IntroButton", "%VoiceButton", "%DebugButton"]:
 		var button: Button = screen.get_node(entry)
 		assert_true(button.icon != null and button.text != "", "%s has icon and name" % entry)
 	phone.free()

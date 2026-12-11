@@ -25,6 +25,8 @@ const SPEED_1X := 1
 const SPEED_5X := 5
 const SPEED_10X := 10
 const SPEEDS: Array[int] = [SPEED_PAUSED, SPEED_1X, SPEED_5X, SPEED_10X]
+## The meta on the game that keeps the clock's place while another screen shows it.
+const META := &"map_clock"
 
 ## The pace at 1×. The Debug screen lets the owner try others on a phone.
 var years_per_second: float = YEARS_PER_SECOND
@@ -69,7 +71,18 @@ func seconds_per_step() -> float:
 
 ## The years passed since the skip began, for the year the map shows.
 func years_into_skip() -> float:
-	return _next_step * YEARS_PER_STEP + _years
+	return _years_at(_next_step, _years)
+
+
+## The years into the skip of the clock the map left on game under META, or 0 when it
+## left none, for a screen that shows the year without running the clock.
+static func years_kept_on(game: RefCounted) -> float:
+	var state: Dictionary = game.get_meta(META, {})
+	return _years_at(state.get("next_step", 0), state.get("years", 0.0))
+
+
+static func _years_at(next_step: int, years: float) -> float:
+	return next_step * YEARS_PER_STEP + years
 
 
 ## The clock's place in the skip and its speed, for restore().

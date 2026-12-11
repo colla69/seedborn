@@ -13,7 +13,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 
 func test_the_sheet_lists_the_eight_stats_in_order() -> void:
 	var screen := _open(GameState.new_game(42, true))
-	screen.get_node("%SpeciesButton").pressed.emit()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	assert_true(sheet.visible, "the sheet opens")
 	assert_eq(sheet.shown_values().keys(), TraitStats.ids() as Array)
@@ -22,7 +22,7 @@ func test_the_sheet_lists_the_eight_stats_in_order() -> void:
 
 func test_each_stat_row_shows_its_icon_before_its_name() -> void:
 	var screen := _open(GameState.new_game(42, true))
-	screen.get_node("%SpeciesButton").pressed.emit()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	for stat: Dictionary in TraitStats.all():
 		var row: Node = sheet.find_child(stat["id"], true, false)
@@ -36,7 +36,7 @@ func test_each_stat_row_shows_its_icon_before_its_name() -> void:
 func test_the_title_is_the_species_name() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
-	screen.get_node("%SpeciesButton").pressed.emit()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	assert_true(not game.species_name.is_empty(), "the species has a name")
 	assert_eq(screen.get_node("SpeciesSheet").title().text, game.species_name)
 	screen.free()
@@ -56,7 +56,7 @@ func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
 	assert_true(game.unlock(unlocked), "unlocked")
 	var after: Dictionary = TraitStats.of(game.species_traits())
 	assert_true(after != before, "the trait changed a stat")
-	screen.get_node("%SpeciesButton").pressed.emit()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	assert_eq(screen.get_node("SpeciesSheet").shown_values(), after)
 	screen.free()
 
@@ -67,7 +67,7 @@ func test_the_sheet_holds_the_clock_while_it_is_open() -> void:
 	screen.get_node("%StayButton").pressed.emit()
 	(screen.get_node("%SpeedBar").get_node("Speed10Button") as Button).pressed.emit()
 	assert_true(screen.clock_runs(), "the clock runs before the sheet opens")
-	screen.get_node("%SpeciesButton").pressed.emit()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	assert_true(not screen.clock_runs(), "the sheet holds the clock")
 	screen.pass_time(60.0)
 	assert_eq(game.turn, 1, "no years pass under the sheet")
@@ -83,7 +83,7 @@ func test_a_tap_on_the_life_line_opens_the_sheet() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	var target := (screen.get_node("%Stats") as Control).get_global_rect()
+	var target := (screen.get_node("%TopBar/%Values") as Control).get_global_rect()
 	assert_true(
 		target.size.y >= Phone.ICON_TAP_HEIGHT - Phone.SLACK,
 		"the tap target is %d px high" % target.size.y

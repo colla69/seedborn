@@ -166,7 +166,7 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 		(screen.get_node("%EventNews") as Label).text.count("\n"), 2, "two lines of news, a hint"
 	)
 	var visible_area := Rect2(0, 0, 720, 1280)
-	for node_path: String in ["%Turn", "%SpeedBar"]:
+	for node_path: String in ["%TopBar/%Turn", "%SpeedBar"]:
 		var rect: Rect2 = (screen.get_node(node_path) as Control).get_global_rect()
 		assert_true(visible_area.encloses(rect), "%s at %s" % [node_path, rect])
 	viewport.free()
