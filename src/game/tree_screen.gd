@@ -20,6 +20,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -40,6 +41,13 @@ const RIGHT_MARGIN := 32.0
 ## The theme type variation of a trait node, which gives its font size.
 const NODE_THEME_TYPE := &"SmallButton"
 const SIDE_PADDING := 8
+## The stat changes of a trait, one line under its name.
+## Smaller than the name, so three changes fit one line.
+const STATS_FONT_SIZE := 13
+## Room at the bottom of a node for the stat line; the name centers in the rest.
+const STATS_ROOM := 24.0
+## Left and right of the stat line, inside the node's border.
+const STATS_INSET := 4.0
 ## On a narrow screen, the room left of the tier 1 traits for the trunk of the seed's lines.
 const TRUNK_MARGIN := 2 * LANE_START
 ## The meta of a ScrollContainer that pans both ways, which tests/ui/phone.gd reads.
@@ -466,6 +474,16 @@ func _add_node(entry: Dictionary) -> void:
 	rare.visible = entry.get(SkillTree.RARE, false)
 	rare.draw.connect(_draw_rare_mark.bind(rare))
 	button.add_child(rare)
+	var stats := Label.new()
+	stats.name = "Stats"
+	stats.text = TraitStats.label(entry.get(TraitStats.FIELD, {}))
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stats.add_theme_font_size_override("font_size", STATS_FONT_SIZE)
+	stats.position = Vector2(STATS_INSET, NODE_SIZE.y - STATS_ROOM)
+	stats.size = Vector2(NODE_SIZE.x - 2 * STATS_INSET, STATS_ROOM)
+	button.add_child(stats)
 	_canvas.add_child(button)
 	_buttons[entry["id"]] = button
 
@@ -494,6 +512,7 @@ func _show_node(entry: Dictionary) -> void:
 	style.set_corner_radius_all(10)
 	style.content_margin_left = SIDE_PADDING
 	style.content_margin_right = SIDE_PADDING
+	style.content_margin_bottom = _stats_room(button)
 	style.set_border_width_all(look["outline_width"])
 	style.border_color = look["outline"]
 	if id == _selected:
@@ -505,6 +524,13 @@ func _show_node(entry: Dictionary) -> void:
 		"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
 	]:
 		button.add_theme_color_override(color_name, look["text"])
+	(button.get_node("Stats") as Label).add_theme_color_override("font_color", look["text"])
+
+
+## The room at the bottom of button that its stat line takes: none for a trait without
+## stat changes, such as the seed of life, so its name stays in the middle.
+func _stats_room(button: Button) -> float:
+	return STATS_ROOM if (button.get_node("Stats") as Label).text != "" else 0.0
 
 
 func _chemistry_color() -> Color:
@@ -524,6 +550,9 @@ func _show_details() -> void:
 		"%s, tier %d" % [String(entry["kind"]).capitalize(), entry["tier"]],
 		entry["description"],
 	]
+	var stats := TraitStats.label(entry.get(TraitStats.FIELD, {}))
+	if stats != "":
+		lines.insert(1, stats)
 	if entry.get(SkillTree.RARE, false):
 		lines.insert(1, RARE_LINE)
 	var state: GameState.NodeState = _game.node_state(_selected)
@@ -708,7 +737,7 @@ func _draw_strike(strike: Control, button: Button) -> void:
 	)
 	var line_height := font.get_height(font_size)
 	var name_lines := maxi(roundi(name_size.y / line_height), 1)
-	var top := (NODE_SIZE.y - name_lines * line_height) / 2
+	var top := (NODE_SIZE.y - _stats_room(button) - name_lines * line_height) / 2
 	var left := (NODE_SIZE.x - name_size.x) / 2
 	for line: int in name_lines:
 		var y := top + (line + 0.5) * line_height

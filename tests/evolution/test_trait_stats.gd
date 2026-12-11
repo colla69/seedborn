@@ -1,0 +1,148 @@
+extends "res://tests/test_case.gd"
+
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const GameState := preload("res://src/game/game_state.gd")
+
+const SEEDS := 30
+const ORDER: Array[String] = [
+	"fertility", "strength", "toughness", "stealth", "senses", "speed", "hardiness", "cunning"
+]
+
+
+func test_the_eight_stats_are_in_order_with_a_short_name_and_a_color() -> void:
+	assert_eq(TraitStats.ids(), ORDER)
+	for stat: Dictionary in TraitStats.all():
+		assert_eq(String(stat["short"]).length(), 3, stat["id"])
+		assert_true(not String(stat["name"]).is_empty(), stat["id"])
+		assert_true(Color.html_is_valid(stat["color"]), stat["id"])
+
+
+func test_every_generated_trait_rises_in_a_stat_and_names_only_known_stats() -> void:
+	for seed_value: int in SEEDS:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, "carbon", [], 22):
+			_expect_valid_stats(entry, "seed %d" % seed_value)
+
+
+func test_every_handwritten_trait_but_the_seed_of_life_rises_in_a_stat() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	for entry: Dictionary in catalog.traits:
+		if entry["id"] == TraitGenerator.ROOT_ID:
+			assert_true(not entry.has(TraitStats.FIELD), "the seed of life has no stats")
+		else:
+			_expect_valid_stats(entry, "data/traits.json")
+
+
+func test_armoured_handwritten_traits_raise_toughness_and_keep_speed() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	var armoured: Array[String] = [
+		"ironclad",
+		"sturdy_frame",
+		"geode_body",
+		"briar_back",
+		"diamond_plates",
+		"verdigris_plates",
+		"acid_armor",
+		"crust_coat",
+		"magma_crust",
+		"giant_growth"
+	]
+	for entry: Dictionary in catalog.traits:
+		if entry["id"] in armoured:
+			var stats: Dictionary = entry[TraitStats.FIELD]
+			assert_true(int(stats.get("toughness", 0)) > 0, entry["id"])
+			assert_true(int(stats.get("speed", 0)) <= 0, entry["id"])
+			armoured.erase(entry["id"])
+	assert_eq(armoured, [] as Array[String], "missing from data/traits.json")
+
+
+func test_a_tier_1_shell_gives_toughness_2_and_speed_minus_2() -> void:
+	var shell := _part("shell")
+	assert_eq(
+		TraitStats.changes(shell, _material("rust"), 1),
+		{"strength": 1, "toughness": 2, "speed": -2}
+	)
+	assert_eq(TraitStats.changes(shell, _material("basalt"), 1), {"toughness": 3, "speed": -2})
+	assert_eq(TraitStats.changes(shell, _material("basalt"), 3), {"toughness": 5, "speed": -4})
+
+
+func test_a_generated_shell_trait_carries_the_stats_of_its_part_and_material() -> void:
+	var found := 0
+	for seed_value: int in SEEDS:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, "carbon", [], 22):
+			if entry["part"] == "shell" and entry["tier"] == 1:
+				found += 1
+				var bonus := 1 if _material(entry["material"])["up"] == "toughness" else 0
+				var stats: Dictionary = entry[TraitStats.FIELD]
+				assert_eq(stats["toughness"], 2 + bonus, entry["id"])
+				assert_eq(stats["speed"], -2, entry["id"])
+	assert_true(found > 0, "no tier 1 shell in %d seeds" % SEEDS)
+
+
+func test_a_species_starts_at_5_and_adds_its_traits_floored_at_0() -> void:
+	var start := TraitStats.of([{"id": "seed_of_life"}])
+	for id: String in ORDER:
+		assert_eq(start[id], TraitStats.BASE, id)
+	var stats := (
+		TraitStats
+		. of(
+			[
+				{"stats": {"toughness": 3, "speed": -4}},
+				{"stats": {"speed": -3, "senses": 2}},
+			]
+		)
+	)
+	assert_eq(stats["toughness"], 8)
+	assert_eq(stats["senses"], 7)
+	assert_eq(stats["speed"], 0, "5 - 7 stops at 0")
+	assert_eq(stats["cunning"], 5)
+
+
+func test_the_species_and_each_rival_get_their_stats_from_their_traits() -> void:
+	var game := GameState.new_game(42, true)
+	var species := TraitStats.of(game.species_traits())
+	assert_eq(species.keys(), ORDER)
+	for index: int in game.rivals.size():
+		var traits: Array = game.rival_traits(index)
+		var expected := TraitStats.of([])
+		for entry: Dictionary in traits:
+			for id: String in entry.get(TraitStats.FIELD, {}):
+				expected[id] += int(entry[TraitStats.FIELD][id])
+		for id: String in ORDER:
+			assert_eq(TraitStats.of(traits)[id], maxi(expected[id], 0), "rival %d %s" % [index, id])
+
+
+func test_the_label_puts_rises_first() -> void:
+	assert_eq(TraitStats.label({"speed": -2, "toughness": 3}), "TGH+3 SPD−2")
+	assert_eq(TraitStats.label({}), "")
+
+
+func _expect_valid_stats(entry: Dictionary, where: String) -> void:
+	var label := "%s: %s" % [where, entry["id"]]
+	var stats: Dictionary = entry.get(TraitStats.FIELD, {})
+	assert_true(stats.values().any(func(change: Variant) -> bool: return change > 0), label)
+	for id: String in stats:
+		assert_true(ORDER.has(id), "%s names unknown stat %s" % [label, id])
+
+
+func _words() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH))
+
+
+func _part(id: String) -> Dictionary:
+	for kind: String in _words()["parts"]:
+		for part: Dictionary in _words()["parts"][kind]:
+			if part["id"] == id:
+				return part
+	return {}
+
+
+func _material(id: String) -> Dictionary:
+	for material: Dictionary in _words()["materials"]:
+		if material["id"] == id:
+			return material
+	return {}
