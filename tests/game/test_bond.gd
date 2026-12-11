@@ -133,13 +133,17 @@ func _game(loner_stats: Dictionary) -> RefCounted:
 	var loner := {"id": "loner", "name": "Loner", "tier": 1, "requires": {}}
 	loner["stats"] = loner_stats
 	game.tree.append(loner)
-	game.rivals.append(
-		{
-			"name": "Loners",
-			"traits": ["loner"],
-			"home": SPECIES_REGION,
-			"populations": {SPECIES_REGION: 10},
-		}
+	(
+		game
+		. rivals
+		. append(
+			{
+				"name": "Loners",
+				"traits": ["loner"],
+				"home": SPECIES_REGION,
+				"populations": {SPECIES_REGION: 10},
+			}
+		)
 	)
 	return game
 
