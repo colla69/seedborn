@@ -263,9 +263,7 @@ func _on_step_ran() -> void:
 	_board.show_predators(_predator_counts())
 	_show_selection()
 	# A passage told at an inner step shows at once: a later one would replace it unseen.
-	if _has_new_story():
-		_show_story()
-		_say(_game.last_story)
+	_show_new_story()
 
 
 ## When the species dies out, the book of the game opens in place of the map.
@@ -289,6 +287,12 @@ func _on_skip_ended() -> void:
 
 func _has_new_story() -> bool:
 	return _game.story.count != _story_shown
+
+
+func _show_new_story() -> void:
+	if _has_new_story():
+		_show_story()
+		_say(_game.last_story)
 
 
 ## A selected region the species lost is no longer selected.
@@ -397,6 +401,9 @@ func _on_action_pressed(action: Callable) -> void:
 		_show_new_fights()
 		# A move or spread can open or close the way out of the event's regions.
 		_show_choice()
+		# An action can tell a passage that opens a choice; the clock waits on it, so no
+		# inner step comes to show it.
+		_show_new_story()
 
 
 ## A fight is a spread into the rival's region. One the species would lose asks first,
@@ -432,6 +439,7 @@ func _on_choice_pressed(answer: Callable) -> void:
 		_show_game(true)
 		_show_new_fights()
 		_show_choice()
+		_show_new_story()
 
 
 func _on_debug_pressed() -> void:

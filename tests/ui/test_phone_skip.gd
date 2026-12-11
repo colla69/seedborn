@@ -78,6 +78,28 @@ func test_a_passage_told_at_an_inner_step_shows_before_the_skip_ends() -> void:
 	phone.free()
 
 
+## An answer that tells a passage shows it at once: the clock waits on the choice it opens,
+## so no inner step comes to show it.
+func test_a_passage_told_by_an_answer_shows_at_once() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	VoiceTestAudio.reset(screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD))
+	assert_true(not game.rivals.is_empty(), "seed 42 has a rival")
+	# A rival meeting waits behind the event's choice, untold until the event is answered.
+	game.contact.pending = 0
+	var told: int = game.story.count
+	screen.get_node("%StayButton").pressed.emit()
+	assert_true(game.story.count != told, "the answer told a passage")
+	assert_eq(
+		screen.get_node("%Story").text,
+		Narration.text_of(game.last_story),
+		"the answer's passage shows"
+	)
+	phone.free()
+
+
 static func _answer_any_choice(screen: Control) -> void:
 	if not screen.get_node("%ChoiceButtons").visible:
 		return
