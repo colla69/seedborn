@@ -128,6 +128,10 @@ const GROUND_MARK_RADIUS := 9.0
 const RARE_MARK_COLOR := Color("c9a2ff")
 const RARE_MARK_RADIUS := 8.0
 const RARE_LINE := "Rare"
+## A small triangle pointing down in the top middle of a trait the story said is fading.
+const DRIFT_MARK_COLOR := Color("ff9a5c")
+const DRIFT_MARK_RADIUS := 8.0
+const DRIFT_LINE := "Fading: lost in %d skips. Live where it counts, or evolve from it."
 # Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
 # back on.
 const MET_MARK := "√"
@@ -484,6 +488,12 @@ func _add_node(entry: Dictionary) -> void:
 	rare.visible = entry.get(SkillTree.RARE, false)
 	rare.draw.connect(_draw_rare_mark.bind(rare))
 	button.add_child(rare)
+	var drift := Control.new()
+	drift.name = "Drift"
+	drift.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drift.set_anchors_preset(Control.PRESET_FULL_RECT)
+	drift.draw.connect(_draw_drift_mark.bind(drift))
+	button.add_child(drift)
 	var stats := Label.new()
 	stats.name = "Stats"
 	stats.text = TraitStats.label(entry.get(TraitStats.FIELD, {}))
@@ -513,6 +523,7 @@ func _show_node(entry: Dictionary) -> void:
 	var look: Dictionary = LOOKS[state]
 	var button: Button = _buttons[id]
 	button.get_node("Strike").visible = state == GameState.NodeState.CLOSED
+	button.get_node("Drift").visible = _game.drift.warned(id)
 	button.get_node("Ground").visible = (
 		state != GameState.NodeState.CLOSED and not _game.opens_ground(id).is_empty()
 	)
@@ -566,6 +577,8 @@ func _show_details() -> void:
 		lines.insert(1, stats)
 	if entry.get(SkillTree.RARE, false):
 		lines.insert(1, RARE_LINE)
+	if _game.drift.warned(_selected):
+		lines.insert(1, DRIFT_LINE % _game.drift.skips_left())
 	var state: GameState.NodeState = _game.node_state(_selected)
 	if state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED:
 		lines.append_array(worth_lines(_selected))
@@ -744,6 +757,16 @@ func _draw_rare_mark(mark: Control) -> void:
 		var angle := deg_to_rad(90.0 * corner)
 		corners.append(center + Vector2(cos(angle), sin(angle)) * RARE_MARK_RADIUS)
 	mark.draw_colored_polygon(corners, RARE_MARK_COLOR)
+
+
+## A small triangle pointing down in the top middle: the trait is fading by drift.
+func _draw_drift_mark(mark: Control) -> void:
+	var center := Vector2(NODE_SIZE.x / 2, DRIFT_MARK_RADIUS * 1.6)
+	var corners := PackedVector2Array()
+	for corner: int in 3:
+		var angle := deg_to_rad(120.0 * corner + 90.0)
+		corners.append(center + Vector2(cos(angle), sin(angle)) * DRIFT_MARK_RADIUS)
+	mark.draw_colored_polygon(corners, DRIFT_MARK_COLOR)
 
 
 ## A line through each line of the name.

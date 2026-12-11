@@ -162,4 +162,4 @@ func _game_with_traits(traits: Array) -> RefCounted:
 	game.populations = {0: 10}
 	# These tests count the other causes of death; test_game_state_predators.gd counts this one.
 	game.predators = {}
-	return FitTraits.level_lands(game)
+	return FitTraits.without_drift(FitTraits.level_lands(game))
