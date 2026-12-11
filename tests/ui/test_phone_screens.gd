@@ -766,6 +766,13 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	assert_eq(scroll.get_child(0).get_child_count(), 8, "eight stats")
+	for row: Node in scroll.get_child(0).get_children():
+		var value: Control = row.find_child("Value", true, false)
+		var stat_name: Control = row.find_child("Name", true, false)
+		assert_true(
+			value.get_global_rect().end.x <= stat_name.get_global_rect().position.x,
+			"%s: the value lies left of the name" % row.name
+		)
 	await _expect_fit_scrolled_to_both_ends(phone, scroll)
 	phone.free()
 

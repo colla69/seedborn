@@ -28,7 +28,8 @@ static var _stats: Array = []
 
 
 ## The stats of data/stats.json in their order, each {"id", "name", "short", "color",
-## "icon", "weights"}. "icon" is a file name in assets/icons. "weights" maps each of
+## "icon", "line", "weights"}. "icon" is a file name in assets/icons. "line" says what the
+## stat does, for the Species sheet. "weights" maps each of
 ## SITUATIONS to how much the stat counts there, from LIGHTEST to HEAVIEST.
 static func all() -> Array:
 	if _stats.is_empty():
