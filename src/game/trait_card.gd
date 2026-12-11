@@ -72,6 +72,7 @@ var _burst: Tween
 var _crack := 0.0
 var _italic: FontVariation
 var _cost := 0
+var _cost_color := COST_TEXT_COLOR
 
 @onready var _gem: Control = %Gem
 @onready var _icon: TextureRect = %KindIcon
@@ -124,8 +125,8 @@ func show_trait(game: RefCounted, entry: Dictionary) -> void:
 	for line: Dictionary in does(game, id):
 		_body.add_child(_does_row(line))
 	_body.add_child(_needs(game, entry))
-	# Only a trait the species can evolve has a cost: the seed of life has none.
-	_cost = game.cost(id) if game.can_unlock(id) == "" else 0
+	_cost = game.cost(id) if can_still_evolve(game, id) else 0
+	_cost_color = FALL_COLOR if game.evolution_points < _cost else COST_TEXT_COLOR
 	(_evolve_button.get_node("CostGem") as Control).queue_redraw()
 	_gem.queue_redraw()
 
@@ -178,6 +179,23 @@ func all_text() -> String:
 	return "\n".join(texts)
 
 
+## The cost shown in the Evolve button's gem, and its colour: red when the points fall
+## short. 0 on a trait the species holds or can no longer evolve.
+func shown_cost() -> int:
+	return _cost
+
+
+func shown_cost_color() -> Color:
+	return _cost_color
+
+
+## True when the species neither holds the trait nor has it closed for good: the card
+## shows the Evolve button, greyed out while a need is missing.
+static func can_still_evolve(game: RefCounted, trait_id: String) -> bool:
+	var state: GameState.NodeState = game.node_state(trait_id)
+	return state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED
+
+
 ## One chip per stat the trait changes, in the order of the stats, as {"id", "name",
 ## "now", "after"}: the species' value without the trait and with it. For a trait the
 ## species holds, "now" is without it, so the chip shows the change it made.
@@ -210,8 +228,7 @@ static func chips(game: RefCounted, entry: Dictionary) -> Array[Dictionary]:
 ## closes for good. Only for a trait the species could still evolve.
 static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
-	var state: GameState.NodeState = game.node_state(trait_id)
-	if state == GameState.NodeState.UNLOCKED or state == GameState.NodeState.CLOSED:
+	if not can_still_evolve(game, trait_id):
 		return lines
 	var lands: Array[String] = []
 	for change: Dictionary in TraitWorth.fit_changes(game, trait_id):
@@ -345,6 +362,9 @@ func _needs(game: RefCounted, entry: Dictionary) -> RichTextLabel:
 		lines.append(game.can_unlock(id))
 	else:
 		for requirement: Dictionary in game.requirements(id):
+			# The Evolve button's gem shows the cost.
+			if requirement.has(GameState.POINTS_REQUIREMENT):
+				continue
 			var mark := MET_MARK if requirement["met"] else UNMET_MARK
 			lines.append("%s %s" % [mark, requirement["text"]])
 	var needs := RichTextLabel.new()
@@ -429,7 +449,7 @@ func _draw_cost_gem(gem: Control) -> void:
 		HORIZONTAL_ALIGNMENT_CENTER,
 		gem.size.x,
 		COST_GEM_FONT_SIZE,
-		COST_TEXT_COLOR
+		_cost_color
 	)
 
 

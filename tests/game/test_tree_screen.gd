@@ -3,8 +3,7 @@ extends "res://tests/test_case.gd"
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 
-const TreeScreen := preload("res://src/game/tree_screen.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
+const TreeScreen := preload("res://src/game/tree_screen.gd")const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -197,19 +196,6 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 	screen.free()
 
 
-func test_tapping_a_node_shows_its_cost() -> void:
-	var game := GameState.new_game(42, true)
-	game.evolution_points = 0
-	var id := _first_locked_tier_one(game)
-	var screen := _open_screen(game)
-	_tap(screen, id)
-	var needs := _needs(screen)
-	var cost_line := "Costs %d evolution points (you have 0)" % game.cost(id)
-	assert_true(needs.contains(cost_line), needs)
-	assert_true(not screen.get_node("%UnlockButton").visible, "no points, no Evolve")
-	screen.free()
-
-
 func test_panel_shows_one_checklist_line_per_requirement() -> void:
 	var game := GameState.new_game(42, true)
 	var home_biome: String = game.region_map.regions[0]["biome"]
@@ -224,12 +210,7 @@ func test_panel_shows_one_checklist_line_per_requirement() -> void:
 	_tap(screen, "picky")
 	var details := _needs(screen).split("\n")
 	var region_text: String = game.requirements("picky")[1]["text"]
-	for line: String in [
-		"√ After one of: Root",
-		"√ %s" % region_text,
-		"× Costs 10 evolution points (you have 3)",
-	]:
-		assert_true(details.has(line), "%s in %s" % [line, details])
+	assert_eq(Array(details), ["√ After one of: Root", "√ %s" % region_text])
 	screen.free()
 
 
