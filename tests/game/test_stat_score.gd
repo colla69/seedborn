@@ -18,7 +18,7 @@ func test_raising_any_one_stat_raises_the_growth_score() -> void:
 
 
 func test_the_score_multiplies_situation_and_land_weights() -> void:
-	# At BASE 5: fertility 3 × 2, speed 1 × 2, hardiness 2, senses 2, four others 1.
+	# At BASE 5: fertility 3 × 2, speed 1 × 2, hardiness 3, five others 1: 16 × 5.
 	assert_eq(StatScore.score(TraitStats.of([]), StatScore.GROWTH, PLAINS), 80)
 
 

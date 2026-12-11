@@ -3,7 +3,6 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
-const Conditions := preload("res://src/evolution/conditions.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 const SEEDS := 20
@@ -32,32 +31,6 @@ func test_fit_with_trait_gives_what_fit_gives_after_the_unlock_for_20_seeds() ->
 				var label := "seed %d, %s, region %d" % [seed_value, id, region_id]
 				assert_eq(game.fit(region_id), expected[region_id], label)
 		assert_true(checked > 0, "seed %d unlocks a trait" % seed_value)
-
-
-func test_fits_count_matches_conditions_meets_over_the_map_for_20_seeds() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		for entry: Dictionary in game.tree:
-			var count := 0
-			for region: Dictionary in game.region_map.regions:
-				var dials: Dictionary = game.dials(region["id"])
-				dials[Conditions.CHEMISTRY_DIAL] = game.chemistry["id"]
-				if Conditions.meets(dials, entry["requires"]):
-					count += 1
-			var label := "seed %d, %s" % [seed_value, entry["id"]]
-			assert_eq(TraitWorth.regions_fitting(game, entry["id"]).size(), count, label)
-
-
-func test_is_near_counts_held_regions_and_their_neighbors() -> void:
-	var game := GameState.new_game(42, true)
-	game.populations = {0: 10}
-	assert_true(TraitWorth.is_near(game, 0), "held")
-	for neighbor: int in game.region_map.regions[0]["neighbors"]:
-		assert_true(TraitWorth.is_near(game, neighbor), "neighbor %d" % neighbor)
-	for region: Dictionary in game.region_map.regions:
-		var id: int = region["id"]
-		if id != 0 and not region["neighbors"].has(0):
-			assert_true(not TraitWorth.is_near(game, id), "far %d" % id)
 
 
 func test_fit_changes_list_the_held_regions_that_change_the_biggest_first() -> void:

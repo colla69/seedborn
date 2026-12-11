@@ -291,16 +291,12 @@ func test_panel_of_a_locked_trait_on_seed_42_tells_what_it_is_worth() -> void:
 	var screen := _open_screen(game)
 	_tap(screen, id)
 	var details: String = screen.get_node("%Details").text
-	var fitting: Array[int] = TraitWorth.regions_fitting(game, id)
-	var near := fitting.filter(
-		func(region_id: int) -> bool: return TraitWorth.is_near(game, region_id)
-	)
-	var fits_line := "Fits %d regions, %d next to you." % [fitting.size(), near.size()]
-	assert_true(details.contains(fits_line), details)
+	# "Fits N regions" counted lands by requires, which no longer decide fit.
+	assert_true(not details.contains("Fits "), details)
 	var lines := details.split("\n")
 	assert_eq(lines[1], TraitStats.label(screen._entries[id][TraitStats.FIELD]))
 	assert_eq(lines[2], screen._entries[id]["description"])
-	assert_eq(lines[3], fits_line, "under the description")
+	assert_eq(lines[3], screen.worth_lines(id)[0], "under the description")
 	var opening: Array[String] = TraitWorth.opens(game, id)
 	if not opening.is_empty():
 		assert_true(details.contains("Opens: %s." % ", ".join(opening)), details)

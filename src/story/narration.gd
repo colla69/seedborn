@@ -727,9 +727,7 @@ func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			)
 		"region_came_to_fit":
 			holds = (
-				held
-				and game.fit(subject) >= _growth_fit
-				and game.fit(subject) > _fit_before[subject]
+				held and game.fit(subject) >= _growth_fit and _fit_before[subject] < _growth_fit
 			)
 		"region_barely_fits":
 			holds = _shrank(game, subject) and game.fit(subject) < _growth_fit

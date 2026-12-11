@@ -136,6 +136,23 @@ func test_an_unlock_reason_names_only_what_the_game_supports() -> void:
 	assert_true(checked > 0, "no trait of seed 5 opens a land next to home")
 
 
+## Seed 117 told "To bear the ice age, they grew Bone Shell." though fit ignores events and
+## event deaths are flat: no trait unlocked while an event comes or strikes has it as reason.
+func test_an_unlock_during_an_event_gets_no_event_reason() -> void:
+	var checked := 0
+	for seed_value: int in [36, 117, 226]:
+		var game := GameState.new_game(seed_value, true)
+		for turn: int in TURNS:
+			ScriptedPlay.play_turn(game)
+		for entry: Dictionary in game.narration.record:
+			if not entry.has("why"):
+				continue
+			checked += 1
+			var why: Dictionary = entry["why"]
+			assert_true(not why.has("event"), "seed %d: %s" % [seed_value, entry["slots"]])
+	assert_true(checked > 0, "no trait was unlocked in these games")
+
+
 ## A drought still to come when the chapter ends, a want never reached and hunters never
 ## told past their first sight are left out: every event the book warns of, it ends.
 func test_the_book_leaves_out_a_thread_it_never_ends() -> void:

@@ -1,31 +1,10 @@
-## What a trait that is not unlocked yet would do for the species on this map: where it
-## fits, how it would change the fit of the held regions, and which traits it opens.
+## What a trait that is not unlocked yet would do for the species on this map: how it
+## would change the fit of the held regions, and which traits it opens.
 ## Plain data, so it is tested headless; the tree screen only shows it. It lives beside
 ## GameState and not in it, since GameState is at its limit of public methods.
 ##
 ##   TraitWorth.fit_changes(game, "gills")  # [{"region_id": 3, "now": 40, "with": 60}]
 extends RefCounted
-
-const Conditions := preload("res://src/evolution/conditions.gd")
-
-
-## Ids of the regions of the map whose dials this turn meet the trait's requires.
-static func regions_fitting(game: RefCounted, trait_id: String) -> Array[int]:
-	var requires: Dictionary = _entry(game, trait_id)["requires"]
-	var ids: Array[int] = []
-	for region: Dictionary in game.region_map.regions:
-		if Conditions.meets(_dials(game, region["id"]), requires):
-			ids.append(region["id"])
-	return ids
-
-
-## Whether the species holds the region or a neighbor of it.
-static func is_near(game: RefCounted, region_id: int) -> bool:
-	if game.populations.has(region_id):
-		return true
-	return game.region_map.regions[region_id]["neighbors"].any(
-		func(id: int) -> bool: return game.populations.has(id)
-	)
 
 
 ## GameState.fit() as it would be with the trait unlocked.
@@ -67,17 +46,3 @@ static func _bigger_change_first(a: Dictionary, b: Dictionary) -> bool:
 	if a_change != b_change:
 		return a_change > b_change
 	return a["region_id"] < b["region_id"]
-
-
-static func _entry(game: RefCounted, trait_id: String) -> Dictionary:
-	for entry: Dictionary in game.tree:
-		if entry["id"] == trait_id:
-			return entry
-	return {}
-
-
-## The dials GameState.fit() checks the traits against.
-static func _dials(game: RefCounted, region_id: int) -> Dictionary:
-	var region_dials: Dictionary = game.dials(region_id)
-	region_dials[Conditions.CHEMISTRY_DIAL] = game.chemistry["id"]
-	return region_dials

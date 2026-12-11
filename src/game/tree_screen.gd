@@ -615,12 +615,10 @@ func _fit_sheet() -> void:
 	_sheet.offset_bottom = 0
 
 
-## What the trait would do for the species on this map: where it fits, how it changes the
-## fit of the held regions, and which traits it opens and closes.
+## What the trait would do for the species on this map: how it changes the fit of the held
+## regions, and which traits it opens and closes.
 func worth_lines(trait_id: String) -> Array[String]:
-	var fitting: Array[int] = TraitWorth.regions_fitting(_game, trait_id)
-	var near := fitting.filter(func(id: int) -> bool: return TraitWorth.is_near(_game, id))
-	var lines: Array[String] = ["Fits %d regions, %d next to you." % [fitting.size(), near.size()]]
+	var lines: Array[String] = []
 	var changes: Array[Dictionary] = TraitWorth.fit_changes(_game, trait_id)
 	if not changes.is_empty():
 		var parts: Array[String] = []

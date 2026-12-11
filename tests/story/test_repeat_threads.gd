@@ -4,9 +4,30 @@ const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PlayedGames := preload("res://tests/story/played_games.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 const SEEDS := 20
 const STORY_TURNS := 40
+
+
+## Seed 5 told "the change made this land fit" four turns in a row about the Plains: a land
+## comes to fit only when its fit crosses GROWTH_FIT from below, not when it rises above it.
+func test_a_land_comes_to_fit_only_when_it_crosses_growth_fit() -> void:
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	var fitting: Dictionary = FitTraits.at(GameState.GROWTH_FIT + 20).duplicate()
+	fitting["id"] = "fitting"
+	fitting["tier"] = 1
+	game.tree = [fitting]
+	game.unlocked = ["fitting"] as Array[String]
+	game.populations = {game.start_region: 10}
+	var narration: RefCounted = game.narration
+	narration._fit_before[game.start_region] = GameState.GROWTH_FIT + 5
+	assert_true(
+		not narration._holds_region_fact("region_came_to_fit", game, game.start_region),
+		"already fit"
+	)
+	narration._fit_before[game.start_region] = GameState.GROWTH_FIT - 5
+	assert_true(narration._holds_region_fact("region_came_to_fit", game, game.start_region))
 
 
 ## The review of PR 162 found the numbers thread closing straight from its builds with

@@ -685,7 +685,7 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 			return (
 				size > 0
 				and game.fit(subject) >= GameState.GROWTH_FIT
-				and game.fit(subject) > seen["fits"][subject]
+				and seen["fits"][subject] < GameState.GROWTH_FIT
 			)
 		"region_barely_fits":
 			return (
