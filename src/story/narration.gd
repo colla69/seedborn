@@ -894,9 +894,8 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 	# Cut short, the line would match no recorded voice line, so _fits leaves it untold.
 	var spoken := Passage.say(case["spoken"][picked], _passage_said) if unsaid.has(picked) else ""
 	var text := _filled(lines[picked], slots)
-	var again: String = case.get("again", "")
-	if _told_texts.has(text) and not again.is_empty():
-		text = _filled(again, slots)
+	if _told_texts.has(text) and case.has("again"):
+		text = _again_text(case["again"], slots)
 	return {
 		"thread": thread["id"],
 		"subject": thread["subject"],
@@ -907,6 +906,17 @@ func _beat(thread: Dictionary, case: Dictionary, index: int = CLOSE) -> Dictiona
 		"spoken": spoken,
 		"line": picked,
 	}
+
+
+## The first of a case's "again" lines this game has not told yet, or the last when all are
+## told. A case whose beat comes back often, such as a rival winning the same border fight
+## again and again, has a list, so seed 27 no longer told one fight sentence three times.
+func _again_text(again: Variant, slots: Dictionary) -> String:
+	var lines: Array = again if again is Array else [again]
+	for line: String in lines:
+		if not _told_texts.has(_filled(line, slots)):
+			return _filled(line, slots)
+	return _filled(lines.back(), slots)
 
 
 static func _filled(line: String, slots: Dictionary) -> String:

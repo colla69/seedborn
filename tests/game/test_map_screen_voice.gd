@@ -1,4 +1,4 @@
-## The voice speaks only at 1×: 2× or 4× fades the line that plays, and no new line starts
+## The voice speaks only at 1×: 5× or 10× fades the line that plays, and no new line starts
 ## until the clock runs at 1× again. The clock never waits for the voice.
 extends "res://tests/test_case.gd"
 
@@ -22,7 +22,7 @@ func test_the_clock_runs_on_while_the_voice_speaks() -> void:
 
 
 func test_a_faster_speed_fades_the_voice_and_no_line_starts() -> void:
-	for speed: int in [GameClock.SPEED_2X, GameClock.SPEED_4X]:
+	for speed: int in [GameClock.SPEED_5X, GameClock.SPEED_10X]:
 		var game := GameState.new_game(7, true)
 		var screen := _open_screen(game)
 		var voice := _voice_with_test_audio(screen)
@@ -42,9 +42,9 @@ func test_back_at_1x_the_next_story_speaks() -> void:
 	var game := GameState.new_game(7, true)
 	var screen := _open_screen(game)
 	var voice := _voice_with_test_audio(screen)
-	_press_speed(screen, GameClock.SPEED_4X)
+	_press_speed(screen, GameClock.SPEED_10X)
 	MapClock.run_skip(screen)
-	assert_true(not voice.holds_game(), "silent at 4×")
+	assert_true(not voice.holds_game(), "silent at 10×")
 	_press_speed(screen, GameClock.SPEED_1X)
 	assert_true(not voice.holds_game(), "the speed alone starts no line")
 	MapClock.run_skip(screen)

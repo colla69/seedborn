@@ -730,6 +730,8 @@ func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
 	assert_eq(Phone.problems(phone), [] as Array[String], "the menu on the attack")
 	var fight: Button = screen.get_node("%FightChoice")
 	assert_true(fight.is_visible_in_tree(), "Fight shows on the rival's hex")
+	assert_eq(fight.text.split("\n").size(), 3, "Fight and two lines of detail")
+	assert_eq(fight.autowrap_mode, TextServer.AUTOWRAP_OFF, "no line wraps into a third")
 	var fight_height: float = fight.size.y
 	assert_true(fight_height >= Phone.MIN_TAP_HEIGHT, "Fight is %.0f high" % fight_height)
 	fight.pressed.emit()
@@ -764,7 +766,8 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 	var news: Label = screen.get_node("%FightNews")
 	assert_true(news.visible, "the line shows")
 	assert_true(news.text.contains(game.biome_name(longest)), news.text)
-	assert_true(news.get_line_count() > 1, "the long line wraps")
+	var breaks: int = news.text.split("\n").size()
+	assert_true(news.get_line_count() > breaks, "the long line wraps")
 	assert_eq(news.get_visible_line_count(), news.get_line_count(), "no line is cut off")
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()
@@ -824,7 +827,7 @@ func test_the_map_screens_speed_buttons_fit_a_phone_and_the_skip_is_gone() -> vo
 		assert_eq(screen.find_child(gone, true, false), null, "%s is gone" % gone)
 	var visible_area := Rect2(0, 0, 720, 1280)
 	var bar: Control = screen.get_node("%SpeedBar")
-	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 2× and 4×")
+	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 5× and 10×")
 	for node: Node in bar.get_children():
 		var button := node as Button
 		assert_true(button.is_visible_in_tree(), button.name)
