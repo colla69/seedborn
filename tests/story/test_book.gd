@@ -37,7 +37,12 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 				)
 		)
 		var noted: Array = game.narration.record.filter(
-			func(e: Dictionary) -> bool: return e["kind"] == Narration.RECORD_CHOICE
+			func(e: Dictionary) -> bool:
+				# A drift announced is noted for the story, but it changes nothing yet.
+				return (
+					e["kind"] == Narration.RECORD_CHOICE
+					and not Book.UNTOLD_CHOICES.has(e["choice"])
+				)
 		)
 		assert_eq(_turns_of(noted), _turns_of(_one_per_flee(made)), label)
 		var book_text := " ".join(Book.chapter_one(game)).to_lower()

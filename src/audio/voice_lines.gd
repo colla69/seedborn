@@ -42,6 +42,8 @@ static func all(path: String) -> Array[Dictionary]:
 	_add_cases(lines, Narration.END_THREAD, SINGLE_BEAT, data["end"])
 	_add_cases(lines, Narration.RETURN_THREAD, SINGLE_BEAT, data[Narration.RETURN_THREAD])
 	_add_cases(lines, Narration.SHED_THREAD, SINGLE_BEAT, data[Narration.SHED_THREAD])
+	for id: String in Narration.DRIFT_THREADS:
+		_add_cases(lines, id, SINGLE_BEAT, data[id])
 	return lines
 
 
