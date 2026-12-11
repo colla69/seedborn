@@ -10,6 +10,7 @@ extends RefCounted
 
 const Narration := preload("res://src/story/narration.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 const THREADS_PATH := Narration.DEFAULT_PATH
 const AUDIO_DIR := "res://assets/voice"
 ## Compressed and playable by Godot on every platform without an import step of its own.
@@ -47,7 +48,7 @@ static func all(path: String) -> Array[Dictionary]:
 	_add_cases(lines, Narration.EVOLVED_THREAD, SINGLE_BEAT, data[Narration.EVOLVED_THREAD])
 	_add_cases(lines, Narration.RETURN_THREAD, SINGLE_BEAT, data[Narration.RETURN_THREAD])
 	_add_cases(lines, Narration.SHED_THREAD, SINGLE_BEAT, data[Narration.SHED_THREAD])
-	for id: String in Narration.DRIFT_THREADS:
+	for id: String in Narration.DRIFT_THREADS + MomentBeats.TIE_THREADS:
 		_add_cases(lines, id, SINGLE_BEAT, data[id])
 	return lines
 

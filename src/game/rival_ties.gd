@@ -1,0 +1,97 @@
+## The moments of the species' ties with its rivals, "Rivals that live differently share
+## the land" in research/concept.md, which the narrator tells: a neighbour met, a region
+## first shared, a bond that forms or ends, and neighbours that turn competitors. check()
+## runs before the rivals' turns, so a turn to competitors is told before the fight it
+## starts, and at the end of a turn, after the bond's count. A moment is noted once, on the
+## check where it happens, in game.history and in moments. It lives beside GameState and
+## not in it, since GameState is at its limit of lines. Plain data, no nodes, and no draw.
+##
+##   game.ties.check(game)
+##   for moment: Dictionary in game.ties.take_untold(): print(moment["fact"])
+extends RefCounted
+
+const Niche := preload("res://src/game/niche.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+
+## The first time the species and a neighbour border each other or share a region.
+const NEIGHBOUR_MET := "neighbour_met"
+## The first time they share a region. Once per rival, not per region.
+const SHARED := "shared"
+const BOND_FORMED := "bond_formed"
+## A bond ends because they share no region anymore, or because they became competitors.
+const BOND_ENDED_APART := "bond_ended_apart"
+const BOND_ENDED_RIVALS := "bond_ended_rivals"
+## A neighbour met turns competitor: their niches overlap now.
+const TURNED_COMPETITOR := "turned_competitor"
+## Each fact's history text, with the rival's name.
+const HISTORY := {
+	NEIGHBOUR_MET: "Met the %s as neighbours",
+	SHARED: "Shared land with the %s",
+	BOND_FORMED: "Bonded with the %s",
+	BOND_ENDED_APART: "The bond with the %s ended",
+	BOND_ENDED_RIVALS: "The bond with the %s ended",
+	TURNED_COMPETITOR: "The %s became competitors",
+}
+
+## Every moment, oldest first: {"turn", "fact", "rival" (an index in game.rivals), "slots"}.
+## slots has {rival}, its name, and for a bond formed {gain}, the stat the species gains, and
+## {give}, the stat the rival gains, as lower-case names such as "toughness".
+var moments: Array[Dictionary] = []
+var _told := 0
+## Rival index → true, for the rivals met as neighbours and those that shared a region.
+var _met: Dictionary = {}
+var _shared: Dictionary = {}
+## Rival index → whether it was a neighbour, and whether the bond held, at the last check.
+var _was_neighbour: Dictionary = {}
+var _was_bonded: Dictionary = {}
+
+
+func check(game: RefCounted) -> void:
+	for index: int in game.rivals.size():
+		_check_rival(game, index)
+
+
+## The moments not taken yet, oldest first. Each is taken once.
+func take_untold() -> Array[Dictionary]:
+	var untold := moments.slice(_told)
+	_told = moments.size()
+	return untold
+
+
+func _check_rival(game: RefCounted, index: int) -> void:
+	var held: Dictionary = game.rivals[index]["populations"]
+	var sharing: bool = held.keys().any(func(id: int) -> bool: return game.populations.has(id))
+	var near: bool = sharing or not game.contact.borders(game, index).is_empty()
+	var neighbour := Niche.is_neighbour(game, index)
+	var bonded: bool = game.bond.holds(index)
+	if _met.has(index) and _was_neighbour.get(index, false) and not neighbour:
+		_note(game, index, TURNED_COMPETITOR)
+	if neighbour and near and not _met.has(index):
+		_met[index] = true
+		_note(game, index, NEIGHBOUR_MET)
+	if neighbour and sharing and not _shared.has(index):
+		_shared[index] = true
+		_note(game, index, SHARED)
+	if bonded and not _was_bonded.get(index, false):
+		_note(game, index, BOND_FORMED)
+	if _was_bonded.get(index, false) and not bonded:
+		_note(game, index, BOND_ENDED_APART if neighbour else BOND_ENDED_RIVALS)
+	_was_neighbour[index] = neighbour
+	_was_bonded[index] = bonded
+
+
+func _note(game: RefCounted, index: int, fact: String) -> void:
+	var rival_name: String = game.rivals[index]["name"]
+	var slots := {"rival": rival_name}
+	if fact == BOND_FORMED:
+		slots["gain"] = _stat_name(Niche.of(TraitStats.of(game.rival_traits(index)))[0])
+		slots["give"] = _stat_name(Niche.of(TraitStats.of(game.species_traits()))[0])
+	moments.append({"turn": game.turn, "fact": fact, "rival": index, "slots": slots})
+	game._log(game.HISTORY_EVENT, HISTORY[fact] % rival_name)
+
+
+static func _stat_name(id: String) -> String:
+	for stat: Dictionary in TraitStats.all():
+		if stat["id"] == id:
+			return str(stat["name"]).to_lower()
+	return id

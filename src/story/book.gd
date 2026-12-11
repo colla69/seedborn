@@ -35,13 +35,16 @@ extends RefCounted
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const Story := preload("res://src/evolution/story.gd")
 const Narration := preload("res://src/story/narration.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
 ## The end thread's place is the closing line's, and a return beat's is the return line
 ## of its choice. A drift is told by its loss's choice line; its passages, told again each
-## time a trait drifts, would repeat.
+## time a trait drifts, would repeat. A neighbour met or land shared is a small moment; the
+## book keeps the bond and the turn to competitors.
 const DROPPED_THREADS: Array[String] = [
+	MomentBeats.NEIGHBOUR_THREAD,
 	Narration.END_THREAD,
 	Narration.RETURN_THREAD,
 	Narration.SHED_THREAD,
