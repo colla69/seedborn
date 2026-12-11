@@ -15,6 +15,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"light": {"min": 2}}
   },
   {
@@ -24,6 +25,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"senses": 2},
     "requires": {"light": {"max": 1}}
   },
   {
@@ -33,6 +35,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"temperature": {"max": 1}}
   },
   {
@@ -42,6 +45,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2, "cunning": 1},
     "requires": {"radiation": {"min": 3}}
   },
   {
@@ -51,6 +55,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"strength": 2, "speed": -2},
     "requires": {"atmosphere": {"min": 2}, "light": {"max": 2}}
   },
   {
@@ -60,6 +65,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "senses": 2},
     "requires": {"liquid": {"in": ["ammonia"]}}
   },
   {
@@ -69,6 +75,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": 2, "speed": -2},
     "requires": {"gravity": {"min": 3}}
   },
   {
@@ -78,6 +85,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"speed": 2},
     "requires": {"gravity": {"max": 1}}
   },
   {
@@ -87,6 +95,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "speed": 2},
     "requires": {
       "atmosphere": {"min": 3},
       "gravity": {"max": 2},
@@ -100,6 +109,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"speed": 2},
     "requires": {"liquid": {"in": ["water", "ammonia"]}}
   },
   {
@@ -109,6 +119,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "stealth": 1, "speed": 2},
     "requires": {"liquid": {"in": ["none"]}}
   },
   {
@@ -118,6 +129,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "speed": 2},
     "requires": {
       "temperature": {"max": 1},
       "chemistry": {"any": ["carbon", "iron", "copper", "sulfur"]}
@@ -130,6 +142,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": 2},
     "requires": {"radiation": {"min": 2}, "light": {"min": 3}}
   },
   {
@@ -139,6 +152,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 3, "speed": -2},
     "requires": {"light": {"min": 3}}
   },
   {
@@ -148,6 +162,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"radiation": {"min": 3}}
   },
   {
@@ -157,6 +172,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"temperature": {"min": 3}}
   },
   {
@@ -166,6 +182,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"atmosphere": {"max": 1}, "temperature": {"max": 2}}
   },
   {
@@ -175,6 +192,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"atmosphere": {"min": 2}}
   },
   {
@@ -184,6 +202,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"hardiness": 3},
     "requires": {"liquid": {"in": ["water"]}}
   },
   {
@@ -193,6 +212,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {}
   },
   {
@@ -202,6 +222,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"speed": 2},
     "requires": {}
   },
   {
@@ -211,6 +232,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"strength": 2, "stealth": -2},
     "requires": {}
   },
   {
@@ -220,6 +242,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"strength": 2, "stealth": -2},
     "requires": {}
   },
   {
@@ -229,6 +252,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "speed": 2},
     "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}}
   },
   {
@@ -238,6 +262,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "speed": 2, "hardiness": 1},
     "requires": {"temperature": {"max": 1}}
   },
   {
@@ -247,6 +272,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "speed": 2},
     "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}}
   },
   {
@@ -256,6 +282,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -265,6 +292,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": -2, "speed": 2},
     "requires": {"chemistry": {"any": ["carbon"]}, "gravity": {"max": 2}}
   },
   {
@@ -274,6 +302,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"min": 1}}
   },
   {
@@ -283,6 +312,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
   },
   {
@@ -292,6 +322,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": 2},
     "requires": {"chemistry": {"any": ["iron"]}, "gravity": {"max": 3}}
   },
   {
@@ -301,6 +332,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"strength": 1, "hardiness": 2},
     "requires": {"chemistry": {"any": ["iron"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -310,6 +342,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2, "cunning": 1},
     "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -319,6 +352,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"speed": 2},
     "requires": {"chemistry": {"any": ["copper"]}, "radiation": {"min": 1}}
   },
   {
@@ -328,6 +362,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {
       "chemistry": {"any": ["copper"]},
       "liquid": {"in": ["water", "ammonia", "methane"]}
@@ -340,6 +375,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"chemistry": {"any": ["crystal"]}, "light": {"min": 2}}
   },
   {
@@ -349,6 +385,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": 2, "speed": -2},
     "requires": {"chemistry": {"any": ["crystal"]}, "temperature": {"max": 3}}
   },
   {
@@ -358,6 +395,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"chemistry": {"any": ["crystal"]}, "light": {"min": 1}}
   },
   {
@@ -367,6 +405,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"chemistry": {"any": ["silicon"]}, "temperature": {"min": 3}}
   },
   {
@@ -376,6 +415,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"toughness": 2},
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -385,6 +425,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"hardiness": 2},
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["molten_rock"]}}
   },
   {
@@ -394,6 +435,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2, "hardiness": 1},
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["methane"]}}
   },
   {
@@ -403,6 +445,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "stealth": 1, "speed": -2},
     "requires": {"chemistry": {"any": ["silicon"]}, "liquid": {"in": ["none"]}}
   },
   {
@@ -412,6 +455,7 @@
     "kind": "sense",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"stealth": -2, "senses": 2},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 1}}
   },
   {
@@ -421,6 +465,7 @@
     "kind": "body",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"strength": 1, "toughness": -2, "speed": 2},
     "requires": {"chemistry": {"any": ["sulfur"]}, "temperature": {"min": 1}}
   },
   {
@@ -430,6 +475,7 @@
     "kind": "metabolism",
     "tier": 1,
     "after": ["seed_of_life"],
+    "stats": {"fertility": 2, "speed": -2},
     "requires": {"chemistry": {"any": ["sulfur"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -440,6 +486,7 @@
     "tier": 2,
     "after": ["jelly_body", "fluff_coat", "dust_scales", "squat_shell", "rock_licker"],
     "excludes": ["spring_limbs"],
+    "stats": {"strength": 1, "toughness": 3},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
   {
@@ -450,6 +497,7 @@
     "tier": 3,
     "after": ["thorn_hide"],
     "needs_region": ["plains", "highlands"],
+    "stats": {"toughness": 4, "fertility": -4},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
   {
@@ -460,6 +508,7 @@
     "tier": 2,
     "after": ["jelly_body", "stilt_legs", "fin_tail", "rock_licker", "quick_gut"],
     "excludes": ["thorn_hide"],
+    "stats": {"speed": 3},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
   {
@@ -470,6 +519,7 @@
     "tier": 3,
     "after": ["spring_limbs"],
     "needs_region": ["plains", "dust_desert"],
+    "stats": {"toughness": -4, "speed": 4},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["none", "molten_rock"]}}
   },
   {
@@ -480,6 +530,7 @@
     "tier": 2,
     "after": ["jelly_body", "fin_tail", "brine_filter", "squat_shell", "rock_licker"],
     "excludes": ["dart_fins"],
+    "stats": {"toughness": 3, "speed": -3},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
   },
   {
@@ -490,6 +541,7 @@
     "tier": 3,
     "after": ["clam_shell"],
     "needs_region": ["shallows"],
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
   },
   {
@@ -500,6 +552,7 @@
     "tier": 2,
     "after": ["fin_tail", "jelly_body", "stilt_legs", "rock_licker", "quick_gut"],
     "excludes": ["clam_shell"],
+    "stats": {"toughness": -3, "speed": 3},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
   },
   {
@@ -510,6 +563,7 @@
     "tier": 3,
     "after": ["dart_fins"],
     "needs_region": ["open_sea"],
+    "stats": {"toughness": -4, "speed": 4},
     "requires": {"chemistry": {"any": ["carbon"]}, "liquid": {"in": ["water", "ammonia", "methane"]}}
   },
   {
@@ -519,6 +573,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["scent_tendrils", "echo_horn", "tremor_whiskers", "glow_eyes", "heat_pits"],
+    "stats": {"stealth": -3, "senses": 3},
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -528,6 +583,7 @@
     "kind": "sense",
     "tier": 3,
     "after": ["scent_map"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"min": 1}}
   },
   {
@@ -537,6 +593,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["tremor_whiskers", "glow_eyes", "heat_pits", "echo_horn"],
+    "stats": {"senses": 3},
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 1}}
   },
   {
@@ -546,6 +603,7 @@
     "kind": "sense",
     "tier": 3,
     "after": ["ground_ears"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {"chemistry": {"any": ["carbon"]}, "atmosphere": {"max": 1}}
   },
   {
@@ -555,6 +613,7 @@
     "kind": "metabolism",
     "tier": 2,
     "after": ["quick_gut", "rock_licker", "brine_filter"],
+    "stats": {"fertility": 3, "speed": -3},
     "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"max": 3}}
   },
   {
@@ -564,6 +623,7 @@
     "kind": "metabolism",
     "tier": 3,
     "after": ["gut_garden"],
+    "stats": {"fertility": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["carbon"]}, "temperature": {"max": 3}}
   },
   {
@@ -574,6 +634,7 @@
     "tier": 2,
     "after": ["plated_hide", "squat_shell", "rock_licker"],
     "excludes": ["wire_limbs"],
+    "stats": {"toughness": 3, "speed": -3},
     "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
   },
   {
@@ -583,6 +644,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["ironclad"],
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
   },
   {
@@ -592,6 +654,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["ironclad"],
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
   },
   {
@@ -602,6 +665,7 @@
     "tier": 2,
     "after": ["plated_hide", "stilt_legs", "rust_lungs", "rock_licker"],
     "excludes": ["ironclad"],
+    "stats": {"speed": 3},
     "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
   },
   {
@@ -612,6 +676,7 @@
     "tier": 3,
     "after": ["wire_limbs"],
     "needs_region": ["plains", "dust_desert"],
+    "stats": {"speed": 4},
     "requires": {"chemistry": {"any": ["iron"]}, "geology": {"any": ["iron"]}}
   },
   {
@@ -621,6 +686,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["magnet_sense", "tremor_whiskers", "heat_pits", "glow_eyes", "echo_horn"],
+    "stats": {"stealth": -3, "senses": 3},
     "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
   },
   {
@@ -630,6 +696,7 @@
     "kind": "sense",
     "tier": 3,
     "after": ["ore_sense"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {"chemistry": {"any": ["iron"]}, "radiation": {"max": 3}}
   },
   {
@@ -639,6 +706,7 @@
     "kind": "metabolism",
     "tier": 2,
     "after": ["rust_lungs", "rock_licker"],
+    "stats": {"hardiness": 3},
     "requires": {"chemistry": {"any": ["iron"]}, "temperature": {"max": 3}}
   },
   {
@@ -649,6 +717,7 @@
     "tier": 3,
     "after": ["ore_gizzard"],
     "needs_region": ["volcanic_vents"],
+    "stats": {"hardiness": 4},
     "requires": {"chemistry": {"any": ["iron"]}, "temperature": {"max": 3}}
   },
   {
@@ -659,6 +728,7 @@
     "tier": 2,
     "after": ["coil_tail", "squat_shell", "rock_licker"],
     "excludes": ["spark_legs"],
+    "stats": {"toughness": 3},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -668,6 +738,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["verdigris_plates"],
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -678,6 +749,7 @@
     "tier": 2,
     "after": ["coil_tail", "stilt_legs", "glider_flaps", "spark_talk", "rock_licker"],
     "excludes": ["verdigris_plates"],
+    "stats": {"speed": 3, "cunning": 1},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -688,6 +760,7 @@
     "tier": 3,
     "after": ["spark_legs"],
     "needs_region": ["highlands"],
+    "stats": {"toughness": -4, "speed": 4},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -697,6 +770,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["spark_talk", "spark_feelers", "echo_horn", "glow_eyes", "tremor_whiskers"],
+    "stats": {"stealth": -3, "senses": 3},
     "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"max": 3}}
   },
   {
@@ -706,6 +780,7 @@
     "kind": "sense",
     "tier": 3,
     "after": ["signal_web"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {"chemistry": {"any": ["copper"]}, "atmosphere": {"max": 3}}
   },
   {
@@ -715,6 +790,7 @@
     "kind": "metabolism",
     "tier": 2,
     "after": ["current_sipper", "rad_belly", "rock_licker"],
+    "stats": {"fertility": 3, "toughness": -3},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -725,6 +801,7 @@
     "tier": 3,
     "after": ["charge_cells"],
     "needs_region": ["highlands", "plains"],
+    "stats": {"fertility": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["copper"]}, "geology": {"any": ["copper"]}}
   },
   {
@@ -735,6 +812,7 @@
     "tier": 2,
     "after": ["facet_shell", "squat_shell", "rock_licker"],
     "excludes": ["glass_frame"],
+    "stats": {"toughness": 3},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -744,6 +822,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["diamond_plates"],
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -754,6 +833,7 @@
     "tier": 2,
     "after": ["light_lattice", "facet_shell", "rock_licker"],
     "excludes": ["diamond_plates"],
+    "stats": {"toughness": -3, "senses": 1, "speed": 3},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -763,6 +843,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["glass_frame"],
+    "stats": {"toughness": -4, "speed": 4},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -772,6 +853,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["prism_eyes", "glow_eyes", "spark_feelers", "heat_pits", "tremor_whiskers"],
+    "stats": {"stealth": -3, "senses": 3},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -782,6 +864,7 @@
     "tier": 3,
     "after": ["rainbow_sight"],
     "needs_region": ["crystal_spires", "highlands"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -791,6 +874,7 @@
     "kind": "metabolism",
     "tier": 2,
     "after": ["light_lattice", "rock_licker"],
+    "stats": {"fertility": 3, "speed": -3},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -801,6 +885,7 @@
     "tier": 3,
     "after": ["layer_growth"],
     "needs_region": ["crystal_spires", "deep_caves"],
+    "stats": {"fertility": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["crystal"]}, "gravity": {"min": 2}}
   },
   {
@@ -811,6 +896,7 @@
     "tier": 2,
     "after": ["magma_crust", "dust_scales", "squat_shell", "rock_licker"],
     "excludes": ["sand_skimmer"],
+    "stats": {"toughness": 4},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -823,6 +909,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["basalt_hide"],
+    "stats": {"toughness": 4, "speed": -4},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -836,6 +923,7 @@
     "tier": 2,
     "after": ["dust_scales", "magma_crust", "stilt_legs", "frost_chimes", "rock_licker"],
     "excludes": ["basalt_hide"],
+    "stats": {"toughness": -3, "speed": 3},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -849,6 +937,7 @@
     "tier": 3,
     "after": ["sand_skimmer"],
     "needs_region": ["dust_desert", "ice_sheet"],
+    "stats": {"toughness": -4, "speed": 4},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -861,6 +950,7 @@
     "kind": "sense",
     "tier": 2,
     "after": ["heat_shimmer", "frost_chimes", "tremor_whiskers", "heat_pits", "glow_eyes"],
+    "stats": {"stealth": -3, "senses": 3},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -874,6 +964,7 @@
     "tier": 3,
     "after": ["ground_song"],
     "needs_region": ["deep_caves"],
+    "stats": {"senses": 4},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -886,6 +977,7 @@
     "kind": "metabolism",
     "tier": 2,
     "after": ["lava_lungs", "dust_grinder", "rock_licker"],
+    "stats": {"fertility": 3, "toughness": 1, "speed": -3},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -899,6 +991,7 @@
     "tier": 3,
     "after": ["stone_stomach"],
     "needs_region": ["deep_caves", "volcanic_vents"],
+    "stats": {"fertility": 4, "speed": -4},
     "requires": {
       "chemistry": {"any": ["silicon"]},
       "liquid": {"in": ["molten_rock", "methane", "none"]}
@@ -912,6 +1005,7 @@
     "tier": 2,
     "after": ["acid_spit", "fluff_coat", "squat_shell", "rock_licker"],
     "excludes": ["puff_sacs", "fume_claws"],
+    "stats": {"toughness": 3},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -922,6 +1016,7 @@
     "tier": 2,
     "after": ["acid_spit", "rock_licker"],
     "excludes": ["crust_coat"],
+    "stats": {"strength": 3, "stealth": -3},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -931,6 +1026,7 @@
     "kind": "body",
     "tier": 3,
     "after": ["crust_coat"],
+    "stats": {"strength": 1, "toughness": 4},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -941,6 +1037,7 @@
     "tier": 2,
     "after": ["stink_belly", "rock_licker", "glider_flaps", "stilt_legs"],
     "excludes": ["crust_coat"],
+    "stats": {"toughness": -3, "speed": 3},
     "requires": {
       "chemistry": {"any": ["sulfur"]},
       "light": {"max": 2},
@@ -956,6 +1053,7 @@
     "tier": 3,
     "after": ["puff_sacs"],
     "needs_region": ["highlands", "plains"],
+    "stats": {"toughness": -4, "speed": 4},
     "requires": {
       "chemistry": {"any": ["sulfur"]},
       "light": {"max": 2},
@@ -972,6 +1070,7 @@
     "after": [
       "vent_feelers", "heat_pits", "tremor_whiskers", "echo_horn", "spark_feelers", "glow_eyes"
     ],
+    "stats": {"senses": 3},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -982,6 +1081,7 @@
     "tier": 3,
     "after": ["fume_tongue"],
     "needs_region": ["deep_caves"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -992,6 +1092,7 @@
     "tier": 2,
     "after": ["stink_belly", "rock_licker"],
     "needs_region": ["volcanic_vents", "deep_caves"],
+    "stats": {"fertility": 3, "speed": -3},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -1001,6 +1102,7 @@
     "kind": "metabolism",
     "tier": 3,
     "after": ["vent_garden"],
+    "stats": {"fertility": 4, "speed": -4},
     "requires": {"chemistry": {"any": ["sulfur"]}, "light": {"max": 2}}
   },
   {
@@ -1014,6 +1116,7 @@
       "drift_fronds", "scent_tendrils", "magnet_sense", "spark_talk", "prism_eyes",
       "heat_shimmer", "frost_chimes", "vent_feelers"
     ],
+    "stats": {"stealth": -3, "senses": 3},
     "requires": {}
   },
   {
@@ -1023,6 +1126,7 @@
     "kind": "sense",
     "tier": 3,
     "after": ["sharp_wits", "rainbow_sight", "ground_song", "fume_tongue"],
+    "stats": {"stealth": -4, "senses": 4},
     "requires": {}
   },
   {
@@ -1037,6 +1141,7 @@
       "acid_spit", "stubby_legs", "grip_claws", "burrow_claws", "paddle_flippers", "frost_feet",
       "heat_soles"
     ],
+    "stats": {"toughness": 3},
     "requires": {}
   },
   {
@@ -1049,6 +1154,7 @@
       "sturdy_frame", "thorn_hide", "spring_limbs", "clam_shell", "dart_fins", "wire_limbs",
       "spark_legs", "sand_skimmer", "puff_sacs", "fume_claws"
     ],
+    "stats": {"toughness": 4},
     "requires": {}
   },
   {
@@ -1062,6 +1168,7 @@
       "rock_licker", "quick_gut", "rust_lungs", "current_sipper", "light_lattice",
       "lava_lungs", "dust_grinder", "stink_belly"
     ],
+    "stats": {"fertility": 3, "speed": -3},
     "requires": {}
   },
   {
@@ -1071,6 +1178,7 @@
     "kind": "metabolism",
     "tier": 3,
     "after": ["fat_stores", "charge_cells", "layer_growth", "stone_stomach", "ore_gizzard"],
+    "stats": {"fertility": 4, "speed": -4},
     "requires": {}
   }
 ]

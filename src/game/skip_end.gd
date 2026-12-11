@@ -1,4 +1,4 @@
-## Parts of the end of a skip in a GameState: the pressure points, and the predators
+## Parts of the end of a skip in a GameState: the pressure and survival points, and the predators
 ## breeding and starving. They live beside GameState and not in it, since GameState is at
 ## its limit of lines.
 ##
@@ -18,6 +18,19 @@ static func pressure_points(game: RefCounted) -> int:
 			var lacking := floori(size * (game.GROWTH_FIT - region_fit) / 100.0)
 			pressure += floori(lacking / float(game.PRESSURE_DIVISOR))
 	return pressure
+
+
+## EVENT_SURVIVAL_POINTS for each region, of an event that ends this turn, that still
+## has a population.
+static func survival_points(game: RefCounted) -> int:
+	var points := 0
+	for event: Dictionary in game.events:
+		if event["end_turn"] != game.turn:
+			continue
+		for region_id: int in event["regions"]:
+			if game.populations.has(region_id):
+				points += game.EVENT_SURVIVAL_POINTS
+	return points
 
 
 ## Predators multiply on what they ate this turn and starve at PREDATOR_DEATH_PERCENT, so

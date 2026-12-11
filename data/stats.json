@@ -1,0 +1,10 @@
+[
+  {"id": "fertility", "name": "Fertility", "short": "FER", "color": "#7ed957"},
+  {"id": "strength", "name": "Strength", "short": "STR", "color": "#e5533d"},
+  {"id": "toughness", "name": "Toughness", "short": "TGH", "color": "#b08d57"},
+  {"id": "stealth", "name": "Stealth", "short": "STL", "color": "#8a7fd1"},
+  {"id": "senses", "name": "Senses", "short": "SEN", "color": "#f2c94c"},
+  {"id": "speed", "name": "Speed", "short": "SPD", "color": "#4cc3f2"},
+  {"id": "hardiness", "name": "Hardiness", "short": "HRD", "color": "#5fbfa0"},
+  {"id": "cunning", "name": "Cunning", "short": "CUN", "color": "#e07ad1"}
+]

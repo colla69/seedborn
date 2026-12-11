@@ -35,6 +35,7 @@ const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const Mutation := preload("res://src/game/mutation.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
 
 # First guesses, to tune by play.
@@ -175,10 +176,12 @@ var predator_kinds: Dictionary = {}
 ## {"turn": int, "kind": String, "text": String, "region": int}, kind one of the HISTORY_
 ## constants, region NO_REGION when the entry is not about one region.
 var history: Array[Dictionary] = []
-## The narrator's threads, and the beats it told at the last end_turn(), as
-## Narration.tell() returns them.
+## The narrator's threads, and the last passage it told, as Narration.tell() returns it.
+## A passage comes after a moment and now and then, see story_timing.gd, so a skip can
+## tell several or none. Every passage is in narration.record.
 var narration: RefCounted
 var last_story: Array[Dictionary] = []
+var story := StoryTiming.new()
 ## The index in events of the announced event whose choice waits for the player: flee()
 ## or stay(). At most one opens a turn: the first event announced on it that hits a
 ## region the species holds.
@@ -240,7 +243,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.contact.open(game)
 	game.narration = Narration.create(game, GROWTH_FIT, ANNOUNCE_TURNS)
 	# An event can be announced before the first turn, and its choice must show then.
-	game._tell_story()
+	game.story.tell(game, game.turn)
 	return game
 
 
@@ -269,6 +272,7 @@ func start_skip() -> void:
 func run_step(step: int) -> void:
 	_live_step(step)
 	last_steps.append(populations.duplicate())
+	story.after_step(self, step)
 
 
 func finish_skip() -> void:
@@ -278,7 +282,7 @@ func finish_skip() -> void:
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
 	last_base_points = BASE_POINTS + last_regions_held
-	last_survival_points = _survival_points()
+	last_survival_points = SkipEnd.survival_points(self)
 	last_trait_points = TraitEffects.points(species_traits())
 	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
 	evolution_points += gained
@@ -292,7 +296,7 @@ func finish_skip() -> void:
 	)
 	contact.open(self)
 	mutation.open(self)
-	_tell_story()
+	story.check(self, turn - 1)
 
 
 ## One inner step of a skip: each population is born and dies once by the rules above.
@@ -302,10 +306,12 @@ func _live_step(step: int) -> void:
 		var size: int = populations[region_id]
 		var change := _next_size(region_id, size, fit(region_id), unlocked, step)
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
+		story.count_births(region_id, change["births"])
 		var deaths: Dictionary = change["deaths"]
 		var counted: Dictionary = last_deaths.get(region_id, {})
 		for cause: String in deaths:
 			counted[cause] = counted.get(cause, 0) + deaths[cause]
+			story.count_deaths(region_id, cause, deaths[cause])
 		last_deaths[region_id] = counted
 		var next: int = change["next"]
 		if next <= 0:
@@ -313,10 +319,6 @@ func _live_step(step: int) -> void:
 			_log(HISTORY_REGION, "Lost %s" % _region_names[region_id], region_id)
 			continue
 		populations[region_id] = next
-
-
-func _tell_story() -> void:
-	last_story = narration.tell(self)
 
 
 ## A region's population after one inner step by the species' rules, as
@@ -406,6 +408,7 @@ func flee() -> bool:
 	for where: String in left:
 		narration.note_left(where)
 	_answer(FLED)
+	story.after_action(self)
 	return true
 
 
@@ -431,6 +434,7 @@ func stay() -> bool:
 		_log(HISTORY_ACTION, "Stayed for the %s" % event_name)
 		narration.note_choice(self, "stay", {"event": event_name.to_lower()})
 	_answer(STAYED)
+	story.after_action(self)
 	return true
 
 
@@ -447,6 +451,7 @@ func spread(from_id: int, to_id: int) -> bool:
 		return false
 	if rival_at(to_id) != NO_RIVAL:
 		RivalTurn.species_attack(self, from_id, to_id)
+		story.after_action(self)
 		return true
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving: int = floori(populations[from_id] / 2.0)
@@ -454,6 +459,7 @@ func spread(from_id: int, to_id: int) -> bool:
 	populations[from_id] -= moving
 	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
 	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
+	story.after_action(self)
 	return true
 
 
@@ -474,6 +480,7 @@ func move(from_id: int, to_id: int) -> bool:
 	narration.note_choice(self, "move", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving := _relocate(from_id, to_id)
 	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
+	story.after_action(self)
 	return true
 
 
@@ -590,6 +597,7 @@ func unlock(trait_id: String) -> bool:
 	unlocked.append(trait_id)
 	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
 	narration.note_choice(self, "unlock", slots, {"why": why})
+	story.after_action(self)
 	return true
 
 
@@ -693,19 +701,6 @@ func total_population() -> int:
 	return total
 
 
-## EVENT_SURVIVAL_POINTS for each region, of an event that ends this turn, that still
-## has a population.
-func _survival_points() -> int:
-	var points := 0
-	for event: Dictionary in events:
-		if event["end_turn"] != turn:
-			continue
-		for region_id: int in event["regions"]:
-			if populations.has(region_id):
-				points += EVENT_SURVIVAL_POINTS
-	return points
-
-
 ## What end_turn() did on this turn: the events that ended, the survivors' points and
 ## the points gained in all.
 func _log_turn_end(gained: int) -> void:
@@ -749,6 +744,8 @@ func _log_arrival(region_id: int) -> void:
 
 func _log(kind: String, text: String, region_id: int = NO_REGION) -> void:
 	history.append({"turn": turn, "kind": kind, "text": text, "region": region_id})
+	if kind != HISTORY_ACTION and kind != HISTORY_POINTS:
+		story.moment = true
 
 
 func _event_name(event: Dictionary) -> String:
