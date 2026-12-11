@@ -23,6 +23,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const EventFacts := preload("res://src/story/event_facts.gd")
+const ReachFacts := preload("res://src/story/reach_facts.gd")
 const Passage := preload("res://src/story/passage.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
@@ -118,11 +119,6 @@ const RECORD_CHOICE := "choice"
 ## - life_began: no time has passed yet: the opening tell of new_game();
 ## - life_confined: the species holds the region where life began and no other;
 ## - life_spread_out: the species holds a region other than the one where life began;
-## - region_wanted: the region is closed to the species, a trait of the tree would open
-##   it, the species does not hold it but holds a neighbor of it;
-## - region_closed: the region is closed to the species, which does not hold it;
-## - region_opened: the region is open to the species, which does not hold it;
-## - region_out_of_reach: the species holds neither the region nor any neighbor of it;
 ## - region_boom: the species holds the region, with more there than at the last tell,
 ##   and births of BOOM_PERCENT or more of those there at the last tell;
 ## - region_hungry: the species holds the region, and some there died of hunger;
@@ -134,7 +130,8 @@ const RECORD_CHOICE := "choice"
 ##   live there: a rival neighbour shares it, and they cannot grow past it;
 ## - returned: the player spread or moved back into a land the story had told them gone
 ##   from, by a flee or a gone beat.
-## The facts of the predators and the rivals are in src/story/enemy_facts.gd.
+## The facts of the predators and the rivals are in src/story/enemy_facts.gd, those of
+## whether the species can reach a region in src/story/reach_facts.gd.
 const FACTS: Array[String] = [
 	"event_announced",
 	"event_coming",
@@ -721,30 +718,9 @@ func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
 	return false
 
 
-## The facts of whether the species can reach the region.
-func _holds_reach_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	if game.populations.has(subject):
-		return false
-	var next_to: bool = game.region_map.regions[subject]["neighbors"].any(
-		func(id: int) -> bool: return game.populations.has(id)
-	)
-	match fact:
-		"region_wanted":
-			var near := _near(game, subject) != NO_REGION
-			return not game.is_open(subject) and near and not game.openers_of(subject).is_empty()
-		"region_closed":
-			return not game.is_open(subject)
-		"region_opened":
-			return game.is_open(subject)
-		"region_out_of_reach":
-			return not next_to
-	push_error("threads.json names an unknown fact: %s" % fact)
-	return false
-
-
 func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	if fact in ["region_wanted", "region_closed", "region_opened", "region_out_of_reach"]:
-		return _holds_reach_fact(fact, game, subject)
+	if ReachFacts.FACTS.has(fact):
+		return ReachFacts.holds(fact, game, subject, _near(game, subject) != NO_REGION)
 	var held: bool = game.populations.has(subject)
 	var holds := false
 	match fact:
