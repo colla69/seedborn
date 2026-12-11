@@ -3,7 +3,8 @@ extends "res://tests/test_case.gd"
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 
-const TreeScreen := preload("res://src/game/tree_screen.gd")const TraitWorth := preload("res://src/game/trait_worth.gd")
+const TreeScreen := preload("res://src/game/tree_screen.gd")
+const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
