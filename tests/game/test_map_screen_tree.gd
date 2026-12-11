@@ -1,0 +1,129 @@
+## The skill tree opens over the map, and time runs on while it is open.
+extends "res://tests/test_case.gd"
+
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+const GameClock := preload("res://src/game/game_clock.gd")
+const TreeScreen := preload("res://src/game/tree_screen.gd")
+const MapClock := preload("res://tests/game/map_clock.gd")
+
+
+func test_evolve_opens_the_tree_over_the_map_and_back_closes_it() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var tree := _open_tree(map)
+	assert_true(tree is TreeScreen, "the tree opened")
+	assert_eq(tree.get_parent(), map, "over the map, not in its place")
+	assert_true(map.is_inside_tree(), "the map stays")
+	tree.get_node("%BackButton").pressed.emit()
+	assert_eq(map.shown_screen(), map, "Back shows the map again")
+	assert_true(not tree.is_inside_tree(), "the tree is gone")
+	map.free()
+
+
+func test_time_runs_while_the_tree_is_open() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var tree := _open_tree(map)
+	var year: Label = tree.get_node("%TopBar/%Turn")
+	var before := year.text
+	assert_true(map.clock_runs(), "the tree does not hold the clock")
+	map.pass_time(MapClock.step_seconds(map) * 1.5)
+	assert_true(map.get("_clock").years_into_skip() > 0.0, "the clock ran")
+	assert_true(year.text != before, "the tree's year moved: %s" % year.text)
+	assert_eq(year.text, (map.get_node("%TopBar/%Turn") as Label).text, "as on the map")
+	map.free()
+
+
+func test_a_panel_opened_from_the_tree_holds_the_clock() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var tree := _open_tree(map)
+	tree.get_node("%TopBar/%StatsButton").pressed.emit()
+	assert_true(not map.clock_runs(), "the Species sheet holds the clock")
+	map.pass_time(MapClock.step_seconds(map) * 3.0)
+	assert_eq(map.get("_clock").years_into_skip(), 0.0, "no years pass under it")
+	tree.get_node("%TopBar/%StatsButton").pressed.emit()
+	assert_true(map.clock_runs(), "closed, it lets the clock go")
+	map.free()
+
+
+func test_a_choice_that_opens_shows_above_the_tree_and_holds_the_clock() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	_set_speed(map, GameClock.SPEED_10X)
+	var tree := _open_tree(map)
+	var skips := 50
+	map.pass_time(MapClock.step_seconds(map) * GameState.SKIP_STEPS * skips)
+	var popup: Control = map.get_node("%ChoicePopup")
+	assert_true(game.turn < skips + 1, "something stopped the clock")
+	assert_true(popup.is_visible_in_tree(), "a choice waits")
+	assert_true(popup.get_index() > tree.get_index(), "above the tree")
+	assert_true(not map.clock_runs(), "and holds the clock")
+	assert_eq(map.shown_screen(), tree, "the tree stays open beneath it")
+	map.free()
+
+
+func test_the_tree_shows_new_ep_and_what_the_species_can_afford() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var id := _trait_only_ep_holds_back(game)
+	assert_true(id != "", "seed 42 has a trait only EP holds back")
+	game.evolution_points = 0
+	var tree := _open_tree(map)
+	assert_true(game.node_state(id) != GameState.NodeState.CAN_UNLOCK, "too dear at 0 EP")
+	game.evolution_points = 100
+	map.pass_time(MapClock.step_seconds(map) * 1.5)
+	assert_eq(game.node_state(id), GameState.NodeState.CAN_UNLOCK, "affordable now")
+	var points: Label = tree.get_node("%TopBar/%Points")
+	assert_eq(points.text, "%d EP" % game.evolution_points)
+	var button: Button = tree.get_node("%Canvas").get_node(NodePath(id))
+	var style := button.get_theme_stylebox("normal") as StyleBoxFlat
+	var can_unlock: Dictionary = TreeScreen.LOOKS[GameState.NodeState.CAN_UNLOCK]
+	assert_eq(style.border_color, can_unlock["outline"], "the tree marks it affordable")
+	map.free()
+
+
+func test_a_trait_evolved_on_the_open_tree_shows_on_the_map_after_back() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var id := _trait_only_ep_holds_back(game)
+	var tree := _open_tree(map)
+	(tree.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
+	tree.get_node("%UnlockButton").pressed.emit()
+	assert_true(game.unlocked.has(id), "evolved")
+	tree.get_node("%BackButton").pressed.emit()
+	var points: Label = map.get_node("%TopBar/%Points")
+	assert_eq(points.text, "%d EP" % game.evolution_points, "the map shows the EP it cost")
+	map.free()
+
+
+## A trait the species can evolve with 100 EP and not with none. Leaves game at 100 EP.
+func _trait_only_ep_holds_back(game: RefCounted) -> String:
+	for entry: Dictionary in game.tree:
+		game.evolution_points = 0
+		var too_dear: bool = game.can_unlock(entry["id"]) != ""
+		game.evolution_points = 100
+		if too_dear and game.can_unlock(entry["id"]) == "":
+			return entry["id"]
+	return ""
+
+
+func _open_tree(map: Control) -> Control:
+	map.get_node("%EvolveButton").pressed.emit()
+	return map.shown_screen()
+
+
+func _set_speed(map: Control, speed: int) -> void:
+	var button: Button = map.get("_speed_buttons")[speed]
+	button.button_pressed = true
+	button.pressed.emit()
+
+
+## Seed 42 opens on a choice, which holds the clock: Stay answers it.
+func _open_answered(game: RefCounted) -> Control:
+	var map: Control = MapScreenScene.instantiate()
+	map.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	map.get_node("%StayButton").pressed.emit()
+	return map

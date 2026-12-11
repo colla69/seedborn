@@ -358,10 +358,12 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 	)
 	assert_eq(map.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points)
 	map.get_node("%EvolveButton").pressed.emit()
-	var again: Control = root.get_node("TreeScreen")
+	var again: Control = map.shown_screen()
+	assert_true(again is TreeScreen, "Evolve opens the tree")
 	assert_true(again.get_node("%Canvas").has_node(NodePath(id)), id)
 	assert_true(game.unlocked.has(id), id)
-	for node: Node in [screen, map, again]:
+	# The map frees the tree it holds.
+	for node: Node in [screen, map]:
 		node.free()
 
 
