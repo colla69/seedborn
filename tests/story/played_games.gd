@@ -18,6 +18,7 @@ const STORY_TURNS := 45
 static var _cache: Dictionary = {}
 static var _stories: Dictionary = {}
 static var _died_on: Dictionary = {}
+static var _held: Dictionary = {}
 
 
 static func played(seed_value: int) -> RefCounted:
@@ -45,14 +46,23 @@ static func passages_of(seed_value: int) -> Array[Array]:
 	if not _stories.has(seed_value):
 		var game: RefCounted = GameState.new_game(seed_value, seed_value % 2 == 0)
 		var turns: Array[Array] = []
+		var regions: Array[Array] = []
 		_died_on[seed_value] = -1
 		for turn: int in STORY_TURNS:
 			ScriptedPlay.play_turn(game)
 			turns.append(game.story.last_turn_passages(game))
+			regions.append(game.populations.keys())
 			if game.populations.is_empty() and _died_on[seed_value] < 0:
 				_died_on[seed_value] = turn
 		_stories[seed_value] = turns
+		_held[seed_value] = regions
 	return _stories[seed_value]
+
+
+## The regions the species held after each of the turns of stories(), oldest first.
+static func held(seed_value: int) -> Array[Array]:
+	passages_of(seed_value)
+	return _held[seed_value]
 
 
 ## The index in stories() of the turn after which the species of the seed had died out,

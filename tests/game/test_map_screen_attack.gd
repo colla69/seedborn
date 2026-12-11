@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const FightRule := preload("res://src/game/fight_rule.gd")
 
 const SPECIES_REGION := FightGame.SPECIES_REGION
 const RIVAL_REGION := FightGame.RIVAL_REGION
@@ -35,7 +36,7 @@ func test_a_winning_fight_says_so_and_attacks_at_once() -> void:
 	assert_true(expected.spread(SPECIES_REGION, RIVAL_REGION), "the direct spread")
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight\n10 attack · fit %s · you win" % _fits(game))
+	assert_eq(fight.text, "Fight\n10 attack · you win\n%s" % _stats(game))
 	assert_true(not fight.has_theme_stylebox_override("normal"), "no warning on a win")
 	fight.pressed.emit()
 	assert_true(not screen.get_node("%AttackConfirm").visible, "a win needs no question")
@@ -49,7 +50,7 @@ func test_a_losing_fight_names_the_dead_and_looks_like_a_warning() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight\n10 attack · fit %s · all 10 die" % _fits(game))
+	assert_eq(fight.text, "Fight\n10 attack · all 10 die\n%s" % _stats(game))
 	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a loss")
 	screen.free()
 
@@ -58,7 +59,7 @@ func test_a_tie_is_a_loss() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight\n10 attack · fit %s · all 10 die" % _fits(game))
+	assert_eq(fight.text, "Fight\n10 attack · all 10 die\n%s" % _stats(game))
 	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a tie")
 	screen.free()
 
@@ -116,9 +117,10 @@ func test_fight_is_open_without_points() -> void:
 	screen.free()
 
 
-## Such as "61% vs 40%": the species' fit and the rival's in the rival's region.
-func _fits(game: RefCounted) -> String:
-	return "%d%% vs %d%%" % [game.fit(RIVAL_REGION), game.rival_fit(0, RIVAL_REGION)]
+## Such as "STR 0 vs TGH 160 · … · rest 480 vs 160", the stats of the species' attack on
+## the rival's region; tests/game/test_fight_rule.gd checks the text itself.
+func _stats(game: RefCounted) -> String:
+	return FightRule.species_attack_text(game, RIVAL_REGION)
 
 
 ## A neighbor of the species' region that no one holds.

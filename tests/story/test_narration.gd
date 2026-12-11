@@ -28,6 +28,8 @@ const FLAG_SLOTS := {"home": "home", "near": "near", "hunted": "predators"}
 const FIRST_STRETCH_SEEDS: Array[int] = [5, 42, 175]
 const FIRST_STRETCHES := 10
 
+static var _kinds_by_id: Dictionary = {}
+
 
 func test_the_same_seed_and_play_give_the_same_text() -> void:
 	var told := 0
@@ -48,6 +50,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
 		var slots_of := {}
+		var held := PlayedGames.held(seed_value)
 		for turn: int in TURNS + CLOSING_TURNS:
 			for beat: Dictionary in stories[turn]:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
@@ -55,11 +58,11 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 					for other: String in open.keys():
 						if slots_of[other] == beat["slots"]:
 							open.erase(other)
-				if beat["beat"] == "open" and turn < TURNS:
-					open[key] = turn + 1
+				if beat["beat"] == "open" and turn >= TURNS:
+					continue
+				_follow(beat, open, held[turn], turn + 1)
+				if beat["beat"] == "open":
 					slots_of[key] = beat["slots"]
-				elif beat["beat"] == "close":
-					open.erase(key)
 			if turn == PlayedGames.died_on(seed_value):
 				open.clear()
 				break
@@ -177,13 +180,10 @@ func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
 	for seed_value: int in SEEDS:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
+		var held := PlayedGames.held(seed_value)
 		for turn: int in STORY_TURNS:
 			for beat: Dictionary in stories[turn]:
-				var key := "%s:%d" % [beat["thread"], beat["subject"]]
-				if beat["beat"] == "open":
-					open[key] = beat["thread"]
-				elif beat["beat"] == "close":
-					open.erase(key)
+				_follow(beat, open, held[turn], beat["thread"])
 			for kind: Dictionary in singles:
 				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, open]
 				assert_true(open.values().count(kind["id"]) <= 1, label)
@@ -345,7 +345,8 @@ func test_every_line_in_the_data_is_one_to_three_sentences_with_known_slots() ->
 		var known: bool = Narration.FACTS.has(case["fact"]) or EnemyFacts.FACTS.has(case["fact"])
 		assert_true(known, "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
-		var lines: Array = case["lines"] + ([case["again"]] if case.has("again") else [])
+		var again: Variant = case.get("again", [])
+		var lines: Array = case["lines"] + (again if again is Array else [again])
 		for line: String in lines:
 			var sentences := sentence.search_all(line).size()
 			# Up to three, so a moment told alone still makes a passage of several (#219).
@@ -490,6 +491,40 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
 			texts.append(Narration.text_of(passage))
 	return texts
+
+
+## Updates open, thread key → value, by the beat: an open adds the key, a close drops it.
+## A beat that tells them gone from a region they no longer hold, by held, also drops the
+## other threads on that region that close early on a gone fact (region_lost, or the
+## predator's predator_left): their close is due and tells them gone again, so
+## Narration._is_told_gone() closes them without their line.
+static func _follow(beat: Dictionary, open: Dictionary, held: Array, value: Variant) -> void:
+	var key := "%s:%d" % [beat["thread"], beat["subject"]]
+	if beat["beat"] == "open":
+		open[key] = value
+	elif beat["beat"] == "close":
+		open.erase(key)
+	if not Narration.REGION_GONE_FACTS.has(beat["fact"]) or held.has(beat["subject"]):
+		return
+	var kinds := _kinds()
+	if kinds.get(beat["thread"], {}).get("subject", "") != Narration.REGION:
+		return
+	for other: String in open.keys():
+		var parts := other.split(":")
+		var kind: Dictionary = kinds[parts[0]]
+		var on_region: bool = kind["subject"] == Narration.REGION
+		if on_region and int(parts[1]) == beat["subject"]:
+			var early: Array = kind.get("early_close", [])
+			if early.any(func(fact: String) -> bool: return Narration.REGION_GONE_FACTS.has(fact)):
+				open.erase(other)
+
+
+## The thread kinds of the data by id, loaded once.
+static func _kinds() -> Dictionary:
+	if _kinds_by_id.is_empty():
+		for kind: Dictionary in _data()["threads"]:
+			_kinds_by_id[kind["id"]] = kind
+	return _kinds_by_id
 
 
 static func _data() -> Dictionary:
