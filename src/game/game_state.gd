@@ -619,7 +619,7 @@ func unlock(trait_id: String) -> bool:
 	evolution_points -= price
 	unlocked.append(trait_id)
 	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
-	narration.note_choice(self, "unlock", slots, {"why": why})
+	narration.note_choice(self, "unlock", slots, {"why": why, "id": trait_id})
 	story.after_action(self)
 	return true
 

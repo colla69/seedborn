@@ -122,6 +122,11 @@
             "Their changed bodies carried them into the {region}. This time they stayed alive.",
             "The {region} let them in at last. Some of them lived there now, where none had lived before.",
             "Some of them went into the {region}, and it did not kill them. The long wait at its edge was over."
+          ], "follows": [
+            "With that, some of them crossed into the {region} at last and lived. The land that had killed their kind now held them.",
+            "So their changed bodies carried them into the {region}. This time they stayed alive.",
+            "Because of it, the {region} let them in at last. Some of them lived there now, where none had lived before.",
+            "After that, some of them went into the {region}, and it did not kill them. The long wait at its edge was over."
           ], "spoken": [
             "At last some of them crossed into the land they wanted and lived. The land that had killed their kind now held them.",
             "Their changed bodies carried them into the land they wanted. This time they stayed alive.",
@@ -133,6 +138,11 @@
             "Their bodies could bear the {region} at last. It lay open beside them, still empty of their kind.",
             "The {region} was closed to them no longer. They had only to cross into it.",
             "The change had come, and the {region} would not kill them now. Still, none of them lived there yet."
+          ], "follows": [
+            "Because of it, the {region} could hold them now. Something in them had changed, and none had yet gone in.",
+            "So their bodies could bear the {region} at last. It lay open beside them, still empty of their kind.",
+            "With that, the {region} was closed to them no longer. They had only to cross into it.",
+            "After that, the {region} would no longer kill them. The change had come, but none of them lived there yet."
           ], "spoken": [
             "Something in them had changed, and the land they wanted could hold them now. None had yet gone in.",
             "Their bodies could bear the land they wanted at last. It lay open beside them, still empty of their kind.",
@@ -146,6 +156,11 @@
             "The {region} was no longer beyond their reach. Some of them made their homes in it.",
             "The land that had stood closed to them for so long held some of them now. The {region} was one of their lands.",
             "In the end, their kind took the {region}. The pull of it was over."
+          ], "follows": [
+            "So they lived in the {region} now. The land they had wanted for so long was theirs.",
+            "With that, the {region} was no longer beyond their reach. Some of them made their homes in it.",
+            "After that, the land that had stood closed to them for so long held some of them now. The {region} was one of their lands.",
+            "That was how their kind took the {region} in the end. The pull of it was over."
           ], "spoken": [
             "They lived in the land they had wanted now. It was theirs at last.",
             "The land they wanted was no longer beyond their reach. Some of them made their homes in it.",
@@ -169,6 +184,15 @@
     {
       "id": "planet_event",
       "subject": "event",
+      "hook": {"lines": [
+        "Would they be ready when the {event} came?",
+        "Every year, the signs over {where} grew harder to ignore.",
+        "When the {event} broke, who would still be standing?"
+      ], "spoken": [
+        "Would they be ready when it came?",
+        "Every year, the signs grew harder to ignore.",
+        "When it broke, who would still be standing?"
+      ]},
       "choice_again": "Once more, the signs of a coming {event} gathered over {where}. They had seen this before.",
       "choice": [
         {"text": "Over {where}, the signs of a coming {event} grew plain. It would not wait long.",
@@ -467,6 +491,15 @@
     {
       "id": "predator",
       "subject": "region",
+      "hook": {"lines": [
+        "How long could they hold the {region} with the {predators} so close?",
+        "The {predators} were still out there, and still hungry.",
+        "Who would give way first, the newcomers or the {predators}?"
+      ], "spoken": [
+        "How long could they hold their new land with the hunters so close?",
+        "The hunters were still out there, and still hungry.",
+        "Who would give way first, the newcomers or the hunters?"
+      ]},
       "hunted": true,
       "single": true,
       "once": true,
@@ -514,6 +547,9 @@
           {"fact": "predator_warded", "lines": [
             "In the {region}, the {predators} could no longer get at them so easily. Something in them now kept them safe.",
             "What they had become kept the {predators} of the {region} at bay."
+          ], "follows": [
+            "So the {predators} of the {region} could no longer get at them so easily. Something in them now kept them safe.",
+            "With that, what they had become kept the {predators} of the {region} at bay."
           ], "spoken": [
             "The hunters could no longer get at them so easily. Something in them now kept them safe.",
             "What they had become kept the hunters at bay."
@@ -1370,6 +1406,41 @@
       "Their kind let a trait they had carried go. Fewer of each brood were born with it.",
       "Over many lives, a trait they had carried grew rare among them, and then it was gone.",
       "They lost something they had carried. Their young grew without it."
+    ]}
+  ],
+  "evolved": [
+    {"fact": "opens", "lines": [
+      "As time passed, the young of the {species} grew {trait}, {trait_does}. With that, the {region} beside them lay open at last.",
+      "Over many lives, the {species} grew {trait}, enough {trait_does}. Now the {region} next to theirs was within reach.",
+      "Brood by brood, {trait} spread through the {species}. Soon all of them had what they needed {trait_does}, and the {region} beside them opened.",
+      "In time, the {species} were born with {trait}, made {trait_does}. The {region}, long out of reach, could now be crossed."
+    ], "spoken": [
+      "As time passed, their young grew something new in them. With it, the land beside theirs lay open at last.",
+      "Over many lives, something new grew in them. Now the land beside theirs was within reach.",
+      "Brood by brood, something new spread through them. They used it, and the land beside theirs opened.",
+      "In time, they were born with something new in them. The land beside theirs, long out of reach, could now be crossed."
+    ]},
+    {"fact": "hunters", "lines": [
+      "As time passed, the young of the {species} grew {trait}, {trait_does}. The {predators} learned to leave them be.",
+      "Over many lives, the {species} grew {trait}, enough {trait_does}. The {predators} caught fewer of them each year.",
+      "Brood by brood, {trait} spread through the {species}. Soon all of them had what they needed {trait_does}, and the {predators} went hungry.",
+      "In time, the {species} were born with {trait}, made {trait_does}. To the {predators}, they were no longer easy prey."
+    ], "spoken": [
+      "As time passed, their young grew something new in them. The hunters learned to leave them be.",
+      "Over many lives, something new grew in them. The hunters caught fewer of them each year.",
+      "Brood by brood, something new spread through them. They used it, and the hunters went hungry.",
+      "In time, they were born with something new in them. To the hunters, they were no longer easy prey."
+    ]},
+    {"fact": "any", "lines": [
+      "As time passed, the young of the {species} grew {trait}, {trait_does}.",
+      "Over many lives, the {species} grew {trait}, enough {trait_does}. Each brood carried more of the change.",
+      "Brood by brood, {trait} spread through the {species}. Soon all of them had what they needed {trait_does}.",
+      "In time, the {species} were born with {trait}, made {trait_does}. None of their old ones had been born that way."
+    ], "spoken": [
+      "As time passed, their young grew something new in them.",
+      "Over many lives, something new grew in them. Each brood carried more of it.",
+      "Brood by brood, something new spread through them. Soon all of them used it.",
+      "In time, they were born with something new in them. None of their old ones had had it."
     ]}
   ],
   "drift_warn": [

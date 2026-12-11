@@ -26,6 +26,7 @@ const EventFacts := preload("res://src/story/event_facts.gd")
 const Passage := preload("res://src/story/passage.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
+const MomentPassage := preload("res://src/story/moment_passage.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -58,6 +59,8 @@ const DRIFT_THREAD := "drift"
 const DRIFT_HELD_THREAD := "drift_held"
 const DRIFT_THREADS: Array[String] = [DRIFT_WARN_THREAD, DRIFT_THREAD, DRIFT_HELD_THREAD]
 const ANY_PART := "any"
+## The thread of a trait evolved, told as a shed's. The book tells the unlock instead.
+const EVOLVED_THREAD := "evolved"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]
 ## The choices that take the species into a region, noted with {"region"} and "held".
@@ -208,6 +211,7 @@ var _kind_order: Array[String] = []
 var _end: Array = []
 var _return: Array = []
 var _shed: Array = []
+var _evolved: Array = []
 ## Each of DRIFT_THREADS → its cases.
 var _drift: Dictionary = {}
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
@@ -301,14 +305,15 @@ func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 		_built_in_skip.clear()
 		_opened_in_skip.clear()
 		_closed_in_skip.clear()
-	var told := _tell(game)
+	var told: Array[Dictionary] = MomentPassage.told(self, game, _tell(game))
 	for beat: Dictionary in told:
 		beat["turn"] = turn
 		var entry := beat.duplicate()
 		entry["kind"] = RECORD_BEAT
 		entry["passage"] = _passages
+		MomentPassage.keep_own_line(entry)
 		record.append(entry)
-		_told_texts[beat["text"]] = true
+		_told_texts[entry["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
 			_left[beat["slots"]["where"]] = true
 	# The opening is told before the first skip, though filed under its turn: the threads
@@ -363,7 +368,7 @@ func has_ended() -> bool:
 ## or every beat when it has no "book". Small moments, such as a thriving region, list
 ## none: the turn tells them, but they would push the book past its length.
 func is_in_book(thread_id: String, beat: String) -> bool:
-	return _kinds.get(thread_id, {}).get("book", BEATS).has(beat)
+	return thread_id != EVOLVED_THREAD and _kinds.get(thread_id, {}).get("book", BEATS).has(beat)
 
 
 ## Whether the book keeps only the first beat it keeps of each subject of the thread, as
@@ -392,7 +397,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		# The first end that holds tells the cause, such as a rival that took their last land.
 		told.append(_beat(end_thread, _holding(_end, game, end_thread)))
 		return told
-	var returns: Array[Dictionary] = MomentBeats.of(self)
+	var returns: Array[Dictionary] = MomentBeats.of(self, game)
 	var choice_thread := _choice_thread(game)
 	# Told after the open threads' beats, as every new thread is, but its room is kept.
 	var reserved: Array[Dictionary] = []
@@ -995,5 +1000,6 @@ func _load(path: String) -> void:
 	_end = data["end"]
 	_return = data["return"]
 	_shed = data[SHED_THREAD]
+	_evolved = data[EVOLVED_THREAD]
 	for id: String in DRIFT_THREADS:
 		_drift[id] = data[id]

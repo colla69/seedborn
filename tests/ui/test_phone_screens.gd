@@ -33,8 +33,9 @@ const BOOK_TURNS := 40
 const TAP_HEIGHT := 88.0
 
 
-## Every visible button of every screen, each with its panels and menus open, at 720 x 1280.
-func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
+## Every visible button and icon of every screen, each with its panels and menus open, at
+## 720 x 1280.
+func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> void:
 	assert_eq(Phone.MIN_TAP_HEIGHT, TAP_HEIGHT, "the fit tests check the same height")
 	var game := _game_with_two_events_on_the_held_region()
 	var played := GameState.new_game(5, true)
@@ -130,7 +131,23 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 					button.size.y >= Phone.tap_height(button),
 					"%s: %s is %d px high" % [case["name"], button.name, button.size.y]
 				)
+		_check_icons_name_themselves(screen, case["name"])
 		phone.free()
+
+
+## On a computer, every visible icon names what it means when the mouse rests on it. The
+## check rides on the walk above, so the screens open only once.
+func _check_icons_name_themselves(screen: Control, case_name: String) -> void:
+	for node: Node in screen.find_children("*", "TextureRect", true, false):
+		var icon := node as TextureRect
+		if icon.is_visible_in_tree() and icon.texture != null:
+			assert_true(
+				not icon.tooltip_text.is_empty(), "%s: %s has no name" % [case_name, icon.name]
+			)
+			assert_true(
+				icon.mouse_filter != Control.MOUSE_FILTER_IGNORE,
+				"%s: %s ignores the mouse" % [case_name, icon.name]
+			)
 
 
 func _end_turn(screen: Control) -> void:
@@ -760,6 +777,13 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	assert_eq(scroll.get_child(0).get_child_count(), 8, "eight stats")
+	for row: Node in scroll.get_child(0).get_children():
+		var value: Control = row.find_child("Value", true, false)
+		var stat_name: Control = row.find_child("Name", true, false)
+		assert_true(
+			value.get_global_rect().end.x <= stat_name.get_global_rect().position.x,
+			"%s: the value lies left of the name" % row.name
+		)
 	await _expect_fit_scrolled_to_both_ends(phone, scroll)
 	phone.free()
 

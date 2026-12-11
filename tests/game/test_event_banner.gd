@@ -46,7 +46,8 @@ func test_a_one_line_banner_is_its_text_and_the_margins_tall() -> void:
 	phone.free()
 
 
-## The text and the changes lie over the button, so each of them lets taps through.
+## The text and the changes lie over the button, so each of them lets taps through. The
+## changes pass taps on, rather than ignore them, so their icons name themselves on hover.
 func test_every_layer_over_a_banner_lets_taps_through() -> void:
 	var banner := EventBanner.build("Quake: 2 years left", {"gravity": 1})
 	var layers: Array[Node] = banner.find_children("*", "Control", true, false)
@@ -55,7 +56,10 @@ func test_every_layer_over_a_banner_lets_taps_through() -> void:
 		# The changes' own scroll bar stays hidden: scroll_active is off.
 		if layer is ScrollBar:
 			continue
-		assert_eq((layer as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE, layer.name)
+		var expected := Control.MOUSE_FILTER_IGNORE
+		if layer.name == "Changes":
+			expected = Control.MOUSE_FILTER_PASS
+		assert_eq((layer as Control).mouse_filter, expected, layer.name)
 	banner.free()
 
 

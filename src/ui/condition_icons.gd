@@ -25,6 +25,8 @@ const LIQUID_COLORS := {
 	"molten_rock": Color("ff6b1a"),
 	"none": Color("8a8a8a"),
 }
+## Names on hover that the id alone does not give.
+const NAMES := {"none": "No liquid"}
 ## Materials, and chemistries named after them, keep the icons' own white.
 const PLAIN_COLOR := Color.WHITE
 
@@ -74,12 +76,30 @@ static func changes(modifiers: Dictionary) -> String:
 	return " ".join(parts)
 
 
-## The tinted icon of a dial, liquid or material id.
+## The tinted icon of a dial, liquid or material id, which names itself when the mouse
+## rests on it.
 static func icon(id: String) -> String:
-	return (
-		"[img width=%d height=%d color=#%s]%s[/img]"
-		% [ICON_SIZE, ICON_SIZE, color(id).to_html(false), icon_path(id)]
+	return hinted(
+		(
+			"[img width=%d height=%d color=#%s]%s[/img]"
+			% [ICON_SIZE, ICON_SIZE, color(id).to_html(false), icon_path(id)]
+		),
+		name_of(id)
 	)
+
+
+## BBCode that shows hint when the mouse rests on it. A phone has no mouse, so it shows
+## nothing there.
+static func hinted(bbcode: String, hint: String) -> String:
+	return '[hint="%s"]%s[/hint]' % [hint, bbcode]
+
+
+## The name of a dial, liquid or material id, such as "Molten rock" for "molten_rock".
+static func name_of(id: String) -> String:
+	if NAMES.has(id):
+		return NAMES[id]
+	var words := id.replace("_", " ")
+	return words.left(1).to_upper() + words.substr(1)
 
 
 static func icon_path(id: String) -> String:

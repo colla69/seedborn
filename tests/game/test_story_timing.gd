@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const Narration := preload("res://src/story/narration.gd")
+const MomentPassage := preload("res://src/story/moment_passage.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 
 const SEED := 42
@@ -143,7 +144,11 @@ func test_every_passage_is_in_the_record_in_order() -> void:
 		assert_true(beat["turn"] >= turn, "turn %d after %d" % [beat["turn"], turn])
 		passage = beat["passage"]
 		turn = beat["turn"]
-	var texts := beats.map(func(b: Dictionary) -> String: return b["text"])
+	# The record keeps a beat's own line in "text" and, when the passage changed it, the
+	# passage's wording in TOLD.
+	var texts := beats.map(
+		func(b: Dictionary) -> String: return b.get(MomentPassage.TOLD, b["text"])
+	)
 	for story: Array in told:
 		for beat: Dictionary in story:
 			assert_true(texts.has(beat["text"]), "not in the record: %s" % beat["text"])
