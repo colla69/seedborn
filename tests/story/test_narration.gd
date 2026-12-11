@@ -724,7 +724,8 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 		"region_levelled":
 			return size > 0 and was > 0 and absi(size - was) <= Narration.LEVEL_BAND
 		"region_full":
-			return size > 0 and size >= game.cap(subject)
+			var shared: bool = game.rival_at(subject) != game.NO_RIVAL
+			return shared and size > 0 and size >= game.cap(subject)
 		"region_wanted":
 			return size == 0 and next_to and not game.is_open(subject)
 		"region_closed":

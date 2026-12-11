@@ -139,6 +139,18 @@ func test_a_competitor_wins_a_shared_region_from_a_weaker_species() -> void:
 	assert_eq(game.rival_at(RIVAL_REGION), 0)
 
 
+## The species holds a shared region and wins its attack there: those who came join those
+## who were there, and the region does not drop to only the ones who came.
+func test_a_won_attack_on_a_shared_region_adds_to_those_there() -> void:
+	var game := _game(["fits", APART], ["fits", "never"])
+	game.populations = {SPECIES_REGION: 40, RIVAL_REGION: 30}
+	game.rivals[0]["populations"] = {RIVAL_REGION: 10}
+	assert_true(FightRule.species_wins(game, RIVAL_REGION), "the setup gives the species the win")
+	assert_true(RivalTurn.attack(game, SPECIES_REGION, RIVAL_REGION))
+	assert_eq(game.populations[RIVAL_REGION], 50, "30 were there and 20 came")
+	assert_eq(game.populations[SPECIES_REGION], 20)
+
+
 static func _game(species: Array[String], rival: Array[String]) -> RefCounted:
 	var game := FitTraits.without_drift(FightGame.make(species, rival))
 	var apart := {"id": APART, "name": "Apart", "tier": 1, "requires": {}}

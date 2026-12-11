@@ -713,7 +713,8 @@ func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
 		"region_levelled":
 			return size > 0 and before > 0 and absi(size - before) <= LEVEL_BAND
 		"region_full":
-			return size > 0 and size >= game.cap(subject)
+			var shared: bool = game.rival_at(subject) != game.NO_RIVAL
+			return shared and size > 0 and size >= game.cap(subject)
 	push_error("threads.json names an unknown fact: %s" % fact)
 	return false
 

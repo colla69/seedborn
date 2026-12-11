@@ -109,8 +109,11 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 	game.contact.note_fight(game, outcome)
 	if won:
 		game.rivals[index]["populations"].erase(to_id)
-		game._log_arrival(to_id)
-		game.populations[to_id] = moving
+		# In a shared land the species was there already, and those who came join them.
+		var there: int = game.populations.get(to_id, 0)
+		if there == 0:
+			game._log_arrival(to_id)
+		game.populations[to_id] = mini(there + moving, game.cap(to_id))
 		var text := "Won %s from the %s: %d went" % [where, rival_name, moving]
 		game._log(game.HISTORY_ACTION, text, to_id)
 		return true
