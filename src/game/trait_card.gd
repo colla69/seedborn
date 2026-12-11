@@ -375,6 +375,7 @@ func _needs(game: RefCounted, entry: Dictionary) -> RichTextLabel:
 	needs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	needs.text = "\n".join(lines)
+	needs.visible = not lines.is_empty()
 	return needs
 
 

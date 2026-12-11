@@ -73,6 +73,18 @@ func test_an_unlocked_or_closed_trait_shows_no_evolve_button() -> void:
 	screen.free()
 
 
+func test_a_trait_with_no_need_left_but_the_cost_hides_the_empty_needs() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = [_entry("root", 1, []), _entry("plain", 1, [])]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	var screen := _open_screen(game)
+	_tap(screen, "plain")
+	var needs := screen.get_node("%Body/Needs") as RichTextLabel
+	assert_true(not needs.visible, "no gap for an empty list: '%s'" % needs.text)
+	screen.free()
+
+
 func _entry(id: String, tier: int, excludes: Array) -> Dictionary:
 	return {
 		"id": id,
