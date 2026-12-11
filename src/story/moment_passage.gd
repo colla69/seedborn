@@ -13,10 +13,15 @@ const MomentBeats := preload("res://src/story/moment_beats.gd")
 const WANT := "want"
 ## The thread of a trait evolved, as narration.gd names it; that file preloads this one.
 const EVOLVED := "evolved"
-## The beats a trait evolved leads to, by the slot they share with it. These are the only
-## causes the game holds (UnlockReasons): the want of the land the trait opened, and the
-## predators it wards off. Sharing a land with a storm or a fight is no cause.
-const CAUSES := {"region": WANT, "predators": "predator"}
+## The facts a trait evolved leads to, by the slot they share with it and their thread.
+## These are the only causes the game holds (UnlockReasons): the land the trait opened,
+## opened or held, and the predators it wards off. Sharing a land with a storm or a fight
+## is no cause, and neither is a land lost or a predator that fed. Only these cases carry
+## a "follows" form in data/threads.json.
+const CAUSES := {
+	"region": {"thread": WANT, "facts": ["region_opened", "region_held"]},
+	"predators": {"thread": "predator", "facts": ["predator_warded"]},
+}
 ## The weight of a beat's moment, by "<thread>/<beat>" or else by "<thread>": the lowest
 ## leads. A trait evolved or drifting, an event that arrives or ends, a fight that ends, new
 ## land reached, a rival or a predator met, numbers that rose or fell. Any other is QUIET.
@@ -113,17 +118,19 @@ static func _is_choice(narration: RefCounted, beat: Dictionary) -> bool:
 
 
 ## Whether the game links the beat to the lead as its effect: the lead is a trait evolved,
-## and the beat is the want of the land it opened or the predators it wards off. Most
-## "follows" forms open with a cause, such as "Because of it,", so any other beat keeps its
-## own line.
+## and the beat tells the land it opened as opened or held, or the predators it wards off
+## as warded. Most "follows" forms open with a cause, such as "Because of it,", so any
+## other beat keeps its own line.
 static func is_linked(lead: Dictionary, beat: Dictionary) -> bool:
 	if lead["thread"] != EVOLVED:
 		return false
 	for slot: String in CAUSES:
 		var value: String = lead["slots"].get(slot, "")
+		var cause: Dictionary = CAUSES[slot]
 		if (
 			not value.is_empty()
-			and beat["thread"] == CAUSES[slot]
+			and beat["thread"] == cause["thread"]
+			and cause["facts"].has(beat["fact"])
 			and beat["slots"].get(slot, "") == value
 		):
 			return true

@@ -68,9 +68,9 @@ func test_the_lead_comes_first_and_a_choice_last() -> void:
 func test_a_beat_after_the_lead_is_told_in_its_follows_form() -> void:
 	var game := GameState.new_game(5, true)
 	var narration: RefCounted = game.narration
-	var case: Dictionary = narration._kinds["want"]["beats"]["build"][0]
+	var case: Dictionary = _want_case(narration, "peak", "region_opened")
 	var slots := {"region": "Highlands", "near": "Plains"}
-	var beat := _beat("want", "build")
+	var beat := _beat("want", "peak")
 	beat["fact"] = case["fact"]
 	beat["slots"] = slots
 	beat["text"] = narration._filled(case["lines"][1], slots)
@@ -102,9 +102,9 @@ func test_a_passage_with_no_name_names_the_species_once() -> void:
 func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
 	var game := GameState.new_game(5, true)
 	var narration: RefCounted = game.narration
-	var case: Dictionary = narration._kinds["want"]["beats"]["build"][0]
+	var case: Dictionary = _want_case(narration, "peak", "region_opened")
 	var slots := {"region": "Highlands", "near": "Plains"}
-	var beat := _beat("want", "build")
+	var beat := _beat("want", "peak")
 	beat["fact"] = case["fact"]
 	beat["slots"] = slots
 	beat["text"] = narration._filled(case["lines"][1], slots)
@@ -149,10 +149,56 @@ func test_the_beats_linked_to_the_lead_come_right_after_it() -> void:
 	lead["slots"] = {"region": "Crystal Spires"}
 	var fight := _beat("rival", "peak")
 	var peak := _beat("want", "peak")
+	peak["fact"] = "region_opened"
 	peak["slots"] = {"region": "Crystal Spires"}
 	var beats: Array[Dictionary] = [fight, peak, lead]
 	var ordered := MomentPassage._ordered(game.narration, beats)
 	assert_eq(ordered, [lead, peak, fight] as Array[Dictionary])
+
+
+## Review of #274: "grew X, enough to keep the frost wisps off. So the frost wisps of the
+## Plains feasted." The trait caused the opened land and the warded predators, and nothing
+## else in their threads: a land lost or a predator that fed is no effect of it.
+func test_only_the_facts_a_trait_causes_are_linked_to_it() -> void:
+	var lead := _beat(Narration.EVOLVED_THREAD, "close")
+	lead["slots"] = {"region": "Highlands", "predators": "frost wisps"}
+	var linked := {
+		"want": ["region_opened", "region_held"],
+		"predator": ["predator_warded"],
+	}
+	var unlinked := {
+		"want": ["region_closed", "region_out_of_reach"],
+		"predator": ["predator_feast", "predator_left", "predator_ate", "predator_met"],
+	}
+	for facts: Dictionary in [linked, unlinked]:
+		for thread: String in facts:
+			for fact: String in facts[thread]:
+				var beat := _beat(thread, "peak")
+				beat["fact"] = fact
+				beat["slots"] = lead["slots"]
+				assert_eq(MomentPassage.is_linked(lead, beat), facts == linked, fact)
+
+
+## Review of #274: a "follows" form on a case no trait can cause is never told, or tells a
+## false cause. Only the cases in MomentPassage.CAUSES carry one.
+func test_only_a_case_a_trait_causes_has_a_follows_form() -> void:
+	var game := GameState.new_game(5, true)
+	var narration: RefCounted = game.narration
+	var found := 0
+	for thread: String in narration._kinds:
+		for cases: Array in narration._kinds[thread].get("beats", {}).values():
+			for case: Dictionary in cases:
+				if not case.has("follows"):
+					continue
+				found += 1
+				var causes: Array = MomentPassage.CAUSES.values().filter(
+					func(cause: Dictionary) -> bool:
+						return cause["thread"] == thread and cause["facts"].has(case["fact"])
+				)
+				assert_true(not causes.is_empty(), "%s/%s" % [thread, case["fact"]])
+	for case: Dictionary in narration._return:
+		assert_true(not case.has("follows"), "return/%s" % case["fact"])
+	assert_true(found > 0, "no case has a follows form")
 
 
 ## Review of #274: "The wait was over: the volcano had come. With that, the Braskvex grew to
@@ -226,6 +272,13 @@ static func _passages_of(game: RefCounted) -> Array:
 				passages[entry["passage"]] = []
 			passages[entry["passage"]].append(entry)
 	return passages.values()
+
+
+static func _want_case(narration: RefCounted, beat: String, fact: String) -> Dictionary:
+	for case: Dictionary in narration._kinds["want"]["beats"][beat]:
+		if case["fact"] == fact:
+			return case
+	return {}
 
 
 static func _beat(thread: String, beat: String) -> Dictionary:
