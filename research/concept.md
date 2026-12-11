@@ -349,7 +349,10 @@ with an older point of this section, they win.
     2026; before, whose traits fit the region better). A tie
     goes to the rival, and losing attackers all die. Before the tap, the button says
     the outcome; a fight the species would lose asks first. Right after it, the map
-    says how it ended (#208, #209, #210).
+    says how it ended (#208, #209, #210). The button and the result show the attacker's
+    three heaviest attack stats in that land, each against the defender's defence stat
+    of the same rank, and the rest of both scores, such as "STR 9 vs TGH 7 · SPD 5 vs
+    STL 4 · CUN 3 vs STR 6 · rest 41 vs 38" (#239).
   - **Feed:** choose what the species lives on in a region, such as iron-rich ground for
     iron life or volcanic vents for sulfur life.
   - **Move:** the whole population leaves a region for a neighbour no rival holds.

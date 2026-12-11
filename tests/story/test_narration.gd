@@ -28,6 +28,8 @@ const FLAG_SLOTS := {"home": "home", "near": "near", "hunted": "predators"}
 const FIRST_STRETCH_SEEDS: Array[int] = [5, 42, 175]
 const FIRST_STRETCHES := 10
 
+static var _kinds_by_id: Dictionary = {}
+
 
 func test_the_same_seed_and_play_give_the_same_text() -> void:
 	var told := 0
@@ -48,6 +50,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
 		var slots_of := {}
+		var progress := {}
 		for turn: int in TURNS + CLOSING_TURNS:
 			for beat: Dictionary in stories[turn]:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
@@ -55,11 +58,11 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 					for other: String in open.keys():
 						if slots_of[other] == beat["slots"]:
 							open.erase(other)
-				if beat["beat"] == "open" and turn < TURNS:
-					open[key] = turn + 1
+				if beat["beat"] == "open" and turn >= TURNS:
+					continue
+				_follow(beat, open, progress, turn + 1)
+				if beat["beat"] == "open":
 					slots_of[key] = beat["slots"]
-				elif beat["beat"] == "close":
-					open.erase(key)
 			if turn == PlayedGames.died_on(seed_value):
 				open.clear()
 				break
@@ -177,13 +180,10 @@ func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
 	for seed_value: int in SEEDS:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
+		var progress := {}
 		for turn: int in STORY_TURNS:
 			for beat: Dictionary in stories[turn]:
-				var key := "%s:%d" % [beat["thread"], beat["subject"]]
-				if beat["beat"] == "open":
-					open[key] = beat["thread"]
-				elif beat["beat"] == "close":
-					open.erase(key)
+				_follow(beat, open, progress, beat["thread"])
 			for kind: Dictionary in singles:
 				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, open]
 				assert_true(open.values().count(kind["id"]) <= 1, label)
@@ -490,6 +490,58 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
 			texts.append(Narration.text_of(passage))
 	return texts
+
+
+## Updates open, thread key → anything, by the beat: an open adds the key with value, a
+## close drops it, and a beat that tells them gone from a region also drops every other
+## thread on that region that would tell it again, as Narration._is_told_gone() closes
+## them without their line. That is a thread whose close lists a gone fact and that is
+## past its builds: not a repeat thread, or one that peaked or built "repeat" times.
+## progress holds each key's {"builds", "peaked"}.
+static func _follow(
+	beat: Dictionary, open: Dictionary, progress: Dictionary, value: Variant
+) -> void:
+	var key := "%s:%d" % [beat["thread"], beat["subject"]]
+	var step: Dictionary = progress.get_or_add(key, {"builds": 0, "peaked": false})
+	match beat["beat"]:
+		"open":
+			open[key] = value
+			step["builds"] = 0
+			step["peaked"] = false
+		"build":
+			step["builds"] += 1
+		"peak":
+			step["peaked"] = true
+		"close":
+			open.erase(key)
+	if not Narration.REGION_GONE_FACTS.has(beat["fact"]):
+		return
+	var kinds := _kinds()
+	if kinds.get(beat["thread"], {}).get("subject", "") != Narration.REGION:
+		return
+	for other: String in open.keys():
+		var parts := other.split(":")
+		var kind: Dictionary = kinds[parts[0]]
+		if other == key or int(parts[1]) != beat["subject"]:
+			continue
+		if kind["subject"] != Narration.REGION:
+			continue
+		var closes: Array = kind["beats"]["close"].map(
+			func(case: Dictionary) -> String: return case["fact"]
+		)
+		if not closes.any(func(fact: String) -> bool: return Narration.REGION_GONE_FACTS.has(fact)):
+			continue
+		var done: Dictionary = progress.get(other, {"builds": 0, "peaked": false})
+		if not kind.has("repeat") or done["peaked"] or done["builds"] >= int(kind["repeat"]):
+			open.erase(other)
+
+
+## The thread kinds of the data by id, loaded once.
+static func _kinds() -> Dictionary:
+	if _kinds_by_id.is_empty():
+		for kind: Dictionary in _data()["threads"]:
+			_kinds_by_id[kind["id"]] = kind
+	return _kinds_by_id
 
 
 static func _data() -> Dictionary:

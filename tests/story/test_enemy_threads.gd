@@ -21,8 +21,8 @@ const RIVAL_REGION := 1
 ## play that spreads, seed 130 was the first a rival ends. With rarities in the tree (issue
 ## #198), seed 129 was the only one up to 400. With openers whose part fits their land
 ## (issue #225), seeds 193 and 375 are the ones up to 400. With fit from stats (issue #238),
-## seeds 227, 231 and 343 are.
-const LOST_TO_RIVAL_SEED := 227
+## seeds 227, 231 and 343 are. With fights by stats (issue #239), seed 348 is the only one.
+const LOST_TO_RIVAL_SEED := 348
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
@@ -106,6 +106,9 @@ func test_the_answers_lead_to_different_games() -> void:
 func test_a_lost_fight_with_a_rival_is_told() -> void:
 	var game := _game_meeting_a_rival()
 	game.unlocked = ["fits", "never"] as Array[String]
+	# Toughness weighs 3 in defence: the rival's defence outweighs the species' attack.
+	game.tree.append({"id": "shell", "name": "Shell", "tier": 1, "stats": {"toughness": 200}})
+	game.rivals[0]["traits"].append("shell")
 	game.end_turn()
 	assert_true(game.contact.fight(game))
 	game.end_turn()

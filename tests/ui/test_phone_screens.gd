@@ -730,6 +730,8 @@ func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
 	assert_eq(Phone.problems(phone), [] as Array[String], "the menu on the attack")
 	var fight: Button = screen.get_node("%FightChoice")
 	assert_true(fight.is_visible_in_tree(), "Fight shows on the rival's hex")
+	assert_eq(fight.text.split("\n").size(), 3, "Fight and two lines of detail")
+	assert_eq(fight.autowrap_mode, TextServer.AUTOWRAP_OFF, "no line wraps into a third")
 	var fight_height: float = fight.size.y
 	assert_true(fight_height >= Phone.MIN_TAP_HEIGHT, "Fight is %.0f high" % fight_height)
 	fight.pressed.emit()
