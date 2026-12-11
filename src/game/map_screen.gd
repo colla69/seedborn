@@ -39,9 +39,15 @@ const SPEED_BUTTONS := {
 	GameClock.SPEED_10X: {"name": "Speed10Button", "text": "10×"},
 }
 ## The 88 px a thumb needs, about 48 dp on a phone.
-const BANNER_HEIGHT := 88
-## Room between a banner's changes and its right edge.
+const TAP_SIZE := 88
+## Room between a banner's text and its left edge, and between its changes and its right
+## edge.
 const BANNER_PADDING := 16
+## Room above and below a banner's text: a banner is only as tall as its text.
+const BANNER_TEXT_MARGIN := 8
+## Marks a banner for the phone tests: it spans the column, so it may be lower than a
+## button, as tall as its text.
+const NOTICE_META := &"notice"
 const NEWS_FADE_SECONDS := 0.5
 ## The info box's height on an ordinary turn, and the least it shrinks to when a long
 ## story and the news would push the screen past the bottom. It scrolls, so its text
@@ -241,7 +247,7 @@ func _add_speed_buttons() -> void:
 		button.toggle_mode = true
 		button.button_group = group
 		# Square, so a thumb hits "1×" as easily as "Pause".
-		button.custom_minimum_size = Vector2(BANNER_HEIGHT, BANNER_HEIGHT)
+		button.custom_minimum_size = Vector2(TAP_SIZE, TAP_SIZE)
 		button.button_pressed = speed == _clock.speed
 		button.pressed.connect(_on_speed_pressed.bind(speed))
 		%SpeedBar.add_child(button)
@@ -571,29 +577,61 @@ func _closed_regions() -> Array[int]:
 	return closed
 
 
+## A Button cannot wrap its text around the changes, so it shows no text of its own: a
+## row of a wrapping label and the changes lies over it, lets taps through, and sets the
+## banner's height.
 func _add_banner(text: String, event: Dictionary) -> void:
 	var banner := Button.new()
-	banner.text = text
-	banner.custom_minimum_size = Vector2(0, BANNER_HEIGHT)
-	banner.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	banner.add_child(_banner_changes(_game.event_types[event["event_id"]]["modifiers"]))
+	banner.set_meta(NOTICE_META, true)
+	var content := MarginContainer.new()
+	content.name = "Content"
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_theme_constant_override("margin_left", BANNER_PADDING)
+	content.add_theme_constant_override("margin_right", BANNER_PADDING)
+	content.add_theme_constant_override("margin_top", BANNER_TEXT_MARGIN)
+	content.add_theme_constant_override("margin_bottom", BANNER_TEXT_MARGIN)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", BANNER_PADDING)
+	row.add_child(_banner_text(text))
+	row.add_child(_banner_changes(_game.event_types[event["event_id"]]["modifiers"]))
+	content.add_child(row)
+	banner.add_child(content)
+	# Before the banner has its width, the label wraps after every word and would push
+	# the column past the screen for a frame.
+	content.minimum_size_changed.connect(
+		func() -> void:
+			if banner.size.x > 0:
+				banner.custom_minimum_size.y = content.get_combined_minimum_size().y
+	)
 	banner.pressed.connect(func() -> void: _info.text = _event_info(event))
 	%EventBanners.add_child(banner)
 
 
+static func _banner_text(text: String) -> Label:
+	var label := Label.new()
+	label.name = "Text"
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
 ## The event's changes as icons on the right of its banner, such as "[sun] -1". A Button
-## cannot show BBCode, so a label lies over it and lets taps through.
+## cannot show BBCode, so a label shows them and lets taps through.
 static func _banner_changes(modifiers: Dictionary) -> RichTextLabel:
 	var changes := RichTextLabel.new()
 	changes.name = "Changes"
 	changes.bbcode_enabled = true
+	changes.fit_content = true
 	changes.scroll_active = false
 	changes.autowrap_mode = TextServer.AUTOWRAP_OFF
 	changes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	changes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	changes.offset_right = -BANNER_PADDING
+	changes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	changes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	changes.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	changes.text = ConditionIcons.changes(modifiers)
 	return changes
 

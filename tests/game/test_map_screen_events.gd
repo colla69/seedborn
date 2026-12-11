@@ -74,16 +74,9 @@ func test_a_banner_shows_the_event_changes_as_icons_and_still_takes_taps() -> vo
 	var game := _game_with_quake_on_region_0(3, 4)
 	var screen := _open_screen(game)
 	var banner: Button = screen.get_node("%EventBanners").get_child(0)
-	var changes: RichTextLabel = banner.get_node("Changes")
+	var changes: RichTextLabel = banner.find_child("Changes", true, false)
 	assert_eq(changes.text, "%s +1" % ConditionIcons.icon("gravity"))
 	assert_eq(changes.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-	screen.free()
-
-
-func test_banners_are_big_enough_to_tap() -> void:
-	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
-	var banner: Button = screen.get_node("%EventBanners").get_child(0)
-	assert_true(banner.custom_minimum_size.y >= 48, "banner height")
 	screen.free()
 
 
@@ -236,7 +229,7 @@ func _years(skips: int) -> String:
 func _banner_texts(screen: Control) -> Array[String]:
 	var texts: Array[String] = []
 	for banner: Node in screen.get_node("%EventBanners").get_children():
-		texts.append((banner as Button).text)
+		texts.append((banner.find_child("Text", true, false) as Label).text)
 	return texts
 
 
