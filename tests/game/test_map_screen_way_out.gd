@@ -56,7 +56,7 @@ func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
 	var named: Dictionary = TurnHint.way_out(game, game.start_region)
 	map.get_node("%WayOutHint").pressed.emit()
 	await phone.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
-	var tree := Phone.screen_of(phone)
+	var tree: Control = map.shown_screen()
 	assert_true(tree is TreeScreen, "the tree screen opened")
 	assert_true(tree.get_node("%Sheet").visible, "its sheet is open")
 	assert_eq((tree.get_node("%Title") as Label).text, named["name"])

@@ -10,7 +10,19 @@
 ## evolves it. Close,
 ## or a tap on empty map space, hides the sheet and the path. Back returns to the map of the
 ## same game.
+##
+## The map opens the tree over itself, so time runs on while the player chooses:
+##
+##   tree.start_with(game)
+##   tree.closed.connect(_on_tree_closed)
+##   add_child(tree)
+##   tree.show_time(clock.years_into_skip())   # each frame
+##   tree.show_changes(clock.years_into_skip())   # after each inner step
 extends Control
+
+## Back was pressed on a tree opened over the map. Without a listener, Back swaps the tree
+## for a new map screen instead.
+signal closed
 
 const GameState := preload("res://src/game/game_state.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
@@ -167,6 +179,8 @@ var _slide: Tween
 ## The trait to tap once the screen is ready, or "".
 var _focus := ""
 var _species_sheet: Control
+## The years into the running skip that the top bar shows.
+var _years := 0.0
 
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
@@ -190,6 +204,7 @@ func focus_on(trait_id: String) -> void:
 
 
 func _ready() -> void:
+	_years = GameClock.years_kept_on(_game)
 	# The shared bar holds the values and Stats; Back comes first, left of them.
 	%TopBar.move_child(%BackButton, 0)
 	%BackButton.pressed.connect(_on_back_pressed)
@@ -248,7 +263,35 @@ func is_lit_line(parent_id: String, child_id: String) -> bool:
 	return leads or opens
 
 
+## The year as the clock of the map below moves it.
+func show_time(years_into_skip: float) -> void:
+	_years = years_into_skip
+	%TopBar.show_year(_game, _years)
+
+
+## After time changed the game: the bar's values, which traits the species can afford, and
+## the open card. A card that plays its burst keeps it, and shows the change when it ends.
+func show_changes(years_into_skip: float) -> void:
+	_years = years_into_skip
+	_show_nodes()
+	if _selected != "" and not _card.is_bursting():
+		_show_details()
+
+
+## Whether a panel lies over the tree, such as the Species sheet. Time holds while one does.
+func has_open_panel() -> bool:
+	return _species_sheet.visible
+
+
+## Opaque, as a screen of its own: the map it lies over must not show through.
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), RenderingServer.get_default_clear_color())
+
+
 func _on_back_pressed() -> void:
+	if closed.has_connections():
+		closed.emit()
+		return
 	var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
 	map.start_with(_game)
 	ScreenSwap.replace(self, map)
@@ -533,7 +576,7 @@ func _show_tree() -> void:
 
 
 func _show_nodes() -> void:
-	%TopBar.show_game(_game, GameClock.years_kept_on(_game))
+	%TopBar.show_game(_game, _years)
 	for entry: Dictionary in _game.tree:
 		_show_node(entry)
 	_canvas.queue_redraw()
