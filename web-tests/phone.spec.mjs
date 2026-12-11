@@ -30,8 +30,6 @@ test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
 
 test("History opens the history panel and Close shuts it", async ({ page }, info) => {
   await openGame(page);
-  // Seed 42 announces a volcano on the first turn, and the clock waits for the answer.
-  await tapButton(page, "StayButton");
   await tapButton(page, "HistoryButton");
   const closeShown = async () => "HistoryCloseButton" in (await state(page)).buttons;
   await expect.poll(closeShown).toBe(true);
