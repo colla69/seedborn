@@ -20,7 +20,7 @@ func test_a_rival_spreads_over_time() -> void:
 		assert_true(most > 1, "seed %d: a rival held %d regions at most" % [seed_value, most])
 
 
-func test_a_spread_into_a_rival_region_wins_it_when_the_species_fits_better() -> void:
+func test_a_spread_into_a_rival_region_wins_it_when_the_species_is_stronger() -> void:
 	var game := _game_with_fight(["fits"], ["fits", "never"])
 	game.evolution_points = 0
 	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION), "a fight needs no points")
@@ -29,7 +29,7 @@ func test_a_spread_into_a_rival_region_wins_it_when_the_species_fits_better() ->
 	assert_eq(game.evolution_points, 0, "a fight costs no points")
 
 
-func test_a_spread_into_a_rival_region_loses_when_the_rival_fits_better() -> void:
+func test_a_spread_into_a_rival_region_loses_when_the_rival_is_stronger() -> void:
 	var game := _game_with_fight(["fits", "never"], ["fits"])
 	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION))
 	assert_eq(game.populations.keys(), [SPECIES_REGION])
@@ -40,13 +40,7 @@ func test_a_spread_into_a_rival_region_loses_when_the_rival_fits_better() -> voi
 	assert_eq(game.last_deaths[SPECIES_REGION][GameState.DEATH_RIVALS], 0)
 
 
-func test_on_a_tie_the_holder_keeps_the_region() -> void:
-	assert_true(not GameState.attacker_wins(50, 50))
-	assert_true(GameState.attacker_wins(51, 50))
-	assert_true(not GameState.attacker_wins(49, 50))
-
-
-func test_a_rival_that_fits_better_takes_a_species_region_and_the_deaths_are_its_own() -> void:
+func test_a_stronger_rival_takes_a_species_region_and_the_deaths_are_its_own() -> void:
 	var game := _game_with_fight(["fits", "never"], ["fits"])
 	game.rivals[0]["populations"][RIVAL_REGION] = 60
 	var taken := false

@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const FightRule := preload("res://src/game/fight_rule.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 
 const SPECIES_REGION := FightGame.SPECIES_REGION
@@ -18,13 +19,15 @@ const FAR_REGION := 5
 
 func test_a_lost_attack_names_the_region_the_rival_and_the_dead() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
+	var stats := FightRule.species_attack_text(game, RIVAL_REGION)
 	var screen := _open_on_the_rival(game)
 	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
 	var news: Label = screen.get_node("%FightNews")
 	assert_true(news.visible, "the line shows")
 	assert_eq(
-		news.text, "Lost the fight for %s to the Testlings: 10 died" % _name(game, RIVAL_REGION)
+		news.text,
+		"Lost the fight for %s to the Testlings: 10 died\n%s" % [_name(game, RIVAL_REGION), stats]
 	)
 	_assert_flashed(screen, [RIVAL_REGION])
 	screen.free()
@@ -32,11 +35,14 @@ func test_a_lost_attack_names_the_region_the_rival_and_the_dead() -> void:
 
 func test_a_won_attack_names_the_region_the_rival_and_those_that_moved_in() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
+	var stats := FightRule.species_attack_text(game, RIVAL_REGION)
 	var screen := _open_on_the_rival(game)
 	screen.get_node("%FightChoice").pressed.emit()
 	var news: Label = screen.get_node("%FightNews")
 	assert_true(news.visible, "the line shows")
-	assert_eq(news.text, "Won %s from the Testlings: 10 moved in" % _name(game, RIVAL_REGION))
+	assert_eq(
+		news.text, "Won %s from the Testlings: 10 moved in\n%s" % [_name(game, RIVAL_REGION), stats]
+	)
 	_assert_flashed(screen, [RIVAL_REGION])
 	screen.free()
 
@@ -63,6 +69,7 @@ func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> 
 	game.rivals[0]["populations"][RIVAL_REGION] = 60
 	# Far from the rival, so the game goes on, and the map stays, when the rival takes 0.
 	game.populations[FAR_REGION] = 40
+	var stats := FightRule.rival_attack_text(game, 0, SPECIES_REGION)
 	var screen := _open(game)
 	var news: Label = screen.get_node("%FightNews")
 	var told := false
@@ -72,7 +79,8 @@ func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> 
 			var dead: int = game.last_deaths[SPECIES_REGION][GameState.DEATH_RIVALS]
 			assert_true(dead > 0, "the species died there")
 			assert_eq(
-				news.text, "The Testlings took %s: %d died" % [_name(game, SPECIES_REGION), dead]
+				news.text,
+				"The Testlings took %s: %d died\n%s" % [_name(game, SPECIES_REGION), dead, stats]
 			)
 			_assert_flashed(screen, [SPECIES_REGION])
 			told = true
@@ -85,6 +93,7 @@ func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> 
 func test_a_rival_attack_the_species_held_says_the_rival_lost() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
 	game.rivals[0]["populations"][RIVAL_REGION] = 60
+	var stats := FightRule.rival_attack_text(game, 0, SPECIES_REGION)
 	var screen := _open(game)
 	var news: Label = screen.get_node("%FightNews")
 	var told := false
@@ -93,7 +102,10 @@ func test_a_rival_attack_the_species_held_says_the_rival_lost() -> void:
 		MapClock.run_skip(screen)
 		if game.contact.fights.size() > fights_before:
 			assert_true(game.populations.has(SPECIES_REGION), "the species held")
-			assert_eq(news.text, "The Testlings attacked %s and lost" % _name(game, SPECIES_REGION))
+			assert_eq(
+				news.text,
+				"The Testlings attacked %s and lost\n%s" % [_name(game, SPECIES_REGION), stats]
+			)
 			_assert_flashed(screen, [SPECIES_REGION])
 			told = true
 			break
