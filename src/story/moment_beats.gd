@@ -1,18 +1,17 @@
-## The beats of the single-beat threads that a choice of the turn that ended starts: a
-## trait shed, and a spread or move back into a land they had left, which the turn would
+## The beats of the single-beat threads that a choice since the last passage starts: a
+## trait shed, and a spread or move back into a land they had left, which the story would
 ## otherwise tell as nothing, or as a new land. Each is told once, first in the passage
 ## after the choice. It lives beside narration.gd, which is at its limit of lines.
 ##
-##   var beats: Array[Dictionary] = MomentBeats.of(narration, game)
+##   var beats: Array[Dictionary] = MomentBeats.of(narration)
 extends RefCounted
 
 
 ## The caller keeps those that fit beside the choice beat, whose room comes first.
-static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
-	var ended_turn: int = game.turn - 1
+static func of(narration: RefCounted) -> Array[Dictionary]:
 	var beats: Array[Dictionary] = []
-	for entry: Dictionary in narration.record:
-		if entry["kind"] != narration.RECORD_CHOICE or entry["turn"] != ended_turn:
+	for entry: Dictionary in narration.record.slice(narration._record_told):
+		if entry["kind"] != narration.RECORD_CHOICE:
 			continue
 		var thread := {"subject": -1, "next": narration.CLOSE}
 		if entry["choice"] == narration.SHED_THREAD:

@@ -1,5 +1,5 @@
 ## The map screen's top bar holds the stats, History, Map guide and a burger button. The burger
-## opens a menu with Tutorial, Voice and Debug, so the stats keep the room.
+## opens a menu with Species, Tutorial, Voice and Debug, so the stats keep the room.
 extends "res://tests/test_case.gd"
 
 const Phone := preload("res://tests/ui/phone.gd")
@@ -55,6 +55,15 @@ func test_the_tutorial_entry_replays_the_intro_and_closes_the_menu() -> void:
 	phone.free()
 
 
+func test_the_species_entry_opens_the_species_sheet_and_closes_the_menu() -> void:
+	var phone := _open()
+	var screen := await _open_menu(phone)
+	_tap_on(phone, screen.get_node("%SpeciesButton"))
+	assert_true(screen.get_node("SpeciesSheet").visible, "the species sheet opens")
+	assert_true(not screen.get_node("%BurgerMenu").visible, "the menu closes")
+	phone.free()
+
+
 func test_the_voice_entry_opens_the_voice_panel_and_closes_the_menu() -> void:
 	var phone := _open()
 	var screen := await _open_menu(phone)
@@ -76,7 +85,7 @@ func test_the_debug_entry_opens_the_debug_screen_and_closes_the_menu() -> void:
 func test_each_entry_shows_its_icon_and_its_name() -> void:
 	var phone := _open()
 	var screen := Phone.screen_of(phone)
-	for entry: String in ["%IntroButton", "%VoiceButton", "%DebugButton"]:
+	for entry: String in ["%SpeciesButton", "%IntroButton", "%VoiceButton", "%DebugButton"]:
 		var button: Button = screen.get_node(entry)
 		assert_true(button.icon != null and button.text != "", "%s has icon and name" % entry)
 	phone.free()

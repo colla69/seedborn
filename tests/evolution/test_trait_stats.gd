@@ -20,6 +20,29 @@ func test_the_eight_stats_are_in_order_with_a_short_name_and_a_color() -> void:
 		assert_true(Color.html_is_valid(stat["color"]), stat["id"])
 
 
+## No weight is zero, and each stat weighs most somewhere (concept, 10 Dec 2026).
+func test_every_stat_weighs_in_every_situation_and_most_in_one() -> void:
+	for stat: Dictionary in TraitStats.all():
+		assert_eq(stat[TraitStats.WEIGHTS].size(), TraitStats.SITUATIONS.size(), stat["id"])
+		for situation: String in TraitStats.SITUATIONS:
+			var weight := int(stat[TraitStats.WEIGHTS][situation])
+			assert_true(
+				weight >= TraitStats.LIGHTEST and weight <= TraitStats.HEAVIEST,
+				"%s in %s" % [stat["id"], situation]
+			)
+		assert_true(not TraitStats.weighs_most(stat).is_empty(), stat["id"])
+
+
+func test_weighs_most_lists_the_heaviest_situations_in_order() -> void:
+	var stat := {TraitStats.WEIGHTS: {}}
+	for situation: String in TraitStats.SITUATIONS:
+		stat[TraitStats.WEIGHTS][situation] = TraitStats.LIGHTEST
+	stat[TraitStats.WEIGHTS]["move"] = TraitStats.HEAVIEST
+	stat[TraitStats.WEIGHTS]["growth"] = TraitStats.HEAVIEST
+	stat[TraitStats.WEIGHTS]["attack"] = 2
+	assert_eq(TraitStats.weighs_most(stat), ["growth", "move"] as Array[String])
+
+
 func test_every_generated_trait_rises_in_a_stat_and_names_only_known_stats() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
@@ -83,6 +106,46 @@ func test_a_generated_shell_trait_carries_the_stats_of_its_part_and_material() -
 	assert_true(found > 0, "no tier 1 shell in %d seeds" % SEEDS)
 
 
+func test_a_child_gives_back_half_of_each_fall_of_its_parent_rounded_up() -> void:
+	assert_eq(
+		TraitStats.softened({"toughness": 4, "speed": -3}, {"speed": -2, "senses": -3}),
+		{"toughness": 4, "senses": 2, "speed": -2}
+	)
+	assert_eq(TraitStats.softened({"toughness": 4}, {"toughness": 3}), {"toughness": 4})
+
+
+func test_every_generated_child_gives_back_half_of_its_parents_falls() -> void:
+	var checked := 0
+	for seed_value: int in SEEDS:
+		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+		var traits := TraitGenerator.generate(seed_value, planet, "carbon", [], 22)
+		var by_id := {}
+		for entry: Dictionary in traits:
+			by_id[entry["id"]] = entry
+		for entry: Dictionary in traits:
+			var parent: Dictionary = by_id.get(entry["after"][0], {})
+			if parent.is_empty():
+				continue
+			var own := TraitStats.changes(
+				_part(entry["part"]), _material(entry["material"]), entry["tier"]
+			)
+			var parent_stats: Dictionary = parent[TraitStats.FIELD]
+			for id: String in ORDER:
+				var fall := maxi(-int(parent_stats.get(id, 0)), 0)
+				var expected := int(own.get(id, 0)) + ceili(fall / 2.0)
+				assert_eq(int(entry[TraitStats.FIELD].get(id, 0)), expected, entry["id"] + " " + id)
+				if fall > 0:
+					checked += 1
+	assert_true(checked > 0, "no parent with a fall in %d seeds" % SEEDS)
+
+
+func test_two_games_from_the_same_seed_give_the_same_changes() -> void:
+	var first := GameState.new_game(7, true)
+	var second := GameState.new_game(7, true)
+	assert_eq(_changes_of(first.species_traits()), _changes_of(second.species_traits()))
+	assert_eq(_changes_of(first.tree), _changes_of(second.tree))
+
+
 func test_a_species_starts_at_5_and_adds_its_traits_floored_at_0() -> void:
 	var start := TraitStats.of([{"id": "seed_of_life"}])
 	for id: String in ORDER:
@@ -127,6 +190,12 @@ func _expect_valid_stats(entry: Dictionary, where: String) -> void:
 	assert_true(stats.values().any(func(change: Variant) -> bool: return change > 0), label)
 	for id: String in stats:
 		assert_true(ORDER.has(id), "%s names unknown stat %s" % [label, id])
+
+
+func _changes_of(traits: Array) -> Array:
+	return traits.map(
+		func(entry: Dictionary) -> Array: return [entry["id"], entry.get(TraitStats.FIELD, {})]
+	)
 
 
 func _words() -> Dictionary:
