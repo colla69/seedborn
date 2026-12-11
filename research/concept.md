@@ -315,6 +315,24 @@ of this section, they win.
   when the group outgrows its food, planet events, predators and rivals. A boom can end
   in a crash. A seeded swing makes good and bad seasons, so the same seed still gives
   the same numbers. Arcade, not simulation: the rules stay few and readable.
+- **Thousands per region, and a lifespan** (decided 11 Dec 2026, after the owner felt
+  that events never kill and a species cannot die out; a measurement of 50 seeds over
+  40,000 years of scripted play found none that died out). Why: the owner wants to watch
+  life grow, and wants death to be real.
+  - A region holds thousands of individuals, not tens: every number of individuals is
+    100 times today's. The map shows them short, such as "8.2k"; the sheets show them
+    in full.
+  - Every species, rivals included, has a **lifespan** in years, from its stats:
+    Toughness and Hardiness lengthen it, Fertility shortens it. Most life lives tens or
+    hundreds of years. Life that lives thousands of years is the edge case.
+  - Old age takes every individual within its lifespan, and births replace them. So a
+    short-lived species turns over many generations in a stretch of time: it booms fast
+    and crashes fast. A long-lived one barely changes: it holds through bad times and
+    grows slowly. Each generation grows with the fit of the land and the season, and
+    shrinks in land it barely fits.
+  - Planet events cut births, besides killing. Under an event a short-lived species can
+    fall within seconds, and a species can die out.
+  - Played at 10×, the numbers jump every few seconds. The owner wants that.
 - **Two kinds of enemy.** **Rivals** are native species grown from the same seed. They
   hold regions at the start, spread like the player's species, and fight for land; their
   traits against the species' traits decide who wins. **Predators** live in regions and
