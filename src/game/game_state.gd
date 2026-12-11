@@ -41,6 +41,7 @@ const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -52,6 +53,8 @@ const SKIP_YEARS := 1000
 const SKIP_STEPS := 4
 const START_POPULATION := 10
 const MAX_POPULATION := 100
+## Where the species and a rival neighbour both live, each grows up to this many.
+const SHARED_MAX_POPULATION := 75
 const FIT_MAX := 100
 ## Below this fit a population lives under pressure and earns pressure points.
 const GROWTH_FIT := 50
@@ -205,7 +208,8 @@ var opened_by: Dictionary = {}
 ## Biome id → stat id → its weight in that land, from data/biomes.json.
 var land_weights: Dictionary = {}
 ## The native rival species, as RivalGenerator.generate() makes them. Their populations
-## change each turn by the species' rules. A region holds the species or one rival, never both.
+## change each turn by the species' rules. A region holds at most one rival, and the species
+## lives beside it only when they are neighbours, see niche.gd.
 var rivals: Array[Dictionary] = []
 ## The name of the player's species, as SpeciesName.of() makes it.
 var species_name: String = ""
@@ -327,7 +331,7 @@ func finish_skip() -> void:
 func _live_step(step: int) -> void:
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
-		var change := _next_size(region_id, size, fit(region_id), unlocked, step)
+		var change := _next_size(region_id, size, fit(region_id), unlocked, step, cap(region_id))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
 		var deaths: Dictionary = change["deaths"]
@@ -345,9 +349,11 @@ func _live_step(step: int) -> void:
 
 
 ## A region's population after one inner step by the species' rules, as
-## {"births": int, "deaths": {cause: int}, "next": int}. Rivals live by the same rules,
-## each with its own traits.
-func _next_size(region_id: int, size: int, region_fit: int, traits: Array, step: int) -> Dictionary:
+## {"births": int, "deaths": {cause: int}, "next": int}, next at most most. Rivals live by
+## the same rules, each with its own traits.
+func _next_size(
+	region_id: int, size: int, region_fit: int, traits: Array, step: int, most: int
+) -> Dictionary:
 	var births := _births(size, region_fit, _season_percent(region_id, step), step)
 	var deaths := _deaths(region_id, size, region_fit, traits, step)
 	var next := size + births
@@ -355,7 +361,12 @@ func _next_size(region_id: int, size: int, region_fit: int, traits: Array, step:
 	for cause: String in deaths:
 		deaths[cause] = mini(deaths[cause], next)
 		next -= deaths[cause]
-	return {"births": births, "deaths": deaths, "next": mini(next, MAX_POPULATION)}
+	return {"births": births, "deaths": deaths, "next": mini(next, most)}
+
+
+## The most the species can number in the region: fewer where a rival lives beside it.
+func cap(region_id: int) -> int:
+	return SHARED_MAX_POPULATION if rival_at(region_id) != NO_RIVAL else MAX_POPULATION
 
 
 ## The index in rivals of the rival that holds the region, or NO_RIVAL.
@@ -460,12 +471,12 @@ func _someone_in_path() -> bool:
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id, for no
-## evolution points. Into a rival's region the half fights for it, by FightRule.
+## evolution points. Into a competitor's region the half fights for it, by FightRule.
 ## Returns false and changes nothing when can_spread() says no.
 func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):
 		return false
-	if rival_at(to_id) != NO_RIVAL:
+	if Niche.competitor_at(self, to_id):
 		RivalTurn.species_attack(self, from_id, to_id)
 		story.after_action(self)
 		return true
@@ -485,7 +496,7 @@ func can_spread(from_id: int, to_id: int) -> bool:
 	)
 
 
-## Moves the whole population of from_id into the neighbor to_id, up to MAX_POPULATION
+## Moves the whole population of from_id into the neighbor to_id, up to cap()
 ## there, for no evolution points. What does not fit stays behind. Returns false and changes
 ## nothing when can_move() says no.
 func move(from_id: int, to_id: int) -> bool:
@@ -499,13 +510,13 @@ func move(from_id: int, to_id: int) -> bool:
 	return true
 
 
-## A move into a full region would move nobody, so it is refused. A rival's region is
-## taken by a spread, not a move.
+## A move into a full region would move nobody, so it is refused. A competitor's region
+## is taken by a spread, not a move.
 func can_move(from_id: int, to_id: int) -> bool:
 	return (
 		populations.get(from_id, 0) > 0
 		and _room_in(to_id) > 0
-		and rival_at(to_id) == NO_RIVAL
+		and not Niche.competitor_at(self, to_id)
 		and region_map.regions[from_id]["neighbors"].has(to_id)
 		and is_open(to_id)
 	)
@@ -758,7 +769,7 @@ func _event_name(event: Dictionary) -> String:
 	return event_types[event["event_id"]]["name"]
 
 
-## Moves the whole population of from_id into to_id, up to MAX_POPULATION there, and
+## Moves the whole population of from_id into to_id, up to cap() there, and
 ## returns how many went. What does not fit stays behind.
 func _relocate(from_id: int, to_id: int) -> int:
 	var moving := mini(populations[from_id], _room_in(to_id))
@@ -794,9 +805,7 @@ func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
 	for neighbor: int in region_map.regions[region_id]["neighbors"]:
 		if event["regions"].has(neighbor) or struck.has(neighbor) or not is_open(neighbor):
 			continue
-		if rival_at(neighbor) != NO_RIVAL:
-			continue
-		if sizes.get(neighbor, 0) >= MAX_POPULATION:
+		if Niche.competitor_at(self, neighbor) or sizes.get(neighbor, 0) >= cap(neighbor):
 			continue
 		if best == NO_REGION:
 			best = neighbor
@@ -816,7 +825,7 @@ func _room_for_all(event: Dictionary) -> bool:
 			var refuge := _refuge_in(sizes, region_id, event)
 			if refuge == NO_REGION:
 				return false
-			var moving := mini(sizes[region_id], MAX_POPULATION - sizes.get(refuge, 0))
+			var moving := mini(sizes[region_id], cap(refuge) - sizes.get(refuge, 0))
 			sizes[refuge] = sizes.get(refuge, 0) + moving
 			sizes[region_id] -= moving
 	return true
@@ -837,7 +846,7 @@ func _answer(answer: String) -> void:
 
 
 func _room_in(region_id: int) -> int:
-	return MAX_POPULATION - populations.get(region_id, 0)
+	return cap(region_id) - populations.get(region_id, 0)
 
 
 static func _requirement(text: String, met: bool) -> Dictionary:
@@ -937,8 +946,7 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 
 ## The percent of the species in the region that its predators eat a turn: their number
 ## times PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT for each protecting trait the
-## species has, at most PREDATOR_MAX_SHARE, then softened by its predator fit there.
-## 0 in a region without predators.
+## species has, at most PREDATOR_MAX_SHARE, softened by its predator fit; 0 without predators.
 func predator_share(region_id: int) -> int:
 	return _share_eaten(region_id, unlocked)
 

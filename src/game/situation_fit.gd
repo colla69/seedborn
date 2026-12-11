@@ -47,7 +47,7 @@ static func species_arriving(game: RefCounted, to_id: int, leaving: int, situati
 
 ## Sends leaving of the species from from_id toward to_id, whose land weighs the travel by
 ## situation, StatScore.SPREAD or StatScore.MOVE. Those who arrive join to_id, up to
-## MAX_POPULATION; the rest die on the way and wait in game.travel_deaths for the next
+## game.cap(to_id); the rest die on the way and wait in game.travel_deaths for the next
 ## skip's count. Returns the number who died.
 static func travel(
 	game: RefCounted, from_id: int, to_id: int, leaving: int, situation: String
@@ -57,7 +57,7 @@ static func travel(
 	if arrived > 0:
 		game._log_arrival(to_id)
 		var there: int = game.populations.get(to_id, 0) + arrived
-		game.populations[to_id] = mini(there, game.MAX_POPULATION)
+		game.populations[to_id] = mini(there, game.cap(to_id))
 	game.populations[from_id] -= leaving
 	if game.populations[from_id] <= 0:
 		game.populations.erase(from_id)
