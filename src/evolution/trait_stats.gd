@@ -14,16 +14,34 @@ const FLOOR := 0
 const FIELD := "stats"
 ## The real minus sign, so a fall reads as wide as a rise.
 const MINUS := "−"
+## Every situation a stat counts in, each with its weight in data/stats.json.
+const SITUATIONS: Array[String] = [
+	"growth", "attack", "defence", "predator", "event", "spread", "move"
+]
+const WEIGHTS := "weights"
+const LIGHTEST := 1
+const HEAVIEST := 3
 
 ## The shipped stats, loaded once.
 static var _stats: Array = []
 
 
-## The stats of data/stats.json in their order, each {"id", "name", "short", "color"}.
+## The stats of data/stats.json in their order, each {"id", "name", "short", "color",
+## "weights"}. "weights" maps each of SITUATIONS to how much the stat counts there, from
+## LIGHTEST to HEAVIEST.
 static func all() -> Array:
 	if _stats.is_empty():
 		_stats = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	return _stats
+
+
+## The situations of SITUATIONS where stat weighs HEAVIEST, in that order.
+static func weighs_most(stat: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	for situation: String in SITUATIONS:
+		if int(stat[WEIGHTS][situation]) == HEAVIEST:
+			found.append(situation)
+	return found
 
 
 static func ids() -> Array[String]:

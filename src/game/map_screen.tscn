@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/tutorial.svg" id="10_tutorial"]
 [ext_resource type="Texture2D" path="res://assets/ui/globe.svg" id="11_globe"]
 [ext_resource type="StyleBox" path="res://src/ui/warning_button.tres" id="12_warning"]
+[ext_resource type="Texture2D" path="res://assets/ui/species.svg" id="13_species"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story"]
 content_margin_left = 16.0
@@ -91,6 +92,7 @@ text = "0 EP"
 [node name="Survival" type="Label" parent="Margin/Column/TopBar/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 0
 theme_type_variation = &"SmallLabel"
 text = "Life: 0 in 0 regions"
 autowrap_mode = 3
@@ -292,6 +294,14 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
 [node name="Entries" type="VBoxContainer" parent="BurgerMenu"]
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="SpeciesButton" type="Button" parent="BurgerMenu/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Species"
+icon = ExtResource("13_species")
+alignment = 0
 
 [node name="IntroButton" type="Button" parent="BurgerMenu/Entries"]
 unique_name_in_owner = true
