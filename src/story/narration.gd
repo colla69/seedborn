@@ -51,11 +51,12 @@ const RETURN_FACT := "returned"
 ## The thread of a trait the species shed. It has a single beat, told first on the turn
 ## after the choice, as a return's.
 const SHED_THREAD := "shed"
-## The threads of a trait that drifts, announced and then lost, each told as a shed's.
-## Their cases are facts of a part id, as trait_words.json names it, and ANY_PART.
+## The threads of a trait that drifts, announced and then lost or held, each told as a
+## shed's. Their cases are facts of a part id, as trait_words.json names it, and ANY_PART.
 const DRIFT_WARN_THREAD := "drift_warn"
 const DRIFT_THREAD := "drift"
-const DRIFT_THREADS: Array[String] = [DRIFT_WARN_THREAD, DRIFT_THREAD]
+const DRIFT_HELD_THREAD := "drift_held"
+const DRIFT_THREADS: Array[String] = [DRIFT_WARN_THREAD, DRIFT_THREAD, DRIFT_HELD_THREAD]
 const ANY_PART := "any"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]

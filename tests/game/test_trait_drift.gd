@@ -42,6 +42,62 @@ func test_living_in_a_land_that_needs_it_stops_the_drift() -> void:
 	assert_true(not game.drift.warned("shell"), "counted again from zero")
 
 
+func test_an_announced_drift_that_stops_is_told_once() -> void:
+	var game := _game_with_tree()
+	_skips(game, TraitDrift.DRIFT_WARN_SKIPS)
+	var away := _region_away_from_start(game)
+	game.land_weights[game.region_map.regions[away]["biome"]] = {"toughness": 2}
+	game.populations[away] = 10
+	_skips(game, TraitDrift.DRIFT_SKIPS)
+	assert_eq(_choices(game, Narration.DRIFT_HELD_THREAD), ["Basalt Shell"])
+	var told: Array[Dictionary] = []
+	for skip: int in 2:
+		told.append_array(game.narration.tell(game, game.turn + 1 + skip))
+	var held := told.filter(
+		func(beat: Dictionary) -> bool: return beat["thread"] == Narration.DRIFT_HELD_THREAD
+	)
+	assert_eq(held.size(), 1, str(told))
+	var text := str(held[0]["text"])
+	assert_true(text.contains("Basalt Shell"), text)
+
+
+func test_a_drift_that_stops_before_its_announcement_tells_nothing() -> void:
+	var game := _game_with_tree()
+	_skips(game, TraitDrift.DRIFT_WARN_SKIPS - 1)
+	game.evolution_points = 100
+	assert_true(game.unlock("spikes"), "unlock the child")
+	_skips(game, 1)
+	assert_eq(_choices(game, Narration.DRIFT_HELD_THREAD), [])
+
+
+## Seed 5 read "Their shell was gone" for Basalt Dome while it still held Basalt Shell.
+func test_a_trait_whose_part_another_holds_is_told_as_any_trait() -> void:
+	var game := _game_with_tree()
+	game.tree[1]["part"] = "shell"
+	game.tree[3]["part"] = "shell"
+	assert_true(game.unlock("spikes"), "unlock the child")
+	_skips(game, TraitDrift.DRIFT_SKIPS)
+	assert_true(not game.unlocked.has("spikes"), "the child is lost")
+	assert_true(game.unlocked.has("shell"), "the parent is kept")
+	assert_eq(_parts(game, Narration.DRIFT_WARN_THREAD), [""])
+	assert_eq(_parts(game, Narration.DRIFT_THREAD), [""])
+	_skips(game, TraitDrift.DRIFT_SKIPS)
+	assert_true(not game.unlocked.has("shell"), "the parent is lost")
+	assert_eq(_parts(game, Narration.DRIFT_THREAD), ["", "shell"])
+
+
+func test_every_drift_line_names_the_trait_and_has_an_again_line() -> void:
+	var data: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/threads.json")
+	)
+	for thread: String in Narration.DRIFT_THREADS:
+		for case: Dictionary in data[thread]:
+			var where := "%s/%s" % [thread, case["fact"]]
+			assert_true(str(case.get("again", "")).contains("{trait}"), where)
+			for line: String in case["lines"]:
+				assert_true(line.contains("{trait}"), "%s: %s" % [where, line])
+
+
 func test_unlocking_its_child_stops_the_drift() -> void:
 	var game := _game_with_tree()
 	_skips(game, TraitDrift.DRIFT_WARN_SKIPS)
@@ -84,7 +140,7 @@ func test_the_announcement_and_the_loss_are_each_told_once_as_a_moment() -> void
 	for turn: int in TraitDrift.DRIFT_SKIPS + 3:
 		game.end_turn()
 	var name: String = game.tree_index.entry(game.tree, drifting)["name"]
-	for thread: String in Narration.DRIFT_THREADS:
+	for thread: String in [Narration.DRIFT_WARN_THREAD, Narration.DRIFT_THREAD]:
 		var told: Array = game.narration.record.filter(
 			func(entry: Dictionary) -> bool:
 				return entry["kind"] == Narration.RECORD_BEAT and entry["thread"] == thread
@@ -106,6 +162,14 @@ func _choices(game: RefCounted, choice: String) -> Array:
 		if entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == choice:
 			names.append(entry["slots"]["trait"])
 	return names
+
+
+func _parts(game: RefCounted, choice: String) -> Array:
+	var parts := []
+	for entry: Dictionary in game.narration.record:
+		if entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == choice:
+			parts.append(entry["part"])
+	return parts
 
 
 func _tier_one(game: RefCounted) -> String:

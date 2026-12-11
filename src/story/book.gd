@@ -47,6 +47,7 @@ const DROPPED_THREADS: Array[String] = [
 	Narration.SHED_THREAD,
 	Narration.DRIFT_WARN_THREAD,
 	Narration.DRIFT_THREAD,
+	Narration.DRIFT_HELD_THREAD,
 ]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
@@ -62,8 +63,9 @@ const ANSWERS: Array[String] = ["flee", "flee_nearby", "stay"]
 const NO_ANSWER := "none"
 ## The choices that take a trait away: the player's shed and the land's drift.
 const LOSS_CHOICES: Array[String] = ["shed", Narration.DRIFT_THREAD]
-## The choices the book leaves out: a drift announced may yet be stopped.
-const UNTOLD_CHOICES: Array[String] = [Narration.DRIFT_WARN_THREAD]
+## The choices the book leaves out: a drift announced may yet be stopped, and a stopped
+## one changed nothing.
+const UNTOLD_CHOICES: Array[String] = [Narration.DRIFT_WARN_THREAD, Narration.DRIFT_HELD_THREAD]
 ## The lists of data/book.json that tell an unlock as the trait that opened a land.
 const LAND_LISTS: Array[String] = ["unlocks_for_wanted", "unlocks_for_land"]
 ## The kinds of sentences the book adds to the record's.

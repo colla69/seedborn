@@ -31,10 +31,13 @@ var skips: int = 0
 
 
 ## Counts the skip: the first trait that can drift goes on drifting, or starts at one.
-## At DRIFT_WARN_SKIPS the story announces it, and at DRIFT_SKIPS it is lost.
+## At DRIFT_WARN_SKIPS the story announces it, and at DRIFT_SKIPS it is lost. An announced
+## drift that stops while the trait is held is told too, so the story closes what it opened.
 func count_skip(game: RefCounted) -> void:
 	var drifting := _first_drifting(game)
 	if drifting != trait_id:
+		if skips >= DRIFT_WARN_SKIPS and game.unlocked.has(trait_id):
+			_note(game, Narration.DRIFT_HELD_THREAD)
 		trait_id = drifting
 		skips = 0
 	if trait_id == NONE:
@@ -98,11 +101,22 @@ func _lose(game: RefCounted) -> void:
 
 
 ## Records the drift for the story, as a choice of the thread's id with the trait's name
-## and part, so a passage of this skip tells it once.
+## and part, so a passage of this skip tells it once. When another held trait has the same
+## part, the part stays, and the story tells it as any trait: seed 5 read "Their shell was
+## gone" while it still held Basalt Shell, the parent of the lost Basalt Dome.
 func _note(game: RefCounted, choice: String) -> void:
-	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
+	var part: String = game.tree_index.entry(game.tree, trait_id).get("part", NONE)
+	if _part_held_elsewhere(game, part):
+		part = NONE
 	var slots := {"trait": _name_of(game)}
-	game.narration.note_choice(game, choice, slots, {"part": entry.get("part", NONE)})
+	game.narration.note_choice(game, choice, slots, {"part": part})
+
+
+func _part_held_elsewhere(game: RefCounted, part: String) -> bool:
+	for id: String in game.unlocked:
+		if id != trait_id and game.tree_index.entry(game.tree, id).get("part", NONE) == part:
+			return true
+	return false
 
 
 ## The trait's name; a trait a test builds by hand may have none, then its id.
