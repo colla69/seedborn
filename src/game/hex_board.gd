@@ -130,9 +130,10 @@ const MARKS: Array[Dictionary] = [
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
 ## In a shared region the species' circle moves left and the rival's right by this share
-## of the hex radius. The circles are SHARED_SHIFT * 2 apart, more than MAX_CIRCLE, so
-## neither covers the other's center and number.
+## of the hex radius, and both shrink by SHARED_SCALE. Then neither covers the other's
+## number, and even a full circle stays inside the hex, 0.87 radii wide on each side.
 const SHARED_SHIFT := 0.42
+const SHARED_SCALE := 0.5
 ## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.
 const WIDTH_IN_HEXES := RegionMap.COLUMNS + 0.5
 ## Rows overlap by a quarter of a hex height: 5 rows take 1.5 radii each, plus half a radius.
@@ -345,12 +346,13 @@ func _draw_population(region_id: int, radius: float, font: Font) -> void:
 	var population := _drawn_population(region_id)
 	var has_species := population >= 0.5
 	var species_at := population_center(region_id)
+	var shrink := SHARED_SCALE if is_shared(region_id) else 1.0
 	if has_species:
-		draw_circle(species_at, _circle_radius(radius, population), POPULATION_COLOR)
+		draw_circle(species_at, _circle_radius(radius, population) * shrink, POPULATION_COLOR)
 	if rivals.has(region_id):
 		var rival: Dictionary = rivals[region_id]
 		var rival_at := rival_center(region_id)
-		var circle := _circle_radius(radius, rival["size"])
+		var circle := _circle_radius(radius, rival["size"]) * shrink
 		draw_circle(rival_at, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
 		draw_arc(rival_at, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
 		_draw_number(font, rival_at, rival["size"])

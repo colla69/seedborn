@@ -28,9 +28,11 @@ func test_a_shared_region_draws_both_circles_apart_in_its_hex() -> void:
 	var rival_at: Vector2 = board.rival_center(RIVAL_REGION)
 	assert_true(hex.has_point(species_at), "the species' circle is in its hex")
 	assert_true(hex.has_point(rival_at), "the rival's circle is in its hex")
-	# No circle is bigger than MAX_CIRCLE of the radius, so neither covers the other's number.
-	var biggest := hex.size.y / 2.0 * HexBoard.MAX_CIRCLE
+	# Even a full circle neither covers the other's number nor leaves the hex's sides.
+	var biggest := hex.size.y / 2.0 * HexBoard.MAX_CIRCLE * HexBoard.SHARED_SCALE
 	assert_true(species_at.distance_to(rival_at) > biggest, "%s %s" % [species_at, rival_at])
+	assert_true(species_at.x - biggest > hex.position.x, "the species' circle leaves the hex")
+	assert_true(rival_at.x + biggest < hex.end.x, "the rival's circle leaves the hex")
 	screen.free()
 
 
