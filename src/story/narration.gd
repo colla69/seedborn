@@ -51,6 +51,13 @@ const RETURN_FACT := "returned"
 ## The thread of a trait the species shed. It has a single beat, told first on the turn
 ## after the choice, as a return's.
 const SHED_THREAD := "shed"
+## The threads of a trait that drifts, announced and then lost or held, each told as a
+## shed's. Their cases are facts of a part id, as trait_words.json names it, and ANY_PART.
+const DRIFT_WARN_THREAD := "drift_warn"
+const DRIFT_THREAD := "drift"
+const DRIFT_HELD_THREAD := "drift_held"
+const DRIFT_THREADS: Array[String] = [DRIFT_WARN_THREAD, DRIFT_THREAD, DRIFT_HELD_THREAD]
+const ANY_PART := "any"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]
 ## The choices that take the species into a region, noted with {"region"} and "held".
@@ -195,6 +202,8 @@ var _kind_order: Array[String] = []
 var _end: Array = []
 var _return: Array = []
 var _shed: Array = []
+## Each of DRIFT_THREADS → its cases.
+var _drift: Dictionary = {}
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
 var _left: Dictionary = {}
 ## The open threads, oldest first: {"id", "subject", "next" (index in BEATS), "slots"}.
@@ -239,6 +248,10 @@ var _skip := -1
 ## The keys of the threads that built in this skip, and the threads closed in it, so a
 ## thread does not build twice, or close and open again, within one skip.
 var _built_in_skip: Dictionary = {}
+## The threads opened in the current skip. They build no sooner than the next skip, as a
+## build of its own made a passage of one line in seed 175's 6th stretch. A passage that
+## tells a choice may still build them, as its choice alone may be too short.
+var _opened_in_skip: Dictionary = {}
 var _closed_in_skip: Array[Dictionary] = []
 ## Whether a short passage goes on with the open threads: true for a quiet passage, false
 ## for one told for a moment, which has a moment of its own to tell.
@@ -280,6 +293,7 @@ func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 	if turn != _skip:
 		_skip = turn
 		_built_in_skip.clear()
+		_opened_in_skip.clear()
 		_closed_in_skip.clear()
 	var told := _tell(game)
 	for beat: Dictionary in told:
@@ -291,6 +305,10 @@ func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 		_told_texts[beat["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
 			_left[beat["slots"]["where"]] = true
+	# The opening is told before the first skip, though filed under its turn: the threads
+	# it opened may build in that skip, or seed 7's first skip tells nothing.
+	if _passages == 0:
+		_opened_in_skip.clear()
 	_record_told = record.size()
 	_passages += 1
 	return told
@@ -386,7 +404,9 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		var due := _due(thread, game)
 		if due.is_empty():
 			continue
-		if due["index"] == BUILD and _built_in_skip.has(_key(thread)):
+		var key := _key(thread)
+		var waits := _opened_in_skip.has(key) and choice_thread.is_empty()
+		if due["index"] == BUILD and (_built_in_skip.has(key) or waits):
 			continue
 		var beat := _beat(thread, due["case"], due["index"])
 		if _is_told_gone(beat, told):
@@ -578,6 +598,7 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 				continue
 			told.append(beat)
 			thread["next"] = BUILD
+			_opened_in_skip[_key(thread)] = true
 			_open.append(thread)
 			_ever_opened[told_as] = true
 
@@ -957,3 +978,5 @@ func _load(path: String) -> void:
 	_end = data["end"]
 	_return = data["return"]
 	_shed = data[SHED_THREAD]
+	for id: String in DRIFT_THREADS:
+		_drift[id] = data[id]
