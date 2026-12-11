@@ -139,7 +139,10 @@ func _assert_bar_above(screen: Control, cover: Control, label: String) -> void:
 	var bottom := bar.get_global_rect().end.y
 	assert_true(bottom > 0.0, "%s: the bar has a height" % label)
 	var top := cover.get_global_rect().position.y
-	assert_true(top >= bottom - Phone.SLACK, "%s starts at %d, before the bar ends at %d" % [label, top, bottom])
+	assert_true(
+		top >= bottom - Phone.SLACK,
+		"%s starts at %d, before the bar ends at %d" % [label, top, bottom]
+	)
 
 
 func _open(scene: PackedScene) -> SubViewport:
