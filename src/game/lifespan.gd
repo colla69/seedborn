@@ -34,7 +34,9 @@ static func of_rival(game: RefCounted, index: int) -> int:
 
 ## The lifespan in years of a species with these stats, as {"toughness": int, ...}.
 static func years(stats: Dictionary) -> int:
-	var lead: int = stats.get("toughness", 0) + stats.get("hardiness", 0) - stats.get("fertility", 0)
+	var lead: int = (
+		stats.get("toughness", 0) + stats.get("hardiness", 0) - stats.get("fertility", 0)
+	)
 	var span := floori(BASE_YEARS * pow(2.0, lead / float(DOUBLING_STATS)))
 	return clampi(span, MIN_YEARS, MAX_YEARS)
 
