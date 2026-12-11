@@ -10,6 +10,8 @@
 ##   card.burst().finished.connect(_show_tree)
 extends VBoxContainer
 
+enum Glyph { THRIVES, OPENS, LEADS, CLOSES }
+
 const GameState := preload("res://src/game/game_state.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
@@ -188,13 +190,16 @@ static func chips(game: RefCounted, entry: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for stat: Dictionary in TraitStats.all():
 		if int(own.get(stat["id"], 0)) != 0:
-			found.append(
-				{
-					"id": stat["id"],
-					"name": stat["name"],
-					"now": now[stat["id"]],
-					"after": after[stat["id"]],
-				}
+			(
+				found
+				. append(
+					{
+						"id": stat["id"],
+						"name": stat["name"],
+						"now": now[stat["id"]],
+						"after": after[stat["id"]],
+					}
+				)
 			)
 	return found
 
@@ -224,9 +229,6 @@ static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 	if not closing.is_empty():
 		lines.append(_does_line(Glyph.CLOSES, CLOSES_TEXT % ", ".join(closing), true))
 	return lines
-
-
-enum Glyph { THRIVES, OPENS, LEADS, CLOSES }
 
 
 static func _does_line(glyph: Glyph, text: String, warning: bool = false) -> Dictionary:
@@ -370,7 +372,9 @@ func _draw_glyph(mark: Control, glyph: Glyph, color: Color) -> void:
 	var radius := LINE_GLYPH_SIZE * 0.4
 	match glyph:
 		Glyph.THRIVES:
-			mark.draw_line(center + Vector2(0, radius), center + Vector2(0, -radius / 3), RISE_COLOR, 3)
+			mark.draw_line(
+				center + Vector2(0, radius), center + Vector2(0, -radius / 3), RISE_COLOR, 3
+			)
 			mark.draw_circle(center + Vector2(-radius / 2, -radius / 2), radius / 2, RISE_COLOR)
 			mark.draw_circle(center + Vector2(radius / 2, -radius / 1.5), radius / 2, RISE_COLOR)
 		Glyph.OPENS:
