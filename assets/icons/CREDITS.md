@@ -35,3 +35,4 @@ From [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativ
 | `year.svg` | hourglass | lorc |
 | `points.svg` | dna1 | lorc |
 | `survival.svg` | heart-beats | delapouite |
+| `fight.svg` | crossed-swords | lorc |

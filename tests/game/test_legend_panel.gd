@@ -55,7 +55,8 @@ func test_every_mark_color_of_the_board_is_in_its_list_of_marks() -> void:
 	var shown: Array[Color] = []
 	for mark: Dictionary in HexBoard.MARKS:
 		for field: String in mark["swatch"]:
-			shown.append(mark["swatch"][field])
+			if mark["swatch"][field] is Color:
+				shown.append(mark["swatch"][field])
 	var constants: Dictionary = (HexBoard as GDScript).get_script_constant_map()
 	for constant: String in constants:
 		if constant.ends_with("_COLOR") or constant.ends_with("_COLORS"):
