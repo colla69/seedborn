@@ -19,6 +19,15 @@ func test_the_sheet_lists_the_eight_stats_in_order() -> void:
 	screen.free()
 
 
+func test_the_title_is_the_species_name() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open(game)
+	screen.get_node("%SpeciesButton").pressed.emit()
+	assert_true(not game.species_name.is_empty(), "the species has a name")
+	assert_eq(screen.get_node("SpeciesSheet").title().text, game.species_name)
+	screen.free()
+
+
 func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)

@@ -50,3 +50,36 @@ func _assert_gone_once(narration: RefCounted, passage: Array[Dictionary], at: St
 		var region: int = narration.region_of(beat)
 		assert_true(not gone.has(region), "%s: %s" % [at, beat["text"]])
 		gone[region] = true
+
+
+## On the branch of issue #244, seed 175 opened its wide_range thread in one passage of
+## its 6th stretch and built it in a second passage of the same skip, which held only
+## "They kept all the land they held." A thread that opens in a skip builds no sooner
+## than the next one, except in a passage that tells a choice.
+func test_a_thread_does_not_build_in_the_skip_it_opens() -> void:
+	for seed_value: int in GONE_SEEDS:
+		var game := GameState.new_game(seed_value, true)
+		for turn: int in 12:
+			ScriptedPlay.play_turn(game)
+			var opened: Dictionary = {}
+			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				var tells_choice := passage.any(
+					func(b: Dictionary) -> bool:
+						return [Narration.CHOICE_FACT, Narration.RIVAL_CHOICE_FACT].has(b["fact"])
+				)
+				for beat: Dictionary in passage:
+					var key := "%s:%d" % [beat["thread"], beat["subject"]]
+					var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, key]
+					if beat["beat"] == "build" and not tells_choice:
+						assert_true(not opened.has(key), label)
+					if beat["beat"] == "open":
+						opened[key] = true
+
+
+## The opening passage is told before the first skip, under the same turn. With the
+## rule above, the threads it opened waited through the whole first skip, and seed 7's
+## first skip told nothing at all.
+func test_the_first_skip_builds_the_threads_the_opening_opened() -> void:
+	var game := GameState.new_game(7, true)
+	game.end_turn()
+	assert_true(not game.last_story.is_empty(), "seed 7's first skip tells a passage")

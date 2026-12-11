@@ -125,7 +125,7 @@ static func _peaks(values: Array[int]) -> int:
 
 ## A game whose species fits region 0 fully, with predators of KIND there.
 func _game_with_predators(count: int) -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true)))
 	var entry := FitTraits.full()
 	entry.merge({"id": "trait_0", "name": "Trait", "tier": 1})
 	game.tree = [entry]

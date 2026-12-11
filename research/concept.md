@@ -69,6 +69,25 @@ with "at the end of each turn" and "each stretch of time" above, this wins.
 - At 5× and 10× the passages still show as text and go into the book; only the voice is
   silent.
 
+Decided on 11 Dec 2026: a passage is **one moment told as cause and effect**, like a
+written book, not a stack of thread lines. Why: the owner read "From then on, their kind
+was not bound to the Volcanic Vents. It was only where life had started. Yet more ground
+came under their kind…" and called it puked language. The owner's example of what it
+should read like: "As time passed, the younger generations grew a rust gut to digest
+the food of the volcanic vents where they had started. The new energy let them spread
+to new lands, but those lands were held by another species. Will they be friendly, or
+will a battle for power ensue?"
+- Each passage is built around one moment and says, in order: what changed (the trait
+  or the event, by name), why it mattered (what it let the species do), and what it led
+  to.
+- The written text names the species, the trait, the land and the rival. The voice
+  still names nothing (see "The voice").
+- A passage may end on a question or a hook when a thread is left open, such as a rival
+  at the border.
+- Thread beats that happen in the same moment are joined into these sentences, not told
+  one line per thread.
+- The writer agent writes the lines and reviews the change.
+
 Decided on 30 Nov 2026: when the species spreads or moves back into a land the story
 told them gone from, by a flight or an event that found the land empty, the book and the
 turn text say they went back ("Some of them went back into the Plains."). The line for
@@ -255,8 +274,8 @@ of this section, they win.
 - **Time runs on a clock** (decided 6 Dec 2026; replaces the skip button). Time passes on
   its own, and the player sees it happen: populations rise and fall smoothly instead of
   jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
-  - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; it
-    was 2× and 4×, which the owner found too slow when testing). The clock pauses itself while
+  - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; was 2× and
+    4×, which the owner found too slow when testing). The clock pauses itself while
     a choice waits (an event, a rival meeting, a fight) and while a screen covers the map.
   - Every rate that moves with time follows one number, years per second at 1×, so the
     pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
@@ -313,8 +332,11 @@ with an older point of this section, they win.
   species' stats weighed by that land's weights; it replaces the hidden fit number.
   Opening a land (2 Dec 2026) stays a separate gate: a trait decides whether the
   species can enter a land at all, the stats decide how well it does there.
-- **What decides a moment is visible.** The top bar shows no stats. A species sheet
-  shows all eight. Each moment shows the two or three stats that weigh most in it side by
+- **What decides a moment is visible.** The top bar shows no stat values. A species
+  sheet shows all eight. Changed on 11 Dec 2026: the top bar is visible on every screen,
+  the skill tree included, and has a stats button that opens and closes the species
+  sheet over whatever screen is open, so the player can check the stats while choosing
+  a trait. Each moment shows the two or three stats that weigh most in it side by
   side, such as the species' Strength against the rival's Toughness, and the rest as one
   small "everything else" number, so the player sees why it went as it did.
 - **Rivals attack the species**, not only the other way round, so Toughness and Stealth
@@ -415,6 +437,22 @@ with an older point of this section, they win.
   lava field. Some choices close other branches for good (armoured or fast, never
   both), so no game gets everything, and every game ends up specialized. Each unlocked trait
   makes the next one cost more, so a large species still has to choose.
+  **The trait card** (decided 11 Dec 2026, replacing the text sheet): a tapped node
+  opens a card, drawn with the feel of a collectible card or a page of a field journal,
+  and it shows only what the player needs. Why: the owner found the old sheet's lines
+  ("Sense, tier 1", fit percentages, where the trait came from) unreadable and asked for
+  more fantasy.
+  - A frame and gem in the colour of the trait's kind, a large icon of its kind, and the
+    name. A rare trait shimmers.
+  - The description as an italic journal note.
+  - Each stat it changes as a chip with the species' value now and after, such as
+    "💪 Strength 4 → 6", green when it rises and red when it falls.
+  - Up to four lines with icons: the lands it thrives in, the land it opens, the traits
+    it leads to, and, as a warning, the traits it closes for good.
+  - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
+    cost in a gem.
+  - Evolving it plays a short burst: the icon cracks open and glows.
+  - Gone: the kind and tier line, fit percentages and the line about where it came from.
 - **Sub-species:** a population that lives apart long enough splits off. Iron life that
   spreads into lava regions grows into its own lava branch. The evolution tree grows out
   of play instead of a menu.

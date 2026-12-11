@@ -30,10 +30,12 @@ const TraitLands := preload("res://src/story/trait_lands.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
+const SpeciesName := preload("res://src/world/species_name.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const Mutation := preload("res://src/game/mutation.gd")
+const TraitDrift := preload("res://src/game/trait_drift.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
@@ -202,10 +204,13 @@ var land_weights: Dictionary = {}
 ## The native rival species, as RivalGenerator.generate() makes them. Their populations
 ## change each turn by the species' rules. A region holds the species or one rival, never both.
 var rivals: Array[Dictionary] = []
+## The name of the player's species, as SpeciesName.of() makes it.
+var species_name: String = ""
 ## The choice of a rival met, fight or move away, and every fight with the rivals.
 var contact: RefCounted = RivalContact.new()
 ## The trait a skip offers now and then: keep it or let it go.
 var mutation: RefCounted = Mutation.new()
+var drift: RefCounted = TraitDrift.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -244,6 +249,10 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.rivals = RivalGenerator.generate(
 		seed_value, game.tree, game.region_map, game.start_region, game.opened_by
 	)
+	var rival_names: Array[String] = []
+	for rival: Dictionary in game.rivals:
+		rival_names.append(rival["name"])
+	game.species_name = SpeciesName.of(seed_value, rival_names)
 	var announced: Array = game.upcoming(ANNOUNCE_TURNS)
 	for event: Dictionary in announced:
 		game._log_announcement(event)
@@ -268,6 +277,8 @@ func end_turn() -> void:
 func start_skip() -> void:
 	if pending_choice != NO_CHOICE:
 		stay()
+	# Before the steps, so the skip's passages tell a drift before it can be evolved back.
+	drift.count_skip(self)
 	_total_before_skip = total_population()
 	last_births = {}
 	last_deaths = {}
