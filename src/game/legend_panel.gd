@@ -207,6 +207,8 @@ class Swatch:
 	var circle := CLEAR
 	## The ring around a rival's circle.
 	var circle_edge := CLEAR
+	## A rival's circle beside the population circle, as the board draws a shared region.
+	var side_circle := CLEAR
 	## The predator badge, at the top of the hex as on the board.
 	var badge := CLEAR
 	## An icon at the bottom of the hex in icon_color, as the board draws the fight icon.
@@ -226,7 +228,9 @@ class Swatch:
 		var width := HexBoard.OUTLINE_WIDTH / 2.0
 		draw_polyline(HexBoard.corners(center, radius - width * 2.0), inset, width)
 		draw_polyline(HexBoard.corners(center, radius - width), outline, width)
-		if circle.a > 0.0:
+		if side_circle.a > 0.0:
+			_draw_shared(center, radius)
+		elif circle.a > 0.0:
 			var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.7
 			draw_circle(center, circle_radius, circle)
 			draw_arc(center, circle_radius, 0.0, TAU, 24, circle_edge, HexBoard.EDGE_WIDTH)
@@ -242,6 +246,24 @@ class Swatch:
 			draw_texture_rect(
 				icon, Rect2(icon_center - icon_half, icon_half * 2.0), false, icon_color
 			)
+
+	func _draw_shared(center: Vector2, radius: float) -> void:
+		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
+		var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.5
+		var font_size := roundi(HexBoard.NUMBER_SIZE * 0.6)
+		draw_circle(center - shift, circle_radius, circle)
+		draw_circle(center + shift, circle_radius, side_circle)
+		draw_arc(
+			center + shift,
+			circle_radius,
+			0.0,
+			TAU,
+			24,
+			HexBoard.RIVAL_EDGE_COLOR,
+			HexBoard.EDGE_WIDTH
+		)
+		_draw_number(center - shift, font_size)
+		_draw_number(center + shift, font_size)
 
 	func _draw_number(at: Vector2, font_size: int) -> void:
 		var font := get_theme_default_font()
