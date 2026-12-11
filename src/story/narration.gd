@@ -304,6 +304,10 @@ func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 		_told_texts[beat["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
 			_left[beat["slots"]["where"]] = true
+	# The opening is told before the first skip, though filed under its turn: the threads
+	# it opened may build in that skip, or seed 7's first skip tells nothing.
+	if _passages == 0:
+		_opened_in_skip.clear()
 	_record_told = record.size()
 	_passages += 1
 	return told

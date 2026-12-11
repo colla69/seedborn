@@ -74,3 +74,12 @@ func test_a_thread_does_not_build_in_the_skip_it_opens() -> void:
 						assert_true(not opened.has(key), label)
 					if beat["beat"] == "open":
 						opened[key] = true
+
+
+## The opening passage is told before the first skip, under the same turn. With the
+## rule above, the threads it opened waited through the whole first skip, and seed 7's
+## first skip told nothing at all.
+func test_the_first_skip_builds_the_threads_the_opening_opened() -> void:
+	var game := GameState.new_game(7, true)
+	game.end_turn()
+	assert_true(not game.last_story.is_empty(), "seed 7's first skip tells a passage")
