@@ -5,6 +5,7 @@
 ##   RivalTurn.play(game, 0)  # rival 0 grows, shrinks, and may take a region
 extends RefCounted
 
+const FightRule := preload("res://src/game/fight_rule.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
@@ -62,7 +63,7 @@ static func _spread(game: RefCounted, index: int) -> void:
 ## points: see attack().
 static func species_attack(game: RefCounted, from_id: int, to_id: int) -> void:
 	# Noted before the attack changes game.populations, as note_choice() asks.
-	if game.attacker_wins(game.fit(to_id), game.rival_fit(game.rival_at(to_id), to_id)):
+	if FightRule.species_wins(game, to_id):
 		game.narration.note_choice(
 			game, "spread", {"region": game._region_names[to_id]}, {"to": to_id}
 		)
@@ -77,10 +78,11 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 	var moving: int = floori(game.populations[from_id] / 2.0)
 	game.populations[from_id] -= moving
 	var where: String = game._region_names[to_id]
-	var won: bool = game.attacker_wins(game.fit(to_id), game.rival_fit(index, to_id))
-	game.contact.note_fight(
-		game, {"rival": index, "region": to_id, "won": won, "by_species": true, "count": moving}
-	)
+	var won := FightRule.species_wins(game, to_id)
+	var outcome := {"rival": index, "region": to_id, "won": won, "by_species": true}
+	outcome["count"] = moving
+	outcome["stats"] = FightRule.species_attack_text(game, to_id)
+	game.contact.note_fight(game, outcome)
 	if won:
 		game.rivals[index]["populations"].erase(to_id)
 		game._log_arrival(to_id)
@@ -124,16 +126,15 @@ static func _is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	return openers.any(func(id: String) -> bool: return rival["traits"].has(id))
 
 
-## The rival's attack with the moving population on the species' region.
+## The rival's attack with the moving population on the species' region, by FightRule.
 static func _fight(game: RefCounted, index: int, target: int, moving: int) -> void:
 	var rival_name: String = game.rivals[index]["name"]
 	var where: String = game._region_names[target]
-	var lost: bool = game.attacker_wins(game.rival_fit(index, target), game.fit(target))
-	var dead: int = game.populations[target] if lost else 0
-	game.contact.note_fight(
-		game,
-		{"rival": index, "region": target, "won": not lost, "by_species": false, "count": dead}
-	)
+	var lost := FightRule.rival_wins(game, index, target)
+	var outcome := {"rival": index, "region": target, "won": not lost, "by_species": false}
+	outcome["count"] = game.populations[target] if lost else 0
+	outcome["stats"] = FightRule.rival_attack_text(game, index, target)
+	game.contact.note_fight(game, outcome)
 	if not lost:
 		game._log(game.HISTORY_REGION, "Held %s against the %s" % [where, rival_name], target)
 		return

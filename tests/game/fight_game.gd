@@ -1,7 +1,8 @@
 ## For tests of an attack on a rival: the species in SPECIES_REGION with 20, one rival,
 ## the Testlings, in RIVAL_REGION with 10. On level lands "fits" fits every region fully,
-## "never" takes half of that away, so the side with "never" fits worse. Every biome is
-## open to "fits".
+## and its Toughness, as high as its Cunning, makes its attack and defence scores equal.
+## "never" takes half of the fit and all of the Toughness away, so the side with "never"
+## fits worse and loses every fight with a side without it. Every biome is open to "fits".
 ##
 ##   var game := FightGame.make(["fits", "never"], ["fits"])  # the species would lose
 extends RefCounted
@@ -12,15 +13,18 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 ## Region 1 of the 6-wide map neighbors 0, 2, 6 and 7.
 const SPECIES_REGION := 0
 const RIVAL_REGION := 1
+## Weighs 3 in defence and 1 in attack, the other way round from FitTraits.CARRIER.
+const GUARD := "toughness"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	var fits := FitTraits.full()
+	fits["stats"][GUARD] = fits["stats"][FitTraits.CARRIER]
 	fits.merge({"id": "fits", "name": "Fits", "tier": 1})
 	var half: int = floori(GameState.FIT_REFERENCE / 2.0)
 	var never := {"id": "never", "name": "Never", "tier": 1, "requires": {}}
-	never["stats"] = {FitTraits.CARRIER: -half}
+	never["stats"] = {FitTraits.CARRIER: -half, GUARD: -GameState.FIT_REFERENCE}
 	game.tree = [fits, never]
 	game.unlocked = species.duplicate()
 	game.starting_count = species.size()

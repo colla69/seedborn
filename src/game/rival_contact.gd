@@ -22,8 +22,9 @@ var pending: int = -1
 ## Rival index → FOUGHT, MOVED_AWAY or LET_PASS, for every rival whose choice opened.
 var answers: Dictionary = {}
 ## Every fight for a region between the species and a rival, oldest first:
-## {"turn", "rival", "region", "won", "by_species", "count"}: won when the species won it,
-## by_species when the species attacked, count the species that died or moved in.
+## {"turn", "rival", "region", "won", "by_species", "count", "stats"}: won when the species
+## won it, by_species when the species attacked, count the species that died or moved in,
+## stats the deciding stats as FightRule.fight_text() gives them.
 var fights: Array[Dictionary] = []
 ## Region id → the species' deaths in fights with rivals since the last end_turn().
 var fight_deaths: Dictionary = {}
@@ -116,7 +117,7 @@ func borders(game: RefCounted, index: int) -> Array[int]:
 
 
 ## Called by every fight for a region between the species and the rival.
-## outcome holds "rival", "region", "won", "by_species" and "count", as fights describes them.
+## outcome holds all of fights' keys but "turn", as fights describes them.
 func note_fight(game: RefCounted, outcome: Dictionary) -> void:
 	var noted := outcome.duplicate()
 	noted["turn"] = game.turn
