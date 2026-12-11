@@ -478,7 +478,9 @@ with an older point of this section, they win.
   - Up to four lines with icons: the lands it thrives in, the land it opens, the traits
     it leads to, and, as a warning, the traits it closes for good.
   - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
-    cost in a gem.
+    cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
+    shows the cost. The button shows on every trait not yet evolved or closed, greyed out
+    while a need is missing, and the gem's number turns red when the points fall short.
   - Evolving it plays a short burst: the icon cracks open and glows.
   - Gone: the kind and tier line, fit percentages and the line about where it came from.
 - **Sub-species:** a population that lives apart long enough splits off. Iron life that
