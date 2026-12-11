@@ -368,11 +368,13 @@ func _on_stats_pressed() -> void:
 	_species_sheet.open(_game)
 
 
-## The menu opens below the burger button, its right edge under the button's.
+## The menu opens below the burger button, its right edge under the button's. An open cover
+## closes first: the covers lie above the menu in the tree and would hide it.
 func _on_burger_pressed() -> void:
 	if _burger_menu.visible:
 		_burger_menu.hide()
 		return
+	_make_room_for_cover()
 	var button: Control = %BurgerButton
 	_burger_menu.reset_size()
 	var corner := button.get_global_rect().end

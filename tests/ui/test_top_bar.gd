@@ -132,6 +132,20 @@ func test_the_bar_buttons_work_while_a_cover_is_open() -> void:
 	phone.free()
 
 
+## The Menu would open hidden under an open cover, so the cover closes first.
+func test_the_menu_opens_over_history() -> void:
+	var phone := _open(MapScreenScene)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%HistoryButton").pressed.emit()
+	await Phone.lay_out()
+	_tap_on(phone, screen.get_node("%TopBar/%BurgerButton"))
+	await Phone.lay_out()
+	assert_true(screen.get_node("%BurgerMenu").visible, "the Menu opens")
+	assert_true(not screen.get_node("HistoryPanel").visible, "History closes")
+	phone.free()
+
+
 func _assert_bar_above(screen: Control, cover: Control, label: String) -> void:
 	var bar: Control = screen.get_node("%TopBar")
 	assert_true(cover.visible, "%s opens" % label)
