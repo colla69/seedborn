@@ -342,7 +342,11 @@ static func _plan_unlocks(
 			continue
 		var why: Dictionary = entry.get("why", {})
 		var group := _answered_by(why, index, instances, narration, plan)
-		if group.is_empty():
+		# Moved to a later entry past its shed, the trait would grow back after it was lost.
+		if (
+			group.is_empty()
+			or _shed_before(record, entry["slots"]["trait"], index, group["target"])
+		):
 			plan["plain"][index] = true
 			continue
 		plan["skip"][index] = true
@@ -357,6 +361,16 @@ static func _plan_unlocks(
 		else:
 			(same[0]["traits"] as Array).append(entry["slots"]["trait"])
 		plan["before"][target] = groups
+
+
+## True when the trait is shed between the record entries from and to.
+static func _shed_before(record: Array[Dictionary], trait_name: String, from: int, to: int) -> bool:
+	for index: int in range(from + 1, to):
+		var entry: Dictionary = record[index]
+		if entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "shed":
+			if entry["slots"]["trait"] == trait_name:
+				return true
+	return false
 
 
 ## The group an unlock at index joins for its reason, {"target", "list", "slots"}, or

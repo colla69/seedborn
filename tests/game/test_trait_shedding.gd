@@ -119,6 +119,36 @@ func test_the_book_tells_the_shed_once() -> void:
 	assert_true(book.rfind(trait_name) < shed_end, book)
 
 
+## An unlock for a land is told before the spread into it. Shed before that spread, it is
+## told where it grew, so the trait does not grow back after it was lost.
+func test_an_unlock_shed_before_the_land_it_answers_is_told_where_it_grew() -> void:
+	var narration: RefCounted = GameState.new_game(5, true).narration
+	var unlock := {
+		"kind": Narration.RECORD_CHOICE,
+		"turn": 1,
+		"choice": "unlock",
+		"slots": {"trait": "Fin Tail"},
+		"why": {"opens": 2, "opens_name": "Open Sea"},
+	}
+	var shed := {
+		"kind": Narration.RECORD_CHOICE, "turn": 1, "choice": "shed", "slots": {"trait": "Fin Tail"}
+	}
+	var spread := {
+		"kind": Narration.RECORD_CHOICE,
+		"turn": 2,
+		"choice": "spread",
+		"slots": {"region": "Open Sea"},
+		"to": 2,
+		"held": true,
+		"returning": false,
+	}
+	narration.record.assign([unlock, shed, spread])
+	var plan := {"answer_open": {}, "skip": {}, "told_for_choice": {}, "plain": {}, "before": {}}
+	Book._plan_unlocks(plan, [] as Array[Dictionary], narration)
+	assert_true(plan["plain"].has(0), "told where it grew")
+	assert_true(plan["before"].is_empty(), "not moved past its shed")
+
+
 func _shed_beats(beats: Array[Dictionary]) -> Array[Dictionary]:
 	return beats.filter(
 		func(beat: Dictionary) -> bool: return beat["thread"] == Narration.SHED_THREAD
