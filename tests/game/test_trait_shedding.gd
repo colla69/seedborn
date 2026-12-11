@@ -1,0 +1,159 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const TraitShedding := preload("res://src/game/trait_shedding.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Narration := preload("res://src/story/narration.gd")
+const Book := preload("res://src/story/book.gd")
+
+
+func test_shedding_removes_the_trait_and_its_stats() -> void:
+	var game := _game_with_tree()
+	var stat: String = TraitStats.ids()[0]
+	var before: int = TraitStats.of(game.species_traits())[stat]
+	game.evolution_points = 100
+	assert_true(game.unlock("shell"), "unlock")
+	assert_eq(TraitStats.of(game.species_traits())[stat], before + 3)
+	var points: int = game.evolution_points
+	assert_true(TraitShedding.shed(game, "shell"), "shed")
+	assert_true(not game.unlocked.has("shell"), "shell is gone")
+	assert_eq(TraitStats.of(game.species_traits())[stat], before)
+	assert_eq(game.evolution_points, points)
+
+
+func test_a_shed_trait_can_be_evolved_again_at_the_cost_of_the_traits_held_now() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	game.unlock("fins")
+	TraitShedding.shed(game, "shell")
+	# One trait held beyond the seed of life: tier 1 costs 5 plus 1.
+	assert_eq(game.cost("shell"), 6)
+	assert_true(game.unlock("shell"), "evolved again")
+
+
+func test_a_trait_another_held_trait_builds_on_cannot_be_shed() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	game.unlock("spikes")
+	assert_eq(TraitShedding.why_not(game, "shell"), "Spikes builds on it")
+	assert_true(not TraitShedding.shed(game, "shell"), "refused")
+	assert_true(game.unlocked.has("shell"), "kept")
+
+
+func test_the_seed_of_life_cannot_be_shed() -> void:
+	var game := _game_with_tree()
+	assert_true(TraitShedding.why_not(game, "seed") != "", "seed")
+	assert_true(not TraitShedding.shed(game, "seed"), "refused")
+	assert_true(game.unlocked.has("seed"), "kept")
+
+
+func test_the_only_opener_of_a_lived_biome_cannot_be_shed() -> void:
+	var game := _game_with_tree()
+	var away := _region_away_from_start(game)
+	var biome: String = game.region_map.regions[away]["biome"]
+	game.opened_by = {biome: ["fins"]}
+	game.evolution_points = 100
+	game.unlock("fins")
+	game.populations[away] = 10
+	assert_eq(TraitShedding.why_not(game, "fins"), "They live in the %s" % game.biome_name(biome))
+	assert_true(not TraitShedding.shed(game, "fins"), "refused")
+	# A second opener keeps the land open, so the first may go.
+	game.opened_by = {biome: ["fins", "shell"]}
+	game.unlock("shell")
+	assert_eq(TraitShedding.why_not(game, "fins"), "")
+	# Nobody lives there: nothing holds the trait.
+	game.opened_by = {biome: ["fins"]}
+	game.populations.erase(away)
+	assert_eq(TraitShedding.why_not(game, "fins"), "")
+
+
+func test_the_history_logs_the_shed() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	TraitShedding.shed(game, "shell")
+	var last: Dictionary = game.history.back()
+	assert_eq(last["kind"], GameState.HISTORY_EVOLVE)
+	assert_eq(last["text"], "Shed Basalt Shell")
+
+
+func test_the_shed_is_told_once_as_a_moment() -> void:
+	var game := GameState.new_game(42, true)
+	game.evolution_points = 100
+	var trait_id := _tier_one(game)
+	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]
+	assert_true(game.unlock(trait_id), "unlock")
+	assert_true(TraitShedding.shed(game, trait_id), "shed")
+	game.end_turn()
+	var told := _shed_beats(game.last_story)
+	assert_eq(told.size(), 1)
+	assert_eq(told[0]["slots"], {"trait": trait_name})
+	assert_true(told[0]["text"].contains(trait_name), told[0]["text"])
+	assert_eq(game.last_story[0]["thread"], Narration.SHED_THREAD)
+	game.end_turn()
+	assert_eq(_shed_beats(game.last_story).size(), 0)
+
+
+func test_the_book_tells_the_shed_once() -> void:
+	var game := GameState.new_game(42, true)
+	game.evolution_points = 100
+	var trait_id := _tier_one(game)
+	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]
+	game.unlock(trait_id)
+	game.end_turn()
+	TraitShedding.shed(game, trait_id)
+	game.end_turn()
+	var book := "\n".join(Book.chapter_one(game))
+	var shed_lines: Array = (
+		JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))["choices"]["shed"]
+	)
+	var told := shed_lines.filter(
+		func(line: String) -> bool: return book.contains(line.replace("{trait}", trait_name))
+	)
+	assert_eq(told.size(), 1, book)
+
+
+func _shed_beats(beats: Array[Dictionary]) -> Array[Dictionary]:
+	return beats.filter(
+		func(beat: Dictionary) -> bool: return beat["thread"] == Narration.SHED_THREAD
+	)
+
+
+func _tier_one(game: RefCounted) -> String:
+	for entry: Dictionary in game.tree:
+		if int(entry["tier"]) == 1 and game.can_unlock(entry["id"]) == "":
+			return entry["id"]
+	return ""
+
+
+func _region_away_from_start(game: RefCounted) -> int:
+	for region: Dictionary in game.region_map.regions:
+		if region["id"] != game.start_region:
+			return region["id"]
+	return -1
+
+
+## The seed of life, with shell and fins after it and spikes after shell.
+func _game_with_tree() -> RefCounted:
+	var game := GameState.new_game(3, true)
+	var stat: String = TraitStats.ids()[0]
+	game.tree = [
+		{"id": "seed", "name": "Seed of Life", "tier": 0, "requires": {}},
+		{
+			"id": "shell",
+			"name": "Basalt Shell",
+			"tier": 1,
+			"after": ["seed"],
+			"requires": {},
+			"stats": {stat: 3}
+		},
+		{"id": "fins", "name": "Fins", "tier": 1, "after": ["seed"], "requires": {}},
+		{"id": "spikes", "name": "Spikes", "tier": 2, "after": ["shell"], "requires": {}},
+	]
+	game.unlocked = ["seed"] as Array[String]
+	game.starting_count = 1
+	game.opened_by = {}
+	game.populations = {game.start_region: 10}
+	return game

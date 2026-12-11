@@ -919,6 +919,32 @@ func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
 		)
 
 
+## The Shed button of a held trait says why it stays: the held child with the longest name
+## builds on it.
+func test_the_tree_sheet_of_a_held_trait_with_its_shed_reason_fits_a_phone() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var child := _longest_named_child(game)
+		var parent: String = child["after"][0]
+		game.unlocked.append_array([parent, child["id"]] as Array[String])
+		await _expect_fit(
+			TreeScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"seed %d" % seed_value,
+			_open_sheet.bind(parent)
+		)
+
+
+static func _longest_named_child(game: RefCounted) -> Dictionary:
+	var longest := {}
+	for entry: Dictionary in game.tree:
+		if int(entry["tier"]) < 2:
+			continue
+		if longest.is_empty() or entry["name"].length() > longest["name"].length():
+			longest = entry
+	return longest
+
+
 ## Taps every trait, then the one whose sheet text is the longest, and waits until the
 ## sheet has slid up.
 func _open_longest_sheet(screen: Control, game: RefCounted) -> void:

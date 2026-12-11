@@ -1316,5 +1316,18 @@
       "A few of them found their way back to the land they had left.",
       "Some of them would not keep away from the land they had left."
     ]}
+  ],
+  "shed": [
+    {"fact": "shed", "lines": [
+      "In those years, {trait} faded from their young. They did not miss it.",
+      "Their kind let {trait} go. Fewer of each brood were born with it.",
+      "Over many lives, {trait} grew rare among them, and then it was gone.",
+      "They lost {trait}. What it had cost them went to other things."
+    ], "spoken": [
+      "In those years, an old trait faded from their young. They did not miss it.",
+      "Their kind let an old trait go. Fewer of each brood were born with it.",
+      "Over many lives, an old trait grew rare among them, and then it was gone.",
+      "They lost something they had carried a long time. What it had cost them went to other things."
+    ]}
   ]
 }

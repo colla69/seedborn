@@ -40,7 +40,9 @@ const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
 ## The end thread's place is the closing line's, and a return beat's is the return line
 ## of its choice.
-const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.RETURN_THREAD]
+const DROPPED_THREADS: Array[String] = [
+	Narration.END_THREAD, Narration.RETURN_THREAD, Narration.SHED_THREAD
+]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
 const EVENT_THREAD := "planet_event"
