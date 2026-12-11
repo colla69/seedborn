@@ -35,7 +35,7 @@ func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
 			var button: Button = canvas.get_node(NodePath(entry["id"]))
 			assert_eq(button.text, entry["name"], "the name only")
 			assert_true(button.size.x >= TOUCH_MIN and button.size.y >= TOUCH_MIN, entry["id"])
-		assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
+		assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points)
 		screen.free()
 
 
@@ -260,7 +260,7 @@ func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
 	unlock_button.pressed.emit()
 	assert_true(game.unlocked.has(id), id)
 	assert_eq(game.evolution_points, 50 - cost)
-	assert_eq(screen.get_node("%Points").text, "%d EP" % (50 - cost))
+	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % (50 - cost))
 	assert_true(button.get_theme_color("font_color") != locked_color, "the node shows it")
 	assert_true(not unlock_button.visible, "unlocked once")
 	screen.free()
@@ -367,8 +367,10 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 	screen.get_node("%UnlockButton").pressed.emit()
 	screen.get_node("%BackButton").pressed.emit()
 	var map: Control = root.get_node("MapScreen")
-	assert_eq(map.get_node("%Turn").text, "Year %s" % GameState.grouped(2 * GameState.SKIP_YEARS))
-	assert_eq(map.get_node("%Points").text, "%d EP" % game.evolution_points)
+	assert_eq(
+		map.get_node("%TopBar/%Turn").text, "Year %s" % GameState.grouped(2 * GameState.SKIP_YEARS)
+	)
+	assert_eq(map.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points)
 	map.get_node("%EvolveButton").pressed.emit()
 	var again: Control = root.get_node("TreeScreen")
 	assert_true(again.get_node("%Canvas").has_node(NodePath(id)), id)

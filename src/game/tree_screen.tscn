@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/game/tree_screen.gd" id="1_tree"]
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="3_top_bar"]
 
 [node name="TreeScreen" type="Control"]
 layout_mode = 3
@@ -29,22 +30,15 @@ theme_override_constants/margin_bottom = 32
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="TopBar" type="HBoxContainer" parent="Margin/Column"]
+[node name="TopBar" parent="Margin/Column" instance=ExtResource("3_top_bar")]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 16
 
 [node name="BackButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 88)
+custom_minimum_size = Vector2(120, 88)
 layout_mode = 2
 text = "Back"
-
-[node name="Points" type="Label" parent="Margin/Column/TopBar"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "0 EP"
-horizontal_alignment = 2
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Column"]
 unique_name_in_owner = true
