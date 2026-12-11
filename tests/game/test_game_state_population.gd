@@ -17,21 +17,20 @@ func test_region_with_no_fit_starves_over_a_few_turns() -> void:
 	var game := _game_with_traits([FitTraits.none()])
 	assert_eq(game.fit(0), 0)
 	game.end_turn()
-	assert_eq(game.last_births[0], 0)
-	assert_eq(game.last_deaths[0][GameState.DEATH_HUNGER], 5, "15% a step, of fewer each step")
-	assert_eq(game.populations[0], 5)
+	assert_true(game.last_deaths[0][GameState.DEATH_HUNGER] > 0, str(game.last_deaths))
+	assert_true(game.last_births[0] < game.last_deaths[0][GameState.DEATH_AGE], "not replaced")
+	assert_true(game.populations.get(0, 0) < 10, str(game.populations))
 	for _turn: int in 4:
 		game.end_turn()
 	assert_eq(game.populations, {})
 
 
-func test_small_group_at_half_fit_gets_at_least_one_birth() -> void:
+func test_small_group_at_half_fit_grows() -> void:
 	var game := _game_with_traits([FitTraits.at(50)])
 	assert_eq(game.fit(0), 50)
 	game.populations[0] = 1
 	game.end_turn()
-	assert_eq(game.last_births[0], 1)
-	assert_eq(game.populations[0], 2)
+	assert_true(game.populations[0] > 1, str(game.populations))
 
 
 func test_no_region_goes_over_one_hundred() -> void:
@@ -42,7 +41,9 @@ func test_no_region_goes_over_one_hundred() -> void:
 		assert_true(game.populations[0] <= 100, str(game.populations))
 
 
-func test_good_region_grows_slowly_then_fast_then_levels_off() -> void:
+## These traits leave every stat but Cunning at 0, so the species lives 30 years and
+## booms to its food in the first skip; test_lifespan.gd compares short and long lives.
+func test_good_region_grows_then_levels_off() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	var sizes: Array[int] = [game.populations[0]]
 	for _turn: int in 30:
@@ -51,10 +52,7 @@ func test_good_region_grows_slowly_then_fast_then_levels_off() -> void:
 	var gains: Array[int] = []
 	for index: int in 30:
 		gains.append(sizes[index + 1] - sizes[index])
-	var biggest := gains.max() as int
-	var biggest_at := gains.find(biggest)
-	assert_true(biggest_at >= 3, "the fastest growth comes after a slow start: %s" % [sizes])
-	assert_true(gains[0] * 2 <= biggest, "the start is slow next to the boom: %s" % [sizes])
+	assert_true(gains[0] > 0, "it grows: %s" % [sizes])
 	var food := GameState.food(100)
 	for size: int in sizes.slice(20):
 		var near := size >= food * 0.75 and size <= GameState.MAX_POPULATION
@@ -86,18 +84,18 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	game.populations = {0: 100, 1: 40}
 	assert_eq(GameState.food(100), 80)
 	game.end_turn()
-	# Region 0 starts 20 above its food of 80 and is hit by the event, so in the first
-	# step it has no births and loses 1 of age (5%), 8 of hunger (150% of 20, rounded up)
+	# Region 0 starts 20 above its food of 80 and is hit by the event. Its species lives
+	# 30 years, so in the first step all 100 die of age and 100 are born, as a hungry
+	# population is only replaced; then it loses 8 of hunger (150% of 20, rounded up)
 	# and 2 of the event (10%), each a quarter of a skip's share.
-	assert_eq(game.last_steps[0][0], 89)
+	assert_eq(game.last_steps[0][0], 90)
 	var deaths: Dictionary = game.last_deaths[0]
 	for cause: String in [GameState.DEATH_AGE, GameState.DEATH_HUNGER, GameState.DEATH_EVENTS]:
 		assert_true(deaths[cause] > 0, "%s: %s" % [cause, deaths])
 	assert_eq(deaths[GameState.DEATH_PREDATORS], 0)
 	assert_eq(deaths[GameState.DEATH_RIVALS], 0)
 	var other: Dictionary = game.last_deaths[1]
-	assert_true(other[GameState.DEATH_AGE] >= 2, "5%% of 40 of age: %s" % [other])
-	assert_eq(other[GameState.DEATH_HUNGER], 0, "enough food")
+	assert_true(other[GameState.DEATH_AGE] >= 40, "a generation a step: %s" % [other])
 	assert_eq(other[GameState.DEATH_EVENTS], 0, "no event")
 	var lost: int = 0
 	for count: int in game.last_deaths[0].values():
@@ -127,7 +125,8 @@ func test_same_seed_gives_the_same_births_and_deaths() -> void:
 
 
 func test_a_skip_runs_its_inner_steps_and_ends_on_the_last() -> void:
-	var game := _game_with_traits([FitTraits.full()])
+	# A low fit, so the short-lived species does not reach its food in the first step.
+	var game := _game_with_traits([FitTraits.at(40)])
 	game.end_turn()
 	assert_eq(game.last_steps.size(), GameState.SKIP_STEPS)
 	assert_eq(game.last_steps[-1], game.populations, "the skip ends on its last step")

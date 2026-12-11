@@ -1,0 +1,92 @@
+## Lifespan: years from the stats, and births and deaths of age by generations.
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
+const Bond := preload("res://src/game/bond.gd")
+
+const STEP_YEARS := float(GameState.SKIP_YEARS) / GameState.SKIP_STEPS
+
+
+func test_years_double_every_three_points_and_stay_in_bounds() -> void:
+	assert_eq(Lifespan.years(_stats(0)), 30)
+	assert_eq(Lifespan.years(_stats(9)), 240)
+	assert_eq(Lifespan.years(_stats(-9)), 5, "3.75 years, clamped up")
+	assert_eq(Lifespan.years(_stats(30)), 5000, "clamped down")
+	assert_eq(Lifespan.years(_stats(-30)), 5)
+	assert_eq(Lifespan.years({"toughness": 21}), 3840)
+
+
+func test_generations_are_capped() -> void:
+	assert_eq(Lifespan.generations(STEP_YEARS, 5), float(Lifespan.GENERATIONS_MAX))
+	assert_eq(Lifespan.generations(STEP_YEARS, 500), 0.5)
+
+
+func test_short_lived_grow_faster_in_land_of_full_fit() -> void:
+	var short := _renewal(40, 100, 30)
+	var long := _renewal(40, 100, 1000)
+	assert_true(_after(40, short) > _after(40, long), "%s against %s" % [short, long])
+	assert_true(_after(40, long) > 40, "the long-lived grow too: %s" % [long])
+
+
+func test_land_below_break_even_shrinks_faster_when_short_lived() -> void:
+	# 40% at fit 20 is 8%, less the 10% loss: -2% a generation.
+	var short := _renewal(50, 20, 30)
+	var long := _renewal(50, 20, 1000)
+	assert_true(_after(50, long) < 50, "it shrinks: %s" % [long])
+	assert_true(_after(50, short) < _after(50, long), "%s against %s" % [short, long])
+
+
+func test_births_and_deaths_of_age_add_up() -> void:
+	for years: int in [5, 30, 240, 5000]:
+		for fit: int in [0, 20, 60, 100]:
+			var change := _renewal(40, fit, years)
+			assert_true(change["births"] >= 0 and change["age"] >= 0, str(change))
+	var short := _renewal(40, 100, 30)
+	assert_eq(short["age"], 40, "a generation passes in full")
+	assert_true(short["births"] > 40, str(short))
+	assert_eq(_renewal(40, 100, 1000)["age"], 10, "a quarter of a generation")
+
+
+func test_hungry_population_does_not_grow() -> void:
+	var food := GameState.food(50)
+	var change := _renewal(food + 10, 50, 30)
+	assert_true(_after(food + 10, change) <= food + 10, str(change))
+
+
+func test_step_reports_births_and_age_that_add_up() -> void:
+	var game := GameState.new_game(3, true)
+	game.predators = {}
+	game.events = []
+	game.populations = {0: 30}
+	var change: Dictionary = game._next_size(0, 30, 100, [], 30, 0, 100)
+	var deaths: Dictionary = change["deaths"]
+	assert_true(change["births"] > 0 and deaths[GameState.DEATH_AGE] > 0, str(change))
+	var lost: int = 0
+	for count: int in deaths.values():
+		lost += count
+	assert_eq(change["next"], 30 + change["births"] - lost)
+
+
+func test_rival_with_other_stats_gets_another_lifespan() -> void:
+	var spans := {}
+	for world: int in 5:
+		var game := GameState.new_game(world, true)
+		spans[Lifespan.of_species(game)] = true
+		for index: int in game.rivals.size():
+			var own := Lifespan.years(Bond.rival_stats(game, index))
+			assert_eq(Lifespan.of_rival(game, index), own, "from the rival's own stats")
+			spans[own] = true
+	assert_true(spans.size() > 1, "lifespans: %s" % [spans.keys()])
+
+
+func _stats(lead: int) -> Dictionary:
+	return {"toughness": 5 + lead, "hardiness": 5, "fertility": 10}
+
+
+func _renewal(size: int, fit: int, years: int) -> Dictionary:
+	return GameState._renewal(size, fit, 100, years)
+
+
+func _after(size: int, change: Dictionary) -> int:
+	return size + change["births"] - change["age"]

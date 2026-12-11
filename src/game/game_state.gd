@@ -42,6 +42,7 @@ const TreeIndex := preload("res://src/evolution/tree_index.gd")
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -49,7 +50,8 @@ const Niche := preload("res://src/game/niche.gd")
 const SKIP_YEARS := 1000
 ## How many times the population rules run in one skip, so the numbers change during
 ## the stretch and the map can play it out. The rates below are per skip, and each step
-## takes its share of them, see _step_share(); MIN_BIRTHS holds once a skip.
+## takes its share of them, see _step_share(). Births and deaths of age go by
+## generations instead, see lifespan.gd.
 const SKIP_STEPS := 4
 const START_POPULATION := 10
 const MAX_POPULATION := 100
@@ -63,17 +65,14 @@ const GROWTH_FIT := 50
 const FIT_REFERENCE := 160
 ## A region of full fit feeds this many; see food().
 const FOOD_AT_FULL_FIT := 80
-## Births per turn, in percent of the population, in a region of full fit and an
-## average season. They scale with the fit.
-const BIRTH_PERCENT_AT_FULL_FIT := 40
-## A population in a region it fits at all has at least this many births a skip, on its
-## first step, so a small group can grow.
-const MIN_BIRTHS := 1
-## The season swings births between these percents of their average, per region and step.
+## Growth per generation, in percent of the population, in a region of full fit and an
+## average season. It scales with the fit, less LOSS_PERCENT.
+const GROWTH_PERCENT_AT_FULL_FIT := 40
+## Taken off the growth of every generation, so land the species barely fits shrinks it.
+const LOSS_PERCENT := 10
+## The season swings growth between these percents of their average, per region and step.
 const SEASON_MIN_PERCENT := 50
 const SEASON_MAX_PERCENT := 150
-## Deaths of age per turn, in percent of the population.
-const AGE_DEATH_PERCENT := 5
 ## Deaths of hunger per turn, in percent of those above what the region feeds. Split over
 ## the steps of a skip, a boom that overshoots shrinks back toward the food line.
 const HUNGER_DEATH_PERCENT := 150
@@ -327,9 +326,12 @@ func finish_skip() -> void:
 ## One inner step of a skip: each population is born and dies once by the rules above.
 ## The births and deaths add up in last_births and last_deaths.
 func _live_step(step: int) -> void:
+	var years := Lifespan.of_species(self)
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
-		var change := _next_size(region_id, size, fit(region_id), unlocked, step, cap(region_id))
+		var change := _next_size(
+			region_id, size, fit(region_id), unlocked, years, step, cap(region_id)
+		)
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
 		var deaths: Dictionary = change["deaths"]
@@ -348,12 +350,14 @@ func _live_step(step: int) -> void:
 
 ## A region's population after one inner step by the species' rules, as
 ## {"births": int, "deaths": {cause: int}, "next": int}, next at most most. Rivals live by
-## the same rules, each with its own traits.
+## the same rules, each with its own traits and lifespan in years.
 func _next_size(
-	region_id: int, size: int, region_fit: int, traits: Array, step: int, most: int
+	region_id: int, size: int, region_fit: int, traits: Array, years: int, step: int, most: int
 ) -> Dictionary:
-	var births := _births(size, region_fit, _season_percent(region_id, step), step)
+	var renewal := _renewal(size, region_fit, _season_percent(region_id, step), years)
+	var births: int = renewal["births"]
 	var deaths := _deaths(region_id, size, region_fit, traits, step)
+	deaths[DEATH_AGE] = renewal["age"]
 	var next := size + births
 	# Each cause takes from those still alive, so the counts add up to the loss.
 	for cause: String in deaths:
@@ -910,19 +914,14 @@ static func food(region_fit: int) -> int:
 	return floori(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
 
 
-## Births grow with the population and the fit, and swing with the season. A hungry
-## population, above food(), has none. Near food() they slow to the room left below it,
-## which a good season stretches a little, so a population levels off near its food
-## instead of swinging around it.
-static func _births(size: int, region_fit: int, season_percent: int, step: int) -> int:
-	var region_food := food(region_fit)
-	if size <= 0 or region_fit <= 0 or size > region_food:
-		return 0
-	var percent := BIRTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX)
-	var births := _step_share(size * percent * season_percent / 100.0 / 100.0, step)
-	var room := floori((region_food - size) * season_percent / 100.0)
-	var least := MIN_BIRTHS if step == 0 else 0
-	return maxi(mini(births, room), least)
+## Births and deaths of age of one step by Lifespan.change(). Growth rises with the fit
+## and swings with the season. Near food() it slows to the room left below it, which a
+## good season stretches a little, so a population levels off instead of swinging.
+static func _renewal(size: int, region_fit: int, season_percent: int, years: int) -> Dictionary:
+	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season_percent
+	var room := floori((food(region_fit) - size) * season_percent / 100.0)
+	var generations := Lifespan.generations(SKIP_YEARS / float(SKIP_STEPS), years)
+	return Lifespan.change(size, growth / 100.0 - LOSS_PERCENT, room, generations)
 
 
 ## Deaths of one inner step by cause, in the order they take their share.
@@ -936,7 +935,8 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
 	return {
-		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
+		# _renewal() counts the deaths of age; the key keeps their place first.
+		DEATH_AGE: 0,
 		DEATH_HUNGER: hunger,
 		DEATH_EVENTS: _step_share(size * EVENT_DEATH_PERCENT * hitting.size() / 100.0, step),
 		# Rivals kill in fights, which _count_fight_deaths() adds.
