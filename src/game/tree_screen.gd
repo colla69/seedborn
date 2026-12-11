@@ -6,21 +6,19 @@
 ## traits instead, its lines run down a trunk left of them, and the map fits the width and
 ## scrolls only up and down. Tap a trait and it lights up with every trait that leads to it
 ## and every trait it opens, while the rest dims, and a sheet slides up over the bottom of
-## the map: it tells why the trait fits the planet and what it costs, and unlocks it. Close,
+## the map: the trait's card, src/game/trait_card.gd, which shows what the trait does and
+## evolves it. Close,
 ## or a tap on empty map space, hides the sheet and the path. Back returns to the map of the
 ## same game.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
-const Story := preload("res://src/evolution/story.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const TreeLayout := preload("res://src/game/tree_layout.gd")
-const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
-const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const TraitCard := preload("res://src/game/trait_card.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
@@ -130,20 +128,10 @@ const GROUND_MARK_RADIUS := 9.0
 ## A small diamond in the top left corner of a rarity, a handwritten trait.
 const RARE_MARK_COLOR := Color("c9a2ff")
 const RARE_MARK_RADIUS := 8.0
-const RARE_LINE := "Rare"
 ## A small triangle pointing down in the top middle of a trait the story said is fading.
 const DRIFT_MARK_COLOR := Color("ff9a5c")
 const DRIFT_MARK_RADIUS := 8.0
-const DRIFT_LINE := "Fading: lost in %d skips. Live where it counts, or evolve from it."
-# Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
-# back on.
-const MET_MARK := "√"
-const UNMET_MARK := "×"
-## Held regions the sheet names with their fit now and with the tapped trait.
-const MAX_FIT_CHANGES := 3
 
-## Biome id → its name.
-var _biome_names: Dictionary = {}
 var _game: RefCounted
 var _selected := ""
 ## Trait id → its button on the canvas.
@@ -181,9 +169,8 @@ var _focus := ""
 @onready var _margin: MarginContainer = $Margin
 @onready var _sheet: Control = %Sheet
 @onready var _sheet_margin: MarginContainer = $Sheet/SheetMargin
-@onready var _title: Label = %Title
+@onready var _card: TraitCard = %SheetColumn
 @onready var _details_scroll: ScrollContainer = %DetailsScroll
-@onready var _details: RichTextLabel = %Details
 @onready var _unlock_button: Button = %UnlockButton
 @onready var _shed_button: Button = %ShedButton
 
@@ -210,6 +197,7 @@ func _ready() -> void:
 	sheet_style.corner_radius_top_left = 24
 	sheet_style.corner_radius_top_right = 24
 	_sheet.add_theme_stylebox_override("panel", sheet_style)
+	_card.frame = sheet_style
 	var pairs := Control.new()
 	pairs.name = "Pairs"
 	pairs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -221,8 +209,6 @@ func _ready() -> void:
 	# The open sheet lies over the scroll area, and a drag on it must not move the map.
 	tree_drag.covers = [_sheet] as Array[Control]
 	DragScroll.attach(%DetailsScroll)
-	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		_biome_names[biome["id"]] = biome["name"]
 	_build_nodes()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_show_tree()
@@ -261,8 +247,12 @@ func _on_node_pressed(trait_id: String) -> void:
 	_selected = trait_id
 	_ancestors = _reach(trait_id, _parents)
 	_descendants = _reach(trait_id, _children)
+	var opening := not _sheet.visible
+	# Visible before the card fills it: a hidden container does not lay out its children,
+	# and the sheet measures the laid out card.
+	_sheet.visible = true
 	_show_tree()
-	if not _sheet.visible:
+	if opening:
 		_open_sheet()
 	_scroll_into_view(_buttons[trait_id])
 
@@ -281,7 +271,6 @@ func _reach(trait_id: String, links: Dictionary) -> Dictionary:
 
 
 func _open_sheet() -> void:
-	_sheet.visible = true
 	var shown_y := size.y - _sheet_height
 	_slide = create_tween()
 	_slide.tween_property(_sheet, "position:y", shown_y, SLIDE_SECONDS).from(size.y)
@@ -322,9 +311,14 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_close_sheet()
 
 
+## Evolves the trait and shows it held on the tree at once. The card plays its burst and
+## shows the trait as held when the burst ends.
 func _on_unlock_pressed() -> void:
-	if _game.unlock(_selected):
-		_show_tree()
+	if not _game.unlock(_selected):
+		return
+	_show_nodes()
+	_unlock_button.visible = false
+	_card.burst().finished.connect(_show_tree)
 
 
 func _on_shed_pressed() -> void:
@@ -515,10 +509,14 @@ func _add_node(entry: Dictionary) -> void:
 
 
 func _show_tree() -> void:
+	_show_nodes()
+	_show_details()
+
+
+func _show_nodes() -> void:
 	%Points.text = "%d EP" % _game.evolution_points
 	for entry: Dictionary in _game.tree:
 		_show_node(entry)
-	_show_details()
 	_canvas.queue_redraw()
 	(_canvas.get_node("Pairs") as Control).queue_redraw()
 
@@ -570,39 +568,12 @@ func _show_details() -> void:
 	_unlock_button.visible = false
 	_shed_button.visible = false
 	if _selected == "":
-		_title.text = ""
-		_details.text = ""
+		_card.clear()
 		return
 	var entry: Dictionary = _entries[_selected]
-	var cause := Story.trait_cause(entry, _game.planet, _game.chemistry["id"])
-	_title.text = entry["name"]
-	var lines: Array[String] = [
-		"%s, tier %d" % [String(entry["kind"]).capitalize(), entry["tier"]],
-		entry["description"],
-	]
-	var stats := TraitStats.label(entry.get(TraitStats.FIELD, {}))
-	if stats != "":
-		lines.insert(1, stats)
-	if entry.get(SkillTree.RARE, false):
-		lines.insert(1, RARE_LINE)
-	if _game.drift.warned(_selected):
-		lines.insert(1, DRIFT_LINE % _game.drift.skips_left())
-	var state: GameState.NodeState = _game.node_state(_selected)
-	if state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED:
-		lines.append_array(worth_lines(_selected))
-	lines.append("%s%s." % [cause.left(1).to_upper(), cause.substr(1)])
-	var requires: Dictionary = entry["requires"]
-	if not requires.is_empty():
-		lines.append("Needs %s" % ConditionIcons.requires(requires))
-	if _game.unlocked.has(_selected):
-		lines.append(_game.can_unlock(_selected))
-	else:
-		for requirement: Dictionary in _game.requirements(_selected):
-			var mark := MET_MARK if requirement["met"] else UNMET_MARK
-			lines.append("%s %s" % [mark, requirement["text"]])
+	_card.show_trait(_game, entry)
 	_unlock_button.visible = _game.can_unlock(_selected) == ""
 	_show_shed_button(entry)
-	_details.text = "\n".join(lines)
 	_fit_sheet()
 
 
@@ -616,47 +587,27 @@ func _show_shed_button(entry: Dictionary) -> void:
 	_shed_button.text = SHED_TEXT if why_not == "" else why_not
 
 
-## Makes the sheet as tall as its content, up to MAX_SHEET_HEIGHT; the details scroll
-## inside it when they are longer. Measured at the width the details get on the sheet,
-## since the sheet may not have been laid out yet.
+## Makes the sheet as tall as its content, up to MAX_SHEET_HEIGHT; the card's body scrolls
+## inside it when it is longer. Measured at the width the body gets on the sheet, since the
+## sheet may not have been laid out yet.
 func _fit_sheet() -> void:
 	var margins := (
 		_sheet_margin.get_theme_constant("margin_left")
 		+ _sheet_margin.get_theme_constant("margin_right")
+		+ _sheet.get_theme_stylebox("panel").get_minimum_size().x
 	)
-	_details.size.x = _sheet.size.x - margins
+	var body_height := _card.body_height(_sheet.size.x - margins)
 	_details_scroll.custom_minimum_size.y = 0
+	_sheet_margin.update_minimum_size()
+	_sheet.update_minimum_size()
 	var frame_height := _sheet.get_combined_minimum_size().y
-	_sheet_height = minf(frame_height + _details.get_content_height(), MAX_SHEET_HEIGHT)
+	_sheet_height = minf(frame_height + body_height, MAX_SHEET_HEIGHT)
 	_details_scroll.custom_minimum_size.y = _sheet_height - frame_height
 	# A slide still running would end where the sheet of the trait tapped before ends.
 	if _slide != null:
 		_slide.kill()
 	_sheet.offset_top = -_sheet_height
 	_sheet.offset_bottom = 0
-
-
-## What the trait would do for the species on this map: how it changes the fit of the held
-## regions, and which traits it opens and closes.
-func worth_lines(trait_id: String) -> Array[String]:
-	var lines: Array[String] = []
-	var changes: Array[Dictionary] = TraitWorth.fit_changes(_game, trait_id)
-	if not changes.is_empty():
-		var parts: Array[String] = []
-		for change: Dictionary in changes.slice(0, MAX_FIT_CHANGES):
-			var biome: String = _game.region_map.regions[change["region_id"]]["biome"]
-			parts.append("%s %d%% to %d%%" % [_biome_names[biome], change["now"], change["with"]])
-		lines.append("Where you live: %s." % ", ".join(parts))
-	var ground: Array[String] = _game.opens_ground(trait_id)
-	if not ground.is_empty():
-		lines.append("Opens new ground: %s." % ", ".join(ground))
-	var opening: Array[String] = TraitWorth.opens(_game, trait_id)
-	if not opening.is_empty():
-		lines.append("Opens: %s." % ", ".join(opening))
-	var closing: Array[String] = _game.closes(trait_id)
-	if not closing.is_empty():
-		lines.append("Closes for good: %s." % ", ".join(closing))
-	return lines
 
 
 ## Lines to parents, the faint ones first so the open paths, or the path of the tapped

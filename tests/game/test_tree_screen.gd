@@ -197,16 +197,16 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 	screen.free()
 
 
-func test_tapping_a_node_shows_its_cause_and_cost() -> void:
+func test_tapping_a_node_shows_its_cost() -> void:
 	var game := GameState.new_game(42, true)
 	game.evolution_points = 0
 	var id := _first_locked_tier_one(game)
 	var screen := _open_screen(game)
 	_tap(screen, id)
-	var details: String = screen.get_node("%Details").text
+	var needs := _needs(screen)
 	var cost_line := "Costs %d evolution points (you have 0)" % game.cost(id)
-	assert_true(details.contains(cost_line), details)
-	assert_true(not screen.get_node("%UnlockButton").visible, "no points, no Unlock")
+	assert_true(needs.contains(cost_line), needs)
+	assert_true(not screen.get_node("%UnlockButton").visible, "no points, no Evolve")
 	screen.free()
 
 
@@ -222,7 +222,7 @@ func test_panel_shows_one_checklist_line_per_requirement() -> void:
 	game.evolution_points = 3
 	var screen := _open_screen(game)
 	_tap(screen, "picky")
-	var details: PackedStringArray = screen.get_node("%Details").text.split("\n")
+	var details := _needs(screen).split("\n")
 	var region_text: String = game.requirements("picky")[1]["text"]
 	for line: String in [
 		"√ After one of: Root",
@@ -240,7 +240,7 @@ func test_panel_shows_the_trait_conditions_as_icons() -> void:
 	game.tree.append(lit)
 	var screen := _open_screen(game)
 	_tap(screen, "lit")
-	var details: PackedStringArray = screen.get_node("%Details").text.split("\n")
+	var details := _needs(screen).split("\n")
 	var needs := "Needs %s 0–4" % ConditionIcons.icon("light")
 	assert_true(details.has(needs), "%s in %s" % [needs, details])
 	screen.free()
@@ -278,65 +278,52 @@ func test_panel_names_the_traits_an_unlock_closes() -> void:
 	game.evolution_points = 50
 	var screen := _open_screen(game)
 	_tap(screen, "rival_a")
-	var details: String = screen.get_node("%Details").text
-	assert_true(details.contains("Closes for good: Rival B."), details)
+	var details := _card_text(screen)
+	assert_true(details.contains("Closes for good: Rival B"), details)
 	screen.get_node("%UnlockButton").pressed.emit()
 	assert_true(screen.get_node("%Canvas/rival_b/Strike").visible, "closed")
 	screen.free()
 
 
-func test_panel_of_a_locked_trait_on_seed_42_tells_what_it_is_worth() -> void:
+func test_card_of_a_locked_trait_on_seed_42_tells_what_it_does() -> void:
 	var game := GameState.new_game(42, true)
 	var id := _first_locked_tier_one(game)
 	var screen := _open_screen(game)
 	_tap(screen, id)
-	var details: String = screen.get_node("%Details").text
-	# "Fits N regions" counted lands by requires, which no longer decide fit.
-	assert_true(not details.contains("Fits "), details)
-	var lines := details.split("\n")
-	assert_eq(lines[1], TraitStats.label(screen._entries[id][TraitStats.FIELD]))
-	assert_eq(lines[2], screen._entries[id]["description"])
-	assert_eq(lines[3], screen.worth_lines(id)[0], "under the description")
+	var note: Label = screen.get_node("%Body").get_child(0)
+	assert_eq(note.text, screen._entries[id]["description"], "the journal note first")
+	var details := _card_text(screen)
 	var opening: Array[String] = TraitWorth.opens(game, id)
 	if not opening.is_empty():
-		assert_true(details.contains("Opens: %s." % ", ".join(opening)), details)
+		assert_true(details.contains("Leads to %s" % ", ".join(opening)), details)
 	var font := screen.get_theme_default_font()
 	for character: String in details.replace("\n", ""):
 		assert_true(font.has_char(character.unicode_at(0)), "the font draws %s" % character)
 	screen.free()
 
 
-func test_panel_shows_the_fit_change_of_the_held_regions_at_most_three() -> void:
+func test_card_names_the_lands_a_trait_thrives_in_without_numbers() -> void:
 	var game := FitTraits.level_lands(GameState.new_game(42, true))
 	game.events = []
-	game.tree = [_entry("root", 1, []), _entry("never", 1, []), _entry("rival_a", 2, ["rival_b"])]
+	game.tree = [_entry("root", 1, []), _entry("better", 1, []), _entry("rival_a", 2, ["rival_b"])]
 	game.tree.append(_entry("rival_b", 3, ["rival_a"]))
-	game.tree[0]["stats"] = FitTraits.full()["stats"]
-	# Half of the root's fit taken away.
-	game.tree[1]["stats"] = {FitTraits.CARRIER: -floori(GameState.FIT_REFERENCE / 2.0)}
+	game.tree[0]["stats"] = FitTraits.at(floori(GameState.FIT_MAX / 2.0))["stats"]
+	game.tree[1]["stats"] = {FitTraits.CARRIER: floori(GameState.FIT_REFERENCE / 4.0)}
 	game.tree[3]["after"] = ["rival_a"]
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1
-	game.populations = {}
-	for region_id: int in 4:
-		game.populations[region_id] = 10
+	game.populations = {0: 10}
 	var screen := _open_screen(game)
-	_tap(screen, "never")
-	var details: String = screen.get_node("%Details").text
-	var lines := Array(details.split("\n")).filter(
-		func(each: String) -> bool: return each.begins_with("Where you live: ")
-	)
-	assert_eq(lines.size(), 1, details)
-	var line: String = lines[0] if lines.size() == 1 else ""
-	assert_eq(line.count("100% to 50%"), 3, line)
-	var font := screen.get_theme_default_font()
-	for character: String in line:
-		assert_true(font.has_char(character.unicode_at(0)), "the font draws %s" % character)
+	_tap(screen, "better")
+	var details := _card_text(screen)
+	var land: String = game.biome_name(game.region_map.regions[0]["biome"])
+	assert_true(details.contains("Thrives in %s" % land), details)
+	assert_true(not details.contains("%"), details)
 	_tap(screen, "rival_a")
-	details = screen.get_node("%Details").text
-	assert_true(not details.contains("Where you live"), "nothing changes: %s" % details)
-	assert_true(details.contains("Opens: Rival B."), details)
-	assert_true(details.contains("Closes for good: Rival B."), details)
+	details = _card_text(screen)
+	assert_true(not details.contains("Thrives in"), "nothing changes: %s" % details)
+	assert_true(details.contains("Leads to Rival B"), details)
+	assert_true(details.contains("Closes for good: Rival B"), details)
 	screen.free()
 
 
@@ -348,9 +335,8 @@ func test_panel_of_a_closed_trait_tells_nothing_it_would_give() -> void:
 	game.starting_count = 2
 	var screen := _open_screen(game)
 	_tap(screen, "rival_b")
-	var details: String = screen.get_node("%Details").text
+	var details := _card_text(screen)
 	assert_true(details.contains("Closed for good by Rival A"), details)
-	assert_true(not details.contains("Fits "), details)
 	assert_true(not details.contains("Closes for good:"), details)
 	screen.free()
 
@@ -444,6 +430,15 @@ func _first_locked_tier_one(game: RefCounted) -> String:
 		if int(entry["tier"]) == 1 and not game.unlocked.has(entry["id"]):
 			return entry["id"]
 	return ""
+
+
+func _card_text(screen: Control) -> String:
+	return screen.get_node("%SheetColumn").all_text()
+
+
+## The needs on the card as BBCode, with the condition icons.
+func _needs(screen: Control) -> String:
+	return (screen.get_node("%Body/Needs") as RichTextLabel).text
 
 
 func _tap(screen: Control, trait_id: String) -> void:

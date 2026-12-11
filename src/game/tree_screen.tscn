@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/game/tree_screen.gd" id="1_tree"]
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/game/trait_card.gd" id="3_card"]
 
 [node name="TreeScreen" type="Control"]
 layout_mode = 3
@@ -77,19 +78,29 @@ theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 32
 
 [node name="SheetColumn" type="VBoxContainer" parent="Sheet/SheetMargin"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
+script = ExtResource("3_card")
 
 [node name="TitleRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetColumn"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
+[node name="Gem" type="Control" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KindIcon" type="TextureRect" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"TitleLabel"
-text_overrun_behavior = 3
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="CloseButton" type="Button" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
 unique_name_in_owner = true
@@ -98,25 +109,29 @@ layout_mode = 2
 size_flags_vertical = 0
 text = "Close"
 
+[node name="Title" type="Label" parent="Sheet/SheetMargin/SheetColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="DetailsScroll" type="ScrollContainer" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Details" type="RichTextLabel" parent="Sheet/SheetMargin/SheetColumn/DetailsScroll"]
+[node name="Body" type="VBoxContainer" parent="Sheet/SheetMargin/SheetColumn/DetailsScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-autowrap_mode = 3
+theme_override_constants/separation = 12
 
 [node name="UnlockButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
-text = "Unlock"
+text = "Evolve"
 
 [node name="ShedButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
