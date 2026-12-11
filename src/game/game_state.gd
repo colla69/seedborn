@@ -1,6 +1,5 @@
 # gdlint: disable=max-public-methods
-# The game is one object the screens read and act on; splitting it only to stay under the
-# limit would scatter its rules.
+# One object the screens read and act on; splitting it would scatter its rules.
 ## One game of chapter 1: the world from a seed, and the species' populations on the
 ## region map, which are born and die each turn. Plain data, no nodes, and every draw,
 ## such as a season, comes from the world seed, so the same game and the same choices
@@ -43,6 +42,7 @@ const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
+const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -570,8 +570,7 @@ func can_unlock(trait_id: String) -> String:
 
 
 ## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
-## region, points. A trait that another unlock closed for good gets only the closed line,
-## since nothing else can open it.
+## region, points (marked POINTS_REQUIREMENT); a trait closed for good has only that line.
 func requirements(trait_id: String) -> Array:
 	var entry := _tree_entry(trait_id)
 	for other: String in entry.get("excludes", []):
@@ -588,7 +587,8 @@ func requirements(trait_id: String) -> Array:
 		lines.append(_requirement(region_text, _lives_in_any(biomes)))
 	var price := cost(trait_id)
 	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
-	lines.append(_requirement(points_text, evolution_points >= price))
+	var points_line := _requirement(points_text, evolution_points >= price)
+	lines.append(points_line.merged({POINTS_REQUIREMENT: true}))
 	return lines
 
 
