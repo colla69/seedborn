@@ -437,6 +437,22 @@ with an older point of this section, they win.
   lava field. Some choices close other branches for good (armoured or fast, never
   both), so no game gets everything, and every game ends up specialized. Each unlocked trait
   makes the next one cost more, so a large species still has to choose.
+  **The trait card** (decided 11 Dec 2026, replacing the text sheet): a tapped node
+  opens a card, drawn with the feel of a collectible card or a page of a field journal,
+  and it shows only what the player needs. Why: the owner found the old sheet's lines
+  ("Sense, tier 1", fit percentages, where the trait came from) unreadable and asked for
+  more fantasy.
+  - A frame and gem in the colour of the trait's kind, a large icon of its kind, and the
+    name. A rare trait shimmers.
+  - The description as an italic journal note.
+  - Each stat it changes as a chip with the species' value now and after, such as
+    "💪 Strength 4 → 6", green when it rises and red when it falls.
+  - Up to four lines with icons: the lands it thrives in, the land it opens, the traits
+    it leads to, and, as a warning, the traits it closes for good.
+  - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
+    cost in a gem.
+  - Evolving it plays a short burst: the icon cracks open and glows.
+  - Gone: the kind and tier line, fit percentages and the line about where it came from.
 - **Sub-species:** a population that lives apart long enough splits off. Iron life that
   spreads into lava regions grows into its own lava branch. The evolution tree grows out
   of play instead of a menu.
