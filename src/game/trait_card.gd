@@ -111,6 +111,7 @@ func show_trait(game: RefCounted, entry: Dictionary) -> void:
 	_kind_color = KIND_COLORS.get(entry["kind"], DEFAULT_KIND_COLOR)
 	_show_frame(entry.get(SkillTree.RARE, false))
 	_icon.texture = StatIcons.kind_texture(entry["kind"])
+	_icon.tooltip_text = StatIcons.kind_name(entry["kind"])
 	_icon.self_modulate = _kind_color
 	_title.text = entry["name"]
 	_clear_body()
@@ -298,6 +299,7 @@ func _chip(value: Dictionary) -> PanelContainer:
 	chip.add_child(row)
 	var icon := TextureRect.new()
 	icon.texture = StatIcons.texture(value["id"])
+	icon.tooltip_text = value["name"]
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = Vector2.ONE * CHIP_ICON_SIZE
