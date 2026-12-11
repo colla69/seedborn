@@ -504,6 +504,7 @@
       "single": true,
       "once": true,
       "repeat": 3,
+      "close_after": 6,
       "early_close": ["predator_warded", "predator_starved", "predator_left"],
       "beats": {
         "open": [
@@ -569,11 +570,11 @@
             "They were gone from that land, and out of reach of the hunters."
           ]},
           {"fact": "predator_met", "lines": [
-            "In the {region}, they learned to live beside the {predators}.",
-            "The {predators} still hunted in the {region}, but they had learned to bear it."
+            "For years they had shared the {region} with the {predators}. The hunt never stopped, but neither did they.",
+            "The {predators} still hunted in the {region}, as they always had. They took their share, and the rest held on."
           ], "spoken": [
-            "They learned to live beside the hunters.",
-            "The hunters still hunted, but they had learned to bear it."
+            "For years they had shared their land with the hunters. The hunt never stopped, but neither did they.",
+            "The hunters still hunted, as they always had. They took their share, and the rest held on."
           ]}
         ]
       }
@@ -639,83 +640,83 @@
         ],
         "peak": [
           {"fact": "region_crashed", "lines": [
-            "Then death swept through the {region}. A quarter of them or more were gone.",
-            "In the {region}, they died in great numbers. The crowd there was cut down.",
-            "Then the {region} turned against them, and many died. What the good years had built fell away.",
-            "Many of them died in the {region}. Their numbers there fell hard."
+            "Then death swept through the {region}. A quarter of them or more were gone. The crowd there was thinned at a stroke.",
+            "In the {region}, they died in great numbers. The crowd there was cut down. Where there had been many, there were gaps.",
+            "Then the {region} turned against them, and many died. What the good years had built fell away. The land was suddenly emptier.",
+            "Many of them died in the {region}. Their numbers there fell hard. The crowding there was over, for now."
           ], "spoken": [
-            "Then death swept through the crowded land. A quarter of them or more were gone.",
-            "In the crowded land, they died in great numbers. The crowd there was cut down.",
-            "Then the crowded land turned against them, and many died. What the good years had built fell away.",
-            "Many of them died in the crowded land. Their numbers there fell hard."
+            "Then death swept through the crowded land. A quarter of them or more were gone. The crowd there was thinned at a stroke.",
+            "In the crowded land, they died in great numbers. The crowd there was cut down. Where there had been many, there were gaps.",
+            "Then the crowded land turned against them, and many died. What the good years had built fell away. The land was suddenly emptier.",
+            "Many of them died in the crowded land. Their numbers there fell hard. The crowding there was over, for now."
           ]},
           {"fact": "region_levelled", "lines": [
-            "In the {region}, their numbers stopped rising. The land fed no more than it held.",
-            "The {region} was full. Their numbers there stood still.",
-            "Their numbers in the {region} came to rest. The land could feed that many and no more.",
-            "The growth in the {region} ended. As many died there as were born."
+            "In the {region}, their numbers stopped rising. The land fed no more than it held. Each birth now took the place of a death.",
+            "The {region} was full. Their numbers there stood still. There was no room left for more.",
+            "Their numbers in the {region} came to rest. The land could feed that many and no more. The rise of the good years was over.",
+            "The growth in the {region} ended. As many died there as were born. The crowd neither grew nor shrank."
           ], "spoken": [
-            "In the crowded land, their numbers stopped rising. The land fed no more than it held.",
-            "The crowded land was full. Their numbers there stood still.",
-            "Their numbers in the crowded land came to rest. The land could feed that many and no more.",
-            "The growth in the crowded land ended. As many died there as were born."
+            "In the crowded land, their numbers stopped rising. The land fed no more than it held. Each birth now took the place of a death.",
+            "The crowded land was full. Their numbers there stood still. There was no room left for more.",
+            "Their numbers in the crowded land came to rest. The land could feed that many and no more. The rise of the good years was over.",
+            "The growth in the crowded land ended. As many died there as were born. The crowd neither grew nor shrank."
           ]}
         ],
         "close": [
           {"fact": "region_lost", "lines": [
-            "In the end, none of them were left in the {region}. The crowded years there were over.",
-            "The {region} emptied of them. Nothing remained of the crowd it had held.",
-            "None of their kind lived in the {region} anymore. The land that had filled so fast was empty.",
-            "The last of them in the {region} were gone. The land was quiet."
+            "In the end, none of them were left in the {region}. The crowded years there were over. Only the empty land remained.",
+            "The {region} emptied of them. Nothing remained of the crowd it had held. The land went back to what it had been.",
+            "None of their kind lived in the {region} anymore. The land that had filled so fast was empty. Their story there was over.",
+            "The last of them in the {region} were gone. The land was quiet. Nothing of theirs moved there now."
           ], "spoken": [
-            "In the end, none of them were left there. The crowded years were over.",
-            "The crowded land emptied of them. Nothing remained of the crowd it had held.",
-            "None of their kind lived in the crowded land anymore. The land that had filled so fast was empty.",
-            "The last of them in the crowded land were gone. The land was quiet."
+            "In the end, none of them were left there. The crowded years were over. Only the empty land remained.",
+            "The crowded land emptied of them. Nothing remained of the crowd it had held. The land went back to what it had been.",
+            "None of their kind lived in the crowded land anymore. The land that had filled so fast was empty. Their story there was over.",
+            "The last of them in the crowded land were gone. The land was quiet. Nothing of theirs moved there now."
           ]},
           {"fact": "region_grew", "after": ["region_crashed", "region_levelled"], "lines": [
-            "In the {region}, their numbers climbed again. The land had room for them once more.",
-            "In time, their numbers in the {region} rose again. The land had found room for more.",
-            "Once again, more were born in the {region} than died there. Their numbers went back up.",
-            "Their numbers in the {region} began to rise anew. The land fed them well enough to grow."
+            "In the {region}, their numbers climbed again. The land had room for them once more. The young found space to grow up.",
+            "In time, their numbers in the {region} rose again. The land had found room for more. The crowd there began to build once more.",
+            "Once again, more were born in the {region} than died there. Their numbers went back up. The land had more to give.",
+            "Their numbers in the {region} began to rise anew. The land fed them well enough to grow. Year by year, there were more of them."
           ], "spoken": [
-            "In the crowded land, their numbers climbed again. The land had room for them once more.",
-            "In time, their numbers in the crowded land rose again. The land had found room for more.",
-            "Once again, more were born in the crowded land than died there. Their numbers went back up.",
-            "Their numbers in the crowded land began to rise anew. The land fed them well enough to grow."
+            "In the crowded land, their numbers climbed again. The land had room for them once more. The young found space to grow up.",
+            "In time, their numbers in the crowded land rose again. The land had found room for more. The crowd there began to build once more.",
+            "Once again, more were born in the crowded land than died there. Their numbers went back up. The land had more to give.",
+            "Their numbers in the crowded land began to rise anew. The land fed them well enough to grow. Year by year, there were more of them."
           ]},
           {"fact": "region_levelled", "after": ["region_crashed"], "lines": [
-            "In the {region}, their numbers settled. The land fed as many as it could, and no more.",
-            "The {region} kept them at the number it could feed. From then on, that was their way there.",
-            "Their numbers in the {region} found their level. Births and deaths came to balance.",
-            "After the swings of those years, the {region} held them steady. The land set the limit."
+            "In the {region}, their numbers settled. The land fed as many as it could, and no more. Life there grew steady.",
+            "The {region} kept them at the number it could feed. From then on, that was their way there. The crowd stayed the same size.",
+            "Their numbers in the {region} found their level. Births and deaths came to balance. The land and the crowd had come to terms.",
+            "After the swings of those years, the {region} held them steady. The land set the limit. They lived within it."
           ], "spoken": [
-            "In the crowded land, their numbers settled. The land fed as many as it could, and no more.",
-            "The crowded land kept them at the number it could feed. From then on, that was their way there.",
-            "Their numbers in the crowded land found their level. Births and deaths came to balance.",
-            "After the swings of those years, the crowded land held them steady. The land set the limit."
+            "In the crowded land, their numbers settled. The land fed as many as it could, and no more. Life there grew steady.",
+            "The crowded land kept them at the number it could feed. From then on, that was their way there. The crowd stayed the same size.",
+            "Their numbers in the crowded land found their level. Births and deaths came to balance. The land and the crowd had come to terms.",
+            "After the swings of those years, the crowded land held them steady. The land set the limit. They lived within it."
           ]},
           {"fact": "region_kept", "no_peak": true, "lines": [
-            "In the {region}, their numbers went on rising, and nothing came to stop them. The crowd there became the ordinary way of things.",
-            "Years went by, and their numbers in the {region} stayed high. The crowded years there became the ordinary ones.",
-            "In the {region}, the many did not grow fewer. A full land was now the only kind they knew.",
-            "Season after season, the {region} filled a little more. The press of bodies there was now the usual."
+            "In the {region}, their numbers went on rising. Nothing came to stop them. The crowd there became the ordinary way of things.",
+            "Years went by. Their numbers in the {region} stayed high. The crowded years there became the ordinary ones.",
+            "In the {region}, the many did not grow fewer. A full land was now the only kind they knew. None of them remembered it empty.",
+            "Year after year, the {region} filled a little more. The press of bodies there was now the usual. Somehow the land kept feeding them."
           ], "spoken": [
-            "In the crowded land, their numbers went on rising, and nothing came to stop them. That became the ordinary way of things.",
-            "Years went by, and their numbers in the crowded land stayed high. Those packed years became the ordinary ones.",
-            "In the crowded land, the many did not grow fewer. A full land was now the only kind they knew.",
-            "Season after season, the crowded land filled a little more. The press of bodies there was now the usual."
+            "In the crowded land, their numbers went on rising. Nothing came to stop them. That became the ordinary way of things.",
+            "Years went by. Their numbers in the crowded land stayed high. Those packed years became the ordinary ones.",
+            "In the crowded land, the many did not grow fewer. A full land was now the only kind they knew. None of them remembered it empty.",
+            "Year after year, the crowded land filled a little more. The press of bodies there was now the usual. Somehow the land kept feeding them."
           ]},
           {"fact": "region_full", "after": ["region_levelled"], "lines": [
-            "Another kind of life lived in the {region} too. Their numbers there never grew past what the two could share.",
-            "The {region} was not theirs alone. They shared it with another kind, and their crowd there grew no more.",
-            "In the {region}, another kind of life took its share. From then on, their numbers there stayed where they were.",
-            "Others lived in the {region} beside them, in their own way. The land fed both, and it would never hold more of them."
+            "Another kind of life lived in the {region} too. Their numbers there never grew past what the two could share. The land had to feed them both.",
+            "The {region} was not theirs alone. They shared it with another kind. Their crowd there grew no more.",
+            "In the {region}, another kind of life took its share. From then on, their numbers there stayed where they were. There was only so much to go round.",
+            "Others lived in the {region} beside them, in their own way. The land fed both. It would never hold more of them."
           ], "spoken": [
-            "Another kind of life lived in the crowded land too. Their numbers there never grew past what the two could share.",
-            "The crowded land was not theirs alone. They shared it with another kind, and their crowd there grew no more.",
-            "In the crowded land, another kind of life took its share. From then on, their numbers there stayed where they were.",
-            "Others lived in the crowded land beside them, in their own way. The land fed both, and it would never hold more of them."
+            "Another kind of life lived in the crowded land too. Their numbers there never grew past what the two could share. The land had to feed them both.",
+            "The crowded land was not theirs alone. They shared it with another kind. Their crowd there grew no more.",
+            "In the crowded land, another kind of life took its share. From then on, their numbers there stayed where they were. There was only so much to go round.",
+            "Others lived in the crowded land beside them, in their own way. The land fed both. It would never hold more of them."
           ]}
         ]
       }

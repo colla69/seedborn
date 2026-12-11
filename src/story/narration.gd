@@ -606,6 +606,7 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 				continue
 			told.append(beat)
 			thread["next"] = BUILD
+			thread["opened_at"] = _passages
 			_opened_in_skip[_key(thread)] = true
 			_open.append(thread)
 			_ever_opened[told_as] = true
@@ -637,12 +638,17 @@ func _due(thread: Dictionary, game: RefCounted) -> Dictionary:
 ## The beat due of a repeat thread on its build: the peak as soon as it holds, else
 ## another build while the thread has built fewer times than its "repeat", else its close
 ## if one holds, else none. A want with no close that holds stays open while they wait.
+## A thread marked "close_after" may also close once it has been open that many passages:
+## a predator that eats too little to build lives beside them (issue #240, seeds 9 and 11).
 func _due_repeat(thread: Dictionary, game: RefCounted) -> Dictionary:
 	var kind: Dictionary = _kinds[thread["id"]]
 	var peak := _holding(kind["beats"]["peak"], game, thread)
 	if not peak.is_empty():
 		return {"index": PEAK, "case": peak}
-	if thread.get("builds", 0) >= int(kind["repeat"]):
+	var is_old: bool = (
+		_passages - int(thread.get("opened_at", _passages)) >= kind.get("close_after", INF)
+	)
+	if thread.get("builds", 0) >= int(kind["repeat"]) or is_old:
 		var close := _holding(kind["beats"]["close"], game, thread)
 		return {} if close.is_empty() else {"index": CLOSE, "case": close}
 	var build := _holding(kind["beats"]["build"], game, thread)
