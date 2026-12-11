@@ -1,20 +1,34 @@
-{
-  "stats": [
-    {"id": "fertility", "name": "Fertility", "short": "FER", "color": "#7ed957"},
-    {"id": "strength", "name": "Strength", "short": "STR", "color": "#e5533d"},
-    {"id": "toughness", "name": "Toughness", "short": "TGH", "color": "#b08d57"},
-    {"id": "stealth", "name": "Stealth", "short": "STL", "color": "#8a7fd1"},
-    {"id": "senses", "name": "Senses", "short": "SEN", "color": "#f2c94c"},
-    {"id": "speed", "name": "Speed", "short": "SPD", "color": "#4cc3f2"},
-    {"id": "hardiness", "name": "Hardiness", "short": "HRD", "color": "#5fbfa0"},
-    {"id": "cunning", "name": "Cunning", "short": "CUN", "color": "#e07ad1"}
-  ],
-  "situations": {
-    "growth": {"fertility": 3, "hardiness": 2, "senses": 2},
-    "attack": {"strength": 3, "speed": 2, "cunning": 2},
-    "defence": {"toughness": 3, "strength": 2, "hardiness": 2},
-    "predator": {"stealth": 3, "senses": 2, "toughness": 2},
-    "event": {"hardiness": 3, "toughness": 2, "speed": 2},
-    "travel": {"speed": 3, "fertility": 2, "senses": 2}
+[
+  {
+    "id": "fertility", "name": "Fertility", "short": "FER", "color": "#7ed957",
+    "weights": {"growth": 3, "attack": 1, "defence": 1, "predator": 1, "event": 2, "spread": 3, "move": 1}
+  },
+  {
+    "id": "strength", "name": "Strength", "short": "STR", "color": "#e5533d",
+    "weights": {"growth": 1, "attack": 3, "defence": 2, "predator": 2, "event": 1, "spread": 1, "move": 1}
+  },
+  {
+    "id": "toughness", "name": "Toughness", "short": "TGH", "color": "#b08d57",
+    "weights": {"growth": 1, "attack": 1, "defence": 3, "predator": 3, "event": 2, "spread": 1, "move": 1}
+  },
+  {
+    "id": "stealth", "name": "Stealth", "short": "STL", "color": "#8a7fd1",
+    "weights": {"growth": 1, "attack": 2, "defence": 3, "predator": 3, "event": 1, "spread": 1, "move": 2}
+  },
+  {
+    "id": "senses", "name": "Senses", "short": "SEN", "color": "#f2c94c",
+    "weights": {"growth": 1, "attack": 1, "defence": 2, "predator": 3, "event": 3, "spread": 2, "move": 3}
+  },
+  {
+    "id": "speed", "name": "Speed", "short": "SPD", "color": "#4cc3f2",
+    "weights": {"growth": 1, "attack": 3, "defence": 1, "predator": 2, "event": 1, "spread": 3, "move": 3}
+  },
+  {
+    "id": "hardiness", "name": "Hardiness", "short": "HRD", "color": "#5fbfa0",
+    "weights": {"growth": 3, "attack": 1, "defence": 1, "predator": 1, "event": 3, "spread": 2, "move": 2}
+  },
+  {
+    "id": "cunning", "name": "Cunning", "short": "CUN", "color": "#e07ad1",
+    "weights": {"growth": 1, "attack": 3, "defence": 1, "predator": 1, "event": 1, "spread": 1, "move": 3}
   }
-}
+]

@@ -46,7 +46,7 @@ func test_grows_by_names_the_three_heaviest_stats_with_their_values() -> void:
 	var stats := TraitStats.of([])
 	stats["fertility"] = 9
 	stats["senses"] = 7
-	assert_eq(StatScore.heaviest_text(stats, StatScore.GROWTH, DEEP_CAVES), "SEN 7 · FER 9 · STL 5")
+	assert_eq(StatScore.heaviest_text(stats, StatScore.GROWTH, DEEP_CAVES), "FER 9 · HRD 5 · STL 5")
 
 
 func _region_of(game: RefCounted, biome: String) -> int:

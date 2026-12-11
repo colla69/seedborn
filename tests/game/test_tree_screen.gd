@@ -332,7 +332,10 @@ func test_panel_shows_the_fit_change_of_the_held_regions_at_most_three() -> void
 	)
 	assert_eq(lines.size(), 1, details)
 	var line: String = lines[0] if lines.size() == 1 else ""
-	assert_eq(line.count("100% → 50%"), 3, line)
+	assert_eq(line.count("100% to 50%"), 3, line)
+	var font := screen.get_theme_default_font()
+	for character: String in line:
+		assert_true(font.has_char(character.unicode_at(0)), "the font draws %s" % character)
 	_tap(screen, "rival_a")
 	details = screen.get_node("%Details").text
 	assert_true(not details.contains("Where you live"), "nothing changes: %s" % details)

@@ -604,7 +604,7 @@ func worth_lines(trait_id: String) -> Array[String]:
 		var parts: Array[String] = []
 		for change: Dictionary in changes.slice(0, MAX_FIT_CHANGES):
 			var biome: String = _game.region_map.regions[change["region_id"]]["biome"]
-			parts.append("%s %d%% → %d%%" % [_biome_names[biome], change["now"], change["with"]])
+			parts.append("%s %d%% to %d%%" % [_biome_names[biome], change["now"], change["with"]])
 		lines.append("Where you live: %s." % ", ".join(parts))
 	var ground: Array[String] = _game.opens_ground(trait_id)
 	if not ground.is_empty():
