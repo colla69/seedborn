@@ -11,8 +11,9 @@ const PlayedGames := preload("res://tests/story/played_games.gd")
 
 const SEEDS := 20
 ## Since the trees grow their chemistry's traits, none of the printout games flees into a
-## land it opens; this scripted game does.
-const FLEE_INTO_NEW_LAND_SEED := 262
+## land it opens; this scripted game does. Seed 262 did until fit came from stats (issue
+## #238); seeds 48, 75 and 163 do now.
+const FLEE_INTO_NEW_LAND_SEED := 48
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 

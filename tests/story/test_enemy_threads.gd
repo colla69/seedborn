@@ -20,8 +20,9 @@ const RIVAL_REGION := 1
 ## #139); with each game's generated tree, its chemistry's traits in it and a scripted
 ## play that spreads, seed 130 was the first a rival ends. With rarities in the tree (issue
 ## #198), seed 129 was the only one up to 400. With openers whose part fits their land
-## (issue #225), seeds 193 and 375 are the ones up to 400.
-const LOST_TO_RIVAL_SEED := 193
+## (issue #225), seeds 193 and 375 are the ones up to 400. With fit from stats (issue #238),
+## seeds 227, 231 and 343 are.
+const LOST_TO_RIVAL_SEED := 227
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:

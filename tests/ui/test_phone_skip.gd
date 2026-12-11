@@ -8,6 +8,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const Narration := preload("res://src/story/narration.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 ## Real-time slices a skip is cut into: more than its inner steps, so the numbers can be
 ## seen between them.
@@ -16,8 +17,12 @@ const SLICES := 16
 
 ## 1,000 years on the map screen: the board's numbers move between the inner steps, not
 ## only on them, and stop at the skip's result.
+## Seed 42 starts near GROWTH_FIT, where its numbers hardly move, so the species gets a
+## trait of full fit and grows.
 func test_the_numbers_move_smoothly_during_a_skip_on_a_phone() -> void:
-	var game := GameState.new_game(42, true)
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	game.tree.append(FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}))
+	game.unlocked = ["fits"] as Array[String]
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

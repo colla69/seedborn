@@ -132,9 +132,11 @@ func test_no_line_in_the_data_says_turn() -> void:
 
 ## Issue #138: a closed land next to the species opens a want thread, and it closes when a
 ## trait opens the land and the species crosses into it. Seed 5 starts with closed
-## neighbours and stays in its first land for its first stretches.
+## neighbours and stays in its first land for its first stretches. Its rival's choice would
+## silence the want, so the game has no rivals.
 func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> void:
 	var game := GameState.new_game(5, true)
+	game.rivals = [] as Array[Dictionary]
 	game.events = []
 	game.pending_choice = GameState.NO_CHOICE
 	var wanted := -1
@@ -464,9 +466,11 @@ func test_every_line_in_the_data_has_a_spoken_form_with_no_slot() -> void:
 
 ## On seed 42 the first turns tell one thread from start to end: the volcano announced
 ## on turn 1 opens, with its choice, builds and strikes, in that order. A second volcano's
-## choice over the Plains then silences it before it closes.
+## choice over the Plains then silences it before it closes. Its rival's choice on turn 1
+## would silence the volcano first, so the game has no rivals.
 func test_seed_42_tells_its_first_volcano_in_order() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
+	game.rivals = [] as Array[Dictionary]
 	var beats: Array[String] = []
 	var told: Array[Dictionary] = game.last_story.duplicate()
 	for turn: int in 10:

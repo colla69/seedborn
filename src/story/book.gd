@@ -564,7 +564,9 @@ static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 		var choice: Dictionary = record[i]
 		if choice["kind"] != Narration.RECORD_CHOICE:
 			continue
-		if not Narration.MOVE_CHOICES.has(choice["choice"]):
+		# A return keeps its line, or the book loses the step back: seed 36 told "They were
+		# not alone in the Open Sea." in place of its return to the Open Sea.
+		if not Narration.MOVE_CHOICES.has(choice["choice"]) or choice.get("returning", false):
 			continue
 		for j: int in range(i + 1, record.size()):
 			var beat: Dictionary = record[j]

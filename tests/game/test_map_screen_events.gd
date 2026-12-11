@@ -172,18 +172,27 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	viewport.free()
 
 
-## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow.
+## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow. A
+## species that dies out ends its game early: the book takes the map's place, and the map
+## leaves the tree, so it plays no more turns.
 func test_screen_plays_twenty_turns_on_five_seeds() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
 	for seed_value: int in 5:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		for _turn: int in 20:
 			_end_turns(screen, 1)
+			if game.populations.is_empty():
+				break
 			for region_id: int in game.region_map.regions.size():
 				screen.get_node("%Board").region_tapped.emit(region_id)
 			for banner: Node in screen.get_node("%EventBanners").get_children():
 				(banner as Button).pressed.emit()
-		assert_eq(game.turn, 21)
+		if game.populations.is_empty():
+			assert_true(not screen.is_inside_tree(), "seed %d: the map gave way" % seed_value)
+			root.get_child(-1).free()
+		else:
+			assert_eq(game.turn, 21)
 		screen.free()
 
 

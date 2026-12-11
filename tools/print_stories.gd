@@ -7,14 +7,13 @@ const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const Book := preload("res://src/story/book.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const STORY_TURNS := 20
 const BOOK_TURNS := 40
 ## The seed whose book is also printed after its species is made to die out, since no
 ## fixed seed dies out within BOOK_TURNS turns of the scripted play.
 const DYING_SEED := 42
 const DYING_TURNS := 20
-## A trait no planet allows, so a species that carries it fits nowhere and dies.
-const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
 
 ## Picked once so their planets lie far apart from each other and every chemistry shows
 ## at least twice (tests/tools/test_print_stories.gd). Keep the list fixed, so stories
@@ -70,11 +69,20 @@ static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
 	var game := GameState.new_game(world_seed, mild)
 	for turn: int in DYING_TURNS:
 		ScriptedPlay.play_turn(game)
-	game.tree = [NEVER]
+	game.tree = [never_trait()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {game.populations.keys()[0]: 1}
 	game.end_turn()
 	return Book.chapter_one(game)
+
+
+## A trait that takes every stat to zero, so a species that carries it fits nowhere and
+## dies: fit comes from the stats, not from a trait's requires.
+static func never_trait() -> Dictionary:
+	var stats := {}
+	for id: String in TraitStats.ids():
+		stats[id] = -TraitStats.BASE
+	return {"id": "never", "name": "Never", "tier": 1, "requires": {}, "stats": stats}
 
 
 ## The narrator's text of each of STORY_TURNS turns of the scripted play, as
