@@ -34,6 +34,7 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const Mutation := preload("res://src/game/mutation.gd")
+const TraitDrift := preload("res://src/game/trait_drift.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
@@ -206,6 +207,7 @@ var rivals: Array[Dictionary] = []
 var contact: RefCounted = RivalContact.new()
 ## The trait a skip offers now and then: keep it or let it go.
 var mutation: RefCounted = Mutation.new()
+var drift: RefCounted = TraitDrift.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -295,6 +297,7 @@ func finish_skip() -> void:
 	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
 	evolution_points += gained
 	_log_turn_end(gained)
+	drift.after_skip(self)
 	turn += 1
 	_log_turn_start()
 	_open_choice(

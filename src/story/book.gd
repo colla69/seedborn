@@ -55,6 +55,10 @@ const UNFINISHED_DROPPED: Array[String] = [EVENT_THREAD, PREDATOR_THREAD, WANT_T
 ## The answers to an event, as "event_opens" of data/book.json names them.
 const ANSWERS: Array[String] = ["flee", "flee_nearby", "stay"]
 const NO_ANSWER := "none"
+## The choices that take a trait away: the player's shed and the land's drift.
+const LOSS_CHOICES: Array[String] = ["shed", Narration.DRIFT_THREAD]
+## The choices the book leaves out: a drift announced may yet be stopped.
+const UNTOLD_CHOICES: Array[String] = [Narration.DRIFT_WARN_THREAD]
 ## The lists of data/book.json that tell an unlock as the trait that opened a land.
 const LAND_LISTS: Array[String] = ["unlocks_for_wanted", "unlocks_for_land"]
 ## The kinds of sentences the book adds to the record's.
@@ -153,7 +157,7 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			opens = false
 		# A held unlock told after the shed would grow the trait back: seed 42 read "Then
 		# Lodestone Arms faded from their young. ... Bit by bit, Lodestone Arms took shape."
-		if entry.get("choice", "") == "shed":
+		if LOSS_CHOICES.has(entry.get("choice", "")):
 			writer.flush()
 		var sentence := _sentence(entry["kind"], entry["turn"], text)
 		sentence["opens"] = opens
@@ -363,11 +367,11 @@ static func _plan_unlocks(
 		plan["before"][target] = groups
 
 
-## True when the trait is shed between the record entries from and to.
+## True when the trait is shed or lost to drift between the record entries from and to.
 static func _shed_before(record: Array[Dictionary], trait_name: String, from: int, to: int) -> bool:
 	for index: int in range(from + 1, to):
 		var entry: Dictionary = record[index]
-		if entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "shed":
+		if entry["kind"] == Narration.RECORD_CHOICE and LOSS_CHOICES.has(entry["choice"]):
 			if entry["slots"]["trait"] == trait_name:
 				return true
 	return false
@@ -668,6 +672,8 @@ static func _text_of(
 			return lines.pick("opening", data["opening"], _arrival_slots(entry, game))
 		Narration.RECORD_CHOICE:
 			var choice: String = entry["choice"]
+			if UNTOLD_CHOICES.has(choice):
+				return ""
 			if entry.get("returning", false):
 				var list_name := "%s_back" % choice
 				return lines.pick(list_name, data["returns"][choice], entry["slots"])

@@ -51,6 +51,12 @@ const RETURN_FACT := "returned"
 ## The thread of a trait the species shed. It has a single beat, told first on the turn
 ## after the choice, as a return's.
 const SHED_THREAD := "shed"
+## The threads of a trait that drifts, announced and then lost, each told as a shed's.
+## Their cases are facts of a part id, as trait_words.json names it, and ANY_PART.
+const DRIFT_WARN_THREAD := "drift_warn"
+const DRIFT_THREAD := "drift"
+const DRIFT_THREADS: Array[String] = [DRIFT_WARN_THREAD, DRIFT_THREAD]
+const ANY_PART := "any"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]
 ## The choices that take the species into a region, noted with {"region"} and "held".
@@ -195,6 +201,8 @@ var _kind_order: Array[String] = []
 var _end: Array = []
 var _return: Array = []
 var _shed: Array = []
+## Each of DRIFT_THREADS → its cases.
+var _drift: Dictionary = {}
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
 var _left: Dictionary = {}
 ## The open threads, oldest first: {"id", "subject", "next" (index in BEATS), "slots"}.
@@ -957,3 +965,5 @@ func _load(path: String) -> void:
 	_end = data["end"]
 	_return = data["return"]
 	_shed = data[SHED_THREAD]
+	for id: String in DRIFT_THREADS:
+		_drift[id] = data[id]

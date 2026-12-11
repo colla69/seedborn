@@ -1334,5 +1334,29 @@
       "Over many lives, a trait they had carried grew rare among them, and then it was gone.",
       "They lost something they had carried. Their young grew without it."
     ]}
+  ],
+  "drift_warn": [
+    {"fact": "eyes", "lines": [
+      "Their eyes grew dim. {trait} did them no good in these lands."
+    ], "spoken": [
+      "Their eyes grew dim. They did them no good in these lands."
+    ]},
+    {"fact": "any", "lines": [
+      "{trait} began to fade. These lands had no use for it."
+    ], "spoken": [
+      "Something they carried began to fade. These lands had no use for it."
+    ]}
+  ],
+  "drift": [
+    {"fact": "eyes", "lines": [
+      "Their eyes were gone. Their young grew without {trait}."
+    ], "spoken": [
+      "Their eyes were gone. Their young grew without them."
+    ]},
+    {"fact": "any", "lines": [
+      "{trait} faded away. The land had not needed it."
+    ], "spoken": [
+      "Something they carried faded away. The land had not needed it."
+    ]}
   ]
 }

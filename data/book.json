@@ -65,6 +65,9 @@
       "Over many lives, they lost {trait}.",
       "{trait} grew rare, and then was gone.",
       "Their kind let {trait} go."
+    ],
+    "drift": [
+      "Where they lived, {trait} was no use, and it faded."
     ]
   },
   "unlocks_grouped": [
