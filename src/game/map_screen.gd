@@ -12,6 +12,7 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const Narration := preload("res://src/story/narration.gd")
@@ -681,56 +682,40 @@ func _show_story() -> void:
 	_show_choice()
 
 
-## The answers of the waiting choice under the story. While they show, the clock waits
-## for one, see clock_runs().
-## A rival's choice waits only while one of its answers can be given: a move or spread
-## before it can take that away. A rival meeting holds the clock until the player fights
-## or moves away.
+## The answers of the waiting choice under the story, see choice_answers.gd. While they
+## show, the clock waits for one, see clock_runs(). A rival meeting holds the clock until
+## the player fights or moves away.
 func _show_choice() -> void:
-	var event_waits: bool = _game.pending_choice != GameState.NO_CHOICE
-	var can_fight: bool = _game.contact.can_fight(_game)
-	var can_move_away: bool = _game.contact.can_move_away(_game)
-	var waiting: bool = event_waits or can_fight or can_move_away
-	var beat := _choice_beat()
-	%ChoiceButtons.visible = waiting and not beat.is_empty()
-	if not %ChoiceButtons.visible:
+	_show_mutation()
+	var answers := ChoiceAnswers.buttons(_game)
+	%ChoiceButtons.visible = not answers.is_empty()
+	if answers.is_empty():
 		return
-	if not event_waits:
-		%FleeButton.text = beat["fight"] if can_fight else beat["no_fight"]
-		%FleeButton.disabled = not can_fight
-		%StayButton.text = beat["move_away"] if can_move_away else beat["no_move_away"]
-		%StayButton.disabled = not can_move_away
-		return
-	var can_flee: bool = _game.can_flee()
-	%FleeButton.text = beat["flee"] if can_flee else beat["no_flee"]
-	%FleeButton.disabled = not can_flee
-	%StayButton.text = beat["stay"]
-	%StayButton.disabled = false
+	%FleeButton.text = answers["first"]
+	%FleeButton.disabled = not answers["first_on"]
+	%StayButton.text = answers["second"]
+	%StayButton.disabled = not answers["second_on"]
 
 
-## The first answer of the waiting choice: flee an event, or fight a rival.
+## The mutation's passage after the story, its offer or the line after the answer, and
+## the voice says it. Built from the story each time, so a second call does not add the
+## passage twice.
+func _show_mutation() -> void:
+	var told: Array[Dictionary] = _game.mutation.shown(_game)
+	if told.is_empty():
+		return
+	var texts := [Narration.text_of(_game.last_story), told[0]["text"]]
+	%Story.text = " ".join(texts).strip_edges()
+	%StoryStrip.visible = true
+	_say(told)
+
+
 func _answer_first() -> bool:
-	if _game.pending_choice != GameState.NO_CHOICE:
-		return _game.flee()
-	return _game.contact.fight(_game)
+	return ChoiceAnswers.first(_game)
 
 
-## The second answer of the waiting choice: stay for an event, or move away from a rival.
 func _answer_second() -> bool:
-	if _game.pending_choice != GameState.NO_CHOICE:
-		return _game.stay()
-	return _game.contact.move_away(_game)
-
-
-## The beat of the last story that hands the player the waiting choice, or empty.
-func _choice_beat() -> Dictionary:
-	for beat: Dictionary in _game.last_story:
-		if beat["fact"] == Narration.CHOICE_FACT and beat["subject"] == _game.pending_choice:
-			return beat
-		var rival: int = _game.contact.pending
-		if beat["fact"] == Narration.RIVAL_CHOICE_FACT and beat["subject"] == rival:
-			return beat
-	return {}
+	return ChoiceAnswers.second(_game)
 
 
 ## The banner's detail: what the event is, what it changes and why it can happen here.

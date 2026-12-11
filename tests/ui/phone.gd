@@ -58,6 +58,19 @@ static func problems(viewport: SubViewport) -> Array[String]:
 	return found
 
 
+## The regions whose hex the map screen's story strip covers, even in part.
+static func hexes_under_the_story(screen: Control, game: RefCounted) -> Array[int]:
+	var board: Control = screen.get_node("%Board")
+	var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
+	var covered: Array[int] = []
+	for region_id: int in game.region_map.regions.size():
+		var hex: Rect2 = board.hex_rect(region_id)
+		hex.position += board.global_position
+		if hex.intersects(strip):
+			covered.append(region_id)
+	return covered
+
+
 ## The least height a player can tap this button at.
 static func tap_height(button: BaseButton) -> float:
 	var plain := button as Button

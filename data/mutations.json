@@ -1,0 +1,52 @@
+{
+	"offer": [
+		{
+			"text": "A handful of the young came out with {trait}. The change could spread, or end with them.",
+			"spoken": "A handful of the young came out with {trait}. The change could spread, or end with them."
+		},
+		{
+			"text": "A few of the young came out with {trait}. Nothing had asked for the change, and it might not last.",
+			"spoken": "A few of the young came out with {trait}. Nothing had asked for the change, and it might not last."
+		},
+		{
+			"text": "In one brood, {trait} turned up where none had been before. Such a change could take hold, or fade within a generation.",
+			"spoken": "In one brood, {trait} turned up where none had been before. Such a change could take hold, or fade within a generation."
+		},
+		{
+			"text": "Now and then, a few newborns showed up with {trait}. Nobody had asked for it, and it would spread or vanish all the same.",
+			"spoken": "Now and then, a few newborns showed up with {trait}. Nobody had asked for it, and it would spread or vanish all the same."
+		},
+		{
+			"text": "A strange few carried {trait} from birth. The rest might follow them, or outlive them.",
+			"spoken": "A strange few carried {trait} from birth. The rest might follow them, or outlive them."
+		}
+	],
+	"kept": [
+		{
+			"text": "The few with {trait} lived long and had many young. In time, most of them carried it.",
+			"spoken": "The few with {trait} lived long and had many young. In time, most of them carried it."
+		},
+		{
+			"text": "{trait} passed from parent to young, brood after brood. It became part of what they were.",
+			"spoken": "{trait} passed from parent to young, brood after brood. It became part of what they were."
+		},
+		{
+			"text": "The change held. Within a few generations, no one among them found {trait} strange.",
+			"spoken": "The change held. Within a few generations, no one among them found {trait} strange."
+		}
+	],
+	"let_go": [
+		{
+			"text": "The few with {trait} left no young. The change died with them.",
+			"spoken": "The few with {trait} left no young. The change died with them."
+		},
+		{
+			"text": "{trait} showed up in one more brood, then in none. Soon no one carried it.",
+			"spoken": "{trait} showed up in one more brood, then in none. Soon no one carried it."
+		},
+		{
+			"text": "The ones with {trait} did not last long. The rest went on as they were.",
+			"spoken": "The ones with {trait} did not last long. The rest went on as they were."
+		}
+	]
+}

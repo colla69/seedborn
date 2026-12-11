@@ -2,6 +2,7 @@
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
+const Mutation := preload("res://src/game/mutation.gd")
 
 ## A hair more than a skip's seconds, so float rounding never leaves its last step undone.
 const SLACK := 1.0001
@@ -9,12 +10,16 @@ const SLACK := 1.0001
 
 ## Passes the real seconds of one whole skip at the clock's speed and pace. A choice that
 ## waits is first settled as a skip's start settles it: an event's choice is answered with
-## Stay, a rival meeting is let pass. A panel that holds the clock stops it, as on the phone.
+## Stay, a rival meeting and a mutation are let pass. A panel that holds the clock stops it,
+## as on the phone. A mutation can wait behind another choice, so this settles each in turn.
 static func run_skip(screen: Control) -> void:
-	if screen.get_node("%ChoiceButtons").visible:
-		var game: RefCounted = screen.get("_game")
+	var game: RefCounted = screen.get("_game")
+	while screen.get_node("%ChoiceButtons").visible:
 		if game.pending_choice != GameState.NO_CHOICE:
 			screen.get_node("%StayButton").pressed.emit()
+		elif game.mutation.waits(game):
+			game.mutation.pending = Mutation.NONE
+			screen.call("_show_choice")
 		else:
 			game.contact.pending = GameState.NO_RIVAL
 			screen.call("_show_choice")
