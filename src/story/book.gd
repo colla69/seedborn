@@ -151,6 +151,10 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 				traits["opened_land"] = group["slots"]["region"]
 			writer.add(traits)
 			opens = false
+		# A held unlock told after the shed would grow the trait back: seed 42 read "Then
+		# Lodestone Arms faded from their young. ... Bit by bit, Lodestone Arms took shape."
+		if entry.get("choice", "") == "shed":
+			writer.flush()
 		var sentence := _sentence(entry["kind"], entry["turn"], text)
 		sentence["opens"] = opens
 		sentence.merge(plan["marks"].get(index, {}))

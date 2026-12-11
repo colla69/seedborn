@@ -113,6 +113,10 @@ func test_the_book_tells_the_shed_once() -> void:
 		func(line: String) -> bool: return book.contains(line.replace("{trait}", trait_name))
 	)
 	assert_eq(told.size(), 1, book)
+	# The unlock is told before the shed, never after it, so the trait is not grown back.
+	var shed_line: String = String(told[0]).replace("{trait}", trait_name)
+	var shed_end := book.find(shed_line) + shed_line.length()
+	assert_true(book.rfind(trait_name) < shed_end, book)
 
 
 func _shed_beats(beats: Array[Dictionary]) -> Array[Dictionary]:
