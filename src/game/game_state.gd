@@ -931,7 +931,7 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 	var hitting := active_at(turn).filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
-	var enduring := SituationFit.of(self, _entries(traits), StatScore.EVENT, region_id)
+	var enduring := SituationFit.of_ids(self, traits, StatScore.EVENT, region_id)
 	var event_percent := SituationFit.softened(EVENT_DEATH_PERCENT, enduring)
 	return {
 		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
@@ -958,13 +958,8 @@ func _share_eaten(region_id: int, traits: Array) -> int:
 	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
 		if traits.has(trait_id):
 			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
-	var hiding := SituationFit.of(self, _entries(traits), StatScore.PREDATOR, region_id)
+	var hiding := SituationFit.of_ids(self, traits, StatScore.PREDATOR, region_id)
 	return floori(SituationFit.softened(mini(share, PREDATOR_MAX_SHARE), hiding))
-
-
-## The tree entries of the trait ids, leaving out those not in this game's tree.
-func _entries(ids: Array) -> Array:
-	return ids.map(_tree_entry).filter(func(entry: Dictionary) -> bool: return not entry.is_empty())
 
 
 ## Names of the traits of this game's tree that protect against the region's predators,

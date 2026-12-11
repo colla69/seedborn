@@ -19,6 +19,14 @@ static func of(game: RefCounted, traits: Array, situation: String, region_id: in
 	return clampi(floori(score * game.FIT_MAX / float(game.FIT_REFERENCE)), 0, game.FIT_MAX)
 
 
+## of() for trait ids, leaving out those not in this game's tree.
+static func of_ids(game: RefCounted, ids: Array, situation: String, region_id: int) -> int:
+	var entries := ids.map(game._tree_entry).filter(
+		func(entry: Dictionary) -> bool: return not entry.is_empty()
+	)
+	return of(game, entries, situation, region_id)
+
+
 ## A loss, such as a percent eaten or killed, made smaller by the fit: whole at fit 0,
 ## half at fit 100.
 static func softened(loss: float, situation_fit: int) -> float:
