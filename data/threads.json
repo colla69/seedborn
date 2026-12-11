@@ -612,11 +612,11 @@
       "subject": "region",
       "hook": {"lines": [
         "How long could they hold the {region} with the {predators} so close?",
-        "The {predators} were still out there, and they were still hungry.",
+        "The {predators} were still out there, and still hungry.",
         "Who would give way first, the newcomers or the {predators}?"
       ], "spoken": [
         "How long could they hold their new land with the hunters so close?",
-        "The hunters were still out there, and they were still hungry.",
+        "The hunters were still out there, and still hungry.",
         "Who would give way first, the newcomers or the hunters?"
       ]},
       "hunted": true,
@@ -1822,9 +1822,9 @@
   ],
   "evolved": [
     {"fact": "opens", "lines": [
-      "As time passed, the young of the {species} grew {trait}, {trait_does}. With it, the {region} beside them lay open at last.",
+      "As time passed, the young of the {species} grew {trait}, {trait_does}. With that, the {region} beside them lay open at last.",
       "Over many lives, the {species} grew {trait}, enough {trait_does}. Now the {region} next to theirs was within reach.",
-      "Brood by brood, {trait} spread through the {species}. They used it {trait_does}, and the {region} beside them opened.",
+      "Brood by brood, {trait} spread through the {species}. Soon all of them had what they needed {trait_does}, and the {region} beside them opened.",
       "In time, the {species} were born with {trait}, made {trait_does}. The {region}, long out of reach, could now be crossed."
     ], "spoken": [
       "As time passed, their young grew something new in them. With it, the land beside theirs lay open at last.",
@@ -1835,7 +1835,7 @@
     {"fact": "hunters", "lines": [
       "As time passed, the young of the {species} grew {trait}, {trait_does}. The {predators} learned to leave them be.",
       "Over many lives, the {species} grew {trait}, enough {trait_does}. The {predators} caught fewer of them each year.",
-      "Brood by brood, {trait} spread through the {species}. They used it {trait_does}, and the {predators} went hungry.",
+      "Brood by brood, {trait} spread through the {species}. Soon all of them had what they needed {trait_does}, and the {predators} went hungry.",
       "In time, the {species} were born with {trait}, made {trait_does}. To the {predators}, they were no longer easy prey."
     ], "spoken": [
       "As time passed, their young grew something new in them. The hunters learned to leave them be.",
@@ -1845,9 +1845,9 @@
     ]},
     {"fact": "any", "lines": [
       "As time passed, the young of the {species} grew {trait}, {trait_does}.",
-      "Over many lives, the {species} grew {trait}, enough {trait_does}. Each brood carried more of it.",
-      "Brood by brood, {trait} spread through the {species}. Soon all of them used it {trait_does}.",
-      "In time, the {species} were born with {trait}, made {trait_does}. None of their old ones had had it."
+      "Over many lives, the {species} grew {trait}, enough {trait_does}. Each brood carried more of the change.",
+      "Brood by brood, {trait} spread through the {species}. Soon all of them had what they needed {trait_does}.",
+      "In time, the {species} were born with {trait}, made {trait_does}. None of their old ones had been born that way."
     ], "spoken": [
       "As time passed, their young grew something new in them.",
       "Over many lives, something new grew in them. Each brood carried more of it.",

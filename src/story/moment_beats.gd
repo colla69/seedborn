@@ -79,6 +79,19 @@ static func _evolved_beat(
 	}
 
 
+## Tells the evolved beat in its line of the ANY case, which leaves out the land it opened.
+## Its slots keep the land, so the beat that tells the land opened stays linked to it.
+static func tell_as_any(narration: RefCounted, beat: Dictionary) -> void:
+	var case := _case(narration._evolved, ANY)
+	var line: int = beat["line"] % case["lines"].size()
+	var spoken: String = case["spoken"][line]
+	Passage.say(spoken, narration._passage_said)
+	beat["fact"] = ANY
+	beat["line"] = line
+	beat["text"] = narration._filled(case["lines"][line], beat["slots"])
+	beat["spoken"] = spoken
+
+
 static func _case(cases: Array, fact: String) -> Dictionary:
 	for case: Dictionary in cases:
 		if case["fact"] == fact:

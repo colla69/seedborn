@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PlayedGames := preload("res://tests/story/played_games.gd")
 
@@ -75,6 +76,7 @@ func test_a_beat_after_the_lead_is_told_in_its_follows_form() -> void:
 	beat["text"] = narration._filled(case["lines"][1], slots)
 	beat["line"] = 1
 	var lead := _beat("planet_event", "peak")
+	lead["slots"] = {"event": "volcano", "where": "the Highlands"}
 	# A lead that names the species, so no line of the beat is changed to name it.
 	lead["text"] = "The storm hit the %s." % game.species_name
 	var told := MomentPassage.told(narration, game, [beat, lead] as Array[Dictionary])
@@ -93,6 +95,112 @@ func test_a_passage_with_no_name_names_the_species_once() -> void:
 	assert_eq(told[0]["text"], "Their numbers rose. The %s ate well." % game.species_name)
 	assert_eq(told[1]["text"], "They waited.")
 	assert_eq(told[0]["alone"], "Their numbers rose. They ate well.")
+
+
+## Review of #274: "The radiation storm broke over the Open Sea… Because of it, many were
+## born in the Volcanic Vents." A cause opener on a beat the game did not link to the lead.
+func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
+	var game := GameState.new_game(5, true)
+	var narration: RefCounted = game.narration
+	var case: Dictionary = narration._kinds["want"]["beats"]["build"][0]
+	var slots := {"region": "Highlands", "near": "Plains"}
+	var beat := _beat("want", "build")
+	beat["fact"] = case["fact"]
+	beat["slots"] = slots
+	beat["text"] = narration._filled(case["lines"][1], slots)
+	beat["line"] = 1
+	var lead := _beat("planet_event", "peak")
+	lead["slots"] = {"event": "volcano", "where": "the Open Sea"}
+	lead["text"] = "The storm hit the %s." % game.species_name
+	var told := MomentPassage.told(narration, game, [beat, lead] as Array[Dictionary])
+	assert_eq(told[1]["text"], narration._filled(case["lines"][1], slots))
+
+
+func test_over_the_story_seeds_only_a_linked_beat_takes_a_follows_form() -> void:
+	var followed := 0
+	for seed_value: int in SEEDS:
+		var game: RefCounted = PlayedGames.played(seed_value)
+		for passage: Array in _passages_of(game):
+			for index: int in range(1, passage.size()):
+				var entry: Dictionary = passage[index]
+				if not entry.has("told") or entry["beat"] == MomentPassage.HOOK:
+					continue
+				var own: String = entry["told"]
+				own = own.replace("The %s" % game.species_name, "They")
+				own = own.replace("the %s" % game.species_name, "they")
+				if own == entry["text"]:
+					continue
+				followed += 1
+				var label := "seed %d: %s" % [seed_value, entry["told"]]
+				assert_true(MomentPassage.is_linked(passage[0], entry), label)
+	assert_true(followed > 0, "no beat took a follows form")
+
+
+## Review of #274: "With it, the Open Sea beside them lay open at last. Because of it, the
+## Open Sea could hold them now."
+func test_no_passage_tells_both_the_trait_and_the_peak_that_open_a_land() -> void:
+	for seed_value: int in SEEDS:
+		for passage: Array in _passages_of(PlayedGames.played(seed_value)):
+			var opened: Array = passage.filter(
+				func(entry: Dictionary) -> bool:
+					return (
+						entry["thread"] == Narration.EVOLVED_THREAD
+						and entry["fact"] == MomentBeats.OPENS
+					)
+			)
+			for evolved: Dictionary in opened:
+				for entry: Dictionary in passage:
+					var same_land: bool = (
+						entry["thread"] == "want"
+						and entry["beat"] == "peak"
+						and entry["slots"].get("region", "") == evolved["slots"]["region"]
+					)
+					assert_true(not same_land, "seed %d: %s" % [seed_value, entry["text"]])
+
+
+## Review of #274: "The Kirola won the fight… Would the Threnkari share the land, or fight
+## for it?"
+func test_a_passage_that_tells_a_fight_has_no_rival_hook() -> void:
+	var game := GameState.new_game(5, true)
+	var fight := _beat("rival", "open")
+	fight["fact"] = "rival_fight_won"
+	fight["slots"] = {"rival": "Threnkari"}
+	fight["text"] = "The %s won the fight." % game.species_name
+	var told := MomentPassage.told(game.narration, game, [fight] as Array[Dictionary])
+	assert_eq(told.size(), 1)
+
+
+## Review of #274: "The cinder maws were still out there, and the Kirola were still hungry."
+func test_the_species_is_not_named_in_a_they_that_means_the_predators() -> void:
+	var game := GameState.new_game(5, true)
+	var beat := _beat("predator", "open")
+	beat["slots"] = {"predators": "cinder maws"}
+	beat["text"] = "The cinder maws lived there, and they were hungry. They hid."
+	var told := MomentPassage.told(game.narration, game, [beat] as Array[Dictionary])
+	assert_eq(
+		told[0]["text"],
+		"The cinder maws lived there, and they were hungry. The %s hid." % game.species_name
+	)
+
+
+## Review of #274: "Lodestone Claws… Soon all of them used it". A trait's name may be
+## plural, so its lines never call it "it".
+func test_no_evolved_line_calls_the_trait_it() -> void:
+	var game := GameState.new_game(5, true)
+	var it := RegEx.create_from_string("\\b[Ii]t\\b")
+	for case: Dictionary in game.narration._evolved:
+		for line: String in case["lines"]:
+			assert_eq(it.search(line), null, line)
+
+
+static func _passages_of(game: RefCounted) -> Array:
+	var passages := {}
+	for entry: Dictionary in game.narration.record:
+		if entry["kind"] == Narration.RECORD_BEAT:
+			if not passages.has(entry["passage"]):
+				passages[entry["passage"]] = []
+			passages[entry["passage"]].append(entry)
+	return passages.values()
 
 
 static func _beat(thread: String, beat: String) -> Dictionary:

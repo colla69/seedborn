@@ -9,6 +9,15 @@
 extends RefCounted
 
 const Passage := preload("res://src/story/passage.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
+## The slots that tie a beat to the lead when both hold the same value. A land is named
+## bare in {region} and {home}, and as "the Plains" in {where}.
+const TIES: Array[String] = ["region", "home", "where", "predators", "rival"]
+const WHOLE_PLANET := "whole planet"
+const WANT := "want"
+## The facts of a rival thread's fight. A passage that tells one has no rival hook: "Would
+## the Threnkari share the land?" right after a fight with them asks what it just told.
+const FIGHTS: Array[String] = ["rival_fight_lost", "rival_fight_won"]
 ## The weight of a beat's moment, by "<thread>/<beat>" or else by "<thread>": the lowest
 ## leads. A trait evolved or drifting, an event that arrives or ends, a fight that ends, new
 ## land reached, a rival or a predator met, numbers that rose or fell. Any other is QUIET.
@@ -54,8 +63,10 @@ static func told(
 	narration: RefCounted, game: RefCounted, beats: Array[Dictionary]
 ) -> Array[Dictionary]:
 	var ordered := _ordered(narration, beats)
+	_tell_opened_land_once(narration, ordered)
 	for index: int in range(1, ordered.size()):
-		_follow(narration, ordered[index])
+		if is_linked(ordered[0], ordered[index]):
+			_follow(narration, ordered[index])
 	var hook := _hook(narration, ordered)
 	if not hook.is_empty() and narration._fits(ordered, hook):
 		ordered.append(hook)
@@ -95,6 +106,44 @@ static func _is_choice(narration: RefCounted, beat: Dictionary) -> bool:
 	return [narration.CHOICE_FACT, narration.RIVAL_CHOICE_FACT].has(beat["fact"])
 
 
+## Whether the game links the beat to the lead: both name the same land, predators or rival.
+## Most "follows" forms open with a cause, such as "Because of it,", so only a linked beat
+## is told in one; any other keeps its own line, as a storm in one land did not cause births
+## in another.
+static func is_linked(lead: Dictionary, beat: Dictionary) -> bool:
+	var lead_ties := _ties(lead)
+	return _ties(beat).any(func(tie: String) -> bool: return lead_ties.has(tie))
+
+
+static func _ties(beat: Dictionary) -> Array[String]:
+	var ties: Array[String] = []
+	for key: String in TIES:
+		var value: String = beat["slots"].get(key, "")
+		value = value.trim_prefix("the ")
+		if not value.is_empty() and value != WHOLE_PLANET:
+			ties.append(value)
+	return ties
+
+
+## When the trait evolved opens a land whose own peak is in the passage, the trait is told
+## without the land, and the peak tells it as the trait's effect: no fact is told twice.
+static func _tell_opened_land_once(narration: RefCounted, beats: Array[Dictionary]) -> void:
+	for evolved: Dictionary in beats:
+		if evolved["thread"] != narration.EVOLVED_THREAD or evolved["fact"] != MomentBeats.OPENS:
+			continue
+		var land: String = evolved["slots"]["region"]
+		var peaks := beats.filter(
+			func(beat: Dictionary) -> bool:
+				return (
+					beat["thread"] == WANT
+					and beat["beat"] == "peak"
+					and beat["slots"].get("region", "") == land
+				)
+		)
+		if not peaks.is_empty():
+			MomentBeats.tell_as_any(narration, evolved)
+
+
 ## Tells the beat in its "follows" form, when its case has one and the beat tells the case's
 ## line, not its "again" line.
 static func _follow(narration: RefCounted, beat: Dictionary) -> void:
@@ -126,6 +175,8 @@ static func _hook(narration: RefCounted, beats: Array[Dictionary]) -> Dictionary
 		var kind: Dictionary = narration._kinds.get(opened["thread"], {})
 		if opened["beat"] != "open" or not kind.has(HOOK):
 			continue
+		if _tells_a_fight(beats, opened):
+			return {}
 		var told_before: Array = narration.record.filter(
 			func(entry: Dictionary) -> bool:
 				return entry.get("thread", "") == opened["thread"] and entry["beat"] == HOOK
@@ -147,16 +198,27 @@ static func _hook(narration: RefCounted, beats: Array[Dictionary]) -> Dictionary
 	return {}
 
 
-## Names the species in the first "they" of the passage, unless a line names it already.
+static func _tells_a_fight(beats: Array[Dictionary], opened: Dictionary) -> bool:
+	return beats.any(
+		func(beat: Dictionary) -> bool:
+			return (
+				beat["thread"] == opened["thread"]
+				and beat["subject"] == opened["subject"]
+				and FIGHTS.has(beat["fact"])
+			)
+	)
+
+
+## Names the species in the first "they" of the passage that means them, unless a line
+## names it already.
 static func _name_species(beats: Array[Dictionary], species: String) -> void:
 	if (
 		species.is_empty()
 		or beats.any(func(beat: Dictionary) -> bool: return beat["text"].contains(species))
 	):
 		return
-	var they := RegEx.create_from_string(THEY)
 	for beat: Dictionary in beats:
-		var found := they.search(beat["text"])
+		var found := _their_they(beat)
 		if found == null:
 			continue
 		var the := "The" if found.get_string(1) == "T" else "the"
@@ -166,3 +228,17 @@ static func _name_species(beats: Array[Dictionary], species: String) -> void:
 			text.left(found.get_start()) + "%s %s" % [the, species] + text.substr(found.get_end())
 		)
 		return
+
+
+## The first "they" of the beat that means the species, or null. A "they" after the
+## predators in its sentence means them: "The cinder maws were still out there, and they
+## were still hungry."
+static func _their_they(beat: Dictionary) -> RegExMatch:
+	var predators: String = beat["slots"].get("predators", "")
+	var text: String = beat["text"]
+	for found: RegExMatch in RegEx.create_from_string(THEY).search_all(text):
+		var sentence_start := text.rfind(". ", found.get_start()) + 1
+		var before := text.substr(sentence_start, found.get_start() - sentence_start)
+		if predators.is_empty() or not before.contains(predators):
+			return found
+	return null
