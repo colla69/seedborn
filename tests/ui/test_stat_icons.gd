@@ -36,9 +36,13 @@ func test_bbcode_puts_rises_before_falls_with_one_icon_per_changed_stat() -> voi
 	assert_eq(text.find(StatIcons.icon_path("cunning")), -1)
 
 
-func test_bbcode_tints_each_icon_in_its_stat_color() -> void:
+func test_bbcode_tints_each_icon_in_its_stat_color_and_names_it_on_hover() -> void:
 	var text := StatIcons.bbcode({"strength": 2})
 	assert_eq(
-		text, "[img width=22 height=22 color=#e5533d]res://assets/icons/stat_strength.svg[/img] +2"
+		text,
+		(
+			'[hint="Strength"][img width=22 height=22 color=#e5533d]'
+			+ "res://assets/icons/stat_strength.svg[/img][/hint] +2"
+		)
 	)
 	assert_eq(StatIcons.bbcode({}), "")

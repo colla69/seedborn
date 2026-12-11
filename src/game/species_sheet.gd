@@ -104,6 +104,7 @@ func _row(stat: Dictionary, value: int) -> VBoxContainer:
 	var icon := TextureRect.new()
 	icon.name = "Icon"
 	icon.texture = StatIcons.texture(stat["id"])
+	icon.tooltip_text = stat["name"]
 	icon.modulate = Color(stat["color"])
 	icon.custom_minimum_size = Vector2(StatIcons.ICON_SIZE, StatIcons.ICON_SIZE)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

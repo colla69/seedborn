@@ -74,5 +74,23 @@ func test_the_icons_show_in_a_rich_text_label() -> void:
 	label.free()
 
 
+func test_each_icon_names_itself_on_hover() -> void:
+	assert_eq(
+		ConditionIcons.icon("temperature"),
+		'[hint="Temperature"]%s[/hint]' % _img("temperature", "e4572e")
+	)
+	assert_eq(
+		ConditionIcons.icon("molten_rock"),
+		'[hint="Molten rock"]%s[/hint]' % _img("molten_rock", "ff6b1a")
+	)
+	var text := ConditionIcons.requires({"light": {"min": 2}, "liquid": {"in": ["water", "none"]}})
+	assert_eq(text.count("[hint="), text.count("[img"))
+	assert_eq(text.count("[hint="), 3)
+
+
 func _icon(id: String, color: String) -> String:
+	return '[hint="%s"]%s[/hint]' % [ConditionIcons.name_of(id), _img(id, color)]
+
+
+func _img(id: String, color: String) -> String:
 	return "[img width=22 height=22 color=#%s]res://assets/icons/%s.svg[/img]" % [color, id]

@@ -7,6 +7,7 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const DragInput := preload("res://tests/ui/drag_input.gd")
 
 
 func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> void:
@@ -76,7 +77,22 @@ func test_a_banner_shows_the_event_changes_as_icons_and_still_takes_taps() -> vo
 	var banner: Button = screen.get_node("%EventBanners").get_child(0)
 	var changes: RichTextLabel = banner.get_node("Changes")
 	assert_eq(changes.text, "%s +1" % ConditionIcons.icon("gravity"))
-	assert_eq(changes.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	screen.free()
+
+
+## The label over the banner takes the mouse so its icons name themselves on a computer,
+## and a tap on it still reaches the banner.
+func test_a_tap_on_the_banner_icons_shows_the_event_and_the_icons_name_themselves() -> void:
+	var game := _game_with_quake_on_region_0(3, 4)
+	var screen := _open_screen(game)
+	await DragInput.lay_out()
+	var changes: RichTextLabel = screen.get_node("%EventBanners").get_child(0).get_node("Changes")
+	assert_eq(changes.mouse_filter, Control.MOUSE_FILTER_PASS)
+	var on_icon := Vector2(changes.size.x - ConditionIcons.ICON_SIZE * 2, changes.size.y / 2)
+	assert_eq(changes.get_tooltip(on_icon), "Gravity")
+	assert_true(not screen.get_node("%Info").text.contains("Quake"), "no event before the tap")
+	DragInput.tap(changes.get_global_transform() * on_icon)
+	assert_true(screen.get_node("%Info").text.contains("Quake"), screen.get_node("%Info").text)
 	screen.free()
 
 

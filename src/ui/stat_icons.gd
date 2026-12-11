@@ -49,8 +49,16 @@ static func kind_icon_path(kind: String) -> String:
 	return "%s%s%s.svg" % [ICON_DIR, KIND_PREFIX, kind]
 
 
+## The name of a trait kind, such as "Sense", to name its icon on hover.
+static func kind_name(kind: String) -> String:
+	return ConditionIcons.name_of(kind)
+
+
 static func _icon(stat: Dictionary, icon_size: int) -> String:
-	return (
-		"[img width=%d height=%d color=#%s]%s[/img]"
-		% [icon_size, icon_size, Color(stat["color"]).to_html(false), ICON_DIR + stat["icon"]]
+	return ConditionIcons.hinted(
+		(
+			"[img width=%d height=%d color=#%s]%s[/img]"
+			% [icon_size, icon_size, Color(stat["color"]).to_html(false), ICON_DIR + stat["icon"]]
+		),
+		stat["name"]
 	)

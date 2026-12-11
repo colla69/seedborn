@@ -582,14 +582,15 @@ func _add_banner(text: String, event: Dictionary) -> void:
 
 
 ## The event's changes as icons on the right of its banner, such as "[sun] -1". A Button
-## cannot show BBCode, so a label lies over it and lets taps through.
+## cannot show BBCode, so a label lies over it and passes taps on to the banner. It takes
+## the mouse itself so each icon names itself on hover.
 static func _banner_changes(modifiers: Dictionary) -> RichTextLabel:
 	var changes := RichTextLabel.new()
 	changes.name = "Changes"
 	changes.bbcode_enabled = true
 	changes.scroll_active = false
 	changes.autowrap_mode = TextServer.AUTOWRAP_OFF
-	changes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	changes.mouse_filter = Control.MOUSE_FILTER_PASS
 	changes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	changes.offset_right = -BANNER_PADDING
 	changes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
