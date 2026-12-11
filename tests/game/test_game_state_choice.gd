@@ -266,15 +266,16 @@ func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
 	var owner := {}
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)
-		for beat: Dictionary in game.last_story:
-			if beat["slots"].is_empty() or beat["thread"] == Narration.RETURN_THREAD:
-				continue
-			var key := "%s:%d" % [beat["thread"], beat["subject"]]
-			var slots := str(beat["slots"])
-			if beat["beat"] == "open":
-				owner[slots] = key
-			var label := "turn %d: %s" % [game.turn, beat]
-			assert_eq(owner.get(slots, key), key, label)
+		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			for beat: Dictionary in passage:
+				if beat["slots"].is_empty() or beat["thread"] == Narration.RETURN_THREAD:
+					continue
+				var key := "%s:%d" % [beat["thread"], beat["subject"]]
+				var slots := str(beat["slots"])
+				if beat["beat"] == "open":
+					owner[slots] = key
+				var label := "turn %d: %s" % [game.turn, beat]
+				assert_eq(owner.get(slots, key), key, label)
 		if game.populations.is_empty():
 			break
 

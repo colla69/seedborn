@@ -79,18 +79,21 @@ static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
 
 ## The narrator's text of each of STORY_TURNS turns of the scripted play, as
 ## "turn <n>: <text>", after the text new_game() tells as "turn 0", each followed by its
-## spoken form, "   said: <spoken>". A turn with nothing to tell is left out.
+## spoken form, "   said: <spoken>". A turn that told several passages has a line for
+## each. A turn with nothing to tell is left out.
 static func turn_stories(world_seed: int, mild: bool) -> Array[String]:
 	var game := GameState.new_game(world_seed, mild)
 	var lines: Array[String] = []
-	var opening := Narration.text_of(game.last_story)
-	if not opening.is_empty():
-		lines.append("turn 0: %s" % opening)
-		lines.append("   said: %s" % Narration.spoken_of(game.last_story))
+	_add_passage(lines, 0, game.last_story)
 	for turn: int in range(1, STORY_TURNS + 1):
 		ScriptedPlay.play_turn(game)
-		var text := Narration.text_of(game.last_story)
-		if not text.is_empty():
-			lines.append("turn %d: %s" % [turn, text])
-			lines.append("   said: %s" % Narration.spoken_of(game.last_story))
+		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			_add_passage(lines, turn, passage)
 	return lines
+
+
+static func _add_passage(lines: Array[String], turn: int, passage: Array[Dictionary]) -> void:
+	var text := Narration.text_of(passage)
+	if not text.is_empty():
+		lines.append("turn %d: %s" % [turn, text])
+		lines.append("   said: %s" % Narration.spoken_of(passage))

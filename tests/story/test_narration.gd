@@ -34,8 +34,9 @@ func test_the_same_seed_and_play_give_the_same_text() -> void:
 	for seed_value: int in SEEDS:
 		var first := _texts(seed_value, 20)
 		var shared: Array[String] = []
-		for story: Array in PlayedGames.stories(seed_value).slice(0, 20):
-			shared.append(Narration.text_of(story))
+		for passages: Array in PlayedGames.passages_of(seed_value).slice(0, 20):
+			for passage: Array[Dictionary] in passages:
+				shared.append(Narration.text_of(passage))
 		assert_eq(shared, first, "seed %d" % seed_value)
 		told += first.filter(func(text: String) -> bool: return not text.is_empty()).size()
 	assert_true(told > 0, "no seed told anything")
@@ -72,14 +73,15 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	for seed_value: int in SEEDS:
-		var stories := PlayedGames.stories(seed_value)
+		var turns := PlayedGames.passages_of(seed_value)
 		for turn: int in STORY_TURNS:
-			var texts := [Narration.text_of(stories[turn]), Narration.spoken_of(stories[turn])]
-			for text: String in texts:
-				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
-				assert_true(sentence.search_all(text).size() <= Narration.MAX_LINES, label)
-				assert_true(text.length() <= Narration.MAX_CHARS, label)
-				assert_true(not text.contains("{") and not text.contains("}"), label)
+			for passage: Array[Dictionary] in turns[turn]:
+				var texts := [Narration.text_of(passage), Narration.spoken_of(passage)]
+				for text: String in texts:
+					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
+					assert_true(sentence.search_all(text).size() <= Narration.MAX_LINES, label)
+					assert_true(text.length() <= Narration.MAX_CHARS, label)
+					assert_true(not text.contains("{") and not text.contains("}"), label)
 
 
 ## Issue #138: a stretch of time is told in a passage of several sentences, not in a
@@ -92,11 +94,12 @@ func test_the_first_stretches_tell_passages_of_three_sentences_or_more() -> void
 		var game := GameState.new_game(seed_value, true)
 		for turn: int in FIRST_STRETCHES:
 			ScriptedPlay.play_turn(game)
-			var text := Narration.text_of(game.last_story)
-			var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, text]
-			assert_true(sentence.search_all(text).size() >= 3, label)
-			var spoken := Narration.spoken_of(game.last_story)
-			assert_true(sentence.search_all(spoken).size() >= 3, label)
+			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				var text := Narration.text_of(passage)
+				var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, text]
+				assert_true(sentence.search_all(text).size() >= 3, label)
+				var spoken := Narration.spoken_of(passage)
+				assert_true(sentence.search_all(spoken).size() >= 3, label)
 
 
 ## The narrator's review of issue #138 found seed 117 telling "Next to the Volcanic Vents
@@ -107,15 +110,14 @@ func test_a_want_names_another_land_and_a_passage_does_not_repeat_the_last() -> 
 		var game := GameState.new_game(seed_value, true)
 		var last := ""
 		for turn: int in 20:
-			for beat: Dictionary in game.last_story:
-				if beat["thread"] == "want" and beat["beat"] == "open":
-					var names: Dictionary = beat["slots"]
-					assert_true(
-						names["near"] != names["region"], "seed %d: %s" % [seed_value, names]
-					)
-			# A quiet stretch tells nothing: seed 117 holds its two lands for stretches.
-			var text := Narration.text_of(game.last_story)
-			if not text.is_empty():
+			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				for beat: Dictionary in passage:
+					if beat["thread"] == "want" and beat["beat"] == "open":
+						var names: Dictionary = beat["slots"]
+						assert_true(
+							names["near"] != names["region"], "seed %d: %s" % [seed_value, names]
+						)
+				var text := Narration.text_of(passage)
 				assert_true(text != last, "seed %d, stretch %d: %s" % [seed_value, turn, text])
 				last = text
 			ScriptedPlay.play_turn(game)
@@ -220,23 +222,24 @@ func test_the_threads_of_good_times_open_in_some_game() -> void:
 		assert_true(opened.has(id), "%s never opened" % id)
 
 
-## A thread already open tells its beat before a new thread opens.
-func test_a_turn_tells_the_open_threads_before_a_new_one() -> void:
+## A thread already open tells its beat before a new thread opens, in each passage.
+func test_a_passage_tells_the_open_threads_before_a_new_one() -> void:
 	var both := 0
 	for seed_value: int in SEEDS:
-		var stories := PlayedGames.stories(seed_value)
+		var turns := PlayedGames.passages_of(seed_value)
 		for turn: int in TURNS:
-			var beats: Array = stories[turn].map(func(b: Dictionary) -> String: return b["beat"])
-			if not beats.has("open"):
-				continue
-			var first_open: int = beats.find("open")
-			var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beats]
-			assert_true(
-				beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label
-			)
-			if first_open > 0:
-				both += 1
-	assert_true(both > 0, "no turn told an open thread's beat and a new thread")
+			for passage: Array[Dictionary] in turns[turn]:
+				var beats: Array = passage.map(func(b: Dictionary) -> String: return b["beat"])
+				if not beats.has("open"):
+					continue
+				var first_open: int = beats.find("open")
+				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beats]
+				assert_true(
+					beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label
+				)
+				if first_open > 0:
+					both += 1
+	assert_true(both > 0, "no passage told an open thread's beat and a new thread")
 
 
 ## Seed 42 announces a second volcano over the Plains while the first still strikes
@@ -246,46 +249,56 @@ func test_a_turn_tells_the_open_threads_before_a_new_one() -> void:
 ## names instead.
 func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 	for seed_value: int in range(SEEDS) + [42]:
-		var stories := PlayedGames.stories(seed_value)
+		var turns := PlayedGames.passages_of(seed_value)
 		var open := {}
 		for turn: int in TURNS:
-			var taken := open.duplicate()
-			for beat: Dictionary in stories[turn]:
-				var key := "%s:%d" % [beat["thread"], beat["subject"]]
-				if beat["beat"] == "open":
-					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
-					# A want's {near} is not what it is about, so a want and a thriving
-					# Highlands clash although their slots differ.
-					var names := Narration.subject_names(beat["slots"])
-					assert_true(not taken.has(key), label)
-					if beat["fact"] == Narration.CHOICE_FACT:
-						for other: String in taken.keys():
-							if taken[other] == names:
-								open.erase(other)
-								taken.erase(other)
-					# Two threads that name nothing, such as the range and the generations, share no names.
-					if not names.is_empty():
-						assert_true(not taken.values().has(names), label)
-					open[key] = names
-					taken[key] = names
-				elif beat["beat"] == "close":
-					open.erase(key)
+			# Each passage is judged on its own, since it is told at its own moment: a
+			# thread closed in one passage may open again in a later one of the same turn.
+			for passage: Array[Dictionary] in turns[turn]:
+				var taken := open.duplicate()
+				for beat: Dictionary in passage:
+					var key := "%s:%d" % [beat["thread"], beat["subject"]]
+					if beat["beat"] == "open":
+						var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, key]
+						# A want's {near} is not what it is about, so a want and a thriving
+						# Highlands clash although their slots differ.
+						var names := Narration.subject_names(beat["slots"])
+						assert_true(not taken.has(key), label)
+						if beat["fact"] == Narration.CHOICE_FACT:
+							for other: String in taken.keys():
+								if taken[other] == names:
+									open.erase(other)
+									taken.erase(other)
+						# Two threads that name nothing, such as the range and the
+						# generations, share no names.
+						if not names.is_empty():
+							assert_true(not taken.values().has(names), label)
+						open[key] = names
+						taken[key] = names
+					elif beat["beat"] == "close":
+						open.erase(key)
 
 
 ## Each beat's fact, checked here against the game state on its own.
+## A passage is told at a moment inside a skip, so it is judged against the game at that
+## moment, and against what the game showed at the passage before.
 func test_every_beat_states_a_fact_the_game_shows() -> void:
-	var checked := 0
+	var checked: Array[int] = [0]
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var before := _seen({}, game)
+		var before: Array[Dictionary] = [_seen({}, game)]
+		var judge := func(passage: Array[Dictionary]) -> void:
+			for beat: Dictionary in passage:
+				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, beat]
+				assert_true(_fact_holds(game, beat, before[0]), label)
+				checked[0] += 1
+			before[0] = _seen(before[0], game)
+		game.story.told.connect(judge)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
-				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beat]
-				assert_true(_fact_holds(game, beat, before), label)
-				checked += 1
-			before = _seen(before, game)
-	assert_true(checked > 0, "no beat was told")
+		# The listener holds the game, and the game holds the listener: a leak unless cut.
+		game.story.told.disconnect(judge)
+	assert_true(checked[0] > 0, "no beat was told")
 
 
 func test_a_species_that_dies_out_gets_one_closing_line() -> void:
@@ -296,11 +309,12 @@ func test_a_species_that_dies_out_gets_one_closing_line() -> void:
 	assert_eq(game.populations, {})
 	assert_eq(game.last_story.size(), 1)
 	assert_eq(game.last_story[0]["fact"], "species_gone")
+	var told: int = game.story.count
 	game.end_turn()
-	assert_eq(game.last_story, [] as Array[Dictionary])
+	assert_eq(game.story.count, told, "a passage came after the closing line")
 
 
-func test_every_line_in_the_data_is_one_or_two_sentences_with_known_slots() -> void:
+func test_every_line_in_the_data_is_one_to_three_sentences_with_known_slots() -> void:
 	var data := _data()
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
@@ -332,7 +346,8 @@ func test_every_line_in_the_data_is_one_or_two_sentences_with_known_slots() -> v
 		var lines: Array = case["lines"] + ([case["again"]] if case.has("again") else [])
 		for line: String in lines:
 			var sentences := sentence.search_all(line).size()
-			assert_true(sentences == 1 or sentences == 2, line)
+			# Up to three, so a moment told alone still makes a passage of several (#219).
+			assert_true(sentences >= 1 and sentences <= 3, line)
 			checked.append([line, slots_of.get(case, [])])
 	for pair: Array in checked:
 		var line: String = pair[0]
@@ -352,7 +367,8 @@ func test_thin_ground_opens_where_a_population_shrinks_and_closes_when_it_holds(
 	var facts: Array[String] = []
 	for size: int in [15, 12, 12, 12]:
 		game.populations[0] = size
-		facts.append_array(_thin_ground_facts(narration.tell(game)))
+		game.turn += 1
+		facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
 	var expected: Array[String] = [
 		"open:region_barely_fits", "build:region_shrank", "peak:region_held", "close:region_held"
 	]
@@ -364,9 +380,9 @@ func test_thin_ground_closes_when_the_region_is_lost() -> void:
 	var game: RefCounted = setup["game"]
 	var narration: RefCounted = setup["narration"]
 	game.populations[0] = 15
-	var facts := _thin_ground_facts(narration.tell(game))
+	var facts := _thin_ground_facts(narration.tell(game, game.turn))
 	game.populations.erase(0)
-	facts.append_array(_thin_ground_facts(narration.tell(game)))
+	facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
 	assert_eq(facts, ["open:region_barely_fits", "close:region_lost"] as Array[String])
 
 
@@ -383,10 +399,15 @@ func test_an_open_told_in_every_line_is_told_again_in_its_again_line() -> void:
 	var lines: Array = case["lines"]
 	var opens: Array[String] = []
 	var texts: Array[String] = []
-	while opens.size() <= lines.size() and texts.size() < 200:
+	var rounds := 0
+	while opens.size() <= lines.size() and rounds < 200:
+		rounds += 1
 		for size: int in [15, 12, 12, 12]:
 			game.populations[0] = size
-			for beat: Dictionary in narration.tell(game):
+			# Each tell is a skip of its own: within one skip a closed thread does not open
+			# again, and this loop would never end.
+			game.turn += 1
+			for beat: Dictionary in narration.tell(game, game.turn):
 				# Other threads, such as a want that goes on, may tell their again line often.
 				if beat["thread"] != "thin_ground":
 					continue
@@ -462,7 +483,8 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 	var texts: Array[String] = []
 	for turn: int in turns:
 		ScriptedPlay.play_turn(game)
-		texts.append(Narration.text_of(game.last_story))
+		for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			texts.append(Narration.text_of(passage))
 	return texts
 
 
@@ -502,23 +524,15 @@ static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
 	}
 
 
-static func _age_deaths(game: RefCounted) -> int:
-	var total := 0
-	for deaths: Dictionary in game.last_deaths.values():
-		total += deaths.get(GameState.DEATH_AGE, 0)
-	return total
-
-
 ## The predator and rival facts, read from the game state as a player would see them.
+## The deaths and fights are those since the passage before, as the passage tells them.
 static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) -> bool:
 	var subject: int = beat["subject"]
 	var before: Dictionary = seen["populations"]
 	var held: bool = game.populations.has(subject)
 	var hunted: bool = held and game.predators.has(subject)
-	var eaten: int = game.last_deaths.get(subject, {}).get(GameState.DEATH_PREDATORS, 0)
-	var last_stretch: Array = game.contact.fights.filter(
-		func(fight: Dictionary) -> bool: return fight["turn"] == game.turn - 1
-	)
+	var eaten: int = game.story.deaths.get(subject, {}).get(GameState.DEATH_PREDATORS, 0)
+	var last_stretch: Array[Dictionary] = game.story.fights_since(game)
 	var with_rival: Array = game.contact.fights.filter(
 		func(fight: Dictionary) -> bool: return fight["rival"] == subject
 	)
@@ -588,9 +602,9 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 		"species_alive":
 			return not held.is_empty()
 		"species_aging":
-			return _age_deaths(game) > 0
+			return game.story.deaths_of(GameState.DEATH_AGE) > 0
 		"species_aging_many":
-			return _age_deaths(game) >= Narration.AGE_MANY
+			return game.story.deaths_of(GameState.DEATH_AGE) >= Narration.AGE_MANY
 		"life_confined":
 			return held.keys() == [game.start_region]
 		"life_spread_out":
@@ -632,14 +646,14 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 		return false
 	var size: int = held.get(subject, 0)
 	var was: int = before.get(subject, 0)
-	var deaths: Dictionary = game.last_deaths.get(subject, {})
+	var deaths: Dictionary = game.story.deaths.get(subject, {})
 	var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 	var next_to: bool = game.region_map.regions[subject]["neighbors"].any(
 		func(id: int) -> bool: return held.has(id)
 	)
 	match beat["fact"]:
 		"region_boom":
-			var births: int = game.last_births.get(subject, 0)
+			var births: int = game.story.births.get(subject, 0)
 			return size > was and was > 0 and births * 100 >= was * Narration.BOOM_PERCENT
 		"region_hungry":
 			return size > 0 and deaths.get(GameState.DEATH_HUNGER, 0) > 0
