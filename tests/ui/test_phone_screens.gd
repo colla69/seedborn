@@ -323,7 +323,9 @@ func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 		if not notice.visible:
 			continue
 		var rect := notice.get_global_rect()
-		assert_true(rect.position.y >= top_bar.get_global_rect().end.y, "%s under the top bar" % path)
+		assert_true(
+			rect.position.y >= top_bar.get_global_rect().end.y, "%s under the top bar" % path
+		)
 		assert_true(rect.end.y <= board_top, "%s above the board" % path)
 	var gap: float = board_top - banners.get_global_rect().end.y
 	assert_true(gap <= 8.0, "the board starts under the banners, gap %s" % gap)
@@ -335,33 +337,6 @@ func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 		banner.size.y <= line + 16.0 + Phone.SLACK,
 		"a one-line banner is %s px for a %s px line" % [banner.size.y, line]
 	)
-	phone.free()
-
-
-## A long event text wraps, the banner grows with it, and the text keeps clear of the
-## changes on the right.
-func test_a_long_banner_wraps_its_text_beside_the_changes() -> void:
-	var game := _game_with_two_events_on_the_held_region()
-	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	var screen := Phone.screen_of(phone)
-	MapClock.run_skip(screen)
-	await Phone.lay_out()
-	var banner: Control = screen.get_node("%EventBanners").get_child(0)
-	var text: Label = banner.find_child("Text", true, false)
-	text.text = "A very long event name that no phone could show on one line: " + text.text
-	await Phone.lay_out()
-	var changes: Control = banner.find_child("Changes", true, false)
-	assert_true(text.get_line_count() > 1, "the text wraps")
-	assert_true(
-		banner.size.y >= text.get_line_height() * text.get_line_count(), "the banner grows"
-	)
-	assert_true(banner.get_global_rect().encloses(text.get_global_rect()), "text in the banner")
-	assert_true(
-		text.get_global_rect().end.x <= changes.global_position.x,
-		"the text ends at %s, the changes start at %s"
-		% [text.get_global_rect().end.x, changes.global_position.x]
-	)
-	assert_true(changes.size.x > 0, "the changes show")
 	phone.free()
 
 

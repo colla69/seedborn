@@ -18,7 +18,7 @@ const ICON_TAP_HEIGHT := 76.0
 ## A notice that spans the screen, such as an event banner on the map (meta NOTICE_META),
 ## is as tall as its text, decided 11 Dec 2026: one line of text and its margins.
 const NOTICE_TAP_HEIGHT := 40.0
-const NOTICE_META: StringName = preload("res://src/game/map_screen.gd").NOTICE_META
+const NOTICE_META: StringName = preload("res://src/game/event_banner.gd").NOTICE_META
 ## Rounding in the containers may put a control this far past an edge.
 const SLACK := 1.0
 ## A ScrollContainer with this meta set to true is a map that pans both ways, such as the
