@@ -82,5 +82,5 @@ static func count_travel_deaths(game: RefCounted) -> void:
 				game.DEATH_RIVALS: 0,
 			}
 	for region_id: int in game.last_deaths:
-		game.last_deaths[region_id][game.DEATH_TRAVEL] =game.travel_deaths.get(region_id, 0)
+		game.last_deaths[region_id][game.DEATH_TRAVEL] = game.travel_deaths.get(region_id, 0)
 	game.travel_deaths = {}
