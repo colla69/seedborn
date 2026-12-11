@@ -29,7 +29,9 @@ static func holds(fact: String, game: RefCounted, subject: int, has_near: bool) 
 	)
 	match fact:
 		"region_wanted":
-			return not game.is_open(subject) and has_near and not game.openers_of(subject).is_empty()
+			return (
+				not game.is_open(subject) and has_near and not game.openers_of(subject).is_empty()
+			)
 		"region_closed":
 			return not game.is_open(subject)
 		"region_opened":
