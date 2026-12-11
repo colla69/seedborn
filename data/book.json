@@ -67,7 +67,10 @@
       "Their kind let {trait} go."
     ],
     "drift": [
-      "Where they lived, {trait} was no use, and it faded."
+      "The land had no use for {trait}, and it faded.",
+      "Over many lives, the land wore {trait} away.",
+      "Where they lived, nothing asked for {trait}, and it was lost.",
+      "The land let {trait} go."
     ]
   },
   "unlocks_grouped": [

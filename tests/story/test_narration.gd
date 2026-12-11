@@ -590,6 +590,12 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	var before: Dictionary = seen["populations"]
 	if beat["thread"] in ["predator", "rival"] or beat["fact"] == "rival_took_land":
 		return _enemy_fact_holds(game, beat, seen)
+	if beat["thread"] in Narration.DRIFT_THREADS:
+		# Announced, the trait is still held; lost, it is not.
+		var holds: bool = game.species_traits().any(
+			func(entry: Dictionary) -> bool: return entry["name"] == beat["slots"]["trait"]
+		)
+		return holds == (beat["thread"] == Narration.DRIFT_WARN_THREAD)
 	match beat["fact"]:
 		Narration.RETURN_FACT:
 			return beat["thread"] == Narration.RETURN_THREAD

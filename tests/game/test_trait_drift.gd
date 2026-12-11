@@ -97,7 +97,7 @@ func test_the_announcement_and_the_loss_are_each_told_once_as_a_moment() -> void
 
 func _skips(game: RefCounted, count: int) -> void:
 	for skip: int in count:
-		game.drift.after_skip(game)
+		game.drift.count_skip(game)
 
 
 func _choices(game: RefCounted, choice: String) -> Array:

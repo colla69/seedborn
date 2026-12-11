@@ -39,9 +39,14 @@ const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
 ## The end thread's place is the closing line's, and a return beat's is the return line
-## of its choice.
+## of its choice. A drift is told by its loss's choice line; its passages, told again each
+## time a trait drifts, would repeat.
 const DROPPED_THREADS: Array[String] = [
-	Narration.END_THREAD, Narration.RETURN_THREAD, Narration.SHED_THREAD
+	Narration.END_THREAD,
+	Narration.RETURN_THREAD,
+	Narration.SHED_THREAD,
+	Narration.DRIFT_WARN_THREAD,
+	Narration.DRIFT_THREAD,
 ]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"

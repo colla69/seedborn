@@ -1,12 +1,13 @@
-## Drift: a trait the land does not need fades by itself, as cave life loses its eyes. At
-## the end of each skip, a held trait is unneeded when no region the species lives in
-## weighs its main stat ×2. After DRIFT_WARN_SKIPS unneeded skips in a row the story
-## announces it ("their eyes grow dim"); after DRIFT_SKIPS the trait is lost, by the
-## checks of shedding. One trait drifts at a time: the first unlocked of those that can.
-## No random draws. It lives beside GameState and not in it, since GameState is at its
-## limit of lines.
+## Drift: a trait the land does not need fades by itself, as cave life loses its eyes. Each
+## skip, on the lands the player left it with, a held trait is unneeded when no region the
+## species lives in weighs its main stat ×2. It counts at the start of the skip, so the
+## skip's passages tell it before the player can evolve the trait back. After
+## DRIFT_WARN_SKIPS unneeded skips in a row the story announces it ("their eyes grow
+## dim"); after DRIFT_SKIPS the trait is lost, by the checks of shedding. One trait
+## drifts at a time: the first unlocked of those that can. No random draws.
+## It lives beside GameState and not in it, since GameState is at its limit of lines.
 ##
-##   game.drift.after_skip(game)  # at the end of a skip
+##   game.drift.count_skip(game)  # at the start of a skip
 ##   game.drift.warned("fin_tail")  # true while the tree marks it
 extends RefCounted
 
@@ -31,7 +32,7 @@ var skips: int = 0
 
 ## Counts the skip: the first trait that can drift goes on drifting, or starts at one.
 ## At DRIFT_WARN_SKIPS the story announces it, and at DRIFT_SKIPS it is lost.
-func after_skip(game: RefCounted) -> void:
+func count_skip(game: RefCounted) -> void:
 	var drifting := _first_drifting(game)
 	if drifting != trait_id:
 		trait_id = drifting
@@ -88,7 +89,7 @@ static func _first_drifting(game: RefCounted) -> String:
 
 
 func _lose(game: RefCounted) -> void:
-	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]
+	var trait_name: String = _name_of(game)
 	_note(game, Narration.DRIFT_THREAD)
 	game.unlocked.erase(trait_id)
 	game._log(game.HISTORY_EVOLVE, "Lost %s to drift" % trait_name)
@@ -97,12 +98,16 @@ func _lose(game: RefCounted) -> void:
 
 
 ## Records the drift for the story, as a choice of the thread's id with the trait's name
-## and part, so it is told once, and asks the story to tell it soon, as a moment.
+## and part, so a passage of this skip tells it once.
 func _note(game: RefCounted, choice: String) -> void:
 	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
-	var slots := {"trait": entry["name"]}
+	var slots := {"trait": _name_of(game)}
 	game.narration.note_choice(game, choice, slots, {"part": entry.get("part", NONE)})
-	game.story.moment = true
+
+
+## The trait's name; a trait a test builds by hand may have none, then its id.
+func _name_of(game: RefCounted) -> String:
+	return game.tree_index.entry(game.tree, trait_id).get("name", trait_id)
 
 
 static func _part_ups() -> Dictionary:

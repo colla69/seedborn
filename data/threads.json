@@ -1336,27 +1336,351 @@
     ]}
   ],
   "drift_warn": [
-    {"fact": "eyes", "lines": [
-      "Their eyes grew dim. {trait} did them no good in these lands."
+    {"fact": "fins", "lines": [
+      "Their fins began to thin. {trait} had little use in these lands.",
+      "Fewer of their young were born with full fins."
     ], "spoken": [
-      "Their eyes grew dim. They did them no good in these lands."
+      "Their fins began to thin. They had little use in these lands.",
+      "Fewer of their young were born with full fins."
+    ]},
+    {"fact": "legs", "lines": [
+      "Their limbs began to shorten. The land asked little of {trait}.",
+      "Their young walked less, and their limbs grew weak."
+    ], "spoken": [
+      "Their limbs began to shorten. The land asked little of them.",
+      "Their young walked less, and their limbs grew weak."
+    ]},
+    {"fact": "shell", "lines": [
+      "Their shell began to thin. The land gave {trait} little to do.",
+      "Their young were born with softer shells."
+    ], "spoken": [
+      "Their shell began to thin. The land gave it little to do.",
+      "Their young were born with softer shells."
+    ]},
+    {"fact": "hide", "lines": [
+      "Their skin began to thin. {trait} was of little use here.",
+      "Their young were born with thinner skin."
+    ], "spoken": [
+      "Their skin began to thin. It was of little use here.",
+      "Their young were born with thinner skin."
+    ]},
+    {"fact": "claws", "lines": [
+      "Their claws grew blunt. These lands had no use for {trait}.",
+      "Their young were born with shorter claws."
+    ], "spoken": [
+      "Their claws grew blunt. These lands had no use for them.",
+      "Their young were born with shorter claws."
+    ]},
+    {"fact": "tail", "lines": [
+      "Their tail began to shrink. {trait} did little for them here.",
+      "Their young were born with shorter tails."
+    ], "spoken": [
+      "Their tail began to shrink. It did little for them here.",
+      "Their young were born with shorter tails."
+    ]},
+    {"fact": "spines", "lines": [
+      "Their spines grew soft. These lands gave {trait} little to do.",
+      "Fewer spines grew on their young."
+    ], "spoken": [
+      "Their spines grew soft. These lands gave them little to do.",
+      "Fewer spines grew on their young."
+    ]},
+    {"fact": "jaws", "lines": [
+      "Their jaws grew weak. {trait} had little to do in these lands.",
+      "Their young were born with smaller jaws."
+    ], "spoken": [
+      "Their jaws grew weak. They had little to do in these lands.",
+      "Their young were born with smaller jaws."
+    ]},
+    {"fact": "arms", "lines": [
+      "Their arms began to wither. These lands asked little of {trait}.",
+      "Their young were born with thinner arms."
+    ], "spoken": [
+      "Their arms began to wither. These lands asked little of them.",
+      "Their young were born with thinner arms."
+    ]},
+    {"fact": "flaps", "lines": [
+      "Their flaps grew thin. {trait} had little use in these lands.",
+      "Their young glided less, and their flaps grew small."
+    ], "spoken": [
+      "Their flaps grew thin. They had little use in these lands.",
+      "Their young glided less, and their flaps grew small."
+    ]},
+    {"fact": "eyes", "lines": [
+      "Their eyes grew dim. These lands had little use for {trait}.",
+      "Their young were born with smaller, duller eyes."
+    ], "spoken": [
+      "Their eyes grew dim. These lands had little use for them.",
+      "Their young were born with smaller, duller eyes."
+    ]},
+    {"fact": "whiskers", "lines": [
+      "Their whiskers grew short. {trait} did little for them here.",
+      "Their young were born with fewer whiskers."
+    ], "spoken": [
+      "Their whiskers grew short. They did little for them here.",
+      "Their young were born with fewer whiskers."
+    ]},
+    {"fact": "horn", "lines": [
+      "Their horn began to shrink. {trait} had little to do in these lands.",
+      "Their young were born with smaller horns."
+    ], "spoken": [
+      "Their horn began to shrink. It had little to do in these lands.",
+      "Their young were born with smaller horns."
+    ]},
+    {"fact": "fronds", "lines": [
+      "Their fronds began to wilt. These lands gave {trait} little to do.",
+      "Their young grew fewer fronds."
+    ], "spoken": [
+      "Their fronds began to wilt. These lands gave them little to do.",
+      "Their young grew fewer fronds."
+    ]},
+    {"fact": "ears", "lines": [
+      "Their ears grew dull. {trait} did little for them here.",
+      "Their young were born with smaller ears."
+    ], "spoken": [
+      "Their ears grew dull. They did little for them here.",
+      "Their young were born with smaller ears."
+    ]},
+    {"fact": "tongue", "lines": [
+      "Their tongue grew dull. These lands had no use for {trait}.",
+      "Their young were born with shorter tongues."
+    ], "spoken": [
+      "Their tongue grew dull. These lands had no use for it.",
+      "Their young were born with shorter tongues."
+    ]},
+    {"fact": "gut", "lines": [
+      "Their gut began to shrink. {trait} had little to do in these lands.",
+      "Their young were born with smaller guts."
+    ], "spoken": [
+      "Their gut began to shrink. It had little to do in these lands.",
+      "Their young were born with smaller guts."
+    ]},
+    {"fact": "lungs", "lines": [
+      "Their lungs grew small. {trait} did little for them here.",
+      "Their young drew shallower breaths."
+    ], "spoken": [
+      "Their lungs grew small. They did little for them here.",
+      "Their young drew shallower breaths."
+    ]},
+    {"fact": "cells", "lines": [
+      "Their cells began to change back. These lands had no use for {trait}.",
+      "Fewer of their young carried the new cells."
+    ], "spoken": [
+      "Their cells began to change back. These lands had no use for them.",
+      "Fewer of their young carried the new cells."
+    ]},
+    {"fact": "blood", "lines": [
+      "Their blood began to thin. {trait} did little for them here.",
+      "Their young were born with paler blood."
+    ], "spoken": [
+      "Their blood began to thin. It did little for them here.",
+      "Their young were born with paler blood."
+    ]},
+    {"fact": "gills", "lines": [
+      "Their gills began to close. These lands had little use for {trait}.",
+      "Their young were born with smaller gills."
+    ], "spoken": [
+      "Their gills began to close. These lands had little use for them.",
+      "Their young were born with smaller gills."
+    ]},
+    {"fact": "gizzard", "lines": [
+      "Their gizzard began to shrink. {trait} had little to do in these lands.",
+      "Their young were born with smaller gizzards."
+    ], "spoken": [
+      "Their gizzard began to shrink. It had little to do in these lands.",
+      "Their young were born with smaller gizzards."
+    ]},
+    {"fact": "roots", "lines": [
+      "Their roots grew shallow. These lands gave {trait} little to do.",
+      "Their young put down fewer roots."
+    ], "spoken": [
+      "Their roots grew shallow. These lands gave them little to do.",
+      "Their young put down fewer roots."
     ]},
     {"fact": "any", "lines": [
-      "{trait} began to fade. These lands had no use for it."
+      "{trait} began to fade. These lands had no use for it.",
+      "In those years, {trait} grew weak in their young.",
+      "Fewer of their young were born with {trait}. The land did not need it.",
+      "{trait} began to slip from their kind."
     ], "spoken": [
-      "Something they carried began to fade. These lands had no use for it."
+      "Something they carried began to fade. These lands had no use for it.",
+      "In those years, something they carried grew weak in their young.",
+      "Fewer of their young were born with a trait they carried. The land did not need it.",
+      "Something they carried began to slip from their kind."
     ]}
   ],
   "drift": [
-    {"fact": "eyes", "lines": [
-      "Their eyes were gone. Their young grew without {trait}."
+    {"fact": "fins", "lines": [
+      "Their fins were gone. Their young grew without {trait}.",
+      "Over many lives, their fins shrank to nothing."
     ], "spoken": [
-      "Their eyes were gone. Their young grew without them."
+      "Their fins were gone. Their young grew without them.",
+      "Over many lives, their fins shrank to nothing."
+    ]},
+    {"fact": "legs", "lines": [
+      "Their long limbs were gone. They moved without {trait} now.",
+      "Over many lives, their limbs shrank to stubs."
+    ], "spoken": [
+      "Their long limbs were gone. They moved without them now.",
+      "Over many lives, their limbs shrank to stubs."
+    ]},
+    {"fact": "shell", "lines": [
+      "Their shell was gone. Their young grew soft, without {trait}.",
+      "Over many lives, their shell thinned, and then it was gone."
+    ], "spoken": [
+      "Their shell was gone. Their young grew soft, without it.",
+      "Over many lives, their shell thinned, and then it was gone."
+    ]},
+    {"fact": "hide", "lines": [
+      "Their thick skin was gone. Their young grew without {trait}.",
+      "Over many lives, their skin grew thin and plain."
+    ], "spoken": [
+      "Their thick skin was gone. Their young grew without it.",
+      "Over many lives, their skin grew thin and plain."
+    ]},
+    {"fact": "claws", "lines": [
+      "Their claws were gone. Their young grew without {trait}.",
+      "Over many lives, their claws wore down to nothing."
+    ], "spoken": [
+      "Their claws were gone. Their young grew without them.",
+      "Over many lives, their claws wore down to nothing."
+    ]},
+    {"fact": "tail", "lines": [
+      "Their tail was gone. Their young grew without {trait}.",
+      "Over many lives, their tail shrank to a stub, and then to nothing."
+    ], "spoken": [
+      "Their tail was gone. Their young grew without it.",
+      "Over many lives, their tail shrank to a stub, and then to nothing."
+    ]},
+    {"fact": "spines", "lines": [
+      "Their spines were gone. Their young grew smooth, without {trait}.",
+      "Over many lives, their spines fell away and did not grow back."
+    ], "spoken": [
+      "Their spines were gone. Their young grew smooth, without them.",
+      "Over many lives, their spines fell away and did not grow back."
+    ]},
+    {"fact": "jaws", "lines": [
+      "Their great jaws were gone. Their young grew without {trait}.",
+      "Over many lives, their jaws shrank back to small mouths."
+    ], "spoken": [
+      "Their great jaws were gone. Their young grew without them.",
+      "Over many lives, their jaws shrank back to small mouths."
+    ]},
+    {"fact": "arms", "lines": [
+      "Their arms were gone. Their young grew without {trait}.",
+      "Over many lives, their arms shrank to buds, and then to nothing."
+    ], "spoken": [
+      "Their arms were gone. Their young grew without them.",
+      "Over many lives, their arms shrank to buds, and then to nothing."
+    ]},
+    {"fact": "flaps", "lines": [
+      "Their flaps were gone. Their young grew without {trait}.",
+      "Over many lives, their flaps shrank and folded into their sides."
+    ], "spoken": [
+      "Their flaps were gone. Their young grew without them.",
+      "Over many lives, their flaps shrank and folded into their sides."
+    ]},
+    {"fact": "eyes", "lines": [
+      "Their eyes were gone. Their young grew without {trait}.",
+      "Over many lives, their eyes clouded over and closed for good."
+    ], "spoken": [
+      "Their eyes were gone. Their young grew without them.",
+      "Over many lives, their eyes clouded over and closed for good."
+    ]},
+    {"fact": "whiskers", "lines": [
+      "Their whiskers were gone. Their young grew without {trait}.",
+      "Over many lives, their whiskers fell away and did not grow back."
+    ], "spoken": [
+      "Their whiskers were gone. Their young grew without them.",
+      "Over many lives, their whiskers fell away and did not grow back."
+    ]},
+    {"fact": "horn", "lines": [
+      "Their horn was gone. Their young grew without {trait}.",
+      "Over many lives, their horn shrank to a bump, and then to nothing."
+    ], "spoken": [
+      "Their horn was gone. Their young grew without it.",
+      "Over many lives, their horn shrank to a bump, and then to nothing."
+    ]},
+    {"fact": "fronds", "lines": [
+      "Their fronds were gone. Their young grew bare, without {trait}.",
+      "Over many lives, their fronds withered and did not grow back."
+    ], "spoken": [
+      "Their fronds were gone. Their young grew bare, without them.",
+      "Over many lives, their fronds withered and did not grow back."
+    ]},
+    {"fact": "ears", "lines": [
+      "Their ears were gone. Their young grew without {trait}.",
+      "Over many lives, their ears closed over, and then they were gone."
+    ], "spoken": [
+      "Their ears were gone. Their young grew without them.",
+      "Over many lives, their ears closed over, and then they were gone."
+    ]},
+    {"fact": "tongue", "lines": [
+      "Their tongue was gone. Their young grew without {trait}.",
+      "Over many lives, their tongue shrank to nothing."
+    ], "spoken": [
+      "Their tongue was gone. Their young grew without it.",
+      "Over many lives, their tongue shrank to nothing."
+    ]},
+    {"fact": "gut", "lines": [
+      "Their gut shrank back to what it had been. {trait} was gone.",
+      "Over many lives, their great gut was lost."
+    ], "spoken": [
+      "Their gut shrank back to what it had been. Something they carried was gone.",
+      "Over many lives, their great gut was lost."
+    ]},
+    {"fact": "lungs", "lines": [
+      "Their lungs shrank back to what they had been. {trait} was gone.",
+      "Over many lives, their great lungs were lost."
+    ], "spoken": [
+      "Their lungs shrank back to what they had been. Something they carried was gone.",
+      "Over many lives, their great lungs were lost."
+    ]},
+    {"fact": "cells", "lines": [
+      "Their cells were as they had been. {trait} was gone.",
+      "Over many lives, the new cells died out among them."
+    ], "spoken": [
+      "Their cells were as they had been. Something they carried was gone.",
+      "Over many lives, the new cells died out among them."
+    ]},
+    {"fact": "blood", "lines": [
+      "Their blood ran plain again. {trait} was gone.",
+      "Over many lives, their strong blood was lost."
+    ], "spoken": [
+      "Their blood ran plain again. Something they carried was gone.",
+      "Over many lives, their strong blood was lost."
+    ]},
+    {"fact": "gills", "lines": [
+      "Their gills had closed for good. Their young grew without {trait}.",
+      "Over many lives, their gills sealed over and were gone."
+    ], "spoken": [
+      "Their gills had closed for good. Their young grew without them.",
+      "Over many lives, their gills sealed over and were gone."
+    ]},
+    {"fact": "gizzard", "lines": [
+      "Their gizzard was gone. Their young grew without {trait}.",
+      "Over many lives, their gizzard shrank to nothing."
+    ], "spoken": [
+      "Their gizzard was gone. Their young grew without it.",
+      "Over many lives, their gizzard shrank to nothing."
+    ]},
+    {"fact": "roots", "lines": [
+      "Their roots were gone. Their young grew without {trait}.",
+      "Over many lives, their roots withered and did not grow back."
+    ], "spoken": [
+      "Their roots were gone. Their young grew without them.",
+      "Over many lives, their roots withered and did not grow back."
     ]},
     {"fact": "any", "lines": [
-      "{trait} faded away. The land had not needed it."
+      "{trait} faded away. The land had not needed it.",
+      "Over many lives, {trait} was lost. Nothing here had asked for it.",
+      "Their young grew without {trait}. The land had let it go.",
+      "{trait} was gone from their kind."
     ], "spoken": [
-      "Something they carried faded away. The land had not needed it."
+      "Something they carried faded away. The land had not needed it.",
+      "Over many lives, something they carried was lost. Nothing here had asked for it.",
+      "Their young grew without something they had carried. The land had let it go.",
+      "Something they carried was gone from their kind."
     ]}
   ]
 }

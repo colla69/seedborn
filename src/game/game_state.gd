@@ -270,6 +270,8 @@ func end_turn() -> void:
 func start_skip() -> void:
 	if pending_choice != NO_CHOICE:
 		stay()
+	# Before the steps, so the skip's passages tell a drift before it can be evolved back.
+	drift.count_skip(self)
 	_total_before_skip = total_population()
 	last_births = {}
 	last_deaths = {}
@@ -297,7 +299,6 @@ func finish_skip() -> void:
 	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
 	evolution_points += gained
 	_log_turn_end(gained)
-	drift.after_skip(self)
 	turn += 1
 	_log_turn_start()
 	_open_choice(
