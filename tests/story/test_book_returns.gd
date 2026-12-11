@@ -112,7 +112,7 @@ func test_returns_leave_room_for_an_opening_choice() -> void:
 		}
 		narration.record.append(entry)
 	game.pending_choice = game.events.size() - 1
-	var told: Array[Dictionary] = narration.tell(game)
+	var told: Array[Dictionary] = narration.tell(game, game.turn - 1)
 	var facts := told.map(func(beat: Dictionary) -> String: return beat["fact"])
 	assert_true(facts.has(Narration.CHOICE_FACT), "no choice opened: %s" % [facts])
 	assert_true(facts.has(Narration.RETURN_FACT), "no return told: %s" % [facts])
@@ -122,7 +122,7 @@ func test_returns_leave_room_for_an_opening_choice() -> void:
 
 ## Seed 275 told "Some of them found their way back to the Lava Field. The Lava Field had
 ## become their stronghold.": the stronghold was the other Lava Field, one they never left.
-## A turn that tells a return tells no region thread on that name.
+## A passage that tells a return tells no region thread on that name.
 func test_a_turn_with_a_return_tells_no_region_thread_on_its_name() -> void:
 	var games: Array = TestBook._printout_games()
 	games.append(TestBook._printout_game(275, false))
@@ -136,7 +136,7 @@ func test_a_turn_with_a_return_tells_no_region_thread_on_its_name() -> void:
 			for beat: Dictionary in record:
 				var same: bool = (
 					beat["kind"] == Narration.RECORD_BEAT
-					and beat["turn"] == back["turn"]
+					and beat["passage"] == back["passage"]
 					and beat["thread"] != Narration.RETURN_THREAD
 					and beat["slots"] == back["slots"]
 				)

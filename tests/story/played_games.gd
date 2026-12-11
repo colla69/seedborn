@@ -26,17 +26,29 @@ static func played(seed_value: int) -> RefCounted:
 	return _cache[seed_value]
 
 
-## The last_story of each of STORY_TURNS turns of the scripted play, played on after the
-## species dies out, as the narration tests read them turn by turn. Shared like played():
-## a test must only read them.
+## Every beat told in each of STORY_TURNS turns of the scripted play, in all its
+## passages, oldest first, played on after the species dies out, as the narration tests
+## read them turn by turn. Shared like played(): a test must only read them.
 static func stories(seed_value: int) -> Array[Array]:
+	var turns: Array[Array] = []
+	for passages: Array in passages_of(seed_value):
+		var beats: Array[Dictionary] = []
+		for passage: Array[Dictionary] in passages:
+			beats.append_array(passage)
+		turns.append(beats)
+	return turns
+
+
+## The passages told in each of the turns of stories(), oldest first, each its beats in
+## order. A turn tells several passages or none. Shared like played().
+static func passages_of(seed_value: int) -> Array[Array]:
 	if not _stories.has(seed_value):
 		var game: RefCounted = GameState.new_game(seed_value, seed_value % 2 == 0)
 		var turns: Array[Array] = []
 		_died_on[seed_value] = -1
 		for turn: int in STORY_TURNS:
 			ScriptedPlay.play_turn(game)
-			turns.append(game.last_story.duplicate(true))
+			turns.append(game.story.last_turn_passages(game))
 			if game.populations.is_empty() and _died_on[seed_value] < 0:
 				_died_on[seed_value] = turn
 		_stories[seed_value] = turns
@@ -46,7 +58,7 @@ static func stories(seed_value: int) -> Array[Array]:
 ## The index in stories() of the turn after which the species of the seed had died out,
 ## or -1.
 static func died_on(seed_value: int) -> int:
-	stories(seed_value)
+	passages_of(seed_value)
 	return _died_on[seed_value]
 
 
