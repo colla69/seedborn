@@ -8,6 +8,7 @@ const Narration := preload("res://src/story/narration.gd")
 const Passage := preload("res://src/story/passage.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -188,12 +189,12 @@ func test_no_spoken_passage_of_the_printed_seeds_says_a_line_twice() -> void:
 
 
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits
-## better: "fits" fits every region and "never" none.
+## better: on level lands "fits" gives full fit and "never" takes it down.
 func _game_meeting_a_rival() -> RefCounted:
-	var game := GameState.new_game(3, true)
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	game.tree = [
-		{"id": "fits", "name": "Fits", "tier": 1, "requires": {}},
-		{"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 5}}},
+		FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}),
+		FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1}),
 	]
 	game.unlocked = ["fits"] as Array[String]
 	game.starting_count = 1

@@ -116,13 +116,12 @@ func test_tier_two_cost_goes_up_by_one_after_each_unlock() -> void:
 	assert_eq(game.cost("rival_b"), 13)
 
 
-func test_unlocking_a_fitting_trait_raises_fit() -> void:
+func test_unlocking_a_trait_that_raises_a_stat_raises_fit() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 100
-	# never fits nowhere, root everywhere.
-	assert_eq(game.fit(0), 50)
+	var before: int = game.fit(0)
 	game.unlock("child")
-	assert_eq(game.fit(0), 66)
+	assert_true(game.fit(0) > before, "fertility +2: %d → %d" % [before, game.fit(0)])
 
 
 func test_excluded_trait_can_never_be_unlocked() -> void:
@@ -213,7 +212,14 @@ func _game_with_tree() -> RefCounted:
 		{"id": "never", "name": "Never", "tier": 1, "requires": NEVER_MET},
 		{"id": "root", "name": "Root", "tier": 1, "requires": {}},
 		{"id": "other_root", "name": "Other Root", "tier": 1, "requires": {}},
-		{"id": "child", "name": "Child", "tier": 2, "after": ["root"], "requires": {}},
+		{
+			"id": "child",
+			"name": "Child",
+			"tier": 2,
+			"after": ["root"],
+			"requires": {},
+			"stats": {"fertility": 2}
+		},
 		{
 			"id": "rival_a",
 			"name": "Rival A",

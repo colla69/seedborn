@@ -2,9 +2,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
-
-## A trait that needs gravity at most 2, so a quake (gravity +1) on gravity 2 breaks it.
-const LOW_GRAVITY := {"requires": {"gravity": {"max": 2}}}
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 const NO_REGION: int = GameState.NO_REGION
 
 
@@ -16,19 +14,15 @@ func test_new_game_schedules_events_for_two_hundred_turns() -> void:
 	assert_true(last["start_turn"] <= 200, "last event starts at %d" % last["start_turn"])
 
 
-func test_event_changes_the_fit_while_active_and_then_returns() -> void:
+## Fit comes from the stats and the land since #238; an event kills on its own.
+func test_event_changes_the_dials_while_active_but_not_the_fit() -> void:
 	var game := _game_with_quake_on_region_0(2, 3)
-	assert_eq(game.fit(0), 100)
-	assert_eq(game.fit(1), 100)
+	var before: int = game.fit(0)
 	game.turn = 2
 	assert_eq(game.dials(0)["gravity"], 3)
-	assert_eq(game.fit(0), 0)
-	assert_eq(game.fit(1), 100, "region 1 is not hit")
-	game.turn = 3
-	assert_eq(game.fit(0), 0)
+	assert_eq(game.fit(0), before)
 	game.turn = 4
 	assert_eq(game.dials(0)["gravity"], 2)
-	assert_eq(game.fit(0), 100)
 
 
 func test_event_dials_stay_within_the_levels() -> void:
@@ -50,8 +44,8 @@ func test_upcoming_lists_an_event_three_turns_before_its_start() -> void:
 
 func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	var game := _game_with_quake_on_region_0(1, 1)
+	_give_species(game, FitTraits.none())
 	game.events[0]["regions"] = [0, 1, 2]
-	game.region_map.regions[2]["dials"]["gravity"] = 2
 	# Regions 0 and 2 have fit 0: 0 survives with 10, 2 dies with 1. Region 1 is empty.
 	game.populations = {0: 10, 2: 1}
 	game.end_turn()
@@ -67,7 +61,10 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 ## though another neighbor had room.
 func test_flee_sends_what_does_not_fit_the_best_refuge_on_to_the_next() -> void:
 	var game := _game_with_quake_on_region_0(4, 4)
-	game.region_map.regions[6]["dials"]["gravity"] = 5
+	_give_species(game, FitTraits.at(50))
+	game.region_map.regions[1]["biome"] = "rich_test_land"
+	game.land_weights["rich_test_land"] = {FitTraits.CARRIER: 2}
+	game.opened_by["rich_test_land"] = game.unlocked.duplicate()
 	assert_true(game.fit(1) > game.fit(6), "region 1 is the best refuge")
 	game.populations = {0: 60, 1: 80}
 	game.pending_choice = 0
@@ -145,15 +142,11 @@ func test_same_seed_stays_equal_over_sixty_turns() -> void:
 		assert_eq(first.last_survival_points, second.last_survival_points)
 
 
-## A game whose species has only LOW_GRAVITY, with gravity 2 in regions 0 and 1 and a
-## single quake on region 0 from start_turn to end_turn, on a map with every region open.
+## A game whose species fits every level land fully, with gravity 2 in regions 0 and 1 and
+## a single quake on region 0 from start_turn to end_turn, on a map with every region open.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
-	var game := GameState.new_game(3, true)
-	var entry: Dictionary = LOW_GRAVITY.duplicate()
-	entry["id"] = "low_gravity"
-	entry["tier"] = 1
-	game.tree = [entry]
-	game.unlocked = ["low_gravity"] as Array[String]
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	_give_species(game, FitTraits.full())
 	game.starting_count = 1
 	game.populations = {0: 10}
 	# These tests count what events do; test_game_state_predators.gd counts what predators do.
@@ -165,3 +158,12 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
 	]
 	return OpenMap.all_open(game)
+
+
+## Makes fixture, a trait of FitTraits, the species' only trait.
+func _give_species(game: RefCounted, fixture: Dictionary) -> void:
+	var entry := fixture.duplicate()
+	entry["id"] = "fixture"
+	entry["tier"] = 1
+	game.tree = [entry]
+	game.unlocked = ["fixture"] as Array[String]

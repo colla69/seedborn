@@ -489,7 +489,7 @@ static func _seen(before: Dictionary, game: RefCounted) -> Dictionary:
 		biomes[game.region_map.regions[region_id]["biome"]] = true
 	var fits := {}
 	for region: Dictionary in game.region_map.regions:
-		fits[region["id"]] = game.fit_with(region["id"], [])
+		fits[region["id"]] = game.fit(region["id"])
 	var predators := {}
 	for region_id: int in game.predators:
 		predators[region_id] = game.predators[region_id]["count"]
@@ -667,7 +667,7 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 			return (
 				size > 0
 				and game.fit(subject) >= GameState.GROWTH_FIT
-				and game.fit_with(subject, []) > seen["fits"][subject]
+				and game.fit(subject) > seen["fits"][subject]
 			)
 		"region_barely_fits":
 			return (

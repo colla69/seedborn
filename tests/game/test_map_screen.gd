@@ -8,6 +8,7 @@ const Narration := preload("res://src/story/narration.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const DebugScene := preload("res://src/main.tscn")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
 
@@ -43,10 +44,12 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 
 
 func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void:
-	var game := GameState.new_game(42, true)
-	var fits := {"id": "fits", "tier": 1, "requires": {}}
-	var never := {"id": "never", "tier": 1, "requires": {"light": {"min": 5}}}
-	game.tree = [fits, never]
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	var fits := FitTraits.full()
+	fits.merge({"id": "fits", "tier": 1})
+	var quarter := FitTraits.at(25)
+	quarter.merge({"id": "quarter", "tier": 1})
+	game.tree = [fits, quarter]
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 100}
 	var screen := _open_screen(game)
@@ -54,7 +57,7 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	MapClock.run_skip(screen)
 	# One region at full fit: 2 + 1 = 3 base, no pressure.
 	assert_eq(_last_points_on_debug(game), "Last 1,000 years: +3 base (2 + 1 region), +0 pressure")
-	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
+	game.unlocked = ["quarter"] as Array[String]
 	MapClock.run_skip(screen)
 	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
 	# the size left, times 25 / 100 / 3, of pressure.

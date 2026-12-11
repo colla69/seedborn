@@ -2,13 +2,21 @@ extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
-const FitReport := preload("res://src/game/fit_report.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 
-const FITS := {"id": "fits", "name": "Fits", "tier": 1, "requires": {}}
-const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
+const FitTraits := preload("res://tests/game/fit_traits.gd")
+
+
+static func _fits() -> Dictionary:
+	return FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1})
+
+
+static func _never() -> Dictionary:
+	return FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})
 
 
 func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> void:
@@ -36,15 +44,15 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 
 
 func test_survival_line_is_red_after_a_loss_only() -> void:
-	var game := GameState.new_game(42, true)
-	game.tree = [FITS, NEVER]
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	game.tree = [_fits(), _never()]
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 50}
 	var screen := _open_screen(game)
 	var survival: Label = screen.get_node("%Survival")
 	_end_turn(screen)
 	assert_true(not survival.has_theme_color_override("font_color"), "a gain is not red")
-	game.unlocked = ["fits", "never", "never", "never"] as Array[String]
+	game.unlocked = ["never"] as Array[String]
 	_end_turn(screen)
 	assert_true(game.last_population_change < 0, "the population fell")
 	assert_true(survival.text.ends_with(" %d" % game.last_population_change), survival.text)
@@ -53,8 +61,8 @@ func test_survival_line_is_red_after_a_loss_only() -> void:
 
 
 func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() -> void:
-	var game := GameState.new_game(42, true)
-	game.tree = [NEVER]
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	game.tree = [_never()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {0: 1}
 	var screen := _open_screen(game)
@@ -86,12 +94,14 @@ func test_seed_42_shows_a_hint_after_the_first_turn() -> void:
 	screen.free()
 
 
-func test_tapping_a_region_tells_which_traits_fit_it() -> void:
+func test_tapping_a_region_tells_which_stats_it_grows_by() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(3)
 	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains(FitReport.reasons(game, 3)), info)
+	var stats := TraitStats.of(game.species_traits())
+	var grows_by := StatScore.heaviest_text(stats, StatScore.GROWTH, game.weights_of(3))
+	assert_true(info.contains("Grows by: " + grows_by), info)
 	screen.free()
 
 

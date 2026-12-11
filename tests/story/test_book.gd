@@ -14,7 +14,7 @@ const SEEDS := 20
 ## land it opens; this scripted game does.
 const FLEE_INTO_NEW_LAND_SEED := 262
 const TURNS := PlayedGames.TURNS
-const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 static var _printout_cache: Array[RefCounted] = []
 
@@ -210,7 +210,7 @@ func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out()
 	var text: String = sentences[0]["text"]
 	assert_true(not text.contains("{") and not text.contains("}"), text)
 	assert_true(text.contains(game.chemistry["name"].to_lower()), text)
-	game.tree = [NEVER]
+	game.tree = [FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {game.populations.keys()[0]: 1}
 	game.end_turn()

@@ -15,15 +15,24 @@ const FIELD := "stats"
 ## The real minus sign, so a fall reads as wide as a rise.
 const MINUS := "−"
 
-## The shipped stats, loaded once.
-static var _stats: Array = []
+## data/stats.json, loaded once: {"stats": Array, "situations": Dictionary}.
+static var _data: Dictionary = {}
 
 
 ## The stats of data/stats.json in their order, each {"id", "name", "short", "color"}.
 static func all() -> Array:
-	if _stats.is_empty():
-		_stats = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	return _stats
+	return _loaded()["stats"]
+
+
+## Situation id, such as "growth" → stat id → its weight there. A stat not named weighs 1.
+static func situations() -> Dictionary:
+	return _loaded()["situations"]
+
+
+static func _loaded() -> Dictionary:
+	if _data.is_empty():
+		_data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	return _data
 
 
 static func ids() -> Array[String]:

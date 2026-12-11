@@ -3,19 +3,18 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
-
-const NEVER_MET := {"light": {"min": 5}}
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 
 func test_region_with_full_fit_grows() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	assert_eq(game.fit(0), 100)
 	game.end_turn()
 	assert_true(game.populations[0] > 10, str(game.populations))
 
 
 func test_region_with_no_fit_starves_over_a_few_turns() -> void:
-	var game := _game_with_traits([{"requires": NEVER_MET}])
+	var game := _game_with_traits([FitTraits.none()])
 	assert_eq(game.fit(0), 0)
 	game.end_turn()
 	assert_eq(game.last_births[0], 0)
@@ -27,7 +26,7 @@ func test_region_with_no_fit_starves_over_a_few_turns() -> void:
 
 
 func test_small_group_at_half_fit_gets_at_least_one_birth() -> void:
-	var game := _game_with_traits([{"requires": {}}, {"requires": NEVER_MET}])
+	var game := _game_with_traits([FitTraits.at(50)])
 	assert_eq(game.fit(0), 50)
 	game.populations[0] = 1
 	game.end_turn()
@@ -36,7 +35,7 @@ func test_small_group_at_half_fit_gets_at_least_one_birth() -> void:
 
 
 func test_no_region_goes_over_one_hundred() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations[0] = 95
 	for _turn: int in 5:
 		game.end_turn()
@@ -44,7 +43,7 @@ func test_no_region_goes_over_one_hundred() -> void:
 
 
 func test_good_region_grows_slowly_then_fast_then_levels_off() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	var sizes: Array[int] = [game.populations[0]]
 	for _turn: int in 30:
 		game.end_turn()
@@ -66,7 +65,7 @@ func test_good_region_grows_slowly_then_fast_then_levels_off() -> void:
 
 
 func test_population_above_its_food_crashes_back_to_it() -> void:
-	var game := _game_with_traits([{"requires": {}}, {"requires": NEVER_MET}])
+	var game := _game_with_traits([FitTraits.at(50)])
 	var food := GameState.food(game.fit(0))
 	game.populations[0] = GameState.MAX_POPULATION
 	game.end_turn()
@@ -81,7 +80,7 @@ func test_population_above_its_food_crashes_back_to_it() -> void:
 
 
 func test_each_cause_of_death_is_counted_on_its_own() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.events = [{"event_id": "x", "start_turn": 1, "end_turn": 1, "regions": [0]}]
 	game.event_types = {"x": {"name": "Ash fall", "modifiers": {}, "scope": "regional"}}
 	game.populations = {0: 100, 1: 40}
@@ -107,7 +106,7 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 
 
 func test_seasons_swing_births_by_region_and_turn() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	var births := {}
 	for _turn: int in 3:
 		game.populations = {0: 50, 1: 50, 2: 50, 3: 50}
@@ -128,7 +127,7 @@ func test_same_seed_gives_the_same_births_and_deaths() -> void:
 
 
 func test_a_skip_runs_its_inner_steps_and_ends_on_the_last() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.end_turn()
 	assert_eq(game.last_steps.size(), GameState.SKIP_STEPS)
 	assert_eq(game.last_steps[-1], game.populations, "the skip ends on its last step")
@@ -163,4 +162,4 @@ func _game_with_traits(traits: Array) -> RefCounted:
 	game.populations = {0: 10}
 	# These tests count the other causes of death; test_game_state_predators.gd counts this one.
 	game.predators = {}
-	return game
+	return FitTraits.level_lands(game)

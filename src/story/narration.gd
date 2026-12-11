@@ -734,7 +734,7 @@ func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			holds = (
 				held
 				and game.fit(subject) >= _growth_fit
-				and game.fit_with(subject, []) > _fit_before[subject]
+				and game.fit(subject) > _fit_before[subject]
 			)
 		"region_barely_fits":
 			holds = _shrank(game, subject) and game.fit(subject) < _growth_fit
@@ -983,7 +983,7 @@ func _remember(game: RefCounted) -> void:
 		_predators_before[region_id] = game.predators[region_id]["count"]
 	_most_regions = maxi(_most_regions, game.populations.size())
 	for region: Dictionary in game.region_map.regions:
-		_fit_before[region["id"]] = game.fit_with(region["id"], [])
+		_fit_before[region["id"]] = game.fit(region["id"])
 	for region_id: int in game.populations:
 		_biomes_held[game.region_map.regions[region_id]["biome"]] = true
 
