@@ -30,3 +30,8 @@ func test_shared_and_neighbours_at_zero_to_three_shared_stats() -> void:
 		var other: Dictionary = cases[count]
 		assert_eq(Niche.shared(base, other), count, "%d shared" % count)
 		assert_eq(Niche.neighbours(base, other), count <= 1, "%d shared" % count)
+
+
+func test_short_text_names_the_niche_by_the_short_names_of_the_stats_file() -> void:
+	var niche: Array[String] = ["strength", "toughness", "fertility"]
+	assert_eq(Niche.short_text(niche), "STR TGH FER")

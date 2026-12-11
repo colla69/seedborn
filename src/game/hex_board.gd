@@ -105,6 +105,16 @@ const MARKS: Array[Dictionary] = [
 		"per_rival": true,
 	},
 	{
+		"id": "Shared",
+		"title": "Shared",
+		"line": "You and a neighbour live here. Each has less room to grow.",
+		"swatch":
+		{
+			"circle": POPULATION_COLOR,
+			"side_circle": RIVAL_COLORS[0],
+		},
+	},
+	{
 		"id": "Predators",
 		"title": "Predators",
 		"line": "Predators here, and how many.",
@@ -119,6 +129,10 @@ const MARKS: Array[Dictionary] = [
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
+## In a shared region the species' circle moves left and the rival's right by this share
+## of the hex radius. The circles are SHARED_SHIFT * 2 apart, more than MAX_CIRCLE, so
+## neither covers the other's center and number.
+const SHARED_SHIFT := 0.42
 ## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.
 const WIDTH_IN_HEXES := RegionMap.COLUMNS + 0.5
 ## Rows overlap by a quarter of a hex height: 5 rows take 1.5 radii each, plus half a radius.
@@ -325,21 +339,44 @@ func _draw() -> void:
 			draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
 
 
-## The species' circle and number on the hex, or those of the rival that holds it.
+## The species' circle and number on the hex, those of the rival that holds it, or both
+## side by side in a shared region. The numbers go on last, so no circle hides one.
 func _draw_population(region_id: int, radius: float, font: Font) -> void:
-	var center := center_of(region_id)
+	var population := _drawn_population(region_id)
+	var has_species := population >= 0.5
+	var species_at := population_center(region_id)
+	if has_species:
+		draw_circle(species_at, _circle_radius(radius, population), POPULATION_COLOR)
 	if rivals.has(region_id):
 		var rival: Dictionary = rivals[region_id]
+		var rival_at := rival_center(region_id)
 		var circle := _circle_radius(radius, rival["size"])
-		draw_circle(center, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
-		draw_arc(center, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
-		_draw_number(font, center, rival["size"])
-		return
-	var population := lerpf(_from.get(region_id, 0), _to.get(region_id, 0), blend)
-	if population < 0.5:
-		return
-	draw_circle(center, _circle_radius(radius, population), POPULATION_COLOR)
-	_draw_number(font, center, roundi(population))
+		draw_circle(rival_at, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
+		draw_arc(rival_at, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
+		_draw_number(font, rival_at, rival["size"])
+	if has_species:
+		_draw_number(font, species_at, roundi(population))
+
+
+## Whether the species and a rival both live in the region, as drawn now.
+func is_shared(region_id: int) -> bool:
+	return rivals.has(region_id) and _drawn_population(region_id) >= 0.5
+
+
+## The center of the species' circle: the hex center, or its left side in a shared region.
+func population_center(region_id: int) -> Vector2:
+	var side := -SHARED_SHIFT * _radius() if is_shared(region_id) else 0.0
+	return center_of(region_id) + Vector2(side, 0)
+
+
+## The center of the rival's circle: the hex center, or its right side in a shared region.
+func rival_center(region_id: int) -> Vector2:
+	var side := SHARED_SHIFT * _radius() if is_shared(region_id) else 0.0
+	return center_of(region_id) + Vector2(side, 0)
+
+
+func _drawn_population(region_id: int) -> float:
+	return lerpf(_from.get(region_id, 0), _to.get(region_id, 0), blend)
 
 
 func _circle_radius(radius: float, population: float) -> float:
