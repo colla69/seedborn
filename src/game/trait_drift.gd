@@ -20,13 +20,13 @@ const DRIFT_SKIPS := 5
 const NEEDED_WEIGHT := 2
 const NONE := ""
 
+## Part id → its "up" stat, from data/trait_words.json, loaded once.
+static var _part_up: Dictionary = {}
+
 ## The id of the trait that drifts, or NONE.
 var trait_id: String = NONE
 ## The unneeded skips in a row of trait_id.
 var skips: int = 0
-
-## Part id → its "up" stat, from data/trait_words.json, loaded once.
-static var _part_up: Dictionary = {}
 
 
 ## Counts the skip: the first trait that can drift goes on drifting, or starts at one.

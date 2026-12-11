@@ -1,7 +1,8 @@
 ## The beats of the single-beat threads that a choice since the last passage starts: a
 ## trait shed, a drift announced or ended in a loss, and a spread or move back into a land
 ## they had left, which the story would otherwise tell as nothing, or as a new land. Each
-## is told once, first in the passage after the choice. It lives beside narration.gd, which is at its limit of lines.
+## is told once, first in the passage after the choice. It lives beside narration.gd,
+## which is at its limit of lines.
 ##
 ##   var beats: Array[Dictionary] = MomentBeats.of(narration)
 extends RefCounted
