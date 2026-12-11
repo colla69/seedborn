@@ -257,6 +257,7 @@ func test_a_passage_tells_its_beats_by_the_weight_of_their_moment() -> void:
 func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 	for seed_value: int in range(SEEDS) + [42]:
 		var turns := PlayedGames.passages_of(seed_value)
+		var held := PlayedGames.held(seed_value)
 		var open := {}
 		for turn: int in TURNS:
 			# Each passage is judged on its own, since it is told at its own moment: a
@@ -282,8 +283,10 @@ func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 							assert_true(not taken.values().has(names), label)
 						open[key] = names
 						taken[key] = names
-					elif beat["beat"] == "close":
-						open.erase(key)
+					else:
+						# Seed 5: leaving one Plains closed its numbers thread untold, and a
+						# boom in the other Plains was then taken for a clash with it.
+						_follow(beat, open, held[turn], {})
 
 
 ## Each beat's fact, checked here against the game state on its own.

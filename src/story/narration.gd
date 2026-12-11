@@ -305,11 +305,7 @@ func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 		var entry := beat.duplicate()
 		entry["kind"] = RECORD_BEAT
 		entry["passage"] = _passages
-		# The record keeps each beat's own line, as the book tells it, and the passage's form.
-		if entry.has(MomentPassage.ALONE):
-			entry[MomentPassage.TOLD] = entry["text"]
-			entry["text"] = entry[MomentPassage.ALONE]
-			entry.erase(MomentPassage.ALONE)
+		MomentPassage.keep_own_line(entry)
 		record.append(entry)
 		_told_texts[entry["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):

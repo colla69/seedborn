@@ -63,6 +63,15 @@ static func told(
 	return ordered
 
 
+## Gives a record entry its own line in "text", as the book tells it, and the passage's
+## form in TOLD.
+static func keep_own_line(entry: Dictionary) -> void:
+	if entry.has(ALONE):
+		entry[TOLD] = entry["text"]
+		entry["text"] = entry[ALONE]
+		entry.erase(ALONE)
+
+
 ## The beats by weight, the lead first, in the order picked within one weight. A choice
 ## the game hands the player stays last: it is the passage's question.
 static func _ordered(narration: RefCounted, beats: Array[Dictionary]) -> Array[Dictionary]:
