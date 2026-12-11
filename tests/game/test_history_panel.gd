@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const Narration := preload("res://src/story/narration.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const TraitLands := preload("res://src/story/trait_lands.gd")
@@ -293,7 +294,7 @@ func _open_history(game: RefCounted) -> Control:
 	tree.root.add_child(screen)
 	await DragInput.lay_out()
 	screen.get_node("%HistoryButton").pressed.emit()
-	await tree.create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
+	await tree.create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
 	await DragInput.lay_out()
 	return screen
 

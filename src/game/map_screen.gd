@@ -74,6 +74,9 @@ var _speed_buttons: Dictionary = {}
 var _shown: Dictionary = {}
 ## How many of game.contact.fights FightNews has told.
 var _fights_told := 0
+## Region id → the latest fight there in this stretch of time, which a tap on its marked
+## hex tells in the info box.
+var _marked_fights: Dictionary = {}
 ## The game.story.count of the passage the story strip shows.
 var _story_shown := 0
 var _selected := -1
@@ -133,6 +136,9 @@ func _ready() -> void:
 	%DebugButton.pressed.connect(_on_debug_pressed)
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_fight_choice.pressed.connect(_on_fight_pressed)
+	var attack_glass := FullScreenSheet.glass()
+	attack_glass.set_content_margin_all(FullScreenSheet.GAP)
+	%AttackConfirm/Center/Panel.add_theme_stylebox_override("panel", attack_glass)
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
@@ -277,6 +283,8 @@ func _show_time() -> void:
 ## Rivals move and fights happen as a skip starts, on its first inner step.
 func _on_step_ran() -> void:
 	if _game.last_steps.size() == 1:
+		_marked_fights.clear()
+		_board.clear_fights()
 		_show_new_fights()
 	_forget_lost_selection()
 	_top_bar.show_survival(_game)
@@ -351,6 +359,8 @@ func _on_region_tapped(region_id: int) -> void:
 		_selected = -1
 	_show_selection()
 	_info.text = _region_info(region_id)
+	if _marked_fights.has(region_id):
+		_info.text = "%s\n\n%s" % [_fight_text(_marked_fights[region_id]), _info.text]
 
 
 func _on_history_pressed() -> void:
@@ -598,8 +608,9 @@ func _show_news() -> void:
 
 
 ## A line on FightNews for each fight in game.contact.fights not told yet, and their hexes
-## flashed on the board. Without new fights it clears both, so a line stays until the
-## next action or the next skip's start.
+## flashed and marked on the board. Without new fights it clears the line, so a line stays
+## until the next action or the next skip's start. The marks stay until the next skip's
+## start clears them.
 func _show_new_fights() -> void:
 	var lines: Array[String] = []
 	var regions: Array[int] = []
@@ -607,11 +618,12 @@ func _show_new_fights() -> void:
 	for fight: Dictionary in fights.slice(_fights_told):
 		lines.append(_fight_text(fight))
 		regions.append(fight["region"])
+		_marked_fights[fight["region"]] = fight
 	_fights_told = fights.size()
 	var news: Label = %FightNews
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()
-	_board.flash_fights(regions)
+	_board.show_fights(regions)
 
 
 ## Such as "Lost the fight for Plains to the Velkari: 23 died", and under it the stats

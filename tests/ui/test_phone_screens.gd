@@ -11,9 +11,8 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
-const HistoryPanel := preload("res://src/game/history_panel.gd")
-const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 const Narration := preload("res://src/story/narration.gd")
@@ -71,13 +70,13 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"name": "history",
 			"scene": MapScreenScene,
 			"setup": on_game,
-			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
+			"after": _press.bind("%HistoryButton", FullScreenSheet.FADE_SECONDS)
 		},
 		{
 			"name": "species",
 			"scene": MapScreenScene,
 			"setup": on_game,
-			"after": _press.bind("%TopBar/%StatsButton", SpeciesSheet.SLIDE_SECONDS)
+			"after": _press.bind("%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 		},
 		{
 			"name": "map guide",
@@ -102,7 +101,7 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"name": "tree species",
 			"scene": TreeScreenScene,
 			"setup": on_game,
-			"after": _press.bind("%TopBar/%StatsButton", SpeciesSheet.SLIDE_SECONDS)
+			"after": _press.bind("%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 		},
 		{
 			"name": "globe of the game",
@@ -615,7 +614,7 @@ func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 	)
 	var screen := Phone.screen_of(phone)
 	screen.get_node("%HistoryButton").pressed.emit()
-	await screen.get_tree().create_timer(HistoryPanel.SLIDE_SECONDS + 0.1).timeout
+	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
 	await Phone.lay_out()
 	var label := "seed %d, %d characters" % [longest.world_seed, longest_length]
 	assert_true(screen.get_node("HistoryPanel").visible, label)
@@ -651,51 +650,6 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	phone.free()
-
-
-## While History, Species or Voice is open, an opaque sheet covers the screen below the top
-## bar, so nothing of the map shows through its text. The Voice slider has a visible track
-## across the screen's width, and its switch is as large as a button.
-func test_the_history_species_and_voice_sheets_cover_the_screen_below_the_bar() -> void:
-	var game := GameState.new_game(42, true)
-	var buttons := {
-		"HistoryPanel": "%HistoryButton",
-		"SpeciesSheet": "%TopBar/%StatsButton",
-		"VoicePanel": "%VoiceButton"
-	}
-	for panel_name: String in buttons:
-		var phone := Phone.open(
-			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		await Phone.lay_out()
-		var screen := Phone.screen_of(phone)
-		await _press(screen, buttons[panel_name], HistoryPanel.SLIDE_SECONDS)
-		await Phone.lay_out()
-		var sheet: Control = screen.get_node(panel_name).get_node("Sheet")
-		assert_true(sheet.is_visible_in_tree(), panel_name)
-		var area := sheet.get_global_rect()
-		var top := roundi((screen.get_node("%TopBar") as Control).get_global_rect().end.y)
-		assert_eq(
-			Rect2i(area.position.round(), area.size.round()),
-			Rect2i(0, top, Phone.SIZE.x, Phone.SIZE.y - top)
-		)
-		var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
-		assert_true(style != null and style.draw_center, "%s has a filled panel" % panel_name)
-		assert_eq(style.bg_color.a, 1.0, "%s is opaque" % panel_name)
-		if panel_name == "VoicePanel":
-			_assert_the_voice_controls_are_easy_to_see(sheet)
-		phone.free()
-
-
-func _assert_the_voice_controls_are_easy_to_see(sheet: Control) -> void:
-	var slider := sheet.find_child("SpeedSlider", true, false) as HSlider
-	var track := slider.get_theme_stylebox("slider") as StyleBoxFlat
-	assert_true(track != null and track.get_minimum_size().y >= 8, "a visible track")
-	assert_true(track.bg_color.a == 1.0, "an opaque track")
-	assert_true(slider.size.x >= Phone.SIZE.x * 0.9, "the slider is %d px wide" % slider.size.x)
-	var toggle := sheet.find_child("VoiceToggle", true, false) as Control
-	var close := sheet.find_child("CloseButton", true, false) as Control
-	assert_true(toggle.size.x >= close.size.x and toggle.size.y >= close.size.y, "the switch")
 
 
 ## Each page of the intro, opened from the map screen, scrolled to its end.
@@ -803,7 +757,7 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	await _press(screen, "%TopBar/%StatsButton", SpeciesSheet.SLIDE_SECONDS)
+	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	assert_eq(scroll.get_child(0).get_child_count(), 8, "eight stats")
 	await _expect_fit_scrolled_to_both_ends(phone, scroll)

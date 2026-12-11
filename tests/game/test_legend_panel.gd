@@ -5,6 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
 
 ## A biome added to the board later fails here until the Map guide names and explains it.
@@ -54,7 +55,8 @@ func test_every_mark_color_of_the_board_is_in_its_list_of_marks() -> void:
 	var shown: Array[Color] = []
 	for mark: Dictionary in HexBoard.MARKS:
 		for field: String in mark["swatch"]:
-			shown.append(mark["swatch"][field])
+			if mark["swatch"][field] is Color:
+				shown.append(mark["swatch"][field])
 	var constants: Dictionary = (HexBoard as GDScript).get_script_constant_map()
 	for constant: String in constants:
 		if constant.ends_with("_COLOR") or constant.ends_with("_COLORS"):
@@ -88,13 +90,13 @@ func test_the_panel_is_called_map_guide() -> void:
 
 
 ## The default theme's panel is half see-through, so the map and the story showed through.
-func test_the_map_guide_sheet_is_opaque() -> void:
+func test_the_map_guide_sheet_is_dark_glass() -> void:
 	var panel: Control = LegendPanel.new()
 	var sheet: PanelContainer = panel.find_child("Sheet", true, false)
 	var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_true(style != null, "the sheet has a flat background")
 	if style != null:
-		assert_eq(style.bg_color.a, 1.0)
+		assert_eq(style.bg_color, FullScreenSheet.GLASS)
 	panel.free()
 
 
