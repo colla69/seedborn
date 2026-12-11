@@ -12,6 +12,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
@@ -72,6 +73,12 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"scene": MapScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%HistoryButton", HistoryPanel.SLIDE_SECONDS)
+		},
+		{
+			"name": "species",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%SpeciesButton", SpeciesSheet.SLIDE_SECONDS)
 		},
 		{
 			"name": "map guide",
@@ -660,19 +667,23 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	phone.free()
 
 
-## While History or Voice is open, an opaque sheet covers the whole screen, so nothing of
-## the map shows through its text. The Voice slider has a visible track across the
-## screen's width, and its switch is as large as a button.
-func test_the_history_and_voice_sheets_cover_the_whole_screen_opaquely() -> void:
+## While History, Species or Voice is open, an opaque sheet covers the whole screen, so
+## nothing of the map shows through its text. The Voice slider has a visible track across
+## the screen's width, and its switch is as large as a button.
+func test_the_history_species_and_voice_sheets_cover_the_whole_screen_opaquely() -> void:
 	var game := GameState.new_game(42, true)
-	for panel_name: String in ["HistoryPanel", "VoicePanel"]:
+	var buttons := {
+		"HistoryPanel": "%HistoryButton",
+		"SpeciesSheet": "%SpeciesButton",
+		"VoicePanel": "%VoiceButton"
+	}
+	for panel_name: String in buttons:
 		var phone := Phone.open(
 			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
 		)
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
-		var button := "%HistoryButton" if panel_name == "HistoryPanel" else "%VoiceButton"
-		await _press(screen, button, HistoryPanel.SLIDE_SECONDS)
+		await _press(screen, buttons[panel_name], HistoryPanel.SLIDE_SECONDS)
 		await Phone.lay_out()
 		var sheet: Control = screen.get_node(panel_name).get_node("Sheet")
 		assert_true(sheet.is_visible_in_tree(), panel_name)
@@ -794,16 +805,36 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 	phone.free()
 
 
+## The Species sheet open over the map screen, scrolled to its top and to its end, with
+## all eight stats reachable.
+func test_the_species_sheet_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	await _press(screen, "%SpeciesButton", SpeciesSheet.SLIDE_SECONDS)
+	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
+	assert_eq(scroll.get_child(0).get_child_count(), 8, "eight stats")
+	await _expect_fit_scrolled_to_both_ends(phone, scroll)
+	phone.free()
+
+
 ## The Map guide open over the map screen, scrolled to its top and to its end.
 func test_the_map_guide_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
 	screen.get_node("%LegendButton").pressed.emit()
-	await Phone.lay_out()
 	var panel: Control = screen.get_node("LegendPanel")
 	assert_true(panel.visible, "open")
-	var scroll: ScrollContainer = panel.find_child("LegendScroll", true, false)
+	await _expect_fit_scrolled_to_both_ends(phone, panel.find_child("LegendScroll", true, false))
+	phone.free()
+
+
+## Nothing reaches past the screen at the top and at the end of scroll, and its last row
+## can be scrolled into view.
+func _expect_fit_scrolled_to_both_ends(phone: SubViewport, scroll: ScrollContainer) -> void:
+	await Phone.lay_out()
 	for end: String in ["top", "bottom"]:
 		if end == "bottom":
 			scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
@@ -815,7 +846,6 @@ func test_the_map_guide_fits_a_phone() -> void:
 		scroll.get_global_rect().grow(Phone.SLACK).encloses(last.get_global_rect()),
 		"the last row can be scrolled into view"
 	)
-	phone.free()
 
 
 ## The clock replaced the skip: no skip button, and the four speed buttons lie on the

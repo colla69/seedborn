@@ -1,0 +1,97 @@
+## The Species sheet of the map screen: the eight stats, where each weighs most, and
+## the clock held while it is open.
+extends "res://tests/test_case.gd"
+
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+const GameClock := preload("res://src/game/game_clock.gd")
+const SpeciesSheet := preload("res://src/game/species_sheet.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Phone := preload("res://tests/ui/phone.gd")
+
+
+func test_the_sheet_lists_the_eight_stats_in_order() -> void:
+	var screen := _open(GameState.new_game(42, true))
+	screen.get_node("%SpeciesButton").pressed.emit()
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	assert_true(sheet.visible, "the sheet opens")
+	assert_eq(sheet.shown_values().keys(), TraitStats.ids() as Array)
+	screen.free()
+
+
+func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open(game)
+	var before: Dictionary = TraitStats.of(game.species_traits())
+	game.evolution_points = 1000
+	var unlocked := ""
+	for entry: Dictionary in game.tree:
+		if not entry.get(TraitStats.FIELD, {}).is_empty() and game.can_unlock(entry["id"]) == "":
+			unlocked = entry["id"]
+			break
+	assert_true(not unlocked.is_empty(), "a trait with stat changes can be unlocked")
+	assert_true(game.unlock(unlocked), "unlocked")
+	var after: Dictionary = TraitStats.of(game.species_traits())
+	assert_true(after != before, "the trait changed a stat")
+	screen.get_node("%SpeciesButton").pressed.emit()
+	assert_eq(screen.get_node("SpeciesSheet").shown_values(), after)
+	screen.free()
+
+
+func test_the_sheet_holds_the_clock_while_it_is_open() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open(game)
+	screen.get_node("%StayButton").pressed.emit()
+	(screen.get_node("%SpeedBar").get_node("Speed4Button") as Button).pressed.emit()
+	assert_true(screen.clock_runs(), "the clock runs before the sheet opens")
+	screen.get_node("%SpeciesButton").pressed.emit()
+	assert_true(not screen.clock_runs(), "the sheet holds the clock")
+	screen.pass_time(60.0)
+	assert_eq(game.turn, 1, "no years pass under the sheet")
+	screen.get_node("SpeciesSheet").close()
+	assert_true(screen.clock_runs(), "the clock runs again")
+	screen.free()
+
+
+## The Life line alone is one small line of text, so the whole stats column beside the
+## top bar's buttons is the tap target. A tap just below its top edge still opens the sheet.
+func test_a_tap_on_the_life_line_opens_the_sheet() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var target := (screen.get_node("%Stats") as Control).get_global_rect()
+	assert_true(
+		target.size.y >= Phone.ICON_TAP_HEIGHT - Phone.SLACK,
+		"the tap target is %d px high" % target.size.y
+	)
+	var at := Vector2(target.get_center().x, target.position.y + 4.0)
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.global_position = at
+		click.pressed = pressed
+		phone.push_input(click, true)
+	assert_true(screen.get_node("SpeciesSheet").visible, "the sheet opens")
+	phone.free()
+
+
+func test_each_line_names_the_situations_where_the_stat_weighs_most() -> void:
+	var stat := {TraitStats.WEIGHTS: {}}
+	for situation: String in TraitStats.SITUATIONS:
+		stat[TraitStats.WEIGHTS][situation] = TraitStats.LIGHTEST
+	stat[TraitStats.WEIGHTS]["attack"] = TraitStats.HEAVIEST
+	assert_eq(SpeciesSheet.weighs_most_line(stat), "Weighs most in attacks.")
+	stat[TraitStats.WEIGHTS]["spread"] = TraitStats.HEAVIEST
+	stat[TraitStats.WEIGHTS]["move"] = TraitStats.HEAVIEST
+	assert_eq(SpeciesSheet.weighs_most_line(stat), "Weighs most in attacks, spreading and moving.")
+	for situation: String in TraitStats.SITUATIONS:
+		assert_true(SpeciesSheet.SITUATION_NAMES.has(situation), situation)
+
+
+func _open(game: RefCounted) -> Control:
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
