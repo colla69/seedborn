@@ -37,8 +37,8 @@ const Mutation := preload("res://src/game/mutation.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
+const SituationFit := preload("res://src/game/situation_fit.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -83,6 +83,7 @@ const DEATH_HUNGER := "hunger"
 const DEATH_EVENTS := "events"
 const DEATH_PREDATORS := "predators"
 const DEATH_RIVALS := "rivals"
+const DEATH_TRAVEL := "travel"
 ## The chance, in percent, that a rival spreads on a turn.
 const RIVAL_SPREAD_PERCENT := 50
 ## rival_at() of a region no rival holds.
@@ -162,6 +163,8 @@ var last_births: Dictionary = {}
 ## Region id → {cause: deaths} in the last end_turn(), one entry for each DEATH_ cause,
 ## for each region that had a population, also one that died out.
 var last_deaths: Dictionary = {}
+## Region id → the species' deaths on the way of a spread or move since the last skip.
+var travel_deaths: Dictionary = {}
 ## The populations after each inner step of the last end_turn(), SKIP_STEPS of them in
 ## order, so the map can play the skip out. The last one equals populations before any
 ## move or spread.
@@ -285,6 +288,7 @@ func run_step(step: int) -> void:
 
 func finish_skip() -> void:
 	RivalTurn.count_fight_deaths(self)
+	SituationFit.count_travel_deaths(self)
 	last_pressure_points = SkipEnd.pressure_points(self)
 	SkipEnd.feed_predators(self)
 	last_population_change = total_population() - _total_before_skip
@@ -463,10 +467,8 @@ func spread(from_id: int, to_id: int) -> bool:
 		return true
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving: int = floori(populations[from_id] / 2.0)
-	_log_arrival(to_id)
-	populations[from_id] -= moving
-	populations[to_id] = mini(populations.get(to_id, 0) + moving, MAX_POPULATION)
-	_log(HISTORY_ACTION, "Spread to %s: %d went" % [_region_names[to_id], moving], to_id)
+	var died := SituationFit.travel(self, from_id, to_id, moving, StatScore.SPREAD)
+	_log(HISTORY_ACTION, SituationFit.told("Spread", _region_names[to_id], moving, died), to_id)
 	story.after_action(self)
 	return true
 
@@ -486,8 +488,9 @@ func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
 	narration.note_choice(self, "move", {"region": _region_names[to_id]}, {"to": to_id})
-	var moving := _relocate(from_id, to_id)
-	_log(HISTORY_ACTION, "Moved to %s: %d went" % [_region_names[to_id], moving], to_id)
+	var moving := mini(populations[from_id], _room_in(to_id))
+	var died := SituationFit.travel(self, from_id, to_id, moving, StatScore.MOVE)
+	_log(HISTORY_ACTION, SituationFit.told("Moved", _region_names[to_id], moving, died), to_id)
 	story.after_action(self)
 	return true
 
@@ -652,10 +655,7 @@ func weights_of(region_id: int) -> Dictionary:
 
 ## fit() for traits, tree entries. Events do not change it; they kill on their own.
 func _fit_of(traits: Array, region_id: int) -> int:
-	if traits.is_empty():
-		return 0
-	var score := StatScore.score(TraitStats.of(traits), StatScore.GROWTH, weights_of(region_id))
-	return clampi(floori(score * FIT_MAX / float(FIT_REFERENCE)), 0, FIT_MAX)
+	return SituationFit.of(self, traits, StatScore.GROWTH, region_id)
 
 
 ## The region's dials with the modifiers of every event that hits it this turn added.
@@ -920,10 +920,12 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 	var hitting := active_at(turn).filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
+	var enduring := SituationFit.of(self, _entries(traits), StatScore.EVENT, region_id)
+	var event_percent := SituationFit.softened(EVENT_DEATH_PERCENT, enduring)
 	return {
 		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
 		DEATH_HUNGER: hunger,
-		DEATH_EVENTS: _step_share(size * EVENT_DEATH_PERCENT * hitting.size() / 100.0, step),
+		DEATH_EVENTS: _step_share(size * event_percent * hitting.size() / 100.0, step),
 		# Rivals kill in fights, which _count_fight_deaths() adds.
 		DEATH_PREDATORS: _step_share(size * _share_eaten(region_id, traits) / 100.0, step),
 	}
@@ -931,7 +933,8 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 
 ## The percent of the species in the region that its predators eat a turn: their number
 ## times PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT for each protecting trait the
-## species has, at most PREDATOR_MAX_SHARE. 0 in a region without predators.
+## species has, at most PREDATOR_MAX_SHARE, then softened by its predator fit there.
+## 0 in a region without predators.
 func predator_share(region_id: int) -> int:
 	return _share_eaten(region_id, unlocked)
 
@@ -944,7 +947,13 @@ func _share_eaten(region_id: int, traits: Array) -> int:
 	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
 		if traits.has(trait_id):
 			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
-	return mini(share, PREDATOR_MAX_SHARE)
+	var hiding := SituationFit.of(self, _entries(traits), StatScore.PREDATOR, region_id)
+	return floori(SituationFit.softened(mini(share, PREDATOR_MAX_SHARE), hiding))
+
+
+## The tree entries of the trait ids, leaving out those not in this game's tree.
+func _entries(ids: Array) -> Array:
+	return ids.map(_tree_entry).filter(func(entry: Dictionary) -> bool: return not entry.is_empty())
 
 
 ## Names of the traits of this game's tree that protect against the region's predators,

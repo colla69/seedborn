@@ -11,6 +11,7 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
+const SituationFit := preload("res://src/game/situation_fit.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -560,10 +561,18 @@ func _predator_info(region_id: int) -> String:
 			GameState.grouped(GameState.SKIP_YEARS),
 		]
 	)
+	text += ". Escape by: %s" % _heaviest(StatScore.PREDATOR, region_id)
 	var protections: Array[String] = _game.protections_against(region_id)
 	if protections.is_empty():
 		return text + ". Nothing this world grows protects against them."
 	return text + ". Protects: %s" % ", ".join(protections)
+
+
+## The three stats of the species that weigh most in the situation in the region, with
+## their values, such as "STL 5 · SEN 4 · TGH 3".
+func _heaviest(situation: String, region_id: int) -> String:
+	var stats := TraitStats.of(_game.species_traits())
+	return StatScore.heaviest_text(stats, situation, _game.weights_of(region_id))
 
 
 ## The regions no unlocked trait opens yet.
@@ -839,7 +848,12 @@ func _spread_detail() -> String:
 	if not blocker.is_empty():
 		return blocker
 	var going := _spreading()
-	return "%d go, %d stay" % [going, _game.populations.get(_selected, 0) - going]
+	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.SPREAD)
+	var staying: int = _game.populations.get(_selected, 0) - going
+	return (
+		"%d go, %d arrive, %d stay\n%s"
+		% [going, arrive, staying, _heaviest(StatScore.SPREAD, _target)]
+	)
 
 
 ## What a fight for the rival's _target does, or why it cannot. A fight is a spread, so
@@ -900,9 +914,10 @@ func _move_detail() -> String:
 	var going := mini(population, room)
 	if going <= 0:
 		return "no room there"
-	if going == population:
-		return "all %d go" % going
-	return "%d go, %d stay" % [going, population - going]
+	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.MOVE)
+	var gone := "all %d go" % going if going == population else "%d go" % going
+	var staying := "" if going == population else ", %d stay" % (population - going)
+	return "%s, %d arrive%s\n%s" % [gone, arrive, staying, _heaviest(StatScore.MOVE, _target)]
 
 
 ## Why the species may not enter _target: the first trait of the tree that opens it. Info
@@ -936,16 +951,12 @@ func _region_info(region_id: int) -> String:
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
-	var stats := TraitStats.of(_game.species_traits())
 	var lines: Array[String] = [
 		(
 			"%s — fit %d%%"
 			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
 		),
-		(
-			"Grows by: %s"
-			% StatScore.heaviest_text(stats, StatScore.GROWTH, _game.weights_of(region_id))
-		),
+		"Grows by: %s" % _heaviest(StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
 	if not _game.is_open(region_id):
@@ -962,11 +973,12 @@ func _region_info(region_id: int) -> String:
 			lines
 			. append(
 				(
-					"%s in about %s: %s"
+					"%s in about %s: %s. Endure by: %s"
 					% [
 						_event_name(event),
 						GameState.years_text(event["start_turn"] - _game.turn),
 						ConditionIcons.changes(modifiers),
+						_heaviest(StatScore.EVENT, region_id),
 					]
 				)
 			)

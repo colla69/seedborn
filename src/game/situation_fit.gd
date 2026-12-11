@@ -1,0 +1,86 @@
+## How well a species' stats meet a situation in a region, from 0 to FIT_MAX, and what that
+## fit does to predators, planet events and travel. It lives beside GameState and not in
+## it, since GameState is at its limit of lines.
+##
+##   var hide := SituationFit.of(game, game.species_traits(), StatScore.PREDATOR, region_id)
+##   SituationFit.softened(9, hide)  # 9 at fit 0, 4.5 at fit 100
+extends RefCounted
+
+const StatScore := preload("res://src/game/stat_score.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+
+
+## The traits' score for the situation in the region's land, by StatScore, scaled by
+## FIT_REFERENCE as growth is. Traits are tree entries; with none, the fit is 0.
+static func of(game: RefCounted, traits: Array, situation: String, region_id: int) -> int:
+	if traits.is_empty():
+		return 0
+	var score := StatScore.score(TraitStats.of(traits), situation, game.weights_of(region_id))
+	return clampi(floori(score * game.FIT_MAX / float(game.FIT_REFERENCE)), 0, game.FIT_MAX)
+
+
+## A loss, such as a percent eaten or killed, made smaller by the fit: whole at fit 0,
+## half at fit 100.
+static func softened(loss: float, situation_fit: int) -> float:
+	return loss * (100 - situation_fit / 2.0) / 100.0
+
+
+## Of those who leave on a spread or a move, the number who arrive: half at travel fit 0,
+## all at fit 100.
+static func arriving(leaving: int, travel_fit: int) -> int:
+	return floori(leaving * (50 + travel_fit / 2.0) / 100.0)
+
+
+## arriving() for the species going into to_id, by the travel situation, StatScore.SPREAD
+## or StatScore.MOVE.
+static func species_arriving(game: RefCounted, to_id: int, leaving: int, situation: String) -> int:
+	return arriving(leaving, of(game, game.species_traits(), situation, to_id))
+
+
+## Sends leaving of the species from from_id toward to_id, whose land weighs the travel by
+## situation, StatScore.SPREAD or StatScore.MOVE. Those who arrive join to_id, up to
+## MAX_POPULATION; the rest die on the way and wait in game.travel_deaths for the next
+## skip's count. Returns the number who died.
+static func travel(
+	game: RefCounted, from_id: int, to_id: int, leaving: int, situation: String
+) -> int:
+	var arrived := species_arriving(game, to_id, leaving, situation)
+	var died := leaving - arrived
+	if arrived > 0:
+		game._log_arrival(to_id)
+		var there: int = game.populations.get(to_id, 0) + arrived
+		game.populations[to_id] = mini(there, game.MAX_POPULATION)
+	game.populations[from_id] -= leaving
+	if game.populations[from_id] <= 0:
+		game.populations.erase(from_id)
+		game._log(game.HISTORY_REGION, "Left %s" % game._region_names[from_id], from_id)
+	if died > 0:
+		game.travel_deaths[to_id] = game.travel_deaths.get(to_id, 0) + died
+		game.story.count_deaths(to_id, game.DEATH_TRAVEL, died)
+	return died
+
+
+## The History line of a spread or move, such as "Spread to Plains: 10 went, 3 died on
+## the way".
+static func told(action: String, region_name: String, went: int, died: int) -> String:
+	var text := "%s to %s: %d went" % [action, region_name, went]
+	if died > 0:
+		text += ", %d died on the way" % died
+	return text
+
+
+## Puts the travel deaths since the last skip into game.last_deaths, so every region there
+## has a travel count, also one only travel touched. Call after the fight deaths are in.
+static func count_travel_deaths(game: RefCounted) -> void:
+	for region_id: int in game.travel_deaths:
+		if not game.last_deaths.has(region_id):
+			game.last_deaths[region_id] = {
+				game.DEATH_AGE: 0,
+				game.DEATH_HUNGER: 0,
+				game.DEATH_EVENTS: 0,
+				game.DEATH_PREDATORS: 0,
+				game.DEATH_RIVALS: 0,
+			}
+	for region_id: int in game.last_deaths:
+		game.last_deaths[region_id][game.DEATH_TRAVEL] =game.travel_deaths.get(region_id, 0)
+	game.travel_deaths = {}

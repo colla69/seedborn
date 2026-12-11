@@ -7,6 +7,8 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 
 func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> void:
@@ -105,6 +107,10 @@ func test_tapping_a_warned_hex_shows_what_the_event_will_change() -> void:
 	var info: String = screen.get_node("%Info").text
 	var warning := "Quake in about %s: %s +1" % [_years(2), ConditionIcons.icon("gravity")]
 	assert_true(info.contains(warning), info)
+	var endure := StatScore.heaviest_text(
+		TraitStats.of(game.species_traits()), StatScore.EVENT, game.weights_of(0)
+	)
+	assert_true(info.contains("Endure by: %s" % endure), info)
 	screen.free()
 
 
