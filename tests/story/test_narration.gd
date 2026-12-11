@@ -64,9 +64,15 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 				open.clear()
 				break
 		# A want and the first life close only when they get past it, which may never be.
+		# A rival closes only when the border goes, and a peaceful border may hold.
+		var game := PlayedGames.story_game(seed_value)
 		for key: String in open.keys():
 			if key.begins_with("want:") or key.begins_with("first_life:"):
 				open.erase(key)
+			elif key.begins_with("rival:"):
+				var rival := int(key.get_slice(":", 1))
+				if EnemyFacts.holds("rival_borders", game, rival, {}, {}):
+					open.erase(key)
 		assert_eq(open, {}, "seed %d: threads opened on these turns never closed" % seed_value)
 
 
