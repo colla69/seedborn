@@ -1,8 +1,10 @@
 ## The map screen tells right away how a fight for a region ended, in a plain line under
 ## the story, and flashes the hex of the fight: after the species' attack and after a turn
-## in which a rival attacked. The next action clears the line.
+## in which a rival attacked. The next action clears the line. The hex keeps the fight's
+## mark until the next skip starts, and a tap on it tells the fight.
 extends "res://tests/test_case.gd"
 
+const HexBoard := preload("res://src/game/hex_board.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const GameState := preload("res://src/game/game_state.gd")
@@ -47,11 +49,47 @@ func test_a_won_attack_names_the_region_the_rival_and_those_that_moved_in() -> v
 	screen.free()
 
 
-func test_the_next_action_clears_the_line_and_the_flash() -> void:
+func test_the_next_action_clears_the_line_but_the_mark_stays_until_the_next_skip() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var screen := _open_on_the_rival(game)
 	screen.get_node("%FightChoice").pressed.emit()
 	screen.get_node("%AttackButton").pressed.emit()
+	var board: Control = screen.get_node("%Board")
+	board.get("_fight_tween").custom_step(HexBoard.FIGHT_HOLD_SECONDS + HexBoard.FIGHT_FADE_SECONDS)
+	assert_eq(board.fight_glow, 0.0, "the outline faded")
+	assert_eq(board.fought, [RIVAL_REGION] as Array[int], "the mark stays after the fade")
+	_move_off(screen, game)
+	assert_true(not screen.get_node("%FightNews").visible, "the line is gone")
+	assert_eq(board.fought, [RIVAL_REGION] as Array[int], "the mark stays after an action")
+	var fights_before: int = game.contact.fights.size()
+	screen.pass_time(MapClock.step_seconds(screen) * MapClock.SLACK)
+	assert_eq(game.last_steps.size(), 1, "the next skip's first inner step ran")
+	var new_regions: Array[int] = []
+	for fight: Dictionary in game.contact.fights.slice(fights_before):
+		new_regions.append(fight["region"])
+	assert_eq(board.fought, new_regions, "only that step's fights are marked")
+	screen.free()
+
+
+func test_tapping_a_marked_hex_tells_its_fight_in_the_info_box() -> void:
+	var game := FightGame.make(["fits", "never"], ["fits"])
+	var stats := FightRule.species_attack_text(game, RIVAL_REGION)
+	var screen := _open_on_the_rival(game)
+	screen.get_node("%FightChoice").pressed.emit()
+	screen.get_node("%AttackButton").pressed.emit()
+	_move_off(screen, game)
+	screen.get_node("%Board").region_tapped.emit(RIVAL_REGION)
+	var info: String = screen.get("_info").text
+	var line := (
+		"Lost the fight for %s to the Testlings: 10 died\n%s" % [_name(game, RIVAL_REGION), stats]
+	)
+	assert_true(info.begins_with(line), "the info box starts with the fight: %s" % info)
+	screen.free()
+
+
+## Moves the species from its region to a free neighbor, an action without a fight, and
+## leaves nothing selected.
+func _move_off(screen: Control, game: RefCounted) -> void:
 	var board: Control = screen.get_node("%Board")
 	var neighbors: Array = game.region_map.regions[SPECIES_REGION]["neighbors"]
 	var free_neighbor: int = neighbors.filter(func(id: int) -> bool: return id != RIVAL_REGION)[0]
@@ -59,9 +97,6 @@ func test_the_next_action_clears_the_line_and_the_flash() -> void:
 	board.region_tapped.emit(free_neighbor)
 	screen.get_node("%MoveChoice").pressed.emit()
 	assert_true(game.populations.has(free_neighbor), "the move happened")
-	assert_true(not screen.get_node("%FightNews").visible, "the line is gone")
-	assert_eq(board.fought, [] as Array[int])
-	screen.free()
 
 
 func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> void:

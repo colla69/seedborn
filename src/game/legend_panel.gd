@@ -215,6 +215,9 @@ class Swatch:
 	var circle_edge := CLEAR
 	## The predator badge, at the top of the hex as on the board.
 	var badge := CLEAR
+	## An icon at the bottom of the hex in icon_color, as the board draws the fight icon.
+	var icon: Texture2D = null
+	var icon_color := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -239,6 +242,12 @@ class Swatch:
 			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
 			draw_rect(Rect2(badge_center - half, half * 2.0), badge)
 			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
+		if icon != null:
+			var icon_center := center + Vector2(0, radius * HexBoard.PREDATOR_LIFT)
+			var icon_half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
+			draw_texture_rect(
+				icon, Rect2(icon_center - icon_half, icon_half * 2.0), false, icon_color
+			)
 
 	func _draw_number(at: Vector2, font_size: int) -> void:
 		var font := get_theme_default_font()
