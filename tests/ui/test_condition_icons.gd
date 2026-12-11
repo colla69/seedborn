@@ -83,6 +83,7 @@ func test_each_icon_names_itself_on_hover() -> void:
 		ConditionIcons.icon("molten_rock"),
 		'[hint="Molten rock"]%s[/hint]' % _img("molten_rock", "ff6b1a")
 	)
+	assert_eq(ConditionIcons.name_of("none"), "No liquid")
 	var text := ConditionIcons.requires({"light": {"min": 2}, "liquid": {"in": ["water", "none"]}})
 	assert_eq(text.count("[hint="), text.count("[img"))
 	assert_eq(text.count("[hint="), 3)

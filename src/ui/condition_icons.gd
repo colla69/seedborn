@@ -25,6 +25,8 @@ const LIQUID_COLORS := {
 	"molten_rock": Color("ff6b1a"),
 	"none": Color("8a8a8a"),
 }
+## Names on hover that the id alone does not give.
+const NAMES := {"none": "No liquid"}
 ## Materials, and chemistries named after them, keep the icons' own white.
 const PLAIN_COLOR := Color.WHITE
 
@@ -94,6 +96,8 @@ static func hinted(bbcode: String, hint: String) -> String:
 
 ## The name of a dial, liquid or material id, such as "Molten rock" for "molten_rock".
 static func name_of(id: String) -> String:
+	if NAMES.has(id):
+		return NAMES[id]
 	var words := id.replace("_", " ")
 	return words.left(1).to_upper() + words.substr(1)
 
