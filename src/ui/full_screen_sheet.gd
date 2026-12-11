@@ -11,6 +11,8 @@
 ##   FullScreenSheet.fade_in(self)
 extends RefCounted
 
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
+
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
 const CLOSE_WIDTH := 136
@@ -58,10 +60,17 @@ static func popup(panel: Control, on_close: Callable) -> PanelContainer:
 	dim.color = DIM
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	# A swipe that starts on the dim is a scroll, so only a press that barely moves closes.
+	var press_at: Array[Vector2] = [Vector2.INF]
 	dim.gui_input.connect(
 		func(event: InputEvent) -> void:
 			var button := event as InputEventMouseButton
-			if button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
+			if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+				return
+			if button.pressed:
+				press_at[0] = button.global_position
+			elif button.global_position.distance_to(press_at[0]) <= DragScroll.DRAG_THRESHOLD:
+				press_at[0] = Vector2.INF
 				on_close.call()
 	)
 	panel.add_child(dim)

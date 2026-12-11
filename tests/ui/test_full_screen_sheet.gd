@@ -6,6 +6,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
 
 ## Each panel of the map screen, and the button that opens it.
 const PANEL_BUTTONS := {
@@ -89,6 +90,18 @@ func test_a_tap_on_the_dim_closes_the_panel() -> void:
 		assert_true(not panel.visible, "%s closes on a tap on the dim" % panel_name)
 		phone.free()
 	DirAccess.remove_absolute(SETTINGS_PATH)
+
+
+## A swipe that starts beside the popup scrolls, so it must not close the panel.
+func test_a_drag_on_the_dim_keeps_the_panel_open() -> void:
+	var phone := await _open_panel("HistoryPanel")
+	var panel: Control = Phone.screen_of(phone).get_node("HistoryPanel")
+	var sheet := (panel.get_node("Sheet") as Control).get_global_rect()
+	var start := Vector2(FullScreenSheet.GAP / 2.0, sheet.end.y + FullScreenSheet.GAP / 2.0)
+	phone.push_input(_click(start, true))
+	phone.push_input(_click(start + Vector2(0, -DragScroll.DRAG_THRESHOLD * 3), false))
+	assert_true(panel.visible, "a drag on the dim keeps the panel open")
+	phone.free()
 
 
 ## The map screen on a phone, with the panel open and faded in. Free the returned viewport.
