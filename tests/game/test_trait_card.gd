@@ -1,0 +1,118 @@
+## The trait card on the tree's sheet: its stat chips, what it leaves out, and the burst.
+extends "res://tests/test_case.gd"
+
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+const TraitCard := preload("res://src/game/trait_card.gd")
+const Story := preload("res://src/evolution/story.gd")
+
+
+func test_chips_show_the_species_value_now_and_after_a_trait_with_a_downside() -> void:
+	var game := _game_with_tusks()
+	var screen := _open_screen(game)
+	_tap(screen, "tusks")
+	var chips: Control = screen.get_node("%Body/Chips")
+	assert_eq(chips.get_child_count(), 2, "one chip per changed stat")
+	# The root gives Strength +1 over the base of 5; tusks give Strength +2 and Speed −2.
+	_expect_chip(chips.get_node("strength"), "Strength 6", "8", TraitCard.RISE_COLOR)
+	_expect_chip(chips.get_node("speed"), "Speed 5", "3", TraitCard.FALL_COLOR)
+	screen.free()
+
+
+func test_chips_of_a_held_trait_show_the_change_it_made() -> void:
+	var game := _game_with_tusks()
+	game.unlocked.append("tusks")
+	var chips := TraitCard.chips(game, game.tree[1])
+	assert_eq(chips[0], {"id": "strength", "name": "Strength", "now": 6, "after": 8})
+	assert_eq(chips[1], {"id": "speed", "name": "Speed", "now": 5, "after": 3})
+
+
+func test_the_card_has_no_tier_no_percent_and_no_cause_line() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations[1] = 10
+	var screen := _open_screen(game)
+	var card: Control = screen.get_node("%SheetColumn")
+	for entry: Dictionary in game.tree:
+		_tap(screen, entry["id"])
+		var text: String = card.all_text()
+		var cause := Story.trait_cause(entry, game.planet, game.chemistry["id"])
+		assert_true(not text.to_lower().contains("tier"), text)
+		assert_true(not text.contains("%"), text)
+		assert_true(not text.to_lower().contains(cause.to_lower()), "%s in %s" % [cause, text])
+	screen.free()
+
+
+func test_evolving_plays_the_burst_and_ends_with_the_trait_held() -> void:
+	var game := _game_with_tusks()
+	game.evolution_points = 50
+	var screen := _open_screen(game)
+	_tap(screen, "tusks")
+	var card: Control = screen.get_node("%SheetColumn")
+	var evolve: Button = screen.get_node("%UnlockButton")
+	assert_eq(evolve.text, TraitCard.EVOLVE_TEXT)
+	evolve.pressed.emit()
+	assert_true(card.is_bursting(), "the icon cracks open")
+	assert_true(game.unlocked.has("tusks"), "evolved at once")
+	var timer := screen.get_tree().create_timer(TraitCard.BURST_SECONDS + 0.1)
+	await timer.timeout
+	assert_true(not card.is_bursting(), "the burst ends")
+	assert_true(not evolve.visible, "no Evolve on a held trait")
+	assert_true(screen.get_node("%ShedButton").visible, "the card shows it held")
+	assert_true(card.all_text().contains(game.can_unlock("tusks")), card.all_text())
+	screen.free()
+
+
+func test_a_rare_trait_shimmers_and_a_plain_one_does_not() -> void:
+	var game := _game_with_tusks()
+	game.tree[1]["rare"] = true
+	var screen := _open_screen(game)
+	var card: Control = screen.get_node("%SheetColumn")
+	_tap(screen, "tusks")
+	assert_true(card.is_shimmering(), "rare")
+	_tap(screen, "root")
+	assert_true(not card.is_shimmering(), "plain")
+	screen.free()
+
+
+func _expect_chip(chip: Control, now: String, after: String, color: Color) -> void:
+	var now_label: Label = chip.find_child("Now", true, false)
+	var after_label: Label = chip.find_child("After", true, false)
+	assert_eq(now_label.text, now)
+	assert_eq(after_label.text, after)
+	assert_eq(after_label.get_theme_color("font_color"), color, now)
+
+
+func _game_with_tusks() -> RefCounted:
+	var game := GameState.new_game(42, true)
+	var root := _entry("root", 1, [])
+	root["stats"] = {"strength": 1}
+	var tusks := _entry("tusks", 2, ["root"])
+	tusks["stats"] = {"strength": 2, "speed": -2}
+	game.tree = [root, tusks]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	return game
+
+
+func _entry(id: String, tier: int, after: Array) -> Dictionary:
+	return {
+		"id": id,
+		"name": id.capitalize(),
+		"description": "A made-up trait.",
+		"kind": "body",
+		"tier": tier,
+		"after": after,
+		"excludes": [],
+		"requires": {},
+	}
+
+
+func _tap(screen: Control, trait_id: String) -> void:
+	(screen.get_node("%Canvas").get_node(NodePath(trait_id)) as Button).pressed.emit()
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
