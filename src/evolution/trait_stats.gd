@@ -28,8 +28,8 @@ static var _stats: Array = []
 
 
 ## The stats of data/stats.json in their order, each {"id", "name", "short", "color",
-## "weights"}. "weights" maps each of SITUATIONS to how much the stat counts there, from
-## LIGHTEST to HEAVIEST.
+## "icon", "weights"}. "icon" is a file name in assets/icons. "weights" maps each of
+## SITUATIONS to how much the stat counts there, from LIGHTEST to HEAVIEST.
 static func all() -> Array:
 	if _stats.is_empty():
 		_stats = JSON.parse_string(FileAccess.get_file_as_string(PATH))

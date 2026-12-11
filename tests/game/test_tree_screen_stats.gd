@@ -6,6 +6,7 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const StatIcons := preload("res://src/ui/stat_icons.gd")
 
 
 ## Every stat line a part and a material can give, at every tier, fits the stat line of a
@@ -15,12 +16,12 @@ func test_every_stat_line_the_trait_words_can_make_fits_a_node() -> void:
 		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
 	)
 	var screen := _open_screen(GameState.new_game(1, false))
-	var stats: Label = screen.get_node("%Canvas").get_child(1).get_node("Stats")
+	var stats: RichTextLabel = screen.get_node("%Canvas").get_child(1).get_node("Stats")
 	for material: Dictionary in words["materials"]:
 		for kind: String in words["parts"]:
 			for part: Dictionary in words["parts"][kind]:
 				for tier: int in range(1, TraitGenerator.TOP_TIER + 1):
-					stats.text = TraitStats.label(TraitStats.changes(part, material, tier))
+					stats.text = _line(TraitStats.changes(part, material, tier))
 					_expect_fits(stats, stats.text)
 	screen.free()
 
@@ -30,8 +31,8 @@ func test_each_node_shows_its_stat_changes_under_its_name() -> void:
 	var screen := _open_screen(game)
 	var canvas: Control = screen.get_node("%Canvas")
 	for entry: Dictionary in game.tree:
-		var stats: Label = canvas.get_node(NodePath(entry["id"])).get_node("Stats")
-		assert_eq(stats.text, TraitStats.label(entry.get(TraitStats.FIELD, {})), entry["id"])
+		var stats: RichTextLabel = canvas.get_node(NodePath(entry["id"])).get_node("Stats")
+		assert_eq(stats.text, _line(entry.get(TraitStats.FIELD, {})), entry["id"])
 		var is_root: bool = entry["id"] == TraitGenerator.ROOT_ID
 		assert_eq(stats.text.is_empty(), is_root, entry["id"])
 		_expect_fits(stats, entry["id"])
@@ -57,8 +58,13 @@ func test_names_fit_above_the_stat_line_in_the_nodes_own_font_for_10_seeds() -> 
 		screen.free()
 
 
-func _expect_fits(stats: Label, label: String) -> void:
-	var needed := stats.get_minimum_size()
+func _line(own: Dictionary) -> String:
+	return StatIcons.bbcode(own, TreeScreen.STATS_ICON_SIZE)
+
+
+## The line's text and icons fit the node, as the label lays them out.
+func _expect_fits(stats: RichTextLabel, label: String) -> void:
+	var needed := Vector2(stats.get_content_width(), stats.get_content_height())
 	var room := Vector2(TreeScreen.NODE_SIZE.x - 2 * TreeScreen.STATS_INSET, TreeScreen.STATS_ROOM)
 	assert_true(needed.x <= room.x and needed.y <= room.y, "%s needs %s" % [label, needed])
 
