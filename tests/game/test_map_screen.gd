@@ -218,8 +218,10 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	game.populations = {7: 10}
 	game.evolution_points = 3
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	screen.get_node("%StayButton").pressed.emit()
+	await Phone.lay_out()
 	var board: Control = screen.get_node("%Board")
 	var menu: Control = screen.get_node("%ActionMenu")
 	_tap(phone, board.global_position + board.center_of(7))

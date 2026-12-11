@@ -91,7 +91,10 @@ func test_each_entry_shows_its_icon_and_its_name() -> void:
 
 func _open() -> SubViewport:
 	var game := GameState.new_game(42, true)
-	return Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	Phone.screen_of(phone).get_node("%StayButton").pressed.emit()
+	return phone
 
 
 func _open_menu(phone: SubViewport) -> Control:

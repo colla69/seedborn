@@ -137,9 +137,10 @@ func _ready() -> void:
 	%DebugButton.pressed.connect(_on_debug_pressed)
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_fight_choice.pressed.connect(_on_fight_pressed)
-	var attack_glass := FullScreenSheet.glass()
-	attack_glass.set_content_margin_all(FullScreenSheet.GAP)
-	%AttackConfirm/Center/Panel.add_theme_stylebox_override("panel", attack_glass)
+	for popup: Control in [%AttackConfirm, %ChoicePopup]:
+		var glass := FullScreenSheet.glass()
+		glass.set_content_margin_all(FullScreenSheet.GAP)
+		popup.get_node("Center/Panel").add_theme_stylebox_override("panel", glass)
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
@@ -171,6 +172,11 @@ func _ready() -> void:
 	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
 	FullScreenSheet.keep_below(_top_bar, _covers())
+	# A choice must be answered, so its popup lies above every panel, and its dim takes
+	# every tap without closing it. The intro of a first launch is the one exception: a new
+	# player reads it before the first choice.
+	move_child(%ChoicePopup, -1)
+	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
 	_show_game(false)
@@ -215,7 +221,7 @@ func pass_time(delta: float) -> void:
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
-	if %ChoiceButtons.visible or %AttackConfirm.visible:
+	if %ChoicePopup.visible or %AttackConfirm.visible:
 		return false
 	for cover: Control in _covers():
 		if cover.visible:
@@ -682,15 +688,16 @@ func _show_story() -> void:
 	_show_choice()
 
 
-## The answers of the waiting choice under the story, see choice_answers.gd. While they
-## show, the clock waits for one, see clock_runs(). A rival meeting holds the clock until
-## the player fights or moves away.
+## The waiting choice in a popup over the screen, its passage and its answers, see
+## choice_answers.gd. While it shows, the clock waits for an answer, see clock_runs(). A
+## rival meeting holds the clock until the player fights or moves away.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
-	%ChoiceButtons.visible = not answers.is_empty()
+	%ChoicePopup.visible = not answers.is_empty()
 	if answers.is_empty():
 		return
+	%ChoiceText.text = %Story.text
 	%FleeButton.text = answers["first"]
 	%FleeButton.disabled = not answers["first_on"]
 	%StayButton.text = answers["second"]

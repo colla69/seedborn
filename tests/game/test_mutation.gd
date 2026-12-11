@@ -145,7 +145,7 @@ func test_the_map_holds_the_clock_while_a_mutation_waits() -> void:
 	var screen: Control = MapScreenScene.instantiate()
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
-	assert_true(screen.get_node("%ChoiceButtons").visible, "Keep it / Let it go")
+	assert_true(screen.get_node("%ChoicePopup").visible, "Keep it / Let it go")
 	assert_eq((screen.get_node("%FleeButton") as Button).text, "Keep it")
 	assert_eq((screen.get_node("%StayButton") as Button).text, "Let it go")
 	assert_true(screen.get_node("%Story").text.contains(game.mutation.passage))
@@ -155,7 +155,7 @@ func test_the_map_holds_the_clock_while_a_mutation_waits() -> void:
 	var id: String = game.mutation.pending
 	screen.get_node("%FleeButton").pressed.emit()
 	assert_true(game.unlocked.has(id), "kept")
-	assert_true(not screen.get_node("%ChoiceButtons").visible)
+	assert_true(not screen.get_node("%ChoicePopup").visible)
 	assert_true(screen.clock_runs(), "the clock runs again")
 	assert_true(screen.get_node("%Story").text.contains(game.mutation.passage), "the kept line")
 	assert_eq(game.mutation.told[0]["fact"], Mutation.KEPT)
