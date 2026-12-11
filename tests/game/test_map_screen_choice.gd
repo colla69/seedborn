@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 
 
 ## Seed 42 announces a volcano over its start region before the first turn.
@@ -54,7 +55,7 @@ func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
 	screen.get_node("%SpreadChoice").pressed.emit()
 	assert_true(game.populations.has(to), "the spread happened")
 	assert_true(flee.disabled, "nowhere to flee now")
-	var choice: Dictionary = screen._choice_beat()
+	var choice: Dictionary = ChoiceAnswers.choice_beat(game)
 	assert_eq(flee.text, choice["no_flee"])
 	assert_true(flee.text != open_text, "the label says there is nowhere to go")
 	screen.free()

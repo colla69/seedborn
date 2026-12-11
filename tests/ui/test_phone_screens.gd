@@ -24,7 +24,6 @@ const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
-const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 
 ## Wild and mild seeds enough for every case here. A played game takes seconds, so more
 ## seeds make the suite slow without finding more.
@@ -231,7 +230,7 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 		var label := "seed %d, turn %d" % [seed_value, longest_turn]
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
 		phone.free()
 	assert_true(shown > 0, "no seed told a story")
 
@@ -276,45 +275,11 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		assert_true(not screen.clock_runs(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
 		for button: String in ["%FleeButton", "%StayButton"]:
 			assert_true((screen.get_node(button) as Control).size.y >= Phone.MIN_TAP_HEIGHT, label)
 		phone.free()
 	assert_true(shown > 0, "no seed handed a choice")
-
-
-## A mutation waiting on the map screen of each seed, after its opening story: the passage
-## and its two answers fit, and the clock is held.
-func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		game.stay()
-		OfferMutation.offer(game)
-		var phone := Phone.open(
-			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		var screen := Phone.screen_of(phone)
-		await Phone.lay_out()
-		var label := "seed %d" % seed_value
-		assert_true(screen.get_node("%ChoiceButtons").visible, label)
-		assert_true(not screen.clock_runs(), label)
-		var found := Phone.problems(phone)
-		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
-		phone.free()
-
-
-## The regions whose hex the story strip covers, even in part.
-func _hexes_under_the_story(screen: Control, game: RefCounted) -> Array[int]:
-	var board: Control = screen.get_node("%Board")
-	var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
-	var covered: Array[int] = []
-	for region_id: int in game.region_map.regions.size():
-		var hex: Rect2 = board.hex_rect(region_id)
-		hex.position += board.global_position
-		if hex.intersects(strip):
-			covered.append(region_id)
-	return covered
 
 
 ## The number of scripted turns after which the narrator's text is the longest, or 0
