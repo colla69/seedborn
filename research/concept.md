@@ -276,7 +276,9 @@ of this section, they win.
   jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
   - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; was 2× and
     4×, which the owner found too slow when testing). The clock pauses itself while
-    a choice waits (an event, a rival meeting, a fight) and while a screen covers the map.
+    a choice waits (an event, a rival meeting, a fight) and while a panel covers the map.
+    Changed on 11 Dec 2026: the skill tree does not pause time. Life goes on while the
+    player chooses a trait, and a choice that opens meanwhile shows over the tree.
   - Every rate that moves with time follows one number, years per second at 1×, so the
     pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
     change it on the phone.
@@ -295,6 +297,18 @@ of this section, they win.
   every biome has a tier 1 trait that opens it. The map shows each closed region with
   the trait that opens it, and the skill tree marks the traits that open new ground, so
   the tree has a visible goal. Expanding is hard on purpose.
+- **The map screen's look** (decided 11 Dec 2026, after the owner played it on a
+  computer).
+  - Notifications sit above the map, below the top bar: the event banners and the lines
+    about events and fights. Each banner is only as tall as its text.
+  - A choice (an event, a rival meeting, a fight) opens as a popup over the screen.
+    Popups and panels (stats, history, map guide, voice, intro) are very dark glass:
+    almost opaque, with the screen beneath only just showing through.
+  - A fight leaves a mark on its hex until the next stretch of time starts, so the
+    player sees where it happened.
+  - On a computer, every icon names what it means when the mouse rests on it.
+  - The species sheet shows each stat's value first, then its name and line. Cards
+    were rejected: they work badly on a phone.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger
@@ -341,6 +355,16 @@ with an older point of this section, they win.
   small "everything else" number, so the player sees why it went as it did.
 - **Rivals attack the species**, not only the other way round, so Toughness and Stealth
   have a job while the player is not the one fighting.
+- **Rivals that live differently share the land** (decided 11 Dec 2026, after the owner
+  played it: "lot of fights but nature is actually about coexistence"). Two kinds of
+  life fight only when they live the same way. A species' niche is its three highest
+  stats. Two kinds whose niches share two or three stats are **competitors**: they fight
+  for land as before. Two kinds whose niches share one stat or none are **neighbours**:
+  they spread into each other's regions without a fight and both live there, each with
+  a little less room to grow. Niches change as traits change, so a neighbour can become
+  a competitor and fight for the regions they share. Neighbours that share a region for
+  a few turns form a **bond**: each gets +1 in the other's highest stat while they still
+  share one. The player shapes this through the traits they pick, with no new screen.
 - **Traits trade, and the downsides can be big.** A trait raises some stats and can
   lower others a lot: a shell gives Toughness and costs Speed, glass eyes give Senses and
   cost Stealth. With land weights a big downside pushes the species toward the lands
@@ -366,7 +390,8 @@ with an older point of this section, they win.
 - **Each turn:** a population grows where its traits fit the region and shrinks where
   they do not. Its size gives evolution points, which the player spends on three
   actions:
-  - **Spread:** expand into a neighbouring region that no rival holds.
+  - **Spread:** expand into a neighbouring region that no rival holds, or that a
+    neighbour holds (11 Dec 2026).
   - **Fight:** on a region a rival holds, the only action (6 Dec 2026): half the
     population attacks, and the side whose stats weigh more in the region wins (10 Dec
     2026; before, whose traits fit the region better). A tie
