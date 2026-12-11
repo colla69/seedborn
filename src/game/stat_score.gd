@@ -14,6 +14,8 @@ const PREDATOR := "predator"
 const EVENT := "event"
 const SPREAD := "spread"
 const MOVE := "move"
+const ATTACK := "attack"
+const DEFENCE := "defence"
 const DEFAULT_WEIGHT := 1
 
 

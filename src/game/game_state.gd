@@ -358,13 +358,6 @@ func _next_size(region_id: int, size: int, region_fit: int, traits: Array, step:
 	return {"births": births, "deaths": deaths, "next": mini(next, MAX_POPULATION)}
 
 
-## The rule of every fight for a region: the side whose traits fit the region better wins,
-## and on a tie the side that holds it keeps it. The loser of an attack loses those who
-## attacked; the loser of a defense loses the region and all who lived there.
-static func attacker_wins(attacker_fit: int, defender_fit: int) -> bool:
-	return attacker_fit > defender_fit
-
-
 ## The index in rivals of the rival that holds the region, or NO_RIVAL.
 func rival_at(region_id: int) -> int:
 	for index: int in rivals.size():
@@ -467,7 +460,7 @@ func _someone_in_path() -> bool:
 
 
 ## Moves half of from_id's population, rounded down, into the neighbor to_id, for no
-## evolution points. Into a rival's region the half fights for it, by attacker_wins().
+## evolution points. Into a rival's region the half fights for it, by FightRule.
 ## Returns false and changes nothing when can_spread() says no.
 func spread(from_id: int, to_id: int) -> bool:
 	if not can_spread(from_id, to_id):

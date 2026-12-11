@@ -21,8 +21,8 @@ const RIVAL_REGION := 1
 ## play that spreads, seed 130 was the first a rival ends. With rarities in the tree (issue
 ## #198), seed 129 was the only one up to 400. With openers whose part fits their land
 ## (issue #225), seeds 193 and 375 are the ones up to 400. With fit from stats (issue #238),
-## seeds 227, 231 and 343 are.
-const LOST_TO_RIVAL_SEED := 227
+## seeds 227, 231 and 343 are. With fights by stats (issue #239), seed 348 is the only one.
+const LOST_TO_RIVAL_SEED := 348
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
@@ -106,6 +106,9 @@ func test_the_answers_lead_to_different_games() -> void:
 func test_a_lost_fight_with_a_rival_is_told() -> void:
 	var game := _game_meeting_a_rival()
 	game.unlocked = ["fits", "never"] as Array[String]
+	# Toughness weighs 3 in defence: the rival's defence outweighs the species' attack.
+	game.tree.append({"id": "shell", "name": "Shell", "tier": 1, "stats": {"toughness": 200}})
+	game.rivals[0]["traits"].append("shell")
 	game.end_turn()
 	assert_true(game.contact.fight(game))
 	game.end_turn()
@@ -188,6 +191,49 @@ func test_no_spoken_passage_of_the_printed_seeds_says_a_line_twice() -> void:
 						var where := "seed %d, turn %d: %s" % [seed_value, turn, sentence]
 						assert_true(not said.has(sentence), where)
 						said[sentence] = true
+
+
+## With fights by stats, a rival can win the same border fight again and again. Seed 27
+## told "Once more it came to a fight with the Quopax. They lost it. Some of them died at
+## the border." at stretches 9, 13 and 19 (review of #258): one game tells each fight
+## sentence once at most.
+func test_no_printed_game_tells_a_fight_sentence_twice() -> void:
+	var fights: Array[String] = [
+		"rival_fight_lost", "rival_fight_won", "rival_land_theirs", "rival_land_ours"
+	]
+	for mild: bool in [true, false]:
+		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
+		for seed_value: int in seeds:
+			var game := GameState.new_game(seed_value, mild)
+			var told: Dictionary = {}
+			for turn: int in range(1, PrintStories.STORY_TURNS + 1):
+				ScriptedPlay.play_turn(game)
+				for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+					for beat: Dictionary in passage:
+						if beat["thread"] != "rival" or not fights.has(beat["fact"]):
+							continue
+						var where := "seed %d, turn %d: %s" % [seed_value, turn, beat["text"]]
+						assert_true(not told.has(beat["text"]), where)
+						told[beat["text"]] = true
+
+
+## A fight line holds for a fight by the species' attack or the rival's (enemy_facts.gd), so
+## it must not say who attacked. "Again they went against the {rival}" was false when the
+## rival attacked, and "Again the {rival} came at the border" when the species did (review
+## of #258).
+func test_no_fight_again_line_says_who_attacked() -> void:
+	var said_by_one_side: Array[String] = [
+		"went against", "came at", "came home", "held it", "attacked", "struck"
+	]
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Narration.DEFAULT_PATH))
+	for thread: Dictionary in data["threads"]:
+		for beat: String in Narration.BEATS:
+			for case: Dictionary in thread["beats"].get(beat, []):
+				if not ["rival_fight_lost", "rival_fight_won"].has(case["fact"]):
+					continue
+				for line: String in case.get("again", []):
+					for words: String in said_by_one_side:
+						assert_true(not line.contains(words), "%s: %s" % [case["fact"], line])
 
 
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits

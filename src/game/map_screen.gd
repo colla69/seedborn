@@ -12,6 +12,7 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
+const FightRule := preload("res://src/game/fight_rule.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -649,8 +650,13 @@ func _show_new_fights() -> void:
 	_board.flash_fights(regions)
 
 
-## Such as "Lost the fight for Plains to the Velkari: 23 died". Not the narrator's text.
+## Such as "Lost the fight for Plains to the Velkari: 23 died", and under it the stats
+## that decided it, as FightRule.fight_text() gives them. Not the narrator's text.
 func _fight_text(fight: Dictionary) -> String:
+	return "%s\n%s" % [_fight_outcome(fight), fight["stats"]]
+
+
+func _fight_outcome(fight: Dictionary) -> String:
 	var region: String = _game.biome_name(_game.region_map.regions[fight["region"]]["biome"])
 	var rival: String = _game.rivals[fight["rival"]]["name"]
 	var count: int = fight["count"]
@@ -863,10 +869,8 @@ func _fight_detail() -> String:
 	if not blocker.is_empty():
 		return blocker
 	var going := _spreading()
-	var fit: int = _game.fit(_target)
-	var rival_fit: int = _game.rival_fit(_game.rival_at(_target), _target)
-	var outcome := "you win" if GameState.attacker_wins(fit, rival_fit) else "all %d die" % going
-	return "%d attack · fit %d%% vs %d%% · %s" % [going, fit, rival_fit, outcome]
+	var outcome := "you win" if FightRule.species_wins(_game, _target) else "all %d die" % going
+	return "%d attack · %s\n%s" % [going, outcome, FightRule.species_attack_text(_game, _target)]
 
 
 ## Why a spread from _selected to _target cannot happen, or "" when it can.
@@ -885,13 +889,12 @@ func _spreading() -> int:
 
 
 ## Whether a fight for _target is one the species would lose, all attackers dying.
-## A tie is a loss, as GameState.attacker_wins() decides.
+## A tie is a loss, as FightRule decides.
 func _losing_attack() -> bool:
-	var rival: int = _game.rival_at(_target)
 	return (
-		rival != GameState.NO_RIVAL
+		_game.rival_at(_target) != GameState.NO_RIVAL
 		and _game.can_spread(_selected, _target)
-		and not GameState.attacker_wins(_game.fit(_target), _game.rival_fit(rival, _target))
+		and not FightRule.species_wins(_game, _target)
 	)
 
 
