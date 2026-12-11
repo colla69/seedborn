@@ -437,15 +437,6 @@
     {
       "id": "rival",
       "subject": "rival",
-      "hook": {"lines": [
-        "Would the {rival} share the land, or fight for it?",
-        "The {rival} watched them across the border, and neither side looked away.",
-        "Was there room here for two kinds, or only for one?"
-      ], "spoken": [
-        "Would the other kind share the land, or fight for it?",
-        "The other kind watched them across the border, and neither side looked away.",
-        "Was there room here for two kinds, or only for one?"
-      ]},
       "repeat": 3,
       "book": ["peak"],
       "book_once": true,

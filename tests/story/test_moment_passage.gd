@@ -75,10 +75,10 @@ func test_a_beat_after_the_lead_is_told_in_its_follows_form() -> void:
 	beat["slots"] = slots
 	beat["text"] = narration._filled(case["lines"][1], slots)
 	beat["line"] = 1
-	var lead := _beat("planet_event", "peak")
-	lead["slots"] = {"event": "volcano", "where": "the Highlands"}
+	var lead := _beat(Narration.EVOLVED_THREAD, "close")
+	lead["slots"] = {"trait": "Gale Limbs", "region": "Highlands"}
 	# A lead that names the species, so no line of the beat is changed to name it.
-	lead["text"] = "The storm hit the %s." % game.species_name
+	lead["text"] = "The %s grew Gale Limbs." % game.species_name
 	var told := MomentPassage.told(narration, game, [beat, lead] as Array[Dictionary])
 	assert_eq(told[0], lead)
 	assert_eq(told[1]["text"], narration._filled(case["follows"][1], slots))
@@ -116,7 +116,12 @@ func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
 	assert_eq(told[1]["text"], narration._filled(case["lines"][1], slots))
 
 
-func test_over_the_story_seeds_only_a_linked_beat_takes_a_follows_form() -> void:
+## Review of #274: "The border went to the Ilurune… Because of it, the Crystal Spires could
+## hold them now", and "The wait was over: the volcano had come. With that, the Braskvex
+## grew to a great crowd in the Plains." A follows form opens with a cause, so it comes only
+## after a trait evolved, on the want or the predators the trait answered, with nothing
+## unlinked between the two.
+func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause() -> void:
 	var followed := 0
 	for seed_value: int in SEEDS:
 		var game: RefCounted = PlayedGames.played(seed_value)
@@ -132,8 +137,32 @@ func test_over_the_story_seeds_only_a_linked_beat_takes_a_follows_form() -> void
 					continue
 				followed += 1
 				var label := "seed %d: %s" % [seed_value, entry["told"]]
-				assert_true(MomentPassage.is_linked(passage[0], entry), label)
+				assert_eq(passage[0]["thread"], Narration.EVOLVED_THREAD, label)
+				for before: int in range(1, index + 1):
+					assert_true(MomentPassage.is_linked(passage[0], passage[before]), label)
 	assert_true(followed > 0, "no beat took a follows form")
+
+
+func test_the_beats_linked_to_the_lead_come_right_after_it() -> void:
+	var game := GameState.new_game(5, true)
+	var lead := _beat(Narration.EVOLVED_THREAD, "close")
+	lead["slots"] = {"region": "Crystal Spires"}
+	var fight := _beat("rival", "peak")
+	var peak := _beat("want", "peak")
+	peak["slots"] = {"region": "Crystal Spires"}
+	var beats: Array[Dictionary] = [fight, peak, lead]
+	var ordered := MomentPassage._ordered(game.narration, beats)
+	assert_eq(ordered, [lead, peak, fight] as Array[Dictionary])
+
+
+## Review of #274: "The wait was over: the volcano had come. With that, the Braskvex grew to
+## a great crowd in the Plains." Sharing a land is no cause.
+func test_a_beat_in_the_land_of_an_event_is_not_its_effect() -> void:
+	var event := _beat("planet_event", "peak")
+	event["slots"] = {"event": "volcano", "where": "the Plains", "region": "Plains"}
+	var crowd := _beat("numbers", "peak")
+	crowd["slots"] = {"region": "Plains"}
+	assert_true(not MomentPassage.is_linked(event, crowd))
 
 
 ## Review of #274: "With it, the Open Sea beside them lay open at last. Because of it, the
@@ -158,16 +187,12 @@ func test_no_passage_tells_both_the_trait_and_the_peak_that_open_a_land() -> voi
 					assert_true(not same_land, "seed %d: %s" % [seed_value, entry["text"]])
 
 
-## Review of #274: "The Kirola won the fight… Would the Threnkari share the land, or fight
-## for it?"
-func test_a_passage_that_tells_a_fight_has_no_rival_hook() -> void:
+## Review of #274: a rival met is told by its choice, which ends the passage, and its other
+## open beats are fights. A rival hook could never be told, yet its spoken lines would go
+## on the list to record.
+func test_the_rival_thread_has_no_hook() -> void:
 	var game := GameState.new_game(5, true)
-	var fight := _beat("rival", "open")
-	fight["fact"] = "rival_fight_won"
-	fight["slots"] = {"rival": "Threnkari"}
-	fight["text"] = "The %s won the fight." % game.species_name
-	var told := MomentPassage.told(game.narration, game, [fight] as Array[Dictionary])
-	assert_eq(told.size(), 1)
+	assert_true(not game.narration._kinds["rival"].has(MomentPassage.HOOK))
 
 
 ## Review of #274: "The cinder maws were still out there, and the Kirola were still hungry."

@@ -10,14 +10,13 @@ extends RefCounted
 
 const Passage := preload("res://src/story/passage.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
-## The slots that tie a beat to the lead when both hold the same value. A land is named
-## bare in {region} and {home}, and as "the Plains" in {where}.
-const TIES: Array[String] = ["region", "home", "where", "predators", "rival"]
-const WHOLE_PLANET := "whole planet"
 const WANT := "want"
-## The facts of a rival thread's fight. A passage that tells one has no rival hook: "Would
-## the Threnkari share the land?" right after a fight with them asks what it just told.
-const FIGHTS: Array[String] = ["rival_fight_lost", "rival_fight_won"]
+## The thread of a trait evolved, as narration.gd names it; that file preloads this one.
+const EVOLVED := "evolved"
+## The beats a trait evolved leads to, by the slot they share with it. These are the only
+## causes the game holds (UnlockReasons): the want of the land the trait opened, and the
+## predators it wards off. Sharing a land with a storm or a fight is no cause.
+const CAUSES := {"region": WANT, "predators": "predator"}
 ## The weight of a beat's moment, by "<thread>/<beat>" or else by "<thread>": the lowest
 ## leads. A trait evolved or drifting, an event that arrives or ends, a fight that ends, new
 ## land reached, a rival or a predator met, numbers that rose or fell. Any other is QUIET.
@@ -65,8 +64,9 @@ static func told(
 	var ordered := _ordered(narration, beats)
 	_tell_opened_land_once(narration, ordered)
 	for index: int in range(1, ordered.size()):
-		if is_linked(ordered[0], ordered[index]):
-			_follow(narration, ordered[index])
+		if not is_linked(ordered[0], ordered[index]):
+			break
+		_follow(narration, ordered[index])
 	var hook := _hook(narration, ordered)
 	if not hook.is_empty() and narration._fits(ordered, hook):
 		ordered.append(hook)
@@ -83,13 +83,19 @@ static func keep_own_line(entry: Dictionary) -> void:
 		entry.erase(ALONE)
 
 
-## The beats by weight, the lead first, in the order picked within one weight. A choice
-## the game hands the player stays last: it is the passage's question.
+## The beats by weight, the lead first, in the order picked within one weight, but with the
+## beats linked to the lead right after it: a cause opener points at the beat before it.
+## A choice the game hands the player stays last: it is the passage's question.
 static func _ordered(narration: RefCounted, beats: Array[Dictionary]) -> Array[Dictionary]:
-	var ordered: Array[Dictionary] = []
+	var by_weight: Array[Dictionary] = []
 	for weight: int in QUIET + 1:
 		for beat: Dictionary in beats:
 			if not _is_choice(narration, beat) and weight_of(beat) == weight:
+				by_weight.append(beat)
+	var ordered: Array[Dictionary] = by_weight.slice(0, 1)
+	for linked: bool in [true, false]:
+		for beat: Dictionary in by_weight.slice(1):
+			if is_linked(by_weight[0], beat) == linked:
 				ordered.append(beat)
 	ordered.append_array(
 		beats.filter(func(beat: Dictionary) -> bool: return _is_choice(narration, beat))
@@ -106,23 +112,22 @@ static func _is_choice(narration: RefCounted, beat: Dictionary) -> bool:
 	return [narration.CHOICE_FACT, narration.RIVAL_CHOICE_FACT].has(beat["fact"])
 
 
-## Whether the game links the beat to the lead: both name the same land, predators or rival.
-## Most "follows" forms open with a cause, such as "Because of it,", so only a linked beat
-## is told in one; any other keeps its own line, as a storm in one land did not cause births
-## in another.
+## Whether the game links the beat to the lead as its effect: the lead is a trait evolved,
+## and the beat is the want of the land it opened or the predators it wards off. Most
+## "follows" forms open with a cause, such as "Because of it,", so any other beat keeps its
+## own line.
 static func is_linked(lead: Dictionary, beat: Dictionary) -> bool:
-	var lead_ties := _ties(lead)
-	return _ties(beat).any(func(tie: String) -> bool: return lead_ties.has(tie))
-
-
-static func _ties(beat: Dictionary) -> Array[String]:
-	var ties: Array[String] = []
-	for key: String in TIES:
-		var value: String = beat["slots"].get(key, "")
-		value = value.trim_prefix("the ")
-		if not value.is_empty() and value != WHOLE_PLANET:
-			ties.append(value)
-	return ties
+	if lead["thread"] != EVOLVED:
+		return false
+	for slot: String in CAUSES:
+		var value: String = lead["slots"].get(slot, "")
+		if (
+			not value.is_empty()
+			and beat["thread"] == CAUSES[slot]
+			and beat["slots"].get(slot, "") == value
+		):
+			return true
+	return false
 
 
 ## When the trait evolved opens a land whose own peak is in the passage, the trait is told
@@ -175,8 +180,6 @@ static func _hook(narration: RefCounted, beats: Array[Dictionary]) -> Dictionary
 		var kind: Dictionary = narration._kinds.get(opened["thread"], {})
 		if opened["beat"] != "open" or not kind.has(HOOK):
 			continue
-		if _tells_a_fight(beats, opened):
-			return {}
 		var told_before: Array = narration.record.filter(
 			func(entry: Dictionary) -> bool:
 				return entry.get("thread", "") == opened["thread"] and entry["beat"] == HOOK
@@ -196,17 +199,6 @@ static func _hook(narration: RefCounted, beats: Array[Dictionary]) -> Dictionary
 			"line": line,
 		}
 	return {}
-
-
-static func _tells_a_fight(beats: Array[Dictionary], opened: Dictionary) -> bool:
-	return beats.any(
-		func(beat: Dictionary) -> bool:
-			return (
-				beat["thread"] == opened["thread"]
-				and beat["subject"] == opened["subject"]
-				and FIGHTS.has(beat["fact"])
-			)
-	)
 
 
 ## Names the species in the first "they" of the passage that means them, unless a line

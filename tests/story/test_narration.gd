@@ -238,7 +238,9 @@ func test_a_passage_tells_its_beats_by_the_weight_of_their_moment() -> void:
 					var is_choice := [Narration.CHOICE_FACT, Narration.RIVAL_CHOICE_FACT].has(
 						beat["fact"]
 					)
-					if not is_choice and beat["beat"] != MomentPassage.HOOK:
+					# A beat the lead caused comes right after it, whatever its weight.
+					var is_effect := MomentPassage.is_linked(passage[0], beat)
+					if not is_choice and not is_effect and beat["beat"] != MomentPassage.HOOK:
 						weights.append(MomentPassage.weight_of(beat))
 				var sorted := weights.duplicate()
 				sorted.sort()
