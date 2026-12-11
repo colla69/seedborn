@@ -1,35 +1,41 @@
-## An opaque sheet that covers the screen below its top bar, with a title and a Close
-## button at the top, so nothing of the screen beneath shows through its text. A panel
-## fills the returned column below the title row. keep_below() lets the panels start below
-## the bar, so the bar stays visible and its buttons work while one is open.
+## A popup of very dark glass over the screen below its top bar, with a title and a Close
+## button at the top. A light dim lies behind it, and a tap on the dim closes the popup as
+## Close does. The popup is never wider than MAX_WIDTH and stays centred on a wider window.
+## A panel fills the returned column below the title row. keep_below() lets the panels
+## start below the bar, so the bar stays visible and its buttons work while one is open.
 ##
 ##   var column := FullScreenSheet.build(self, "Voice", "CloseButton", close)
 ##   column.add_child(my_slider)
 ##   FullScreenSheet.keep_below(%TopBar, [self])
+##   # in open():
+##   FullScreenSheet.fade_in(self)
 extends RefCounted
 
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
 const CLOSE_WIDTH := 136
-const BACKGROUND := Color(0.12, 0.12, 0.14, 1)
-## Below the top bar, which keeps room for a phone's status bar above it.
+## Very dark glass: almost opaque, with the screen beneath only just showing through.
+const GLASS := Color(0.06, 0.06, 0.08, 0.92)
+const GLASS_RADIUS := 16
+const GLASS_BORDER := Color(1, 1, 1, 0.12)
+const GLASS_BORDER_WIDTH := 1
+const DIM := Color(0, 0, 0, 0.35)
+## The gap between the popup and the edges of the area below the top bar.
+const GAP := 16
+const MAX_WIDTH := 720
+const FADE_SECONDS := 0.15
+## Inside the popup, around its column.
 const MARGIN_TOP := 16
 const MARGIN_SIDE := 24
 const MARGIN_BOTTOM := 32
 const SEPARATION := 16
 
 
-## Adds a full-screen sheet named "Sheet" to panel and returns the column inside it.
-## The sheet takes every tap, so none reaches the screen beneath.
+## Adds a popup named "Sheet" to panel, with a title row, and returns the column inside it.
 static func build(
 	panel: Control, title: String, close_name: String, on_close: Callable
 ) -> VBoxContainer:
-	var sheet := PanelContainer.new()
-	sheet.name = "Sheet"
-	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	sheet.add_theme_stylebox_override("panel", background())
-	panel.add_child(sheet)
+	var sheet := popup(panel, on_close)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", MARGIN_SIDE)
 	margin.add_theme_constant_override("margin_right", MARGIN_SIDE)
@@ -43,6 +49,49 @@ static func build(
 	return column
 
 
+## Adds the dim named "Dim" and an empty popup named "Sheet" to panel, a control that fills
+## the area below the top bar, and returns the popup. A tap on the dim calls on_close. The
+## dim and the popup take every tap, so none reaches the screen beneath.
+static func popup(panel: Control, on_close: Callable) -> PanelContainer:
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = DIM
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(
+		func(event: InputEvent) -> void:
+			var button := event as InputEventMouseButton
+			if button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
+				on_close.call()
+	)
+	panel.add_child(dim)
+	var sheet := PanelContainer.new()
+	sheet.name = "Sheet"
+	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	sheet.add_theme_stylebox_override("panel", glass())
+	sheet.anchor_left = 0.5
+	sheet.anchor_right = 0.5
+	sheet.anchor_bottom = 1.0
+	sheet.offset_top = GAP
+	sheet.offset_bottom = -GAP
+	panel.add_child(sheet)
+	var fit := func() -> void:
+		var width := clampf(panel.size.x - 2 * GAP, 0.0, MAX_WIDTH)
+		sheet.offset_left = -width / 2.0
+		sheet.offset_right = width / 2.0
+	panel.resized.connect(fit)
+	fit.call()
+	return sheet
+
+
+## Fades panel in, once it is shown.
+static func fade_in(panel: Control) -> void:
+	if not panel.is_inside_tree():
+		return
+	panel.modulate.a = 0.0
+	panel.create_tween().tween_property(panel, "modulate:a", 1.0, FADE_SECONDS)
+
+
 ## Moves the top of each cover, a control that fills the screen, to the bottom of bar, now
 ## and whenever the bar changes its size or place.
 static func keep_below(bar: Control, covers: Array[Control]) -> void:
@@ -54,9 +103,12 @@ static func keep_below(bar: Control, covers: Array[Control]) -> void:
 	fit.call()
 
 
-static func background() -> StyleBoxFlat:
+static func glass() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = BACKGROUND
+	style.bg_color = GLASS
+	style.set_corner_radius_all(GLASS_RADIUS)
+	style.border_color = GLASS_BORDER
+	style.set_border_width_all(GLASS_BORDER_WIDTH)
 	return style
 
 
