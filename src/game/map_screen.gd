@@ -574,8 +574,7 @@ func _predator_info(region_id: int) -> String:
 	return text + ". Protects: %s" % ", ".join(protections)
 
 
-## The three stats of the species that weigh most in the situation in the region, with
-## their values, such as "STL 5 · SEN 4 · TGH 3".
+## The species' three heaviest stats for the situation in the region: "STL 5 · SEN 4 · TGH 3".
 func _heaviest(situation: String, region_id: int) -> String:
 	var stats := TraitStats.of(_game.species_traits())
 	return StatScore.heaviest_text(stats, situation, _game.weights_of(region_id))
