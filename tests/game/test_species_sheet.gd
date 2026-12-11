@@ -5,10 +5,19 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
-const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+## The words a stat's line must hold, one of them, for each situation where it weighs most.
+const SITUATION_WORDS := {
+	"growth": ["grow"],
+	"attack": ["attack"],
+	"defence": ["attacker", "fight"],
+	"predator": ["predator"],
+	"event": ["event"],
+	"spread": ["spread"],
+	"move": ["moving", "moves", "way"],
+}
 
 
 func test_the_sheet_lists_the_eight_stats_in_order() -> void:
@@ -101,16 +110,26 @@ func test_a_tap_on_the_life_line_opens_the_sheet() -> void:
 
 
 func test_each_line_names_the_situations_where_the_stat_weighs_most() -> void:
-	var stat := {TraitStats.WEIGHTS: {}}
 	for situation: String in TraitStats.SITUATIONS:
-		stat[TraitStats.WEIGHTS][situation] = TraitStats.LIGHTEST
-	stat[TraitStats.WEIGHTS]["attack"] = TraitStats.HEAVIEST
-	assert_eq(SpeciesSheet.weighs_most_line(stat), "Weighs most in attacks.")
-	stat[TraitStats.WEIGHTS]["spread"] = TraitStats.HEAVIEST
-	stat[TraitStats.WEIGHTS]["move"] = TraitStats.HEAVIEST
-	assert_eq(SpeciesSheet.weighs_most_line(stat), "Weighs most in attacks, spreading and moving.")
-	for situation: String in TraitStats.SITUATIONS:
-		assert_true(SpeciesSheet.SITUATION_NAMES.has(situation), situation)
+		assert_true(SITUATION_WORDS.has(situation), situation)
+	for stat: Dictionary in TraitStats.all():
+		var line: String = String(stat.get("line", "")).to_lower()
+		assert_true(not line.is_empty(), "%s has a line" % stat["id"])
+		for situation: String in TraitStats.weighs_most(stat):
+			var named := false
+			for word: String in SITUATION_WORDS[situation]:
+				named = named or line.contains(word)
+			assert_true(named, "%s: %s names %s" % [stat["id"], line, situation])
+
+
+func test_each_row_shows_the_line_of_its_stat() -> void:
+	var screen := _open(GameState.new_game(42, true))
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	for stat: Dictionary in TraitStats.all():
+		var row: Node = sheet.find_child(stat["id"], true, false)
+		assert_eq((row.find_child("Line", true, false) as Label).text, stat["line"])
+	screen.free()
 
 
 func _open(game: RefCounted) -> Control:

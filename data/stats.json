@@ -1,34 +1,42 @@
 [
   {
     "id": "fertility", "name": "Fertility", "short": "FER", "color": "#7ed957", "icon": "stat_fertility.svg",
+    "line": "More young: the species grows and spreads faster.",
     "weights": {"growth": 3, "attack": 1, "defence": 1, "predator": 1, "event": 2, "spread": 3, "move": 1}
   },
   {
     "id": "strength", "name": "Strength", "short": "STR", "color": "#e5533d", "icon": "stat_strength.svg",
+    "line": "Hits harder when it attacks.",
     "weights": {"growth": 1, "attack": 3, "defence": 2, "predator": 2, "event": 1, "spread": 1, "move": 1}
   },
   {
     "id": "toughness", "name": "Toughness", "short": "TGH", "color": "#b08d57", "icon": "stat_toughness.svg",
+    "line": "Takes more harm before it dies, in fights and from predators.",
     "weights": {"growth": 1, "attack": 1, "defence": 3, "predator": 3, "event": 2, "spread": 1, "move": 1}
   },
   {
     "id": "stealth", "name": "Stealth", "short": "STL", "color": "#8a7fd1", "icon": "stat_stealth.svg",
+    "line": "Stays unseen by attackers and predators.",
     "weights": {"growth": 1, "attack": 2, "defence": 3, "predator": 3, "event": 1, "spread": 1, "move": 2}
   },
   {
     "id": "senses", "name": "Senses", "short": "SEN", "color": "#f2c94c", "icon": "stat_senses.svg",
+    "line": "Notices danger early: predators, planet events and the way ahead.",
     "weights": {"growth": 1, "attack": 1, "defence": 2, "predator": 3, "event": 3, "spread": 2, "move": 3}
   },
   {
     "id": "speed", "name": "Speed", "short": "SPD", "color": "#4cc3f2", "icon": "stat_speed.svg",
+    "line": "Gets there first: attacks, spreading and moving.",
     "weights": {"growth": 1, "attack": 3, "defence": 1, "predator": 2, "event": 1, "spread": 3, "move": 3}
   },
   {
     "id": "hardiness", "name": "Hardiness", "short": "HRD", "color": "#5fbfa0", "icon": "stat_hardiness.svg",
+    "line": "Holds on in hard times: grows well and outlasts planet events.",
     "weights": {"growth": 3, "attack": 1, "defence": 1, "predator": 1, "event": 3, "spread": 2, "move": 2}
   },
   {
     "id": "cunning", "name": "Cunning", "short": "CUN", "color": "#e07ad1", "icon": "stat_cunning.svg",
+    "line": "Outwits others when it attacks and when it moves.",
     "weights": {"growth": 1, "attack": 3, "defence": 1, "predator": 1, "event": 1, "spread": 1, "move": 3}
   }
 ]
