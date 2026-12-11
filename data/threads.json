@@ -429,6 +429,11 @@
           ], "spoken": [
             "The land they had fought for was theirs. The other kind kept its distance.",
             "They held their side. The other kind kept its distance."
+          ]},
+          {"fact": "rival_borders", "no_peak": true, "lines": [
+            "In the end, neither kind crossed. The border with the {rival} became just another edge of their land."
+          ], "spoken": [
+            "In the end, neither kind crossed. The border with the other kind became just another edge of their land."
           ]}
         ]
       }

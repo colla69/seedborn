@@ -18,7 +18,6 @@ const STORY_TURNS := 45
 static var _cache: Dictionary = {}
 static var _stories: Dictionary = {}
 static var _died_on: Dictionary = {}
-static var _story_games: Dictionary = {}
 
 
 static func played(seed_value: int) -> RefCounted:
@@ -53,7 +52,6 @@ static func passages_of(seed_value: int) -> Array[Array]:
 			if game.populations.is_empty() and _died_on[seed_value] < 0:
 				_died_on[seed_value] = turn
 		_stories[seed_value] = turns
-		_story_games[seed_value] = game
 	return _stories[seed_value]
 
 
@@ -62,12 +60,6 @@ static func passages_of(seed_value: int) -> Array[Array]:
 static func died_on(seed_value: int) -> int:
 	passages_of(seed_value)
 	return _died_on[seed_value]
-
-
-## The game of passages_of() as it stands after its last turn. Shared like played().
-static func story_game(seed_value: int) -> RefCounted:
-	passages_of(seed_value)
-	return _story_games[seed_value]
 
 
 ## A new game of the seed, played as played() plays it.
