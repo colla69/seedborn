@@ -353,9 +353,9 @@
           {"fact": "rival_fight_lost",
             "again": [
             "Once more it came to a fight with the {rival}. They lost it. Some of them died at the border.",
-            "The {rival} beat them back at the border yet again. Fewer of them came home.",
+            "The {rival} beat them back at the border yet again. There were fewer of them after.",
             "Another fight with the {rival}, and another loss. The border stayed where the {rival} wanted it.",
-            "Again they went against the {rival}, and again they lost. Their dead were left at the border."
+            "Again it came to a fight with the {rival}, and again they lost. Their dead lay at the border."
           ],
             "lines": [
             "The old quarrel with the {rival} broke out again at the border. The {rival} won. They came out of it fewer than they went in.",
@@ -367,7 +367,7 @@
           {"fact": "rival_fight_won",
             "again": [
             "Once more it came to a fight with the {rival}. They won it. The {rival} gave way at the border.",
-            "Again the {rival} came at the border, and again they held it.",
+            "Again it came to blows with the {rival}, and again they won.",
             "Another fight with the {rival}, and another win. The {rival} pulled back once more.",
             "Once again the fight at the border went their way. The {rival} drew back."
           ],
