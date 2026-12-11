@@ -42,7 +42,7 @@ func test_the_sheet_holds_the_clock_while_it_is_open() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	screen.get_node("%StayButton").pressed.emit()
-	(screen.get_node("%SpeedBar").get_node("Speed4Button") as Button).pressed.emit()
+	(screen.get_node("%SpeedBar").get_node("Speed10Button") as Button).pressed.emit()
 	assert_true(screen.clock_runs(), "the clock runs before the sheet opens")
 	screen.get_node("%SpeciesButton").pressed.emit()
 	assert_true(not screen.clock_runs(), "the sheet holds the clock")

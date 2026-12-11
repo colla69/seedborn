@@ -66,7 +66,7 @@ with "at the end of each turn" and "each stretch of time" above, this wins.
   at 1×.
 - Moments close together make one passage, not a stack.
 - Each passage goes into the book as it is written, so the book grows during play.
-- At 2× and 4× the passages still show as text and go into the book; only the voice is
+- At 5× and 10× the passages still show as text and go into the book; only the voice is
   silent.
 
 Decided on 30 Nov 2026: when the species spreads or moves back into a land the story
@@ -255,7 +255,8 @@ of this section, they win.
 - **Time runs on a clock** (decided 6 Dec 2026; replaces the skip button). Time passes on
   its own, and the player sees it happen: populations rise and fall smoothly instead of
   jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
-  - The player can pause, and run time faster at 2× and 4×. The clock pauses itself while
+  - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; it
+    was 2× and 4×, which the owner found too slow when testing). The clock pauses itself while
     a choice waits (an event, a rival meeting, a fight) and while a screen covers the map.
   - Every rate that moves with time follows one number, years per second at 1×, so the
     pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
