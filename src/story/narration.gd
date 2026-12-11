@@ -25,6 +25,7 @@ const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const EventFacts := preload("res://src/story/event_facts.gd")
 const Passage := preload("res://src/story/passage.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -47,6 +48,9 @@ const END_THREAD := "end"
 ## told first on the turn after the choice.
 const RETURN_THREAD := "return"
 const RETURN_FACT := "returned"
+## The thread of a trait the species shed. It has a single beat, told first on the turn
+## after the choice, as a return's.
+const SHED_THREAD := "shed"
 ## The two forms of every beat, each held to the phone's limits.
 const FORMS: Array[String] = ["text", "spoken"]
 ## The choices that take the species into a region, noted with {"region"} and "held".
@@ -190,6 +194,7 @@ var _kinds: Dictionary = {}
 var _kind_order: Array[String] = []
 var _end: Array = []
 var _return: Array = []
+var _shed: Array = []
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
 var _left: Dictionary = {}
 ## The open threads, oldest first: {"id", "subject", "next" (index in BEATS), "slots"}.
@@ -301,7 +306,7 @@ func tell_moment(game: RefCounted, turn: int) -> Array[Dictionary]:
 
 
 ## Adds the player's choice on this turn to the record: choice is "spread", "move",
-## "unlock", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
+## "unlock", "shed", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
 ## slots the names its line may use, {"region"}, {"trait"} or {"event"}, and for a flee
 ## also {"where"}, the land they left; extra goes into the entry: an unlock's "why", or "to",
 ## the region id a spread, move or flee went into. Call it for a spread or a move before
@@ -363,7 +368,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		# The first end that holds tells the cause, such as a rival that took their last land.
 		told.append(_beat(end_thread, _holding(_end, game, end_thread)))
 		return told
-	var returns := _return_beats()
+	var returns: Array[Dictionary] = MomentBeats.of(self)
 	var choice_thread := _choice_thread(game)
 	# Told after the open threads' beats, as every new thread is, but its room is kept.
 	var reserved: Array[Dictionary] = []
@@ -462,26 +467,6 @@ func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
 		beat["text"] = _filled(case["lines"][beat["line"]], thread["slots"])
 		if _fits(told + beats, beat):
 			beats.append(beat)
-	return beats
-
-
-## A beat for each spread or move since the last passage that went back into a land they
-## had left: without it the story told the step back as nothing, or as a new land. The
-## caller keeps those that fit beside the choice beat, whose room comes first.
-func _return_beats() -> Array[Dictionary]:
-	var beats: Array[Dictionary] = []
-	for entry: Dictionary in record.slice(_record_told):
-		if entry["kind"] != RECORD_CHOICE:
-			continue
-		if not entry.get("returning", false):
-			continue
-		var thread := {
-			"id": RETURN_THREAD,
-			"subject": -1,
-			"next": CLOSE,
-			"slots": {"region": entry["slots"]["region"]}
-		}
-		beats.append(_beat(thread, _return[0]))
 	return beats
 
 
@@ -973,3 +958,4 @@ func _load(path: String) -> void:
 			_choice_kinds[kind["subject"]] = kind["id"]
 	_end = data["end"]
 	_return = data["return"]
+	_shed = data[SHED_THREAD]

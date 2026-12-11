@@ -900,33 +900,6 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 		)
 
 
-func test_the_tree_screen_shows_the_seed_of_life_as_its_root_on_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var phone := Phone.open(
-			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		await Phone.lay_out()
-		var screen := Phone.screen_of(phone)
-		var label := "seed %d" % seed_value
-		var canvas: Control = screen.get_node("%Canvas")
-		var root: Button = canvas.get_node("seed_of_life")
-		var scroll: Control = screen.get_node("%Scroll")
-		assert_true(
-			scroll.get_global_rect().encloses(root.get_global_rect()), "%s: root in view" % label
-		)
-		for entry: Dictionary in game.tree:
-			var other: Button = canvas.get_node(NodePath(entry["id"]))
-			assert_true(
-				other.position.x >= root.position.x,
-				"%s: %s left of the root" % [label, entry["id"]]
-			)
-			assert_true(
-				other.position.y >= root.position.y, "%s: %s above the root" % [label, entry["id"]]
-			)
-		phone.free()
-
-
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)

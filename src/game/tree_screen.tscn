@@ -117,3 +117,10 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Unlock"
+
+[node name="ShedButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Shed"
+autowrap_mode = 3

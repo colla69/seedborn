@@ -59,6 +59,12 @@
       "Soon all of them carried {trait}.",
       "{trait} spread through their kind.",
       "Among them, {trait} took hold."
+    ],
+    "shed": [
+      "Then {trait} faded from their young.",
+      "Over many lives, they lost {trait}.",
+      "{trait} grew rare, and then was gone.",
+      "Their kind let {trait} go."
     ]
   },
   "unlocks_grouped": [
