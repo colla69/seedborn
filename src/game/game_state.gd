@@ -30,6 +30,7 @@ const TraitLands := preload("res://src/story/trait_lands.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
+const SpeciesName := preload("res://src/world/species_name.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
@@ -206,6 +207,8 @@ var land_weights: Dictionary = {}
 ## The native rival species, as RivalGenerator.generate() makes them. Their populations
 ## change each turn by the species' rules. A region holds the species or one rival, never both.
 var rivals: Array[Dictionary] = []
+## The name of the player's species, as SpeciesName.of() makes it.
+var species_name: String = ""
 ## The choice of a rival met, fight or move away, and every fight with the rivals.
 var contact: RefCounted = RivalContact.new()
 ## The trait a skip offers now and then: keep it or let it go.
@@ -249,6 +252,10 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.rivals = RivalGenerator.generate(
 		seed_value, game.tree, game.region_map, game.start_region, game.opened_by
 	)
+	var rival_names: Array[String] = []
+	for rival: Dictionary in game.rivals:
+		rival_names.append(rival["name"])
+	game.species_name = SpeciesName.of(seed_value, rival_names)
 	var announced: Array = game.upcoming(ANNOUNCE_TURNS)
 	for event: Dictionary in announced:
 		game._log_announcement(event)

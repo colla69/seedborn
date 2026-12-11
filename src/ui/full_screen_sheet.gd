@@ -50,6 +50,7 @@ static func background() -> StyleBoxFlat:
 static func _header(title: String, close_name: String, on_close: Callable) -> HBoxContainer:
 	var header := HBoxContainer.new()
 	var label := Label.new()
+	label.name = "Title"
 	label.text = title
 	label.theme_type_variation = &"TitleLabel"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
