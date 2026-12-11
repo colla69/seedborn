@@ -5,7 +5,7 @@
 ## seed plays the same game at every speed and frame rate.
 ##
 ##     var clock: RefCounted = GameClock.new(game)
-##     clock.speed = GameClock.SPEED_2X
+##     clock.speed = GameClock.SPEED_5X
 ##     clock.advance(delta)
 ##     var shown: int = clock.shown_population(region_id)
 ##
@@ -22,9 +22,9 @@ const YEARS_PER_STEP := float(GameState.SKIP_YEARS) / GameState.SKIP_STEPS
 
 const SPEED_PAUSED := 0
 const SPEED_1X := 1
-const SPEED_2X := 2
-const SPEED_4X := 4
-const SPEEDS: Array[int] = [SPEED_PAUSED, SPEED_1X, SPEED_2X, SPEED_4X]
+const SPEED_5X := 5
+const SPEED_10X := 10
+const SPEEDS: Array[int] = [SPEED_PAUSED, SPEED_1X, SPEED_5X, SPEED_10X]
 
 ## The pace at 1×. The Debug screen lets the owner try others on a phone.
 var years_per_second: float = YEARS_PER_SECOND

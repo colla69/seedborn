@@ -28,14 +28,34 @@ func test_one_step_at_1x_after_its_seconds() -> void:
 	assert_eq(game.last_steps.size(), 1)
 
 
-func test_one_step_at_2x_after_half_the_seconds() -> void:
+func test_one_step_at_5x_after_a_fifth_of_the_seconds() -> void:
 	var game: RefCounted = GameState.new_game(SEED, false)
 	var clock: RefCounted = GameClock.new(game)
-	clock.speed = GameClock.SPEED_2X
-	clock.advance(_step_seconds() * 0.49)
+	clock.speed = GameClock.SPEED_5X
+	clock.advance(_step_seconds() * 0.19)
 	assert_eq(game.last_steps.size(), 0, "not yet")
 	clock.advance(_step_seconds() * 0.02)
 	assert_eq(game.last_steps.size(), 1)
+
+
+## A frame at 10× can cover several inner steps: each runs, in order, so the game is the
+## same as at 1× in small frames.
+func test_a_skip_at_10x_in_large_frames_plays_the_same_game_as_at_1x() -> void:
+	# Half a step past the last skip's end, so rounding neither drops nor adds a step.
+	var steps: float = SKIPS * GameState.SKIP_STEPS + 0.5
+	var slow: RefCounted = GameState.new_game(SEED, false)
+	var slow_clock: RefCounted = GameClock.new(slow)
+	for _frame: int in roundi(steps * 10):
+		slow_clock.advance(_step_seconds() / 10.0)
+	var fast: RefCounted = GameState.new_game(SEED, false)
+	var fast_clock: RefCounted = GameClock.new(fast)
+	fast_clock.speed = GameClock.SPEED_10X
+	var frames: int = ceili(steps / 3.0)
+	assert_true(steps / frames > 2.0, "each frame runs more than one step")
+	for _frame: int in frames:
+		fast_clock.advance(_step_seconds() * steps / frames / GameClock.SPEED_10X)
+	assert_eq(fast.turn, 1 + SKIPS)
+	_assert_same_game(fast, slow)
 
 
 func test_paused_clock_never_steps() -> void:
@@ -96,8 +116,9 @@ func test_seconds_per_step_follows_the_pace_and_the_speed() -> void:
 	var clock: RefCounted = GameClock.new(GameState.new_game(SEED, false))
 	assert_eq(clock.seconds_per_step(), _step_seconds())
 	clock.years_per_second = GameClock.YEARS_PER_SECOND * 2.0
-	clock.speed = GameClock.SPEED_4X
-	assert_eq(clock.seconds_per_step(), _step_seconds() / 8.0)
+	clock.speed = GameClock.SPEED_10X
+	var expected: float = _step_seconds() / 20.0
+	assert_true(is_equal_approx(clock.seconds_per_step(), expected), str(expected))
 	clock.speed = GameClock.SPEED_PAUSED
 	assert_eq(clock.seconds_per_step(), INF)
 
@@ -105,14 +126,14 @@ func test_seconds_per_step_follows_the_pace_and_the_speed() -> void:
 func test_a_saved_clock_restores_its_place_and_speed() -> void:
 	var game: RefCounted = GameState.new_game(SEED, false)
 	var clock: RefCounted = GameClock.new(game)
-	clock.speed = GameClock.SPEED_2X
+	clock.speed = GameClock.SPEED_5X
 	clock.advance(_step_seconds() * 0.75)
 	var years: float = clock.years_into_skip()
 	assert_true(years > GameClock.YEARS_PER_STEP, "past the first step: %s" % years)
 	var again: RefCounted = GameClock.new(game)
 	again.restore(clock.saved())
 	assert_eq(again.years_into_skip(), years)
-	assert_eq(again.speed, GameClock.SPEED_2X)
+	assert_eq(again.speed, GameClock.SPEED_5X)
 
 
 func _step_seconds() -> float:
