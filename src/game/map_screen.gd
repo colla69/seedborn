@@ -12,6 +12,7 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitReport := preload("res://src/game/fit_report.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
+const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
@@ -79,6 +80,7 @@ var _selected := -1
 var _target := -1
 var _biome_names: Dictionary = {}
 var _history: Control
+var _species_sheet: Control
 var _voice_panel: Control
 var _legend: Control
 var _intro: Control
@@ -142,6 +144,10 @@ func _ready() -> void:
 	_history = HistoryPanel.new()
 	add_child(_history)
 	_history.region_chosen.connect(_show_region)
+	_species_sheet = SpeciesSheet.new()
+	add_child(_species_sheet)
+	%SpeciesButton.pressed.connect(_on_species_pressed)
+	%Stats.gui_input.connect(_on_species_pressed)
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
@@ -154,7 +160,7 @@ func _ready() -> void:
 	add_child(_intro)
 	%IntroButton.pressed.connect(_on_intro_pressed)
 	%BurgerButton.pressed.connect(_on_burger_pressed)
-	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
+	for entry: Button in [%SpeciesButton, %IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
@@ -202,7 +208,7 @@ func clock_runs() -> bool:
 		return false
 	if %ChoiceButtons.visible or %AttackConfirm.visible:
 		return false
-	for cover: Control in [_history, _voice_panel, _legend, _intro, _burger_menu]:
+	for cover: Control in [_history, _species_sheet, _voice_panel, _legend, _intro, _burger_menu]:
 		if cover.visible:
 			return false
 	return true
@@ -336,6 +342,16 @@ func _on_history_pressed() -> void:
 	_target = -1
 	_show_selection()
 	_history.open(_game)
+
+
+## Opens the Species sheet: from the burger menu with no event, or on a tap on the "Life:" line.
+func _on_species_pressed(event: InputEvent = null) -> void:
+	var press := event as InputEventMouseButton
+	if event and not (press and press.pressed and press.button_index == MOUSE_BUTTON_LEFT):
+		return
+	_target = -1
+	_show_selection()
+	_species_sheet.open(_game)
 
 
 ## The menu opens below the burger button, its right edge under the button's.

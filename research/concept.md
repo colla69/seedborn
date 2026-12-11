@@ -304,7 +304,8 @@ with an older point of this section, they win.
   own weights, and no weight is zero: every point evolved helps everywhere, more in some
   places than others. For example, an attack weighs Strength, Speed and Cunning most;
   a predator weighs Stealth, Senses and Toughness most. The exact weights are open for
-  playtesting.
+  playtesting. The first weights, from 1 to 3, are in `data/stats.json` (11 Dec 2026);
+  the Species sheet names where each stat weighs 3.
 - **The land changes the weights.** In the Deep Caves Senses weighs more, on open
   Plains Speed, in the Volcanic Vents Hardiness. The same fight plays differently in
   different land, so where to live is part of the strategy. Fit to a region is the

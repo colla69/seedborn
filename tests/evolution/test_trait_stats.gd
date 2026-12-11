@@ -20,6 +20,29 @@ func test_the_eight_stats_are_in_order_with_a_short_name_and_a_color() -> void:
 		assert_true(Color.html_is_valid(stat["color"]), stat["id"])
 
 
+## No weight is zero, and each stat weighs most somewhere (concept, 10 Dec 2026).
+func test_every_stat_weighs_in_every_situation_and_most_in_one() -> void:
+	for stat: Dictionary in TraitStats.all():
+		assert_eq(stat[TraitStats.WEIGHTS].size(), TraitStats.SITUATIONS.size(), stat["id"])
+		for situation: String in TraitStats.SITUATIONS:
+			var weight := int(stat[TraitStats.WEIGHTS][situation])
+			assert_true(
+				weight >= TraitStats.LIGHTEST and weight <= TraitStats.HEAVIEST,
+				"%s in %s" % [stat["id"], situation]
+			)
+		assert_true(not TraitStats.weighs_most(stat).is_empty(), stat["id"])
+
+
+func test_weighs_most_lists_the_heaviest_situations_in_order() -> void:
+	var stat := {TraitStats.WEIGHTS: {}}
+	for situation: String in TraitStats.SITUATIONS:
+		stat[TraitStats.WEIGHTS][situation] = TraitStats.LIGHTEST
+	stat[TraitStats.WEIGHTS]["move"] = TraitStats.HEAVIEST
+	stat[TraitStats.WEIGHTS]["growth"] = TraitStats.HEAVIEST
+	stat[TraitStats.WEIGHTS]["attack"] = 2
+	assert_eq(TraitStats.weighs_most(stat), ["growth", "move"] as Array[String])
+
+
 func test_every_generated_trait_rises_in_a_stat_and_names_only_known_stats() -> void:
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
