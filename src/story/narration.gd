@@ -247,6 +247,10 @@ var _skip := -1
 ## The keys of the threads that built in this skip, and the threads closed in it, so a
 ## thread does not build twice, or close and open again, within one skip.
 var _built_in_skip: Dictionary = {}
+## The threads opened in the current skip. They build no sooner than the next skip, as a
+## build of its own made a passage of one line in seed 175's 6th stretch. A passage that
+## tells a choice may still build them, as its choice alone may be too short.
+var _opened_in_skip: Dictionary = {}
 var _closed_in_skip: Array[Dictionary] = []
 ## Whether a short passage goes on with the open threads: true for a quiet passage, false
 ## for one told for a moment, which has a moment of its own to tell.
@@ -288,6 +292,7 @@ func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 	if turn != _skip:
 		_skip = turn
 		_built_in_skip.clear()
+		_opened_in_skip.clear()
 		_closed_in_skip.clear()
 	var told := _tell(game)
 	for beat: Dictionary in told:
@@ -394,7 +399,9 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		var due := _due(thread, game)
 		if due.is_empty():
 			continue
-		if due["index"] == BUILD and _built_in_skip.has(_key(thread)):
+		var key := _key(thread)
+		var waits := _opened_in_skip.has(key) and choice_thread.is_empty()
+		if due["index"] == BUILD and (_built_in_skip.has(key) or waits):
 			continue
 		var beat := _beat(thread, due["case"], due["index"])
 		if _is_told_gone(beat, told):
@@ -586,6 +593,7 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 				continue
 			told.append(beat)
 			thread["next"] = BUILD
+			_opened_in_skip[_key(thread)] = true
 			_open.append(thread)
 			_ever_opened[told_as] = true
 
