@@ -15,8 +15,8 @@ var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
 
 func test_screen_opens_on_a_new_game() -> void:
 	var screen := _open_screen(null)
-	assert_eq(screen.get_node("%Turn").text, "Year 0")
-	assert_eq(screen.get_node("%Points").text, "%d EP" % GameState.START_POINTS)
+	assert_eq(screen.get_node("%TopBar/%Turn").text, "Year 0")
+	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % GameState.START_POINTS)
 	screen.free()
 
 
@@ -25,8 +25,8 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 	var screen := _open_screen(game)
 	MapClock.run_skip(screen)
 	assert_eq(game.turn, 2)
-	assert_eq(screen.get_node("%Turn").text, _year_after_one_skip)
-	assert_eq(screen.get_node("%Points").text, "%d EP" % game.evolution_points)
+	assert_eq(screen.get_node("%TopBar/%Turn").text, _year_after_one_skip)
+	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points)
 	screen.free()
 
 
@@ -226,7 +226,7 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 		not menu.get_global_rect().intersects(field),
 		"a shrunk board moves the menu: %s on %s" % [menu.get_global_rect(), field]
 	)
-	_tap(phone, (screen.get_node("%Turn") as Control).get_global_rect().get_center())
+	_tap(phone, (screen.get_node("%TopBar/%Turn") as Control).get_global_rect().get_center())
 	assert_true(not menu.visible, "a tap outside closes the menu")
 	assert_eq(board.selected, 7, "and keeps the selection")
 	assert_eq(game.populations, {7: 10})
@@ -281,7 +281,7 @@ func test_debug_then_back_keeps_the_game() -> void:
 	assert_eq(debug.get_node("%SeedEdit").text, "42")
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, _year_after_one_skip)
+	assert_eq(back.get_node("%TopBar/%Turn").text, _year_after_one_skip)
 	screen.free()
 	debug.free()
 	back.free()
@@ -299,7 +299,7 @@ func test_debug_new_seed_then_back_starts_a_game_on_that_seed() -> void:
 	edit.text_submitted.emit("7")
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Year 0")
+	assert_eq(back.get_node("%TopBar/%Turn").text, "Year 0")
 	var shown := _debug_view_of(back)
 	assert_eq(shown.get_node("%SeedEdit").text, "7")
 	assert_true(shown.get_node("%MildToggle").button_pressed, "Mild stays on")
@@ -317,7 +317,7 @@ func test_debug_typed_seed_then_back_starts_a_game_on_that_seed() -> void:
 	(debug.get_node("%SeedEdit") as LineEdit).text = "7"
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, "Year 0")
+	assert_eq(back.get_node("%TopBar/%Turn").text, "Year 0")
 	var shown := _debug_view_of(back)
 	assert_eq(shown.get_node("%SeedEdit").text, "7")
 	for node: Node in [screen, debug, back, shown]:
@@ -334,7 +334,7 @@ func test_debug_invalid_typed_seed_then_back_keeps_the_game() -> void:
 	(debug.get_node("%SeedEdit") as LineEdit).text = "abc"
 	debug.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, _year_after_one_skip)
+	assert_eq(back.get_node("%TopBar/%Turn").text, _year_after_one_skip)
 	var shown := _debug_view_of(back)
 	assert_eq(shown.get_node("%SeedEdit").text, "42")
 	for node: Node in [screen, debug, back, shown]:
@@ -352,7 +352,7 @@ func test_debug_mild_toggle_then_back_starts_a_game_with_that_setting() -> void:
 		debug.get_node("%MildToggle").button_pressed = not mild
 		debug.get_node("%BackButton").pressed.emit()
 		var back: Control = root.get_node("MapScreen")
-		assert_eq(back.get_node("%Turn").text, "Year 0")
+		assert_eq(back.get_node("%TopBar/%Turn").text, "Year 0")
 		var shown := _debug_view_of(back)
 		assert_eq(shown.get_node("%SeedEdit").text, "42")
 		assert_eq(shown.get_node("%MildToggle").button_pressed, not mild)
@@ -373,7 +373,7 @@ func test_debug_globe_and_back_twice_keeps_the_game() -> void:
 	var debug_again: Control = root.get_node("Main")
 	debug_again.get_node("%BackButton").pressed.emit()
 	var back: Control = root.get_node("MapScreen")
-	assert_eq(back.get_node("%Turn").text, _year_after_one_skip)
+	assert_eq(back.get_node("%TopBar/%Turn").text, _year_after_one_skip)
 	for node: Node in [screen, debug, preview, debug_again, back]:
 		node.free()
 

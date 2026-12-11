@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/top_bar.gd" id="1_bar"]
+[ext_resource type="Texture2D" path="res://assets/icons/year.svg" id="2_year"]
+[ext_resource type="Texture2D" path="res://assets/icons/points.svg" id="3_points"]
+[ext_resource type="Texture2D" path="res://assets/icons/survival.svg" id="4_survival"]
+[ext_resource type="Texture2D" path="res://assets/ui/species.svg" id="5_species"]
+
+[node name="TopBar" type="HBoxContainer"]
+theme_override_constants/separation = 8
+script = ExtResource("1_bar")
+
+[node name="Values" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="TurnRow" type="HFlowContainer" parent="Values"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 0
+
+[node name="YearValue" type="HBoxContainer" parent="Values/TurnRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="YearIcon" type="TextureRect" parent="Values/TurnRow/YearValue"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = ExtResource("2_year")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Turn" type="Label" parent="Values/TurnRow/YearValue"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Year 0"
+
+[node name="PointsValue" type="HBoxContainer" parent="Values/TurnRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PointsIcon" type="TextureRect" parent="Values/TurnRow/PointsValue"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = ExtResource("3_points")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Points" type="Label" parent="Values/TurnRow/PointsValue"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 EP"
+
+[node name="SurvivalValue" type="HBoxContainer" parent="Values"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SurvivalIcon" type="TextureRect" parent="Values/SurvivalValue"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+texture = ExtResource("4_survival")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Survival" type="Label" parent="Values/SurvivalValue"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallLabel"
+text = "Life: 0 in 0 regions"
+autowrap_mode = 3
+
+[node name="StatsButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+tooltip_text = "Stats"
+icon = ExtResource("5_species")
+icon_alignment = 1
+expand_icon = true

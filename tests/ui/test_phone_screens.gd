@@ -77,7 +77,7 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"name": "species",
 			"scene": MapScreenScene,
 			"setup": on_game,
-			"after": _press.bind("%SpeciesButton", SpeciesSheet.SLIDE_SECONDS)
+			"after": _press.bind("%TopBar/%StatsButton", SpeciesSheet.SLIDE_SECONDS)
 		},
 		{
 			"name": "map guide",
@@ -97,6 +97,12 @@ func test_every_button_on_every_screen_is_tall_enough_to_tap() -> void:
 			"scene": TreeScreenScene,
 			"setup": on_game,
 			"after": _open_sheet.bind(game.tree[0]["id"])
+		},
+		{
+			"name": "tree species",
+			"scene": TreeScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%TopBar/%StatsButton", SpeciesSheet.SLIDE_SECONDS)
 		},
 		{
 			"name": "globe of the game",
@@ -197,7 +203,7 @@ func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
 		await Phone.lay_out()
 		var news: Label = screen.get_node("%EventNews")
 		var label := "seed %d" % seed_value
-		assert_true(screen.get_node("%Survival").visible, label)
+		assert_true(screen.get_node("%TopBar/%Survival").visible, label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		if news.visible and not TurnHint.text(game).is_empty():
@@ -369,7 +375,7 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 			_assert_the_action_menu_is_readable(screen)
 		var board: Control = screen.get_node("%Board")
 		var menu: Control = screen.get_node("%ActionMenu")
-		var top_bar: Control = screen.get_node("%Turn").get_parent().get_parent().get_parent()
+		var top_bar: Control = screen.get_node("%TopBar")
 		for target: int in game.region_map.regions.size():
 			var source: int = game.region_map.regions[target]["neighbors"][0]
 			game.populations = {source: 10}
@@ -562,9 +568,10 @@ func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> 
 			assert_eq(mark.visible, opens, label)
 			if opens and entry["tier"] == 1:
 				marked += 1
-				var lines: Array[String] = screen.worth_lines(entry["id"])
-				var ground := "Opens new ground: %s." % ", ".join(game.opens_ground(entry["id"]))
-				assert_true(lines.has(ground), "%s: %s" % [label, lines])
+				(canvas.get_node(NodePath(entry["id"])) as Button).pressed.emit()
+				var text: String = screen.get_node("%SheetColumn").all_text()
+				var ground := "Opens %s" % ", ".join(game.opens_ground(entry["id"]))
+				assert_true(text.contains(ground), "%s: %s" % [label, text])
 		assert_true(marked > 0, "seed %d marks no tier 1 trait" % seed_value)
 		phone.free()
 
@@ -632,14 +639,14 @@ func test_the_voice_panel_fits_a_phone() -> void:
 	phone.free()
 
 
-## While History, Species or Voice is open, an opaque sheet covers the whole screen, so
-## nothing of the map shows through its text. The Voice slider has a visible track across
-## the screen's width, and its switch is as large as a button.
-func test_the_history_species_and_voice_sheets_cover_the_whole_screen_opaquely() -> void:
+## While History, Species or Voice is open, an opaque sheet covers the screen below the top
+## bar, so nothing of the map shows through its text. The Voice slider has a visible track
+## across the screen's width, and its switch is as large as a button.
+func test_the_history_species_and_voice_sheets_cover_the_screen_below_the_bar() -> void:
 	var game := GameState.new_game(42, true)
 	var buttons := {
 		"HistoryPanel": "%HistoryButton",
-		"SpeciesSheet": "%SpeciesButton",
+		"SpeciesSheet": "%TopBar/%StatsButton",
 		"VoicePanel": "%VoiceButton"
 	}
 	for panel_name: String in buttons:
@@ -653,8 +660,10 @@ func test_the_history_species_and_voice_sheets_cover_the_whole_screen_opaquely()
 		var sheet: Control = screen.get_node(panel_name).get_node("Sheet")
 		assert_true(sheet.is_visible_in_tree(), panel_name)
 		var area := sheet.get_global_rect()
+		var top := roundi((screen.get_node("%TopBar") as Control).get_global_rect().end.y)
 		assert_eq(
-			Rect2i(area.position.round(), area.size.round()), Rect2i(Vector2i.ZERO, Phone.SIZE)
+			Rect2i(area.position.round(), area.size.round()),
+			Rect2i(0, top, Phone.SIZE.x, Phone.SIZE.y - top)
 		)
 		var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
 		assert_true(style != null and style.draw_center, "%s has a filled panel" % panel_name)
@@ -780,7 +789,7 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	await _press(screen, "%SpeciesButton", SpeciesSheet.SLIDE_SECONDS)
+	await _press(screen, "%TopBar/%StatsButton", SpeciesSheet.SLIDE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	assert_eq(scroll.get_child(0).get_child_count(), 8, "eight stats")
 	await _expect_fit_scrolled_to_both_ends(phone, scroll)
@@ -915,13 +924,14 @@ func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
 ## Taps every trait, then the one whose sheet text is the longest, and waits until the
 ## sheet has slid up.
 func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
-	var details: RichTextLabel = screen.get_node("%Details")
+	var card: Control = screen.get_node("%SheetColumn")
 	var longest := ""
 	var longest_size := -1
 	for entry: Dictionary in game.tree:
 		(screen.get_node("%Canvas").get_node(NodePath(entry["id"])) as Button).pressed.emit()
-		if details.get_parsed_text().length() > longest_size:
-			longest_size = details.get_parsed_text().length()
+		var text: String = card.all_text()
+		if text.length() > longest_size:
+			longest_size = text.length()
 			longest = entry["id"]
 	await _open_sheet(screen, longest)
 

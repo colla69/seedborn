@@ -29,8 +29,8 @@ const BIOME_LINES := {
 }
 const SWATCH_SIZE := Vector2(64, 64)
 const DIM_COLOR := Color(0, 0, 0, 0.5)
-## Room for a phone's status bar at the top, as on the map screen.
-const MARGIN_TOP := 64
+## The panel starts below the map's top bar.
+const MARGIN_TOP := FullScreenSheet.MARGIN_TOP
 const MARGIN_SIDE := 24
 const MARGIN_BOTTOM := 32
 const PADDING := 24
@@ -99,9 +99,9 @@ func close() -> void:
 	hide()
 
 
-## A tap closes the panel wherever it lands; a press that moves farther is a drag that
-## scrolls. The panel lies over the Map guide button and takes its press, so a tap there only
-## closes it.
+## A tap on the panel closes it wherever it lands; a press that moves farther is a drag that
+## scrolls. A tap above it, on the top bar, is left to the bar's buttons: the Map guide
+## button closes the panel itself.
 func _input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if not visible or button == null or button.button_index != MOUSE_BUTTON_LEFT:
@@ -111,7 +111,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var tapped := _press_at.distance_to(button.position) <= DragScroll.DRAG_THRESHOLD
 	_press_at = NO_PRESS
-	if tapped:
+	if tapped and get_global_rect().has_point(button.position):
 		close()
 
 

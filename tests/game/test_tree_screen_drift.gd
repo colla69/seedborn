@@ -22,7 +22,7 @@ func test_a_fading_trait_has_the_drift_mark_and_says_when_it_is_lost() -> void:
 	mark = screen.get_node("%Canvas").get_node(NodePath(id)).get_node("Drift")
 	assert_true(mark.visible, "announced")
 	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
-	var details: String = screen.get_node("%Details").text
+	var details: String = screen.get_node("%SheetColumn").all_text()
 	var skips_left := TraitDrift.DRIFT_SKIPS - TraitDrift.DRIFT_WARN_SKIPS
 	assert_true(details.contains("Fading: lost in %d skips" % skips_left), details)
 	screen.free()

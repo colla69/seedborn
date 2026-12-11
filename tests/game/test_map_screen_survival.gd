@@ -22,7 +22,7 @@ static func _never() -> Dictionary:
 func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
-	var survival: Label = screen.get_node("%Survival")
+	var survival: Label = screen.get_node("%TopBar/%Survival")
 	assert_eq(survival.text, "Life: %d in 1 region" % game.total_population())
 	var before: int = game.total_population()
 	_end_turn(screen)
@@ -49,14 +49,14 @@ func test_survival_line_is_red_after_a_loss_only() -> void:
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 50}
 	var screen := _open_screen(game)
-	var survival: Label = screen.get_node("%Survival")
+	var survival: Label = screen.get_node("%TopBar/%Survival")
 	_end_turn(screen)
 	assert_true(not survival.has_theme_color_override("font_color"), "a gain is not red")
 	game.unlocked = ["never"] as Array[String]
 	_end_turn(screen)
 	assert_true(game.last_population_change < 0, "the population fell")
 	assert_true(survival.text.ends_with(" %d" % game.last_population_change), survival.text)
-	assert_eq(survival.get_theme_color("font_color"), screen.LOSS_COLOR)
+	assert_eq(survival.get_theme_color("font_color"), screen.get_node("%TopBar").LOSS_COLOR)
 	screen.free()
 
 
@@ -90,7 +90,7 @@ func test_seed_42_shows_a_hint_after_the_first_turn() -> void:
 	assert_true(not hint.is_empty(), "seed 42 has a hint")
 	var news: Label = screen.get_node("%EventNews")
 	assert_true(news.visible and news.text.contains(hint), news.text)
-	assert_true(screen.get_node("%Survival").text.begins_with("Life: "), "survival line")
+	assert_true(screen.get_node("%TopBar/%Survival").text.begins_with("Life: "), "survival line")
 	screen.free()
 
 

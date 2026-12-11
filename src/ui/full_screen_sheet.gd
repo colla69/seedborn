@@ -1,17 +1,19 @@
-## An opaque sheet that covers the whole screen, with a title and a Close button at the
-## top, so nothing of the screen beneath shows through its text. A panel fills the
-## returned column below the title row.
+## An opaque sheet that covers the screen below its top bar, with a title and a Close
+## button at the top, so nothing of the screen beneath shows through its text. A panel
+## fills the returned column below the title row. keep_below() lets the panels start below
+## the bar, so the bar stays visible and its buttons work while one is open.
 ##
 ##   var column := FullScreenSheet.build(self, "Voice", "CloseButton", close)
 ##   column.add_child(my_slider)
+##   FullScreenSheet.keep_below(%TopBar, [self])
 extends RefCounted
 
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
 const CLOSE_WIDTH := 136
 const BACKGROUND := Color(0.12, 0.12, 0.14, 1)
-## Room for a phone's status bar at the top, as on the map screen.
-const MARGIN_TOP := 64
+## Below the top bar, which keeps room for a phone's status bar above it.
+const MARGIN_TOP := 16
 const MARGIN_SIDE := 24
 const MARGIN_BOTTOM := 32
 const SEPARATION := 16
@@ -39,6 +41,17 @@ static func build(
 	margin.add_child(column)
 	column.add_child(_header(title, close_name, on_close))
 	return column
+
+
+## Moves the top of each cover, a control that fills the screen, to the bottom of bar, now
+## and whenever the bar changes its size or place.
+static func keep_below(bar: Control, covers: Array[Control]) -> void:
+	var fit := func() -> void:
+		for cover: Control in covers:
+			var top := cover.get_parent_control().get_global_rect().position.y
+			cover.offset_top = bar.get_global_rect().end.y - top
+	bar.item_rect_changed.connect(fit)
+	fit.call()
 
 
 static func background() -> StyleBoxFlat:
