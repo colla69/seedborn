@@ -17,7 +17,9 @@ static func at(fit: int) -> Dictionary:
 	var stats := {}
 	for id: String in TraitStats.ids():
 		stats[id] = -TraitStats.BASE
-	stats[CARRIER] = ceili(fit * GameState.FIT_REFERENCE / float(GameState.FIT_MAX)) - TraitStats.BASE
+	stats[CARRIER] = (
+		ceili(fit * GameState.FIT_REFERENCE / float(GameState.FIT_MAX)) - TraitStats.BASE
+	)
 	return {"requires": {}, "stats": stats}
 
 

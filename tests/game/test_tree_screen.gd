@@ -8,6 +8,7 @@ const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 ## About 48 dp on a typical phone.
 const TOUCH_MIN := 88.0
@@ -310,11 +311,13 @@ func test_panel_of_a_locked_trait_on_seed_42_tells_what_it_is_worth() -> void:
 
 
 func test_panel_shows_the_fit_change_of_the_held_regions_at_most_three() -> void:
-	var game := GameState.new_game(42, true)
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
 	game.events = []
 	game.tree = [_entry("root", 1, []), _entry("never", 1, []), _entry("rival_a", 2, ["rival_b"])]
 	game.tree.append(_entry("rival_b", 3, ["rival_a"]))
-	game.tree[1]["requires"] = {"light": {"min": 9}}
+	game.tree[0]["stats"] = FitTraits.full()["stats"]
+	# Half of the root's fit taken away.
+	game.tree[1]["stats"] = {FitTraits.CARRIER: -floori(GameState.FIT_REFERENCE / 2.0)}
 	game.tree[3]["after"] = ["rival_a"]
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1
@@ -324,8 +327,11 @@ func test_panel_shows_the_fit_change_of_the_held_regions_at_most_three() -> void
 	var screen := _open_screen(game)
 	_tap(screen, "never")
 	var details: String = screen.get_node("%Details").text
-	var line := details.split("\n")[3]
-	assert_true(line.begins_with("Where you live: "), line)
+	var lines := Array(details.split("\n")).filter(
+		func(each: String) -> bool: return each.begins_with("Where you live: ")
+	)
+	assert_eq(lines.size(), 1, details)
+	var line: String = lines[0] if lines.size() == 1 else ""
 	assert_eq(line.count("100% → 50%"), 3, line)
 	_tap(screen, "rival_a")
 	details = screen.get_node("%Details").text
