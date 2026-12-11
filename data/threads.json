@@ -669,6 +669,17 @@
             "Years went by, and their numbers in the crowded land stayed high. Those packed years became the ordinary ones.",
             "In the crowded land, the many did not grow fewer. A full land was now the only kind they knew.",
             "Season after season, the crowded land filled a little more. The press of bodies there was now the usual."
+          ]},
+          {"fact": "region_full", "after": ["region_levelled"], "lines": [
+            "Another kind of life lived in the {region} too. Their numbers there never grew past what the two could share.",
+            "The {region} was not theirs alone. They shared it with another kind, and their crowd there grew no more.",
+            "In the {region}, another kind of life took its share. From then on, their numbers there stayed where they were.",
+            "Others lived in the {region} beside them, in their own way. The land fed both, and it would never hold more of them."
+          ], "spoken": [
+            "Another kind of life lived in the crowded land too. Their numbers there never grew past what the two could share.",
+            "The crowded land was not theirs alone. They shared it with another kind, and their crowd there grew no more.",
+            "In the crowded land, another kind of life took its share. From then on, their numbers there stayed where they were.",
+            "Others lived in the crowded land beside them, in their own way. The land fed both, and it would never hold more of them."
           ]}
         ]
       }

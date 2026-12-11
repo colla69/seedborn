@@ -127,6 +127,8 @@ const RECORD_CHOICE := "choice"
 ##   more of those there at the last tell;
 ## - region_levelled: the species holds the region, within LEVEL_BAND of its number at
 ##   the last tell;
+## - region_full: the species holds the region, as many there as GameState.cap() lets
+##   live there: a rival neighbour shares it, and they cannot grow past it;
 ## - returned: the player spread or moved back into a land the story had told them gone
 ##   from, by a flee or a gone beat.
 ## The facts of the predators and the rivals are in src/story/enemy_facts.gd.
@@ -171,7 +173,11 @@ const FACTS: Array[String] = [
 	"region_hungry",
 	"region_crashed",
 	"region_levelled",
+	"region_full",
 	RETURN_FACT,
+]
+const NUMBERS_FACTS: Array[String] = [
+	"region_boom", "region_hungry", "region_crashed", "region_levelled", "region_full"
 ]
 const FEW := 5
 const THRIVING := 60
@@ -667,7 +673,7 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 		return _holds_species_fact(fact, game)
 	if fact.begins_with("life_"):
 		return _holds_life_fact(fact, game)
-	if fact in ["region_boom", "region_hungry", "region_crashed", "region_levelled"]:
+	if fact in NUMBERS_FACTS:
 		return _holds_numbers_fact(fact, game, subject)
 	return _holds_region_fact(fact, game, subject)
 
@@ -689,9 +695,8 @@ func _holds_life_fact(fact: String, game: RefCounted) -> bool:
 
 ## The facts of what the stretch that ended did to the numbers in the region.
 func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	if not game.populations.has(subject):
-		return false
-	var size: int = game.populations[subject]
+	# 0 when the species holds the region no more, and then no fact holds.
+	var size: int = game.populations.get(subject, 0)
 	var before: int = _before.get(subject, 0)
 	var deaths: Dictionary = game.story.deaths.get(subject, {})
 	match fact:
@@ -699,12 +704,14 @@ func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			var births: int = game.story.births.get(subject, 0)
 			return before > 0 and size > before and births * 100 >= before * BOOM_PERCENT
 		"region_hungry":
-			return deaths.get(game.DEATH_HUNGER, 0) > 0
+			return size > 0 and deaths.get(game.DEATH_HUNGER, 0) > 0
 		"region_crashed":
 			var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
-			return before > 0 and died * 100 >= before * CRASH_PERCENT
+			return size > 0 and before > 0 and died * 100 >= before * CRASH_PERCENT
 		"region_levelled":
-			return before > 0 and absi(size - before) <= LEVEL_BAND
+			return size > 0 and before > 0 and absi(size - before) <= LEVEL_BAND
+		"region_full":
+			return size > 0 and size >= game.cap(subject)
 	push_error("threads.json names an unknown fact: %s" % fact)
 	return false
 
