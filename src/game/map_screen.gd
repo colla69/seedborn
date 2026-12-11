@@ -896,6 +896,27 @@ func _rival_text(rival: int, region_id: int) -> String:
 	)
 
 
+## Such as "The Velkari live differently: neighbours. SPD SEN CUN vs STR TGH FER", the
+## species' niche first.
+func _niche_text(rival: int) -> String:
+	var relation := (
+		"live differently: neighbours"
+		if Niche.is_neighbour(_game, rival)
+		else "live as you do: competitors"
+	)
+	var species := Niche.of(TraitStats.of(_game.species_traits()))
+	var theirs := Niche.of(TraitStats.of(_game.rival_traits(rival)))
+	return (
+		"The %s %s. %s vs %s"
+		% [
+			_game.rivals[rival]["name"],
+			relation,
+			Niche.short_text(species),
+			Niche.short_text(theirs)
+		]
+	)
+
+
 func _region_info(region_id: int) -> String:
 	var region: Dictionary = _game.region_map.regions[region_id]
 	var base_dials: Dictionary = region["dials"]
@@ -923,6 +944,7 @@ func _region_info(region_id: int) -> String:
 	var rival: int = _game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, _rival_text(rival, region_id))
+		lines.insert(2, _niche_text(rival))
 	var predator_text := _predator_info(region_id)
 	if not predator_text.is_empty():
 		lines.append(predator_text)
