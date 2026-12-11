@@ -147,7 +147,7 @@ func _ready() -> void:
 	_species_sheet = SpeciesSheet.new()
 	add_child(_species_sheet)
 	%SpeciesButton.pressed.connect(_on_species_pressed)
-	%Survival.gui_input.connect(_on_survival_input)
+	%Survival.gui_input.connect(_on_species_pressed)
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
@@ -344,17 +344,14 @@ func _on_history_pressed() -> void:
 	_history.open(_game)
 
 
-func _on_species_pressed() -> void:
+## Opens the Species sheet: from the burger menu with no event, or on a tap on the "Life:" line.
+func _on_species_pressed(event: InputEvent = null) -> void:
+	var press := event as InputEventMouseButton
+	if event and not (press and press.pressed and press.button_index == MOUSE_BUTTON_LEFT):
+		return
 	_target = -1
 	_show_selection()
 	_species_sheet.open(_game)
-
-
-## A tap on the "Life:" line opens the Species sheet.
-func _on_survival_input(event: InputEvent) -> void:
-	var press := event as InputEventMouseButton
-	if press != null and press.pressed and press.button_index == MOUSE_BUTTON_LEFT:
-		_on_species_pressed()
 
 
 ## The menu opens below the burger button, its right edge under the button's.
