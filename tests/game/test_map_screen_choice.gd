@@ -5,6 +5,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
+const Phone := preload("res://tests/ui/phone.gd")
 
 
 ## Seed 42 announces a volcano over its start region before the first turn.
@@ -26,29 +27,42 @@ func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 	screen.free()
 
 
-## The choice opens as a popup with the passage that asks it, above an open panel. A tap
-## on its dim does not close it; an answer does, and the clock runs again.
+## The choice opens as a popup with the passage that asks it, above an open panel and the
+## top bar, below only the intro. A tap on its dim reaches nothing beneath and does not
+## close it; an answer does, and the clock runs again.
 func test_a_choice_opens_as_a_popup_until_it_is_answered() -> void:
 	var game := GameState.new_game(42, true)
-	var screen := _open_screen(game)
+	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
 	var popup: Control = screen.get_node("%ChoicePopup")
 	assert_true(popup.visible, "the choice opens as a popup")
 	assert_eq((screen.get_node("%ChoiceText") as Label).text, screen.get_node("%Story").text)
 	assert_true(not screen.clock_runs(), "the clock holds")
-	assert_eq(popup.get_index(), screen.get_child_count() - 1, "above every panel")
+	for panel: String in ["HistoryPanel", "SpeciesSheet", "VoicePanel", "LegendPanel"]:
+		assert_true(popup.get_index() > screen.get_node(panel).get_index(), "above " + panel)
+	assert_eq(screen.get_node("IntroPanel").get_index(), popup.get_index() + 1, "below the intro")
+	assert_eq(screen.get_node("IntroPanel").get_index(), screen.get_child_count() - 1)
 	screen.get_node("%LegendButton").pressed.emit()
-	var tap := InputEventMouseButton.new()
-	tap.button_index = MOUSE_BUTTON_LEFT
-	for pressed: bool in [true, false]:
-		tap.pressed = pressed
-		popup.gui_input.emit(tap)
+	var legend: Control = screen.get_node("LegendPanel")
+	assert_true(legend.visible, "the Map guide opens")
+	await Phone.lay_out()
+	var board: Control = screen.get_node("%Board")
+	var home: int = game.populations.keys()[0]
+	for target: Vector2 in [
+		(screen.get_node("%LegendButton") as Control).get_global_rect().get_center(),
+		board.global_position + board.center_of(home),
+	]:
+		_tap(phone, target)
+	assert_true(legend.visible, "the bar's Map guide button is beneath the dim")
+	assert_true(not (screen.get_node("%ActionMenu") as Control).visible, "so is the board")
 	assert_true(popup.visible, "a tap on the dim does not close it")
 	screen.get_node("%StayButton").pressed.emit()
 	assert_true(not popup.visible, "the answer closes it")
-	assert_true(not screen.clock_runs(), "the Map guide beneath stays open")
+	assert_true(legend.visible, "the Map guide beneath stays open")
 	screen.get_node("%LegendButton").pressed.emit()
 	assert_true(screen.clock_runs(), "the clock runs again")
-	screen.free()
+	phone.free()
 
 
 func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
@@ -84,6 +98,16 @@ func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
 	assert_eq(flee.text, choice["no_flee"])
 	assert_true(flee.text != open_text, "the label says there is nowhere to go")
 	screen.free()
+
+
+static func _tap(phone: SubViewport, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.global_position = at
+		click.pressed = pressed
+		phone.push_input(click, true)
 
 
 func _open_screen(game: RefCounted) -> Control:

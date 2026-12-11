@@ -173,8 +173,10 @@ func _ready() -> void:
 		entry.pressed.connect(_burger_menu.hide)
 	FullScreenSheet.keep_below(_top_bar, _covers())
 	# A choice must be answered, so its popup lies above every panel, and its dim takes
-	# every tap without closing it.
+	# every tap without closing it. The intro of a first launch is the one exception: a new
+	# player reads it before the first choice.
 	move_child(%ChoicePopup, -1)
+	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
 	_show_game(false)
