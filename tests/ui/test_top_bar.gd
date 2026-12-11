@@ -1,0 +1,175 @@
+## The top bar of the map and the tree screens: one scene with the year, the points and
+## survival after their icons, and Stats, which opens and closes the Species sheet. Every
+## cover opens below it, so it stays visible and its buttons work.
+extends "res://tests/test_case.gd"
+
+const Phone := preload("res://tests/ui/phone.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TOP_BAR_SCENE := "res://src/ui/top_bar.tscn"
+## The value label → its icon.
+const VALUE_ICONS := {
+	"Turn": "res://assets/icons/year.svg",
+	"Points": "res://assets/icons/points.svg",
+	"Survival": "res://assets/icons/survival.svg",
+}
+## Each cover of the map screen → the button that opens it.
+const MAP_COVERS := {
+	"HistoryPanel": "%HistoryButton",
+	"SpeciesSheet": "%TopBar/%StatsButton",
+	"VoicePanel": "%VoiceButton",
+	"LegendPanel": "%LegendButton",
+	"IntroPanel": "%IntroButton",
+	"%BurgerMenu": "%BurgerButton",
+}
+
+
+func test_the_map_and_the_tree_use_the_same_bar() -> void:
+	for scene: PackedScene in [MapScreenScene, TreeScreenScene]:
+		var phone := _open(scene)
+		var bar: Control = Phone.screen_of(phone).get_node("%TopBar")
+		assert_eq(bar.scene_file_path, TOP_BAR_SCENE, scene.resource_path)
+		phone.free()
+
+
+func test_each_value_shows_its_icon_before_it() -> void:
+	var phone := _open(MapScreenScene)
+	var bar: Control = Phone.screen_of(phone).get_node("%TopBar")
+	for value: String in VALUE_ICONS:
+		var label: Control = bar.get_node("%" + value)
+		var icon := label.get_parent().get_child(0) as TextureRect
+		assert_true(icon != null, "%s has an icon" % value)
+		assert_eq(icon.texture.resource_path, VALUE_ICONS[value], value)
+		assert_true(label.get_index() > icon.get_index(), "%s after its icon" % value)
+	phone.free()
+
+
+func test_the_tree_bar_has_back_the_values_and_stats() -> void:
+	var phone := _open(TreeScreenScene)
+	await Phone.lay_out()
+	var bar: Control = Phone.screen_of(phone).get_node("%TopBar")
+	var names: Array[String] = []
+	for child: Node in bar.get_children():
+		names.append(child.name)
+	assert_eq(names, ["BackButton", "Values", "StatsButton"] as Array[String])
+	phone.free()
+
+
+func test_stats_on_the_tree_opens_the_species_sheet_and_a_second_press_closes_it() -> void:
+	var phone := _open(TreeScreenScene)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
+	assert_true(sheet.visible, "the sheet opens")
+	await Phone.lay_out()
+	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
+	assert_true(not sheet.visible, "a second press closes it")
+	phone.free()
+
+
+func test_the_sheets_close_button_closes_it_on_the_tree() -> void:
+	var phone := _open(TreeScreenScene)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	(sheet.find_child("SpeciesCloseButton", true, false) as Button).pressed.emit()
+	assert_true(not sheet.visible, "Close closes it")
+	phone.free()
+
+
+## The trait sheet stays open under the Species sheet, as it was.
+func test_the_species_sheet_opens_over_the_trait_sheet() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	(screen.get_node("%Canvas").get_node(NodePath(game.tree[0]["id"])) as Button).pressed.emit()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var species: Control = screen.get_node("SpeciesSheet")
+	var traits: Control = screen.get_node("%Sheet")
+	assert_true(species.visible and traits.visible, "both open")
+	assert_true(species.get_index() > traits.get_index(), "the Species sheet lies on top")
+	phone.free()
+
+
+func test_with_each_cover_open_the_map_bar_shows_above_it() -> void:
+	for cover_name: String in MAP_COVERS:
+		var phone := _open(MapScreenScene)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		screen.get_node(MAP_COVERS[cover_name]).pressed.emit()
+		await Phone.lay_out()
+		_assert_bar_above(screen, screen.get_node(cover_name), cover_name)
+		phone.free()
+
+
+func test_with_the_species_sheet_open_the_tree_bar_shows_above_it() -> void:
+	var phone := _open(TreeScreenScene)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	await Phone.lay_out()
+	_assert_bar_above(screen, screen.get_node("SpeciesSheet"), "SpeciesSheet")
+	phone.free()
+
+
+## A tap on the bar reaches its buttons while a cover is open: Stats opens the Species
+## sheet in place of History.
+func test_the_bar_buttons_work_while_a_cover_is_open() -> void:
+	var phone := _open(MapScreenScene)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%HistoryButton").pressed.emit()
+	await Phone.lay_out()
+	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
+	assert_true(screen.get_node("SpeciesSheet").visible, "Stats opens the Species sheet")
+	assert_true(not screen.get_node("HistoryPanel").visible, "History closes")
+	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
+	assert_true(not screen.get_node("SpeciesSheet").visible, "a second tap closes it")
+	phone.free()
+
+
+## The Menu would open hidden under an open cover, so the cover closes first.
+func test_the_menu_opens_over_history() -> void:
+	var phone := _open(MapScreenScene)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%HistoryButton").pressed.emit()
+	await Phone.lay_out()
+	_tap_on(phone, screen.get_node("%TopBar/%BurgerButton"))
+	await Phone.lay_out()
+	assert_true(screen.get_node("%BurgerMenu").visible, "the Menu opens")
+	assert_true(not screen.get_node("HistoryPanel").visible, "History closes")
+	phone.free()
+
+
+func _assert_bar_above(screen: Control, cover: Control, label: String) -> void:
+	var bar: Control = screen.get_node("%TopBar")
+	assert_true(cover.visible, "%s opens" % label)
+	assert_true(bar.is_visible_in_tree(), "%s: the bar shows" % label)
+	var bottom := bar.get_global_rect().end.y
+	assert_true(bottom > 0.0, "%s: the bar has a height" % label)
+	var top := cover.get_global_rect().position.y
+	assert_true(
+		top >= bottom - Phone.SLACK,
+		"%s starts at %d, before the bar ends at %d" % [label, top, bottom]
+	)
+
+
+func _open(scene: PackedScene) -> SubViewport:
+	var game := GameState.new_game(42, true)
+	return Phone.open(scene, func(screen: Control) -> void: screen.start_with(game))
+
+
+static func _tap_on(phone: SubViewport, control: Control) -> void:
+	var at := control.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.global_position = at
+		click.pressed = pressed
+		phone.push_input(click, true)

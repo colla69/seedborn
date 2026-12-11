@@ -27,8 +27,8 @@ const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const VOICE_AUTOLOAD := "Voice"
-## The meta on the game that keeps the clock's place while another screen shows it.
-const CLOCK_META := &"map_clock"
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const CLOCK_META := GameClock.META
 ## The most real time one frame passes on. A phone that wakes, or a browser tab that comes
 ## back, sends one long frame, and the years it missed are not played at once.
 const MAX_FRAME_SECONDS := 0.25
@@ -57,7 +57,6 @@ const GLOBE_SCREEN_PATH := "res://src/render/globe_preview.tscn"
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
 const FIRST_GAME_MILD := true
-const LOSS_COLOR := Color(1, 0.35, 0.3)
 ## The look of a choice that costs the species dearly, such as an attack it would lose.
 const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
@@ -91,6 +90,7 @@ var _intro: Control
 ## The trait the way-out hint names, or "" while it is hidden.
 var _way_out_trait := ""
 
+@onready var _top_bar: Control = %TopBar
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
 @onready var _menu: PanelContainer = %ActionMenu
@@ -150,8 +150,7 @@ func _ready() -> void:
 	_history.region_chosen.connect(_show_region)
 	_species_sheet = SpeciesSheet.new()
 	add_child(_species_sheet)
-	%SpeciesButton.pressed.connect(_on_species_pressed)
-	%Stats.gui_input.connect(_on_species_pressed)
+	_top_bar.stats_pressed.connect(_on_stats_pressed)
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
@@ -164,8 +163,9 @@ func _ready() -> void:
 	add_child(_intro)
 	%IntroButton.pressed.connect(_on_intro_pressed)
 	%BurgerButton.pressed.connect(_on_burger_pressed)
-	for entry: Button in [%SpeciesButton, %IntroButton, %VoiceButton, %DebugButton]:
+	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
+	FullScreenSheet.keep_below(_top_bar, _covers())
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
 	_show_game(false)
@@ -212,10 +212,24 @@ func clock_runs() -> bool:
 		return false
 	if %ChoiceButtons.visible or %AttackConfirm.visible:
 		return false
-	for cover: Control in [_history, _species_sheet, _voice_panel, _legend, _intro, _burger_menu]:
+	for cover: Control in _covers():
 		if cover.visible:
 			return false
-	return true
+	return not _burger_menu.visible
+
+
+## The panels that cover the map below the top bar, one at a time.
+func _covers() -> Array[Control]:
+	return [_history, _species_sheet, _voice_panel, _legend, _intro]
+
+
+## Before a cover opens: the action menu and any other cover close, since the bar's buttons
+## work while a cover is open.
+func _make_room_for_cover() -> void:
+	_target = -1
+	_show_selection()
+	for cover: Control in _covers():
+		cover.hide()
 
 
 ## The chosen speed is marked; the others are not.
@@ -250,8 +264,7 @@ func _say(beats: Array[Dictionary]) -> void:
 
 ## The year now, and every population on the board on its way to the next inner step.
 func _show_time() -> void:
-	var years: int = (_game.turn - 1) * GameState.SKIP_YEARS + floori(_clock.years_into_skip())
-	%Turn.text = "Year %s" % GameState.grouped(years)
+	_top_bar.show_year(_game, _clock.years_into_skip())
 	# A spread or move slides its numbers first.
 	if _board.blend < 1.0:
 		return
@@ -268,7 +281,7 @@ func _on_step_ran() -> void:
 	if _game.last_steps.size() == 1:
 		_show_new_fights()
 	_forget_lost_selection()
-	_show_survival()
+	_top_bar.show_survival(_game)
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
 	_show_selection()
@@ -343,26 +356,26 @@ func _on_region_tapped(region_id: int) -> void:
 
 
 func _on_history_pressed() -> void:
-	_target = -1
-	_show_selection()
+	_make_room_for_cover()
 	_history.open(_game)
 
 
-## Opens the Species sheet: from the burger menu with no event, or on a tap on the "Life:" line.
-func _on_species_pressed(event: InputEvent = null) -> void:
-	var press := event as InputEventMouseButton
-	if event and not (press and press.pressed and press.button_index == MOUSE_BUTTON_LEFT):
+## Opens the Species sheet, or closes it when it is open.
+func _on_stats_pressed() -> void:
+	if _species_sheet.visible:
+		_species_sheet.close()
 		return
-	_target = -1
-	_show_selection()
+	_make_room_for_cover()
 	_species_sheet.open(_game)
 
 
-## The menu opens below the burger button, its right edge under the button's.
+## The menu opens below the burger button, its right edge under the button's. An open cover
+## closes first: the covers lie above the menu in the tree and would hide it.
 func _on_burger_pressed() -> void:
 	if _burger_menu.visible:
 		_burger_menu.hide()
 		return
+	_make_room_for_cover()
 	var button: Control = %BurgerButton
 	_burger_menu.reset_size()
 	var corner := button.get_global_rect().end
@@ -371,14 +384,16 @@ func _on_burger_pressed() -> void:
 
 
 func _on_voice_pressed() -> void:
-	_target = -1
-	_show_selection()
+	_make_room_for_cover()
 	_voice_panel.open(_voice())
 
 
+## Opens the Map guide, or closes it when it is open.
 func _on_legend_pressed() -> void:
-	_target = -1
-	_show_selection()
+	if _legend.visible:
+		_legend.close()
+		return
+	_make_room_for_cover()
 	_legend.open()
 
 
@@ -390,8 +405,7 @@ func _rival_names() -> Array[String]:
 
 
 func _on_intro_pressed() -> void:
-	_target = -1
-	_show_selection()
+	_make_room_for_cover()
 	_intro.open()
 
 
@@ -490,32 +504,13 @@ func _on_way_out_pressed() -> void:
 
 
 func _show_game(animate: bool) -> void:
-	%Points.text = "%d EP" % _game.evolution_points
-	_show_survival()
+	_top_bar.show_game(_game, _clock.years_into_skip())
 	_board.show_populations(_game.populations, animate)
 	_show_time()
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
 	_show_selection()
 	_show_events()
-
-
-## How the species is doing, in red when the last skip cost it population.
-func _show_survival() -> void:
-	var survival: Label = %Survival
-	var regions: int = _game.populations.size()
-	survival.text = (
-		"Life: %d in %d %s"
-		% [_game.total_population(), regions, "region" if regions == 1 else "regions"]
-	)
-	var change: int = _game.last_population_change
-	# The font has no arrow glyphs, so the change is a signed number.
-	if change != 0:
-		survival.text += " %+d" % change
-	if change < 0:
-		survival.add_theme_color_override("font_color", LOSS_COLOR)
-	else:
-		survival.remove_theme_color_override("font_color")
 
 
 ## A banner for each active and upcoming event, and their regions marked on the board.
