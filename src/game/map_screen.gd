@@ -14,6 +14,7 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
+const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -615,7 +616,7 @@ func _predator_info(region_id: int) -> String:
 
 ## The species' three heaviest stats for the situation in the region: "STL 5 · SEN 4 · TGH 3".
 func _heaviest(situation: String, region_id: int) -> String:
-	var stats := TraitStats.of(_game.species_traits())
+	var stats := Bond.species_stats(_game)
 	return StatScore.heaviest_text(stats, situation, _game.weights_of(region_id))
 
 

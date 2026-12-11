@@ -39,6 +39,7 @@ const TraitDrift := preload("res://src/game/trait_drift.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
+const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const Niche := preload("res://src/game/niche.gd")
@@ -218,6 +219,7 @@ var contact: RefCounted = RivalContact.new()
 ## The trait a skip offers now and then: keep it or let it go.
 var mutation: RefCounted = Mutation.new()
 var drift: RefCounted = TraitDrift.new()
+var bond: RefCounted = Bond.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -304,6 +306,7 @@ func run_step(step: int) -> void:
 func finish_skip() -> void:
 	RivalTurn.count_fight_deaths(self)
 	SituationFit.count_travel_deaths(self)
+	bond.count_turn(self)
 	last_pressure_points = SkipEnd.pressure_points(self)
 	SkipEnd.feed_predators(self)
 	last_population_change = total_population() - _total_before_skip
@@ -388,7 +391,7 @@ func rival_traits(index: int) -> Array:
 
 ## fit() for the rival's traits.
 func rival_fit(index: int, region_id: int) -> int:
-	return _fit_of(rival_traits(index), region_id)
+	return _fit_of(rival_traits(index), Bond.rival_stats(self, index), region_id)
 
 
 ## Answers the waiting choice with flight: each population in a region the event hits
@@ -660,7 +663,7 @@ func species_traits() -> Array:
 ## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
 ## by StatScore, scaled by FIT_REFERENCE. A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
-	return _fit_of(species_traits(), region_id)
+	return _fit_of(species_traits(), Bond.species_stats(self), region_id)
 
 
 ## The stat weights of the region's land.
@@ -668,9 +671,9 @@ func weights_of(region_id: int) -> Dictionary:
 	return land_weights.get(region_map.regions[region_id]["biome"], {})
 
 
-## fit() for traits, tree entries. Events do not change it; they kill on their own.
-func _fit_of(traits: Array, region_id: int) -> int:
-	return SituationFit.of(self, traits, StatScore.GROWTH, region_id)
+## fit() for traits, tree entries, with their stats bonds included. Events do not change it.
+func _fit_of(traits: Array, stats: Dictionary, region_id: int) -> int:
+	return SituationFit.growth(self, traits, stats, region_id)
 
 
 ## The region's dials with the modifiers of every event that hits it this turn added.
@@ -933,8 +936,7 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 	var hitting := active_at(turn).filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
-	var enduring := SituationFit.of_ids(self, traits, StatScore.EVENT, region_id)
-	var event_percent := SituationFit.softened(EVENT_DEATH_PERCENT, enduring)
+	var event_percent := SituationFit.event_percent(self, traits, region_id)
 	return {
 		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
 		DEATH_HUNGER: hunger,
@@ -944,9 +946,8 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 	}
 
 
-## The percent of the species in the region that its predators eat a turn: their number
-## times PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT for each protecting trait the
-## species has, at most PREDATOR_MAX_SHARE, softened by its predator fit; 0 without predators.
+## The percent of the species in the region its predators eat a turn: count × PREDATOR_EAT_PERCENT,
+## less PROTECTION_PERCENT a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
 func predator_share(region_id: int) -> int:
 	return _share_eaten(region_id, unlocked)
 
@@ -959,8 +960,7 @@ func _share_eaten(region_id: int, traits: Array) -> int:
 	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
 		if traits.has(trait_id):
 			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
-	var hiding := SituationFit.of_ids(self, traits, StatScore.PREDATOR, region_id)
-	return floori(SituationFit.softened(mini(share, PREDATOR_MAX_SHARE), hiding))
+	return SituationFit.eaten(self, mini(share, PREDATOR_MAX_SHARE), traits, region_id)
 
 
 ## Names of the traits of this game's tree that protect against the region's predators,

@@ -15,7 +15,30 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 static func of(game: RefCounted, traits: Array, situation: String, region_id: int) -> int:
 	if traits.is_empty():
 		return 0
-	var score := StatScore.score(TraitStats.of(traits), situation, game.weights_of(region_id))
+	return of_stats(game, TraitStats.of(traits), situation, region_id)
+
+
+## The growth fit of traits whose stats, bonds included, are already summed; 0 with no traits.
+static func growth(game: RefCounted, traits: Array, stats: Dictionary, region_id: int) -> int:
+	if traits.is_empty():
+		return 0
+	return of_stats(game, stats, StatScore.GROWTH, region_id)
+
+
+## The percent of a region's population that one planet event kills: EVENT_DEATH_PERCENT,
+## softened by the event fit of the trait ids.
+static func event_percent(game: RefCounted, traits: Array, region_id: int) -> float:
+	return softened(game.EVENT_DEATH_PERCENT, of_ids(game, traits, StatScore.EVENT, region_id))
+
+
+## The percent share that predators eat, softened by the predator fit of the trait ids.
+static func eaten(game: RefCounted, share: int, traits: Array, region_id: int) -> int:
+	return floori(softened(share, of_ids(game, traits, StatScore.PREDATOR, region_id)))
+
+
+## of() for stats already summed, such as the species' stats with its bonds' bonus.
+static func of_stats(game: RefCounted, stats: Dictionary, situation: String, region_id: int) -> int:
+	var score := StatScore.score(stats, situation, game.weights_of(region_id))
 	return clampi(floori(score * game.FIT_MAX / float(game.FIT_REFERENCE)), 0, game.FIT_MAX)
 
 
