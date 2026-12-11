@@ -319,9 +319,9 @@ func _longest_story_turn(seed_value: int) -> int:
 	return best_turn
 
 
-## A coming event's warning shows under the story box, and the board starts right under
-## the top bar.
-func test_the_map_screen_with_a_warning_fits_a_phone_and_shows_it_below_the_story() -> void:
+## The notifications sit between the top bar and the board, and a one-line banner is only
+## as tall as its text and its margins (decided 11 Dec 2026).
+func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 	var game := _game_with_two_events_on_the_held_region()
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
@@ -333,12 +333,26 @@ func test_the_map_screen_with_a_warning_fits_a_phone_and_shows_it_below_the_stor
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	var top_bar: Control = screen.get_node("%BurgerButton").get_parent()
 	var board: Control = screen.get_node("%Board")
-	var story: Control = screen.get_node("%StoryStrip")
-	var gap: float = board.global_position.y - top_bar.get_global_rect().end.y
-	assert_true(gap <= 8.0, "the board starts under the top bar, gap %s" % gap)
-	assert_true(banners.global_position.y >= board.get_global_rect().end.y, "below the board")
-	if story.visible:
-		assert_true(banners.global_position.y >= story.get_global_rect().end.y, "below the story")
+	var board_top: float = board.global_position.y
+	for path: String in ["%FightNews", "%EventNews", "%EventBanners"]:
+		var notice: Control = screen.get_node(path)
+		if not notice.visible:
+			continue
+		var rect := notice.get_global_rect()
+		assert_true(
+			rect.position.y >= top_bar.get_global_rect().end.y, "%s under the top bar" % path
+		)
+		assert_true(rect.end.y <= board_top, "%s above the board" % path)
+	var gap: float = board_top - banners.get_global_rect().end.y
+	assert_true(gap <= 8.0, "the board starts under the banners, gap %s" % gap)
+	var banner: Control = banners.get_child(0)
+	var text: Label = banner.find_child("Text", true, false)
+	assert_eq(text.get_line_count(), 1, "a short event fits one line: %s" % text.text)
+	var line: float = text.get_line_height()
+	assert_true(
+		banner.size.y <= line + 16.0 + Phone.SLACK,
+		"a one-line banner is %s px for a %s px line" % [banner.size.y, line]
+	)
 	phone.free()
 
 
