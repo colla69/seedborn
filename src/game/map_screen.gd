@@ -17,6 +17,7 @@ const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const EventBanner := preload("res://src/game/event_banner.gd")
 const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
@@ -39,9 +40,7 @@ const SPEED_BUTTONS := {
 	GameClock.SPEED_10X: {"name": "Speed10Button", "text": "10×"},
 }
 ## The 88 px a thumb needs, about 48 dp on a phone.
-const BANNER_HEIGHT := 88
-## Room between a banner's changes and its right edge.
-const BANNER_PADDING := 16
+const TAP_SIZE := 88
 const NEWS_FADE_SECONDS := 0.5
 ## The info box's height on an ordinary turn, and the least it shrinks to when a long
 ## story and the news would push the screen past the bottom. It scrolls, so its text
@@ -253,7 +252,7 @@ func _add_speed_buttons() -> void:
 		button.toggle_mode = true
 		button.button_group = group
 		# Square, so a thumb hits "1×" as easily as "Pause".
-		button.custom_minimum_size = Vector2(BANNER_HEIGHT, BANNER_HEIGHT)
+		button.custom_minimum_size = Vector2(TAP_SIZE, TAP_SIZE)
 		button.button_pressed = speed == _clock.speed
 		button.pressed.connect(_on_speed_pressed.bind(speed))
 		%SpeedBar.add_child(button)
@@ -588,30 +587,9 @@ func _closed_regions() -> Array[int]:
 
 
 func _add_banner(text: String, event: Dictionary) -> void:
-	var banner := Button.new()
-	banner.text = text
-	banner.custom_minimum_size = Vector2(0, BANNER_HEIGHT)
-	banner.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	banner.add_child(_banner_changes(_game.event_types[event["event_id"]]["modifiers"]))
+	var banner := EventBanner.build(text, _game.event_types[event["event_id"]]["modifiers"])
 	banner.pressed.connect(func() -> void: _info.text = _event_info(event))
 	%EventBanners.add_child(banner)
-
-
-## The event's changes as icons on the right of its banner, such as "[sun] -1". A Button
-## cannot show BBCode, so a label lies over it and lets taps through.
-static func _banner_changes(modifiers: Dictionary) -> RichTextLabel:
-	var changes := RichTextLabel.new()
-	changes.name = "Changes"
-	changes.bbcode_enabled = true
-	changes.scroll_active = false
-	changes.autowrap_mode = TextServer.AUTOWRAP_OFF
-	changes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	changes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	changes.offset_right = -BANNER_PADDING
-	changes.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	changes.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	changes.text = ConditionIcons.changes(modifiers)
-	return changes
 
 
 ## What the last end_turn() started and ended, faded in with the board.

@@ -15,6 +15,10 @@ const MIN_TAP_HEIGHT := 88.0
 ## A button that shows only an icon, such as those in the map's top bar, may be this low:
 ## still well above 48 dp, and it leaves the stats beside it room.
 const ICON_TAP_HEIGHT := 76.0
+## A notice that spans the screen, such as an event banner on the map (meta NOTICE_META),
+## is as tall as its text, decided 11 Dec 2026: one line of text and its margins.
+const NOTICE_TAP_HEIGHT := 40.0
+const NOTICE_META: StringName = preload("res://src/game/event_banner.gd").NOTICE_META
 ## Rounding in the containers may put a control this far past an edge.
 const SLACK := 1.0
 ## A ScrollContainer with this meta set to true is a map that pans both ways, such as the
@@ -73,6 +77,8 @@ static func hexes_under_the_story(screen: Control, game: RefCounted) -> Array[in
 
 ## The least height a player can tap this button at.
 static func tap_height(button: BaseButton) -> float:
+	if button.get_meta(NOTICE_META, false):
+		return NOTICE_TAP_HEIGHT
 	var plain := button as Button
 	if plain != null and plain.text == "" and plain.icon != null:
 		return ICON_TAP_HEIGHT

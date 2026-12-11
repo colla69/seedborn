@@ -16,6 +16,7 @@ signal region_chosen(region_id: int)
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const Narration := preload("res://src/story/narration.gd")
+const MomentPassage := preload("res://src/story/moment_passage.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const Book := preload("res://src/story/book.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
@@ -148,7 +149,8 @@ static func _history_lines() -> Dictionary:
 ## The beat's text as BBCode. When it tells of a region, the region's name in it is a
 ## link, so a tap can show the region; the whole sentence is, if the name is not in it.
 static func _sentence(beat: Dictionary, region_id: int) -> String:
-	var text: String = beat["text"].replace("[", "[lb]")
+	var told: String = beat.get(MomentPassage.TOLD, beat["text"])
+	var text := told.replace("[", "[lb]")
 	if region_id == Narration.NO_REGION:
 		return text
 	var region_name: String = beat["slots"].get("region", "")
