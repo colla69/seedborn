@@ -59,6 +59,12 @@
       "Soon all of them carried {trait}.",
       "{trait} spread through their kind.",
       "Among them, {trait} took hold."
+    ],
+    "shed": [
+      "Then {trait} faded from their young.",
+      "Over many lives, they lost {trait}.",
+      "{trait} grew rare, and then was gone.",
+      "Their kind let {trait} go."
     ]
   },
   "unlocks_grouped": [
@@ -177,7 +183,7 @@
   },
   "returns": {
     "spread": [
-      "Some of them went back into the {region}.",
+      "In time, some of them settled the {region} again.",
       "Part of them found their way back to the {region}.",
       "A few groups returned to the {region}."
     ],

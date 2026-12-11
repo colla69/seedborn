@@ -4,8 +4,9 @@
 ## planet has; each higher tier keeps its parent's material and adds one effect to the
 ## parent's. A material can belong to a life chemistry: it then grows only in a species of
 ## that chemistry, and its branches come first. The first branches each open one biome of
-## the map at tier 1, so every biome has a way in. A few branches fork at the top into two
-## tier 3 traits that exclude each other: the "or" pairs of the tree.
+## the map at tier 1, so every biome has a way in, with a part that biome lists in
+## data/biomes.json. A few branches fork at the top into two tier 3 traits that exclude
+## each other: the "or" pairs of the tree.
 ##
 ## The entries have the shape of data/traits.json, plus "material", "part" and the effects:
 ## "opens" (biome ids, as "opened_by" in data/biomes.json), "protects" (predator kind ids,
@@ -49,6 +50,9 @@ static var _words: Dictionary
 static var _predators: Array
 static var _biome_names := {}
 static var _predator_names := {}
+## Each biome id's "parts" from data/biomes.json, and each part by id with its "kind" added.
+static var _biome_parts := {}
+static var _parts_by_id := {}
 
 var _rng: SeedRng
 var _dials: Dictionary
@@ -122,6 +126,11 @@ static func _load_data() -> void:
 		_predator_names[predator["id"]] = predator["name"]
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biome_names[biome["id"]] = str(biome["name"]).to_lower()
+		_biome_parts[biome["id"]] = biome["parts"]
+	for kind: String in _words["parts"]:
+		for part: Dictionary in _words["parts"][kind]:
+			part["kind"] = kind
+			_parts_by_id[part["id"]] = part
 
 
 ## Up to wanted branch plans, each {"kind", "material", "part", "opened"}: first one that
@@ -144,8 +153,9 @@ func _plans(wanted: int) -> Array[Dictionary]:
 	return plans
 
 
-## A branch whose tier 1 opens biome: of a material found there when the planet has one,
-## and of a body part when one is left.
+## A branch whose tier 1 opens biome: of a part the biome lists in data/biomes.json, and
+## of a material found there when the planet has one. Any part of any kind when every
+## listed part is used with every material, so the biome still has a way in.
 func _opener_plan(biome: String) -> Dictionary:
 	var materials := _materials.filter(
 		func(material: Dictionary) -> bool: return material["biomes"].has(biome)
@@ -155,6 +165,15 @@ func _opener_plan(biome: String) -> Dictionary:
 			func(material: Dictionary) -> bool: return not material["biomes"].has(biome)
 		)
 	)
+	var listed: Array = _biome_parts[biome].map(
+		func(id: String) -> Dictionary: return _parts_by_id[id]
+	)
+	var fitting := _grown(listed)
+	for material: Dictionary in materials:
+		var plan := _claim(fitting, material)
+		if not plan.is_empty():
+			plan["opened"] = [biome]
+			return plan
 	for material: Dictionary in materials:
 		for kind: String in KINDS:
 			var plan := _plan(kind, material)
@@ -166,15 +185,25 @@ func _opener_plan(biome: String) -> Dictionary:
 
 ## A plan with an unused part of kind for material, or {} when none is left.
 func _plan(kind: String, material: Dictionary) -> Dictionary:
-	var parts: Array = _words["parts"][kind].filter(
+	return _claim(_grown(_words["parts"][kind]), material)
+
+
+## The parts whose needs the planet meets, shuffled.
+func _grown(parts: Array) -> Array:
+	var grown := parts.filter(
 		func(option: Dictionary) -> bool: return Conditions.meets(_dials, option.get("when", {}))
 	)
-	_shuffle(parts, _rng)
+	_shuffle(grown, _rng)
+	return grown
+
+
+## A plan with the first of parts not used yet with material, or {} when none is left.
+func _claim(parts: Array, material: Dictionary) -> Dictionary:
 	for part: Dictionary in parts:
 		var pair := "%s_%s" % [material["id"], part["id"]]
 		if not _used_pairs.has(pair):
 			_used_pairs[pair] = true
-			return {"kind": kind, "material": material, "part": part, "opened": []}
+			return {"kind": part["kind"], "material": material, "part": part, "opened": []}
 	return {}
 
 
@@ -197,13 +226,16 @@ func _branch(plan: Dictionary, steps: Array[Dictionary], forked: bool) -> Array[
 
 
 ## TOP_TIER + 1 effects, each {"opens": id}, {"protects": id} or {"ep": n}: the plan's
-## opened biomes first, then the kind's effect types in turn. A type with nothing left on
-## this map is skipped; EP never runs out.
+## opened biomes first, then the kind's effect types in turn. A branch opens only lands of
+## its material that list its part. A type with nothing left on this map is skipped; EP
+## never runs out.
 func _effect_steps(plan: Dictionary) -> Array[Dictionary]:
 	var material: Dictionary = plan["material"]
 	var opened: Array = plan["opened"]
+	var part_id: String = plan["part"]["id"]
 	var lands: Array = material["biomes"].filter(
-		func(id: String) -> bool: return _map_biomes.has(id) and not opened.has(id)
+		func(id: String) -> bool:
+			return _map_biomes.has(id) and not opened.has(id) and _biome_parts[id].has(part_id)
 	)
 	var around: Array = lands + opened
 	var hunters: Array = _predators.filter(

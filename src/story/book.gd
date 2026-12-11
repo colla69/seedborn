@@ -40,7 +40,9 @@ const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
 ## The end thread's place is the closing line's, and a return beat's is the return line
 ## of its choice.
-const DROPPED_THREADS: Array[String] = [Narration.END_THREAD, Narration.RETURN_THREAD]
+const DROPPED_THREADS: Array[String] = [
+	Narration.END_THREAD, Narration.RETURN_THREAD, Narration.SHED_THREAD
+]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
 const EVENT_THREAD := "planet_event"
@@ -149,6 +151,10 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 				traits["opened_land"] = group["slots"]["region"]
 			writer.add(traits)
 			opens = false
+		# A held unlock told after the shed would grow the trait back: seed 42 read "Then
+		# Lodestone Arms faded from their young. ... Bit by bit, Lodestone Arms took shape."
+		if entry.get("choice", "") == "shed":
+			writer.flush()
 		var sentence := _sentence(entry["kind"], entry["turn"], text)
 		sentence["opens"] = opens
 		sentence.merge(plan["marks"].get(index, {}))
@@ -336,7 +342,11 @@ static func _plan_unlocks(
 			continue
 		var why: Dictionary = entry.get("why", {})
 		var group := _answered_by(why, index, instances, narration, plan)
-		if group.is_empty():
+		# Moved to a later entry past its shed, the trait would grow back after it was lost.
+		if (
+			group.is_empty()
+			or _shed_before(record, entry["slots"]["trait"], index, group["target"])
+		):
 			plan["plain"][index] = true
 			continue
 		plan["skip"][index] = true
@@ -351,6 +361,16 @@ static func _plan_unlocks(
 		else:
 			(same[0]["traits"] as Array).append(entry["slots"]["trait"])
 		plan["before"][target] = groups
+
+
+## True when the trait is shed between the record entries from and to.
+static func _shed_before(record: Array[Dictionary], trait_name: String, from: int, to: int) -> bool:
+	for index: int in range(from + 1, to):
+		var entry: Dictionary = record[index]
+		if entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "shed":
+			if entry["slots"]["trait"] == trait_name:
+				return true
+	return false
 
 
 ## The group an unlock at index joins for its reason, {"target", "list", "slots"}, or
@@ -592,8 +612,8 @@ static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) 
 				var region: String = entry["slots"]["region"]
 				var told_and_held: bool = named.has(region) and entry["held"]
 				var repeated: bool = (
-					(told_and_held and not entry["returning"])
-					or _beat_names_in_turn(record, index, region, narration)
+					not entry["returning"]
+					and (told_and_held or _beat_names_in_turn(record, index, region, narration))
 				)
 				if repeated and not told_for_choice.has(index):
 					repeats[index] = true

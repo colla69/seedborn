@@ -21,6 +21,9 @@ const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const TraitShedding := preload("res://src/game/trait_shedding.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const SHED_TEXT := "Shed"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -175,6 +178,7 @@ var _focus := ""
 @onready var _details_scroll: ScrollContainer = %DetailsScroll
 @onready var _details: RichTextLabel = %Details
 @onready var _unlock_button: Button = %UnlockButton
+@onready var _shed_button: Button = %ShedButton
 
 
 ## Call before the screen enters the tree.
@@ -191,6 +195,7 @@ func _ready() -> void:
 	%BackButton.pressed.connect(_on_back_pressed)
 	%CloseButton.pressed.connect(_close_sheet)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
+	_shed_button.pressed.connect(_on_shed_pressed)
 	_canvas.draw.connect(_draw_lines)
 	_canvas.gui_input.connect(_on_canvas_input)
 	var sheet_style := StyleBoxFlat.new()
@@ -312,6 +317,11 @@ func _on_canvas_input(event: InputEvent) -> void:
 
 func _on_unlock_pressed() -> void:
 	if _game.unlock(_selected):
+		_show_tree()
+
+
+func _on_shed_pressed() -> void:
+	if TraitShedding.shed(_game, _selected):
 		_show_tree()
 
 
@@ -539,6 +549,7 @@ func _chemistry_color() -> Color:
 
 func _show_details() -> void:
 	_unlock_button.visible = false
+	_shed_button.visible = false
 	if _selected == "":
 		_title.text = ""
 		_details.text = ""
@@ -569,8 +580,19 @@ func _show_details() -> void:
 			var mark := MET_MARK if requirement["met"] else UNMET_MARK
 			lines.append("%s %s" % [mark, requirement["text"]])
 	_unlock_button.visible = _game.can_unlock(_selected) == ""
+	_show_shed_button(entry)
 	_details.text = "\n".join(lines)
 	_fit_sheet()
+
+
+## On a trait the species holds, other than the seed of life: "Shed", or, greyed out, the
+## reason it cannot be shed.
+func _show_shed_button(entry: Dictionary) -> void:
+	var held: bool = _game.unlocked.has(_selected)
+	_shed_button.visible = held and int(entry["tier"]) != TraitCatalog.ROOT_TIER
+	var why_not := TraitShedding.why_not(_game, _selected)
+	_shed_button.disabled = why_not != ""
+	_shed_button.text = SHED_TEXT if why_not == "" else why_not
 
 
 ## Makes the sheet as tall as its content, up to MAX_SHEET_HEIGHT; the details scroll
