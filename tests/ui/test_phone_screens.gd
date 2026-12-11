@@ -830,7 +830,7 @@ func test_the_map_screens_speed_buttons_fit_a_phone_and_the_skip_is_gone() -> vo
 		assert_eq(screen.find_child(gone, true, false), null, "%s is gone" % gone)
 	var visible_area := Rect2(0, 0, 720, 1280)
 	var bar: Control = screen.get_node("%SpeedBar")
-	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 2× and 4×")
+	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 5× and 10×")
 	for node: Node in bar.get_children():
 		var button := node as Button
 		assert_true(button.is_visible_in_tree(), button.name)

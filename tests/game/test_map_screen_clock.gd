@@ -24,22 +24,22 @@ func test_the_chosen_speed_is_marked_and_the_others_are_not() -> void:
 func test_a_panel_holds_the_clock_and_it_goes_on_at_the_old_speed() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_answered(game)
-	_press(screen, GameClock.SPEED_4X)
+	_press(screen, GameClock.SPEED_10X)
 	screen.get_node("%HistoryButton").pressed.emit()
 	assert_true(not screen.clock_runs(), "History holds the clock")
 	screen.pass_time(60.0)
 	assert_eq(game.turn, 1, "no years pass under History")
 	screen.get_node("HistoryPanel").hide()
 	assert_true(screen.clock_runs(), "the clock runs again")
-	assert_eq(screen.get("_clock").speed, GameClock.SPEED_4X, "at the old speed")
-	_expect_marked(screen, GameClock.SPEED_4X)
+	assert_eq(screen.get("_clock").speed, GameClock.SPEED_10X, "at the old speed")
+	_expect_marked(screen, GameClock.SPEED_10X)
 	screen.free()
 
 
 func test_a_long_frame_passes_no_more_than_a_short_one() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_answered(game)
-	_press(screen, GameClock.SPEED_4X)
+	_press(screen, GameClock.SPEED_10X)
 	screen.call("_process", 3600.0)
 	assert_eq(game.turn, 1, "an hour away runs no skip")
 	assert_true(screen.get("_clock").years_into_skip() > 0.0, "but the clock ran")
@@ -51,7 +51,7 @@ func test_a_long_frame_passes_no_more_than_a_short_one() -> void:
 func test_a_choice_that_opens_stops_the_rest_of_the_time() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_answered(game)
-	_press(screen, GameClock.SPEED_4X)
+	_press(screen, GameClock.SPEED_10X)
 	var skips := 50
 	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * skips)
 	assert_true(game.turn < skips + 1, "something stopped the clock")
@@ -90,15 +90,15 @@ func test_a_pause_the_player_chose_stays_after_a_panel_closes() -> void:
 func test_the_clock_is_kept_across_a_screen_swap() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_answered(game)
-	_press(screen, GameClock.SPEED_2X)
+	_press(screen, GameClock.SPEED_5X)
 	screen.pass_time(MapClock.step_seconds(screen) * 1.5)
 	var years: float = screen.get("_clock").years_into_skip()
 	assert_true(years > 0.0, "some years passed")
 	screen.free()
 	var next := _open(game)
 	assert_eq(next.get("_clock").years_into_skip(), years, "the same place in the skip")
-	assert_eq(next.get("_clock").speed, GameClock.SPEED_2X, "the same speed")
-	_expect_marked(next, GameClock.SPEED_2X)
+	assert_eq(next.get("_clock").speed, GameClock.SPEED_5X, "the same speed")
+	_expect_marked(next, GameClock.SPEED_5X)
 	next.free()
 
 
