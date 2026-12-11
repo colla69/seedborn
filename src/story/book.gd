@@ -595,10 +595,13 @@ static func _opens_told_for_choices(narration: RefCounted) -> Dictionary:
 ## name, and seed 175 held one Plains while it spread back into the other one, which the
 ## volcano had found empty. A choice told by its open beat (told_for_choice) is never left
 ## out, since the open beat is then told in its place. Narration notes the return as
-## "returning".
+## "returning". A spread into the very region they spread into before is left out too,
+## unless it is a return the story tells: with fights by stats, seed 27 lost the Open Sea
+## to the Quopax again and again, and spread back into it six times.
 static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) -> Dictionary:
 	var record: Array[Dictionary] = narration.record
 	var named := {}
+	var entered := {}
 	var repeats := {}
 	for index: int in record.size():
 		var entry: Dictionary = record[index]
@@ -613,13 +616,20 @@ static func _repeated_moves(narration: RefCounted, told_for_choice: Dictionary) 
 					continue
 				var region: String = entry["slots"]["region"]
 				var told_and_held: bool = named.has(region) and entry["held"]
+				var to: int = entry.get("to", -1)
 				var repeated: bool = (
 					not entry["returning"]
-					and (told_and_held or _beat_names_in_turn(record, index, region, narration))
+					and (
+						told_and_held
+						or entered.has(to)
+						or _beat_names_in_turn(record, index, region, narration)
+					)
 				)
 				if repeated and not told_for_choice.has(index):
 					repeats[index] = true
 				named[region] = true
+				if to >= 0:
+					entered[to] = true
 	return repeats
 
 

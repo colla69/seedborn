@@ -92,6 +92,32 @@ func test_an_unlock_answers_the_land_it_opened_not_one_of_the_same_name() -> voi
 	assert_eq(Book._first_into(3, 0, narration, plan), -1, "no entry into region 3")
 
 
+## Seed 27 lost the Open Sea to the Quopax again and again, and its book told "Some of them
+## spread into the Open Sea." until the words ran out. A spread back into a region they
+## spread into before is left out, unless the story tells it as a return.
+func test_a_spread_back_into_a_region_lost_untold_is_left_out() -> void:
+	var narration: RefCounted = GameState.new_game(5, true).narration
+	var record: Array[Dictionary] = []
+	for turn: int in [2, 4, 6]:
+		(
+			record
+			. append(
+				{
+					"kind": Narration.RECORD_CHOICE,
+					"turn": turn,
+					"choice": "spread",
+					"slots": {"region": "Open Sea"},
+					"to": 6,
+					"held": false,
+					"returning": turn == 6,
+				}
+			)
+		)
+	narration.record.assign(record)
+	var repeats := Book._repeated_moves(narration, {})
+	assert_eq(repeats.keys(), [1], "only the untold spread back is left out")
+
+
 ## Seed 12 told Stubby Legs, grown during the solar flare, after a fight long after it: a
 ## trait is told as the answer to a land only when they go there soon after.
 func test_an_unlock_is_not_told_for_a_land_reached_long_after() -> void:
