@@ -14,6 +14,7 @@ extends RefCounted
 signal told(passage: Array[Dictionary])
 
 const Narration := preload("res://src/story/narration.gd")
+const MomentPassage := preload("res://src/story/moment_passage.gd")
 
 ## The game years of one inner step and of one skip, as SKIP_YEARS / SKIP_STEPS and
 ## SKIP_YEARS in game_state.gd; test_story_timing.gd holds them equal.
@@ -115,7 +116,9 @@ func last_turn_passages(game: RefCounted) -> Array[Array]:
 		if entry["passage"] != last:
 			passages.append([] as Array[Dictionary])
 			last = entry["passage"]
-		passages.back().append(entry)
+		var as_told: Dictionary = entry.duplicate()
+		as_told["text"] = entry.get(MomentPassage.TOLD, entry["text"])
+		passages.back().append(as_told)
 	return passages
 
 

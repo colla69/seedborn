@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
+const MomentPassage := preload("res://src/story/moment_passage.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
@@ -224,24 +225,30 @@ func test_the_threads_of_good_times_open_in_some_game() -> void:
 		assert_true(opened.has(id), "%s never opened" % id)
 
 
-## A thread already open tells its beat before a new thread opens, in each passage.
-func test_a_passage_tells_the_open_threads_before_a_new_one() -> void:
-	var both := 0
+## A passage tells its lead moment first and the beats it led to after, by weight (issue
+## #266); a choice and a hook come last and are left out here.
+func test_a_passage_tells_its_beats_by_the_weight_of_their_moment() -> void:
+	var mixed := 0
 	for seed_value: int in SEEDS:
 		var turns := PlayedGames.passages_of(seed_value)
 		for turn: int in TURNS:
 			for passage: Array[Dictionary] in turns[turn]:
-				var beats: Array = passage.map(func(b: Dictionary) -> String: return b["beat"])
-				if not beats.has("open"):
-					continue
-				var first_open: int = beats.find("open")
-				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, beats]
-				assert_true(
-					beats.slice(first_open).all(func(b: String) -> bool: return b == "open"), label
-				)
-				if first_open > 0:
-					both += 1
-	assert_true(both > 0, "no passage told an open thread's beat and a new thread")
+				var weights: Array[int] = []
+				for beat: Dictionary in passage:
+					var is_choice := [Narration.CHOICE_FACT, Narration.RIVAL_CHOICE_FACT].has(
+						beat["fact"]
+					)
+					# A beat the lead caused comes right after it, whatever its weight.
+					var is_effect := MomentPassage.is_linked(passage[0], beat)
+					if not is_choice and not is_effect and beat["beat"] != MomentPassage.HOOK:
+						weights.append(MomentPassage.weight_of(beat))
+				var sorted := weights.duplicate()
+				sorted.sort()
+				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, weights]
+				assert_eq(weights, sorted, label)
+				if not weights.is_empty() and weights.front() != weights.back():
+					mixed += 1
+	assert_true(mixed > 0, "no passage mixed moments of different weight")
 
 
 ## Seed 42 announces a second volcano over the Plains while the first still strikes
@@ -252,6 +259,7 @@ func test_a_passage_tells_the_open_threads_before_a_new_one() -> void:
 func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 	for seed_value: int in range(SEEDS) + [42]:
 		var turns := PlayedGames.passages_of(seed_value)
+		var held := PlayedGames.held(seed_value)
 		var open := {}
 		for turn: int in TURNS:
 			# Each passage is judged on its own, since it is told at its own moment: a
@@ -277,8 +285,10 @@ func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 							assert_true(not taken.values().has(names), label)
 						open[key] = names
 						taken[key] = names
-					elif beat["beat"] == "close":
-						open.erase(key)
+					else:
+						# Seed 5: leaving one Plains closed its numbers thread untold, and a
+						# boom in the other Plains was then taken for a clash with it.
+						_follow(beat, open, held[turn], {})
 
 
 ## Each beat's fact, checked here against the game state on its own.
@@ -623,6 +633,13 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	var subject: int = beat["subject"]
 	var held: Dictionary = game.populations
 	var before: Dictionary = seen["populations"]
+	# A hook asks a question about its thread's open beat, told just before it: no new fact.
+	if beat["beat"] == MomentPassage.HOOK:
+		return true
+	if beat["thread"] == Narration.EVOLVED_THREAD:
+		return game.species_traits().any(
+			func(entry: Dictionary) -> bool: return entry["name"] == beat["slots"]["trait"]
+		)
 	if beat["thread"] in ["predator", "rival"] or beat["fact"] == "rival_took_land":
 		return _enemy_fact_holds(game, beat, seen)
 	if beat["thread"] in Narration.DRIFT_THREADS:

@@ -531,7 +531,8 @@ func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void
 			var choice: Dictionary = record[i]
 			if choice["kind"] != Narration.RECORD_CHOICE:
 				continue
-			if not Narration.MOVE_CHOICES.has(choice["choice"]):
+			# A return keeps its own line in the book, as Book._opens_told_for_choices() says.
+			if not Narration.MOVE_CHOICES.has(choice["choice"]) or choice.get("returning", false):
 				continue
 			var open := _open_on(game.narration, i)
 			# A flee on the same turn into the same land tells it instead.
