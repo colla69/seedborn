@@ -351,7 +351,12 @@
       "beats": {
         "open": [
           {"fact": "rival_fight_lost",
-            "again": "Once more it came to a fight with the {rival}. They lost it. Some of them died at the border.",
+            "again": [
+            "Once more it came to a fight with the {rival}. They lost it. Some of them died at the border.",
+            "The {rival} beat them back at the border yet again. Fewer of them came home.",
+            "Another fight with the {rival}, and another loss. The border stayed where the {rival} wanted it.",
+            "Again they went against the {rival}, and again they lost. Their dead were left at the border."
+          ],
             "lines": [
             "The old quarrel with the {rival} broke out again at the border. The {rival} won. They came out of it fewer than they went in.",
             "The border with the {rival} flared up again. They lost the fight. The {rival} kept the upper hand, and they pulled back."
@@ -360,7 +365,12 @@
             "The border with the other kind flared up again. They lost the fight. The other kind kept the upper hand, and they pulled back."
           ]},
           {"fact": "rival_fight_won",
-            "again": "Once more it came to a fight with the {rival}. They won it. The {rival} gave way at the border.",
+            "again": [
+            "Once more it came to a fight with the {rival}. They won it. The {rival} gave way at the border.",
+            "Again the {rival} came at the border, and again they held it.",
+            "Another fight with the {rival}, and another win. The {rival} pulled back once more.",
+            "Once again the fight at the border went their way. The {rival} drew back."
+          ],
             "lines": [
             "The old quarrel with the {rival} broke out again at the border. They won. The {rival} drew back from them.",
             "The border with the {rival} flared up again. They won the fight. For now, the border was theirs to hold."
@@ -385,7 +395,11 @@
           ]}
         ],
         "peak": [
-          {"fact": "rival_fight_lost", "lines": [
+          {"fact": "rival_fight_lost", "again": [
+            "Once more the {rival} won the fight for the border. Once more many of them died.",
+            "Yet again the border went to the {rival}, and more of them died there.",
+            "The {rival} beat them at the border one more time. The dead lay where the others had."
+          ], "lines": [
             "The {rival} and they fought for the border. The {rival} won, and many of them died. The rest pulled back from the border.",
             "They fought the {rival} for the land and lost. Many of them died there. The land stayed with the {rival}.",
             "The fight with the {rival} went badly. Many of them died there. Those who lived fled back to their own land.",
@@ -398,7 +412,11 @@
             "The other kind beat them at the border. They paid for it in lives. Few of those who went to fight came home.",
             "The border went to the other kind. Their dead lay along it. Nobody came back for them."
           ]},
-          {"fact": "rival_fight_won", "lines": [
+          {"fact": "rival_fight_won", "again": [
+            "Once more they fought the {rival} for the border, and once more they won.",
+            "Again the {rival} lost the fight at the border, and fell back.",
+            "Yet again the {rival} gave way. The border was theirs."
+          ], "lines": [
             "The {rival} and they fought for the border. They won, and the {rival} fell back. The border moved their way.",
             "They fought the {rival} for the land. They won it. The {rival} left it to them.",
             "The fight with the {rival} went their way. The land was theirs. The {rival} kept to its own side after that."
@@ -416,14 +434,22 @@
             "They and the other kind no longer shared a border. Each kept to its own land.",
             "The other kind was behind them now. No border joined them anymore."
           ]},
-          {"fact": "rival_land_theirs", "lines": [
+          {"fact": "rival_land_theirs", "again": [
+            "Once more the {rival} kept the land they had fought for.",
+            "Again the {rival} held the border, and they let it be.",
+            "The {rival} still had the better of them at the border."
+          ], "lines": [
             "The {rival} held the land they had fought for. For now, it stayed that way.",
             "The {rival} had the better of them. For a while, they let the border be."
           ], "spoken": [
             "The other kind held the land they had fought for. For now, it stayed that way.",
             "The other kind had the better of them. For a while, they let the border be."
           ]},
-          {"fact": "rival_land_ours", "lines": [
+          {"fact": "rival_land_ours", "again": [
+            "Once more the land they had fought for stayed theirs. The {rival} kept back.",
+            "Again they held their side, and the {rival} stayed on its own.",
+            "The {rival} had lost to them once more, and kept to its own land."
+          ], "lines": [
             "The land they had fought the {rival} for was theirs. The {rival} kept its distance.",
             "They held their side against the {rival}. The {rival} kept its distance."
           ], "spoken": [

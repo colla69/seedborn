@@ -345,7 +345,8 @@ func test_every_line_in_the_data_is_one_to_three_sentences_with_known_slots() ->
 		var known: bool = Narration.FACTS.has(case["fact"]) or EnemyFacts.FACTS.has(case["fact"])
 		assert_true(known, "unknown fact %s" % case["fact"])
 		assert_true(case["lines"].size() >= 1, "%s has no lines" % case["fact"])
-		var lines: Array = case["lines"] + ([case["again"]] if case.has("again") else [])
+		var again: Variant = case.get("again", [])
+		var lines: Array = case["lines"] + (again if again is Array else [again])
 		for line: String in lines:
 			var sentences := sentence.search_all(line).size()
 			# Up to three, so a moment told alone still makes a passage of several (#219).

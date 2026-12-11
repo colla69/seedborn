@@ -193,6 +193,30 @@ func test_no_spoken_passage_of_the_printed_seeds_says_a_line_twice() -> void:
 						said[sentence] = true
 
 
+## With fights by stats, a rival can win the same border fight again and again. Seed 27
+## told "Once more it came to a fight with the Quopax. They lost it. Some of them died at
+## the border." at stretches 9, 13 and 19 (review of #258): one game tells each fight
+## sentence once at most.
+func test_no_printed_game_tells_a_fight_sentence_twice() -> void:
+	var fights: Array[String] = [
+		"rival_fight_lost", "rival_fight_won", "rival_land_theirs", "rival_land_ours"
+	]
+	for mild: bool in [true, false]:
+		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
+		for seed_value: int in seeds:
+			var game := GameState.new_game(seed_value, mild)
+			var told: Dictionary = {}
+			for turn: int in range(1, PrintStories.STORY_TURNS + 1):
+				ScriptedPlay.play_turn(game)
+				for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+					for beat: Dictionary in passage:
+						if beat["thread"] != "rival" or not fights.has(beat["fact"]):
+							continue
+						var where := "seed %d, turn %d: %s" % [seed_value, turn, beat["text"]]
+						assert_true(not told.has(beat["text"]), where)
+						told[beat["text"]] = true
+
+
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits
 ## better: on level lands "fits" gives full fit and "never" takes it down.
 func _game_meeting_a_rival() -> RefCounted:
