@@ -22,6 +22,9 @@ const TraitCard := preload("res://src/game/trait_card.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const SpeciesSheet := preload("res://src/game/species_sheet.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const GameClock := preload("res://src/game/game_clock.gd")
 const SHED_TEXT := "Shed"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
@@ -163,6 +166,7 @@ var _sheet_height := 0.0
 var _slide: Tween
 ## The trait to tap once the screen is ready, or "".
 var _focus := ""
+var _species_sheet: Control
 
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
@@ -186,7 +190,14 @@ func focus_on(trait_id: String) -> void:
 
 
 func _ready() -> void:
+	# The shared bar holds the values and Stats; Back comes first, left of them.
+	%TopBar.move_child(%BackButton, 0)
 	%BackButton.pressed.connect(_on_back_pressed)
+	# Last, so it lies above the trait sheet, and below the bar, so Stats closes it again.
+	_species_sheet = SpeciesSheet.new()
+	add_child(_species_sheet)
+	FullScreenSheet.keep_below(%TopBar, [_species_sheet] as Array[Control])
+	%TopBar.stats_pressed.connect(_on_stats_pressed)
 	%CloseButton.pressed.connect(_close_sheet)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
@@ -207,7 +218,7 @@ func _ready() -> void:
 	_canvas.add_child(pairs, false, Node.INTERNAL_MODE_BACK)
 	var tree_drag: Node = DragScroll.attach(_scroll)
 	# The open sheet lies over the scroll area, and a drag on it must not move the map.
-	tree_drag.covers = [_sheet] as Array[Control]
+	tree_drag.covers = [_sheet, _species_sheet] as Array[Control]
 	DragScroll.attach(%DetailsScroll)
 	_build_nodes()
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -241,6 +252,14 @@ func _on_back_pressed() -> void:
 	var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
 	map.start_with(_game)
 	ScreenSwap.replace(self, map)
+
+
+## Opens the Species sheet over the tree, or closes it when it is open.
+func _on_stats_pressed() -> void:
+	if _species_sheet.visible:
+		_species_sheet.close()
+	else:
+		_species_sheet.open(_game)
 
 
 func _on_node_pressed(trait_id: String) -> void:
@@ -514,7 +533,7 @@ func _show_tree() -> void:
 
 
 func _show_nodes() -> void:
-	%Points.text = "%d EP" % _game.evolution_points
+	%TopBar.show_game(_game, GameClock.years_kept_on(_game))
 	for entry: Dictionary in _game.tree:
 		_show_node(entry)
 	_canvas.queue_redraw()

@@ -33,7 +33,7 @@ func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
 	screen.get_node("%FleeButton").pressed.emit()
 	var hit: Array = game.events[0]["regions"]
 	assert_true(game.populations.keys().all(func(id: int) -> bool: return not hit.has(id)))
-	assert_eq(screen.get_node("%Survival").text, "Life: 10 in 1 region")
+	assert_eq(screen.get_node("%TopBar/%Survival").text, "Life: 10 in 1 region")
 	screen.free()
 
 

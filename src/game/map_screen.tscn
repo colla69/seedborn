@@ -12,7 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/tutorial.svg" id="10_tutorial"]
 [ext_resource type="Texture2D" path="res://assets/ui/globe.svg" id="11_globe"]
 [ext_resource type="StyleBox" path="res://src/ui/warning_button.tres" id="12_warning"]
-[ext_resource type="Texture2D" path="res://assets/ui/species.svg" id="13_species"]
+[ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="13_top_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story"]
 content_margin_left = 16.0
@@ -64,39 +64,9 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TopBar" type="HBoxContainer" parent="Margin/Column"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Stats" type="VBoxContainer" parent="Margin/Column/TopBar"]
+[node name="TopBar" parent="Margin/Column" instance=ExtResource("13_top_bar")]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 0
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="TurnRow" type="HFlowContainer" parent="Margin/Column/TopBar/Stats"]
-layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 0
-
-[node name="Turn" type="Label" parent="Margin/Column/TopBar/Stats/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Year 0"
-
-[node name="Points" type="Label" parent="Margin/Column/TopBar/Stats/TurnRow"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "0 EP"
-
-[node name="Survival" type="Label" parent="Margin/Column/TopBar/Stats"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SmallLabel"
-text = "Life: 0 in 0 regions"
-autowrap_mode = 3
 
 [node name="HistoryButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
@@ -295,14 +265,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
 [node name="Entries" type="VBoxContainer" parent="BurgerMenu"]
 layout_mode = 2
 theme_override_constants/separation = 8
-
-[node name="SpeciesButton" type="Button" parent="BurgerMenu/Entries"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-text = "Species"
-icon = ExtResource("13_species")
-alignment = 0
 
 [node name="IntroButton" type="Button" parent="BurgerMenu/Entries"]
 unique_name_in_owner = true
