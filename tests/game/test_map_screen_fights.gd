@@ -68,6 +68,10 @@ func test_the_next_action_clears_the_line_but_the_mark_stays_until_the_next_skip
 	for fight: Dictionary in game.contact.fights.slice(fights_before):
 		new_regions.append(fight["region"])
 	assert_eq(board.fought, new_regions, "only that step's fights are marked")
+	if not new_regions.has(RIVAL_REGION):
+		board.region_tapped.emit(RIVAL_REGION)
+		var info: String = screen.get("_info").text
+		assert_true(not info.begins_with("Lost the fight"), "a tap tells no old fight: %s" % info)
 	screen.free()
 
 
