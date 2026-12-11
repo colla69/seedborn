@@ -29,6 +29,11 @@ Write it in the order below, in plain English that a worker cannot misread.
 
 - **Blocked by #N**, when it depends on another issue. Set the real GitHub link too
   (step 3); the line in the body alone does nothing.
+  Block an issue only on what it really needs: code, data or a rule that another issue
+  builds and that this one uses. Sharing files, being next in a plan or merely touching
+  the same screen is no reason; a merge conflict is cheaper than a worker waiting. Do not
+  chain a plan in a line. Give each issue only its true blockers, so as many issues as
+  possible run at once (owner, 11 Dec 2026).
 - **What**: what the player sees today, what is wrong with it, and the cause with file
   and function. Quote the owner's decision and its date.
 - **What to build**: numbered steps. Make every choice a worker could stop on. Typical
