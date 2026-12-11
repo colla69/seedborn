@@ -1,7 +1,7 @@
-## The Species sheet of the map screen: the species' eight stats, in the order of
-## data/stats.json, each with its short name, its name, the species' value and one line
-## that says where it weighs most. It is an opaque sheet over the whole screen that slides
-## in from the right, and closes on Close.
+## The Species sheet of the map screen, titled with the species' name: its eight stats, in
+## the order of data/stats.json, each with its short name, its name, the species' value and
+## one line that says where it weighs most. It is an opaque sheet over the whole screen that
+## slides in from the right, and closes on Close.
 ##
 ##   var sheet: Control = SpeciesSheet.new()
 ##   add_child(sheet)
@@ -53,6 +53,7 @@ func _init() -> void:
 
 ## Fills the sheet with the stats of the species of game now, and slides in.
 func open(game: RefCounted) -> void:
+	title().text = game.species_name
 	_fill(TraitStats.of(game.species_traits()))
 	show()
 	if is_inside_tree():
@@ -61,6 +62,11 @@ func open(game: RefCounted) -> void:
 
 func close() -> void:
 	hide()
+
+
+## The sheet's title: the species' name once the sheet has opened.
+func title() -> Label:
+	return _sheet.find_child("Title", true, false)
 
 
 ## The value the sheet shows for each stat id.
