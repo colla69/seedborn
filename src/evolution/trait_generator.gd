@@ -182,14 +182,14 @@ func _plan(kind: String, material: Dictionary) -> Dictionary:
 ## next effect of steps in place of the last one. The two tier 3 traits exclude each other.
 func _branch(plan: Dictionary, steps: Array[Dictionary], forked: bool) -> Array[Dictionary]:
 	var traits: Array[Dictionary] = []
-	var parent := ROOT_ID
+	var parent := {"id": ROOT_ID}
 	for tier: int in range(1, TOP_TIER + 1):
 		traits.append(_make_trait(plan, tier, tier - 1, steps.slice(0, tier), parent))
-		parent = traits[-1]["id"]
+		parent = traits[-1]
 	if forked:
 		var fork_steps := steps.slice(0, TOP_TIER - 1)
 		fork_steps.append(steps[TOP_TIER])
-		var fork := _make_trait(plan, TOP_TIER, FORK_FORM, fork_steps, traits[-2]["id"])
+		var fork := _make_trait(plan, TOP_TIER, FORK_FORM, fork_steps, traits[-2])
 		traits[-1]["excludes"] = [fork["id"]]
 		fork["excludes"] = [traits[-1]["id"]]
 		traits.append(fork)
@@ -232,9 +232,10 @@ func _effect_steps(plan: Dictionary) -> Array[Dictionary]:
 
 
 ## form is the index of the name in the part's and the material's "names": tier - 1, or
-## FORK_FORM for the second tier 3 trait of a fork.
+## FORK_FORM for the second tier 3 trait of a fork. parent is the trait before it in the
+## branch, or only {"id": ROOT_ID} at tier 1; the trait softens the parent's falls.
 func _make_trait(
-	plan: Dictionary, tier: int, form: int, steps: Array[Dictionary], parent: String
+	plan: Dictionary, tier: int, form: int, steps: Array[Dictionary], parent: Dictionary
 ) -> Dictionary:
 	var material: Dictionary = plan["material"]
 	var part: Dictionary = plan["part"]
@@ -244,14 +245,17 @@ func _make_trait(
 		"name": "%s %s" % [material["names"][tier - 1], part["names"][form]],
 		"kind": plan["kind"],
 		"tier": tier,
-		"after": [parent],
+		"after": [parent["id"]],
 		"requires": _requires(material, part),
 		"material": material["id"],
 		"part": part["id"],
 		OPENS: [],
 		PROTECTS: [],
 		EP: 0,
-		TraitStats.FIELD: TraitStats.changes(part, material, tier),
+		TraitStats.FIELD:
+		TraitStats.softened(
+			TraitStats.changes(part, material, tier), parent.get(TraitStats.FIELD, {})
+		),
 	}
 	for step: Dictionary in steps:
 		if step.has(EP):
