@@ -8,10 +8,11 @@ extends Control
 const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
-const Conditions := preload("res://src/evolution/conditions.gd")
+const EventInfo := preload("res://src/game/event_info.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
+const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -621,7 +622,7 @@ func _closed_regions() -> Array[int]:
 
 func _add_banner(text: String, event: Dictionary) -> void:
 	var banner := EventBanner.build(text, _game.event_types[event["event_id"]]["modifiers"])
-	banner.pressed.connect(func() -> void: _info.text = _event_info(event))
+	banner.pressed.connect(func() -> void: _info.text = EventInfo.text(_game, event))
 	%EventBanners.add_child(banner)
 
 
@@ -742,52 +743,6 @@ func _show_mutation() -> void:
 	_say(told)
 
 
-## The banner's detail: what the event is, what it changes and why it can happen here.
-func _event_info(event: Dictionary) -> String:
-	var type: Dictionary = _game.event_types[event["event_id"]]
-	var lines: Array[String] = [
-		type["name"],
-		type["description"],
-		(
-			"%s for %s"
-			% [
-				ConditionIcons.changes(type["modifiers"]),
-				GameState.years_text(int(type["duration"]))
-			]
-		),
-	]
-	var cause := _cause_text(type["requires"])
-	if not cause.is_empty():
-		lines.append(cause)
-	return "\n".join(lines)
-
-
-## Such as "because radiation is 3", from the planet dials the requires names. Empty when
-## the event can strike on any planet.
-func _cause_text(requires: Dictionary) -> String:
-	var planet_dials: Dictionary = _game.planet.to_dict()
-	var parts: Array[String] = []
-	for dial: String in _cause_dials(requires, planet_dials):
-		parts.append("%s is %s" % [dial, _dial_text(planet_dials[dial])])
-	if parts.is_empty():
-		return ""
-	return "because %s" % " and ".join(parts)
-
-
-## The dials requires names, with only the first met option of an any_of.
-static func _cause_dials(requires: Dictionary, planet_dials: Dictionary) -> Array[String]:
-	var found: Array[String] = []
-	for key: String in requires:
-		if key != Conditions.ANY_OF:
-			found.append(key)
-			continue
-		for option: Dictionary in requires[key]:
-			if Conditions.meets(planet_dials, option):
-				found.append_array(_cause_dials(option, planet_dials))
-				break
-	return found
-
-
 static func _events_hitting(candidates: Array, region_id: int) -> Array:
 	return candidates.filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
@@ -796,12 +751,6 @@ static func _events_hitting(candidates: Array, region_id: int) -> Array:
 
 func _event_name(event: Dictionary) -> String:
 	return _game.event_types[event["event_id"]]["name"]
-
-
-static func _dial_text(value: Variant) -> String:
-	if value is Array:
-		return "/".join(value)
-	return str(value)
 
 
 func _show_selection() -> void:
@@ -815,7 +764,8 @@ func _show_selection() -> void:
 	if _target < 0:
 		_menu.hide()
 		return
-	var rival_holds: bool = _game.rival_at(_target) != GameState.NO_RIVAL
+	# A neighbour's region is spread into or moved to like a free one.
+	var rival_holds: bool = Niche.competitor_at(_game, _target)
 	_spread_choice.visible = not rival_holds
 	_move_choice.visible = not rival_holds
 	_fight_choice.visible = rival_holds
@@ -895,7 +845,7 @@ func _spreading() -> int:
 ## A tie is a loss, as FightRule decides.
 func _losing_attack() -> bool:
 	return (
-		_game.rival_at(_target) != GameState.NO_RIVAL
+		Niche.competitor_at(_game, _target)
 		and _game.can_spread(_selected, _target)
 		and not FightRule.species_wins(_game, _target)
 	)
@@ -916,7 +866,7 @@ func _move_detail() -> String:
 		return _closed_detail()
 	var population: int = _game.populations.get(_selected, 0)
 	# As GameState.move() counts: all that fit into the target.
-	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)
+	var room: int = _game.cap(_target) - _game.populations.get(_target, 0)
 	var going := mini(population, room)
 	if going <= 0:
 		return "no room there"

@@ -9,6 +9,7 @@
 extends RefCounted
 
 const RivalTurn := preload("res://src/game/rival_turn.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 ## The answers, as answers stores them. LET_PASS is a meeting whose choice the turn's end
 ## took away unanswered.
@@ -33,13 +34,16 @@ var fight_deaths: Dictionary = {}
 ## Opens the choice of the first rival, in rival order, that borders the species for the
 ## first time and that the species can answer, unless an event's choice waits: the map
 ## screen shows one choice at a time, so the meeting waits for a later turn. A choice still
-## waiting from the last turn is let pass.
+## waiting from the last turn is let pass. A neighbour, see niche.gd, opens no choice until
+## it becomes a competitor.
 func open(game: RefCounted) -> void:
 	pending = game.NO_RIVAL
 	if game.pending_choice != game.NO_CHOICE:
 		return
 	for index: int in game.rivals.size():
 		if answers.has(index) or borders(game, index).is_empty():
+			continue
+		if Niche.is_neighbour(game, index):
 			continue
 		pending = index
 		if can_fight(game) or can_move_away(game):
@@ -151,9 +155,9 @@ func _refuge(game: RefCounted, region_id: int) -> int:
 	var best: int = game.NO_REGION
 	for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
 		var near_rival: bool = game.region_map.regions[neighbor]["neighbors"].any(_in.bind(held))
-		if near_rival or game.rival_at(neighbor) != game.NO_RIVAL or not game.is_open(neighbor):
+		if near_rival or Niche.competitor_at(game, neighbor) or not game.is_open(neighbor):
 			continue
-		if game.populations.get(neighbor, 0) >= game.MAX_POPULATION:
+		if game.populations.get(neighbor, 0) >= game.cap(neighbor):
 			continue
 		var better: bool = best == game.NO_REGION or game.fit(neighbor) > game.fit(best)
 		if better or (game.fit(neighbor) == game.fit(best) and neighbor < best):
