@@ -29,6 +29,16 @@ static func of(stats: Dictionary) -> Array[String]:
 	return ranked.slice(0, SIZE)
 
 
+## The niche as the stats' short names from data/stats.json, such as "CUN TGH FER".
+static func short_text(niche: Array[String]) -> String:
+	var shorts: Array[String] = []
+	for id: String in niche:
+		for stat: Dictionary in TraitStats.all():
+			if stat["id"] == id:
+				shorts.append(stat["short"])
+	return " ".join(shorts)
+
+
 ## How many stat ids the niches of a and b have in common.
 static func shared(a: Dictionary, b: Dictionary) -> int:
 	var niche_b := of(b)
