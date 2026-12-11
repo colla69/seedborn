@@ -987,21 +987,11 @@ func _region_info(region_id: int) -> String:
 	if not predator_text.is_empty():
 		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
-		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]
-		(
-			lines
-			. append(
-				(
-					"%s in about %s: %s. Endure by: %s"
-					% [
-						_event_name(event),
-						GameState.years_text(event["start_turn"] - _game.turn),
-						ConditionIcons.changes(modifiers),
-						_heaviest(StatScore.EVENT, region_id),
-					]
-				)
-			)
-		)
+		var event_name := _event_name(event)
+		var when := GameState.years_text(event["start_turn"] - _game.turn)
+		var changes := ConditionIcons.changes(_game.event_types[event["event_id"]]["modifiers"])
+		var endure := _heaviest(StatScore.EVENT, region_id)
+		lines.append("%s in about %s: %s. Endure by: %s" % [event_name, when, changes, endure])
 	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
