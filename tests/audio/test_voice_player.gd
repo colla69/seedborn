@@ -6,6 +6,7 @@ const VoiceSettings := preload("res://src/audio/voice_settings.gd")
 const FakeSpeaker := preload("res://tests/audio/fake_speaker.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 
 const SETTINGS_PATH := "user://test_voice_player_settings.cfg"
 
@@ -45,6 +46,26 @@ func test_the_same_story_shown_again_is_not_said_twice() -> void:
 	while speaker.speaking:
 		speaker.finish()
 	assert_eq(speaker.spoken.size(), game.last_story.size())
+	player.free()
+
+
+## Back from the tree, the map shows the story and the mutation's line again: the voice
+## said both already and says neither twice.
+func test_a_story_and_a_mutation_shown_again_are_not_said_twice() -> void:
+	var setup := _player()
+	var player: Node = setup[0]
+	var speaker: Node = setup[1]
+	var game := GameState.new_game(42, true)
+	game.stay()
+	game.end_turn()
+	OfferMutation.offer(game)
+	for shown: int in 2:
+		player.say(game.last_story)
+		player.say(game.mutation.told)
+	while speaker.speaking:
+		speaker.finish()
+	assert_eq(speaker.spoken.size(), game.last_story.size() + 1)
+	assert_eq(speaker.spoken[-1][0]["text"], game.mutation.told[0]["spoken"])
 	player.free()
 
 

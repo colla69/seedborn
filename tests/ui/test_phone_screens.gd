@@ -230,7 +230,7 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 		var label := "seed %d, turn %d" % [seed_value, longest_turn]
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
 		phone.free()
 	assert_true(shown > 0, "no seed told a story")
 
@@ -275,24 +275,11 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		assert_true(not screen.clock_runs(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(_hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
 		for button: String in ["%FleeButton", "%StayButton"]:
 			assert_true((screen.get_node(button) as Control).size.y >= Phone.MIN_TAP_HEIGHT, label)
 		phone.free()
 	assert_true(shown > 0, "no seed handed a choice")
-
-
-## The regions whose hex the story strip covers, even in part.
-func _hexes_under_the_story(screen: Control, game: RefCounted) -> Array[int]:
-	var board: Control = screen.get_node("%Board")
-	var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
-	var covered: Array[int] = []
-	for region_id: int in game.region_map.regions.size():
-		var hex: Rect2 = board.hex_rect(region_id)
-		hex.position += board.global_position
-		if hex.intersects(strip):
-			covered.append(region_id)
-	return covered
 
 
 ## The number of scripted turns after which the narrator's text is the longest, or 0
