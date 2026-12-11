@@ -27,6 +27,8 @@ const FLAG_SLOTS := {"home": "home", "near": "near", "hunted": "predators"}
 ## The seeds and stretches of issue #138's check of passages.
 const FIRST_STRETCH_SEEDS: Array[int] = [5, 42, 175]
 const FIRST_STRETCHES := 10
+## The gone fact of a region the species left, which region threads list in early_close.
+const REGION_LOST := "region_lost"
 
 static var _kinds_by_id: Dictionary = {}
 
@@ -50,7 +52,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
 		var slots_of := {}
-		var progress := {}
+		var held := PlayedGames.held(seed_value)
 		for turn: int in TURNS + CLOSING_TURNS:
 			for beat: Dictionary in stories[turn]:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
@@ -60,7 +62,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 							open.erase(other)
 				if beat["beat"] == "open" and turn >= TURNS:
 					continue
-				_follow(beat, open, progress, turn + 1)
+				_follow(beat, open, held[turn], turn + 1)
 				if beat["beat"] == "open":
 					slots_of[key] = beat["slots"]
 			if turn == PlayedGames.died_on(seed_value):
@@ -180,10 +182,10 @@ func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
 	for seed_value: int in SEEDS:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
-		var progress := {}
+		var held := PlayedGames.held(seed_value)
 		for turn: int in STORY_TURNS:
 			for beat: Dictionary in stories[turn]:
-				_follow(beat, open, progress, beat["thread"])
+				_follow(beat, open, held[turn], beat["thread"])
 			for kind: Dictionary in singles:
 				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, open]
 				assert_true(open.values().count(kind["id"]) <= 1, label)
@@ -492,29 +494,17 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 	return texts
 
 
-## Updates open, thread key → anything, by the beat: an open adds the key with value, a
-## close drops it, and a beat that tells them gone from a region also drops every other
-## thread on that region that would tell it again, as Narration._is_told_gone() closes
-## them without their line. That is a thread whose close lists a gone fact and that is
-## past its builds: not a repeat thread, or one that peaked or built "repeat" times.
-## progress holds each key's {"builds", "peaked"}.
-static func _follow(
-	beat: Dictionary, open: Dictionary, progress: Dictionary, value: Variant
-) -> void:
+## Updates open, thread key → value, by the beat: an open adds the key, a close drops it.
+## A beat that tells them gone from a region they no longer hold, by held, also drops the
+## other threads on that region that close early on REGION_LOST: their close is due and
+## tells them gone again, so Narration._is_told_gone() closes them without their line.
+static func _follow(beat: Dictionary, open: Dictionary, held: Array, value: Variant) -> void:
 	var key := "%s:%d" % [beat["thread"], beat["subject"]]
-	var step: Dictionary = progress.get_or_add(key, {"builds": 0, "peaked": false})
-	match beat["beat"]:
-		"open":
-			open[key] = value
-			step["builds"] = 0
-			step["peaked"] = false
-		"build":
-			step["builds"] += 1
-		"peak":
-			step["peaked"] = true
-		"close":
-			open.erase(key)
-	if not Narration.REGION_GONE_FACTS.has(beat["fact"]):
+	if beat["beat"] == "open":
+		open[key] = value
+	elif beat["beat"] == "close":
+		open.erase(key)
+	if not Narration.REGION_GONE_FACTS.has(beat["fact"]) or held.has(beat["subject"]):
 		return
 	var kinds := _kinds()
 	if kinds.get(beat["thread"], {}).get("subject", "") != Narration.REGION:
@@ -522,18 +512,10 @@ static func _follow(
 	for other: String in open.keys():
 		var parts := other.split(":")
 		var kind: Dictionary = kinds[parts[0]]
-		if other == key or int(parts[1]) != beat["subject"]:
-			continue
-		if kind["subject"] != Narration.REGION:
-			continue
-		var closes: Array = kind["beats"]["close"].map(
-			func(case: Dictionary) -> String: return case["fact"]
-		)
-		if not closes.any(func(fact: String) -> bool: return Narration.REGION_GONE_FACTS.has(fact)):
-			continue
-		var done: Dictionary = progress.get(other, {"builds": 0, "peaked": false})
-		if not kind.has("repeat") or done["peaked"] or done["builds"] >= int(kind["repeat"]):
-			open.erase(other)
+		var on_region: bool = kind["subject"] == Narration.REGION
+		if on_region and int(parts[1]) == beat["subject"]:
+			if kind.get("early_close", []).has(REGION_LOST):
+				open.erase(other)
 
 
 ## The thread kinds of the data by id, loaded once.
