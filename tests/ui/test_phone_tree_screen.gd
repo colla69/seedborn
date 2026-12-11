@@ -6,6 +6,10 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const TraitCard := preload("res://src/game/trait_card.gd")
+const TraitWorth := preload("res://src/game/trait_worth.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const SEEDS := 6
 
@@ -67,3 +71,55 @@ static func _longest_named_child(game: RefCounted) -> Dictionary:
 		if longest.is_empty() or entry["name"].length() > longest["name"].length():
 			longest = entry
 	return longest
+
+
+## The card at its tallest: a rare trait that changes every stat, with the longest
+## description, conditions, and all four lines on what it does. Its body scrolls inside
+## the sheet.
+func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var id := _make_tallest_card(game)
+	assert_eq(TraitCard.does(game, id).size(), 4, "every line on what it does")
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
+	await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
+	var found := Phone.problems(phone)
+	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	var sheet: Control = screen.get_node("%Sheet")
+	assert_true(sheet.size.y <= TreeScreen.MAX_SHEET_HEIGHT + Phone.SLACK, "%d px" % sheet.size.y)
+	var details_scroll: ScrollContainer = screen.get_node("%DetailsScroll")
+	var body: Control = screen.get_node("%Body")
+	assert_true(body.size.y > details_scroll.size.y, "the body scrolls inside the card")
+	phone.free()
+
+
+## Turns a tier 1 trait of game into the tallest card, and returns its id.
+static func _make_tallest_card(game: RefCounted) -> String:
+	var longest := ""
+	var chosen: Dictionary = {}
+	for entry: Dictionary in game.tree:
+		if String(entry["description"]).length() > longest.length():
+			longest = entry["description"]
+		var opens_both: bool = (
+			not game.opens_ground(entry["id"]).is_empty()
+			and not TraitWorth.opens(game, entry["id"]).is_empty()
+		)
+		if chosen.is_empty() and int(entry["tier"]) == 1 and opens_both:
+			chosen = entry
+	var others: Array = game.tree.filter(
+		func(other: Dictionary) -> bool: return other != chosen and int(other["tier"]) == 1
+	)
+	var rival: Dictionary = others[0]
+	chosen[SkillTree.RARE] = true
+	chosen["description"] = longest
+	chosen["requires"] = {"light": {"min": 0}, "temperature": {"min": 0}}
+	chosen["excludes"] = [rival["id"]]
+	rival["excludes"] = [chosen["id"]]
+	var stats := {}
+	for stat_id: String in TraitStats.ids():
+		stats[stat_id] = 3
+	chosen[TraitStats.FIELD] = stats
+	return chosen["id"]

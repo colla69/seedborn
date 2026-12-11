@@ -64,8 +64,11 @@ func test_the_sheet_is_no_taller_than_its_content_plus_its_margins() -> void:
 	var sheet: Control = screen.get_node("%Sheet")
 	var margin: MarginContainer = sheet.get_node("SheetMargin")
 	var column: VBoxContainer = margin.get_node("SheetColumn")
+	# The frame of the card is the sheet's border.
 	var content := (
-		margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom")
+		margin.get_theme_constant("margin_top")
+		+ margin.get_theme_constant("margin_bottom")
+		+ sheet.get_theme_stylebox("panel").get_minimum_size().y
 	)
 	var details_scroll: Control = screen.get_node("%DetailsScroll")
 	var shown := 0
@@ -75,7 +78,7 @@ func test_the_sheet_is_no_taller_than_its_content_plus_its_margins() -> void:
 			if child != details_scroll:
 				content += child.get_combined_minimum_size().y
 	content += column.get_theme_constant("separation") * (shown - 1)
-	content += (screen.get_node("%Details") as RichTextLabel).get_content_height()
+	content += (screen.get_node("%Body") as Control).get_combined_minimum_size().y
 	assert_true(
 		sheet.size.y <= content + Phone.SLACK,
 		"sheet %d px, content %d px" % [sheet.size.y, content]

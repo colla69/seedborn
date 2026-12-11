@@ -568,9 +568,10 @@ func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> 
 			assert_eq(mark.visible, opens, label)
 			if opens and entry["tier"] == 1:
 				marked += 1
-				var lines: Array[String] = screen.worth_lines(entry["id"])
-				var ground := "Opens new ground: %s." % ", ".join(game.opens_ground(entry["id"]))
-				assert_true(lines.has(ground), "%s: %s" % [label, lines])
+				(canvas.get_node(NodePath(entry["id"])) as Button).pressed.emit()
+				var text: String = screen.get_node("%SheetColumn").all_text()
+				var ground := "Opens %s" % ", ".join(game.opens_ground(entry["id"]))
+				assert_true(text.contains(ground), "%s: %s" % [label, text])
 		assert_true(marked > 0, "seed %d marks no tier 1 trait" % seed_value)
 		phone.free()
 
@@ -923,13 +924,14 @@ func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
 ## Taps every trait, then the one whose sheet text is the longest, and waits until the
 ## sheet has slid up.
 func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
-	var details: RichTextLabel = screen.get_node("%Details")
+	var card: Control = screen.get_node("%SheetColumn")
 	var longest := ""
 	var longest_size := -1
 	for entry: Dictionary in game.tree:
 		(screen.get_node("%Canvas").get_node(NodePath(entry["id"])) as Button).pressed.emit()
-		if details.get_parsed_text().length() > longest_size:
-			longest_size = details.get_parsed_text().length()
+		var text: String = card.all_text()
+		if text.length() > longest_size:
+			longest_size = text.length()
 			longest = entry["id"]
 	await _open_sheet(screen, longest)
 
