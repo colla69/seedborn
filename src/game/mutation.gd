@@ -38,6 +38,9 @@ var offers: Dictionary = {}
 var _lines: Dictionary = {}
 ## KEPT and LET_GO → the beat that follows that answer, drawn with the offer.
 var _answers: Dictionary = {}
+## game.story.count when the answer was given: the answer's line shows only until the
+## next passage is told.
+var _answered_at := -1
 
 
 ## Draws the mutation of the skip that has just ended, game.turn - 1, if any. One still
@@ -116,14 +119,17 @@ func let_go(game: RefCounted) -> bool:
 func _answer(game: RefCounted, answer: String) -> void:
 	offers[game.turn - 1]["answer"] = answer
 	pending = NONE
+	_answered_at = game.story.count
 	_tell(_answers[answer])
 
 
 ## The beat the story strip shows after the story: the offer while it waits, then the
-## line that follows the answer. None while another choice comes first, or once the
-## species took or closed the trait in the tree.
+## line that follows the answer, until the next passage is told. None while another
+## choice comes first, or once the species took or closed the trait in the tree.
 func shown(game: RefCounted) -> Array[Dictionary]:
 	if pending != NONE and not waits(game):
+		return []
+	if pending == NONE and game.story.count != _answered_at:
 		return []
 	return told
 

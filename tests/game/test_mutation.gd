@@ -162,6 +162,23 @@ func test_the_map_holds_the_clock_while_a_mutation_waits() -> void:
 	screen.free()
 
 
+## The line after the answer follows the story it was told with, and leaves the strip
+## once the next passage is told.
+func test_the_answer_line_leaves_with_the_next_passage() -> void:
+	var game := _offered()
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	screen.get_node("%FleeButton").pressed.emit()
+	var kept_line: String = game.mutation.passage
+	assert_eq(game.mutation.shown(game).size(), 1, "the kept line follows its story")
+	game.story.tell(game, game.turn)
+	assert_true(game.mutation.shown(game).is_empty(), "a new passage ends the kept line")
+	screen._show_story()
+	assert_true(not screen.get_node("%Story").text.contains(kept_line), kept_line)
+	screen.free()
+
+
 ## The skip numbers that offered a mutation, with the trait, over SKIPS skips.
 func _offers(game: RefCounted) -> Dictionary:
 	for skip: int in SKIPS:

@@ -13,8 +13,8 @@
 			"spoken": "In one brood, {trait} turned up where none had been before. Such a change could take hold, or fade within a generation."
 		},
 		{
-			"text": "Now and then, {trait} showed up in a newborn. Nobody had asked for it, and it would spread or vanish all the same.",
-			"spoken": "Now and then, {trait} showed up in a newborn. Nobody had asked for it, and it would spread or vanish all the same."
+			"text": "Now and then, a few newborns showed up with {trait}. Nobody had asked for it, and it would spread or vanish all the same.",
+			"spoken": "Now and then, a few newborns showed up with {trait}. Nobody had asked for it, and it would spread or vanish all the same."
 		},
 		{
 			"text": "A strange few carried {trait} from birth. The rest might follow them, or outlive them.",
@@ -31,8 +31,8 @@
 			"spoken": "{trait} passed from parent to young, brood after brood. It became part of what they were."
 		},
 		{
-			"text": "The change held. Within a few generations, {trait} was no longer strange among them.",
-			"spoken": "The change held. Within a few generations, {trait} was no longer strange among them."
+			"text": "The change held. Within a few generations, no one among them found {trait} strange.",
+			"spoken": "The change held. Within a few generations, no one among them found {trait} strange."
 		}
 	],
 	"let_go": [
