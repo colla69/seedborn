@@ -106,7 +106,7 @@ func shown_population(region_id: int) -> int:
 		return 0
 	# The same rule the step runs, as RivalTurn uses it; it draws nothing and changes nothing.
 	var change: Dictionary = _game._next_size(
-		region_id, size, _game.fit(region_id), _game.unlocked, _next_step
+		region_id, size, _game.fit(region_id), _game.unlocked, _next_step, _game.cap(region_id)
 	)
 	return roundi(lerpf(size, change["next"], fraction()))
 

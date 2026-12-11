@@ -12,6 +12,7 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
+const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -783,7 +784,8 @@ func _show_selection() -> void:
 	if _target < 0:
 		_menu.hide()
 		return
-	var rival_holds: bool = _game.rival_at(_target) != GameState.NO_RIVAL
+	# A neighbour's region is spread into or moved to like a free one.
+	var rival_holds: bool = Niche.competitor_at(_game, _target)
 	_spread_choice.visible = not rival_holds
 	_move_choice.visible = not rival_holds
 	_fight_choice.visible = rival_holds
@@ -863,7 +865,7 @@ func _spreading() -> int:
 ## A tie is a loss, as FightRule decides.
 func _losing_attack() -> bool:
 	return (
-		_game.rival_at(_target) != GameState.NO_RIVAL
+		Niche.competitor_at(_game, _target)
 		and _game.can_spread(_selected, _target)
 		and not FightRule.species_wins(_game, _target)
 	)
@@ -884,7 +886,7 @@ func _move_detail() -> String:
 		return _closed_detail()
 	var population: int = _game.populations.get(_selected, 0)
 	# As GameState.move() counts: all that fit into the target.
-	var room: int = GameState.MAX_POPULATION - _game.populations.get(_target, 0)
+	var room: int = _game.cap(_target) - _game.populations.get(_target, 0)
 	var going := mini(population, room)
 	if going <= 0:
 		return "no room there"

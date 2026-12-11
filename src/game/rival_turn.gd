@@ -8,16 +8,24 @@ extends RefCounted
 const FightRule := preload("res://src/game/fight_rule.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
+	_fight_shared(game, index)
 	var held: Dictionary = game.rivals[index]["populations"]
 	var traits: Array = game.rivals[index]["traits"]
 	for step: int in game.SKIP_STEPS:
 		for region_id: int in held.keys():
 			var region_fit: int = game.rival_fit(index, region_id)
+			# Beside the species it has less room, as the species has beside it.
+			var most: int = (
+				game.SHARED_MAX_POPULATION
+				if game.populations.has(region_id)
+				else game.MAX_POPULATION
+			)
 			var change: Dictionary = game._next_size(
-				region_id, held[region_id], region_fit, traits, step
+				region_id, held[region_id], region_fit, traits, step, most
 			)
 			var next: int = change["next"]
 			if next <= 0:
@@ -27,9 +35,25 @@ static func play(game: RefCounted, index: int) -> void:
 	_spread(game, index)
 
 
+## A rival that shares regions with the species but has become its competitor, see
+## niche.gd, attacks in each of them, in id order, with all it has there: the loser's
+## population there dies and the winner keeps the region alone.
+static func _fight_shared(game: RefCounted, index: int) -> void:
+	if Niche.is_neighbour(game, index):
+		return
+	var held: Dictionary = game.rivals[index]["populations"]
+	var shared: Array = held.keys().filter(func(id: int) -> bool: return game.populations.has(id))
+	shared.sort()
+	for region_id: int in shared:
+		var attackers: int = held[region_id]
+		held.erase(region_id)
+		_fight(game, index, region_id, attackers)
+
+
 ## The simple seeded rule of a rival's spread: on RIVAL_SPREAD_PERCENT of turns, half of
 ## its largest population, if it has SPREAD_MIN_POPULATION, goes to a neighbor that is open
-## to it and no rival holds, picked at random. A neighbor the species holds means a fight.
+## to it and no rival holds, picked at random. A neighbor the species holds means a fight
+## for a competitor; a neighbour, see niche.gd, settles there beside the species.
 static func _spread(game: RefCounted, index: int) -> void:
 	var held: Dictionary = game.rivals[index]["populations"]
 	var source: int = game.NO_REGION
@@ -53,7 +77,7 @@ static func _spread(game: RefCounted, index: int) -> void:
 	var target: int = targets[rng.next_int(targets.size())]
 	var moving: int = floori(held[source] / 2.0)
 	held[source] -= moving
-	if not game.populations.has(target):
+	if not game.populations.has(target) or Niche.is_neighbour(game, index):
 		held[target] = moving
 		return
 	_fight(game, index, target, moving)
