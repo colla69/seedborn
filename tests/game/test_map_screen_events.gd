@@ -6,6 +6,7 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 
 func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> void:
@@ -86,40 +87,24 @@ func test_banners_are_big_enough_to_tap() -> void:
 	screen.free()
 
 
-func test_tapping_a_struck_hex_shows_the_fit_with_and_without_the_event() -> void:
+## Since #238 an event changes the dials, not the fit, so the fit shows no event.
+func test_tapping_a_struck_hex_shows_the_changed_dial_and_the_fit() -> void:
 	var game := _game_with_quake_on_region_0(1, 2)
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("fit 0% (100% without Quake)"), info)
+	assert_true(info.contains("fit 100%\n"), info)
 	assert_true(info.contains("%s 3 (+1)" % ConditionIcons.icon("gravity")), info)
 	screen.free()
 
 
-func test_tapping_a_warned_hex_shows_the_fit_during_the_event() -> void:
+func test_tapping_a_warned_hex_shows_what_the_event_will_change() -> void:
 	var game := _game_with_quake_on_region_0(3, 4)
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(0)
 	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("fit 100%"), info)
-	var during := "Quake in about %s: %s +1, fit 0%%" % [_years(2), ConditionIcons.icon("gravity")]
-	assert_true(info.contains(during), info)
-	screen.free()
-
-
-func test_fit_during_an_upcoming_event_leaves_out_events_ended_by_then() -> void:
-	var game := _game_with_quake_on_region_0(1, 2)
-	game.events.append({"event_id": "drought", "start_turn": 4, "end_turn": 5, "regions": [0]})
-	game.event_types["drought"] = {
-		"name": "Drought", "scope": "regional", "modifiers": {"light": -1}
-	}
-	var screen := _open_screen(game)
-	screen.get_node("%Board").region_tapped.emit(0)
-	var info: String = screen.get_node("%Info").text
-	var during := (
-		"Drought in about %s: %s -1, fit 100%%" % [_years(3), ConditionIcons.icon("light")]
-	)
-	assert_true(info.contains(during), info)
+	var warning := "Quake in about %s: %s +1" % [_years(2), ConditionIcons.icon("gravity")]
+	assert_true(info.contains(warning), info)
 	screen.free()
 
 
@@ -158,6 +143,8 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 
 func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	var game := _game_with_quake_on_region_0(2, 3)
+	# A low fit makes region 0 shrink, so the turn has a hint.
+	game.tree[0].merge(FitTraits.at(25), true)
 	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
 	game.events.append({"event_id": "drought", "start_turn": 5, "end_turn": 6, "regions": [1]})
 	game.event_types["drought"] = {
@@ -185,27 +172,38 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	viewport.free()
 
 
-## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow.
+## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow. A
+## species that dies out ends its game early: the book takes the map's place, and the map
+## leaves the tree, so it plays no more turns.
 func test_screen_plays_twenty_turns_on_five_seeds() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
 	for seed_value: int in 5:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		for _turn: int in 20:
 			_end_turns(screen, 1)
+			if game.populations.is_empty():
+				break
 			for region_id: int in game.region_map.regions.size():
 				screen.get_node("%Board").region_tapped.emit(region_id)
 			for banner: Node in screen.get_node("%EventBanners").get_children():
 				(banner as Button).pressed.emit()
-		assert_eq(game.turn, 21)
+		if game.populations.is_empty():
+			assert_true(not screen.is_inside_tree(), "seed %d: the map gave way" % seed_value)
+			root.get_child(-1).free()
+		else:
+			assert_eq(game.turn, 21)
 		screen.free()
 
 
-## A game whose species only fits gravity 2 or less, with gravity 2 in region 0 and a
+## A game whose species fits every level land fully, with gravity 2 in region 0 and a
 ## single quake (gravity +1) on region 0 from start_turn to end_turn.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
-	var game := GameState.new_game(3, true)
-	game.tree = [{"id": "low", "name": "Low", "tier": 1, "requires": {"gravity": {"max": 2}}}]
-	game.unlocked = ["low"] as Array[String]
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	var full := FitTraits.full()
+	full.merge({"id": "full", "name": "Full", "tier": 1})
+	game.tree = [full]
+	game.unlocked = ["full"] as Array[String]
 	OpenMap.all_open(game)
 	game.starting_count = 1
 	game.populations = {0: 10}

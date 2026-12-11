@@ -11,10 +11,11 @@ const PlayedGames := preload("res://tests/story/played_games.gd")
 
 const SEEDS := 20
 ## Since the trees grow their chemistry's traits, none of the printout games flees into a
-## land it opens; this scripted game does.
-const FLEE_INTO_NEW_LAND_SEED := 262
+## land it opens; this scripted game does. Seed 262 did until fit came from stats (issue
+## #238); seeds 48, 75 and 163 do now.
+const FLEE_INTO_NEW_LAND_SEED := 48
 const TURNS := PlayedGames.TURNS
-const NEVER := {"id": "never", "name": "Never", "tier": 1, "requires": {"light": {"min": 9}}}
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 static var _printout_cache: Array[RefCounted] = []
 
@@ -210,7 +211,7 @@ func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out()
 	var text: String = sentences[0]["text"]
 	assert_true(not text.contains("{") and not text.contains("}"), text)
 	assert_true(text.contains(game.chemistry["name"].to_lower()), text)
-	game.tree = [NEVER]
+	game.tree = [FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {game.populations.keys()[0]: 1}
 	game.end_turn()

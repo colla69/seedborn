@@ -10,7 +10,8 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
-const FitReport := preload("res://src/game/fit_report.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -770,13 +771,6 @@ static func _events_hitting(candidates: Array, region_id: int) -> Array:
 	)
 
 
-func _event_names(chosen: Array) -> String:
-	var names: Array[String] = []
-	for event: Dictionary in chosen:
-		names.append(_event_name(event))
-	return " and ".join(names)
-
-
 func _event_name(event: Dictionary) -> String:
 	return _game.event_types[event["event_id"]]["name"]
 
@@ -942,13 +936,16 @@ func _region_info(region_id: int) -> String:
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
-	var fit_text := "fit %d%%" % _game.fit(region_id)
-	var striking := _events_hitting(_game.active_at(_game.turn), region_id)
-	if not striking.is_empty():
-		fit_text += (" (%d%% without %s)" % [_game.fit_with(region_id, []), _event_names(striking)])
+	var stats := TraitStats.of(_game.species_traits())
 	var lines: Array[String] = [
-		"%s — %s" % [_biome_names.get(region["biome"], region["biome"]), fit_text],
-		FitReport.reasons(_game, region_id),
+		(
+			"%s — fit %d%%"
+			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
+		),
+		(
+			"Grows by: %s"
+			% StatScore.heaviest_text(stats, StatScore.GROWTH, _game.weights_of(region_id))
+		),
 		"  ".join(dial_texts),
 	]
 	if not _game.is_open(region_id):
@@ -960,18 +957,16 @@ func _region_info(region_id: int) -> String:
 	if not predator_text.is_empty():
 		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
-		var during: int = _game.fit_with(region_id, _game.active_at(event["start_turn"]))
 		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]
 		(
 			lines
 			. append(
 				(
-					"%s in about %s: %s, fit %d%%"
+					"%s in about %s: %s"
 					% [
 						_event_name(event),
 						GameState.years_text(event["start_turn"] - _game.turn),
 						ConditionIcons.changes(modifiers),
-						during,
 					]
 				)
 			)

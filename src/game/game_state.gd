@@ -37,6 +37,8 @@ const Mutation := preload("res://src/game/mutation.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -51,6 +53,9 @@ const MAX_POPULATION := 100
 const FIT_MAX := 100
 ## Below this fit a population lives under pressure and earns pressure points.
 const GROWTH_FIT := 50
+## The growth score, StatScore.score(), that gives FIT_MAX. Fit scales with it and stops
+## at FIT_MAX. Set so a new species of seed 42 fits its start region near GROWTH_FIT.
+const FIT_REFERENCE := 160
 ## A region of full fit feeds this many; see food().
 const FOOD_AT_FULL_FIT := 80
 ## Births per turn, in percent of the population, in a region of full fit and an
@@ -192,6 +197,8 @@ var choices: Dictionary = {}
 var start_region: int = 0
 ## Biome id → the ids of the traits that open its regions, from data/biomes.json.
 var opened_by: Dictionary = {}
+## Biome id → stat id → its weight in that land, from data/biomes.json.
+var land_weights: Dictionary = {}
 ## The native rival species, as RivalGenerator.generate() makes them. Their populations
 ## change each turn by the species' rules. A region holds the species or one rival, never both.
 var rivals: Array[Dictionary] = []
@@ -231,6 +238,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		game._biome_names_by_id[biome["id"]] = biome["name"]
 		game.opened_by[biome["id"]] = biome["opened_by"]
+		game.land_weights[biome["id"]] = biome.get("weights", {})
 	for region: Dictionary in game.region_map.regions:
 		game._region_names[region["id"]] = game.biome_name(region["biome"])
 	game.rivals = RivalGenerator.generate(
@@ -361,7 +369,7 @@ func rival_traits(index: int) -> Array:
 
 ## fit() for the rival's traits.
 func rival_fit(index: int, region_id: int) -> int:
-	return _fit_of(rival_traits(index), region_id, active_at(turn))
+	return _fit_of(rival_traits(index), region_id)
 
 
 ## Answers the waiting choice with flight: each population in a region the event hits
@@ -631,29 +639,23 @@ func species_traits() -> Array:
 	return unlocked.map(func(id: String) -> Dictionary: return _tree_entry(id))
 
 
-## The share of the species' traits whose requires the region meets, from 0 to FIT_MAX.
-## A species with no traits fits nowhere.
+## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
+## by StatScore, scaled by FIT_REFERENCE. A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
-	return fit_with(region_id, active_at(turn))
+	return _fit_of(species_traits(), region_id)
 
 
-## fit() as it would be if only the events in hitting struck: none of them, for example,
-## or those active on the turn an upcoming one starts.
-func fit_with(region_id: int, hitting: Array) -> int:
-	return _fit_of(species_traits(), region_id, hitting)
+## The stat weights of the region's land.
+func weights_of(region_id: int) -> Dictionary:
+	return land_weights.get(region_map.regions[region_id]["biome"], {})
 
 
-## The share of traits, tree entries, whose requires the region meets while the events in
-## hitting strike, from 0 to FIT_MAX. No traits fit nowhere.
-func _fit_of(traits: Array, region_id: int, hitting: Array) -> int:
+## fit() for traits, tree entries. Events do not change it; they kill on their own.
+func _fit_of(traits: Array, region_id: int) -> int:
 	if traits.is_empty():
 		return 0
-	var region_dials := _dials_with(region_id, hitting)
-	region_dials[Conditions.CHEMISTRY_DIAL] = chemistry["id"]
-	var met := traits.filter(
-		func(entry: Dictionary) -> bool: return Conditions.meets(region_dials, entry["requires"])
-	)
-	return floori(met.size() * FIT_MAX / float(traits.size()))
+	var score := StatScore.score(TraitStats.of(traits), StatScore.GROWTH, weights_of(region_id))
+	return clampi(floori(score * FIT_MAX / float(FIT_REFERENCE)), 0, FIT_MAX)
 
 
 ## The region's dials with the modifiers of every event that hits it this turn added.

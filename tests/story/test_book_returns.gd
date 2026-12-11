@@ -37,6 +37,39 @@ func test_the_returns_of_seeds_42_36_and_175_are_told_with_the_return_line() -> 
 
 ## A spread or a move into a land the species never held keeps its own line, and the turn
 ## after it tells no return.
+## Seed 36 told "They were not alone in the Open Sea." in place of its return to the Open
+## Sea: an open beat of the land on the turn of a return took the return's place. A move
+## takes an open beat's line only when it is no return.
+func test_an_open_beat_never_takes_the_place_of_a_return() -> void:
+	var game := GameState.new_game(36, true)
+	for turn: int in 20:
+		ScriptedPlay.play_turn(game)
+	var narration: RefCounted = game.narration
+	var beat := {}
+	for entry: Dictionary in narration.record:
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and entry["beat"] == "open"
+			and entry["slots"].has("region")
+			and Book._is_kept_beat(entry, narration)
+		):
+			beat = entry.duplicate(true)
+			break
+	assert_true(not beat.is_empty(), "seed 36 tells an open beat of a land")
+	beat["turn"] = 1
+	var move := {
+		"kind": Narration.RECORD_CHOICE,
+		"turn": 1,
+		"choice": "move",
+		"slots": {"region": beat["slots"]["region"]},
+		"returning": false,
+	}
+	narration.record = [move, beat] as Array[Dictionary]
+	assert_eq(Book._opens_told_for_choices(narration), {0: 1}, "a move into a new land")
+	move["returning"] = true
+	assert_eq(Book._opens_told_for_choices(narration), {}, "a return")
+
+
 func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 	var data := _book_data()
 	var new_steps := 0

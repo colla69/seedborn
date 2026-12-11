@@ -3,6 +3,7 @@
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 ## A kind from data/predators.json, and the first trait it lists as a protection.
 const KIND := "reef_snapper"
@@ -124,8 +125,10 @@ static func _peaks(values: Array[int]) -> int:
 
 ## A game whose species fits region 0 fully, with predators of KIND there.
 func _game_with_predators(count: int) -> RefCounted:
-	var game := GameState.new_game(3, true)
-	game.tree = [{"id": "trait_0", "name": "Trait", "tier": 1, "requires": {}}]
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	var entry := FitTraits.full()
+	entry.merge({"id": "trait_0", "name": "Trait", "tier": 1})
+	game.tree = [entry]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
 	game.events = []

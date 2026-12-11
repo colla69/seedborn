@@ -3,8 +3,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
-
-const NEVER_MET := {"light": {"min": 5}}
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 
 func test_new_game_has_ten_in_the_start_region() -> void:
@@ -40,7 +39,7 @@ func test_new_game_gets_three_base_points_in_its_first_turn() -> void:
 
 
 func test_five_regions_held_give_seven_base_points() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 10, 1: 10, 2: 10, 3: 10, 4: 10}
 	game.end_turn()
 	assert_eq(game.last_regions_held, 5)
@@ -49,9 +48,9 @@ func test_five_regions_held_give_seven_base_points() -> void:
 
 
 func test_base_points_ignore_population_size() -> void:
-	var small := _game_with_traits([{"requires": {}}])
+	var small := _game_with_traits([FitTraits.full()])
 	small.populations = {0: 1}
-	var full := _game_with_traits([{"requires": {}}])
+	var full := _game_with_traits([FitTraits.full()])
 	full.populations = {0: 100}
 	small.end_turn()
 	full.end_turn()
@@ -60,7 +59,7 @@ func test_base_points_ignore_population_size() -> void:
 
 
 func test_full_fit_gives_only_base_points() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations[0] = 50
 	game.end_turn()
 	# One region held: 2 + 1 = 3.
@@ -70,8 +69,7 @@ func test_full_fit_gives_only_base_points() -> void:
 
 
 func test_low_fit_that_survives_gives_pressure_points() -> void:
-	var never: Dictionary = {"requires": NEVER_MET}
-	var game := _game_with_traits([{"requires": {}}, never, never, never])
+	var game := _game_with_traits([FitTraits.at(25)])
 	assert_eq(game.fit(0), 25)
 	game.populations[0] = 20
 	game.end_turn()
@@ -85,7 +83,7 @@ func test_low_fit_that_survives_gives_pressure_points() -> void:
 
 
 func test_population_that_dies_gives_no_pressure_points() -> void:
-	var game := _game_with_traits([{"requires": NEVER_MET}])
+	var game := _game_with_traits([FitTraits.none()])
 	game.populations[0] = 1
 	game.end_turn()
 	assert_eq(game.populations, {})
@@ -95,7 +93,7 @@ func test_population_that_dies_gives_no_pressure_points() -> void:
 
 
 func test_spread_moves_half_to_a_neighbor_for_no_points() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 9, 1: 95}
 	game.evolution_points = 0
 	assert_true(game.spread(0, 6), "0 and 6 are neighbors")
@@ -104,7 +102,7 @@ func test_spread_moves_half_to_a_neighbor_for_no_points() -> void:
 
 
 func test_spread_into_a_population_adds_up_to_the_cap() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 9, 1: 98}
 	assert_true(game.spread(0, 1), "spread into 1")
 	assert_eq(game.populations, {0: 5, 1: 100})
@@ -118,7 +116,7 @@ func test_spread_that_is_not_allowed_changes_nothing() -> void:
 		{"why": "no population", "from": 7, "to": 1, "size": 10, "points": 3},
 	]
 	for entry: Dictionary in cases:
-		var game := _game_with_traits([{"requires": {}}])
+		var game := _game_with_traits([FitTraits.full()])
 		game.populations = {0: entry["size"]}
 		game.evolution_points = entry["points"]
 		assert_true(not game.spread(entry["from"], entry["to"]), entry["why"])
@@ -127,7 +125,7 @@ func test_spread_that_is_not_allowed_changes_nothing() -> void:
 
 
 func test_move_empties_the_source_and_fills_the_neighbor() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 9}
 	game.evolution_points = 0
 	assert_true(game.move(0, 6), "0 and 6 are neighbors")
@@ -136,7 +134,7 @@ func test_move_empties_the_source_and_fills_the_neighbor() -> void:
 
 
 func test_move_into_a_population_leaves_behind_what_does_not_fit() -> void:
-	var game := _game_with_traits([{"requires": {}}])
+	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 9, 1: 95}
 	assert_true(game.move(0, 1), "move into 1")
 	assert_eq(game.populations, {0: 4, 1: 100})
@@ -149,7 +147,7 @@ func test_move_that_is_not_allowed_changes_nothing() -> void:
 		{"why": "target full", "from": 0, "to": 1, "populations": {0: 10, 1: 100}, "points": 1},
 	]
 	for entry: Dictionary in cases:
-		var game := _game_with_traits([{"requires": {}}])
+		var game := _game_with_traits([FitTraits.full()])
 		game.populations = entry["populations"].duplicate()
 		game.evolution_points = entry["points"]
 		assert_true(not game.move(entry["from"], entry["to"]), entry["why"])
@@ -189,4 +187,4 @@ func _game_with_traits(traits: Array) -> RefCounted:
 	game.starting_count = traits.size()
 	game.populations = {0: 10}
 	game.evolution_points = 0
-	return OpenMap.all_open(game)
+	return FitTraits.level_lands(OpenMap.all_open(game))

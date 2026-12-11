@@ -36,6 +36,14 @@ static func all() -> Array:
 	return _stats
 
 
+## The weight of the stat with id in situation, such as "growth".
+static func weight_in(id: String, situation: String) -> int:
+	for stat: Dictionary in all():
+		if stat["id"] == id:
+			return int(stat[WEIGHTS][situation])
+	return LIGHTEST
+
+
 ## The situations of SITUATIONS where stat weighs HEAVIEST, in that order.
 static func weighs_most(stat: Dictionary) -> Array[String]:
 	var found: Array[String] = []
