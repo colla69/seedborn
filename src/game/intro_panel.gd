@@ -1,5 +1,6 @@
-## The intro: a few short pages on how the game works, over the map screen. Skip ends it
-## at once, Next turns the page, and Next on the last page ends it. Once the player has
+## The intro: a few short pages on how the game works, in a glass popup over the map
+## screen. Skip or a tap beside the popup ends it at once, Next turns the page, and Next
+## on the last page ends it. Once the player has
 ## ended it either way, it is marked as seen in the settings file, and the map screen no
 ## longer opens it on its own.
 ##
@@ -14,6 +15,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
 ## The file the voice settings use too; each keeps its own section.
 const SETTINGS_PATH := "user://settings.cfg"
@@ -85,11 +87,6 @@ const PAGES: Array[Dictionary] = [
 	},
 ]
 
-const DIM_COLOR := Color(0, 0, 0, 0.7)
-## The panel starts below the map's top bar.
-const MARGIN_TOP := 16
-const MARGIN_SIDE := 24
-const MARGIN_BOTTOM := 32
 const PADDING := 24
 const BUTTON_HEIGHT := 88
 const HEX_SIZE := Vector2(96, 96)
@@ -128,17 +125,7 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var outer := MarginContainer.new()
-	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	outer.add_theme_constant_override("margin_left", MARGIN_SIDE)
-	outer.add_theme_constant_override("margin_right", MARGIN_SIDE)
-	outer.add_theme_constant_override("margin_top", MARGIN_TOP)
-	outer.add_theme_constant_override("margin_bottom", MARGIN_BOTTOM)
-	add_child(outer)
-	var sheet := PanelContainer.new()
-	sheet.name = "Sheet"
-	outer.add_child(sheet)
+	var sheet := FullScreenSheet.popup(self, finish)
 	var inner := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
 		inner.add_theme_constant_override("margin_" + side, PADDING)
@@ -163,6 +150,7 @@ func _init() -> void:
 func open() -> void:
 	_show_page(0)
 	show()
+	FullScreenSheet.fade_in(self)
 
 
 ## Ends the intro and marks it as seen.
@@ -251,7 +239,3 @@ func _hex(caption: String, mark: Dictionary) -> VBoxContainer:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cell.add_child(label)
 	return cell
-
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), DIM_COLOR)
