@@ -115,6 +115,8 @@ func _open_panel(panel_name: String) -> SubViewport:
 	)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
+	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
+	screen.get_node("%StayButton").pressed.emit()
 	screen.get_node(PANEL_BUTTONS[panel_name]).pressed.emit()
 	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
 	await Phone.lay_out()

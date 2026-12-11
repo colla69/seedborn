@@ -274,8 +274,9 @@ func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> vo
 		phone.free()
 
 
-## The first choice of each seed's scripted play, waiting on the map screen: its two
-## answers in the story strip, which covers no hex, and the clock held.
+## The first choice of each seed's scripted play, waiting on the map screen: its passage
+## and two answers in a popup that fits the phone, the story strip covering no hex, and
+## the clock held.
 func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 	var shown := 0
 	for seed_value: int in SEEDS:
@@ -293,8 +294,12 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		var screen := Phone.screen_of(phone)
 		await Phone.lay_out()
 		var label := "seed %d, turn %d" % [seed_value, game.turn]
-		assert_true(screen.get_node("%ChoiceButtons").visible, label)
+		assert_true(screen.get_node("%ChoicePopup").visible, label)
 		assert_true(not screen.clock_runs(), label)
+		var popup: Control = screen.get_node("%ChoicePopup/Center/Panel")
+		var phone_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
+		assert_true(phone_rect.encloses(popup.get_global_rect()), label)
+		assert_true(not (screen.get_node("%ChoiceText") as Label).text.is_empty(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
