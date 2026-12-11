@@ -46,6 +46,19 @@ func test_a_one_line_banner_is_its_text_and_the_margins_tall() -> void:
 	phone.free()
 
 
+## The text and the changes lie over the button, so each of them lets taps through.
+func test_every_layer_over_a_banner_lets_taps_through() -> void:
+	var banner := EventBanner.build("Quake: 2 years left", {"gravity": 1})
+	var layers: Array[Node] = banner.find_children("*", "Control", true, false)
+	assert_true(layers.size() >= 4, "content, row, text and changes")
+	for layer: Node in layers:
+		# The changes' own scroll bar stays hidden: scroll_active is off.
+		if layer is ScrollBar:
+			continue
+		assert_eq((layer as Control).mouse_filter, Control.MOUSE_FILTER_IGNORE, layer.name)
+	banner.free()
+
+
 func _phone_with_banners(texts: Array[String]) -> SubViewport:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
