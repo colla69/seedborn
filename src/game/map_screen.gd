@@ -651,8 +651,9 @@ func _show_choice() -> void:
 	var can_fight: bool = _game.contact.can_fight(_game)
 	var can_move_away: bool = _game.contact.can_move_away(_game)
 	var waiting: bool = event_waits or can_fight or can_move_away
+	_show_mutation()
 	if not waiting and _game.mutation.waits(_game):
-		_show_mutation()
+		_show_mutation_answers()
 		return
 	var beat := _choice_beat()
 	%ChoiceButtons.visible = waiting and not beat.is_empty()
@@ -671,12 +672,20 @@ func _show_choice() -> void:
 	%StayButton.disabled = false
 
 
-## The mutation's passage after the story, and its answers. Built from the story each
-## time, so a second call does not add the passage twice.
+## The mutation's passage after the story, its offer or the line after the answer, and
+## the voice says it. Built from the story each time, so a second call does not add the
+## passage twice.
 func _show_mutation() -> void:
-	var texts := [Narration.text_of(_game.last_story), _game.mutation.passage]
+	var told: Array[Dictionary] = _game.mutation.shown(_game)
+	if told.is_empty():
+		return
+	var texts := [Narration.text_of(_game.last_story), told[0]["text"]]
 	%Story.text = " ".join(texts).strip_edges()
 	%StoryStrip.visible = true
+	_say(told)
+
+
+func _show_mutation_answers() -> void:
 	%ChoiceButtons.visible = true
 	for button: Button in [%FleeButton, %StayButton]:
 		button.disabled = false

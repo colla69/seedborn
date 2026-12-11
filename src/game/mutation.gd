@@ -13,6 +13,11 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 ## The chance, in percent, that a skip ends with a mutation.
 const MUTATION_PERCENT := 10
 const LINES_PATH := "res://data/mutations.json"
+## The line that offers the mutation, as mutations.json names its lines.
+const OFFER := "offer"
+## The story thread of the beats the voice says, as VoiceLines builds their ids.
+const THREAD := "mutation"
+const BEAT := "close"
 ## The answers, as answers stores them.
 const KEPT := "kept"
 const LET_GO := "let_go"
@@ -21,18 +26,25 @@ const NONE := ""
 
 ## The id of the trait offered and not answered yet, or NONE.
 var pending: String = NONE
-## The narrator's line that offers pending, its trait's name filled in.
+## The narrator's line on this skip's mutation, its trait's name filled in: the offer
+## while it waits, then the line that follows the answer. "" with none.
 var passage: String = ""
+## passage as the one beat the voice says. The same array until passage changes, so the
+## voice does not say it twice.
+var told: Array[Dictionary] = []
 ## Skip → {"trait": id, "answer": KEPT, LET_GO or NONE}, for every mutation offered. NONE
 ## is one the next skip took away unanswered.
 var offers: Dictionary = {}
-var _lines: Array = []
+var _lines: Dictionary = {}
+## KEPT and LET_GO → the beat that follows that answer, drawn with the offer.
+var _answers: Dictionary = {}
 
 
 ## Draws the mutation of the skip that has just ended, game.turn - 1, if any. One still
 ## waiting from an earlier skip is let pass first.
 func open(game: RefCounted) -> void:
 	pending = NONE
+	_tell({})
 	var skip: int = game.turn - 1
 	var rng := SeedRng.new(SeedRng.derive(game.world_seed, "mutation:%d" % skip))
 	if rng.next_range(1, 100) > MUTATION_PERCENT:
@@ -42,15 +54,19 @@ func open(game: RefCounted) -> void:
 		return
 	pending = candidates[rng.next_int(candidates.size())]
 	offers[skip] = {"trait": pending, "answer": NONE}
-	var line: String = rng.pick(_load_lines())
-	passage = line.format({"trait": _name(game, pending)})
+	var trait_name := _name(game, pending)
+	var offer := _beat(OFFER, rng, trait_name)
+	_answers = {KEPT: _beat(KEPT, rng, trait_name), LET_GO: _beat(LET_GO, rng, trait_name)}
+	_tell(offer)
 
 
 ## A mutation waits and no other choice does: an event's or a rival's comes first. A
-## rival's choice waits only while one of its answers can be given, as on the map.
+## rival's choice waits only while one of its answers can be given, as on the map. A
+## mutation the species took or closed in the tree meanwhile no longer waits.
 func waits(game: RefCounted) -> bool:
 	return (
 		pending != NONE
+		and candidates_of(game).has(pending)
 		and game.pending_choice == game.NO_CHOICE
 		and not game.contact.can_fight(game)
 		and not game.contact.can_move_away(game)
@@ -100,14 +116,46 @@ func let_go(game: RefCounted) -> bool:
 func _answer(game: RefCounted, answer: String) -> void:
 	offers[game.turn - 1]["answer"] = answer
 	pending = NONE
-	passage = ""
+	_tell(_answers[answer])
+
+
+## The beat the story strip shows after the story: the offer while it waits, then the
+## line that follows the answer. None while another choice comes first, or once the
+## species took or closed the trait in the tree.
+func shown(game: RefCounted) -> Array[Dictionary]:
+	if pending != NONE and not waits(game):
+		return []
+	return told
+
+
+## Sets passage and told to beat, a beat as _beat() builds it, or to none when it is empty.
+func _tell(beat: Dictionary) -> void:
+	passage = beat.get("text", "")
+	told = []
+	if not beat.is_empty():
+		told.append(beat)
+
+
+## A line of kind, OFFER, KEPT or LET_GO, drawn from rng, as a beat the voice can say.
+func _beat(kind: String, rng: SeedRng, trait_name: String) -> Dictionary:
+	var lines: Array = _load_lines()[kind]
+	var index: int = rng.next_int(lines.size())
+	var filled := {"trait": trait_name}
+	return {
+		"thread": THREAD,
+		"beat": BEAT,
+		"fact": kind,
+		"line": index,
+		"text": (lines[index]["text"] as String).format(filled),
+		"spoken": (lines[index]["spoken"] as String).format(filled),
+	}
 
 
 func _name(game: RefCounted, trait_id: String) -> String:
 	return game.tree_index.entry(game.tree, trait_id)["name"]
 
 
-func _load_lines() -> Array:
+func _load_lines() -> Dictionary:
 	if _lines.is_empty():
-		_lines = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))["lines"]
+		_lines = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	return _lines

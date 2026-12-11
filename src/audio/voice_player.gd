@@ -24,6 +24,8 @@ const VoiceSpeaker := preload("res://src/audio/voice_speaker.gd")
 ## The line a newly picked voice speaks. It has no audio file, so text-to-speech reads it.
 const SAMPLE_ID := "voice-sample"
 const SAMPLE_TEXT := "The seed fell on a cold world. Life took hold."
+## How many beats arrays say() remembers, so as not to say one again.
+const SAID_KEPT := 3
 
 ## The file the settings load from and save to. Set it before the node enters the tree.
 var settings_path := VoiceSettings.DEFAULT_PATH
@@ -39,8 +41,10 @@ var _queue: Array[Dictionary] = []
 var _speaking := false
 ## The line that speaks now, while _speaking.
 var _current: Dictionary = {}
-## The last beats said, so a screen that shows the same story again does not repeat it.
-var _last_said: Array[Dictionary] = []
+## The last beats arrays said, newest last, so a screen that shows the same story again
+## does not repeat it. A skip says up to three: its story, a mutation's offer and the line
+## after the answer.
+var _said: Array = []
 var _unlocked := false
 
 
@@ -70,11 +74,13 @@ func status() -> Dictionary:
 
 
 ## Queues the spoken lines of beats, as Narration.tell() returned them. The same beats
-## again, the same array, are not said twice.
+## again, the same array, are not said twice while it is one of the last SAID_KEPT said.
 func say(beats: Array[Dictionary]) -> void:
-	if is_same(beats, _last_said):
+	if _said.any(func(said: Array) -> bool: return is_same(said, beats)):
 		return
-	_last_said = beats
+	_said.append(beats)
+	if _said.size() > SAID_KEPT:
+		_said.pop_front()
 	if not settings.enabled:
 		return
 	for beat: Dictionary in beats:

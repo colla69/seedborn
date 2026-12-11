@@ -71,6 +71,62 @@ func test_let_it_go_changes_nothing_but_the_history() -> void:
 	assert_true(not game.mutation.keep(game), "answered once")
 
 
+## While the mutation waits, the Evolve button still opens the tree. A trait the player
+## takes there can no longer be kept a second time for free.
+func test_a_mutation_the_species_took_in_the_tree_cannot_be_kept() -> void:
+	var game := _offered_where(
+		func(g: RefCounted) -> bool: return g.can_unlock(g.mutation.pending) == ""
+	)
+	var id: String = game.mutation.pending
+	assert_true(game.unlock(id), "taken in the tree")
+	assert_true(not game.mutation.waits(game), "the offer is gone")
+	assert_true(not game.mutation.keep(game))
+	assert_eq(game.unlocked.count(id), 1, "unlocked once")
+	assert_eq(game.mutation.shown(game), [] as Array[Dictionary], "the strip drops the offer")
+
+
+## A trait taken in the tree that closes the mutation's trait, its other side of an "or"
+## choice, leaves no mutation to keep.
+func test_a_mutation_closed_in_the_tree_cannot_be_kept() -> void:
+	var game := _offered_where(func(g: RefCounted) -> bool: return not _rival_of(g).is_empty())
+	var id: String = game.mutation.pending
+	var rival := _rival_of(game)
+	assert_true(game.unlock(rival), "the other side taken in the tree")
+	assert_true(not game.mutation.keep(game))
+	assert_true(not game.unlocked.has(id), "both sides of the choice never")
+
+
+## The offer, and the line after each answer, has a spoken form the voice says.
+func test_every_mutation_line_has_a_spoken_form_of_as_many_sentences() -> void:
+	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Mutation.LINES_PATH))
+	for kind: String in [Mutation.OFFER, Mutation.KEPT, Mutation.LET_GO]:
+		assert_true(lines[kind].size() >= 3, kind)
+		for line: Dictionary in lines[kind]:
+			var spoken: String = line["spoken"]
+			assert_eq(spoken.count(". "), (line["text"] as String).count(". "), spoken)
+			assert_true(not spoken.is_empty(), kind)
+
+
+## The story follows the answer: a line of its own for keep and for let go, named after
+## the trait, and a beat the voice says.
+func test_the_story_follows_the_answer() -> void:
+	for answer: String in [Mutation.KEPT, Mutation.LET_GO]:
+		var game := _offered()
+		var offer: Array[Dictionary] = game.mutation.told
+		assert_eq(offer[0]["fact"], Mutation.OFFER)
+		var trait_name: String = game.tree_index.entry(game.tree, game.mutation.pending)["name"]
+		if answer == Mutation.KEPT:
+			game.mutation.keep(game)
+		else:
+			game.mutation.let_go(game)
+		var told: Array[Dictionary] = game.mutation.shown(game)
+		assert_eq(told.size(), 1, answer)
+		assert_eq(told[0]["fact"], answer)
+		assert_true(game.mutation.passage.contains(trait_name), game.mutation.passage)
+		assert_eq(told[0]["text"], game.mutation.passage)
+		assert_true(not (told[0]["spoken"] as String).is_empty(), answer)
+
+
 ## Seed 42 announces a volcano before the first turn: its choice comes first.
 func test_a_mutation_waits_while_an_event_choice_waits() -> void:
 	var game := GameState.new_game(42, true)
@@ -101,6 +157,8 @@ func test_the_map_holds_the_clock_while_a_mutation_waits() -> void:
 	assert_true(game.unlocked.has(id), "kept")
 	assert_true(not screen.get_node("%ChoiceButtons").visible)
 	assert_true(screen.clock_runs(), "the clock runs again")
+	assert_true(screen.get_node("%Story").text.contains(game.mutation.passage), "the kept line")
+	assert_eq(game.mutation.told[0]["fact"], Mutation.KEPT)
 	screen.free()
 
 
@@ -113,6 +171,34 @@ func _offers(game: RefCounted) -> Dictionary:
 	for skip: int in game.mutation.offers:
 		traits[skip] = game.mutation.offers[skip]["trait"]
 	return traits
+
+
+## A game with plenty of EP and a mutation waiting for which found holds, over seeds and
+## skips. Every mutation that does not fit is kept.
+func _offered_where(found: Callable) -> RefCounted:
+	for seed_value: int in 20:
+		var game := GameState.new_game(seed_value, true)
+		if game.pending_choice != GameState.NO_CHOICE:
+			game.stay()
+		game.evolution_points = 9999
+		for i: int in 30:
+			OfferMutation.offer(game)
+			if game.mutation.waits(game) and found.call(game):
+				return game
+			# Kept mutations grow the tree, so the deeper traits come up too.
+			game.mutation.keep(game)
+	push_error("no mutation found")
+	return null
+
+
+## A trait the species can take now that closes the waiting mutation's trait, or "".
+func _rival_of(game: RefCounted) -> String:
+	var id: String = game.mutation.pending
+	var excludes: Array = game.tree_index.entry(game.tree, id).get("excludes", [])
+	for other: String in excludes:
+		if game.can_unlock(other) == "":
+			return other
+	return ""
 
 
 ## Seed 42 with its volcano answered and a mutation waiting.
