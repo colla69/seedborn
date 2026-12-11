@@ -27,8 +27,6 @@ const FLAG_SLOTS := {"home": "home", "near": "near", "hunted": "predators"}
 ## The seeds and stretches of issue #138's check of passages.
 const FIRST_STRETCH_SEEDS: Array[int] = [5, 42, 175]
 const FIRST_STRETCHES := 10
-## The gone fact of a region the species left, which region threads list in early_close.
-const REGION_LOST := "region_lost"
 
 static var _kinds_by_id: Dictionary = {}
 
@@ -496,8 +494,9 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 
 ## Updates open, thread key → value, by the beat: an open adds the key, a close drops it.
 ## A beat that tells them gone from a region they no longer hold, by held, also drops the
-## other threads on that region that close early on REGION_LOST: their close is due and
-## tells them gone again, so Narration._is_told_gone() closes them without their line.
+## other threads on that region that close early on a gone fact (region_lost, or the
+## predator's predator_left): their close is due and tells them gone again, so
+## Narration._is_told_gone() closes them without their line.
 static func _follow(beat: Dictionary, open: Dictionary, held: Array, value: Variant) -> void:
 	var key := "%s:%d" % [beat["thread"], beat["subject"]]
 	if beat["beat"] == "open":
@@ -514,7 +513,8 @@ static func _follow(beat: Dictionary, open: Dictionary, held: Array, value: Vari
 		var kind: Dictionary = kinds[parts[0]]
 		var on_region: bool = kind["subject"] == Narration.REGION
 		if on_region and int(parts[1]) == beat["subject"]:
-			if kind.get("early_close", []).has(REGION_LOST):
+			var early: Array = kind.get("early_close", [])
+			if early.any(func(fact: String) -> bool: return Narration.REGION_GONE_FACTS.has(fact)):
 				open.erase(other)
 
 

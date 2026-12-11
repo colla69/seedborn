@@ -93,29 +93,42 @@ func test_an_unlock_answers_the_land_it_opened_not_one_of_the_same_name() -> voi
 
 
 ## Seed 27 lost the Open Sea to the Quopax again and again, and its book told "Some of them
-## spread into the Open Sea." until the words ran out. A spread back into a region they
-## spread into before is left out, unless the story tells it as a return.
-func test_a_spread_back_into_a_region_lost_untold_is_left_out() -> void:
+## spread into the Open Sea." until the words ran out. A spread back into a land they
+## spread into before is left out, unless the story tells it as a return or the book told
+## them gone from it since.
+func test_a_spread_back_into_a_land_lost_untold_is_left_out() -> void:
 	var narration: RefCounted = GameState.new_game(5, true).narration
-	var record: Array[Dictionary] = []
-	for turn: int in [2, 4, 6]:
-		(
-			record
-			. append(
-				{
-					"kind": Narration.RECORD_CHOICE,
-					"turn": turn,
-					"choice": "spread",
-					"slots": {"region": "Open Sea"},
-					"to": 6,
-					"held": false,
-					"returning": turn == 6,
-				}
-			)
-		)
+	var record: Array[Dictionary] = [
+		_spread_into_open_sea(2, false),
+		_spread_into_open_sea(4, false),
+		_spread_into_open_sea(6, true),
+		{
+			"kind": Narration.RECORD_BEAT,
+			"turn": 7,
+			"thread": "new_ground",
+			"subject": 6,
+			"beat": "close",
+			"fact": "region_lost",
+			"text": "No one was left in the Open Sea.",
+			"slots": {"region": "Open Sea"},
+		},
+		_spread_into_open_sea(8, false),
+	]
 	narration.record.assign(record)
 	var repeats := Book._repeated_moves(narration, {})
 	assert_eq(repeats.keys(), [1], "only the untold spread back is left out")
+
+
+static func _spread_into_open_sea(turn: int, returning: bool) -> Dictionary:
+	return {
+		"kind": Narration.RECORD_CHOICE,
+		"turn": turn,
+		"choice": "spread",
+		"slots": {"region": "Open Sea"},
+		"to": 6,
+		"held": false,
+		"returning": returning,
+	}
 
 
 ## Seed 12 told Stubby Legs, grown during the solar flare, after a fight long after it: a
