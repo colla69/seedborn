@@ -392,7 +392,8 @@ func rival_traits(index: int) -> Array:
 
 ## fit() for the rival's traits.
 func rival_fit(index: int, region_id: int) -> int:
-	return _fit_of(rival_traits(index), Bond.rival_stats(self, index), region_id)
+	var stats := Bond.rival_stats(self, index)
+	return SituationFit.growth(self, rival_traits(index), stats, region_id)
 
 
 ## Answers the waiting choice with flight: each population in a region the event hits
@@ -664,17 +665,12 @@ func species_traits() -> Array:
 ## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
 ## by StatScore, scaled by FIT_REFERENCE. A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
-	return _fit_of(species_traits(), Bond.species_stats(self), region_id)
+	return SituationFit.growth(self, species_traits(), Bond.species_stats(self), region_id)
 
 
 ## The stat weights of the region's land.
 func weights_of(region_id: int) -> Dictionary:
 	return land_weights.get(region_map.regions[region_id]["biome"], {})
-
-
-## fit() for traits, tree entries, with their stats bonds included. Events do not change it.
-func _fit_of(traits: Array, stats: Dictionary, region_id: int) -> int:
-	return SituationFit.growth(self, traits, stats, region_id)
 
 
 ## The region's dials with the modifiers of every event that hits it this turn added.

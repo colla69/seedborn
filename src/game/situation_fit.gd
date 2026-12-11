@@ -19,6 +19,7 @@ static func of(game: RefCounted, traits: Array, situation: String, region_id: in
 
 
 ## The growth fit of traits whose stats, bonds included, are already summed; 0 with no traits.
+## Events do not change it.
 static func growth(game: RefCounted, traits: Array, stats: Dictionary, region_id: int) -> int:
 	if traits.is_empty():
 		return 0
