@@ -45,7 +45,7 @@ func test_requirements_list_parents_region_and_cost_when_all_three_fail() -> voi
 		[
 			{"text": "After one of: Child, Rival A", "met": false},
 			{"text": "Live in a region of: %s" % _biome_name(game), "met": false},
-			{"text": "Costs 20 evolution points (you have 7)", "met": false},
+			{"text": "Costs 20 evolution points (you have 7)", "met": false, "points": true},
 		]
 	)
 
@@ -58,7 +58,7 @@ func test_requirements_mark_the_met_ones() -> void:
 		[
 			{"text": "After one of: Root", "met": true},
 			{"text": "Live in a region of: %s" % _biome_name(game), "met": true},
-			{"text": "Costs 10 evolution points (you have 7)", "met": false},
+			{"text": "Costs 10 evolution points (you have 7)", "met": false, "points": true},
 		]
 	)
 
