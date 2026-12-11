@@ -71,7 +71,7 @@ static func _holds_predator_fact(
 		return not held
 	if not held or not game.predators.has(subject):
 		return false
-	var eaten: int = game.last_deaths.get(subject, {}).get(game.DEATH_PREDATORS, 0)
+	var eaten: int = game.story.deaths.get(subject, {}).get(game.DEATH_PREDATORS, 0)
 	match fact:
 		"predator_met":
 			return true
@@ -93,8 +93,8 @@ static func _holds_predator_fact(
 
 
 static func _holds_rival_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	var recent := _fights(game, subject).filter(
-		func(fight: Dictionary) -> bool: return fight["turn"] == game.turn - 1
+	var recent: Array[Dictionary] = game.story.fights_since(game).filter(
+		func(fight: Dictionary) -> bool: return fight["rival"] == subject
 	)
 	var all := _fights(game, subject)
 	match fact:
@@ -118,8 +118,8 @@ static func _holds_rival_fact(fact: String, game: RefCounted, subject: int) -> b
 ## last tell: they took the last of their land.
 static func _rivals_took_all(game: RefCounted, before: Dictionary) -> bool:
 	var taken := {}
-	for fight: Dictionary in game.contact.fights:
-		if fight["turn"] == game.turn - 1 and not fight["won"]:
+	for fight: Dictionary in game.story.fights_since(game):
+		if not fight["won"]:
 			taken[fight["region"]] = true
 	return not before.is_empty() and before.keys().all(func(id: int) -> bool: return taken.has(id))
 

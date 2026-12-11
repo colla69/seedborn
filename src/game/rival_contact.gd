@@ -62,6 +62,7 @@ func fight(game: RefCounted) -> bool:
 	# entry for each choice the book tells.
 	if not RivalTurn.attack(game, front[0], front[1]):
 		game._log(game.HISTORY_ACTION, "Fought the %s" % rival_name, front[1])
+	game.story.after_action(game)
 	return true
 
 
@@ -90,6 +91,7 @@ func move_away(game: RefCounted) -> bool:
 	game._log(game.HISTORY_ACTION, text, first_refuge)
 	answers[pending] = MOVED_AWAY
 	pending = game.NO_RIVAL
+	game.story.after_action(game)
 	return true
 
 

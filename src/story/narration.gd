@@ -21,8 +21,8 @@ extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
-const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
+const EventFacts := preload("res://src/story/event_facts.gd")
 const Passage := preload("res://src/story/passage.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const DEFAULT_PATH := "res://data/threads.json"
@@ -31,7 +31,7 @@ const OPEN := 0
 const BUILD := 1
 const PEAK := 2
 const CLOSE := 3
-## The limit of sentences in a stretch's passage. A line is one or two sentences.
+## The limit of sentences in a stretch's passage. A line is one to three sentences.
 const MAX_LINES := 8
 const MAX_CHARS := 900
 ## A passage shorter than this goes on with the open threads (issue #138).
@@ -56,6 +56,10 @@ const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
 ## The facts of the kept beats that tell the species gone from the event's land {where}.
 ## The build beat event_fled says it too, but only after a flee, which counts already.
 const GONE_FACTS: Array[String] = ["event_struck_fled"]
+## The facts of region threads that tell the species gone from their region. One passage
+## tells it once: seed 5 said "None of them were left in the Plains" and then "The Plains
+## emptied of them".
+const REGION_GONE_FACTS: Array[String] = ["region_lost", "predator_left"]
 ## The kinds of record entries.
 const RECORD_ARRIVAL := "arrival"
 const RECORD_BEAT := "beat"
@@ -176,8 +180,9 @@ const NO_REGION := -1
 
 ## What the game told and the player chose, oldest first. Each entry has "kind", one of
 ## the RECORD_ constants, and "turn". An arrival, always first, has "region", the start
-## region's name. A beat holds the fields tell() returns, its turn the one that ended. A
-## choice has "choice" and "slots", as note_choice() got them.
+## region's name. A beat holds the fields tell() returns, its turn the skip it belongs to,
+## and "passage", the number of the tell() that told it, from 0. A choice has "choice"
+## and "slots", as note_choice() got them.
 var record: Array[Dictionary] = []
 ## Thread id → its entry in data/threads.json.
 var _kinds: Dictionary = {}
@@ -208,8 +213,6 @@ var _region_names: Dictionary = {}
 var _growth_fit: int
 var _announce_turns: int
 var _ended := false
-## Whether tell() has run before: the first run is new_game()'s opening tell.
-var _has_told := false
 ## Subject, EVENT or RIVAL → the id of the thread on it that opens with a choice, the one
 ## with "choice" in data/threads.json.
 var _choice_kinds: Dictionary = {}
@@ -220,6 +223,21 @@ var _used: Dictionary = {}
 var _told_texts: Dictionary = {}
 ## The spoken sentences of the beats picked for this stretch's passage, as passage.gd keeps.
 var _passage_said: Dictionary = {}
+## The size of record after the last tell(): the choices after it are new.
+var _record_told := 0
+## How many times tell() has run: the number of the next passage. The first run is
+## new_game()'s opening tell.
+var _passages := 0
+## The skip the last passage belongs to, the turn tell() files it under. A skip tells
+## several passages, and a thread builds in at most one of them.
+var _skip := -1
+## The keys of the threads that built in this skip, and the threads closed in it, so a
+## thread does not build twice, or close and open again, within one skip.
+var _built_in_skip: Dictionary = {}
+var _closed_in_skip: Array[Dictionary] = []
+## Whether a short passage goes on with the open threads: true for a quiet passage, false
+## for one told for a moment, which has a moment of its own to tell.
+var _fills_short := true
 
 
 ## growth_fit and announce_turns are the game's GROWTH_FIT and ANNOUNCE_TURNS.
@@ -244,25 +262,41 @@ static func create(
 	return narration
 
 
-## The beats of this turn, in the order they are told: each is {"thread", "subject",
-## "beat", "fact", "slots", "text", "turn"}, turn the one the record files it under,
-## subject an index in game.events for an event thread and a region id for a region
-## thread. When game.pending_choice has just opened, its event's
+## The beats of one passage, in the order they are told: each is {"thread", "subject",
+## "beat", "fact", "slots", "text", "turn"}, turn the skip the passage belongs to, which
+## the record files it under, subject an index in game.events for an event thread and a
+## region id for a region thread. When game.pending_choice has just opened, its event's
 ## thread opens with a beat of fact CHOICE_FACT that also has "flee" and "stay", the
 ## texts of its answers, "flee", "no_flee" and "stay", and whose "spoken" is that of its
-## "text" alone. That beat always finds room. Call once after each end_turn().
-func tell(game: RefCounted) -> Array[Dictionary]:
-	var told := _tell(game)
+## "text" alone. That beat always finds room.
+func tell(game: RefCounted, turn: int) -> Array[Dictionary]:
 	# What new_game() tells before any turn has ended belongs to the arrival's turn.
-	var turn: int = maxi(game.turn - 1, record[0]["turn"])
+	turn = maxi(turn, record[0]["turn"])
+	if turn != _skip:
+		_skip = turn
+		_built_in_skip.clear()
+		_closed_in_skip.clear()
+	var told := _tell(game)
 	for beat: Dictionary in told:
 		beat["turn"] = turn
 		var entry := beat.duplicate()
 		entry["kind"] = RECORD_BEAT
+		entry["passage"] = _passages
 		record.append(entry)
 		_told_texts[beat["text"]] = true
 		if GONE_FACTS.has(beat["fact"]) and is_in_book(beat["thread"], beat["beat"]):
 			_left[beat["slots"]["where"]] = true
+	_record_told = record.size()
+	_passages += 1
+	return told
+
+
+## As tell(), for a passage told for a moment: a short one stays short, since the open
+## threads going on would bury the moment under lines told before.
+func tell_moment(game: RefCounted, turn: int) -> Array[Dictionary]:
+	_fills_short = false
+	var told := tell(game, turn)
+	_fills_short = true
 	return told
 
 
@@ -329,7 +363,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		# The first end that holds tells the cause, such as a rival that took their last land.
 		told.append(_beat(end_thread, _holding(_end, game, end_thread)))
 		return told
-	var returns := _return_beats(game)
+	var returns := _return_beats()
 	var choice_thread := _choice_thread(game)
 	# Told after the open threads' beats, as every new thread is, but its room is kept.
 	var reserved: Array[Dictionary] = []
@@ -339,7 +373,6 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 	for beat: Dictionary in returns:
 		if _fits(told + reserved, beat):
 			told.append(beat)
-	var closed: Array[Dictionary] = []
 	for thread: Dictionary in _open.duplicate():
 		if _sentences(told + reserved) >= MAX_LINES:
 			break
@@ -348,31 +381,51 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		var due := _due(thread, game)
 		if due.is_empty():
 			continue
+		if due["index"] == BUILD and _built_in_skip.has(_key(thread)):
+			continue
 		var beat := _beat(thread, due["case"], due["index"])
+		if _is_told_gone(beat, told):
+			_open.erase(thread)
+			_closed_in_skip.append(thread)
+			continue
 		if not _fits(told + reserved, beat):
 			continue
 		told.append(beat)
 		_advance(thread, due["index"])
+		if due["index"] == BUILD:
+			_built_in_skip[_key(thread)] = true
 		if due["index"] == PEAK:
 			thread["peak"] = due["case"]["fact"]
 		if due["index"] == CLOSE:
 			_open.erase(thread)
-			closed.append(thread)
+			_closed_in_skip.append(thread)
 	var going_on_at := told.size()
 	told.append_array(reserved)
 	if not choice_thread.is_empty():
 		choice_thread["next"] = BUILD
 		_open.append(choice_thread)
-	_open_new(game, told, closed)
+	_open_new(game, told, _closed_in_skip)
 	# The opening tell comes before any time has passed, so it has nothing to go on with.
 	# The open threads go on before the new ones open, as their beats are told.
-	if _has_told and _sentences(told) < MIN_SENTENCES:
+	if _fills_short and _passages > 0 and _sentences(told) < MIN_SENTENCES:
 		for beat: Dictionary in _going_on(game, told):
 			told.insert(going_on_at, beat)
 			going_on_at += 1
-	_has_told = true
+			_built_in_skip["%s:%d" % [beat["thread"], beat["subject"]]] = true
 	_remember(game)
 	return told
+
+
+## Whether the beat tells them gone from a region that the passage already told them gone
+## from. Its thread then closes without its line.
+func _is_told_gone(beat: Dictionary, told: Array[Dictionary]) -> bool:
+	if not REGION_GONE_FACTS.has(beat["fact"]):
+		return false
+	var region := region_of(beat)
+	return told.any(
+		func(b: Dictionary) -> bool:
+			return REGION_GONE_FACTS.has(b["fact"]) and region_of(b) == region
+	)
 
 
 ## A thread marked "repeat" stays on its build beat while it builds, up to that many times.
@@ -401,7 +454,7 @@ func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
 				return b["thread"] == thread["id"] and b["subject"] == thread["subject"]
 		)
 		var case := _holding(kind["beats"]["build"], game, thread)
-		if is_told or case.is_empty():
+		if is_told or case.is_empty() or _built_in_skip.has(_key(thread)):
 			continue
 		var beat := _beat(thread, case, BUILD)
 		# Past its limit the thread goes on through its lines in turn, not its "again" line
@@ -412,14 +465,13 @@ func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
 	return beats
 
 
-## A beat for each spread or move of the turn that ended that went back into a land they
-## had left: without it the turn told the step back as nothing, or as a new land. The
+## A beat for each spread or move since the last passage that went back into a land they
+## had left: without it the story told the step back as nothing, or as a new land. The
 ## caller keeps those that fit beside the choice beat, whose room comes first.
-func _return_beats(game: RefCounted) -> Array[Dictionary]:
-	var ended_turn: int = game.turn - 1
+func _return_beats() -> Array[Dictionary]:
 	var beats: Array[Dictionary] = []
-	for entry: Dictionary in record:
-		if entry["kind"] != RECORD_CHOICE or entry["turn"] != ended_turn:
+	for entry: Dictionary in record.slice(_record_told):
+		if entry["kind"] != RECORD_CHOICE:
 			continue
 		if not entry.get("returning", false):
 			continue
@@ -515,7 +567,7 @@ static func _joined(beats: Array, form: String) -> String:
 
 
 ## Opens a thread for every subject whose open fact holds, while there is room, unless it
-## clashes with an open thread or one closed this turn. A thread marked "single" in
+## clashes with an open thread or one closed in this skip. A thread marked "single" in
 ## data/threads.json opens on one subject at a time, so it does not crowd the story. One
 ## marked "once" opens on each subject once a game: a trait pays off in a region once.
 func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictionary]) -> void:
@@ -604,7 +656,7 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 	if EnemyFacts.FACTS.has(fact):
 		return EnemyFacts.holds(fact, game, subject, _before, _predators_before)
 	if fact.begins_with("event_"):
-		return _holds_event_fact(fact, game, subject)
+		return EventFacts.holds(fact, game, subject, _announce_turns)
 	if fact.begins_with("species_"):
 		return _holds_species_fact(fact, game)
 	if fact.begins_with("life_"):
@@ -620,7 +672,7 @@ func _holds_life_fact(fact: String, game: RefCounted) -> bool:
 	)
 	match fact:
 		"life_began":
-			return not _has_told
+			return _passages == 0
 		"life_confined":
 			return game.populations.has(game.start_region) and not beyond
 		"life_spread_out":
@@ -635,10 +687,10 @@ func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
 		return false
 	var size: int = game.populations[subject]
 	var before: int = _before.get(subject, 0)
-	var deaths: Dictionary = game.last_deaths.get(subject, {})
+	var deaths: Dictionary = game.story.deaths.get(subject, {})
 	match fact:
 		"region_boom":
-			var births: int = game.last_births.get(subject, 0)
+			var births: int = game.story.births.get(subject, 0)
 			return before > 0 and size > before and births * 100 >= before * BOOM_PERCENT
 		"region_hungry":
 			return deaths.get(game.DEATH_HUNGER, 0) > 0
@@ -670,48 +722,6 @@ func _holds_reach_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			return not next_to
 	push_error("threads.json names an unknown fact: %s" % fact)
 	return false
-
-
-func _holds_event_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	match fact:
-		"event_announced":
-			return _is_coming(game, subject) and _is_announced(game, subject)
-		"event_coming":
-			return _is_coming(game, subject)
-		"event_struck":
-			return game.events[subject]["start_turn"] <= game.turn
-		"event_survived":
-			return _is_over(game, subject) and _holds_any(game, game.events[subject]["regions"])
-		"event_over":
-			return _is_over(game, subject)
-	return _holds_answer_fact(fact, game, subject)
-
-
-## The facts that follow the player's answer to the event's choice. The stay lines say
-## they are in the event's path, so they hold only while some of them still are: a
-## species that stayed and then moved away, or died, gets the plain event lines. The fled
-## lines say they are out of it, so a species that fled and went back gets them too.
-func _holds_answer_fact(fact: String, game: RefCounted, subject: int) -> bool:
-	var holds := false
-	var in_path := _holds_any(game, game.events[subject]["regions"])
-	var fled := _answered(game, subject, game.FLED) and not in_path
-	var stayed := _answered(game, subject, game.STAYED) and in_path
-	match fact:
-		"event_fled":
-			holds = _is_coming(game, subject) and fled
-		"event_stayed":
-			holds = _is_coming(game, subject) and stayed
-		"event_struck_fled":
-			holds = not _is_coming(game, subject) and fled
-		"event_struck_stayed":
-			holds = not _is_coming(game, subject) and stayed
-		"event_over_fled":
-			holds = _is_over(game, subject) and fled
-		"event_over_returned":
-			holds = _is_over(game, subject) and _answered(game, subject, game.FLED) and in_path
-		_:
-			push_error("threads.json names an unknown fact: %s" % fact)
-	return holds
 
 
 func _holds_region_fact(fact: String, game: RefCounted, subject: int) -> bool:
@@ -770,45 +780,18 @@ func _holds_species_fact(fact: String, game: RefCounted) -> bool:
 		"species_gone":
 			holds = count == 0
 		"species_aging":
-			holds = _age_deaths(game) > 0
+			holds = game.story.deaths_of(game.DEATH_AGE) > 0
 		"species_aging_many":
-			holds = _age_deaths(game) >= AGE_MANY
+			holds = game.story.deaths_of(game.DEATH_AGE) >= AGE_MANY
 		_:
 			push_error("threads.json names an unknown fact: %s" % fact)
 	return holds
-
-
-func _is_coming(game: RefCounted, event_index: int) -> bool:
-	return game.turn < game.events[event_index]["start_turn"]
-
-
-static func _answered(game: RefCounted, event_index: int, answer: String) -> bool:
-	return game.choices.get(event_index, "") == answer
-
-
-func _is_over(game: RefCounted, event_index: int) -> bool:
-	return game.events[event_index]["end_turn"] < game.turn
-
-
-## Announced, and it hits the whole planet or a region the species holds.
-func _is_announced(game: RefCounted, event_index: int) -> bool:
-	var event: Dictionary = game.events[event_index]
-	if event["start_turn"] > game.turn + _announce_turns:
-		return false
-	return _is_global(game, event) or _holds_any(game, event["regions"])
 
 
 func _shrank(game: RefCounted, region_id: int) -> bool:
 	return (
 		game.populations.has(region_id) and game.populations[region_id] < _before.get(region_id, 0)
 	)
-
-
-static func _age_deaths(game: RefCounted) -> int:
-	var total := 0
-	for deaths: Dictionary in game.last_deaths.values():
-		total += deaths.get(game.DEATH_AGE, 0)
-	return total
 
 
 ## The first region in the region's neighbor order that the species holds and that has
@@ -819,14 +802,6 @@ func _near(game: RefCounted, region_id: int) -> int:
 		if game.populations.has(neighbor) and _region_names[neighbor] != _region_names[region_id]:
 			return neighbor
 	return NO_REGION
-
-
-static func _holds_any(game: RefCounted, region_ids: Array) -> bool:
-	return region_ids.any(func(id: int) -> bool: return game.populations.has(id))
-
-
-static func _is_global(game: RefCounted, event: Dictionary) -> bool:
-	return game.event_types[event["event_id"]]["scope"] == EventCatalog.GLOBAL
 
 
 func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
@@ -867,7 +842,7 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 		return slots
 	var event: Dictionary = game.events[subject]
 	var where := "the whole planet"
-	if not _is_global(game, event):
+	if not EventFacts.is_global(game, event):
 		var regions: Array = event["regions"]
 		var held := regions.filter(func(id: int) -> bool: return game.populations.has(id))
 		where = "the %s" % _region_names[held[0] if not held.is_empty() else regions[0]]
