@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const StatIcons := preload("res://src/ui/stat_icons.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 
 
@@ -16,6 +17,19 @@ func test_the_sheet_lists_the_eight_stats_in_order() -> void:
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	assert_true(sheet.visible, "the sheet opens")
 	assert_eq(sheet.shown_values().keys(), TraitStats.ids() as Array)
+	screen.free()
+
+
+func test_each_stat_row_shows_its_icon_before_its_name() -> void:
+	var screen := _open(GameState.new_game(42, true))
+	screen.get_node("%SpeciesButton").pressed.emit()
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	for stat: Dictionary in TraitStats.all():
+		var row: Node = sheet.find_child(stat["id"], true, false)
+		var icon: TextureRect = row.find_child("Icon", true, false)
+		assert_eq(icon.texture, StatIcons.texture(stat["id"]), stat["id"])
+		assert_eq(icon.modulate, Color(stat["color"]), stat["id"])
+		assert_eq(icon.get_index(), 0, stat["id"])
 	screen.free()
 
 

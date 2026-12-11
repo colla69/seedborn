@@ -11,6 +11,7 @@ extends Control
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const StatIcons := preload("res://src/ui/stat_icons.gd")
 
 const SLIDE_SECONDS := 0.25
 const ROW_GAP := 16
@@ -94,6 +95,14 @@ func _row(stat: Dictionary, value: int) -> VBoxContainer:
 	row.name = stat["id"]
 	var top := HBoxContainer.new()
 	row.add_child(top)
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.texture = StatIcons.texture(stat["id"])
+	icon.modulate = Color(stat["color"])
+	icon.custom_minimum_size = Vector2(StatIcons.ICON_SIZE, StatIcons.ICON_SIZE)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(icon)
 	var short := Label.new()
 	short.text = stat["short"]
 	short.custom_minimum_size.x = SHORT_WIDTH

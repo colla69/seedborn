@@ -21,6 +21,7 @@ const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const SHED_TEXT := "Shed"
@@ -47,6 +48,8 @@ const SIDE_PADDING := 8
 ## The stat changes of a trait, one line under its name.
 ## Smaller than the name, so three changes fit one line.
 const STATS_FONT_SIZE := 13
+## The stat icons on that line, a little taller than its text.
+const STATS_ICON_SIZE := 16
 ## Room at the bottom of a node for the stat line; the name centers in the rest.
 const STATS_ROOM := 24.0
 ## Left and right of the stat line, inside the node's border.
@@ -484,13 +487,16 @@ func _add_node(entry: Dictionary) -> void:
 	rare.visible = entry.get(SkillTree.RARE, false)
 	rare.draw.connect(_draw_rare_mark.bind(rare))
 	button.add_child(rare)
-	var stats := Label.new()
+	var stats := RichTextLabel.new()
 	stats.name = "Stats"
-	stats.text = TraitStats.label(entry.get(TraitStats.FIELD, {}))
+	stats.bbcode_enabled = true
+	stats.scroll_active = false
+	stats.autowrap_mode = TextServer.AUTOWRAP_OFF
+	stats.text = StatIcons.bbcode(entry.get(TraitStats.FIELD, {}), STATS_ICON_SIZE)
 	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stats.add_theme_font_size_override("font_size", STATS_FONT_SIZE)
+	stats.add_theme_font_size_override("normal_font_size", STATS_FONT_SIZE)
 	stats.position = Vector2(STATS_INSET, NODE_SIZE.y - STATS_ROOM)
 	stats.size = Vector2(NODE_SIZE.x - 2 * STATS_INSET, STATS_ROOM)
 	button.add_child(stats)
@@ -534,13 +540,15 @@ func _show_node(entry: Dictionary) -> void:
 		"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
 	]:
 		button.add_theme_color_override(color_name, look["text"])
-	(button.get_node("Stats") as Label).add_theme_color_override("font_color", look["text"])
+	(button.get_node("Stats") as RichTextLabel).add_theme_color_override(
+		"default_color", look["text"]
+	)
 
 
 ## The room at the bottom of button that its stat line takes: none for a trait without
 ## stat changes, such as the seed of life, so its name stays in the middle.
 func _stats_room(button: Button) -> float:
-	return STATS_ROOM if (button.get_node("Stats") as Label).text != "" else 0.0
+	return STATS_ROOM if (button.get_node("Stats") as RichTextLabel).text != "" else 0.0
 
 
 func _chemistry_color() -> Color:
