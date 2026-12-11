@@ -147,7 +147,7 @@ func _ready() -> void:
 	_species_sheet = SpeciesSheet.new()
 	add_child(_species_sheet)
 	%SpeciesButton.pressed.connect(_on_species_pressed)
-	%Survival.gui_input.connect(_on_species_pressed)
+	%Stats.gui_input.connect(_on_species_pressed)
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)

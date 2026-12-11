@@ -53,12 +53,19 @@ func test_the_sheet_holds_the_clock_while_it_is_open() -> void:
 	screen.free()
 
 
+## The Life line alone is one small line of text, so the whole stats column beside the
+## top bar's buttons is the tap target. A tap just below its top edge still opens the sheet.
 func test_a_tap_on_the_life_line_opens_the_sheet() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	var at := (screen.get_node("%Survival") as Control).get_global_rect().get_center()
+	var target := (screen.get_node("%Stats") as Control).get_global_rect()
+	assert_true(
+		target.size.y >= Phone.ICON_TAP_HEIGHT - Phone.SLACK,
+		"the tap target is %d px high" % target.size.y
+	)
+	var at := Vector2(target.get_center().x, target.position.y + 4.0)
 	for pressed: bool in [true, false]:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
