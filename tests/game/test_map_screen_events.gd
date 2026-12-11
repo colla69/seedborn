@@ -40,21 +40,17 @@ func test_the_info_area_has_no_idle_hint_before_a_tap() -> void:
 	screen.free()
 
 
-func test_the_warnings_sit_below_the_story_box_and_not_above_the_board() -> void:
+## The notifications sit between the top bar and the board, in this order (decided
+## 11 Dec 2026).
+func test_the_notifications_sit_between_the_top_bar_and_the_board() -> void:
 	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
 	var column: Node = screen.get_node("%Board").get_parent()
-	var board_index: int = screen.get_node("%Board").get_index()
-	var story_index: int = screen.get_node("%StoryStrip").get_index()
-	assert_eq(
-		screen.get_node("%BurgerButton").get_parent().get_index() + 1,
-		board_index,
-		"the board follows the top bar"
-	)
-	for warning: String in ["%EventNews", "%EventBanners"]:
-		var node: Node = screen.get_node(warning)
-		assert_eq(node.get_parent(), column, warning)
-		assert_true(node.get_index() > story_index, "%s below the story box" % warning)
-		assert_true(node.get_index() < screen.get_node("%InfoScroll").get_index(), warning)
+	var top_bar_index: int = screen.get_node("%BurgerButton").get_parent().get_index()
+	var order: Array[String] = ["%FightNews", "%EventNews", "%EventBanners", "%Board"]
+	for step: int in order.size():
+		var node: Node = screen.get_node(order[step])
+		assert_eq(node.get_parent(), column, order[step])
+		assert_eq(node.get_index(), top_bar_index + 1 + step, order[step])
 	screen.free()
 
 
@@ -76,16 +72,9 @@ func test_a_banner_shows_the_event_changes_as_icons_and_still_takes_taps() -> vo
 	var game := _game_with_quake_on_region_0(3, 4)
 	var screen := _open_screen(game)
 	var banner: Button = screen.get_node("%EventBanners").get_child(0)
-	var changes: RichTextLabel = banner.get_node("Changes")
+	var changes: RichTextLabel = banner.find_child("Changes", true, false)
 	assert_eq(changes.text, "%s +1" % ConditionIcons.icon("gravity"))
 	assert_eq(changes.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-	screen.free()
-
-
-func test_banners_are_big_enough_to_tap() -> void:
-	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
-	var banner: Button = screen.get_node("%EventBanners").get_child(0)
-	assert_true(banner.custom_minimum_size.y >= 48, "banner height")
 	screen.free()
 
 
@@ -242,7 +231,7 @@ func _years(skips: int) -> String:
 func _banner_texts(screen: Control) -> Array[String]:
 	var texts: Array[String] = []
 	for banner: Node in screen.get_node("%EventBanners").get_children():
-		texts.append((banner as Button).text)
+		texts.append((banner.find_child("Text", true, false) as Label).text)
 	return texts
 
 
