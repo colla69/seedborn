@@ -1,6 +1,6 @@
 ## The Voice panel of the map screen: the narrator's voice on or off, its speed from 1×
-## to 1.5×, and the device's text-to-speech voice. It is an opaque sheet over the whole
-## screen, and closes on Close. Each change goes to the voice player at once, which saves
+## to 1.5×, and the device's text-to-speech voice. It is a glass popup over the screen,
+## and closes on Close or a tap beside it. Each change goes to the voice player at once, which saves
 ## it.
 ##
 ##   var panel: Control = VoicePanel.new()
@@ -87,6 +87,7 @@ func open(player: Node) -> void:
 	_show_speed(player.settings.speed)
 	_list_voices(player.english_voices(), player.settings.voice)
 	show()
+	FullScreenSheet.fade_in(self)
 
 
 func close() -> void:

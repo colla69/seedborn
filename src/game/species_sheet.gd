@@ -1,7 +1,7 @@
 ## The Species sheet of the map screen, titled with the species' name: its eight stats, in
 ## the order of data/stats.json, each with its short name, its name, the species' value and
-## one line that says where it weighs most. It is an opaque sheet over the whole screen that
-## slides in from the right, and closes on Close.
+## one line that says where it weighs most. It is a glass popup over the screen that fades in,
+## and closes on Close or a tap beside it.
 ##
 ##   var sheet: Control = SpeciesSheet.new()
 ##   add_child(sheet)
@@ -13,7 +13,6 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 
-const SLIDE_SECONDS := 0.25
 const ROW_GAP := 16
 const SHORT_WIDTH := 88
 ## Each situation of TraitStats.SITUATIONS as the line names it.
@@ -51,13 +50,12 @@ func _init() -> void:
 	DragScroll.attach(scroll)
 
 
-## Fills the sheet with the stats of the species of game now, and slides in.
+## Fills the sheet with the stats of the species of game now, and fades in.
 func open(game: RefCounted) -> void:
 	title().text = game.species_name
 	_fill(TraitStats.of(game.species_traits()))
 	show()
-	if is_inside_tree():
-		create_tween().tween_property(_sheet, "position:x", 0.0, SLIDE_SECONDS).from(size.x)
+	FullScreenSheet.fade_in(self)
 
 
 func close() -> void:
