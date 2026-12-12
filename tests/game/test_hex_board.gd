@@ -104,6 +104,31 @@ func test_with_no_selection_nothing_lifts() -> void:
 	board.free()
 
 
+## The shadow is LIFT_SHADOW_LAYERS hexes, the widest first and the last as big as the
+## lifted hex, each with an equal share of the shadow's alpha. Nothing lifted, no shadow.
+func test_the_shadow_is_layered_hexes_only_under_a_lifted_hex() -> void:
+	var board: Control = HexBoard.new()
+	board.size = Vector2(720, 1000)
+	assert_eq(board.lift_shadow_shapes().size(), 0, "no shadow with nothing selected")
+	board.show_selection(7, [] as Array[int])
+	var shapes: Array[PackedVector2Array] = board.lift_shadow_shapes()
+	assert_eq(shapes.size(), HexBoard.LIFT_SHADOW_LAYERS)
+	var center: Vector2 = board.center_of(7) + HexBoard.LIFT_SHADOW_OFFSET
+	var last_reach := INF
+	for shape: PackedVector2Array in shapes:
+		assert_eq(shape.size(), 6, "a hex")
+		var reach := center.distance_to(shape[0])
+		assert_true(reach < last_reach, "the widest first")
+		last_reach = reach
+	var radius: float = board.call("_radius")
+	assert_true(is_equal_approx(last_reach, radius * HexBoard.LIFT_SCALE), "the last fits the hex")
+	var alpha := HexBoard.LIFT_SHADOW_COLOR.a / HexBoard.LIFT_SHADOW_LAYERS
+	assert_true(is_equal_approx(board.lift_shadow_color().a, alpha), "an equal share")
+	board.show_selection(-1, [] as Array[int])
+	assert_eq(board.lift_shadow_shapes().size(), 0, "no shadow after a clear")
+	board.free()
+
+
 ## The lift grows the hex around its own center, so it stays in place.
 func test_the_lift_scales_around_the_hex_center() -> void:
 	var board: Control = HexBoard.new()
