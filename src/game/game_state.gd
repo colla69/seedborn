@@ -136,6 +136,11 @@ const HISTORY_REGION := "region"
 const HISTORY_ACTION := "action"
 const HISTORY_EVOLVE := "evolve"
 const HISTORY_POINTS := "points"
+## Where an entry of last_step_points came from.
+const POINTS_BASE := SkipEnd.POINTS_BASE
+const POINTS_PRESSURE := SkipEnd.POINTS_PRESSURE
+const POINTS_EVENT := SkipEnd.POINTS_EVENT
+const POINTS_TRAIT := SkipEnd.POINTS_TRAIT
 ## The region of a history entry that is not about one region.
 const NO_REGION := -1
 ## pending_choice when no choice waits for the player.
@@ -163,6 +168,9 @@ var last_regions_held: int = 0
 var last_pressure_points: int = 0
 var last_survival_points: int = 0
 var last_trait_points: int = 0
+## The payments of the last inner step, {"region": int, "amount": int, "source": POINTS_},
+## region NO_REGION for points of no region.
+var last_step_points: Array[Dictionary] = []
 ## total_population() after the last end_turn() minus that before it.
 var last_population_change: int = 0
 ## Region id → births in the last end_turn(), for each region that had a population.
@@ -299,10 +307,12 @@ func start_skip() -> void:
 	for index: int in rivals.size():
 		RivalTurn.play(self, index)
 	last_steps = []
+	SkipEnd.clear_points(self)
 
 
 func run_step(step: int) -> void:
 	_live_step(step)
+	SkipEnd.pay_step(self, step)
 	last_steps.append(populations.duplicate())
 	story.after_step(self, step)
 
@@ -312,15 +322,10 @@ func finish_skip() -> void:
 	SituationFit.count_travel_deaths(self)
 	bond.count_turn(self)
 	ties.check(self)
-	last_pressure_points = SkipEnd.pressure_points(self)
 	SkipEnd.feed_predators(self)
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
-	last_base_points = BASE_POINTS + last_regions_held
-	last_survival_points = SkipEnd.survival_points(self)
-	last_trait_points = TraitEffects.points(species_traits())
 	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
-	evolution_points += gained
 	_log_turn_end(gained)
 	turn += 1
 	_log_turn_start()
