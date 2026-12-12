@@ -47,10 +47,14 @@ const SIDE_NEIGHBOURS: Array[Vector3i] = [
 const LIT_COLOR := Color("ffe14d")
 ## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
 ## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
-const LIFT_SCALE := 1.1
-const LIFT_SHADOW_OFFSET := Vector2(0, 6)
-const LIFT_SHADOW_COLOR := Color(0, 0, 0, 0.45)
-const LIFT_SECONDS := 0.18
+const LIFT_SCALE := 1.2
+const LIFT_SHADOW_OFFSET := Vector2(0, 14)
+const LIFT_SHADOW_COLOR := Color(0, 0, 0, 0.6)
+## The shadow is LIFT_SHADOW_LAYERS hexes, each LIFT_SHADOW_SPREAD wider than the next, so
+## its rim fades out.
+const LIFT_SHADOW_LAYERS := 3
+const LIFT_SHADOW_SPREAD := 0.04
+const LIFT_SECONDS := 0.24
 ## Outlines a hex an upcoming event will hit.
 const WARNING_COLOR := Color("ff8c1a")
 ## Tints a hex an active event hits.
@@ -90,6 +94,11 @@ const SPARK_GLOW_COLOR := Color("ffd23f")
 const SPARK_OFFSET := Vector2(0.5, -0.42)
 const SPARK_SIZE := 0.2
 const SPARK_PULSE_SECONDS := 1.2
+## A shrinking region: a down-pointing triangle at the bottom left of the hex, the spark's
+## place mirrored, so it covers neither the predator badge, the fight icon nor the spark.
+const SHRINK_COLOR := Color("ff5a4f")
+const SHRINK_OFFSET := Vector2(-0.5, 0.42)
+const SHRINK_SIZE := 0.16
 ## Every mark _draw puts on a hex, in the order the Map guide lists them. The Map guide
 ## builds one row from each, so a mark added to _draw belongs here too, or the guide
 ## cannot explain it. swatch holds the LegendPanel.Swatch fields that draw the mark on a
@@ -166,6 +175,12 @@ const MARKS: Array[Dictionary] = [
 		"line": "Tap to collect evolution points.",
 		"swatch": {"spark": SPARK_COLOR, "spark_glow": SPARK_GLOW_COLOR},
 	},
+	{
+		"id": "Shrinking",
+		"title": "Shrinking",
+		"line": "Your life here dies faster than it is born. Tap the hex to see why.",
+		"swatch": {"shrink": SHRINK_COLOR},
+	},
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
@@ -200,6 +215,8 @@ var predators: Dictionary = {}
 var fought: Array[int] = []
 ## Hexes with a spark to collect.
 var sparks: Array[int] = []
+## Hexes where the species dies faster than it is born.
+var shrinking: Array[int] = []
 ## From 1 to 0, how strong the outline of the newest fights' hexes is as it fades.
 var fight_glow: float = 0.0:
 	set(value):
@@ -441,6 +458,26 @@ static func draw_spark(canvas: CanvasItem, box: Rect2, glow: float) -> void:
 	canvas.draw_colored_polygon(star, SPARK_COLOR)
 
 
+func show_shrinking(region_ids: Array[int]) -> void:
+	shrinking = region_ids
+	_redraw()
+
+
+## The box around the shrink mark on the hex, on the board.
+func shrink_rect(region_id: int) -> Rect2:
+	var radius := _radius()
+	var half := Vector2.ONE * radius * SHRINK_SIZE
+	return Rect2(center_of(region_id) + SHRINK_OFFSET * radius - half, half * 2.0)
+
+
+## A down-pointing triangle filling the box.
+static func draw_shrink(canvas: CanvasItem, box: Rect2) -> void:
+	var triangle := PackedVector2Array(
+		[box.position, Vector2(box.end.x, box.position.y), Vector2(box.get_center().x, box.end.y)]
+	)
+	canvas.draw_colored_polygon(triangle, SHRINK_COLOR)
+
+
 func show_predators(counts: Dictionary) -> void:
 	predators = counts
 	_redraw()
@@ -546,16 +583,36 @@ func _draw_marks(canvas: CanvasItem, id: int, radius: float, font: Font) -> void
 	if sparks.has(id):
 		var pulse := (1.0 - cos(TAU * _pulse_time / SPARK_PULSE_SECONDS)) / 2.0
 		draw_spark(canvas, spark_rect(id), pulse)
+	if shrinking.has(id):
+		draw_shrink(canvas, shrink_rect(id))
 
 
-## The lifted hex's shadow, as big as the lifted hex. It fades in as the hex lifts.
 func _draw_lift_shadow() -> void:
+	var shadow := lift_shadow_color()
+	for shape: PackedVector2Array in lift_shadow_shapes():
+		_lifted.draw_colored_polygon(shape, shadow)
+
+
+## The lifted hex's soft shadow: LIFT_SHADOW_LAYERS hexes, the widest first and the last
+## as big as the lifted hex, so the overlaps darken toward the middle. None when nothing
+## is lifted.
+func lift_shadow_shapes() -> Array[PackedVector2Array]:
+	var shapes: Array[PackedVector2Array] = []
 	var id := lifted_region()
 	if id < 0:
-		return
-	var shape := corners(center_of(id) + LIFT_SHADOW_OFFSET, _radius() * lifted_scale())
-	var shadow := Color(LIFT_SHADOW_COLOR, LIFT_SHADOW_COLOR.a * clampf(lift, 0.0, 1.0))
-	_lifted.draw_colored_polygon(shape.slice(0, 6), shadow)
+		return shapes
+	var center := center_of(id) + LIFT_SHADOW_OFFSET
+	for layer: int in range(LIFT_SHADOW_LAYERS - 1, -1, -1):
+		var grow := lifted_scale() * (1.0 + LIFT_SHADOW_SPREAD * layer)
+		shapes.append(corners(center, _radius() * grow).slice(0, 6))
+	return shapes
+
+
+## The color of one shadow layer: an equal share of LIFT_SHADOW_COLOR's alpha, faded in
+## as the hex lifts.
+func lift_shadow_color() -> Color:
+	var alpha := LIFT_SHADOW_COLOR.a / LIFT_SHADOW_LAYERS * clampf(lift, 0.0, 1.0)
+	return Color(LIFT_SHADOW_COLOR, alpha)
 
 
 ## The lifted hex's biome, as _draw_fills draws it, grown by lift_transform(). The shader
