@@ -22,7 +22,7 @@ const SLICES := 16
 func test_the_numbers_move_smoothly_during_a_skip_on_a_phone() -> void:
 	var game := FitTraits.level_lands(GameState.new_game(42, true))
 	game.tree.append(FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}))
-	game.unlocked = ["fits"] as Array[String]
+	game.unlocked.append("fits")
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

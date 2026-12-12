@@ -11,7 +11,6 @@ const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
-const TurnHint := preload("res://src/game/turn_hint.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
@@ -87,6 +86,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"scene": MapScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%LegendButton", 0.0)
+		},
+		{
+			"name": "hints",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%HintButton", FullScreenSheet.FADE_SECONDS)
 		},
 		{
 			"name": "intro",
@@ -210,10 +215,11 @@ func _select_home(screen: Control, game: RefCounted) -> void:
 	await Phone.lay_out()
 
 
-## After a turn the survival line, the news and a hint all show at once.
-func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
-	var hinted := 0
-	# Seed 42 has an announced event after its first turn, so a hint shows.
+## After a turn the survival line, the news and the dots on Evolve and Hints all show at
+## once, each dot inside its button.
+func test_the_map_screen_with_its_dots_fits_a_phone() -> void:
+	var shown := {}
+	# Seed 42 can evolve after its first turn, and has a hint.
 	for seed_value: int in range(SEEDS) + [42]:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var phone := Phone.open(
@@ -222,15 +228,18 @@ func test_the_map_screen_with_a_hint_fits_a_phone() -> void:
 		var screen := Phone.screen_of(phone)
 		MapClock.run_skip(screen)
 		await Phone.lay_out()
-		var news: Label = screen.get_node("%EventNews")
 		var label := "seed %d" % seed_value
 		assert_true(screen.get_node("%TopBar/%Survival").visible, label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		if news.visible and not TurnHint.text(game).is_empty():
-			hinted += 1
+		for dot_name: String in ["EvolveBadge", "HintDot"]:
+			var dot: Control = screen.get_node("%" + dot_name)
+			var button := dot.get_parent() as Control
+			assert_true(button.get_global_rect().encloses(dot.get_global_rect()), label)
+			if dot.visible:
+				shown[dot_name] = true
 		phone.free()
-	assert_true(hinted > 0, "no seed showed a hint")
+	assert_eq(shown, {"EvolveBadge": true, "HintDot": true}, "a seed showed each dot")
 
 
 ## Each seed's longest turn text of the scripted play, on the map screen. A seed whose
@@ -367,7 +376,7 @@ func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 	phone.free()
 
 
-## The fullest map screen: after a turn, with news and a hint, Info on any tapped region.
+## The fullest map screen: after a turn, with two banners, Info on any tapped region.
 ## Info keeps its height, so a tap moves neither the board nor the buttons below it.
 func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> void:
 	var games: Array[RefCounted] = [_game_with_two_events_on_the_held_region()]
@@ -382,7 +391,6 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 		MapClock.run_skip(screen)
 		if game == games[0]:
 			assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
-			assert_true(not TurnHint.text(game).is_empty(), "a hint in the news")
 		await Phone.lay_out()
 		var bottom_bar: Control = screen.get_node("%EvolveButton").get_parent()
 		var board_rect := board.get_global_rect()

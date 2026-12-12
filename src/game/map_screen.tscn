@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/globe.svg" id="11_globe"]
 [ext_resource type="StyleBox" path="res://src/ui/warning_button.tres" id="12_warning"]
 [ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="13_top_bar"]
+[ext_resource type="Texture2D" path="res://assets/ui/hint.svg" id="14_hint"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story"]
 content_margin_left = 16.0
@@ -20,6 +21,14 @@ content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 8.0
 bg_color = Color(0, 0, 0, 0.7)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+resource_local_to_scene = true
+bg_color = Color(1, 0.827451, 0.301961, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [node name="MapScreen" type="Control"]
 layout_mode = 3
@@ -52,9 +61,39 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="StatsButton" parent="Margin/Column/TopBar" index="1"]
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
+
+[node name="HintButton" type="Button" parent="Margin/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
+layout_mode = 2
+tooltip_text = "Hints"
+icon = ExtResource("14_hint")
+icon_alignment = 1
+expand_icon = true
+
+[node name="HintDot" type="Panel" parent="Margin/Column/TopBar/HintButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -22.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = 22.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
 [node name="HistoryButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "History"
 icon = ExtResource("5_history")
@@ -63,7 +102,8 @@ expand_icon = true
 
 [node name="GlobeButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Globe"
 icon = ExtResource("11_globe")
@@ -72,7 +112,8 @@ expand_icon = true
 
 [node name="LegendButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Map guide"
 icon = ExtResource("8_key")
@@ -81,7 +122,8 @@ expand_icon = true
 
 [node name="BurgerButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Menu"
 icon = ExtResource("9_burger")
@@ -211,6 +253,21 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Evolve"
+
+[node name="EvolveBadge" type="Panel" parent="Margin/Column/BottomBar/EvolveButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 30.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
 
 [node name="SpeedBar" type="HBoxContainer" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true
