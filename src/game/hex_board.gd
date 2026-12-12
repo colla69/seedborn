@@ -512,16 +512,21 @@ func _draw() -> void:
 		_draw_tints(self, id, outline)
 		for side: int in border_sides(id):
 			draw_line(outline[side], outline[side + 1], EDGE_COLOR, EDGE_WIDTH)
-		# Inside the lit outline, so a warned hex can still show as lit.
-		if warned.has(id):
-			var inset := radius - OUTLINE_WIDTH * 2.0
-			draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
-		if lit.has(id):
-			draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
-		if _flashed.has(id) and fight_glow > 0.0:
-			var glow := Color(FIGHT_COLOR, fight_glow)
-			draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
+		_draw_outlines(self, id, radius)
 		_draw_marks(self, id, radius, font)
+
+
+func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
+	var center := center_of(id)
+	# Inside the lit outline, so a warned hex can still show as lit.
+	if warned.has(id):
+		var inset := radius - OUTLINE_WIDTH * 2.0
+		canvas.draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
+	if lit.has(id):
+		canvas.draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
+	if _flashed.has(id) and fight_glow > 0.0:
+		var glow := Color(FIGHT_COLOR, fight_glow)
+		canvas.draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
 
 
 func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
@@ -553,24 +558,31 @@ func _draw_lift_shadow() -> void:
 	_lifted.draw_colored_polygon(shape.slice(0, 6), shadow)
 
 
-## The lifted hex's biome, as _draw_fills draws it, at lifted_scale(). It covers the hex
-## and its marks on the board, so the board need not leave them out.
+## The lifted hex's biome, as _draw_fills draws it, grown by lift_transform(). The shader
+## lays out the pattern before the transform, so the texture grows with the hex and stands
+## apart from neighbours of the same biome. It covers the hex, its outlines and its marks
+## on the board, so _draw_lifted_marks draws them again.
 func _draw_lifted_fill() -> void:
 	var id := lifted_region()
 	if id < 0:
 		return
-	var shape := corners(center_of(id), _radius() * lifted_scale()).slice(0, 6)
+	_lifted_fill.draw_set_transform_matrix(lift_transform())
+	var shape := corners(center_of(id), _radius()).slice(0, 6)
 	_draw_fill(_lifted_fill, shape, _biomes.get(id, ""))
 
 
-## The lifted hex's tints and marks, grown with it.
+## The lifted hex's tints, edge, outlines and marks, grown with it. The edge goes all
+## around, so the hex stands out on a neighbour of its own biome.
 func _draw_lifted_marks() -> void:
 	var id := lifted_region()
 	if id < 0:
 		return
 	var radius := _radius()
+	var outline := corners(center_of(id), radius)
 	_lifted_marks.draw_set_transform_matrix(lift_transform())
-	_draw_tints(_lifted_marks, id, corners(center_of(id), radius))
+	_draw_tints(_lifted_marks, id, outline)
+	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
+	_draw_outlines(_lifted_marks, id, radius)
 	_draw_marks(_lifted_marks, id, radius, get_theme_default_font())
 
 
