@@ -10,6 +10,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
+const PopulationScale := preload("res://src/core/population_scale.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
@@ -77,7 +78,7 @@ static func _spread(game: RefCounted, index: int) -> void:
 	if targets.is_empty():
 		return
 	var target: int = targets[rng.next_int(targets.size())]
-	var moving: int = floori(held[source] / 2.0)
+	var moving: int = PopulationScale.round_down(held[source] / 2.0)
 	held[source] -= moving
 	if not game.populations.has(target) or Niche.is_neighbour(game, index):
 		held[target] = moving
@@ -101,7 +102,7 @@ static func species_attack(game: RefCounted, from_id: int, to_id: int) -> void:
 static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 	var index: int = game.rival_at(to_id)
 	var rival_name: String = game.rivals[index]["name"]
-	var moving: int = floori(game.populations[from_id] / 2.0)
+	var moving: int = PopulationScale.round_down(game.populations[from_id] / 2.0)
 	game.populations[from_id] -= moving
 	var where: String = game._region_names[to_id]
 	var won := FightRule.species_wins(game, to_id)
@@ -116,13 +117,13 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 		if there == 0:
 			game._log_arrival(to_id)
 		game.populations[to_id] = mini(there + moving, game.cap(to_id))
-		var text := "Won %s from the %s: %d went" % [where, rival_name, moving]
+		var text := "Won %s from the %s: %s went" % [where, rival_name, game.grouped(moving)]
 		game._log(game.HISTORY_ACTION, text, to_id)
 		return true
 	game.contact.fight_deaths[to_id] = game.contact.fight_deaths.get(to_id, 0) + moving
 	game.story.count_deaths(to_id, game.DEATH_RIVALS, moving)
 	# Not an action entry: the book tells each action as a step they took, and none did.
-	var lost := "Lost a fight for %s to the %s: %d died" % [where, rival_name, moving]
+	var lost := "Lost a fight for %s to the %s: %s died" % [where, rival_name, game.grouped(moving)]
 	game._log(game.HISTORY_REGION, lost, to_id)
 	return false
 

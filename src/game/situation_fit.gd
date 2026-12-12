@@ -11,6 +11,7 @@ extends RefCounted
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const PopulationScale := preload("res://src/core/population_scale.gd")
 
 
 ## The score of stats for the situation in the region's land, by StatScore, scaled by
@@ -83,7 +84,7 @@ static func softened(loss: float, situation_fit: int) -> float:
 ## Of those who leave on a spread or a move, the number who arrive: half at travel fit 0,
 ## all at fit 100.
 static func arriving(leaving: int, travel_fit: int) -> int:
-	return floori(leaving * (50 + travel_fit / 2.0) / 100.0)
+	return PopulationScale.round_down(leaving * (50 + travel_fit / 2.0) / 100.0)
 
 
 ## arriving() for the species going into to_id, by the travel situation, StatScore.SPREAD
@@ -116,12 +117,14 @@ static func travel(
 	return died
 
 
-## The History line of a spread or move, such as "Spread to Plains: 10 went, 3 died on
-## the way".
-static func told(action: String, region_name: String, went: int, died: int) -> String:
-	var text := "%s to %s: %d went" % [action, region_name, went]
+## The History line of a spread or move, such as "Spread to Plains: 1,000 went, 300 died
+## on the way".
+static func told(
+	game: RefCounted, action: String, region_name: String, went: int, died: int
+) -> String:
+	var text := "%s to %s: %s went" % [action, region_name, game.grouped(went)]
 	if died > 0:
-		text += ", %d died on the way" % died
+		text += ", %s died on the way" % game.grouped(died)
 	return text
 
 

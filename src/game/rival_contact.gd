@@ -92,7 +92,7 @@ func move_away(game: RefCounted) -> bool:
 			moved += game._relocate(region_id, refuge)
 			first_refuge = refuge if first_refuge == game.NO_REGION else first_refuge
 	# One action entry, as for every choice the book tells.
-	var text := "Moved away from the %s: %d went" % [rival_name, moved]
+	var text := "Moved away from the %s: %s went" % [rival_name, game.grouped(moved)]
 	game._log(game.HISTORY_ACTION, text, first_refuge)
 	answers[pending] = MOVED_AWAY
 	pending = game.NO_RIVAL

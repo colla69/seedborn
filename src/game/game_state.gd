@@ -52,13 +52,14 @@ const POINTS_REQUIREMENT := "points"
 const SKIP_YEARS := 1000
 ## How many times the population rules run in one skip, so the numbers change during
 ## the stretch and the map can play it out. The rates below are per skip, and each step
-## takes its share of them, see _step_share(). Births and deaths of age go by
-## generations instead, see lifespan.gd.
+## takes its share of them, see PopulationScale.step_share(). Births and deaths of age go
+## by generations instead, see lifespan.gd.
 const SKIP_STEPS := 4
-const START_POPULATION := 10
-const MAX_POPULATION := 100
+const PopulationScale := preload("res://src/core/population_scale.gd")
+const START_POPULATION := 10 * PopulationScale.POPULATION_SCALE
+const MAX_POPULATION := 100 * PopulationScale.POPULATION_SCALE
 ## Where the species and a rival neighbour both live, each grows up to this many.
-const SHARED_MAX_POPULATION := 75
+const SHARED_MAX_POPULATION := 75 * PopulationScale.POPULATION_SCALE
 const FIT_MAX := 100
 ## Below this fit a population lives under pressure and earns pressure points.
 const GROWTH_FIT := 50
@@ -66,7 +67,7 @@ const GROWTH_FIT := 50
 ## at FIT_MAX. Set so a new species of seed 42 fits its start region near GROWTH_FIT.
 const FIT_REFERENCE := 160
 ## A region of full fit feeds this many; see food().
-const FOOD_AT_FULL_FIT := 80
+const FOOD_AT_FULL_FIT := 80 * PopulationScale.POPULATION_SCALE
 ## Growth per generation, in percent of the population, in a region of full fit and an
 ## average season. It scales with the fit, less LOSS_PERCENT.
 const GROWTH_PERCENT_AT_FULL_FIT := 40
@@ -102,7 +103,7 @@ const PROTECTION_PERCENT := 50
 ## Predators eat at most this percent of a population a turn.
 const PREDATOR_MAX_SHARE := 60
 ## A predator is born for every this many of the species the predators of a region ate.
-const PREY_PER_PREDATOR_BIRTH := 2
+const PREY_PER_PREDATOR_BIRTH := 2 * PopulationScale.POPULATION_SCALE
 ## Predators that starve each turn, in percent of their number, rounded up.
 const PREDATOR_DEATH_PERCENT := 25
 ## A region of predators never drops below this many, nor goes above PREDATOR_MAX: they
@@ -112,10 +113,10 @@ const PREDATOR_MAX := 20
 ## Each turn adds BASE_POINTS plus one point for each region held as a base.
 const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
-## size * (GROWTH_FIT - fit) / 100 / PRESSURE_DIVISOR pressure points.
+## size * (GROWTH_FIT - fit) / 100 / PRESSURE_DIVISOR / POPULATION_SCALE pressure points.
 const PRESSURE_DIVISOR := 3
 ## A region needs at least this population to send half of it to a neighbor.
-const SPREAD_MIN_POPULATION := 4
+const SPREAD_MIN_POPULATION := 4 * PopulationScale.POPULATION_SCALE
 ## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
 const TIER_COSTS := {1: 5, 2: 10, 3: 20}
 ## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
@@ -433,7 +434,8 @@ func flee() -> bool:
 			var refuge := _refuge(region_id, event)
 			var moved := _relocate(region_id, refuge)
 			var text := (
-				"Fled the %s to %s: %d went" % [_event_name(event), _region_names[refuge], moved]
+				"Fled the %s to %s: %s went"
+				% [_event_name(event), _region_names[refuge], grouped(moved)]
 			)
 			_log(HISTORY_ACTION, text, refuge)
 			if moved > most_moved:
@@ -502,9 +504,11 @@ func spread(from_id: int, to_id: int) -> bool:
 		story.after_action(self)
 		return true
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
-	var moving: int = floori(populations[from_id] / 2.0)
+	var moving: int = PopulationScale.round_down(populations[from_id] / 2.0)
 	var died := SituationFit.travel(self, from_id, to_id, moving, StatScore.SPREAD)
-	_log(HISTORY_ACTION, SituationFit.told("Spread", _region_names[to_id], moving, died), to_id)
+	_log(
+		HISTORY_ACTION, SituationFit.told(self, "Spread", _region_names[to_id], moving, died), to_id
+	)
 	story.after_action(self)
 	return true
 
@@ -526,7 +530,9 @@ func move(from_id: int, to_id: int) -> bool:
 	narration.note_choice(self, "move", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving := mini(populations[from_id], _room_in(to_id))
 	var died := SituationFit.travel(self, from_id, to_id, moving, StatScore.MOVE)
-	_log(HISTORY_ACTION, SituationFit.told("Moved", _region_names[to_id], moving, died), to_id)
+	_log(
+		HISTORY_ACTION, SituationFit.told(self, "Moved", _region_names[to_id], moving, died), to_id
+	)
 	story.after_action(self)
 	return true
 
@@ -921,7 +927,7 @@ static func grouped(number: int) -> String:
 
 ## How many a region of this fit can feed. A population above it goes hungry.
 static func food(region_fit: int) -> int:
-	return floori(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
+	return PopulationScale.round_down(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
 
 
 ## Births and deaths of age of one step, cut percent off growth. Near food(), it slows.
@@ -929,7 +935,7 @@ static func _renewal(
 	size: int, region_fit: int, season: int, years: int, step: int, cut: int
 ) -> Dictionary:
 	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season / 100.0
-	var room := floori((food(region_fit) - size) * season / 100.0)
+	var room := PopulationScale.round_down((food(region_fit) - size) * season / 100.0)
 	var generations := Lifespan.generations(SKIP_YEARS / float(SKIP_STEPS), years)
 	var least := Lifespan.MIN_BIRTHS if step == 0 else 0
 	return Lifespan.change(size, growth - LOSS_PERCENT, room, generations, least, cut)
@@ -941,19 +947,20 @@ func _deaths(
 ) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
-		_step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step),
-		_step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step)
+		PopulationScale.step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step, SKIP_STEPS),
+		PopulationScale.step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step, SKIP_STEPS)
 	)
 	var hitting := SituationFit.events_hitting(self, region_id)
 	var event_percent := SituationFit.event_percent(self, traits, stats, region_id)
+	var eaten := SituationFit.eaten(self, region_id, traits, stats)
 	return {
 		# _renewal() counts the deaths of age; the key keeps their place first.
 		DEATH_AGE: 0,
 		DEATH_HUNGER: hunger,
-		DEATH_EVENTS: _step_share(size * event_percent * hitting / 100.0, step),
+		DEATH_EVENTS:
+		PopulationScale.step_share(size * event_percent * hitting / 100.0, step, SKIP_STEPS),
 		# Rivals kill in fights, which _count_fight_deaths() adds.
-		DEATH_PREDATORS:
-		_step_share(size * SituationFit.eaten(self, region_id, traits, stats) / 100.0, step),
+		DEATH_PREDATORS: PopulationScale.step_share(size * eaten / 100.0, step, SKIP_STEPS),
 	}
 
 
@@ -986,15 +993,3 @@ func _season_percent(region_id: int, step: int) -> int:
 	var key := "%d:%d:%d" % [region_id, turn, step]
 	var rng := SeedRng.new(SeedRng.derive(seasons_seed, key))
 	return rng.next_range(SEASON_MIN_PERCENT, SEASON_MAX_PERCENT)
-
-
-## This step's whole share of an amount per skip. The shares of all steps add up to the
-## amount rounded down, so a small amount, such as 5% of 20, still happens once a skip
-## and does not round to 0 on every step.
-static func _step_share(per_skip: float, step: int) -> int:
-	return floori(per_skip * (step + 1) / SKIP_STEPS) - floori(per_skip * step / SKIP_STEPS)
-
-
-## Like _step_share(), with the amount rounded up, so a hungry few still starve.
-static func _step_share_up(per_skip: float, step: int) -> int:
-	return ceili(per_skip * (step + 1) / SKIP_STEPS) - ceili(per_skip * step / SKIP_STEPS)

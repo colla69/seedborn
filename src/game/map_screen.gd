@@ -473,8 +473,8 @@ func _on_fight_pressed() -> void:
 		_on_action_pressed(_game.spread)
 		return
 	%AttackQuestion.text = (
-		"Attack the %s? All %d attackers will die."
-		% [_game.rivals[_game.rival_at(_target)]["name"], _spreading()]
+		"Attack the %s? All %s attackers will die."
+		% [_game.rivals[_game.rival_at(_target)]["name"], GameState.grouped(_spreading())]
 	)
 	_menu.hide()
 	%AttackConfirm.show()
@@ -688,11 +688,13 @@ func _fight_outcome(fight: Dictionary) -> String:
 	var count: int = fight["count"]
 	if fight["by_species"]:
 		if fight["won"]:
-			return "Won %s from the %s: %d moved in" % [region, rival, count]
-		return "Lost the fight for %s to the %s: %d died" % [region, rival, count]
+			return "Won %s from the %s: %s moved in" % [region, rival, GameState.grouped(count)]
+		return (
+			"Lost the fight for %s to the %s: %s died" % [region, rival, GameState.grouped(count)]
+		)
 	if fight["won"]:
 		return "The %s attacked %s and lost" % [rival, region]
-	return "The %s took %s: %d died" % [rival, region, count]
+	return "The %s took %s: %s died" % [rival, region, GameState.grouped(count)]
 
 
 ## The info box keeps INFO_HEIGHT, and gives up only what the rest of the column needs
@@ -825,8 +827,13 @@ func _spread_detail() -> String:
 	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.SPREAD)
 	var staying: int = _game.populations.get(_selected, 0) - going
 	return (
-		"%d go, %d arrive, %d stay\n%s"
-		% [going, arrive, staying, _heaviest(StatScore.SPREAD, _target)]
+		"%s go, %s arrive, %s stay\n%s"
+		% [
+			GameState.grouped(going),
+			GameState.grouped(arrive),
+			GameState.grouped(staying),
+			_heaviest(StatScore.SPREAD, _target),
+		]
 	)
 
 
@@ -836,9 +843,9 @@ func _fight_detail() -> String:
 	var blocker := _spread_blocker()
 	if not blocker.is_empty():
 		return blocker
-	var going := _spreading()
-	var outcome := "you win" if FightRule.species_wins(_game, _target) else "all %d die" % going
-	return "%d attack · %s\n%s" % [going, outcome, FightRule.species_attack_text(_game, _target)]
+	var going := GameState.grouped(_spreading())
+	var outcome := "you win" if FightRule.species_wins(_game, _target) else "all %s die" % going
+	return "%s attack · %s\n%s" % [going, outcome, FightRule.species_attack_text(_game, _target)]
 
 
 ## Why a spread from _selected to _target cannot happen, or "" when it can.
@@ -846,14 +853,14 @@ func _spread_blocker() -> String:
 	if not _game.is_open(_target):
 		return _closed_detail()
 	if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
-		return "needs %d here" % GameState.SPREAD_MIN_POPULATION
+		return "needs %s here" % GameState.grouped(GameState.SPREAD_MIN_POPULATION)
 	return ""
 
 
 ## How many a spread from _selected sends, counted as GameState.spread() counts; the tests
 ## check it against the result.
 func _spreading() -> int:
-	return floori(_game.populations.get(_selected, 0) / 2.0)
+	return GameState.PopulationScale.round_down(_game.populations.get(_selected, 0) / 2.0)
 
 
 ## Whether a fight for _target is one the species would lose, all attackers dying.
@@ -886,9 +893,16 @@ func _move_detail() -> String:
 	if going <= 0:
 		return "no room there"
 	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.MOVE)
-	var gone := "all %d go" % going if going == population else "%d go" % going
-	var staying := "" if going == population else ", %d stay" % (population - going)
-	return "%s, %d arrive%s\n%s" % [gone, arrive, staying, _heaviest(StatScore.MOVE, _target)]
+	var gone := GameState.grouped(going) + " go"
+	if going == population:
+		gone = "all " + gone
+	var staying := (
+		"" if going == population else ", %s stay" % GameState.grouped(population - going)
+	)
+	return (
+		"%s, %s arrive%s\n%s"
+		% [gone, GameState.grouped(arrive), staying, _heaviest(StatScore.MOVE, _target)]
+	)
 
 
 ## Why the species may not enter _target: the first trait of the tree that opens it. Info
@@ -971,5 +985,6 @@ func _region_info(region_id: int) -> String:
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
 	if region_id == _selected and _board.lit.is_empty():
-		lines.append("To spread: a population of %d." % GameState.SPREAD_MIN_POPULATION)
+		var least := GameState.grouped(GameState.SPREAD_MIN_POPULATION)
+		lines.append("To spread: a population of %s." % least)
 	return "\n".join(lines)

@@ -35,13 +35,17 @@ func show_survival(game: RefCounted) -> void:
 	var survival: Label = %Survival
 	var regions: int = game.populations.size()
 	survival.text = (
-		"Life: %d in %d %s"
-		% [game.total_population(), regions, "region" if regions == 1 else "regions"]
+		"Life: %s in %d %s"
+		% [
+			GameState.grouped(game.total_population()),
+			regions,
+			"region" if regions == 1 else "regions",
+		]
 	)
 	var change: int = game.last_population_change
 	# The font has no arrow glyphs, so the change is a signed number.
 	if change != 0:
-		survival.text += " %+d" % change
+		survival.text += " %s%s" % ["+" if change > 0 else "", GameState.grouped(change)]
 	if change < 0:
 		survival.add_theme_color_override("font_color", LOSS_COLOR)
 	else:

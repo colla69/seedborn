@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Bond := preload("res://src/game/bond.gd")
+const PopulationScale := preload("res://src/core/population_scale.gd")
 
 ## The lifespan of a species whose toughness and hardiness equal its fertility.
 const BASE_YEARS := 30
@@ -21,7 +22,7 @@ const MAX_YEARS := 5000
 ## small growth into an explosion.
 const GENERATIONS_MAX := 8
 ## The fewest births a skip, on its first step, where the species grows: a few can grow.
-const MIN_BIRTHS := 1
+const MIN_BIRTHS := PopulationScale.POPULATION_SCALE
 
 
 ## The species' lifespan in years, from its stats with its bonds.
@@ -68,11 +69,11 @@ static func change(
 ) -> Dictionary:
 	var rate := (1.0 + growth_percent / 100.0) * (1.0 - clampi(cut_percent, 0, 100) / 100.0)
 	var factor := pow(rate, gens) if gens >= 1.0 else 1.0 + gens * (rate - 1.0)
-	var after := floori(size * factor)
+	var after := PopulationScale.round_down(size * factor)
 	if size > 0 and rate > 1.0:
 		after = maxi(after, size + least)
 	if after > size:
 		after = size + mini(after - size, maxi(room, 0))
-	var age := floori(size * minf(gens, 1.0))
+	var age := PopulationScale.round_down(size * minf(gens, 1.0))
 	var births := maxi(after - size + age, 0)
 	return {"births": births, "age": size + births - after}

@@ -6,15 +6,18 @@
 ##   SkipEnd.feed_predators(game)
 extends RefCounted
 
+const POPULATION_SCALE := preload("res://src/core/population_scale.gd").POPULATION_SCALE
+
 
 ## The evolution points from pressure: in each region held below GROWTH_FIT, the percent
-## of the population the fit lacks, divided by PRESSURE_DIVISOR.
+## of the population the fit lacks, divided by PRESSURE_DIVISOR. The size counts in units
+## of POPULATION_SCALE, so the points stay those of the rules as first tuned.
 static func pressure_points(game: RefCounted) -> int:
 	var pressure := 0
 	for region_id: int in game.populations:
 		var region_fit: int = game.fit(region_id)
 		if region_fit < game.GROWTH_FIT:
-			var size: int = game.populations[region_id]
+			var size: int = floori(game.populations[region_id] / float(POPULATION_SCALE))
 			var lacking := floori(size * (game.GROWTH_FIT - region_fit) / 100.0)
 			pressure += floori(lacking / float(game.PRESSURE_DIVISOR))
 	return pressure
