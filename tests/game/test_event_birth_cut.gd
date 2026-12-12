@@ -53,7 +53,10 @@ func test_a_rival_gets_the_cut() -> void:
 		RivalTurn.play(game, 0)
 	var calm_size: int = calm.rivals[0]["populations"].get(region_id, 0)
 	var hit_size: int = hit.rivals[0]["populations"].get(region_id, 0)
-	assert_true(hit_size < calm_size, "%d against %d" % [hit_size, calm_size])
+	# The event's direct kill takes at most EVENT_DEATH_PERCENT of SIZE: more lost is the cut.
+	var most_killed := ceili(SIZE * GameState.EVENT_DEATH_PERCENT / 100.0)
+	var text := "%d against %d" % [hit_size, calm_size]
+	assert_true(hit_size < calm_size - most_killed, text)
 
 
 func _game() -> RefCounted:
