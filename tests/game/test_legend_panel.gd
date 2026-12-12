@@ -38,6 +38,16 @@ func test_the_selected_row_shows_a_lifted_hex() -> void:
 	panel.free()
 
 
+func test_the_map_guide_explains_the_shrink_mark() -> void:
+	var panel: Control = LegendPanel.new()
+	var row := panel.find_child("Mark_Shrinking", true, false)
+	assert_true(row != null, "no Shrinking row")
+	if row != null:
+		assert_eq(_text(row, "Title"), "Shrinking")
+		assert_eq(row.get_child(0).shrink, HexBoard.SHRINK_COLOR)
+	panel.free()
+
+
 ## Without a game, each mark in HexBoard.MARKS has one row, the rivals one generic row.
 func test_every_mark_the_board_draws_has_a_row_in_the_board_color() -> void:
 	var panel: Control = LegendPanel.new()
