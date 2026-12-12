@@ -350,7 +350,7 @@ of this section, they win.
   - The species sheet shows each stat's value first, then its name and line. Cards
     were rejected: they work badly on a phone.
   - The selected hex pops out (decided 12 Dec 2026): it lifts off the map, growing about
-    10% and floating over its neighbours on a soft drop shadow, in a short springy
+    20% (bolder after a phone test, 12 Dec 2026) and floating over its neighbours on a soft drop shadow, in a short springy
     animation. Its texture, circle and marks lift with it. There is no selection outline:
     a white line was hard to see on light biomes such as ice, and looked bad.
   - A shrinking hex says why (decided 12 Dec 2026, after the owner moved into a region
