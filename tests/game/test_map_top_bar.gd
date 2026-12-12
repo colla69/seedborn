@@ -83,15 +83,17 @@ func test_a_drag_scrolls_the_info() -> void:
 	screen.free()
 
 
-## Every top bar button is 76 px square, so the stats beside them keep their room.
-func test_every_top_bar_button_is_76_px() -> void:
+## Every top bar button is 68 px wide, so six of them leave the stats beside them their
+## room, and 76 px high, the least an icon button may be. The buttons keep that height
+## when the stats wrap and make the bar taller.
+func test_every_top_bar_button_is_68_by_76_px() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var bar: Node = Phone.screen_of(phone).get_node("Margin/Column/TopBar")
 	for child: Node in bar.get_children():
 		if child is Button:
-			assert_eq((child as Button).size, Vector2(76, 76), child.name)
+			assert_eq((child as Button).size, Vector2(68, 76), child.name)
 	phone.free()
 
 
