@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const GlobeParams := preload("res://src/render/globe_params.gd")
-const GameState :=preload("res://src/game/game_state.gd")
+const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 const TINTED: Array[String] = ["background", "glass", "button", "bar"]
@@ -27,7 +27,9 @@ func test_a_water_world_and_a_molten_world_get_different_backgrounds() -> void:
 
 func test_every_tinted_colour_reads_well_for_50_seeds() -> void:
 	for world_seed: int in 50:
-		var palette := PlanetPalette.of(PlanetGenerator.generate(world_seed, false).to_dict(), world_seed)
+		var palette := PlanetPalette.of(
+			PlanetGenerator.generate(world_seed, false).to_dict(), world_seed
+		)
 		for key: String in TINTED:
 			var ratio := PlanetPalette.contrast(_opaque(palette[key]), PlanetPalette.TEXT_COLOR)
 			assert_true(ratio >= 4.5, "seed %d: %s gives text %.2f" % [world_seed, key, ratio])
@@ -37,7 +39,9 @@ func test_every_tinted_colour_reads_well_for_50_seeds() -> void:
 
 func test_the_background_stays_very_dark() -> void:
 	for world_seed: int in 50:
-		var palette := PlanetPalette.of(PlanetGenerator.generate(world_seed, false).to_dict(), world_seed)
+		var palette := PlanetPalette.of(
+			PlanetGenerator.generate(world_seed, false).to_dict(), world_seed
+		)
 		assert_true(palette["background"].v <= 0.14 + 0.001, "seed %d" % world_seed)
 		assert_true(palette["button"].v <= 0.35 + 0.001, "seed %d" % world_seed)
 		assert_true(

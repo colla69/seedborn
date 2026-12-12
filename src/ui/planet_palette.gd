@@ -30,7 +30,7 @@ const DISABLED_ALPHA := 0.5
 const THEME_TYPE := &"PlanetPalette"
 ## The theme's variation for the map's menus, with their border and rounded corners.
 const MENU_TYPE := &"MenuPanel"
-const KEYS: Array[String] =["background", "glass", "button", "bar", "accent"]
+const KEYS: Array[String] = ["background", "glass", "button", "bar", "accent"]
 
 ## The colours before any game has tinted the app.
 const DEFAULT := {
