@@ -21,6 +21,14 @@ content_margin_right = 16.0
 content_margin_bottom = 8.0
 bg_color = Color(0, 0, 0, 0.7)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+resource_local_to_scene = true
+bg_color = Color(1, 0.827451, 0.301961, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
 [node name="MapScreen" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -176,6 +184,21 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Evolve"
+
+[node name="EvolveBadge" type="Panel" parent="Margin/Column/BottomBar/EvolveButton"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 30.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
 
 [node name="SpeedBar" type="HBoxContainer" parent="Margin/Column/BottomBar"]
 unique_name_in_owner = true

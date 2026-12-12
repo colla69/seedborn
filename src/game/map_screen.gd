@@ -65,6 +65,7 @@ const FIRST_GAME_MILD := true
 ## The look of a choice that costs the species dearly, such as an attack it would lose.
 const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
@@ -128,7 +129,8 @@ func _ready() -> void:
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
 		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
-	preload("res://src/ui/planet_palette.gd").apply_game(_game)
+	PlanetPalette.apply_game(_game)
+	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["accent"]
 	_clock = GameClock.new(_game)
 	if _game.has_meta(CLOCK_META):
 		_clock.restore(_game.get_meta(CLOCK_META))
@@ -318,6 +320,7 @@ func _on_step_ran() -> void:
 	_board.show_predators(_predator_counts())
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
+	_show_evolve_badge()
 	_show_changes_on_tree()
 	# A passage told at an inner step shows at once: a later one would replace it unseen.
 	_show_new_story()
@@ -576,7 +579,13 @@ func _show_game(animate: bool) -> void:
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
 	_show_events()
+	_show_evolve_badge()
 	_show_changes_on_tree()
+
+
+## The dot on Evolve: the species can unlock a trait now.
+func _show_evolve_badge() -> void:
+	%EvolveBadge.visible = TurnHint.can_evolve(_game)
 
 
 ## The open tree shows the new EP, and which traits the species can afford now.
@@ -644,9 +653,6 @@ func _show_news() -> void:
 			lines.append("%s ends" % _event_name(event))
 	if _game.last_survival_points > 0:
 		lines.append("Survivors: +%d EP" % _game.last_survival_points)
-	var hint := TurnHint.text(_game)
-	if not hint.is_empty():
-		lines.append(hint)
 	var news: Label = %EventNews
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()

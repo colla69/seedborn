@@ -2,7 +2,6 @@ extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
-const TurnHint := preload("res://src/game/turn_hint.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
@@ -144,22 +143,16 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	var news: Label = screen.get_node("%EventNews")
 	assert_true(not news.visible, "no news before a turn")
 	_end_turns(screen, 1)
-	assert_eq(_news_without_hint(screen, game), "Quake starts")
+	assert_eq(news.text, "Quake starts")
 	_end_turns(screen, 1)
-	assert_eq(
-		_news_without_hint(screen, game),
-		"Quake ends\nSurvivors: +%d EP" % GameState.EVENT_SURVIVAL_POINTS
-	)
+	assert_eq(news.text, "Quake ends\nSurvivors: +%d EP" % GameState.EVENT_SURVIVAL_POINTS)
 	_end_turns(screen, 1)
-	assert_eq(TurnHint.text(game), "", "a species that fits needs no hint")
 	assert_true(not news.visible, "nothing happened")
 	screen.free()
 
 
 func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	var game := _game_with_quake_on_region_0(2, 3)
-	# A low fit makes region 0 shrink, so the turn has a hint.
-	game.tree[0].merge(FitTraits.at(25), true)
 	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
 	game.events.append({"event_id": "drought", "start_turn": 5, "end_turn": 6, "regions": [1]})
 	game.event_types["drought"] = {
@@ -176,10 +169,7 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
-	assert_true(not TurnHint.text(game).is_empty(), "a hint, for the most crowded screen")
-	assert_eq(
-		(screen.get_node("%EventNews") as Label).text.count("\n"), 2, "two lines of news, a hint"
-	)
+	assert_eq((screen.get_node("%EventNews") as Label).text, "Quake starts\nDrought ends")
 	var visible_area := Rect2(0, 0, 720, 1280)
 	for node_path: String in ["%TopBar/%Turn", "%SpeedBar"]:
 		var rect: Rect2 = (screen.get_node(node_path) as Control).get_global_rect()
@@ -227,16 +217,6 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
 	]
 	return game
-
-
-## The news with the last line taken off when it is the turn's hint.
-func _news_without_hint(screen: Control, game: RefCounted) -> String:
-	var text: String = (screen.get_node("%EventNews") as Label).text
-	var hint := TurnHint.text(game)
-	if hint.is_empty():
-		return text
-	assert_true(text.ends_with("\n" + hint), "the hint is the last line: %s" % text)
-	return text.trim_suffix("\n" + hint)
 
 
 func _end_turns(screen: Control, count: int) -> void:
