@@ -614,8 +614,17 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   seed draws them from what the body allows times what the land offers: living by the
   vents with heat-sensing gives forging; blind with vibration-sensing gives drums, and
   later sonar; no hands gives tools held in the mouth, or tamed animals. The narrator
-  tells each discovery. The owner fears this may make the player feel out of control,
-  and wants it built anyway; how the player steers the draw is an open question.
+  tells each discovery.
+- **The player sees ideas coming.** Why: the owner feared a random draw would make the
+  player feel out of control. Since land and body decide the draw, the player steers it
+  by where the people settle and what the species evolves, and the game shows that
+  ahead: a tapped hex says what living there could bring ("Settle by the vents: forging
+  could come"), and a trait names the ideas it opens ("Opens: sonar, drums"). How this
+  is shown on screen comes later: mechanics first, and the GUI gets its own rework.
+- **The goal is to leave the planet.** How a species reaches the sky depends on its
+  body: a sighted species builds telescopes and rockets, a listening species hears the
+  stars and grows a living ship, a light-eater sails on starlight. That way out is the
+  gate into chapter 3, so every species gets there differently.
 
 ## Tech from biology
 
@@ -664,10 +673,8 @@ Based on the market research in [market-research.md](market-research.md):
 - How long is a time skip in each chapter? It grows with the game, but the numbers come
   from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- How does the player steer chapter 2's three ideas, so they do not feel out of
-  control? Raised on 12 Dec 2026.
-- Chapter 2: how it feeds back into chapter 1, how peoples from one seed meet, and how
-  the planet is left for chapter 3. Raised on 12 Dec 2026.
+- Chapter 2: how it feeds back into chapter 1, and how peoples from one seed meet.
+  Raised on 12 Dec 2026.
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
