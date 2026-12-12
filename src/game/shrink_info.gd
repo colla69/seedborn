@@ -66,13 +66,23 @@ static func _cause_line(game: GameState, region_id: int, cause: String, count: i
 				% [number, game.fit(region_id), heaviest(game, StatScore.GROWTH, region_id)]
 			)
 		GameState.DEATH_PREDATORS:
-			return "Predators: %s." % number
+			return (
+				"Predators: %s. Escape by: %s, or move away."
+				% [number, heaviest(game, StatScore.PREDATOR, region_id)]
+			)
 		GameState.DEATH_EVENTS:
 			return (
-				"Events: %s. Endure by: %s" % [number, heaviest(game, StatScore.EVENT, region_id)]
+				"Events: %s. Endure by: %s, or move away."
+				% [number, heaviest(game, StatScore.EVENT, region_id)]
 			)
 		GameState.DEATH_RIVALS:
-			return "Fights with rivals: %s." % number
+			return (
+				"Fights with rivals: %s. Hold by: %s, or leave the region to them."
+				% [number, heaviest(game, StatScore.DEFENCE, region_id)]
+			)
 		GameState.DEATH_TRAVEL:
-			return "Lost on the way here: %s." % number
+			return (
+				"Lost on the way here: %s. Moving costs fewer with: %s."
+				% [number, heaviest(game, StatScore.MOVE, region_id)]
+			)
 	return "%s: %s." % [cause.capitalize(), number]

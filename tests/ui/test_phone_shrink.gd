@@ -34,7 +34,7 @@ func test_the_map_screen_with_a_long_shrink_text_fits_a_phone() -> void:
 	board.region_tapped.emit(region_id)
 	await Phone.lay_out()
 	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("Lost on the way here: 400."), info)
+	assert_true(info.contains("Lost on the way here: 400. Moving costs fewer with: "), info)
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	phone.free()
