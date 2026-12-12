@@ -728,7 +728,8 @@ func _show_story() -> void:
 
 
 ## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
-## waits. The card holds only the choice, the strip the passage. A new choice closes the tree.
+## waits. The card holds only the choice, never the passage. The strip hides while the card
+## shows, so the board keeps room for hexes big enough to tap. A new choice closes the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
@@ -738,7 +739,7 @@ func _show_choice() -> void:
 		_on_tree_closed()
 		return
 	%ChoiceCard.visible = _choice_waits and _tree_screen == null
-	%StoryStrip.visible = not %Story.text.is_empty()
+	%StoryStrip.visible = not _choice_waits and not %Story.text.is_empty()
 	if answers.is_empty():
 		return
 	var card := ChoiceAnswers.card(_game)

@@ -15,7 +15,7 @@ func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 	var screen := _open_screen(game)
 	var buttons: Control = screen.get_node("%ChoiceCard")
 	assert_true(buttons.visible, "the choice before the first turn")
-	assert_true(screen.get_node("%StoryStrip").visible, "the strip keeps the passage")
+	assert_true(not screen.get_node("%StoryStrip").visible, "the strip makes room for the card")
 	assert_true(not screen.clock_runs(), "the clock waits")
 	screen.pass_time(60.0)
 	assert_eq(game.turn, 1, "no years pass while the choice waits")
