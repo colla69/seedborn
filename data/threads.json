@@ -570,11 +570,11 @@
             "They were gone from that land, and out of reach of the hunters."
           ]},
           {"fact": "predator_met", "lines": [
-            "For years they had shared the {region} with the {predators}. The hunt never stopped, but neither did they.",
-            "The {predators} still hunted in the {region}, as they always had. They took their share, and the rest held on."
+            "For years they had shared the {region} with the {predators}. Neither drove the other out.",
+            "The {predators} were still in the {region}, and so were they. The two kinds had settled side by side."
           ], "spoken": [
-            "For years they had shared their land with the hunters. The hunt never stopped, but neither did they.",
-            "The hunters still hunted, as they always had. They took their share, and the rest held on."
+            "For years they had shared their land with the hunters. Neither drove the other out.",
+            "The hunters were still in their land, and so were they. The two kinds had settled side by side."
           ]}
         ]
       }

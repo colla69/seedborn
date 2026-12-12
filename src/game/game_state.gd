@@ -333,9 +333,11 @@ func finish_skip() -> void:
 ## One inner step of a skip: each population is born and dies once by the rules above.
 ## The births and deaths add up in last_births and last_deaths.
 func _live_step(step: int) -> void:
+	var stats := Bond.species_stats(self)
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
-		var change := _next_size(region_id, size, fit(region_id), unlocked, step, cap(region_id))
+		var region_fit := fit(region_id)
+		var change := _next_size(region_id, size, region_fit, unlocked, stats, step, cap(region_id))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
 		var deaths: Dictionary = change["deaths"]
@@ -354,12 +356,18 @@ func _live_step(step: int) -> void:
 
 ## A region's population after one inner step by the species' rules, as
 ## {"births": int, "deaths": {cause: int}, "next": int}, next at most most. Rivals live by
-## the same rules, each with its own traits.
+## the same rules, each with its own trait ids and their stats with bonds.
 func _next_size(
-	region_id: int, size: int, region_fit: int, traits: Array, step: int, most: int
+	region_id: int,
+	size: int,
+	region_fit: int,
+	traits: Array,
+	stats: Dictionary,
+	step: int,
+	most: int
 ) -> Dictionary:
 	var births := _births(size, region_fit, _season_percent(region_id, step), step)
-	var deaths := _deaths(region_id, size, region_fit, traits, step)
+	var deaths := _deaths(region_id, size, region_fit, traits, stats, step)
 	var next := size + births
 	# Each cause takes from those still alive, so the counts add up to the loss.
 	for cause: String in deaths:
@@ -924,7 +932,9 @@ static func _births(size: int, region_fit: int, season_percent: int, step: int) 
 
 
 ## Deaths of one inner step by cause, in the order they take their share.
-func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: int) -> Dictionary:
+func _deaths(
+	region_id: int, size: int, region_fit: int, traits: Array, stats: Dictionary, step: int
+) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
 		_step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step),
@@ -933,31 +943,21 @@ func _deaths(region_id: int, size: int, region_fit: int, traits: Array, step: in
 	var hitting := active_at(turn).filter(
 		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
 	)
-	var event_percent := SituationFit.event_percent(self, traits, region_id)
+	var event_percent := SituationFit.event_percent(self, traits, stats, region_id)
 	return {
 		DEATH_AGE: _step_share(size * AGE_DEATH_PERCENT / 100.0, step),
 		DEATH_HUNGER: hunger,
 		DEATH_EVENTS: _step_share(size * event_percent * hitting.size() / 100.0, step),
 		# Rivals kill in fights, which _count_fight_deaths() adds.
-		DEATH_PREDATORS: _step_share(size * _share_eaten(region_id, traits) / 100.0, step),
+		DEATH_PREDATORS:
+		_step_share(size * SituationFit.eaten(self, region_id, traits, stats) / 100.0, step),
 	}
 
 
 ## The percent of the species in the region its predators eat a turn: count × PREDATOR_EAT_PERCENT,
 ## less PROTECTION_PERCENT a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
 func predator_share(region_id: int) -> int:
-	return _share_eaten(region_id, unlocked)
-
-
-## predator_share() for a population with these traits.
-func _share_eaten(region_id: int, traits: Array) -> int:
-	if not predators.has(region_id):
-		return 0
-	var share: int = predators[region_id]["count"] * PREDATOR_EAT_PERCENT
-	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
-		if traits.has(trait_id):
-			share = floori(share * (100 - PROTECTION_PERCENT) / 100.0)
-	return SituationFit.eaten(self, mini(share, PREDATOR_MAX_SHARE), traits, region_id)
+	return SituationFit.eaten(self, region_id, unlocked, Bond.species_stats(self))
 
 
 ## Names of the traits of this game's tree that protect against the region's predators,

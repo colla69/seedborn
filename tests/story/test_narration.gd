@@ -710,6 +710,7 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	var was: int = before.get(subject, 0)
 	var deaths: Dictionary = game.story.deaths.get(subject, {})
 	var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
+	died -= deaths.get(GameState.DEATH_TRAVEL, 0)
 	var next_to: bool = game.region_map.regions[subject]["neighbors"].any(
 		func(id: int) -> bool: return held.has(id)
 	)

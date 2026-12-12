@@ -715,6 +715,8 @@ func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
 			return size > 0 and deaths.get(game.DEATH_HUNGER, 0) > 0
 		"region_crashed":
 			var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
+			# Those who died on the way to the region never reached it.
+			died -= deaths.get(game.DEATH_TRAVEL, 0)
 			return size > 0 and before > 0 and died * 100 >= before * CRASH_PERCENT
 		"region_levelled":
 			return size > 0 and before > 0 and absi(size - before) <= LEVEL_BAND
