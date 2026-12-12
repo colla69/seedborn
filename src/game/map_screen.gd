@@ -537,6 +537,7 @@ func _open_tree(focus: String) -> void:
 		_tree_screen.focus_on(focus)
 	_tree_screen.closed.connect(_on_tree_closed)
 	add_child(_tree_screen)
+	_point_fly.add_cover(_tree_screen)
 	move_child(%ChoicePopup, -1)
 	move_child(_intro, -1)
 

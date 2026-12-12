@@ -52,7 +52,8 @@ func _init(game: RefCounted, board: Control, bar: Control, covers: Array[Control
 ## The game's last_step_points fly to the bar, unless a panel covers the map: then the bar
 ## just shows them.
 func fly_step() -> void:
-	if _covers.any(func(cover: Control) -> bool: return cover.visible):
+	_covers = _covers.filter(is_instance_valid)
+	if _covers.any(func(cover: Control) -> bool: return cover.is_visible_in_tree()):
 		land_all()
 		return
 	var target: Control = _bar.get_node("%Points")
@@ -64,6 +65,12 @@ func fly_step() -> void:
 			from = _board.get_global_transform() * _board.center_of(region_id)
 		_launch(group, from, to)
 	show_points()
+
+
+## One more panel that covers the map while it shows, such as the tree. Once freed, it no
+## longer counts.
+func add_cover(cover: Control) -> void:
+	_covers.append(cover)
 
 
 ## The game's points on the bar, less those still flying to it.

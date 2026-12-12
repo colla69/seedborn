@@ -56,11 +56,14 @@ func test_points_fly_from_their_regions_and_the_bar_counts_them_in() -> void:
 	var screen := Phone.screen_of(phone)
 	var board: Control = screen.get_node("%Board")
 	var points: Label = screen.get_node("%TopBar/%Points")
-	game.last_step_points = [
-		{"region": 2, "amount": 3, "source": GameState.POINTS_PRESSURE},
-		{"region": 2, "amount": 1, "source": GameState.POINTS_BASE},
-		{"region": 9, "amount": 1, "source": GameState.POINTS_BASE},
-	] as Array[Dictionary]
+	game.last_step_points = (
+		[
+			{"region": 2, "amount": 3, "source": GameState.POINTS_PRESSURE},
+			{"region": 2, "amount": 1, "source": GameState.POINTS_BASE},
+			{"region": 9, "amount": 1, "source": GameState.POINTS_BASE},
+		]
+		as Array[Dictionary]
+	)
 	game.evolution_points += 5
 	var fly: Control = screen.get("_point_fly")
 	fly.fly_step()
@@ -106,16 +109,43 @@ func test_no_label_flies_while_a_panel_covers_the_map() -> void:
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	screen.get_node("%LegendButton").pressed.emit()
-	game.last_step_points = [
-		{"region": 2, "amount": 3, "source": GameState.POINTS_PRESSURE},
-	] as Array[Dictionary]
+	game.last_step_points = (
+		[
+			{"region": 2, "amount": 3, "source": GameState.POINTS_PRESSURE},
+		]
+		as Array[Dictionary]
+	)
 	game.evolution_points += 3
 	var fly: Control = screen.get("_point_fly")
 	fly.fly_step()
 	assert_true(fly.labels().is_empty(), "no label under the guide")
 	assert_eq(
-		screen.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points, "the bar shows all"
+		screen.get_node("%TopBar/%Points").text,
+		"%d EP" % game.evolution_points,
+		"the bar shows all"
 	)
+	phone.free()
+
+
+## The tree over the map covers it as a panel does, and once closed it no longer does.
+func test_no_label_flies_while_the_tree_lies_over_the_map() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%EvolveButton").pressed.emit()
+	game.last_step_points = (
+		[
+			{"region": 2, "amount": 3, "source": GameState.POINTS_PRESSURE},
+		]
+		as Array[Dictionary]
+	)
+	var fly: Control = screen.get("_point_fly")
+	fly.fly_step()
+	assert_true(fly.labels().is_empty(), "no label under the tree")
+	screen.call("_on_tree_closed")
+	fly.fly_step()
+	assert_eq(fly.labels().size(), 1, "a label once the tree closed")
 	phone.free()
 
 
