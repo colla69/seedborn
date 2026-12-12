@@ -26,9 +26,11 @@ func test_a_shed_trait_can_be_evolved_again_at_the_cost_of_the_traits_held_now()
 	game.evolution_points = 100
 	game.unlock("shell")
 	game.unlock("fins")
+	game.unlock("gills")
 	TraitShedding.shed(game, "shell")
-	# One trait held beyond the seed of life: tier 1 costs 5 plus 1.
-	assert_eq(game.cost("shell"), 6)
+	# Two tier 1 traits held beyond the seed of life: still the base price. With Shell
+	# counted it would be the 4th and cost 7.
+	assert_eq(game.cost("shell"), GameState.TIER_COSTS[1])
 	assert_true(game.unlock("shell"), "evolved again")
 
 
@@ -184,6 +186,7 @@ func _game_with_tree() -> RefCounted:
 			"stats": {stat: 3}
 		},
 		{"id": "fins", "name": "Fins", "tier": 1, "after": ["seed"], "requires": {}},
+		{"id": "gills", "name": "Gills", "tier": 1, "after": ["seed"], "requires": {}},
 		{"id": "spikes", "name": "Spikes", "tier": 2, "after": ["shell"], "requires": {}},
 	]
 	game.unlocked = ["seed"] as Array[String]

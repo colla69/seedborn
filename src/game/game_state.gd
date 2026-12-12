@@ -117,13 +117,12 @@ const BASE_POINTS := 2
 const PRESSURE_DIVISOR := 3
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4 * PopulationScale.POPULATION_SCALE
-## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
+## Tier → price of its first TIER_FREE_COUNT traits; each next one costs TIER_STEP_COSTS more.
 const TIER_COSTS := {1: 5, 2: 10, 3: 20}
+const TIER_FREE_COUNT := 3
+const TIER_STEP_COSTS := {1: 2, 2: 4, 3: 8}
 ## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
 const START_POINTS: int = TIER_COSTS[1]
-## Each trait unlocked after the starting ones makes every later trait cost this much more,
-## so a large species with a high income still has to choose.
-const COST_PER_UNLOCK := 1
 ## Turns of planet events new_game() schedules.
 const SCHEDULE_TURNS := 200
 ## How many turns before its start the player learns of an event.
@@ -488,7 +487,7 @@ func can_flee() -> bool:
 		return false
 	if not _someone_in_path():
 		return false
-	return _room_for_all(events[pending_choice])
+	return not flight_refuges(events[pending_choice]).has(NO_REGION)
 
 
 ## Answers the waiting choice by staying: nothing changes, and the event strikes as
@@ -656,11 +655,12 @@ func traits_evolvable_in(biome_id: String) -> Array[String]:
 	return names
 
 
-## Evolution points to unlock the trait now: its tier cost plus COST_PER_UNLOCK for every
-## trait unlocked after the starting ones.
+## Evolution points to unlock the trait now. Starting traits do not count, kept mutations do.
 func cost(trait_id: String) -> int:
 	var tier := int(_tree_entry(trait_id)["tier"])
-	return TIER_COSTS[tier] + (unlocked.size() - starting_count) * COST_PER_UNLOCK
+	var in_tier := func(id: String) -> bool: return int(_tree_entry(id)["tier"]) == tier
+	var held := unlocked.slice(starting_count).filter(in_tier).size()
+	return TIER_COSTS[tier] + maxi(0, held - TIER_FREE_COUNT + 1) * TIER_STEP_COSTS[tier]
 
 
 ## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
@@ -848,19 +848,22 @@ func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
 	return best
 
 
-## Whether a flight from the event would leave nobody in its path: the refuges, filled
-## in the order flee() fills them, have room for all.
-func _room_for_all(event: Dictionary) -> bool:
+## The refuges a flight from the event would fill, each once, in the order flee() fills
+## them, and NO_REGION last when some would find no room. Changes nothing.
+func flight_refuges(event: Dictionary) -> Array[int]:
+	var refuges: Array[int] = []
 	var sizes := populations.duplicate()
 	for region_id: int in event["regions"]:
 		while sizes.get(region_id, 0) > 0:
 			var refuge := _refuge_in(sizes, region_id, event)
+			if not refuges.has(refuge):
+				refuges.append(refuge)
 			if refuge == NO_REGION:
-				return false
+				return refuges
 			var moving := mini(sizes[region_id], cap(refuge) - sizes.get(refuge, 0))
 			sizes[refuge] = sizes.get(refuge, 0) + moving
 			sizes[region_id] -= moving
-	return true
+	return refuges
 
 
 ## Opens the choice of the first of the announced events that hits a region the species

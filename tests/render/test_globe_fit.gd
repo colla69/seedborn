@@ -15,8 +15,8 @@ func test_the_globe_is_whole_in_a_tall_and_a_wide_window() -> void:
 			var window := _open(size, with_seed_controls)
 			await _lay_out()
 			var label := "%s, seed controls %s" % [size, with_seed_controls]
-			var globe_viewport: SubViewport = window.get_node(
-				"GlobePreview/Margin/Column/GlobeView/Viewport"
+			var globe_viewport: SubViewport = window.get_node("GlobePreview").get_node(
+				"%GlobeView/Viewport"
 			)
 			var view := Rect2(Vector2.ZERO, Vector2(globe_viewport.size))
 			assert_true(view.size.y > 0.0, "%s: the globe view has a height" % label)
@@ -25,20 +25,23 @@ func test_the_globe_is_whole_in_a_tall_and_a_wide_window() -> void:
 			window.free()
 
 
+## The globe shows whole without scrolling; the seed controls below it may need a scroll
+## down, but none reaches past the window's sides.
 func test_the_globe_screen_stays_inside_a_wide_window() -> void:
 	var window := _open(Vector2i(1280, 720), true)
 	await _lay_out()
 	var area := Rect2(Vector2.ZERO, Vector2(window.size)).grow(1.0)
 	var screen: Control = window.get_node("GlobePreview")
-	for name: String in ["BackButton", "Title", "GlobeView", "SeedRow", "NewSeedButton"]:
+	for name: String in ["BackButton", "Title", "GlobeView", "Scroll"]:
 		var control: Control = screen.get_node("%" + name)
 		assert_true(
 			area.encloses(control.get_global_rect()), "%s: %s" % [name, control.get_global_rect()]
 		)
-	var toggle: Control = screen.get_node("%MildToggle")
-	assert_true(
-		area.encloses(toggle.get_global_rect()), "MildToggle: %s" % toggle.get_global_rect()
-	)
+	for name: String in ["SeedRow", "NewSeedButton", "MildToggle"]:
+		var rect := (screen.get_node("%" + name) as Control).get_global_rect()
+		assert_true(
+			rect.position.x >= area.position.x and rect.end.x <= area.end.x, "%s: %s" % [name, rect]
+		)
 	window.free()
 
 

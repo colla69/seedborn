@@ -234,6 +234,12 @@ silicon compounds down, so silicon life lives only in molten rock, liquid methan
 dry worlds. Decided on 28 Nov 2026.
 The chemistry flows into the tech tree: iron life never has to discover metal.
 
+**The player chooses the chemistry** (decided 12 Dec 2026). After the planet is
+revealed, the player picks among the 2–3 chemistries it allows. Each shows a card with
+its name, a one-line description and what it leads to later ("Iron: never has to
+discover metal"). The seed still decides the planet, so the start stays random, and
+the chemistry becomes the player's first real decision.
+
 ## World generation
 
 The full game is too big to generate up front, and content made up on the fly tends to
@@ -288,6 +294,9 @@ map at all.
 - Spreading, events, rivals and EP are tuned again on the new map, measured over many
   seeds.
 - Later, maybe: the species knows only the land around it, and the rest is unexplored.
+- Planet events can change the map for good (decided 12 Dec 2026): a lava flow turns
+  plains into a lava field, an ice age spreads the ice, a flood turns lowland into
+  shallows. The map stays alive; which events do it and how often is tuned later.
 
 ## Three chapters
 
@@ -297,7 +306,9 @@ map at all.
 
 - Each chapter has its own GUI and controls.
 - Earlier chapters stay playable and keep changing the later ones. This is the main
-  difference from Spore, where each stage disappears once you move on.
+  difference from Spore, where each stage disappears once you move on. Every chapter
+  keeps running on its own in the background, whether or not the player looks at it
+  (decided 12 Dec 2026).
 - Navigation: tabs for now. A continuous zoom (pinch from cells out to space) may come
   later as the transition between them.
 
@@ -327,10 +338,12 @@ of this section, they win.
   its own, and the player sees it happen: populations rise and fall smoothly instead of
   jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
   - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; was 2× and
-    4×, which the owner found too slow when testing). The clock pauses itself while
-    a choice waits (an event, a rival meeting, a fight) and while a panel covers the map.
-    Changed on 11 Dec 2026: the skill tree does not pause time. Life goes on while the
-    player chooses a trait, and a choice that opens meanwhile shows over the tree.
+    4×, which the owner found too slow when testing). The clock pauses itself only while
+    a choice waits (an event, a rival meeting, a fight) and while the first-time intro is
+    open. Changed on 12 Dec 2026: no other panel or page pauses time, such as the stats,
+    the globe, the history, the voice, the Map guide, the hints, the menu, the skill tree
+    and a trait's details. Life goes on while the player reads, and a choice that opens
+    meanwhile shows over them. (11 Dec 2026 already took the skill tree off the list.)
   - Every rate that moves with time follows one number, years per second at 1×, so the
     pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
     change it on the phone.
@@ -671,8 +684,24 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   - Predators leave a settled hex, and rivals find it harder to take.
   - Civilization changes the land for good, for better and worse: farms turn forest
     into plains, mines poison a hex, and a town too big for its land drains it until
-    its population starves. This answers "can the map change for good?" for chapter 2
-    only; planet events still leave it as it is.
+    its population starves. Planet events change the map for good too (see "World
+    generation").
+- **Peoples from one seed meet as kin** (decided 12 Dec 2026). This answers "how peoples
+  from one seed meet" (raised 12 Dec 2026).
+  - Kinship sets the mood: the more traits two peoples' bodies share, the friendlier they
+    start. Their history counts too: kin that fought over hexes in chapter 1 start wary.
+  - The first meeting is a choice card with named answers, such as *Welcome them*, *Keep
+    apart* or *Drive them out*, and the narrator tells it. There is no diplomacy screen.
+  - What follows uses rules the game already has. Ideas cross a border only when the
+    other body can use them (a listening people can take forging, never telescopes).
+    Peoples still alike can merge, as branches do in chapter 1, and pool towns and
+    ideas. Peoples at war fight town against town under chapter 1's fight rules.
+  - An alliance opens new possibilities: allied peoples get ideas neither could reach
+    alone, made from both bodies, up to a shared way off the planet (a sighted and a
+    listening people that both see and hear the stars).
+  - The player plays one people: the one whose branch evolved the Spark of Mind. The
+    other kin peoples are run by the game, like rivals but related. That keeps the
+    controls one people deep, which suits a phone.
 
 ## Tech from biology
 
@@ -714,20 +743,9 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
-- Can planet events change the map for good, such as a lava flow that turns plains into
-  a lava field? Left for later: it makes the map alive, but harder to plan.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
-- How long is a time skip in each chapter? It grows with the game, but the numbers come
-  from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- Chapter 2: how peoples from one seed meet. Raised on 12 Dec 2026.
-- Do layers change on their own in the background, or only when the player acts there?
-  The answer so far: they must be interdependent. The details are open.
-- Does the player choose the life chemistry, or does the seed decide it? Option: the
-  player picks among the 2–3 chemistries the planet allows, a first decision that keeps
-  the random start. The prototype seeds it for now and keeps the list of possible
-  chemistries, so a choice can be added later. Raised on 28 Nov 2026.
 - Which text-to-speech service and which voice? The Claude app's voice reportedly comes
   from ElevenLabs. The owner picks the voice by ear. Raised on 29 Nov 2026.
 - How does the game make money?

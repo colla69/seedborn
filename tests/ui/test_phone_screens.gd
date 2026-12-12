@@ -289,8 +289,8 @@ func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> vo
 
 
 ## The first choice of each seed's scripted play, waiting on the map screen: its passage
-## and two answers in a popup that fits the phone, the story strip covering no hex, and
-## the clock held.
+## and two answers in a card docked above the bottom bar, both on the phone's screen, the
+## story strip covering no hex, and the clock held.
 func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 	var shown := 0
 	for seed_value: int in SEEDS:
@@ -308,12 +308,13 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		var screen := Phone.screen_of(phone)
 		await Phone.lay_out()
 		var label := "seed %d, turn %d" % [seed_value, game.turn]
-		assert_true(screen.get_node("%ChoicePopup").visible, label)
+		assert_true(screen.get_node("%ChoiceCard").visible, label)
 		assert_true(not screen.clock_runs(), label)
-		var popup: Control = screen.get_node("%ChoicePopup/Center/Panel")
 		var phone_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
-		assert_true(phone_rect.encloses(popup.get_global_rect()), label)
-		assert_true(not (screen.get_node("%ChoiceText") as Label).text.is_empty(), label)
+		for docked: String in ["%ChoiceCard", "%Column/BottomBar"]:
+			var rect := (screen.get_node(docked) as Control).get_global_rect()
+			assert_true(phone_rect.encloses(rect), "%s: %s on screen" % [label, docked])
+		assert_true(not (screen.get_node("%ChoiceTitle") as Label).text.is_empty(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
@@ -790,7 +791,7 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 
 
 ## The Species sheet open over the map screen, scrolled to its top and to its end, with
-## all eight stats and the lifespan reachable, with a bond line for every rival.
+## the description and all eight stats reachable, with a bond line for every rival.
 func test_the_species_sheet_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	for index: int in game.rivals.size():
@@ -801,9 +802,9 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	var list := scroll.get_child(0)
-	assert_eq(list.get_child_count(), 9, "eight stats and the lifespan")
-	assert_eq(list.get_child(8).name, &"Lifespan", "the lifespan under the stats")
-	for row: Node in list.get_children().slice(0, 8):
+	assert_eq(list.get_child_count(), 9, "the description and eight stats")
+	assert_eq(list.get_child(0).name, &"About", "the description over the stats")
+	for row: Node in list.get_children().slice(1, 9):
 		var value: Control = row.find_child("Value", true, false)
 		var stat_name: Control = row.find_child("Name", true, false)
 		assert_true(
@@ -906,15 +907,23 @@ func test_the_tree_screen_fits_a_phone() -> void:
 		)
 
 
-## The globe of the player's own planet, opened from the map's top bar.
+## The globe of the player's own planet, opened from the map's top bar. It scrolls only up
+## and down, shows the five conditions before any scrolling, and its last biome row can be
+## scrolled into view.
 func test_the_globe_of_a_game_fits_a_phone() -> void:
-	for seed_value: int in [5, 42]:
-		var game := GameState.new_game(seed_value, true)
-		await _expect_fit(
-			GlobePreviewScene,
-			func(screen: Control) -> void: screen.show_game(game),
-			"seed %d" % seed_value
-		)
+	for seed_value: int in [5, 42, 777]:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(GlobePreviewScene, func(s: Control) -> void: s.show_game(game))
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var scroll: ScrollContainer = screen.get_node("%Scroll")
+		assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
+		var conditions: Control = screen.get_node("%Conditions")
+		assert_eq(conditions.get_child_count(), 5)
+		var unscrolled := scroll.get_global_rect().encloses(conditions.get_global_rect())
+		assert_true(unscrolled, "seed %d: the conditions need scrolling" % seed_value)
+		await _expect_fit_scrolled_to_both_ends(phone, scroll)
+		phone.free()
 
 
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:

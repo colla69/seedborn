@@ -8,6 +8,7 @@ const GameClock := preload("res://src/game/game_clock.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
+const SpeciesDescription := preload("res://src/game/species_description.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 ## The words a stat's line must hold, one of them, for each situation where it weighs most.
 const SITUATION_WORDS := {
@@ -71,14 +72,24 @@ func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
 	screen.free()
 
 
-func test_the_sheet_shows_the_lifespan_and_its_change_after_a_trait() -> void:
+func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	var before := Lifespan.of_species(game)
-	assert_eq(sheet.lifespan_text(), "Lives about %d years" % Lifespan.rounded(before))
-	var row: Node = sheet.find_child("Lifespan", true, false)
+	assert_eq(sheet.description_text(), SpeciesDescription.of(game))
+	assert_true(
+		sheet.description_text().begins_with(
+			(
+				"The %s live about %s years."
+				% [game.species_name, GameState.grouped(Lifespan.rounded(before))]
+			)
+		),
+		sheet.description_text()
+	)
+	var row: Node = sheet.find_child("About", true, false)
+	assert_eq(row.get_index(), 0, "the description comes first")
 	assert_eq((row.find_child("Line", true, false) as Label).text, sheet.LIFESPAN_LINE)
 	var longer := ""
 	for entry: Dictionary in game.tree:
@@ -92,9 +103,8 @@ func test_the_sheet_shows_the_lifespan_and_its_change_after_a_trait() -> void:
 	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	var after := Lifespan.of_species(game)
 	assert_true(after > before, "%d after %d" % [after, before])
-	assert_eq(
-		sheet.lifespan_text(), "Lives about %s years" % GameState.grouped(Lifespan.rounded(after))
-	)
+	var lifespan := "live about %s years." % GameState.grouped(Lifespan.rounded(after))
+	assert_true(sheet.description_text().contains(lifespan), sheet.description_text())
 	screen.free()
 
 

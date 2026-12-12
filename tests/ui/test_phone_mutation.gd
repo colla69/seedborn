@@ -6,6 +6,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
+const Narration := preload("res://src/story/narration.gd")
 
 const SEEDS := 6
 
@@ -23,9 +24,24 @@ func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
 		var screen := Phone.screen_of(phone)
 		await Phone.lay_out()
 		var label := "seed %d" % seed_value
-		assert_true(screen.get_node("%ChoicePopup").visible, label)
+		assert_true(screen.get_node("%ChoiceCard").visible, label)
 		assert_true(not screen.clock_runs(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
+		_assert_the_card_holds_only_the_choice(screen, game, label)
 		phone.free()
+
+
+## Issue #336: the card once copied the strip, the story's passage and the offer joined.
+func _assert_the_card_holds_only_the_choice(
+	screen: Control, game: RefCounted, label: String
+) -> void:
+	var trait_name: String = game.tree_index.entry(game.tree, game.mutation.pending)["name"]
+	assert_true((screen.get_node("%ChoiceTitle") as Label).text.contains(trait_name), label)
+	var card_text: String = (screen.get_node("%ChoiceText") as Label).text
+	var story: String = Narration.text_of(game.last_story)
+	assert_true(story.is_empty() or not card_text.contains(story), label)
+	assert_true(not card_text.contains(game.mutation.passage), label)
+	var strip: String = screen.get_node("%Story").text
+	assert_eq(strip, story, "%s: the strip keeps the story, without the offer" % label)

@@ -48,12 +48,22 @@ func test_keep_unlocks_the_trait_at_no_cost_and_it_counts_for_the_next() -> void
 	var game := _offered()
 	var id: String = game.mutation.pending
 	var points: int = game.evolution_points
-	var other: String = Mutation.candidates_of(game).filter(func(c: String) -> bool: return c != id)[0]
-	var cost_before: int = game.cost(other)
+	var tier: int = game.tree_index.entry(game.tree, id)["tier"]
+	var same_tier: Array = game.tree.filter(
+		func(entry: Dictionary) -> bool:
+			return (
+				entry["tier"] == tier and entry["id"] != id and not game.unlocked.has(entry["id"])
+			)
+	)
+	# Two held traits of the tier, so the kept one is the last at the base price.
+	game.unlocked.append(same_tier[0]["id"])
+	game.unlocked.append(same_tier[1]["id"])
+	var other: String = same_tier[2]["id"]
+	assert_eq(game.cost(other), GameState.TIER_COSTS[tier])
 	assert_true(game.mutation.keep(game))
 	assert_true(game.unlocked.has(id))
 	assert_eq(game.evolution_points, points, "no EP")
-	assert_eq(game.cost(other), cost_before + GameState.COST_PER_UNLOCK)
+	assert_eq(game.cost(other), GameState.TIER_COSTS[tier] + GameState.TIER_STEP_COSTS[tier])
 	assert_eq(game.mutation.pending, Mutation.NONE)
 	assert_true(game.history[-1]["text"].contains("Kept"), game.history[-1]["text"])
 
@@ -145,17 +155,18 @@ func test_the_map_holds_the_clock_while_a_mutation_waits() -> void:
 	var screen: Control = MapScreenScene.instantiate()
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
-	assert_true(screen.get_node("%ChoicePopup").visible, "Keep it / Let it go")
-	assert_eq((screen.get_node("%FleeButton") as Button).text, "Keep it")
-	assert_eq((screen.get_node("%StayButton") as Button).text, "Let it go")
-	assert_true(screen.get_node("%Story").text.contains(game.mutation.passage))
+	var trait_name: String = game.tree_index.entry(game.tree, game.mutation.pending)["name"]
+	assert_true(screen.get_node("%ChoiceCard").visible, "Keep / Let go")
+	assert_eq((screen.get_node("%FleeButton") as Button).text, "Keep %s" % trait_name)
+	assert_eq((screen.get_node("%StayButton") as Button).text, "Let %s go" % trait_name)
+	assert_true(not screen.get_node("%Story").text.contains(game.mutation.passage), "the card asks")
 	assert_true(not screen.clock_runs(), "the clock waits")
 	screen.pass_time(60.0)
 	assert_eq(game.turn, turn, "no years pass while the mutation waits")
 	var id: String = game.mutation.pending
 	screen.get_node("%FleeButton").pressed.emit()
 	assert_true(game.unlocked.has(id), "kept")
-	assert_true(not screen.get_node("%ChoicePopup").visible)
+	assert_true(not screen.get_node("%ChoiceCard").visible)
 	assert_true(screen.clock_runs(), "the clock runs again")
 	assert_true(screen.get_node("%Story").text.contains(game.mutation.passage), "the kept line")
 	assert_eq(game.mutation.told[0]["fact"], Mutation.KEPT)
