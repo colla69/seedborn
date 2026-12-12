@@ -1,8 +1,8 @@
 {
 	"offer": [
 		{
-			"text": "A handful of the young came out with {trait}, and it might spread or die with them.",
-			"spoken": "A handful of the young came out with {trait}, and it might spread or die with them."
+			"text": "A handful of the young came out with {trait}, to spread or die with them.",
+			"spoken": "A handful of the young came out with {trait}, to spread or die with them."
 		},
 		{
 			"text": "A few of the young came out with {trait} that nothing had asked for.",
@@ -17,8 +17,8 @@
 			"spoken": "Now and then a newborn showed {trait}, unasked for, ready to spread or vanish."
 		},
 		{
-			"text": "A strange few carried {trait} from birth, and the rest might follow or outlive them.",
-			"spoken": "A strange few carried {trait} from birth, and the rest might follow or outlive them."
+			"text": "A strange few carried {trait} from birth, and the rest might follow.",
+			"spoken": "A strange few carried {trait} from birth, and the rest might follow."
 		}
 	],
 	"kept": [
