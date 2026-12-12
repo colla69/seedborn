@@ -54,25 +54,71 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 	return {}
 
 
-## The soonest announced event that will hit a held region. Not the event of a waiting
-## choice: the story strip already asks to flee or stay, and the phone has no room twice.
-static func _event_hint(game: RefCounted, names: Dictionary) -> String:
+## The soonest announced event that will hit a held region, as {"event", "region_id"}, or
+## {}. Not the event of a waiting choice: the story strip already asks to flee or stay, and
+## the phone has no room twice.
+static func held_event(game: RefCounted) -> Dictionary:
 	for event: Dictionary in game.upcoming(GameState.ANNOUNCE_TURNS):
 		if game.events.find(event) == game.pending_choice:
 			continue
 		for region_id: int in event["regions"]:
-			if not game.populations.has(region_id):
-				continue
-			var wait: int = event["start_turn"] - game.turn
-			return (
-				"%s hits %s in about %s. Move away, or stay for survival points."
-				% [
-					game.event_types[event["event_id"]]["name"],
-					_region_name(game, region_id, names),
-					GameState.years_text(wait),
-				]
-			)
-	return ""
+			if game.populations.has(region_id):
+				return {"event": event, "region_id": region_id}
+	return {}
+
+
+## The free neighbour of a held region that fits better than that region, best first, as
+## {"region_id", "from"}, or {}.
+static func better_neighbor(game: RefCounted) -> Dictionary:
+	var best := {}
+	var best_fit := -1
+	for region_id: int in game.populations:
+		var here: int = game.fit(region_id)
+		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+			var there: int = game.fit(neighbor)
+			if not game.populations.has(neighbor) and there > here and there > best_fit:
+				best = {"region_id": neighbor, "from": region_id}
+				best_fit = there
+	return best
+
+
+## The texts of the event, evolve and neighbour checks of all(), "" where none applies.
+static func event_hint(game: RefCounted, names: Dictionary) -> String:
+	return _event_hint(game, names)
+
+
+static func evolve_hint(game: RefCounted) -> String:
+	return _evolve_hint(game, {})
+
+
+static func neighbor_hint(game: RefCounted, names: Dictionary) -> String:
+	return _neighbor_hint(game, names)
+
+
+## The name of the region's land; names comes from biome_names().
+static func region_name(game: RefCounted, region_id: int, names: Dictionary) -> String:
+	return _region_name(game, region_id, names)
+
+
+## Biome id → its name, for region_name().
+static func biome_names() -> Dictionary:
+	return _biome_names()
+
+
+static func _event_hint(game: RefCounted, names: Dictionary) -> String:
+	var found := held_event(game)
+	if found.is_empty():
+		return ""
+	var event: Dictionary = found["event"]
+	var wait: int = event["start_turn"] - game.turn
+	return (
+		"%s hits %s in about %s. Move away, or stay for survival points."
+		% [
+			game.event_types[event["event_id"]]["name"],
+			_region_name(game, found["region_id"], names),
+			GameState.years_text(wait),
+		]
+	)
 
 
 ## The held region with the lowest fit, when that fit makes it shrink.
@@ -95,21 +141,14 @@ static func _evolve_hint(game: RefCounted, _names: Dictionary) -> String:
 	return "You can evolve: %d EP. Open Evolve." % game.evolution_points
 
 
-## The free neighbor of a held region that fits better than that region, best first.
 static func _neighbor_hint(game: RefCounted, names: Dictionary) -> String:
-	var best := -1
-	var best_fit := -1
-	for region_id: int in game.populations:
-		var here: int = game.fit(region_id)
-		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
-			var there: int = game.fit(neighbor)
-			if not game.populations.has(neighbor) and there > here and there > best_fit:
-				best = neighbor
-				best_fit = there
-	if best < 0:
+	var found := better_neighbor(game)
+	if found.is_empty():
 		return ""
+	var best: int = found["region_id"]
 	return (
-		"%s next to you would fit %d%%. Spread there." % [_region_name(game, best, names), best_fit]
+		"%s next to you would fit %d%%. Spread there."
+		% [_region_name(game, best, names), game.fit(best)]
 	)
 
 

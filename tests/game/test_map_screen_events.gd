@@ -149,7 +149,11 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	_end_turns(screen, 1)
 	assert_true(not news.visible, "nothing happened")
 	var hints: Control = screen.get_node("HintPanel")
-	assert_eq(hints.lines(), [hints.NOTHING] as Array[String], "a species that fits needs no hint")
+	# A species that fits needs no hint; the page only tells why its life rises.
+	assert_true(
+		hints.lines().all(func(line: String) -> bool: return line.ends_with(" is growing well.")),
+		str(hints.lines())
+	)
 	assert_true(not screen.get_node("%HintDot").visible, "no dot without hints")
 	screen.free()
 

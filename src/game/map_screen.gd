@@ -29,6 +29,8 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const HintPanel := preload("res://src/game/hint_panel.gd")
+const Happening := preload("res://src/game/happening.gd")
+const FightNews := preload("res://src/game/fight_news.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
@@ -187,6 +189,7 @@ func _ready() -> void:
 	_hints = HintPanel.new()
 	add_child(_hints)
 	%HintButton.pressed.connect(_toggle_cover.bind(_hints))
+	_hints.line_chosen.connect(_on_hint_line_chosen)
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
@@ -247,7 +250,8 @@ func clock_runs() -> bool:
 	if _choice_waits or %AttackConfirm.visible:
 		return false
 	for cover: Control in _covers():
-		if cover.visible:
+		# Time keeps running while "What's happening?" is open (concept, 12 Dec 2026).
+		if cover.visible and cover != _hints:
 			return false
 	if _tree_screen != null and _tree_screen.has_open_panel():
 		return false
@@ -406,7 +410,7 @@ func _on_region_tapped(region_id: int) -> void:
 	_show_selection()
 	_info.text = _region_info(region_id)
 	if _marked_fights.has(region_id):
-		_info.text = "%s\n\n%s" % [_fight_text(_marked_fights[region_id]), _info.text]
+		_info.text = "%s\n\n%s" % [FightNews.text(_game, _marked_fights[region_id]), _info.text]
 
 
 func _on_history_pressed() -> void:
@@ -589,9 +593,19 @@ func _show_game(animate: bool) -> void:
 ## The dot on Evolve while the species can unlock a trait, and the hints with their dot.
 func _show_hints() -> void:
 	%EvolveBadge.visible = TurnHint.can_evolve(_game)
-	var hints := TurnHint.all(_game)
-	_hints.show_hints(hints)
-	%HintDot.visible = not hints.is_empty()
+	_hints.show_sections(Happening.sections(_game))
+	%HintDot.visible = not TurnHint.all(_game).is_empty()
+
+
+## A line of "What's happening?" goes where it points: its region on the map, or its trait
+## on the tree.
+func _on_hint_line_chosen(line: Dictionary) -> void:
+	var target: Dictionary = line["target"]
+	_hints.close()
+	if target.has("region"):
+		_show_region(target["region"])
+	elif target.has("trait"):
+		_open_tree(target["trait"])
 
 
 ## The open tree shows the new EP, and which traits the species can afford now.
@@ -670,7 +684,7 @@ func _show_new_fights() -> void:
 	var regions: Array[int] = []
 	var fights: Array = _game.contact.fights
 	for fight: Dictionary in fights.slice(_fights_told):
-		lines.append(_fight_text(fight))
+		lines.append(FightNews.text(_game, fight))
 		regions.append(fight["region"])
 		_marked_fights[fight["region"]] = fight
 	_fights_told = fights.size()
@@ -678,27 +692,6 @@ func _show_new_fights() -> void:
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()
 	_board.show_fights(regions)
-
-
-## Such as "Lost the fight for Plains to the Velkari: 23 died", and under it the stats
-## that decided it, as FightRule.fight_text() gives them. Not the narrator's text.
-func _fight_text(fight: Dictionary) -> String:
-	return "%s\n%s" % [_fight_outcome(fight), fight["stats"]]
-
-
-func _fight_outcome(fight: Dictionary) -> String:
-	var region: String = _game.biome_name(_game.region_map.regions[fight["region"]]["biome"])
-	var rival: String = _game.rivals[fight["rival"]]["name"]
-	var count: int = fight["count"]
-	if fight["by_species"]:
-		if fight["won"]:
-			return "Won %s from the %s: %s moved in" % [region, rival, GameState.grouped(count)]
-		return (
-			"Lost the fight for %s to the %s: %s died" % [region, rival, GameState.grouped(count)]
-		)
-	if fight["won"]:
-		return "The %s attacked %s and lost" % [rival, region]
-	return "The %s took %s: %s died" % [rival, region, GameState.grouped(count)]
 
 
 ## The info box keeps INFO_HEIGHT, and gives up only what the rest of the column needs
