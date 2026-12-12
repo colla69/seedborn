@@ -84,8 +84,10 @@ static func play(seed_value: int) -> RefCounted:
 
 ## A new game with every record already paid, so its points, and so the traits the
 ## scripted play unlocks, are those the story tests were written for. With records the
-## play unlocks sooner and reaches gaps of the narrator that are not this test's subject
-## (PR #319).
+## play unlocks sooner and reaches four gaps of the narrator: seed 16's `numbers` thread
+## never closes, seed 42 tells short passages in stretches 6 and 10, `trait_payoff` never
+## opens, and the book misses a flee that reached a new land. Remove the line that pays the
+## records once the narrator handles those games.
 static func new_game(seed_value: int, mild: bool) -> RefCounted:
 	var game: RefCounted = GameState.new_game(seed_value, mild)
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
