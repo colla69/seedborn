@@ -44,7 +44,7 @@ static func stories(seed_value: int) -> Array[Array]:
 ## order. A turn tells several passages or none. Shared like played().
 static func passages_of(seed_value: int) -> Array[Array]:
 	if not _stories.has(seed_value):
-		var game: RefCounted = GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := new_game(seed_value, seed_value % 2 == 0)
 		var turns: Array[Array] = []
 		var regions: Array[Array] = []
 		_died_on[seed_value] = -1
@@ -74,9 +74,19 @@ static func died_on(seed_value: int) -> int:
 
 ## A new game of the seed, played as played() plays it.
 static func play(seed_value: int) -> RefCounted:
-	var game: RefCounted = GameState.new_game(seed_value, seed_value % 2 == 0)
+	var game := new_game(seed_value, seed_value % 2 == 0)
 	for turn: int in TURNS:
 		if game.populations.is_empty():
 			break
 		ScriptedPlay.play_turn(game)
+	return game
+
+
+## A new game with every record already paid, so its points, and so the traits the
+## scripted play unlocks, are those the story tests were written for. With records the
+## play unlocks sooner and reaches gaps of the narrator that are not this test's subject
+## (PR #319).
+static func new_game(seed_value: int, mild: bool) -> RefCounted:
+	var game: RefCounted = GameState.new_game(seed_value, mild)
+	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
 	return game
