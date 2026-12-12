@@ -8,6 +8,7 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 ## turn 4. Region 3, a neighbor of region 4, is Deep Caves.
 const START := 4
 const NEIGHBOR := 3
+const VOLCANO_ENDS := 4
 
 
 func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
@@ -22,9 +23,9 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(4, "region", "Left Deep Caves", NEIGHBOR),
 		_entry(4, "action", "Moved to Plains: 15 went, 3 died on the way", START),
 		_entry(4, "evolve", "Unlocked %s for 5 EP" % _first_trait(game)["name"], -1),
-		_entry(7, "event", "Volcano ends", -1),
-		_entry(7, "event", "Survivors: +4 EP", -1),
-		_entry(7, "points", "+7 EP: 3 base, 0 pressure, 4 survivors", -1),
+		_entry(VOLCANO_ENDS, "event", "Volcano ends", -1),
+		_entry(VOLCANO_ENDS, "event", "Survivors: +4 EP", -1),
+		_entry(VOLCANO_ENDS, "points", "+7 EP: 3 base, 0 pressure, 4 survivors", -1),
 	]:
 		assert_true(history.has(entry), "missing %s" % entry)
 
@@ -62,6 +63,8 @@ func test_a_refused_action_logs_nothing() -> void:
 ## End turns to turn 4, when the volcano hits; spread, move back, unlock; then on to turn 8.
 func _scripted_game() -> RefCounted:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
+	# The volcano lasts one turn: its cut of births would leave no survivors of four.
+	game.events[0]["end_turn"] = VOLCANO_ENDS
 	for turn: int in 3:
 		game.end_turn()
 	assert_true(game.spread(START, NEIGHBOR), "spread")

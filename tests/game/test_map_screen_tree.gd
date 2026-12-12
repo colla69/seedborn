@@ -50,6 +50,9 @@ func test_a_panel_opened_from_the_tree_holds_the_clock() -> void:
 
 func test_a_choice_that_opens_shows_above_the_tree_and_holds_the_clock() -> void:
 	var game := GameState.new_game(42, true)
+	# Seed 42's species cannot flee its first volcano, and would die under it before the
+	# next choice: the volcano misses its start region 4.
+	game.events[0]["regions"].erase(4)
 	var map := _open_answered(game)
 	_set_speed(map, GameClock.SPEED_10X)
 	var tree := _open_tree(map)

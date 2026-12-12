@@ -50,6 +50,9 @@ func test_a_long_frame_passes_no_more_than_a_short_one() -> void:
 ## waits for its answer instead of being settled by the next skip.
 func test_a_choice_that_opens_stops_the_rest_of_the_time() -> void:
 	var game := GameState.new_game(42, true)
+	# Seed 42's species cannot flee its first volcano, and would die under it before the
+	# next choice: the volcano misses its start region 4.
+	game.events[0]["regions"].erase(4)
 	var screen := _open_answered(game)
 	_press(screen, GameClock.SPEED_10X)
 	var skips := 50
