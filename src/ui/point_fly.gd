@@ -12,7 +12,6 @@ extends Control
 
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const NO_REGION := -1
-const POINTS_RECORD := "record"
 const POINTS_SPARK := "spark"
 ## Each source's colour, bright and outlined in black so it reads on every biome.
 const SOURCE_COLORS := {
@@ -20,7 +19,7 @@ const SOURCE_COLORS := {
 	SkipEnd.POINTS_PRESSURE: Color("ff9b3d"),
 	SkipEnd.POINTS_EVENT: Color("ffd84d"),
 	SkipEnd.POINTS_TRAIT: Color("c39bff"),
-	POINTS_RECORD: Color("7ee8ff"),
+	SkipEnd.POINTS_RECORD: Color("7ee8ff"),
 	POINTS_SPARK: Color("9dff6a"),
 }
 const UNKNOWN_SOURCE_COLOR := Color.WHITE
