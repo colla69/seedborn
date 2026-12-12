@@ -600,6 +600,23 @@ with an older point of this section, they win.
   each with its own body and so its own tech. Two peoples from one seed may work
   together or fight.
 
+## Chapter 2: civilization
+
+Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
+- **The Spark of Mind opens it.** A capstone trait at the top of the chapter 1 tree,
+  the Spark of Mind, needs a few brain and sense traits first. Evolving it opens
+  chapter 2, so the player chooses when, and evolution stays the way in. This answers
+  "how chapter 2 opens" (left open on 29 Nov 2026).
+- **Same map, new layer.** Chapter 2 plays on the chapter 1 hexes, under the same
+  clock. The people found camps, which grow into villages and then cities, drawn as a
+  new layer of marks. Chapter 1 keeps running underneath on the same map.
+- **Three ideas per era.** Each era the people get three ideas to pick one from. The
+  seed draws them from what the body allows times what the land offers: living by the
+  vents with heat-sensing gives forging; blind with vibration-sensing gives drums, and
+  later sonar; no hands gives tools held in the mouth, or tamed animals. The narrator
+  tells each discovery. The owner fears this may make the player feel out of control,
+  and wants it built anyway; how the player steers the draw is an open question.
+
 ## Tech from biology
 
 The species' biology decides which tech it can invent. Example: life from a dark
@@ -647,6 +664,10 @@ Based on the market research in [market-research.md](market-research.md):
 - How long is a time skip in each chapter? It grows with the game, but the numbers come
   from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
+- How does the player steer chapter 2's three ideas, so they do not feel out of
+  control? Raised on 12 Dec 2026.
+- Chapter 2: how it feeds back into chapter 1, how peoples from one seed meet, and how
+  the planet is left for chapter 3. Raised on 12 Dec 2026.
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
