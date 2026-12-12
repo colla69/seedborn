@@ -392,7 +392,7 @@
   {
     "id": "current_sipper",
     "name": "Current Sipper",
-    "description": "Smooth skin that tingles in salt water, drinking without a mouth.",
+    "description": "Smooth skin that tingles in the sea, drinking without a mouth.",
     "does": "to drink the tiny currents of a salty sea",
     "kind": "metabolism",
     "tier": 1,
@@ -1105,7 +1105,7 @@
   {
     "id": "fume_claws",
     "name": "Fume Claws",
-    "description": "Hooked claws stained yellow, scarred from prying open vent rock.",
+    "description": "Hooked claws stained yellow, scarred from prying open sulfur rock.",
     "does": "to grip the rock by the vents and tear open what hid there",
     "kind": "body",
     "tier": 2,
