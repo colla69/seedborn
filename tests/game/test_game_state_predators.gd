@@ -4,7 +4,6 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
-
 ## A kind from data/predators.json, and the first trait it lists as a protection.
 const KIND := "reef_snapper"
 const PROTECTION := "clam_shell"

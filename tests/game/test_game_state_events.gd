@@ -44,9 +44,10 @@ func test_upcoming_lists_an_event_three_turns_before_its_start() -> void:
 
 func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	var game := _game_with_quake_on_region_0(1, 1)
-	_give_species(game, FitTraits.none())
+	_give_species(game, FitTraits.at(20))
 	game.events[0]["regions"] = [0, 1, 2]
-	# Regions 0 and 2 have fit 0: 0 survives with 10, 2 dies with 1. Region 1 is empty.
+	# Regions 0 and 2 have fit 20, below the break-even of the growth rule: 0 shrinks but
+	# survives with 10, 2 dies with 1. Region 1 is empty.
 	game.populations = {0: 10, 2: 1}
 	game.end_turn()
 	assert_eq(game.populations.keys(), [0])

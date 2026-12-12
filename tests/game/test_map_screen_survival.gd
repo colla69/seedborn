@@ -15,6 +15,11 @@ static func _fits() -> Dictionary:
 	return FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1})
 
 
+## Fit below the break-even of the growth rule: the species shrinks there.
+static func _poor() -> Dictionary:
+	return FitTraits.at(20).merged({"id": "poor", "name": "Poor", "tier": 1})
+
+
 static func _never() -> Dictionary:
 	return FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})
 
@@ -45,15 +50,16 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 
 func test_survival_line_is_red_after_a_loss_only() -> void:
 	var game := FitTraits.level_lands(GameState.new_game(42, true))
-	game.tree = [_fits(), _never()]
+	game.tree = [_fits(), _poor()]
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 50}
 	var screen := _open_screen(game)
 	var survival: Label = screen.get_node("%TopBar/%Survival")
 	_end_turn(screen)
 	assert_true(not survival.has_theme_color_override("font_color"), "a gain is not red")
-	game.unlocked = ["never"] as Array[String]
+	game.unlocked = ["poor"] as Array[String]
 	_end_turn(screen)
+	assert_true(not game.populations.is_empty(), "poor land shrinks it but does not end it")
 	assert_true(game.last_population_change < 0, "the population fell")
 	assert_true(survival.text.ends_with(" %d" % game.last_population_change), survival.text)
 	assert_eq(survival.get_theme_color("font_color"), screen.get_node("%TopBar").LOSS_COLOR)
