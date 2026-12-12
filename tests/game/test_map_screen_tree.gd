@@ -48,7 +48,9 @@ func test_a_panel_opened_from_the_tree_holds_the_clock() -> void:
 	map.free()
 
 
-func test_a_choice_that_opens_shows_above_the_tree_and_holds_the_clock() -> void:
+## A choice that opens while the tree lies open closes the tree, so the player sees its
+## card on the map and why time stopped.
+func test_a_choice_that_opens_closes_the_tree_and_holds_the_clock() -> void:
 	var game := GameState.new_game(42, true)
 	# Seed 42's species cannot flee its first volcano, and would die under it before the
 	# next choice: the volcano misses its start region 4.
@@ -58,12 +60,34 @@ func test_a_choice_that_opens_shows_above_the_tree_and_holds_the_clock() -> void
 	var tree := _open_tree(map)
 	var skips := 50
 	map.pass_time(MapClock.step_seconds(map) * GameState.SKIP_STEPS * skips)
-	var popup: Control = map.get_node("%ChoicePopup")
+	var card: Control = map.get_node("%ChoiceCard")
 	assert_true(game.turn < skips + 1, "something stopped the clock")
-	assert_true(popup.is_visible_in_tree(), "a choice waits")
-	assert_true(popup.get_index() > tree.get_index(), "above the tree")
+	assert_eq(map.shown_screen(), map, "the tree closed")
+	assert_true(not tree.is_inside_tree(), "the tree is gone")
+	assert_true(card.is_visible_in_tree(), "the choice's card shows")
 	assert_true(not map.clock_runs(), "and holds the clock")
-	assert_eq(map.shown_screen(), tree, "the tree stays open beneath it")
+	map.free()
+
+
+## Evolve works while a choice waits: the player can look at the EP before answering.
+## The card hides under the tree, the clock still waits, and Back shows the same choice.
+func test_evolve_opens_the_tree_while_a_choice_waits() -> void:
+	var game := GameState.new_game(42, true)
+	var map: Control = MapScreenScene.instantiate()
+	map.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	var card: Control = map.get_node("%ChoiceCard")
+	assert_true(card.visible, "seed 42 opens on a choice")
+	var text := (map.get_node("%ChoiceText") as Label).text
+	var tree := _open_tree(map)
+	assert_true(tree is TreeScreen, "Evolve opened the tree")
+	assert_true(not card.visible, "the card hides under the tree")
+	assert_true(not map.clock_runs(), "the choice still holds the clock")
+	tree.get_node("%BackButton").pressed.emit()
+	assert_eq(map.shown_screen(), map, "back on the map")
+	assert_true(card.visible, "the card shows again")
+	assert_eq((map.get_node("%ChoiceText") as Label).text, text, "with the same choice")
+	assert_true(not map.clock_runs(), "still waiting for the answer")
 	map.free()
 
 
