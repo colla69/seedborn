@@ -519,7 +519,10 @@ with an older point of this section, they win.
   change, such as "🛡 +3 💨 −2".
 - **Ways out of a bad trade**, so a big downside is hard but never a trap:
   - **Shedding:** the player can drop a trait, which the narrator tells ("they lost the
-    shell").
+    shell"). Shedding gives back half the EP paid for the trait, rounded down (decided 13
+    Dec 2026). Traits the species started with and kept mutations cost nothing, so they
+    give nothing back. A trait lost to drift gives nothing back either: drift is free and
+    happens by itself, so the refund rewards choosing to shed.
   - **Softening branches:** a higher tier of a branch can soften its parent's downside.
   - **Drift:** a trait the land does not need fades by itself, slowly and for free, as
     cave life loses its eyes. Drift is announced before it happens ("their eyes grow
