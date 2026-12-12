@@ -107,14 +107,14 @@ static func _entry(event: Dictionary, start_turn: int, regions: Array[int]) -> D
 ## at a time, up to a drawn size. The patch stays smaller, but never below the minimum
 ## size, when its biomes run out.
 static func _place(rng: SeedRng, event: Dictionary, map: RefCounted) -> Array[int]:
-	var candidates := _candidates(event, map)
+	var is_candidate := _as_set(_candidates(event, map))
 	var size := rng.next_range(int(event["size"]["min"]), int(event["size"]["max"]))
 	var patch: Array[int] = [rng.pick(_starts(event, map))]
 	while patch.size() < size:
 		var edge: Array[int] = []
 		for id: int in patch:
 			for other: int in map.regions[id]["neighbors"]:
-				if candidates.has(other) and not patch.has(other) and not edge.has(other):
+				if is_candidate.has(other) and not patch.has(other) and not edge.has(other):
 					edge.append(other)
 		if edge.is_empty():
 			break
@@ -132,9 +132,10 @@ static func _starts(event: Dictionary, map: RefCounted) -> Array[int]:
 	# Each group is walked once, not once for each of its regions: a new game draws over 30
 	# events, and the walk per region made a third of a second of every test that starts one.
 	var group_size := {}
+	var is_candidate := _as_set(candidates)
 	for id: int in candidates:
 		if not group_size.has(id):
-			var group := _group(id, candidates, map)
+			var group := _group(id, is_candidate, map)
 			for member: int in group:
 				group_size[member] = group.size()
 	var found: Array[int] = []
@@ -145,10 +146,8 @@ static func _starts(event: Dictionary, map: RefCounted) -> Array[int]:
 
 
 ## The candidates reachable from start through neighbors that are candidates too.
-static func _group(start: int, candidates: Array[int], map: RefCounted) -> Array[int]:
-	var is_candidate := {}
-	for id: int in candidates:
-		is_candidate[id] = true
+## is_candidate holds each candidate id as a key.
+static func _group(start: int, is_candidate: Dictionary, map: RefCounted) -> Array[int]:
 	var reached: Array[int] = [start]
 	var seen := {start: true}
 	var index := 0
@@ -159,6 +158,13 @@ static func _group(start: int, candidates: Array[int], map: RefCounted) -> Array
 				reached.append(other)
 		index += 1
 	return reached
+
+
+static func _as_set(ids: Array[int]) -> Dictionary:
+	var found := {}
+	for id: int in ids:
+		found[id] = true
+	return found
 
 
 ## The ids of the regions an event may hit, lowest first.

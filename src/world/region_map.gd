@@ -1,23 +1,39 @@
 ## The planet's surface as a hex grid of regions, the board of chapter 1. Plain data, no nodes.
-## Each region is {"id", "biome", "neighbors", "dials"}: dials are the planet's dials with
-## the biome's modifiers added, every level kept within the planet's scale.
+## Each region is {"id", "biome", "neighbors", "dials", "height", "warmth", "wetness"}:
+## dials are the planet's dials with the biome's modifiers added, every level kept within
+## the planet's scale; the three layers, each 0 to 1, are what the biome follows from.
 ##
 ##   var map := RegionMap.generate(world_seed, planet)
 ##   var home := RegionMap.start_region(world_seed, planet, map)
 extends RefCounted
 
-const SeedRng := preload("res://src/core/seed_rng.gd")
 const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
-const COLUMNS := 6
+const MapLayers := preload("res://src/world/map_layers.gd")
+
+## The globe unrolled: the only place the map's size is set. Both stay even, so the hex
+## across a pole is half the row away and odd rows line up when the map wraps.
+const COLUMNS := 64
+const ROWS := 40
 const FIRST_UNLOCK_TIER := 1
-const ROWS := 5
-const AREAS_MIN := 4
-const AREAS_MAX := 6
+
+## The biome rules' thresholds. A share is a share of all hexes, ranked by height.
+const SEA_SHARE := 0.4
+const OPEN_SEA_SHARE := 0.25
+const ICE_WARMTH_BELOW := 0.15
+const LAVA_WARMTH_ABOVE := 0.85
+const HIGHLANDS_SHARE := 0.12
+## The share of the highlands band, with the highest wetness noise, that is crystal spires.
+const CRYSTAL_SHARE_OF_HIGHLANDS := 0.33
+## A hex this much higher than the mean of its neighbours is a ridge.
+const RIDGE_RISE := 0.04
+const CAVES_SHARE := 0.08
+const DESERT_WETNESS_BELOW := 0.25
+const NO_LIQUID := "none"
 
 static var _catalog: RefCounted
 
@@ -25,14 +41,20 @@ static var _catalog: RefCounted
 var regions: Array[Dictionary] = []
 
 
-## The draw order below is part of every shared seed: append new draws, never reorder.
+## Each hex's biome follows from its height, warmth and wetness, which the seed makes.
 static func generate(world_seed: int, planet: Planet) -> RefCounted:
-	var rng := SeedRng.new(SeedRng.derive(world_seed, "regions"))
-	var biome_of := _grow_areas(rng, possible_biomes(planet))
+	var neighbors: Array = []
+	for id: int in COLUMNS * ROWS:
+		neighbors.append(neighbors_of(id))
+	var layers := _layers(world_seed, planet, neighbors)
+	var biome_ids := _place_biomes(layers, neighbors, planet)
+	var biome_by_id := {}
+	for entry: Dictionary in possible_biomes(planet):
+		biome_by_id[entry["id"]] = entry
 	var map: RefCounted = load("res://src/world/region_map.gd").new()
 	var planet_dials := planet.to_dict()
 	for id: int in COLUMNS * ROWS:
-		var biome: Dictionary = biome_of[id]
+		var biome: Dictionary = biome_by_id[biome_ids[id]]
 		(
 			map
 			. regions
@@ -40,8 +62,11 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 				{
 					"id": id,
 					"biome": biome["id"],
-					"neighbors": neighbors_of(id),
+					"neighbors": neighbors[id],
 					"dials": _apply(planet_dials, biome["modifiers"]),
+					"height": layers["height"][id],
+					"warmth": layers["warmth"][id],
+					"wetness": layers["wetness"][id],
 				}
 			)
 		)
@@ -56,22 +81,48 @@ static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> in
 	var starting := tree.filter(
 		func(entry: Dictionary) -> bool: return int(entry["tier"]) == FIRST_UNLOCK_TIER
 	)
+	# A region's dials follow from its biome alone.
+	var fits: Dictionary = map.by_biome(_fit_count.bind(map, starting, chemistry_id))
 	var best_id := 0
-	var best_fit := -1
 	for region: Dictionary in map.regions:
-		var dials: Dictionary = region["dials"].duplicate()
-		dials[Conditions.CHEMISTRY_DIAL] = chemistry_id
-		var fit := (
-			starting
-			. filter(
-				func(entry: Dictionary) -> bool: return Conditions.meets(dials, entry["requires"])
-			)
-			. size()
-		)
-		if fit > best_fit:
-			best_fit = fit
+		if fits[region["id"]] > fits[best_id]:
 			best_id = region["id"]
 	return best_id
+
+
+static func _fit_count(id: int, map: RefCounted, traits: Array, chemistry_id: String) -> int:
+	var dials: Dictionary = map.regions[id]["dials"].duplicate()
+	dials[Conditions.CHEMISTRY_DIAL] = chemistry_id
+	var count := 0
+	for entry: Dictionary in traits:
+		if Conditions.meets(dials, entry["requires"]):
+			count += 1
+	return count
+
+
+## Each region id with value_of(id), for a value that depends on the region only through
+## its biome. The map has thousands of regions, so value_of runs once per biome.
+func by_biome(value_of: Callable) -> Dictionary:
+	var of_biome := {}
+	var values := {}
+	for region: Dictionary in regions:
+		if not of_biome.has(region["biome"]):
+			of_biome[region["biome"]] = value_of.call(region["id"])
+		values[region["id"]] = of_biome[region["biome"]]
+	return values
+
+
+## The given regions and their neighbors, lowest id first.
+func near(region_ids: Array) -> Array[int]:
+	var found := {}
+	for region_id: int in region_ids:
+		found[region_id] = true
+		for neighbor: int in regions[region_id]["neighbors"]:
+			found[neighbor] = true
+	var ids: Array[int] = []
+	ids.assign(found.keys())
+	ids.sort()
+	return ids
 
 
 ## Every catalog biome whose requires the planet meets, in catalog order.
@@ -83,6 +134,8 @@ static func possible_biomes(planet: Planet) -> Array[Dictionary]:
 
 
 ## The ids of the hexes next to id, lowest first. Odd rows sit half a hex to the right.
+## The map is a globe unrolled: it wraps east to west, and a hex in the first or last row
+## also neighbours the hex across the pole, half the row away. Rows do not wrap.
 static func neighbors_of(id: int) -> Array[int]:
 	var column := id % COLUMNS
 	var row := floori(id / float(COLUMNS))
@@ -97,37 +150,148 @@ static func neighbors_of(id: int) -> Array[int]:
 	]
 	var found: Array[int] = []
 	for offset: Vector2i in offsets:
-		var c := column + offset.x
 		var r := row + offset.y
-		if c >= 0 and c < COLUMNS and r >= 0 and r < ROWS:
-			found.append(r * COLUMNS + c)
+		if r >= 0 and r < ROWS:
+			found.append(r * COLUMNS + posmod(column + offset.x, COLUMNS))
+	if row == 0 or row == ROWS - 1:
+		found.append(row * COLUMNS + (column + floori(COLUMNS / 2.0)) % COLUMNS)
 	found.sort()
 	return found
 
 
-## Seeds 4–6 areas on random hexes, each with its own biome while the planet has enough,
-## then grows them one hex at a time, so neighbors tend to share a biome.
-static func _grow_areas(rng: SeedRng, possible: Array[Dictionary]) -> Dictionary:
-	var biome_of := {}
-	var unused_biomes: Array[Dictionary] = possible.duplicate()
-	var free_hexes: Array[int] = []
-	for id: int in COLUMNS * ROWS:
-		free_hexes.append(id)
-	for area: int in rng.next_range(AREAS_MIN, AREAS_MAX):
-		if unused_biomes.is_empty():
-			unused_biomes = possible.duplicate()
-		var start: int = free_hexes.pop_at(rng.next_int(free_hexes.size()))
-		biome_of[start] = unused_biomes.pop_at(rng.next_int(unused_biomes.size()))
-	var is_grown := func(id: int) -> bool: return biome_of.has(id)
-	while biome_of.size() < COLUMNS * ROWS:
-		var edge: Array[int] = free_hexes.filter(
-			func(id: int) -> bool: return neighbors_of(id).any(is_grown)
-		)
-		var hex: int = edge[rng.next_int(edge.size())]
-		var grown: Array[int] = neighbors_of(hex).filter(is_grown)
-		biome_of[hex] = biome_of[grown[rng.next_int(grown.size())]]
-		free_hexes.erase(hex)
-	return biome_of
+static func _layers(world_seed: int, planet: Planet, neighbors: Array) -> Dictionary:
+	var height := MapLayers.height(world_seed, COLUMNS, ROWS)
+	var height_rank := _ranks(height)
+	var has_liquid := planet.liquid != NO_LIQUID
+	var is_sea := _sea(height_rank, has_liquid)
+	var noise := MapLayers.wetness_noise(world_seed, COLUMNS, ROWS)
+	return {
+		"height": height,
+		"warmth": MapLayers.warmth(world_seed, planet.temperature, COLUMNS, ROWS),
+		"wetness_noise": noise,
+		"wetness": MapLayers.wetness(noise, is_sea, neighbors, has_liquid),
+		"is_sea": is_sea,
+		"height_rank": height_rank,
+	}
+
+
+## With liquid, the lowest SEA_SHARE of hexes by height are sea.
+static func _sea(height_rank: PackedFloat32Array, has_liquid: bool) -> Array[bool]:
+	var found: Array[bool] = []
+	for rank: float in height_rank:
+		found.append(has_liquid and rank < SEA_SHARE)
+	return found
+
+
+## Each hex's place among all hexes by value, from 0.0 for the lowest to below 1.0. On a
+## tie, the lower id ranks lower.
+static func _ranks(values: PackedFloat32Array) -> PackedFloat32Array:
+	var order: Array[int] = []
+	for id: int in values.size():
+		order.append(id)
+	order.sort_custom(
+		func(a: int, b: int) -> bool:
+			return values[a] < values[b] or (values[a] == values[b] and a < b)
+	)
+	var found := PackedFloat32Array()
+	found.resize(values.size())
+	for place: int in order.size():
+		found[order[place]] = place / float(order.size())
+	return found
+
+
+## The biome id of each hex: the first rule that names a biome the planet can have.
+static func _place_biomes(layers: Dictionary, neighbors: Array, planet: Planet) -> Array[String]:
+	var possible := {}
+	for entry: Dictionary in possible_biomes(planet):
+		possible[entry["id"]] = true
+	var height: PackedFloat32Array = layers["height"]
+	var is_sea: Array[bool] = layers["is_sea"]
+	var ridge := _ridges(height, neighbors)
+	var land_median := _land_median(height, is_sea)
+	var crystal := _crystal_band(layers)
+	var found: Array[String] = []
+	for id: int in height.size():
+		var rules: Array[String] = []
+		if is_sea[id]:
+			rules = _sea_rules(id, layers, ridge, neighbors)
+		else:
+			rules = _land_rules(id, layers, ridge, land_median, crystal)
+		for biome: String in rules:
+			if possible.has(biome):
+				found.append(biome)
+				break
+	return found
+
+
+static func _sea_rules(
+	id: int, layers: Dictionary, ridge: Array[bool], neighbors: Array
+) -> Array[String]:
+	var rules: Array[String] = []
+	if ridge[id] or neighbors[id].any(func(other: int) -> bool: return ridge[other]):
+		rules.append("volcanic_vents")
+	if layers["height_rank"][id] >= OPEN_SEA_SHARE:
+		rules.append("shallows")
+	rules.append("open_sea")
+	return rules
+
+
+static func _land_rules(
+	id: int, layers: Dictionary, ridge: Array[bool], land_median: float, crystal: Dictionary
+) -> Array[String]:
+	var rank: float = layers["height_rank"][id]
+	var warmth: float = layers["warmth"][id]
+	var rules: Array[String] = []
+	if warmth < ICE_WARMTH_BELOW:
+		rules.append("ice_sheet")
+	if warmth > LAVA_WARMTH_ABOVE and layers["height"][id] > land_median:
+		rules.append("lava_field")
+	if rank >= 1.0 - HIGHLANDS_SHARE:
+		if crystal.has(id):
+			rules.append("crystal_spires")
+		rules.append("highlands")
+	if ridge[id]:
+		rules.append("volcanic_vents")
+	if rank >= 1.0 - HIGHLANDS_SHARE - CAVES_SHARE:
+		rules.append("deep_caves")
+	if layers["wetness"][id] < DESERT_WETNESS_BELOW:
+		rules.append("dust_desert")
+	rules.append("plains")
+	return rules
+
+
+## Hexes more than RIDGE_RISE above the mean height of their neighbours.
+static func _ridges(height: PackedFloat32Array, neighbors: Array) -> Array[bool]:
+	var found: Array[bool] = []
+	for id: int in height.size():
+		var sum := 0.0
+		for other: int in neighbors[id]:
+			sum += height[other]
+		found.append(height[id] - sum / neighbors[id].size() > RIDGE_RISE)
+	return found
+
+
+static func _land_median(height: PackedFloat32Array, is_sea: Array[bool]) -> float:
+	var land: Array[float] = []
+	for id: int in height.size():
+		if not is_sea[id]:
+			land.append(height[id])
+	land.sort()
+	return land[floori(land.size() / 2.0)]
+
+
+## The ids of the highlands band with the highest wetness noise, as a set.
+static func _crystal_band(layers: Dictionary) -> Dictionary:
+	var band: Array[int] = []
+	for id: int in layers["height_rank"].size():
+		if layers["height_rank"][id] >= 1.0 - HIGHLANDS_SHARE:
+			band.append(id)
+	var noise: PackedFloat32Array = layers["wetness_noise"]
+	band.sort_custom(func(a: int, b: int) -> bool: return noise[a] > noise[b])
+	var found := {}
+	for place: int in roundi(band.size() * CRYSTAL_SHARE_OF_HIGHLANDS):
+		found[band[place]] = true
+	return found
 
 
 static func _apply(planet_dials: Dictionary, modifiers: Dictionary) -> Dictionary:

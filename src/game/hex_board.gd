@@ -189,9 +189,9 @@ const MAX_CIRCLE := 0.8
 ## number, and even a full circle stays inside the hex, 0.87 radii wide on each side.
 const SHARED_SHIFT := 0.42
 const SHARED_SCALE := 0.5
-## The board is 6.5 hex widths wide, because odd rows sit half a hex to the right.
+## The board is half a hex wider than its columns, because odd rows sit half a hex right.
 const WIDTH_IN_HEXES := RegionMap.COLUMNS + 0.5
-## Rows overlap by a quarter of a hex height: 5 rows take 1.5 radii each, plus half a radius.
+## Rows overlap by a quarter of a hex height: each row takes 1.5 radii, plus half a radius.
 const HEIGHT_IN_RADII := RegionMap.ROWS * 1.5 + 0.5
 
 ## From 0 to 1, how far the drawing has moved from the old populations to the new ones.
@@ -315,10 +315,9 @@ func border_sides(region_id: int) -> Array[int]:
 static func neighbour_across(region_id: int, side: int) -> int:
 	var row := floori(region_id / float(RegionMap.COLUMNS))
 	var offset := SIDE_NEIGHBOURS[side]
-	var column := region_id % RegionMap.COLUMNS + (offset.z if row % 2 == 1 else offset.x)
+	var shift := offset.z if row % 2 == 1 else offset.x
+	var column := posmod(region_id % RegionMap.COLUMNS + shift, RegionMap.COLUMNS)
 	var across_row := row + offset.y
-	if column < 0 or column >= RegionMap.COLUMNS:
-		return -1
 	if across_row < 0 or across_row >= RegionMap.ROWS:
 		return -1
 	return across_row * RegionMap.COLUMNS + column
