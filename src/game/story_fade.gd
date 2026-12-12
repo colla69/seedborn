@@ -44,16 +44,17 @@ func restart() -> void:
 
 
 ## Runs the countdown on by seconds of real time. Once it is over and the voice has
-## finished the passage, the strip fades out and hides.
+## finished the passage, the strip fades out and hides. The countdown waits while the strip
+## is hidden, such as behind a choice's card, so the passage still shows after the answer.
 func count_down(seconds: float) -> void:
-	if faded:
+	if faded or not _strip.visible:
 		return
 	_left -= seconds
 	if _left > 0.0 or _voice_speaks():
 		return
 	faded = true
 	_kill_tween()
-	if not _strip.visible or not _strip.is_inside_tree():
+	if not _strip.is_inside_tree():
 		_strip.hide()
 		return
 	_tween = _strip.create_tween()
