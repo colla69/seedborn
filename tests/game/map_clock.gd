@@ -14,7 +14,7 @@ const SLACK := 1.0001
 ## as on the phone. A mutation can wait behind another choice, so this settles each in turn.
 static func run_skip(screen: Control) -> void:
 	var game: RefCounted = screen.get("_game")
-	while screen.get_node("%ChoicePopup").visible:
+	while screen.get("_choice_waits"):
 		if game.pending_choice != GameState.NO_CHOICE:
 			screen.get_node("%StayButton").pressed.emit()
 		elif game.mutation.waits(game):

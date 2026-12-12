@@ -234,6 +234,12 @@ silicon compounds down, so silicon life lives only in molten rock, liquid methan
 dry worlds. Decided on 28 Nov 2026.
 The chemistry flows into the tech tree: iron life never has to discover metal.
 
+**The player chooses the chemistry** (decided 12 Dec 2026). After the planet is
+revealed, the player picks among the 2–3 chemistries it allows. Each shows a card with
+its name, a one-line description and what it leads to later ("Iron: never has to
+discover metal"). The seed still decides the planet, so the start stays random, and
+the chemistry becomes the player's first real decision.
+
 ## World generation
 
 The full game is too big to generate up front, and content made up on the fly tends to
@@ -263,6 +269,35 @@ be bad. Seedborn solves both with seeds.
 The main risk: if the parts combine too predictably, every run looks like "the same
 blob in a different color". An early prototype of step 2 should test this.
 
+**A huge map with biomes placed by logic** (decided 12 Dec 2026, before chapter 2). Why:
+the owner wants the planet to feel huge, and found the maps so far random: 30 hexes, with
+4 to 6 biome areas dropped on random hexes and grown at random. The globe did not use the
+map at all.
+- The map is the globe unrolled: about 64 by 40 hexes (2,560). The owner found a few
+  hundred too small. East to west it wraps. Over a pole it goes on as on a real globe:
+  scrolling north past the pole brings the player down the far side of the planet
+  (half the map's width away), seen upside down, and a compass turns north back up.
+- The seed makes three layers over it: height, wetness and warmth. Warmth comes from
+  latitude (cold poles, warm equator), shifted by the planet's dials. Each hex's biome
+  follows from them: sea in the low places, highlands on high ground, ice at the poles,
+  vents along ridges and the sea floor, dust desert far from water. A hot planet has no
+  ice; a frozen one has ice down to the equator. The player can read it and plan
+  ("toward the equator for warmth"). Logic for the player, not realism for its own sake.
+- The globe draws the same layers, so the globe page shows the world the player plays on.
+- The map zooms with a pinch. Far out it shows only biome colours and where the species
+  lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
+  towns. Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
+  screen are drawn. Zoomed out all the way, the map turns into the 3D globe, which the
+  player can spin; pinching in lands on the map where the globe was turned to.
+- Every seed gets a new map. The planet's dials stay the same (`test_output_is_pinned`
+  pins the planet, not the map).
+- Spreading, events, rivals and EP are tuned again on the new map, measured over many
+  seeds.
+- Later, maybe: the species knows only the land around it, and the rest is unexplored.
+- Planet events can change the map for good (decided 12 Dec 2026): a lava flow turns
+  plains into a lava field, an ice age spreads the ice, a flood turns lowland into
+  shallows. The map stays alive; which events do it and how often is tuned later.
+
 ## Three chapters
 
 1. **Micro organisms to walking life** (chemistry level)
@@ -271,7 +306,9 @@ blob in a different color". An early prototype of step 2 should test this.
 
 - Each chapter has its own GUI and controls.
 - Earlier chapters stay playable and keep changing the later ones. This is the main
-  difference from Spore, where each stage disappears once you move on.
+  difference from Spore, where each stage disappears once you move on. Every chapter
+  keeps running on its own in the background, whether or not the player looks at it
+  (decided 12 Dec 2026).
 - Navigation: tabs for now. A continuous zoom (pinch from cells out to space) may come
   later as the transition between them.
 
@@ -353,6 +390,12 @@ of this section, they win.
     20% (bolder after a phone test, 12 Dec 2026) and floating over its neighbours on a soft drop shadow, in a short springy
     animation. Its texture, circle and marks lift with it. There is no selection outline:
     a white line was hard to see on light biomes such as ice, and looked bad.
+  - A shrinking hex says why (decided 12 Dec 2026, after the owner moved into a region
+    and watched it die with no reason given). When the species dies faster than it is
+    born in a region during the current stretch of time, a small red down-arrow marks
+    the hex at its bottom left. A tap shows how much it lost, then each cause biggest
+    first (hunger, predators, events, rival fights, losses on the way) with what helps.
+    Age is left out: every region has it, and nothing helps against it.
 - **The planet tints the app** (decided 12 Dec 2026). Each game takes its colours from
   its own globe (`globe_params.gd`): backgrounds and the dark glass of panels take a very
   dark shade of the sea colour, buttons and the top bar the darkened land low colour,
@@ -600,6 +643,64 @@ with an older point of this section, they win.
   each with its own body and so its own tech. Two peoples from one seed may work
   together or fight.
 
+## Chapter 2: civilization
+
+Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
+- **The Spark of Mind opens it.** A capstone trait at the top of the chapter 1 tree,
+  the Spark of Mind, needs a few brain and sense traits first. Evolving it opens
+  chapter 2, so the player chooses when, and evolution stays the way in. This answers
+  "how chapter 2 opens" (left open on 29 Nov 2026).
+- **Same map, new layer.** Chapter 2 plays on the chapter 1 hexes, under the same
+  clock. The people found camps, which grow into villages and then cities, drawn as a
+  new layer of marks. Chapter 1 keeps running underneath on the same map.
+- **Three ideas per era.** Each era the people get three ideas to pick one from. The
+  seed draws them from what the body allows times what the land offers: living by the
+  vents with heat-sensing gives forging; blind with vibration-sensing gives drums, and
+  later sonar; no hands gives tools held in the mouth, or tamed animals. The narrator
+  tells each discovery.
+- **The player sees ideas coming.** Why: the owner feared a random draw would make the
+  player feel out of control. Since land and body decide the draw, the player steers it
+  by where the people settle and what the species evolves, and the game shows that
+  ahead: a tapped hex says what living there could bring ("Settle by the vents: forging
+  could come"), and a trait names the ideas it opens ("Opens: sonar, drums"). How this
+  is shown on screen comes later: mechanics first, and the GUI gets its own rework.
+- **The goal is to leave the planet.** How a species reaches the sky depends on its
+  body: a sighted species builds telescopes and rockets, a listening species hears the
+  stars and grows a living ship, a light-eater sails on starlight. That way out is the
+  gate into chapter 3, so every species gets there differently.
+- **Chapters 1 and 2 feed each other** (decided 12 Dec 2026). The rules stay few.
+  - People are the population: a camp is founded only on a hex with enough population,
+    and grows into a village and a city only as that hex's population grows. A starving
+    hex shrinks its town.
+  - No stockpile: land decides which ideas can come and how towns grow. There is no
+    wood, stone or gold to count or spend, so there is no economy screen.
+  - Events, predators and rivals still come from chapter 1, and now hit towns too.
+  - Traits still evolve, more slowly, and a new trait can open new ideas.
+  - Ideas work like traits: they change the same stats under the same rules (farming
+    raises the food fit, walls the defence, boats let the people cross water, medicine
+    the lifespan), and chapter 1's rules play it out.
+  - Predators leave a settled hex, and rivals find it harder to take.
+  - Civilization changes the land for good, for better and worse: farms turn forest
+    into plains, mines poison a hex, and a town too big for its land drains it until
+    its population starves. Planet events change the map for good too (see "World
+    generation").
+- **Peoples from one seed meet as kin** (decided 12 Dec 2026). This answers "how peoples
+  from one seed meet" (raised 12 Dec 2026).
+  - Kinship sets the mood: the more traits two peoples' bodies share, the friendlier they
+    start. Their history counts too: kin that fought over hexes in chapter 1 start wary.
+  - The first meeting is a choice card with named answers, such as *Welcome them*, *Keep
+    apart* or *Drive them out*, and the narrator tells it. There is no diplomacy screen.
+  - What follows uses rules the game already has. Ideas cross a border only when the
+    other body can use them (a listening people can take forging, never telescopes).
+    Peoples still alike can merge, as branches do in chapter 1, and pool towns and
+    ideas. Peoples at war fight town against town under chapter 1's fight rules.
+  - An alliance opens new possibilities: allied peoples get ideas neither could reach
+    alone, made from both bodies, up to a shared way off the planet (a sighted and a
+    listening people that both see and hear the stars).
+  - The player plays one people: the one whose branch evolved the Spark of Mind. The
+    other kin peoples are run by the game, like rivals but related. That keeps the
+    controls one people deep, which suits a phone.
+
 ## Tech from biology
 
 The species' biology decides which tech it can invent. Example: life from a dark
@@ -640,19 +741,9 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
-- Can planet events change the map for good, such as a lava flow that turns plains into
-  a lava field? Left for later: it makes the map alive, but harder to plan.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
-- How long is a time skip in each chapter? It grows with the game, but the numbers come
-  from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- Do layers change on their own in the background, or only when the player acts there?
-  The answer so far: they must be interdependent. The details are open.
-- Does the player choose the life chemistry, or does the seed decide it? Option: the
-  player picks among the 2–3 chemistries the planet allows, a first decision that keeps
-  the random start. The prototype seeds it for now and keeps the list of possible
-  chemistries, so a choice can be added later. Raised on 28 Nov 2026.
 - Which text-to-speech service and which voice? The Claude app's voice reportedly comes
   from ElevenLabs. The owner picks the voice by ear. Raised on 29 Nov 2026.
 - How does the game make money?
