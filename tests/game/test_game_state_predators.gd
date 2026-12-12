@@ -139,7 +139,7 @@ static func _peaks(values: Array[int]) -> int:
 
 ## Stats of only Fertility and Hardiness, which each weigh 3 for growth and 1 against
 ## predators, enough for full fit in a level land. Hardiness leads by LIFE_LEAD, so the
-## species lives about a thousand years and grows a few tens of percent a turn. A prey
+## species lives about 760 years and grows a few tens of percent a turn. A prey
 ## that lives a few hundred years or less grows more in a turn than the most predators eat
 ## (PREDATOR_MAX_SHARE), refills its land, and its predators never run short.
 static func _grows_well_lives_long_hides_badly() -> Dictionary:
