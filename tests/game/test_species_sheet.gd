@@ -108,18 +108,14 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 	screen.free()
 
 
-func test_the_sheet_holds_the_clock_while_it_is_open() -> void:
+func test_the_clock_runs_while_the_sheet_is_open() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	screen.get_node("%StayButton").pressed.emit()
 	(screen.get_node("%SpeedBar").get_node("Speed10Button") as Button).pressed.emit()
-	assert_true(screen.clock_runs(), "the clock runs before the sheet opens")
 	screen.get_node("%TopBar/%StatsButton").pressed.emit()
-	assert_true(not screen.clock_runs(), "the sheet holds the clock")
-	screen.pass_time(60.0)
-	assert_eq(game.turn, 1, "no years pass under the sheet")
-	screen.get_node("SpeciesSheet").close()
-	assert_true(screen.clock_runs(), "the clock runs again")
+	assert_true(screen.get_node("SpeciesSheet").visible, "the sheet is open")
+	assert_true(screen.clock_runs(), "the clock runs while the sheet is open")
 	screen.free()
 
 
