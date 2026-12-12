@@ -1,0 +1,145 @@
+{
+  "ambient": {
+    "opening": [
+      "A {gravity}, {light} world under a {temperature} sky.",
+      "This is a {temperature}, {gravity} world, {atmosphere} and {light}.",
+      "The planet turns slowly, {light} and {temperature} from pole to pole.",
+      "Here is a {gravity} world, {atmosphere}, where the days run {light}.",
+      "Seen from above, the world is {temperature} and {light}, and the ground is {radiation}.",
+      "It is a {light} planet, {gravity} underfoot and {temperature} to the touch.",
+      "Nothing named this {temperature} world, and nothing yet walks its {gravity} ground.",
+      "The rock below is {radiation}, the air is {atmosphere}, and the light is {light}."
+    ],
+    "liquid": {
+      "water": [
+        "Grey water seas wrap the land, and the tides never rest.",
+        "Water fills the low places and gathers into wide, slow seas.",
+        "Rain falls, rivers run, and the seas take it all back."
+      ],
+      "ammonia": [
+        "Ammonia seas lie flat and sharp-smelling between the coasts.",
+        "The seas are ammonia, pale and stinging, and they never freeze.",
+        "Ammonia pools in every basin and steams where the land is warm."
+      ],
+      "methane": [
+        "Methane seas sit still and oily under the haze.",
+        "Rain of methane drips into seas that barely ripple.",
+        "Dark methane lakes spread across the lowlands like spilled ink."
+      ],
+      "molten_rock": [
+        "Seas of lava glow along the coasts and crust over at the edges.",
+        "The seas are molten rock, slow and orange, and they hiss at the shore.",
+        "Lava pools in every basin, and the land floats on fire."
+      ],
+      "none": [
+        "There are no seas, only dry basins where seas might have been.",
+        "Not a drop pools anywhere, and the dust goes where the wind says.",
+        "The land runs dry from coast to coast, with no sea to meet it."
+      ]
+    },
+    "striking": {
+      "temperature:0": [
+        "Storms crawl across the ice, and nothing thaws.",
+        "The cold is the first thing and the last thing here.",
+        "Frost grows on the rock faster than anything else can."
+      ],
+      "temperature:4": [
+        "The heat bends the air, and the stones crack at noon.",
+        "Every wind is a hot wind here.",
+        "The ground stays warm long after the sun has gone."
+      ],
+      "light:0": [
+        "The sun is a rumor, and the days are as black as the nights.",
+        "Whatever lives here will have to find its way in the dark.",
+        "No dawn ever really comes."
+      ],
+      "light:4": [
+        "The light is so bright that the shadows look like holes.",
+        "Noon here is white and blinding, and it lasts.",
+        "Nothing hides from the glare for long."
+      ],
+      "gravity:0": [
+        "A good jump here could last a long time.",
+        "Dust hangs in the air for days before it settles.",
+        "The world barely holds on to what stands on it."
+      ],
+      "gravity:4": [
+        "Everything here is pressed flat against the ground.",
+        "The weight of the world pulls every step down.",
+        "Mountains stay low here, crushed before they can grow."
+      ],
+      "radiation:0": [
+        "The sky shields the ground, and the rock is quiet.",
+        "Nothing burns from above, and the surface rests easy.",
+        "The air holds back the sun's sting like a wall."
+      ],
+      "radiation:4": [
+        "The ground glows at night, and the air prickles.",
+        "The sun's fire reaches the ground unbroken.",
+        "Even the rocks seem to burn under the searing sky."
+      ],
+      "atmosphere:0": [
+        "There is no air to speak of, and no sound at all.",
+        "The sky is black even at noon, with nothing in it to scatter the light.",
+        "No wind has ever blown here."
+      ],
+      "atmosphere:4": [
+        "The air is thick as soup, and sound carries for miles.",
+        "Clouds sit low and heavy, and every breath would be a meal.",
+        "The air is so dense that falling feels like sinking."
+      ]
+    }
+  },
+  "biomes": {
+    "plains": [
+      "Grass to the horizon, and nowhere to hide",
+      "Flat, open ground where speed is everything",
+      "Wide fields that feed many and shelter none"
+    ],
+    "highlands": [
+      "Thin air, cold stone and a long view",
+      "Bright peaks where only the stubborn climb",
+      "Cliffs and ridges that test every grip"
+    ],
+    "deep_caves": [
+      "Darkness, dripping stone and quiet hunters",
+      "Tunnels where life feels its way or starves",
+      "No light, no sky, and nothing seen coming"
+    ],
+    "open_sea": [
+      "Endless water, deep and dim below",
+      "Blue miles with nothing to stand on",
+      "Currents that carry the fast and drown the slow"
+    ],
+    "shallows": [
+      "Warm, bright water crowded with life",
+      "Sunlit reefs where the young hide easily",
+      "Tide pools that feed everything in reach"
+    ],
+    "ice_sheet": [
+      "White ice, blue cold and a blinding glare",
+      "Frozen plains where only the hardy last",
+      "Wind and snow, and the cold never lets go"
+    ],
+    "volcanic_vents": [
+      "Hot vents breathing warmth into the dark",
+      "Sulfur steam and rich, bitter rock",
+      "Cracks in the ground where heat feeds life"
+    ],
+    "lava_field": [
+      "Black crust over rivers of fire",
+      "Smoking rock where one wrong step burns",
+      "Thin, scorched air over glowing stone"
+    ],
+    "crystal_spires": [
+      "Towers of crystal that bend the light",
+      "Glittering spires, sharp and humming",
+      "A maze of mirrors where the clever thrive"
+    ],
+    "dust_desert": [
+      "Hot dust, dry wind and no water at all",
+      "Dunes that bury the slow and hide the still",
+      "Endless sand under a pale, thin sky"
+    ]
+  }
+}
