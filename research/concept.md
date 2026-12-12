@@ -305,14 +305,22 @@ of this section, they win.
     The hints stay, behind a lightbulb button in the top bar: a dot on it while hints
     wait, and a tap lists them all, most urgent first. When the species can evolve, a
     badge on the Evolve button says so. The way-out hint on a tapped home hex stays.
-  - A choice (an event, a rival meeting, a fight) opens as a popup over the screen.
-    Popups and panels (stats, history, map guide, voice, intro) are very dark glass:
+  - A choice (an event, a rival meeting, a fight) docks as a card just above the bottom
+    bar, not as a popup over the screen (decided 12 Dec 2026). Time stays stopped until
+    the player answers, but the map, the hex info, Evolve and the tree all still work, so
+    the player can check first: evolve a trait that saves the population, or see there are
+    not enough EP and move away instead.
+    Panels (stats, history, map guide, voice, intro) are very dark glass:
     almost opaque, with the screen beneath only just showing through.
   - A fight leaves a mark on its hex until the next stretch of time starts, so the
     player sees where it happened.
   - On a computer, every icon names what it means when the mouse rests on it.
   - The species sheet shows each stat's value first, then its name and line. Cards
     were rejected: they work badly on a phone.
+  - The selected hex pops out (decided 12 Dec 2026): it lifts off the map, growing about
+    10% and floating over its neighbours on a soft drop shadow, in a short springy
+    animation. Its texture, circle and marks lift with it. There is no selection outline:
+    a white line was hard to see on light biomes such as ice, and looked bad.
 - **The planet tints the app** (decided 12 Dec 2026). Each game takes its colours from
   its own globe (`globe_params.gd`): backgrounds and the dark glass of panels take a very
   dark shade of the sea colour, buttons and the top bar the darkened land low colour,
