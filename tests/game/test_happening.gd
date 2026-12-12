@@ -55,6 +55,17 @@ func test_a_hungry_region_below_growth_fit_is_a_why_line_with_its_fit() -> void:
 	assert_eq(line["target"], {"region": region})
 
 
+## A failed attack counts deaths in a rival's region the species never held.
+func test_a_region_the_species_does_not_hold_is_no_why_line() -> void:
+	var game := _game_of_seed_42()
+	var region := _held(game)
+	var elsewhere: int = game.region_map.regions[region]["neighbors"][0]
+	assert_true(not game.populations.has(elsewhere), "seed 42 does not hold the neighbour")
+	game.last_deaths = {elsewhere: {GameState.DEATH_RIVALS: 30}}
+	game.last_population_change = -30
+	assert_eq(_ids(game).find("why"), -1, str(_ids(game)))
+
+
 func test_a_trait_to_unlock_now_is_a_do_line_on_that_trait() -> void:
 	var game := _game_of_seed_42()
 	game.evolution_points = 100
@@ -103,7 +114,12 @@ func _held(game: RefCounted) -> int:
 
 
 func _quake_on(region_id: int, start_turn: int) -> Dictionary:
-	return {"event_id": "quake", "start_turn": start_turn, "end_turn": start_turn, "regions": [region_id]}
+	return {
+		"event_id": "quake",
+		"start_turn": start_turn,
+		"end_turn": start_turn,
+		"regions": [region_id]
+	}
 
 
 func _starve(game: RefCounted, region_id: int, deaths: int) -> void:

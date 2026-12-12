@@ -76,15 +76,11 @@ static func _now_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]
 	return lines
 
 
-## The regions that changed most in the last step, biggest change first.
+## The held regions that changed most in the last step, biggest change first. Not a region
+## the species only fought for or passed through: last_deaths counts those too.
 static func _why_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
 	var changes: Array[Dictionary] = []
-	var region_ids := {}
-	for region_id: int in game.last_births:
-		region_ids[region_id] = true
-	for region_id: int in game.last_deaths:
-		region_ids[region_id] = true
-	for region_id: int in region_ids:
+	for region_id: int in game.populations:
 		var deaths: Dictionary = game.last_deaths.get(region_id, {})
 		var died := 0
 		for count: int in deaths.values():
@@ -129,9 +125,15 @@ static func _why_line(game: RefCounted, change: Dictionary, names: Dictionary) -
 		% [GameState.grouped(died), CAUSE_WORDS[cause], GameState.grouped(change["born"])]
 	)
 	if cause == GameState.DEATH_HUNGER:
+		var fit: int = game.fit(region_id)
 		why = (
-			"Your species fits it %d%%; below %d%% it starves. %s died of hunger."
-			% [game.fit(region_id), GameState.GROWTH_FIT, GameState.grouped(died)]
+			"At %d%% fit the land feeds %s, and %s live there. %s died of hunger."
+			% [
+				fit,
+				GameState.grouped(GameState.food(fit)),
+				GameState.grouped(game.populations.get(region_id, 0)),
+				GameState.grouped(died)
+			]
 		)
 	var kind := URGENT if cause == GameState.DEATH_HUNGER else WARNING
 	return _line("%s shrinks: %s." % [region, CAUSE_WORDS[cause]], why, kind, target)
