@@ -237,12 +237,13 @@ func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
 	assert_true(unlock_button.visible, "enough points")
 	var cost: int = game.cost(id)
 	var button: Button = screen.get_node("%Canvas").get_node(NodePath(id))
-	var locked_color := button.get_theme_color("font_color")
+	var locked_fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 	unlock_button.pressed.emit()
 	assert_true(game.unlocked.has(id), id)
 	assert_eq(game.evolution_points, 50 - cost)
 	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % (50 - cost))
-	assert_true(button.get_theme_color("font_color") != locked_color, "the node shows it")
+	var fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	assert_true(fill != locked_fill, "the node shows it")
 	assert_true(not unlock_button.visible, "unlocked once")
 	screen.free()
 
@@ -364,7 +365,8 @@ func test_each_node_state_has_its_own_text_look() -> void:
 	for id: String in ["rival_a", "open_child", "far_child", "rival_b"]:
 		var button: Button = screen.get_node("%Canvas").get_node(id)
 		var struck: bool = button.get_node("Strike").visible
-		looks[[button.get_theme_color("font_color"), struck]] = id
+		var fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+		looks[[fill, struck]] = id
 	assert_eq(looks.size(), 4, "four looks: %s" % [looks])
 	assert_eq(game.node_state("rival_a"), GameState.NodeState.UNLOCKED)
 	assert_eq(game.node_state("open_child"), GameState.NodeState.CAN_UNLOCK)
