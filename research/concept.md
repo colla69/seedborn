@@ -353,6 +353,12 @@ of this section, they win.
     10% and floating over its neighbours on a soft drop shadow, in a short springy
     animation. Its texture, circle and marks lift with it. There is no selection outline:
     a white line was hard to see on light biomes such as ice, and looked bad.
+  - A shrinking hex says why (decided 12 Dec 2026, after the owner moved into a region
+    and watched it die with no reason given). When the species dies faster than it is
+    born in a region during the current stretch of time, a small red down-arrow marks
+    the hex at its bottom left. A tap shows how much it lost, then each cause biggest
+    first (hunger, predators, events, rival fights, losses on the way) with what helps.
+    Age is left out: every region has it, and nothing helps against it.
 - **The planet tints the app** (decided 12 Dec 2026). Each game takes its colours from
   its own globe (`globe_params.gd`): backgrounds and the dark glass of panels take a very
   dark shade of the sea colour, buttons and the top bar the darkened land low colour,

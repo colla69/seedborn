@@ -217,6 +217,8 @@ class Swatch:
 	## A spark at the top right of the hex, as on the board, which draws it in these colors.
 	var spark := CLEAR
 	var spark_glow := CLEAR
+	## The shrink mark at the bottom left of the hex, as on the board.
+	var shrink := CLEAR
 	## The hex lifted off the map, grown and over a shadow in the shadow color, as the board
 	## draws the selected hex.
 	var lift := false
@@ -267,6 +269,10 @@ class Swatch:
 			var spark_half := Vector2.ONE * radius * HexBoard.SPARK_SIZE
 			var spark_center := center + HexBoard.SPARK_OFFSET * radius
 			HexBoard.draw_spark(self, Rect2(spark_center - spark_half, spark_half * 2.0), 1.0)
+		if shrink.a > 0.0:
+			var shrink_half := Vector2.ONE * radius * HexBoard.SHRINK_SIZE
+			var shrink_center := center + HexBoard.SHRINK_OFFSET * radius
+			HexBoard.draw_shrink(self, Rect2(shrink_center - shrink_half, shrink_half * 2.0))
 
 	func _draw_shared(center: Vector2, radius: float) -> void:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
