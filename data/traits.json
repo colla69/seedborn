@@ -2,7 +2,7 @@
   {
     "id": "seed_of_life",
     "name": "Seed of Life",
-    "description": "A pale speck in warm mud, soft and shapeless, waiting.",
+    "description": "A pale speck on bare ground, soft and shapeless, waiting.",
     "kind": "origin",
     "tier": 0,
     "after": [],
@@ -271,7 +271,7 @@
   {
     "id": "paddle_flippers",
     "name": "Paddle Flippers",
-    "description": "Flat, rubbery flippers that slap the water and leave wide ripples.",
+    "description": "Flat, rubbery flippers that slap the sea and leave wide ripples.",
     "does": "to push through any sea",
     "kind": "body",
     "tier": 1,
@@ -494,7 +494,7 @@
   {
     "id": "vent_feelers",
     "name": "Vent Feelers",
-    "description": "Pale, blind feelers, warm at the tips, waving in the black water.",
+    "description": "Pale, blind feelers, warm at the tips, waving in the dark by the vents.",
     "does": "to find warm vents in the pitch dark",
     "kind": "sense",
     "tier": 1,
