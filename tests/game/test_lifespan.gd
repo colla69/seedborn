@@ -6,6 +6,7 @@ const Lifespan := preload("res://src/game/lifespan.gd")
 const Bond := preload("res://src/game/bond.gd")
 
 const STEP_YEARS := float(GameState.SKIP_YEARS) / GameState.SKIP_STEPS
+const LATER_STEP := 1
 
 
 func test_years_double_every_three_points_and_stay_in_bounds() -> void:
@@ -54,6 +55,15 @@ func test_hungry_population_does_not_grow() -> void:
 	assert_true(_after(food + 10, change) <= food + 10, str(change))
 
 
+## A few of a long life grow by less than one a step, which rounds down to none: without
+## MIN_BIRTHS they never grow back, such as a prey that predators ate down to a few.
+func test_a_few_of_a_long_life_still_grow_once_a_skip() -> void:
+	var later := _renewal(4, 100, 5000)
+	assert_eq(_after(4, later), 4, "less than one, rounded down: %s" % [later])
+	var first := GameState._renewal(4, 100, 100, 5000, 0)
+	assert_eq(_after(4, first), 4 + Lifespan.MIN_BIRTHS, str(first))
+
+
 func test_step_reports_births_and_age_that_add_up() -> void:
 	var game := GameState.new_game(3, true)
 	game.predators = {}
@@ -84,8 +94,9 @@ func _stats(lead: int) -> Dictionary:
 	return {"toughness": 5 + lead, "hardiness": 5, "fertility": 10}
 
 
+## A step after the first of a skip, which gets no MIN_BIRTHS.
 func _renewal(size: int, fit: int, years: int) -> Dictionary:
-	return GameState._renewal(size, fit, 100, years)
+	return GameState._renewal(size, fit, 100, years, LATER_STEP)
 
 
 func _after(size: int, change: Dictionary) -> int:

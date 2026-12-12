@@ -5,7 +5,7 @@
 ## and a lifespan".
 ##
 ##   var lifespan := Lifespan.of_species(game)  # years, such as 95
-##   var change := Lifespan.change(size, 12.0, room, Lifespan.generations(250.0, lifespan))
+##   var change := Lifespan.change(size, 12.0, room, Lifespan.generations(250.0, lifespan), 1)
 ##   # {"births": int, "age": int}
 extends RefCounted
 
@@ -20,6 +20,8 @@ const MAX_YEARS := 5000
 ## At most this many generations count in one step, so a very short life does not turn a
 ## small growth into an explosion.
 const GENERATIONS_MAX := 8
+## The fewest births a skip, on its first step, where the species grows: a few can grow.
+const MIN_BIRTHS := 1
 
 
 ## The species' lifespan in years, from its stats with its bonds.
@@ -49,13 +51,19 @@ static func generations(step_years: float, lifespan: int) -> float:
 ## The births and the deaths of age of size individuals over these generations, each
 ## growing by growth_percent, which is below 0 in land they barely fit. The size after
 ## them, size + births - age, grows at most by room, and not at all when room is below 0.
-static func change(size: int, growth_percent: float, room: int, gens: float) -> Dictionary:
+## Where growth_percent and room are above 0, it grows at least by least, so a small group
+## of a long life, whose growth rounds down to 0, can still grow.
+static func change(
+	size: int, growth_percent: float, room: int, gens: float, least: int
+) -> Dictionary:
 	var factor := (
 		pow(1.0 + growth_percent / 100.0, gens)
 		if gens >= 1.0
 		else 1.0 + gens * growth_percent / 100.0
 	)
 	var after := floori(size * factor)
+	if size > 0 and growth_percent > 0.0:
+		after = maxi(after, size + least)
 	if after > size:
 		after = size + mini(after - size, maxi(room, 0))
 	var age := floori(size * minf(gens, 1.0))

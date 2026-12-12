@@ -12,6 +12,10 @@ const GROWS := "fertility"
 const KIND := "reef_snapper"
 const PROTECTION := "clam_shell"
 const CYCLE_TURNS := 50
+const Lifespan := preload("res://src/game/lifespan.gd")
+const LIVES_LONG := "hardiness"
+const LIFE_LEAD := 14
+const LIFESPAN_FOR_A_CYCLE := 760
 
 
 func test_a_population_with_predators_loses_part_of_its_number_each_turn() -> void:
@@ -68,12 +72,15 @@ func test_protections_name_only_the_traits_of_this_tree() -> void:
 	assert_eq(game.protections_against(0), ["Clam Shell"] as Array[String])
 
 
-## With a species that grows well but hides badly: one that hides well halves what they eat,
-## and the predators starve before a cycle starts.
+## With a species that grows well, lives long and hides badly: one that hides well halves
+## what they eat, and the predators starve before a cycle starts.
 func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 	var game := _game_with_predators(3)
-	game.tree[0]["stats"] = _grows_well_hides_badly()
+	game.tree[0]["stats"] = _grows_well_lives_long_hides_badly()
 	assert_true(game.fit(0) == GameState.FIT_MAX, "fit %d" % game.fit(0))
+	assert_true(
+		Lifespan.of_species(game) >= LIFESPAN_FOR_A_CYCLE, "lifespan %d" % Lifespan.of_species(game)
+	)
 	game.populations = {0: 40}
 	var prey: Array[int] = []
 	var hunters: Array[int] = []
@@ -130,14 +137,20 @@ static func _peaks(values: Array[int]) -> int:
 	return peaks
 
 
-## Stats of only Fertility, which weighs 3 for growth and 1 against predators, enough for
-## full fit in a level land.
-static func _grows_well_hides_badly() -> Dictionary:
+## Stats of only Fertility and Hardiness, which each weigh 3 for growth and 1 against
+## predators, enough for full fit in a level land. Hardiness leads by LIFE_LEAD, so the
+## species lives about a thousand years and grows a few tens of percent a turn. A prey
+## that lives a few hundred years or less grows more in a turn than the most predators eat
+## (PREDATOR_MAX_SHARE), refills its land, and its predators never run short.
+static func _grows_well_lives_long_hides_badly() -> Dictionary:
 	var stats := {}
 	for id: String in TraitStats.ids():
 		stats[id] = -TraitStats.BASE
 	var weight := TraitStats.weight_in(GROWS, StatScore.GROWTH)
-	stats[GROWS] = ceili(GameState.FIT_REFERENCE / float(weight)) - TraitStats.BASE
+	var growing := ceili(GameState.FIT_REFERENCE / float(weight))
+	var fertility := floori((growing - LIFE_LEAD) / 2.0)
+	stats[GROWS] = fertility - TraitStats.BASE
+	stats[LIVES_LONG] = growing - fertility - TraitStats.BASE
 	return stats
 
 

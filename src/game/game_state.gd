@@ -369,7 +369,7 @@ func _next_size(
 	most: int
 ) -> Dictionary:
 	var years := Lifespan.years(stats)
-	var renewal := _renewal(size, region_fit, _season_percent(region_id, step), years)
+	var renewal := _renewal(size, region_fit, _season_percent(region_id, step), years, step)
 	var births: int = renewal["births"]
 	var deaths := _deaths(region_id, size, region_fit, traits, stats, step)
 	deaths[DEATH_AGE] = renewal["age"]
@@ -922,11 +922,12 @@ static func food(region_fit: int) -> int:
 
 
 ## Births and deaths of age of one step. Near food(), growth slows to the season's room.
-static func _renewal(size: int, region_fit: int, season_percent: int, years: int) -> Dictionary:
-	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season_percent
-	var room := floori((food(region_fit) - size) * season_percent / 100.0)
+static func _renewal(size: int, region_fit: int, season: int, years: int, step: int) -> Dictionary:
+	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season / 100.0
+	var room := floori((food(region_fit) - size) * season / 100.0)
 	var generations := Lifespan.generations(SKIP_YEARS / float(SKIP_STEPS), years)
-	return Lifespan.change(size, growth / 100.0 - LOSS_PERCENT, room, generations)
+	var least := Lifespan.MIN_BIRTHS if step == 0 else 0
+	return Lifespan.change(size, growth - LOSS_PERCENT, room, generations, least)
 
 
 ## Deaths of one inner step by cause, in the order they take their share.
