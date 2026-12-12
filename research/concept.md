@@ -673,6 +673,21 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
     into plains, mines poison a hex, and a town too big for its land drains it until
     its population starves. This answers "can the map change for good?" for chapter 2
     only; planet events still leave it as it is.
+- **Peoples from one seed meet as kin** (decided 12 Dec 2026). This answers "how peoples
+  from one seed meet" (raised 12 Dec 2026).
+  - Kinship sets the mood: the more traits two peoples' bodies share, the friendlier they
+    start. Their history counts too: kin that fought over hexes in chapter 1 start wary.
+  - The first meeting is a choice card with named answers, such as *Welcome them*, *Keep
+    apart* or *Drive them out*, and the narrator tells it. There is no diplomacy screen.
+  - What follows uses rules the game already has. Ideas cross a border only when the
+    other body can use them (a listening people can take forging, never telescopes).
+    Peoples still alike can merge, as branches do in chapter 1, and pool towns and
+    ideas. Peoples at war fight town against town under chapter 1's fight rules.
+  - An alliance opens new possibilities: allied peoples get ideas neither could reach
+    alone, made from both bodies, up to a shared way off the planet (a sighted and a
+    listening people that both see and hear the stars).
+  - Still open: whether the player plays only the people that evolved the Spark of Mind,
+    with the other kin run by the game, or more than one people.
 
 ## Tech from biology
 
@@ -721,7 +736,7 @@ Based on the market research in [market-research.md](market-research.md):
 - How long is a time skip in each chapter? It grows with the game, but the numbers come
   from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- Chapter 2: how peoples from one seed meet. Raised on 12 Dec 2026.
+- Chapter 2: does the player play one people or several? Raised on 12 Dec 2026.
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
