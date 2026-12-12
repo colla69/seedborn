@@ -160,6 +160,8 @@ func _end_turn(screen: Control) -> void:
 func _open_menu(screen: Control, game: RefCounted) -> void:
 	var source: int = game.populations.keys()[0]
 	var board: Control = screen.get_node("%Board")
+	# A tap on a spark only collects it, and would not select the source.
+	game.sparks.clear()
 	board.region_tapped.emit(source)
 	board.region_tapped.emit(game.region_map.regions[source]["neighbors"][0])
 	assert_true(screen.get_node("%ActionMenu").visible, "the action menu opens")

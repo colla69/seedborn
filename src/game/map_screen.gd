@@ -9,6 +9,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
+const PredatorInfo := preload("res://src/game/predator_info.gd")
+const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
@@ -312,6 +314,7 @@ func _on_step_ran() -> void:
 	_top_bar.show_survival(_game)
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
+	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
 	_show_changes_on_tree()
 	# A passage told at an inner step shows at once: a later one would replace it unseen.
@@ -374,7 +377,13 @@ static func _taps(press: InputEventMouseButton, control: Control) -> bool:
 	return control.get_global_rect().has_point(press.position)
 
 
+## A tap on a spark only collects it; the next tap on the region opens it as always.
 func _on_region_tapped(region_id: int) -> void:
+	var spark_points: int = _game.collect_spark(region_id)
+	if spark_points > 0:
+		_show_game(false)
+		_info.text = "Spark collected: +%d evolution points." % spark_points
+		return
 	_target = -1
 	if _selected >= 0 and _is_neighbor_of_selected(region_id):
 		_target = region_id
@@ -562,6 +571,7 @@ func _show_game(animate: bool) -> void:
 	_show_time()
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
+	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
 	_show_events()
 	_show_changes_on_tree()
@@ -599,29 +609,6 @@ func _predator_counts() -> Dictionary:
 	for region_id: int in _game.predators:
 		counts[region_id] = _game.predators[region_id]["count"]
 	return counts
-
-
-## What hunts in the region, how much of the species it eats, and what protects against
-## it. Empty in a region without predators.
-func _predator_info(region_id: int) -> String:
-	if not _game.predators.has(region_id):
-		return ""
-	var count: int = _game.predators[region_id]["count"]
-	var kind: Dictionary = _game.predator_kinds[_game.predators[region_id]["kind"]]
-	var text := (
-		"%d %s: eat %d%% of your life here every %s years"
-		% [
-			count,
-			kind["name"],
-			_game.predator_share(region_id),
-			GameState.grouped(GameState.SKIP_YEARS),
-		]
-	)
-	text += ". Escape by: %s" % _heaviest(StatScore.PREDATOR, region_id)
-	var protections: Array[String] = _game.protections_against(region_id)
-	if protections.is_empty():
-		return text + ". Nothing this world grows protects against them."
-	return text + ". Protects: %s" % ", ".join(protections)
 
 
 ## The species' three heaviest stats for the situation in the region: "STL 5 · SEN 4 · TGH 3".
@@ -981,7 +968,7 @@ func _region_info(region_id: int) -> String:
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, _rival_text(rival, region_id))
 		lines.insert(2, _niche_text(rival))
-	var predator_text := _predator_info(region_id)
+	var predator_text := PredatorInfo.text(_game, region_id)
 	if not predator_text.is_empty():
 		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
