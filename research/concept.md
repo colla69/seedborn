@@ -301,6 +301,9 @@ of this section, they win.
   computer).
   - Notifications sit above the map, below the top bar: the event banners and the lines
     about events and fights. Each banner is only as tall as its text.
+  - No turn hint line above the map (decided 12 Dec 2026): it took room on the phone.
+    When the species can evolve, a badge on the Evolve button says so instead. The
+    way-out hint on a tapped home hex stays.
   - A choice (an event, a rival meeting, a fight) opens as a popup over the screen.
     Popups and panels (stats, history, map guide, voice, intro) are very dark glass:
     almost opaque, with the screen beneath only just showing through.
