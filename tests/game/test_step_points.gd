@@ -1,0 +1,94 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
+
+
+func test_two_regions_earn_points_in_more_than_one_step() -> void:
+	var game := _game_with_trait(FitTraits.full())
+	game.populations = {0: 5000, 1: 5000}
+	var gains := _play_skip(game)
+	assert_true(gains.filter(func(gain: int) -> bool: return gain > 0).size() >= 2, str(gains))
+	# The same as one skip paid in one lump: 2 + 2 regions, no pressure at full fit.
+	assert_eq(_sum(gains), GameState.BASE_POINTS + 2)
+	assert_eq(game.last_base_points, GameState.BASE_POINTS + 2)
+	assert_eq(game.evolution_points, GameState.BASE_POINTS + 2)
+
+
+func test_the_steps_add_up_to_the_skip_totals() -> void:
+	var game := _game_with_trait(FitTraits.at(25))
+	game.populations = {0: 3000, 1: 3000}
+	var gains := _play_skip(game)
+	var totals: int = (
+		game.last_base_points
+		+ game.last_pressure_points
+		+ game.last_survival_points
+		+ game.last_trait_points
+	)
+	assert_true(game.last_pressure_points > 0, "a low fit earns pressure")
+	assert_eq(_sum(gains), totals)
+	assert_eq(game.evolution_points, totals)
+
+
+func test_step_points_add_up_to_the_step_and_name_held_regions() -> void:
+	var game := _game_with_trait(FitTraits.at(25))
+	game.populations = {0: 3000, 1: 3000}
+	game.start_skip()
+	for step: int in GameState.SKIP_STEPS:
+		var before: int = game.evolution_points
+		game.run_step(step)
+		var paid := 0
+		for payment: Dictionary in game.last_step_points:
+			paid += payment["amount"]
+			assert_true(payment["amount"] > 0, str(payment))
+			var region: int = payment["region"]
+			assert_true(
+				region == GameState.NO_REGION or game.populations.has(region), str(payment)
+			)
+		assert_eq(paid, game.evolution_points - before)
+	game.finish_skip()
+
+
+func test_pressure_is_paid_on_its_region() -> void:
+	var game := _game_with_trait(FitTraits.at(25))
+	game.populations = {0: 3000}
+	game.end_turn()
+	var sources: Array = game.last_step_points.map(
+		func(payment: Dictionary) -> String: return payment["source"]
+	)
+	assert_true(sources.has(GameState.POINTS_PRESSURE), str(game.last_step_points))
+	for payment: Dictionary in game.last_step_points:
+		var source: String = payment["source"]
+		if source == GameState.POINTS_PRESSURE:
+			assert_eq(payment["region"], 0)
+
+
+func _play_skip(game: RefCounted) -> Array[int]:
+	var gains: Array[int] = []
+	game.start_skip()
+	for step: int in GameState.SKIP_STEPS:
+		var before: int = game.evolution_points
+		game.run_step(step)
+		gains.append(game.evolution_points - before)
+	game.finish_skip()
+	return gains
+
+
+func _sum(values: Array[int]) -> int:
+	var total := 0
+	for value: int in values:
+		total += value
+	return total
+
+
+func _game_with_trait(entry: Dictionary) -> RefCounted:
+	var game := GameState.new_game(3, true)
+	var made_up: Dictionary = entry.duplicate()
+	made_up["id"] = "trait_0"
+	made_up["tier"] = 1
+	game.tree = [made_up]
+	game.unlocked = ["trait_0"] as Array[String]
+	game.starting_count = 1
+	game.evolution_points = 0
+	return FitTraits.level_lands(OpenMap.all_open(game))

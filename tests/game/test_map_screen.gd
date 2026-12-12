@@ -60,10 +60,13 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	game.unlocked = ["quarter"] as Array[String]
 	MapClock.run_skip(screen)
 	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
-	# the size left, times 25 / 100 / 3, of pressure.
-	var size: int = game.populations[0]
-	var pressure := floori(size / 100.0 * 25 / 100.0 / 3)
-	assert_true(pressure > 0, "pressure on %d" % size)
+	# each step's share of the size after it, times 25 / 100 / 3, of pressure.
+	var pressure := 0
+	for step: int in GameState.SKIP_STEPS:
+		var size: int = game.last_steps[step][0]
+		var per_skip := floori(floori(floori(size / 100.0) * 25 / 100.0) / 3.0)
+		pressure += floori(per_skip * (step + 1) / 4.0) - floori(per_skip * step / 4.0)
+	assert_true(pressure > 0, "pressure on %s" % str(game.last_steps))
 	assert_eq(
 		_last_points_on_debug(game),
 		"Last 1,000 years: +3 base (2 + 1 region), +%d pressure" % pressure
