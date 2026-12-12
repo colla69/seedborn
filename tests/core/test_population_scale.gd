@@ -36,7 +36,8 @@ func test_rounding_keeps_whole_hundreds() -> void:
 
 
 ## The same scripted game as before the scale, on seed 42 (measured on dev on 12 Dec
-## 2026): the same points, and every population 100 times as big.
+## 2026): the same points, and every population 100 times as big. The path changed with
+## the tier prices of #312, so the numbers are a snapshot of the new path.
 func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	var game: RefCounted = GameState.new_game(42, true)
 	# Records came after the scale; with every record paid the game plays as it did then.
@@ -53,7 +54,7 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 			+ game.last_trait_points
 		)
 	assert_eq(pressure, 0)
-	assert_eq(gained, 75)
+	assert_eq(gained, 73)
 	assert_eq(game.evolution_points, 12)
-	assert_eq(game.total_population(), 25500)
-	assert_eq(game.populations.size(), 6)
+	assert_eq(game.total_population(), 41600)
+	assert_eq(game.populations.size(), 7)
