@@ -48,9 +48,9 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void:
 	var game := FitTraits.level_lands(GameState.new_game(42, true))
 	var fits := FitTraits.full()
-	fits.merge({"id": "fits", "tier": 1})
+	fits.merge({"id": "fits", "name": "Fits", "tier": 1})
 	var quarter := FitTraits.at(25)
-	quarter.merge({"id": "quarter", "tier": 1})
+	quarter.merge({"id": "quarter", "name": "Quarter", "tier": 1})
 	game.tree = [fits, quarter]
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 10000}
