@@ -357,7 +357,8 @@ func _close_sheet() -> void:
 ## Scrolls the map so that the button lies inside the scroll area and above the open
 ## sheet, with a row gap to spare. The sheet's place is where it ends its slide.
 func _scroll_into_view(button: Button) -> void:
-	var area := _scroll.get_global_rect()
+	# The sticky banner may cover the top of the map after the scroll, so a trait clears it.
+	var area := _scroll.get_global_rect().grow_side(SIDE_TOP, -HEADING_HEIGHT)
 	area.end.y = minf(area.end.y, get_global_rect().end.y - _sheet_height)
 	var rect := button.get_global_rect().grow(ROW_GAP)
 	if rect.end.y > area.end.y:

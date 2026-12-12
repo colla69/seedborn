@@ -50,6 +50,33 @@ func test_the_sticky_heading_shows_the_band_scrolled_past() -> void:
 	phone.free()
 
 
+## A trait cut off at the top of the map scrolls clear of the sticky banner when tapped.
+func test_a_tapped_trait_under_the_sticky_heading_scrolls_below_it() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := _open_phone(game)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var canvas: Control = screen.get_node("%Canvas")
+	var heading: Label = screen.band_heading("sense")
+	var below := heading.get_rect().end.y
+	var button: Button = null
+	for entry: Dictionary in game.tree:
+		var candidate: Button = canvas.get_node(NodePath(entry["id"]))
+		var top := candidate.position.y
+		if top > below and (button == null or top < button.position.y):
+			button = candidate
+	scroll.scroll_vertical = int(button.position.y) + 10
+	await Phone.lay_out()
+	button.pressed.emit()
+	await Phone.lay_out()
+	var sticky: Label = screen.get_node(TreeScreen.STICKY_NAME)
+	assert_true(sticky.visible, "the sticky banner shows")
+	var sticky_bottom := sticky.get_global_rect().end.y
+	assert_true(button.get_global_rect().position.y >= sticky_bottom, "the trait clears the banner")
+	phone.free()
+
+
 ## A line from one band to another crosses a banner, so the lines draw over the banners.
 func test_the_lines_draw_above_the_banners_and_below_the_traits() -> void:
 	var game := GameState.new_game(42, true)
