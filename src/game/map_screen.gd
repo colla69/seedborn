@@ -10,6 +10,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
 const PredatorInfo := preload("res://src/game/predator_info.gd")
+const RivalInfo := preload("res://src/game/rival_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -17,8 +18,6 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
-const Lifespan := preload("res://src/game/lifespan.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -933,39 +932,6 @@ func _is_neighbor_of_selected(region_id: int) -> bool:
 	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
 
 
-## Such as "Rival: the Velkari, fit 66%. Seed of Life, Fin Tail".
-func _rival_text(rival: int, region_id: int) -> String:
-	var names: Array[String] = []
-	for entry: Dictionary in _game.rival_traits(rival):
-		names.append(entry["name"])
-	return (
-		"Rival: the %s, fit %d%%. %s"
-		% [_game.rivals[rival]["name"], _game.rival_fit(rival, region_id), ", ".join(names)]
-	)
-
-
-## Such as "The Velkari live differently: neighbours. SPD SEN CUN vs STR TGH FER. They
-## live about 240 years", the species' niche first.
-func _niche_text(rival: int) -> String:
-	var relation := (
-		"live differently: neighbours"
-		if Niche.is_neighbour(_game, rival)
-		else "live as you do: competitors"
-	)
-	var species := Niche.of(TraitStats.of(_game.species_traits()))
-	var theirs := Niche.of(TraitStats.of(_game.rival_traits(rival)))
-	return (
-		"The %s %s. %s vs %s. They live about %s years"
-		% [
-			_game.rivals[rival]["name"],
-			relation,
-			Niche.short_text(species),
-			Niche.short_text(theirs),
-			GameState.grouped(Lifespan.rounded(Lifespan.of_rival(_game, rival))),
-		]
-	)
-
-
 func _region_info(region_id: int) -> String:
 	var region: Dictionary = _game.region_map.regions[region_id]
 	var base_dials: Dictionary = region["dials"]
@@ -988,8 +954,8 @@ func _region_info(region_id: int) -> String:
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
 	var rival: int = _game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
-		lines.insert(1, _rival_text(rival, region_id))
-		lines.insert(2, _niche_text(rival))
+		lines.insert(1, RivalInfo.text(_game, rival, region_id))
+		lines.insert(2, RivalInfo.niche_text(_game, rival))
 	var shrink_text := ShrinkInfo.text(_game, region_id)
 	if not shrink_text.is_empty():
 		lines.insert(1, shrink_text)

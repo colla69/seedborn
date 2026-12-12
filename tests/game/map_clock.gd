@@ -11,7 +11,8 @@ const SLACK := 1.0001
 ## Passes the real seconds of one whole skip at the clock's speed and pace. A choice that
 ## waits is first settled as a skip's start settles it: an event's choice is answered with
 ## Stay, a rival meeting and a mutation are let pass. The intro, which holds the clock,
-## stops it, as on the phone. A mutation can wait behind another choice, so this settles each in turn.
+## stops it, as on the phone. A mutation can wait behind another choice, so this settles
+## each in turn.
 static func run_skip(screen: Control) -> void:
 	var game: RefCounted = screen.get("_game")
 	while screen.get("_choice_waits"):
