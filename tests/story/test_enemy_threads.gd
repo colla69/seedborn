@@ -22,7 +22,8 @@ const RIVAL_REGION := 1
 ## #198), seed 129 was the only one up to 400. With openers whose part fits their land
 ## (issue #225), seeds 193 and 375 are the ones up to 400. With fit from stats (issue #238),
 ## seeds 227, 231 and 343 are. With fights by stats (issue #239), seed 348 is the only one.
-const LOST_TO_RIVAL_SEED := 348
+## With a lifespan for every species (issue #302), seeds 287, 311 and 343 are.
+const LOST_TO_RIVAL_SEED := 287
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
