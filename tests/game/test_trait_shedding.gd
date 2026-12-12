@@ -18,7 +18,44 @@ func test_shedding_removes_the_trait_and_its_stats() -> void:
 	assert_true(TraitShedding.shed(game, "shell"), "shed")
 	assert_true(not game.unlocked.has("shell"), "shell is gone")
 	assert_eq(TraitStats.of(game.species_traits())[stat], before)
-	assert_eq(game.evolution_points, points)
+	# Shell cost 5 EP: 2 come back.
+	assert_eq(GameState.TIER_COSTS[1], 5)
+	assert_eq(game.evolution_points, points + 2)
+
+
+func test_shedding_gives_back_half_the_price_rounded_down() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	var price := 7
+	game.paid["shell"] = price
+	var points: int = game.evolution_points
+	assert_eq(TraitShedding.refund(game, "shell"), 3)
+	TraitShedding.shed(game, "shell")
+	assert_eq(game.evolution_points, points + 3)
+	assert_true(not game.paid.has("shell"), "the price is forgotten")
+
+
+func test_a_trait_the_species_did_not_pay_for_gives_nothing_back() -> void:
+	var game := _game_with_tree()
+	# A starting trait and a mutation join unlocked without unlock(), as the game does.
+	game.unlocked.append_array(["shell", "fins"] as Array[String])
+	game.starting_count = 2
+	game.evolution_points = 10
+	assert_true(TraitShedding.shed(game, "shell"), "starting trait shed")
+	assert_true(TraitShedding.shed(game, "fins"), "mutation shed")
+	assert_eq(game.evolution_points, 10)
+	assert_eq(game.history.back()["text"], "Shed Fins")
+
+
+func test_a_trait_evolved_again_after_shedding_is_paid_at_its_new_price() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	game.paid["shell"] = 99
+	TraitShedding.shed(game, "shell")
+	game.unlock("shell")
+	assert_eq(game.paid["shell"], GameState.TIER_COSTS[1])
 
 
 func test_a_shed_trait_can_be_evolved_again_at_the_cost_of_the_traits_held_now() -> void:
@@ -78,7 +115,7 @@ func test_the_history_logs_the_shed() -> void:
 	TraitShedding.shed(game, "shell")
 	var last: Dictionary = game.history.back()
 	assert_eq(last["kind"], GameState.HISTORY_EVOLVE)
-	assert_eq(last["text"], "Shed Basalt Shell")
+	assert_eq(last["text"], "Shed Basalt Shell, +2 EP back")
 
 
 func test_the_shed_is_told_once_as_a_moment() -> void:

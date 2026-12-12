@@ -39,6 +39,7 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const SHED_TEXT := "Shed"
+const SHED_BACK_TEXT := "Shed: +%d EP back"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -715,14 +716,20 @@ func _show_details() -> void:
 	_fit_sheet()
 
 
-## On a trait the species holds, other than the seed of life: "Shed", or, greyed out, the
-## reason it cannot be shed.
+## On a trait the species holds, other than the seed of life: "Shed" with the EP it gives
+## back, or, greyed out, the reason it cannot be shed.
 func _show_shed_button(entry: Dictionary) -> void:
 	var held: bool = _game.unlocked.has(_selected)
 	_shed_button.visible = held and int(entry["tier"]) != TraitCatalog.ROOT_TIER
 	var why_not := TraitShedding.why_not(_game, _selected)
 	_shed_button.disabled = why_not != ""
-	_shed_button.text = SHED_TEXT if why_not == "" else why_not
+	var back := TraitShedding.refund(_game, _selected)
+	if why_not != "":
+		_shed_button.text = why_not
+	elif back > 0:
+		_shed_button.text = SHED_BACK_TEXT % back
+	else:
+		_shed_button.text = SHED_TEXT
 
 
 ## Makes the sheet as tall as its content, up to MAX_SHEET_HEIGHT; the card's body scrolls
