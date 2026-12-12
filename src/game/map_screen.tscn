@@ -61,9 +61,14 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="StatsButton" parent="Margin/Column/TopBar" index="1"]
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
+
 [node name="HintButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Hints"
 icon = ExtResource("14_hint")
@@ -87,7 +92,8 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
 
 [node name="HistoryButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "History"
 icon = ExtResource("5_history")
@@ -96,7 +102,8 @@ expand_icon = true
 
 [node name="GlobeButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Globe"
 icon = ExtResource("11_globe")
@@ -105,7 +112,8 @@ expand_icon = true
 
 [node name="LegendButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Map guide"
 icon = ExtResource("8_key")
@@ -114,7 +122,8 @@ expand_icon = true
 
 [node name="BurgerButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 76)
+size_flags_vertical = 4
 layout_mode = 2
 tooltip_text = "Menu"
 icon = ExtResource("9_burger")
