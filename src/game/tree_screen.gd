@@ -741,9 +741,8 @@ func _show_node(entry: Dictionary) -> void:
 		"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
 	]:
 		button.add_theme_color_override(color_name, look["text"])
-	(button.get_node("Stats") as RichTextLabel).add_theme_color_override(
-		"default_color", look["text"]
-	)
+	# The stat icons carry their own tint, which default_color does not reach.
+	(button.get_node("Stats") as RichTextLabel).self_modulate = look["text"]
 
 
 ## The room at the bottom of button that its stat line takes: none for a trait without

@@ -94,6 +94,34 @@ func test_every_traits_stats_fit_one_line_in_its_card_for_10_seeds() -> void:
 		screen.free()
 
 
+## The stat icons carry their own tint, so only a fade of the whole row reaches them.
+func test_a_locked_traits_stats_row_fades_icons_included_and_an_owned_one_does_not() -> void:
+	var game := GameState.new_game(42, true)
+	game.evolution_points = 1000
+	for entry: Dictionary in game.tree:
+		if game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
+			game.unlock(entry["id"])
+			break
+	var screen := _open_screen(game)
+	var canvas: Control = screen.get_node("%Canvas")
+	var seen := {}
+	for entry: Dictionary in game.tree:
+		var state: GameState.NodeState = game.node_state(entry["id"])
+		var stats: RichTextLabel = canvas.get_node(NodePath(entry["id"])).get_node("Stats")
+		if stats.text == "":
+			continue
+		if state == GameState.NodeState.LOCKED:
+			var faded := is_equal_approx(stats.self_modulate.a, 0.4)
+			assert_true(faded, "%s fades its stats row" % entry["id"])
+			assert_eq(stats.get_theme_color("default_color").a, 1.0, entry["id"])
+			seen[state] = true
+		elif state == GameState.NodeState.UNLOCKED:
+			assert_eq(stats.self_modulate.a, 1.0, "%s shows its stats row" % entry["id"])
+			seen[state] = true
+	assert_eq(seen.size(), 2, "seed 42 has owned and locked traits with stats: %s" % [seen])
+	screen.free()
+
+
 func _fill(screen: Control, id: String) -> Color:
 	var button: Button = screen.get_node("%Canvas").get_node(NodePath(id))
 	return (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
