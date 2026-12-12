@@ -117,13 +117,15 @@ const BASE_POINTS := 2
 const PRESSURE_DIVISOR := 3
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4 * PopulationScale.POPULATION_SCALE
-## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
+## Tier → base price of a trait of that tier: what its first TIER_FREE_COUNT traits cost.
 const TIER_COSTS := {1: 5, 2: 10, 3: 20}
 ## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
 const START_POINTS: int = TIER_COSTS[1]
-## Each trait unlocked after the starting ones makes every later trait cost this much more,
-## so a large species with a high income still has to choose.
-const COST_PER_UNLOCK := 1
+## How many traits of a tier cost only its base price, so the start is quick.
+const TIER_FREE_COUNT := 3
+## Tier → how much more each further trait of that tier costs than the one before, so a
+## large species with a high income still has to choose.
+const TIER_STEP_COSTS := {1: 2, 2: 4, 3: 8}
 ## Turns of planet events new_game() schedules.
 const SCHEDULE_TURNS := 200
 ## How many turns before its start the player learns of an event.
@@ -632,11 +634,14 @@ func traits_evolvable_in(biome_id: String) -> Array[String]:
 	return names
 
 
-## Evolution points to unlock the trait now: its tier cost plus COST_PER_UNLOCK for every
-## trait unlocked after the starting ones.
+## Evolution points to unlock the trait now: its tier's base price, plus its tier's step for
+## every trait of that tier the species holds beyond the first TIER_FREE_COUNT - 1. Starting
+## traits do not count; kept mutations do, and a trait lost by drift or shedding no longer does.
 func cost(trait_id: String) -> int:
 	var tier := int(_tree_entry(trait_id)["tier"])
-	return TIER_COSTS[tier] + (unlocked.size() - starting_count) * COST_PER_UNLOCK
+	var in_tier := func(id: String) -> bool: return int(_tree_entry(id)["tier"]) == tier
+	var held := unlocked.slice(starting_count).filter(in_tier).size()
+	return TIER_COSTS[tier] + maxi(0, held - TIER_FREE_COUNT + 1) * TIER_STEP_COSTS[tier]
 
 
 ## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
