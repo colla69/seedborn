@@ -219,7 +219,7 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	game.unlocked = ["full"] as Array[String]
 	OpenMap.all_open(game)
 	game.starting_count = 1
-	game.populations = {0: 10}
+	game.populations = {0: 1000}
 	game.region_map.regions[0]["dials"]["gravity"] = 2
 	game.events = [
 		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
