@@ -78,12 +78,16 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
 		for entry: Dictionary in record:
-			if entry["kind"] != Narration.RECORD_CHOICE or not entry["slots"].has("region"):
+			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
 			# Seed 13 grew into a Highlands on its own, with no choice in the record, and
 			# fled it: the land a flee left was held, and a step into that name returns.
+			# A flee_nearby names no region: seed 688 fled within the Shallows on turn 14
+			# and spread back into one on turn 15, which is a return.
 			if Narration.FLEE_CHOICES.has(entry["choice"]):
 				held.append((entry["slots"]["where"] as String).trim_prefix("the "))
+			if not entry["slots"].has("region"):
+				continue
 			var region: String = entry["slots"]["region"]
 			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
 			if Narration.MOVE_CHOICES.has(entry["choice"]) and not held.has(region):
