@@ -8,6 +8,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 
 const SEEDS := 20
 const PlayedGames := preload("res://tests/story/played_games.gd")
@@ -639,6 +640,12 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	if beat["thread"] == Narration.EVOLVED_THREAD:
 		return game.species_traits().any(
 			func(entry: Dictionary) -> bool: return entry["name"] == beat["slots"]["trait"]
+		)
+	# A tie moment is a fact the history shows: it was noted for that rival.
+	if beat["thread"] in MomentBeats.TIE_THREADS:
+		return game.ties.moments.any(
+			func(moment: Dictionary) -> bool:
+				return moment["rival"] == subject and moment["fact"] == beat["fact"]
 		)
 	if beat["thread"] in ["predator", "rival"] or beat["fact"] == "rival_took_land":
 		return _enemy_fact_holds(game, beat, seen)
