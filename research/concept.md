@@ -338,10 +338,12 @@ of this section, they win.
   its own, and the player sees it happen: populations rise and fall smoothly instead of
   jumping once per skip. Why: the owner wants to watch life grow, not see it in bursts.
   - The player can pause, and run time faster at 5× and 10× (11 Dec 2026; was 2× and
-    4×, which the owner found too slow when testing). The clock pauses itself while
-    a choice waits (an event, a rival meeting, a fight) and while a panel covers the map.
-    Changed on 11 Dec 2026: the skill tree does not pause time. Life goes on while the
-    player chooses a trait, and a choice that opens meanwhile shows over the tree.
+    4×, which the owner found too slow when testing). The clock pauses itself only while
+    a choice waits (an event, a rival meeting, a fight) and while the first-time intro is
+    open. Changed on 12 Dec 2026: no other panel or page pauses time, such as the stats,
+    the globe, the history, the voice, the Map guide, the hints, the menu, the skill tree
+    and a trait's details. Life goes on while the player reads, and a choice that opens
+    meanwhile shows over them. (11 Dec 2026 already took the skill tree off the list.)
   - Every rate that moves with time follows one number, years per second at 1×, so the
     pace can be tuned after testing. It starts at 1,000 years in 5 minutes. Debug can
     change it on the phone.
