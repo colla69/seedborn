@@ -1,0 +1,69 @@
+extends "res://tests/test_case.gd"
+
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TreeScreen := preload("res://src/game/tree_screen.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const Phone := preload("res://tests/ui/phone.gd")
+
+const KINDS: Array[String] = ["body", "sense", "metabolism"]
+
+
+func test_on_a_wide_screen_each_band_heading_is_a_banner_across_the_band() -> void:
+	# The headless test window is 1280 px wide, room for every column.
+	var game := GameState.new_game(42, true)
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	assert_true(not screen.is_narrow(), "wide")
+	_expect_banners(screen, game)
+	screen.free()
+
+
+func test_on_a_phone_each_band_heading_is_a_banner_across_the_band() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := _open_phone(game)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	assert_true(screen.is_narrow(), "narrow")
+	_expect_banners(screen, game)
+	phone.free()
+
+
+func test_the_sticky_heading_shows_the_band_scrolled_past() -> void:
+	var phone := _open_phone(GameState.new_game(42, true))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var sticky: Label = screen.get_node(TreeScreen.STICKY_NAME)
+	assert_eq(screen.sticky_band(), "", "hidden at the top")
+	assert_true(not sticky.visible, "hidden at the top")
+	scroll.scroll_vertical = int(screen.band_heading("sense").position.y) + 1
+	assert_eq(screen.sticky_band(), "sense", "past the Senses banner")
+	assert_true(sticky.visible and sticky.text == "Senses", "shows Senses")
+	assert_true(sticky.mouse_filter == Control.MOUSE_FILTER_IGNORE, "taps go through")
+	var scroll_rect := scroll.get_global_rect()
+	assert_eq(sticky.get_global_rect().position, scroll_rect.position, "at the top of the map")
+	assert_eq(sticky.size.x, scroll_rect.size.x, "across the map")
+	scroll.scroll_vertical = 0
+	assert_eq(screen.sticky_band(), "", "hidden again")
+	assert_true(not sticky.visible, "hidden again")
+	phone.free()
+
+
+## Each banner is tall, spans more than two columns and covers no trait.
+func _expect_banners(screen: Control, game: RefCounted) -> void:
+	var canvas: Control = screen.get_node("%Canvas")
+	for kind: String in KINDS:
+		var heading: Label = screen.band_heading(kind)
+		var rect := heading.get_rect()
+		assert_true(rect.size.y >= TreeScreen.HEADING_HEIGHT - 12, "%s tall" % kind)
+		assert_true(rect.size.x > TreeScreen.NODE_SIZE.x * 2, "%s wide" % kind)
+		assert_true(heading.mouse_filter == Control.MOUSE_FILTER_IGNORE, kind)
+		for entry: Dictionary in game.tree:
+			var button: Button = canvas.get_node(NodePath(entry["id"]))
+			var label := "%s off the %s banner" % [entry["id"], kind]
+			assert_true(not button.get_rect().intersects(rect), label)
+
+
+func _open_phone(game: RefCounted) -> SubViewport:
+	return Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))

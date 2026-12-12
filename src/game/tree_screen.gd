@@ -50,8 +50,14 @@ const COLUMN_GAP := 80.0
 const ROW_GAP := 16.0
 ## Extra space above each branch but the first, so the branches read apart.
 const BRANCH_GAP := 16.0
-## Above the first row of each band: room for its heading.
-const HEADING_HEIGHT := 44.0
+## Above the first row of each band: room for its banner.
+const HEADING_HEIGHT := 72.0
+## Clear above and below a band's banner, inside HEADING_HEIGHT.
+const BANNER_MARGIN := 6.0
+const BANNER_FONT_SIZE := 28
+const BANNER_CORNER := 6
+## The banner over the top of the scroll area, for the band scrolled up past its own.
+const STICKY_NAME := "StickyHeading"
 ## The heading of each band, by the kind of its traits.
 const BAND_HEADINGS := {"body": "Body", "sense": "Senses", "metabolism": "Metabolism"}
 ## Right of the last column: room for the "or" of a pair in that column.
@@ -163,6 +169,9 @@ var _cells: Dictionary = {}
 var _bands: Dictionary = {}
 ## Kind → the heading above its band.
 var _headings: Dictionary = {}
+var _sticky: Label
+## The kind the sticky banner shows, or "" while it is hidden.
+var _sticky_kind := ""
 ## The single root of the tree, such as the seed of life, or "".
 var _root_id := ""
 ## Whether the root stands in a row above the tier 1 traits, not in a column of its own.
@@ -235,6 +244,7 @@ func _ready() -> void:
 	tree_drag.covers = [_sheet, _species_sheet] as Array[Control]
 	DragScroll.attach(%DetailsScroll)
 	_build_nodes()
+	_add_sticky_heading()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_show_tree()
 	if _focus != "":
@@ -406,15 +416,12 @@ func _build_nodes() -> void:
 	_place_nodes()
 
 
-## A label above the band. Internal, so it is not one of the trait buttons among the
+## A banner above the band. Internal, so it is not one of the trait buttons among the
 ## canvas's children, and at the front, so it lies behind the buttons.
 func _add_heading(kind: String) -> void:
-	var heading := Label.new()
+	var heading := _new_banner()
 	heading.name = "Heading_%s" % kind
 	heading.text = BAND_HEADINGS.get(kind, kind.capitalize())
-	heading.size = Vector2(NODE_SIZE.x, HEADING_HEIGHT)
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(heading, false, Node.INTERNAL_MODE_FRONT)
 	_headings[kind] = heading
 
@@ -422,6 +429,59 @@ func _add_heading(kind: String) -> void:
 ## The heading above the band of the kind, on the canvas.
 func band_heading(kind: String) -> Label:
 	return _headings[kind]
+
+
+## The kind of the band the sticky banner shows, or "" while it is hidden.
+func sticky_band() -> String:
+	return _sticky_kind
+
+
+## The band names stand out from the small text on the map: light text on the dark fill
+## of the top bar.
+func _new_banner() -> Label:
+	var banner := Label.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PlanetPalette.current()["bar"]
+	style.set_corner_radius_all(BANNER_CORNER)
+	style.content_margin_left = SIDE_PADDING * 2
+	style.content_margin_right = SIDE_PADDING * 2
+	banner.add_theme_stylebox_override("normal", style)
+	banner.add_theme_font_size_override("font_size", BANNER_FONT_SIZE)
+	banner.add_theme_color_override("font_color", Color.WHITE)
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.clip_text = true
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return banner
+
+
+## Over the scroll area, not in it, so it stays at the top while the map moves under it,
+## and below the sheets, which slide over it.
+func _add_sticky_heading() -> void:
+	_sticky = _new_banner()
+	_sticky.name = STICKY_NAME
+	_sticky.visible = false
+	add_child(_sticky)
+	move_child(_sticky, _margin.get_index() + 1)
+	_scroll.get_v_scroll_bar().value_changed.connect(_show_sticky_heading.unbind(1))
+	_scroll.resized.connect(_show_sticky_heading)
+	_show_sticky_heading()
+
+
+## Shows the last band whose banner has scrolled up past the top of the scroll area.
+func _show_sticky_heading() -> void:
+	_sticky_kind = ""
+	var shown_top := -INF
+	for kind: String in _headings:
+		var top: float = (_headings[kind] as Label).position.y
+		if top < _scroll.scroll_vertical and top > shown_top:
+			shown_top = top
+			_sticky_kind = kind
+	_sticky.visible = _sticky_kind != ""
+	if _sticky_kind == "":
+		return
+	_sticky.text = (_headings[_sticky_kind] as Label).text
+	_sticky.position = _scroll.get_global_rect().position - get_global_rect().position
+	_sticky.size = Vector2(_scroll.size.x, HEADING_HEIGHT - 2 * BANNER_MARGIN)
 
 
 ## Places the nodes again when the screen turns from narrow to wide or back.
@@ -462,15 +522,19 @@ func _place_nodes() -> void:
 			at = Vector2(TRUNK_MARGIN + column * (NODE_SIZE.x + COLUMN_GAP), top)
 		(_buttons[id] as Button).position = at
 		far_corner = far_corner.max(at + NODE_SIZE)
-	# Over the first column of the bands, which is clear of lines: they run in the gaps.
+	# From the first column of the bands, which is clear of lines, to the right edge.
 	var heading_x := TRUNK_MARGIN if _narrow else NODE_SIZE.x + COLUMN_GAP
 	if _root_id == "":
 		heading_x = 0.0
 	for kind: String in _headings:
 		var first_row: int = (_bands[kind] as Vector2i).x
 		var top: float = tops[first_row] - HEADING_HEIGHT + (root_room if _narrow else 0.0)
-		(_headings[kind] as Label).position = Vector2(heading_x, top)
+		var heading: Label = _headings[kind]
+		heading.position = Vector2(heading_x, top + BANNER_MARGIN)
+		heading.size = Vector2(far_corner.x - heading_x, HEADING_HEIGHT - 2 * BANNER_MARGIN)
 	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, MAX_SHEET_HEIGHT)
+	if _sticky != null:
+		_show_sticky_heading()
 
 
 ## The x where the lines from a child's parents run along its lane.
