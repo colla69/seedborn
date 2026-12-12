@@ -78,6 +78,29 @@ func test_a_neighbor_that_fits_better_comes_last() -> void:
 func test_no_hint_when_nothing_needs_doing() -> void:
 	var game := _game_on_region_0(FitTraits.full())
 	assert_eq(TurnHint.text(game), "")
+	assert_eq(TurnHint.all(game), [] as Array[String])
+
+
+func test_all_lists_every_hint_in_check_order() -> void:
+	var game := _game_on_region_0(FitTraits.at(33))
+	game.events = [{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]}]
+	game.tree.append({"id": "spare", "name": "Spare", "tier": 1, "requires": {}})
+	game.evolution_points = 12
+	var hints := TurnHint.all(game)
+	assert_eq(hints.size(), 3, "event, shrink and evolve: %s" % [hints])
+	assert_true(hints[0].begins_with("Quake hits"), hints[0])
+	assert_true(hints[1].contains(" shrinks: "), hints[1])
+	assert_eq(hints[2], "You can evolve: 12 EP. Open Evolve.")
+	assert_eq(TurnHint.text(game), hints[0], "text() is the first of all()")
+
+
+func test_can_evolve_with_enough_ep_for_a_tier_1_trait() -> void:
+	var game := _game_on_region_0(FitTraits.full())
+	game.tree.append({"id": "spare", "name": "Spare", "tier": 1, "requires": {}})
+	game.evolution_points = 12
+	assert_true(TurnHint.can_evolve(game), "12 EP pays for the spare trait")
+	game.evolution_points = 0
+	assert_true(not TurnHint.can_evolve(game), "0 EP pays for nothing")
 
 
 ## A game on seed 3 on level lands with fixture, a trait of FitTraits, as the species'

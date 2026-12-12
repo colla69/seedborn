@@ -1,7 +1,7 @@
-## The one hint the map screen shows after a turn: the most urgent problem of the
-## species, with the action that helps. Plain data, so it is tested headless.
+## The hints the map screen shows behind its Hints button: the problems of the species,
+## most urgent first, each with the action that helps. Plain data, so it is tested headless.
 ##
-##   var text := TurnHint.text(game)  # "" when nothing needs doing
+##   var hints := TurnHint.all(game)  # [] when nothing needs doing
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -9,14 +9,29 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 
-## The checks run in this order, and the first that finds something gives the hint.
-static func text(game: RefCounted) -> String:
+## Every hint that applies now, at most one per check, in the order of the checks.
+static func all(game: RefCounted) -> Array[String]:
 	var names := _biome_names()
+	var hints: Array[String] = []
 	for check: Callable in [_event_hint, _shrink_hint, _evolve_hint, _neighbor_hint]:
 		var hint: String = check.call(game, names)
 		if not hint.is_empty():
-			return hint
-	return ""
+			hints.append(hint)
+	return hints
+
+
+## The most urgent hint, or "" when nothing needs doing.
+static func text(game: RefCounted) -> String:
+	var hints := all(game)
+	return "" if hints.is_empty() else hints[0]
+
+
+## True when the species can unlock at least one tree entry now: the badge on Evolve.
+static func can_evolve(game: RefCounted) -> bool:
+	return game.tree.any(
+		func(entry: Dictionary) -> bool:
+			return game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK
+	)
 
 
 ## While every neighbour of the region is closed: the tree entry of the first trait, in
@@ -75,10 +90,9 @@ static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
 
 
 static func _evolve_hint(game: RefCounted, _names: Dictionary) -> String:
-	for entry: Dictionary in game.tree:
-		if game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
-			return "You can evolve: %d EP. Open Evolve." % game.evolution_points
-	return ""
+	if not can_evolve(game):
+		return ""
+	return "You can evolve: %d EP. Open Evolve." % game.evolution_points
 
 
 ## The free neighbor of a held region that fits better than that region, best first.
