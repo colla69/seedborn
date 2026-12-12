@@ -36,6 +36,7 @@ const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const SHED_TEXT := "Shed"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
@@ -89,14 +90,11 @@ const EXCLUSIVE_DASH := 12.0
 const PAIR_SIDE_OFFSET := 8.0
 const OR_RADIUS := 20.0
 const OR_FONT_SIZE := 17
-const OR_BACKGROUND := Color("1e2229")
 ## The details sheet is as tall as its content, up to 60% of the 1280 px screen. Longer
 ## text scrolls inside it. The map has this much room below its last row, so that any
 ## trait can scroll up above the open sheet.
 const MAX_SHEET_HEIGHT := 768.0
 const SLIDE_SECONDS := 0.2
-## Opaque, so the map under the sheet does not show through.
-const SHEET_COLOR := Color("252a33")
 ## The fill of an unlocked trait, by the life chemistry of the game.
 const CHEMISTRY_COLORS := {
 	"carbon": Color("3f8f3a"),
@@ -219,7 +217,8 @@ func _ready() -> void:
 	_canvas.draw.connect(_draw_lines)
 	_canvas.gui_input.connect(_on_canvas_input)
 	var sheet_style := StyleBoxFlat.new()
-	sheet_style.bg_color = SHEET_COLOR
+	# Opaque, so the map under the sheet does not show through.
+	sheet_style.bg_color = PlanetPalette.current()["background"]
 	sheet_style.corner_radius_top_left = 24
 	sheet_style.corner_radius_top_right = 24
 	_sheet.add_theme_stylebox_override("panel", sheet_style)
@@ -604,7 +603,7 @@ func _show_node(entry: Dictionary) -> void:
 	style.border_color = look["outline"]
 	if id == _selected:
 		style.set_border_width_all(SELECTED_BORDER)
-		style.border_color = Color.WHITE
+		style.border_color = PlanetPalette.current()["accent"]
 	for style_name: String in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(style_name, style)
 	for color_name: String in [
@@ -731,7 +730,7 @@ func _draw_exclusive_pair(layer: Control, first_id: String, second_id: String) -
 		)
 	var middle := (points[0] + points[-1]) / 2
 	middle.x = (points[1].x + points[-2].x) / 2
-	layer.draw_circle(middle, OR_RADIUS, OR_BACKGROUND)
+	layer.draw_circle(middle, OR_RADIUS, PlanetPalette.current()["background"])
 	layer.draw_circle(middle, OR_RADIUS, color, false, EXCLUSIVE_WIDTH)
 	var font := layer.get_theme_default_font()
 	var baseline := middle + Vector2(-OR_RADIUS, font.get_ascent(OR_FONT_SIZE) / 2 - 2)

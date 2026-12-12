@@ -5,7 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
-const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 
 ## A biome added to the board later fails here until the Map guide names and explains it.
@@ -96,7 +96,7 @@ func test_the_map_guide_sheet_is_dark_glass() -> void:
 	var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_true(style != null, "the sheet has a flat background")
 	if style != null:
-		assert_eq(style.bg_color, FullScreenSheet.GLASS)
+		assert_eq(style.bg_color, PlanetPalette.current()["glass"])
 	panel.free()
 
 
