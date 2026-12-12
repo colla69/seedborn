@@ -16,7 +16,7 @@
   "bare": {
     "body": ["soft", "shapeless", "boneless", "frail"],
     "metabolism": ["slow", "always hungry", "slow to feed", "sluggish"],
-    "sense": ["blind", "deaf to the world", "sightless", "unseeing"]
+    "sense": ["blind", "dull-sensed", "sightless", "unseeing"]
   },
   "trait": {
     "seed_of_life": "They are a small, plain speck that could still become anything.",
@@ -130,7 +130,7 @@
     "long_sleep": "When food runs out, they curl up and sleep for years."
   },
   "part": {
-    "fins": "Their {material} fins carry them fast through any water.",
+    "fins": "Their {material} fins make them quick.",
     "legs": "They walk far on {material} limbs.",
     "shell": "Their {material} shell shrugs off blows.",
     "hide": "Their {material} skin takes the knocks of the land.",
@@ -147,25 +147,25 @@
     "ears": "Their {material} ears hear whatever moves nearby.",
     "tongue": "Their {material} tongues taste the way to food.",
     "gut": "Their {material} guts break down what others cannot eat.",
-    "lungs": "Their {material} lungs pull breath from the thinnest air.",
+    "lungs": "Their {material} lungs draw deep breaths.",
     "cells": "Their {material} cells split fast, and the young come in swarms.",
     "blood": "Their {material} blood keeps them warm and strong.",
-    "gills": "Their {material} gills let them breathe underwater.",
+    "gills": "Their {material} gills let them breathe in the sea.",
     "gizzard": "Their {material} gizzards grind whatever they swallow.",
     "roots": "Their {material} roots draw food from the ground."
   },
   "closing": {
     "unmet": [
-      "Nothing hunts them yet, because nothing knows they are there.",
-      "No other life has found them yet.",
-      "So far they have the world to themselves.",
-      "Nothing else on this world has crossed their path yet."
+      "Nothing hunts them where they live now.",
+      "Nothing else shares their land yet.",
+      "For now, their land is theirs alone.",
+      "No hunter roams the land they hold."
     ],
     "met": [
-      "They are no longer alone, and others know their scent.",
+      "They are no longer alone.",
       "Other life has found them now, and the world is no longer theirs alone.",
       "Something else shares this world with them now, and it has seen them.",
-      "They have met other life now, and it knows where they live."
+      "They have met other life now."
     ]
   }
 }
