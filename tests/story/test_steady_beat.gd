@@ -9,21 +9,18 @@ const SENTENCE_END := "[.!?](\\s|$)"
 
 
 ## Issue #302: under the lifespan rule most regions reach their food within one skip and
-## stay flat, and seed 47 told four one-sentence stretches out of six, such as "The Open
-## Sea stayed one of their strongholds." Over the seeds of tools/print_stories.gd, no two
-## stretches in a row tell a single sentence.
-func test_no_two_stretches_in_a_row_tell_a_single_sentence() -> void:
+## stay flat, and seed 47 told stretches with almost nothing in them. Since 12 Dec 2026
+## (issue #338) a passage is one or two sentences, so one sentence is a full passage; over
+## the seeds of tools/print_stories.gd, no passage is empty.
+func test_no_passage_is_empty() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	for game: RefCounted in _games():
-		var last := ""
 		for turn: int in PrintStories.STORY_TURNS:
 			ScriptedPlay.play_turn(game)
 			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
 				var text := Narration.text_of(passage)
-				var short := sentence.search_all(text).size() == 1
-				var label := "seed %d, turn %d: %s / %s" % [game.world_seed, turn + 1, last, text]
-				assert_true(not (short and not last.is_empty()), label)
-				last = text if short else ""
+				var label := "seed %d, turn %d" % [game.world_seed, turn + 1]
+				assert_true(sentence.search_all(text).size() >= 1, label)
 
 
 ## Seed 27 told "In the Volcanic Vents, the Ossapax held steady. In the Volcanic Vents,
