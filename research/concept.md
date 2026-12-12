@@ -288,6 +288,9 @@ map at all.
 - Spreading, events, rivals and EP are tuned again on the new map, measured over many
   seeds.
 - Later, maybe: the species knows only the land around it, and the rest is unexplored.
+- Planet events can change the map for good (decided 12 Dec 2026): a lava flow turns
+  plains into a lava field, an ice age spreads the ice, a flood turns lowland into
+  shallows. The map stays alive; which events do it and how often is tuned later.
 
 ## Three chapters
 
@@ -297,7 +300,9 @@ map at all.
 
 - Each chapter has its own GUI and controls.
 - Earlier chapters stay playable and keep changing the later ones. This is the main
-  difference from Spore, where each stage disappears once you move on.
+  difference from Spore, where each stage disappears once you move on. Every chapter
+  keeps running on its own in the background, whether or not the player looks at it
+  (decided 12 Dec 2026).
 - Navigation: tabs for now. A continuous zoom (pinch from cells out to space) may come
   later as the transition between them.
 
@@ -671,8 +676,8 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   - Predators leave a settled hex, and rivals find it harder to take.
   - Civilization changes the land for good, for better and worse: farms turn forest
     into plains, mines poison a hex, and a town too big for its land drains it until
-    its population starves. This answers "can the map change for good?" for chapter 2
-    only; planet events still leave it as it is.
+    its population starves. Planet events change the map for good too (see "World
+    generation").
 - **Peoples from one seed meet as kin** (decided 12 Dec 2026). This answers "how peoples
   from one seed meet" (raised 12 Dec 2026).
   - Kinship sets the mood: the more traits two peoples' bodies share, the friendlier they
@@ -730,15 +735,9 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
-- Can planet events change the map for good, such as a lava flow that turns plains into
-  a lava field? Left for later: it makes the map alive, but harder to plan.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
-- How long is a time skip in each chapter? It grows with the game, but the numbers come
-  from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- Do layers change on their own in the background, or only when the player acts there?
-  The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
   player picks among the 2–3 chemistries the planet allows, a first decision that keeps
   the random start. The prototype seeds it for now and keeps the list of possible
