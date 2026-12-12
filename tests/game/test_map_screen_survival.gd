@@ -6,6 +6,7 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 
 const FitTraits := preload("res://tests/game/fit_traits.gd")
@@ -91,16 +92,66 @@ func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() ->
 	screen.free()
 
 
-func test_seed_42_shows_a_hint_after_the_first_turn() -> void:
+## Seed 42 has a hint after its first turn: Hints lists it, the news above the map does not.
+func test_seed_42_lists_its_hint_in_hints_not_in_the_news() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	_end_turn(screen)
 	var hint := TurnHint.text(game)
 	assert_true(not hint.is_empty(), "seed 42 has a hint")
-	var news: Label = screen.get_node("%EventNews")
-	assert_true(news.visible and news.text.contains(hint), news.text)
+	var news: String = screen.get_node("%EventNews").text
+	assert_true(not news.contains(hint), news)
+	assert_true(screen.get_node("%HintDot").visible, "the dot on Hints")
+	screen.get_node("%HintButton").pressed.emit()
+	var panel: Control = screen.get_node("HintPanel")
+	assert_true(panel.visible, "the Hints popup opens")
+	assert_true(panel.lines().has(hint), "%s" % [panel.lines()])
+	assert_true(not screen.clock_runs(), "the clock waits while Hints is open")
+	screen.get_node("%HintButton").pressed.emit()
+	assert_true(not panel.visible, "a second tap closes it")
 	assert_true(screen.get_node("%TopBar/%Survival").text.begins_with("Life: "), "survival line")
 	screen.free()
+
+
+func test_the_evolve_badge_shows_while_the_species_can_evolve() -> void:
+	var game := _game_with_a_spare_trait()
+	game.evolution_points = 12
+	var screen := _open_screen(game)
+	var badge: Control = screen.get_node("%EvolveBadge")
+	assert_true(TurnHint.can_evolve(game), "12 EP pays for the spare trait")
+	assert_true(badge.visible, "the badge shows")
+	assert_eq(badge.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	var dot: StyleBoxFlat = badge.get_theme_stylebox("panel")
+	assert_eq(dot.bg_color, PlanetPalette.current()["accent"], "the planet's accent")
+	screen.free()
+
+
+func test_the_evolve_badge_hides_with_0_ep() -> void:
+	var game := _game_with_a_spare_trait()
+	game.evolution_points = 0
+	var screen := _open_screen(game)
+	assert_true(not TurnHint.can_evolve(game), "0 EP pays for nothing")
+	assert_true(not screen.get_node("%EvolveBadge").visible, "the badge hides")
+	screen.free()
+
+
+## The badge follows the EP on each step of the clock, not only at the end of a skip.
+func test_the_evolve_badge_hides_on_a_step_once_the_ep_are_gone() -> void:
+	var game := _game_with_a_spare_trait()
+	game.evolution_points = 12
+	var screen := _open_screen(game)
+	game.evolution_points = 0
+	screen._on_step_ran()
+	assert_true(not screen.get_node("%EvolveBadge").visible, "the badge hides after a step")
+	screen.free()
+
+
+## Seed 42 whose species holds one fitting trait, with one tier 1 trait left to unlock.
+func _game_with_a_spare_trait() -> RefCounted:
+	var game := GameState.new_game(42, true)
+	game.tree = [_fits(), {"id": "spare", "name": "Spare", "tier": 1, "requires": {}}]
+	game.unlocked = ["fits"] as Array[String]
+	return game
 
 
 func test_tapping_a_region_tells_which_stats_it_grows_by() -> void:
