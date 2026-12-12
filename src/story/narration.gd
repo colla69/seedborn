@@ -28,6 +28,7 @@ const Passage := preload("res://src/story/passage.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
+const SteadyBeat := preload("res://src/story/steady_beat.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -475,16 +476,14 @@ func _advance(thread: Dictionary, index: int) -> void:
 
 ## For a stretch told in fewer than MIN_SENTENCES: builds of the open repeat threads not
 ## told yet, oldest first, past their limit, until the passage has MIN_SENTENCES, since a
-## filler line would say nothing. Fewer when no more threads go on.
+## filler line would say nothing. Then a steady region's beat, if it is still short.
 func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
 	var beats: Array[Dictionary] = []
 	for thread: Dictionary in _open:
 		if _sentences(told + beats) >= MIN_SENTENCES:
 			break
 		var kind: Dictionary = _kinds[thread["id"]]
-		if not kind.has("repeat") or thread["next"] != BUILD:
-			continue
-		if _names_a_return(thread, told):
+		if not kind.has("repeat") or thread["next"] != BUILD or _names_a_return(thread, told):
 			continue
 		var is_told := told.any(
 			func(b: Dictionary) -> bool:
@@ -499,6 +498,7 @@ func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
 		beat["text"] = _filled(case["lines"][beat["line"]], thread["slots"])
 		if _fits(told + beats, beat):
 			beats.append(beat)
+	beats.append_array(SteadyBeat.filling(self, game, told + beats))
 	return beats
 
 

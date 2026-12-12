@@ -1411,6 +1411,23 @@
       "Some of them would not keep away from the land they had left."
     ]}
   ],
+  "steady": [
+    {"fact": "region_levelled", "lines": [
+      "In the {region}, their numbers stayed as they were. Year after year, the land fed the same crowd.",
+      "The {region} fed as many of them as before. Their crowd there neither grew nor shrank.",
+      "Life in the {region} went on at its own pace. There were about as many of them as before.",
+      "Their numbers in the {region} held steady. The land had room for as many as before.",
+      "In the {region}, their crowd kept its size. The land fed that many, and no more.",
+      "Their crowd in the {region} stayed the same size. The land went on feeding them."
+    ], "spoken": [
+      "In one of their lands, their numbers stayed as they were. Year after year, the land fed the same crowd.",
+      "One of their lands fed as many of them as before. Their crowd there neither grew nor shrank.",
+      "Life in one of their lands went on at its own pace. There were about as many of them as before.",
+      "Their numbers in one of their lands held steady. The land had room for as many as before.",
+      "In one of their lands, their crowd kept its size. The land fed that many, and no more.",
+      "Their crowd in one of their lands stayed the same size. The land went on feeding them."
+    ]}
+  ],
   "shed": [
     {"fact": "shed", "lines": [
       "In those years, {trait} faded from their young. They did not miss it.",
