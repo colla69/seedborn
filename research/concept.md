@@ -370,6 +370,22 @@ of this section, they win.
     The hints stay, behind a lightbulb button in the top bar: a dot on it while hints
     wait, and a tap lists them all, most urgent first. When the species can evolve, a
     badge on the Evolve button says so. The way-out hint on a tapped home hex stays.
+  - **The hints become "What's happening?"** (decided 12 Dec 2026, from sketches the
+    owner liked): the place to go for answers about what is going on. Time keeps running
+    while it is open.
+    - The page is sorted by questions: Right now (the urgent hints, as before), Why is
+      my life rising or falling? (the two or three biggest causes, such as a land that
+      is too cold or a rival taking a region), What's coming? (events on their way with
+      a countdown, rivals moving closer), and What can I do? (traits that would help,
+      better land next door).
+    - Every line has a short "why" under it and an arrow that goes there: the map
+      centres on the hex, or the tree opens on the trait.
+    - Tapping a line opens its answer: what causes it, with the game's real numbers,
+      what would help (a trait or a move, and what it would change), and buttons to
+      show it on the map or open the tree.
+    - At the bottom, "How it works": short answers to the rules (EP, fit, why regions
+      shrink, rivals, events, the way off the planet), filled with the game's own
+      numbers. The question about map marks opens the Map guide.
   - A choice (an event, a rival meeting, a fight) docks as a card just above the bottom
     bar, not as a popup over the screen (decided 12 Dec 2026). Time stays stopped until
     the player answers, but the map, the hex info, Evolve and the tree all still work, so
