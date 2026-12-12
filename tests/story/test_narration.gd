@@ -96,7 +96,7 @@ func test_the_first_stretches_tell_passages_of_three_sentences_or_more() -> void
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	assert_true(not _data().has("quiet"), "the data still has filler lines")
 	for seed_value: int in FIRST_STRETCH_SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		var game := PlayedGames.new_game(seed_value, true)
 		for turn: int in FIRST_STRETCHES:
 			ScriptedPlay.play_turn(game)
 			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
@@ -495,7 +495,7 @@ func test_seed_42_tells_its_first_volcano_in_order() -> void:
 
 
 func _texts(seed_value: int, turns: int) -> Array[String]:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+	var game := PlayedGames.new_game(seed_value, seed_value % 2 == 0)
 	var texts: Array[String] = []
 	for turn: int in turns:
 		ScriptedPlay.play_turn(game)

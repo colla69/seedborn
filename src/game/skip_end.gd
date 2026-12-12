@@ -5,20 +5,24 @@
 ##   SkipEnd.clear_points(game)
 ##   SkipEnd.pay_step(game, step)
 ##   SkipEnd.feed_predators(game)
+##   SkipEnd.log_points(game)
 extends RefCounted
 
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const Records := preload("res://src/game/records.gd")
 const POPULATION_SCALE := preload("res://src/core/population_scale.gd").POPULATION_SCALE
 const POINTS_BASE := "base"
 const POINTS_PRESSURE := "pressure"
 const POINTS_EVENT := "event"
 const POINTS_TRAIT := "trait"
+const POINTS_RECORD := "record"
 ## The skip's total that each source of points adds to.
 const TOTALS := {
 	POINTS_BASE: "last_base_points",
 	POINTS_PRESSURE: "last_pressure_points",
 	POINTS_EVENT: "last_survival_points",
 	POINTS_TRAIT: "last_trait_points",
+	POINTS_RECORD: "last_record_points",
 }
 
 
@@ -31,7 +35,8 @@ static func clear_points(game: RefCounted) -> void:
 ## Pays one inner step its share of each amount a skip pays, worked out on the populations
 ## after the step, so the four shares add up to a skip's amount. Base points are
 ## game.BASE_POINTS, of no region, and one for each region held. The survival points of
-## events come whole at the last step, since events end on a skip.
+## events come whole at the last step, since events end on a skip. Records pay at the step
+## the total population first reaches them, see pay_records().
 static func pay_step(game: RefCounted, step: int) -> void:
 	game.last_step_points.clear()
 	var steps: int = game.SKIP_STEPS
@@ -47,12 +52,46 @@ static func pay_step(game: RefCounted, step: int) -> void:
 		var survival := survival_by_region(game)
 		for region_id: int in survival:
 			_pay(game, region_id, POINTS_EVENT, survival[region_id])
+	pay_records(game)
+
+
+## Pays Records.POINTS, of no region, for each mark of Records.MARKS the total population
+## reaches for the first time this game, and logs each record.
+static func pay_records(game: RefCounted) -> void:
+	var reached := Records.passed(game.total_population())
+	while game.records_passed < reached:
+		var mark: int = Records.MARKS[game.records_passed]
+		game.records_passed += 1
+		_pay(game, game.NO_REGION, POINTS_RECORD, Records.POINTS)
+		var text := "Record: %s alive, +%d EP" % [game.grouped(mark), Records.POINTS]
+		game._log(game.HISTORY_POINTS, text)
 
 
 ## This step's whole share of points per skip, so the shares of all steps add up to the
 ## points. PopulationScale.step_share() would round them to whole POPULATION_SCALE.
 static func _share(per_skip: int, step: int, steps: int) -> int:
 	return floori(per_skip * (step + 1) / float(steps)) - floori(per_skip * step / float(steps))
+
+
+## The skip's points in the history: the events that ended, the survivors' points and the
+## points gained in all.
+static func log_points(game: RefCounted) -> void:
+	for event: Dictionary in game.events:
+		if event["end_turn"] == game.turn:
+			game._log(game.HISTORY_EVENT, "%s ends" % game._event_name(event))
+	if game.last_survival_points > 0:
+		game._log(game.HISTORY_EVENT, "Survivors: +%d EP" % game.last_survival_points)
+	var gained := 0
+	for total: String in TOTALS.values():
+		gained += game.get(total)
+	var text := (
+		"+%d EP: %d base, %d pressure" % [gained, game.last_base_points, game.last_pressure_points]
+	)
+	if game.last_survival_points > 0:
+		text += ", %d survivors" % game.last_survival_points
+	if game.last_record_points > 0:
+		text += ", %d records" % game.last_record_points
+	game._log(game.HISTORY_POINTS, text)
 
 
 static func _pay(game: RefCounted, region_id: int, source: String, amount: int) -> void:

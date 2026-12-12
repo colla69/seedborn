@@ -39,6 +39,8 @@ func test_rounding_keeps_whole_hundreds() -> void:
 ## 2026): the same points, and every population 100 times as big.
 func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	var game: RefCounted = GameState.new_game(42, true)
+	# Records came after the scale; with every record paid the game plays as it did then.
+	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
 	var pressure := 0
 	var gained := 0
 	for turn: int in 10:

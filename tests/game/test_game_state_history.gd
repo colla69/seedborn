@@ -17,7 +17,9 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 	for entry: Dictionary in [
 		_entry(1, "event", "Volcano announced: in about %s" % GameState.years_text(3), -1),
 		_entry(4, "event", "Volcano hits Plains", START),
-		_entry(1, "points", "+3 EP: 3 base, 0 pressure", -1),
+		_entry(1, "points", "Record: 2,000 alive, +3 EP", -1),
+		_entry(1, "points", "+6 EP: 3 base, 0 pressure, 3 records", -1),
+		_entry(2, "points", "+3 EP: 3 base, 0 pressure", -1),
 		_entry(4, "region", "Gained Deep Caves", NEIGHBOR),
 		_entry(4, "action", "Spread to Deep Caves: 2,000 went, 500 died on the way", NEIGHBOR),
 		_entry(4, "region", "Left Deep Caves", NEIGHBOR),

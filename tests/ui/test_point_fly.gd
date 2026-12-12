@@ -37,7 +37,7 @@ func test_each_source_has_its_own_colour() -> void:
 		GameState.POINTS_PRESSURE,
 		GameState.POINTS_EVENT,
 		GameState.POINTS_TRAIT,
-		PointFly.POINTS_RECORD,
+		GameState.POINTS_RECORD,
 		PointFly.POINTS_SPARK,
 	]
 	var colors := {}
