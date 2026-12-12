@@ -12,23 +12,23 @@
     ],
     "liquid": {
       "water": [
-        "Grey seas of water wrap the land, and the tides never rest.",
+        "Grey seas of water wrap the land from coast to coast.",
         "Water fills the low places and gathers into wide, slow seas.",
-        "Rain falls, rivers run, and the seas take it all back."
+        "Rivers run down from the high ground, and the seas take it all back."
       ],
       "ammonia": [
-        "Ammonia seas lie flat and sharp-smelling between the coasts.",
+        "Ammonia seas lie flat and clear between the coasts.",
         "The seas are ammonia, pale and stinging, and they never freeze.",
-        "Ammonia pools in every basin and steams where the land is warm."
+        "Ammonia pools in every basin and creeps into the cracks of the rock."
       ],
       "methane": [
         "Methane seas sit still and oily, and nothing stirs them.",
-        "Rain of methane drips into seas that barely ripple.",
+        "Methane runs down the slopes into seas that barely ripple.",
         "Dark methane lakes spread across the lowlands like spilled ink."
       ],
       "molten_rock": [
         "Seas of lava glow along the coasts and crust over at the edges.",
-        "The seas are molten rock, slow and orange, and they hiss at the shore.",
+        "The seas are molten rock, slow and orange, and they eat at the shore.",
         "Lava fills the low ground, and the land floats on fire."
       ],
       "none": [
