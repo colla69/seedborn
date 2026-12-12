@@ -88,6 +88,32 @@ will a battle for power ensue?"
   one line per thread.
 - The writer agent writes the lines and reviews the change.
 
+Decided on 12 Dec 2026: passages are **short and fade away**. Why: the owner found the
+text too long, too plain and taking too much of the phone screen. Where this clashes with
+"several sentences" (1 Dec 2026) above, this wins.
+- A passage is one or two vivid sentences, about 25 words at most. It still tells one
+  moment as cause and effect, but it shows what happened instead of explaining the rules:
+  "The volcano woke. Half the Plains went quiet."
+- The story strip fades out after about 6 seconds, or when the voice has finished,
+  whichever is later. The history and the book keep every passage.
+- No empty lines: a sentence that tells the player nothing new is cut.
+- Trait descriptions are rewritten the same way: shorter and more vivid. The writer
+  agent writes them.
+
+Decided on 12 Dec 2026: the **species sheet tells who the species is**.
+- It opens with the lifespan: "The <Name> live about N years."
+- Then a short description built from the seed, so it exists before any trait: where the
+  speck landed (the biome) and what kind of world it is (sky, gravity, climate). The
+  owner's example of the tone: "They began as a speck that fell into the Plains of a
+  heavy, dim world. Soft, slow and blind. Nothing hunts them yet, because nothing knows
+  they are there."
+- Each trait kind (body, sense, metabolism, origin) owns one sentence. A new trait
+  rewrites its kind's sentence, so the description stays about 4 to 5 sentences and
+  always describes the species as it is now.
+- The writer agent writes the sentence pieces into a data file while the game is built.
+  The game picks them with the seed, so the same seed gives the same page and nothing is
+  written live.
+
 Decided on 30 Nov 2026: when the species spreads or moves back into a land the story
 told them gone from, by a flight or an event that found the land empty, the book and the
 turn text say they went back ("Some of them went back into the Plains."). The line for
@@ -305,8 +331,18 @@ of this section, they win.
     The hints stay, behind a lightbulb button in the top bar: a dot on it while hints
     wait, and a tap lists them all, most urgent first. When the species can evolve, a
     badge on the Evolve button says so. The way-out hint on a tapped home hex stays.
-  - A choice (an event, a rival meeting, a fight) opens as a popup over the screen.
-    Popups and panels (stats, history, map guide, voice, intro) are very dark glass:
+  - A choice (an event, a rival meeting, a fight) docks as a card just above the bottom
+    bar, not as a popup over the screen (decided 12 Dec 2026). Time stays stopped until
+    the player answers, but the map, the hex info, Evolve and the tree all still work, so
+    the player can check first: evolve a trait that saves the population, or see there are
+    not enough EP and move away instead.
+    The card holds only the choice (decided 12 Dec 2026): a title that names what it is
+    about, one short line, and two buttons that name the action and its target, such as
+    "A few young were born with Frost Tail" / "Thick fur on a long tail. It may not
+    last." / [Keep Frost Tail] [Let Frost Tail go], or "Volcano in the Plains" / [Flee to
+    the Shallows] [Hold the ground]. The story passage goes to the story strip, never
+    into the card.
+    Panels (stats, history, map guide, voice, intro) are very dark glass:
     almost opaque, with the screen beneath only just showing through.
   - A fight leaves a mark on its hex until the next stretch of time starts, so the
     player sees where it happened.
