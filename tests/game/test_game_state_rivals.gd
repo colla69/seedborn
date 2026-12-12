@@ -24,7 +24,7 @@ func test_a_spread_into_a_rival_region_wins_it_when_the_species_is_stronger() ->
 	var game := _game_with_fight(["fits"], ["fits", "never"])
 	game.evolution_points = 0
 	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION), "a fight needs no points")
-	assert_eq(game.populations, {SPECIES_REGION: 10, RIVAL_REGION: 10})
+	assert_eq(game.populations, {SPECIES_REGION: 1000, RIVAL_REGION: 1000})
 	assert_eq(game.rival_at(RIVAL_REGION), GameState.NO_RIVAL)
 	assert_eq(game.evolution_points, 0, "a fight costs no points")
 
@@ -33,16 +33,16 @@ func test_a_spread_into_a_rival_region_loses_when_the_rival_is_stronger() -> voi
 	var game := _game_with_fight(["fits", "never"], ["fits"])
 	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION))
 	assert_eq(game.populations.keys(), [SPECIES_REGION])
-	assert_eq(game.populations[SPECIES_REGION], 10)
+	assert_eq(game.populations[SPECIES_REGION], 1000)
 	assert_eq(game.rival_at(RIVAL_REGION), 0)
 	game.end_turn()
-	assert_eq(game.last_deaths[RIVAL_REGION][GameState.DEATH_RIVALS], 10, "the attackers died")
+	assert_eq(game.last_deaths[RIVAL_REGION][GameState.DEATH_RIVALS], 1000, "the attackers died")
 	assert_eq(game.last_deaths[SPECIES_REGION][GameState.DEATH_RIVALS], 0)
 
 
 func test_a_stronger_rival_takes_a_species_region_and_the_deaths_are_its_own() -> void:
 	var game := _game_with_fight(["fits", "never"], ["fits"])
-	game.rivals[0]["populations"][RIVAL_REGION] = 60
+	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	var taken := false
 	for _turn: int in 40:
 		var before: int = game.populations.get(SPECIES_REGION, 0)
@@ -94,7 +94,7 @@ func _rival_among_predators(rival_traits: Array[String]) -> RefCounted:
 	var game := _game_with_fight(["fits", "clam_shell"], rival_traits)
 	for id: String in ["clam_shell", "plain"]:
 		game.tree.append({"id": id, "name": id.capitalize(), "tier": 1, "requires": {}})
-	game.rivals[0]["populations"][RIVAL_REGION] = 60
+	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	game.predators = {RIVAL_REGION: {"kind": "reef_snapper", "count": 10}}
 	return game
 

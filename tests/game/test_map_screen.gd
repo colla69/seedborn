@@ -51,7 +51,7 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	quarter.merge({"id": "quarter", "tier": 1})
 	game.tree = [fits, quarter]
 	game.unlocked = ["fits"] as Array[String]
-	game.populations = {0: 100}
+	game.populations = {0: 10000}
 	var screen := _open_screen(game)
 	assert_eq(_last_points_on_debug(game), "Last 1,000 years: none yet")
 	MapClock.run_skip(screen)
@@ -62,13 +62,13 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
 	# the size left, times 25 / 100 / 3, of pressure.
 	var size: int = game.populations[0]
-	var pressure := floori(size * 25 / 100.0 / 3)
+	var pressure := floori(size / 100.0 * 25 / 100.0 / 3)
 	assert_true(pressure > 0, "pressure on %d" % size)
 	assert_eq(
 		_last_points_on_debug(game),
 		"Last 1,000 years: +3 base (2 + 1 region), +%d pressure" % pressure
 	)
-	game.populations[1] = 50
+	game.populations[1] = 5000
 	MapClock.run_skip(screen)
 	assert_eq(
 		_last_points_on_debug(game),
@@ -92,7 +92,7 @@ func _last_points_on_debug(game: RefCounted) -> String:
 func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
-	game.populations = {7: 24}
+	game.populations = {7: 2400}
 	game.evolution_points = 3
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
@@ -102,19 +102,20 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	assert_eq(board.lit, RegionMap.neighbors_of(7))
 	assert_true(not menu.visible, "no menu before a target")
 	board.region_tapped.emit(target)
-	assert_eq(game.populations, {7: 24}, "tapping a neighbor only opens the menu")
+	assert_eq(game.populations, {7: 2400}, "tapping a neighbor only opens the menu")
 	assert_true(menu.visible, "menu on the target")
 	# Of those who go, those whose travel fit fails them die on the way; the second line names
 	# the stats that weigh most for the trip.
 	assert_eq(
 		screen.get_node("%SpreadChoice").text,
-		"Spread\n12 go, 9 arrive, 12 stay\nSEN 5 · FER 5 · SPD 5"
+		"Spread\n1,200 go, 900 arrive, 1,200 stay\nSEN 5 · FER 5 · SPD 5"
 	)
 	assert_eq(
-		screen.get_node("%MoveChoice").text, "Move\nall 24 go, 19 arrive\nSEN 5 · STL 5 · SPD 5"
+		screen.get_node("%MoveChoice").text,
+		"Move\nall 2,400 go, 1,900 arrive\nSEN 5 · STL 5 · SPD 5"
 	)
 	screen.get_node("%SpreadChoice").pressed.emit()
-	assert_eq(game.populations, {7: 12, target: 9}, "as the menu said")
+	assert_eq(game.populations, {7: 1200, target: 900}, "as the menu said")
 	assert_eq(game.evolution_points, 3, "a spread costs no points")
 	assert_eq(board.selected, -1)
 	assert_true(not menu.visible, "the menu closes after acting")
@@ -124,31 +125,31 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 func test_move_in_the_menu_moves_the_whole_population() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
-	game.populations = {7: 10}
+	game.populations = {7: 1000}
 	game.evolution_points = 0
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(7)
 	board.region_tapped.emit(target)
 	screen.get_node("%MoveChoice").pressed.emit()
-	assert_eq(game.populations, {target: 8}, "all go, and a travel fit below 100 loses some")
+	assert_eq(game.populations, {target: 800}, "all go, and a travel fit below 100 loses some")
 	assert_eq(game.evolution_points, 0)
 	screen.free()
 
 
 func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
-	game.populations = {0: 30, 1: GameState.MAX_POPULATION - 20}
+	game.populations = {0: 3000, 1: GameState.MAX_POPULATION - 2000}
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
 	assert_eq(
 		screen.get_node("%MoveChoice").text,
-		"Move\n20 go, 16 arrive, 10 stay\nSEN 5 · STL 5 · SPD 5"
+		"Move\n2,000 go, 1,600 arrive, 1,000 stay\nSEN 5 · STL 5 · SPD 5"
 	)
 	screen.get_node("%MoveChoice").pressed.emit()
-	assert_eq(game.populations, {0: 10, 1: GameState.MAX_POPULATION - 4}, "as the menu said")
+	assert_eq(game.populations, {0: 1000, 1: GameState.MAX_POPULATION - 400}, "as the menu said")
 	game.populations[1] = GameState.MAX_POPULATION
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
@@ -159,7 +160,7 @@ func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 
 func test_spread_and_move_without_points_are_open() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
-	game.populations = {0: 10}
+	game.populations = {0: 1000}
 	game.evolution_points = 0
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
@@ -167,10 +168,10 @@ func test_spread_and_move_without_points_are_open() -> void:
 	board.region_tapped.emit(1)
 	var spread: Button = screen.get_node("%SpreadChoice")
 	assert_true(not spread.disabled, "0 EP can spread")
-	assert_eq(spread.text, "Spread\n5 go, 3 arrive, 5 stay\nSEN 5 · FER 5 · SPD 5")
+	assert_eq(spread.text, "Spread\n500 go, 300 arrive, 500 stay\nSEN 5 · FER 5 · SPD 5")
 	assert_true(not screen.get_node("%MoveChoice").disabled, "0 EP can move")
 	spread.pressed.emit()
-	assert_eq(game.populations, {0: 5, 1: 3})
+	assert_eq(game.populations, {0: 500, 1: 300})
 	assert_eq(game.evolution_points, 0)
 	screen.free()
 
@@ -185,7 +186,7 @@ func test_a_small_population_cannot_spread_and_says_why() -> void:
 	board.region_tapped.emit(1)
 	var spread: Button = screen.get_node("%SpreadChoice")
 	assert_true(spread.disabled, "too few to spread")
-	assert_eq(spread.text, "Spread\nneeds 4 here")
+	assert_eq(spread.text, "Spread\nneeds 400 here")
 	screen.free()
 
 
@@ -200,7 +201,7 @@ func test_tap_where_nothing_can_go_lights_nothing_and_says_why() -> void:
 	board.region_tapped.emit(0)
 	assert_eq(board.lit, [] as Array[int])
 	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("To spread: a population of 4."), info)
+	assert_true(info.contains("To spread: a population of 400."), info)
 	assert_true(not info.contains("EP"), info)
 	board.region_tapped.emit(1)
 	var move: Button = screen.get_node("%MoveChoice")
@@ -215,7 +216,7 @@ func test_tap_where_nothing_can_go_lights_nothing_and_says_why() -> void:
 func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> void:
 	var game := GameState.new_game(42, true)
 	var neighbors: Array[int] = RegionMap.neighbors_of(7)
-	game.populations = {7: 10}
+	game.populations = {7: 1000}
 	game.evolution_points = 3
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
@@ -242,7 +243,7 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	_tap(phone, (screen.get_node("%TopBar/%Turn") as Control).get_global_rect().get_center())
 	assert_true(not menu.visible, "a tap outside closes the menu")
 	assert_eq(board.selected, 7, "and keeps the selection")
-	assert_eq(game.populations, {7: 10})
+	assert_eq(game.populations, {7: 1000})
 	phone.free()
 
 

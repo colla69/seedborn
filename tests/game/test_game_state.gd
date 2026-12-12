@@ -9,7 +9,7 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 func test_new_game_has_ten_in_the_start_region() -> void:
 	var game := GameState.new_game(42, true)
 	var start := RegionMap.start_region(42, game.planet, game.region_map)
-	assert_eq(game.populations, {start: 10})
+	assert_eq(game.populations, {start: 1000})
 	assert_eq(game.turn, 1)
 	assert_eq(game.evolution_points, GameState.START_POINTS)
 
@@ -40,7 +40,7 @@ func test_new_game_gets_three_base_points_in_its_first_turn() -> void:
 
 func test_five_regions_held_give_seven_base_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations = {0: 10, 1: 10, 2: 10, 3: 10, 4: 10}
+	game.populations = {0: 1000, 1: 1000, 2: 1000, 3: 1000, 4: 1000}
 	game.end_turn()
 	assert_eq(game.last_regions_held, 5)
 	assert_eq(game.last_base_points, 7)
@@ -49,9 +49,9 @@ func test_five_regions_held_give_seven_base_points() -> void:
 
 func test_base_points_ignore_population_size() -> void:
 	var small := _game_with_traits([FitTraits.full()])
-	small.populations = {0: 1}
+	small.populations = {0: 100}
 	var full := _game_with_traits([FitTraits.full()])
-	full.populations = {0: 100}
+	full.populations = {0: 10000}
 	small.end_turn()
 	full.end_turn()
 	assert_eq(small.last_base_points, 3)
@@ -60,7 +60,7 @@ func test_base_points_ignore_population_size() -> void:
 
 func test_full_fit_gives_only_base_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations[0] = 50
+	game.populations[0] = 5000
 	game.end_turn()
 	# One region held: 2 + 1 = 3.
 	assert_eq(game.last_base_points, 3)
@@ -71,20 +71,20 @@ func test_full_fit_gives_only_base_points() -> void:
 func test_low_fit_that_survives_gives_pressure_points() -> void:
 	var game := _game_with_traits([FitTraits.at(25)])
 	assert_eq(game.fit(0), 25)
-	game.populations[0] = 20
+	game.populations[0] = 2000
 	game.end_turn()
-	# Base 2 + 1 region = 3. Pressure size * 25 / 100 / 3.
+	# Base 2 + 1 region = 3. Pressure size * 25 / 100 / 3, per 100 individuals.
 	var size: int = game.populations[0]
 	assert_true(size > 0, "it survives")
 	assert_eq(game.last_base_points, 3)
-	assert_eq(game.last_pressure_points, floori(size * 25 / 100.0 / 3.0))
+	assert_eq(game.last_pressure_points, floori(size / 100.0 * 25 / 100.0 / 3.0))
 	assert_true(game.last_pressure_points > 0, "barely fitting still earns points")
 	assert_eq(game.evolution_points, 3 + game.last_pressure_points)
 
 
 func test_population_that_dies_gives_no_pressure_points() -> void:
 	var game := _game_with_traits([FitTraits.none()])
-	game.populations[0] = 1
+	game.populations[0] = 100
 	game.end_turn()
 	assert_eq(game.populations, {})
 	assert_eq(game.last_pressure_points, 0)
@@ -94,26 +94,26 @@ func test_population_that_dies_gives_no_pressure_points() -> void:
 
 func test_spread_moves_half_to_a_neighbor_for_no_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations = {0: 9, 1: 95}
+	game.populations = {0: 900, 1: 9500}
 	game.evolution_points = 0
 	assert_true(game.spread(0, 6), "0 and 6 are neighbors")
-	assert_eq(game.populations, {0: 5, 1: 95, 6: 4})
+	assert_eq(game.populations, {0: 500, 1: 9500, 6: 400})
 	assert_eq(game.evolution_points, 0)
 
 
 func test_spread_into_a_population_adds_up_to_the_cap() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations = {0: 9, 1: 98}
+	game.populations = {0: 900, 1: 9800}
 	assert_true(game.spread(0, 1), "spread into 1")
-	assert_eq(game.populations, {0: 5, 1: 100})
+	assert_eq(game.populations, {0: 500, 1: 10000})
 
 
 func test_spread_that_is_not_allowed_changes_nothing() -> void:
 	var cases := [
-		{"why": "not a neighbor", "from": 0, "to": 2, "size": 10, "points": 3},
-		{"why": "population under 4", "from": 0, "to": 1, "size": 3, "points": 0},
-		{"why": "population under 4 with points", "from": 0, "to": 1, "size": 3, "points": 30},
-		{"why": "no population", "from": 7, "to": 1, "size": 10, "points": 3},
+		{"why": "not a neighbor", "from": 0, "to": 2, "size": 1000, "points": 3},
+		{"why": "population under 4", "from": 0, "to": 1, "size": 300, "points": 0},
+		{"why": "population under 4 with points", "from": 0, "to": 1, "size": 300, "points": 30},
+		{"why": "no population", "from": 7, "to": 1, "size": 1000, "points": 3},
 	]
 	for entry: Dictionary in cases:
 		var game := _game_with_traits([FitTraits.full()])
@@ -126,25 +126,25 @@ func test_spread_that_is_not_allowed_changes_nothing() -> void:
 
 func test_move_empties_the_source_and_fills_the_neighbor() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations = {0: 9}
+	game.populations = {0: 900}
 	game.evolution_points = 0
 	assert_true(game.move(0, 6), "0 and 6 are neighbors")
-	assert_eq(game.populations, {6: 9})
+	assert_eq(game.populations, {6: 900})
 	assert_eq(game.evolution_points, 0, "a move costs no points")
 
 
 func test_move_into_a_population_leaves_behind_what_does_not_fit() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations = {0: 9, 1: 95}
+	game.populations = {0: 900, 1: 9500}
 	assert_true(game.move(0, 1), "move into 1")
-	assert_eq(game.populations, {0: 4, 1: 100})
+	assert_eq(game.populations, {0: 400, 1: 10000})
 
 
 func test_move_that_is_not_allowed_changes_nothing() -> void:
 	var cases := [
-		{"why": "not a neighbor", "from": 0, "to": 2, "populations": {0: 10}, "points": 1},
-		{"why": "no population", "from": 7, "to": 1, "populations": {0: 10}, "points": 1},
-		{"why": "target full", "from": 0, "to": 1, "populations": {0: 10, 1: 100}, "points": 1},
+		{"why": "not a neighbor", "from": 0, "to": 2, "populations": {0: 1000}, "points": 1},
+		{"why": "no population", "from": 7, "to": 1, "populations": {0: 1000}, "points": 1},
+		{"why": "target full", "from": 0, "to": 1, "populations": {0: 1000, 1: 10000}, "points": 1},
 	]
 	for entry: Dictionary in cases:
 		var game := _game_with_traits([FitTraits.full()])
@@ -185,6 +185,6 @@ func _game_with_traits(traits: Array) -> RefCounted:
 		game.tree.append(entry)
 		game.unlocked.append(entry["id"])
 	game.starting_count = traits.size()
-	game.populations = {0: 10}
+	game.populations = {0: 1000}
 	game.evolution_points = 0
 	return FitTraits.level_lands(OpenMap.all_open(game))

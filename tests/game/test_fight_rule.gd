@@ -36,25 +36,25 @@ func test_a_stronger_species_wins_an_attack_it_lost_with_the_same_fit() -> void:
 	_give_species(game, {"strength": 1})
 	assert_eq(game.fit(RIVAL_REGION), fit_before, "the same fit")
 	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION))
-	assert_eq(game.populations, {SPECIES_REGION: 10, RIVAL_REGION: 10}, "won the region")
+	assert_eq(game.populations, {SPECIES_REGION: 1000, RIVAL_REGION: 1000}, "won the region")
 	assert_eq(game.rival_at(RIVAL_REGION), game.NO_RIVAL)
 
 
 func test_a_rival_with_a_higher_attack_score_takes_the_species_region() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
 	_give_rival(game, {"cunning": 1})
-	RivalTurn._fight(game, 0, SPECIES_REGION, 7)
+	RivalTurn._fight(game, 0, SPECIES_REGION, 700)
 	assert_true(not game.populations.has(SPECIES_REGION), "the species lost the region")
-	assert_eq(game.rivals[0]["populations"][SPECIES_REGION], 7, "the attackers moved in")
-	assert_eq(game.contact.fight_deaths[SPECIES_REGION], 20, "all who lived there died")
+	assert_eq(game.rivals[0]["populations"][SPECIES_REGION], 700, "the attackers moved in")
+	assert_eq(game.contact.fight_deaths[SPECIES_REGION], 2000, "all who lived there died")
 
 
 func test_a_rival_with_a_lower_attack_score_loses_its_attackers() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
 	_give_species(game, {"toughness": 1})
-	RivalTurn._fight(game, 0, SPECIES_REGION, 7)
-	assert_eq(game.populations, {SPECIES_REGION: 20}, "the species held")
-	assert_eq(game.rivals[0]["populations"], {RIVAL_REGION: 10}, "the 7 attackers are gone")
+	RivalTurn._fight(game, 0, SPECIES_REGION, 700)
+	assert_eq(game.populations, {SPECIES_REGION: 2000}, "the species held")
+	assert_eq(game.rivals[0]["populations"], {RIVAL_REGION: 1000}, "the 700 attackers are gone")
 	assert_true(game.contact.fights[-1]["won"], "the species won its defense")
 
 

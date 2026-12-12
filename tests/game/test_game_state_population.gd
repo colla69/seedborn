@@ -10,7 +10,7 @@ func test_region_with_full_fit_grows() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	assert_eq(game.fit(0), 100)
 	game.end_turn()
-	assert_true(game.populations[0] > 10, str(game.populations))
+	assert_true(game.populations[0] > 1000, str(game.populations))
 
 
 func test_region_with_no_fit_starves_over_a_few_turns() -> void:
@@ -19,7 +19,7 @@ func test_region_with_no_fit_starves_over_a_few_turns() -> void:
 	game.end_turn()
 	assert_true(game.last_deaths[0][GameState.DEATH_HUNGER] > 0, str(game.last_deaths))
 	assert_true(game.last_births[0] < game.last_deaths[0][GameState.DEATH_AGE], "not replaced")
-	assert_true(game.populations.get(0, 0) < 10, str(game.populations))
+	assert_true(game.populations.get(0, 0) < 1000, str(game.populations))
 	for _turn: int in 4:
 		game.end_turn()
 	assert_eq(game.populations, {})
@@ -28,17 +28,17 @@ func test_region_with_no_fit_starves_over_a_few_turns() -> void:
 func test_small_group_at_half_fit_grows() -> void:
 	var game := _game_with_traits([FitTraits.at(50)])
 	assert_eq(game.fit(0), 50)
-	game.populations[0] = 1
+	game.populations[0] = 100
 	game.end_turn()
-	assert_true(game.populations[0] > 1, str(game.populations))
+	assert_true(game.populations[0] > 100, str(game.populations))
 
 
 func test_no_region_goes_over_one_hundred() -> void:
 	var game := _game_with_traits([FitTraits.full()])
-	game.populations[0] = 95
+	game.populations[0] = 9500
 	for _turn: int in 5:
 		game.end_turn()
-		assert_true(game.populations[0] <= 100, str(game.populations))
+		assert_true(game.populations[0] <= 10000, str(game.populations))
 
 
 ## These traits leave every stat but Cunning at 0, so the species lives 30 years and
@@ -83,33 +83,33 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.events = [{"event_id": "x", "start_turn": 1, "end_turn": 1, "regions": [0]}]
 	game.event_types = {"x": {"name": "Ash fall", "modifiers": {}, "scope": "regional"}}
-	game.populations = {0: 100, 1: 40}
-	assert_eq(GameState.food(100), 80)
+	game.populations = {0: 10000, 1: 4000}
+	assert_eq(GameState.food(100), 8000)
 	game.end_turn()
 	# Region 0 starts 20 above its food of 80 and is hit by the event. Its species lives
 	# 30 years, so in the first step all 100 die of age, and the event's cut of births
 	# leaves 62 born; then it loses 8 of hunger (150% of 20, rounded up) and 1 of the
 	# event (10%, halved by an event fit of 100), each a quarter of a skip's share.
-	assert_eq(game.last_steps[0][0], 53)
+	assert_eq(game.last_steps[0][0], 5300)
 	var deaths: Dictionary = game.last_deaths[0]
 	for cause: String in [GameState.DEATH_AGE, GameState.DEATH_HUNGER, GameState.DEATH_EVENTS]:
 		assert_true(deaths[cause] > 0, "%s: %s" % [cause, deaths])
 	assert_eq(deaths[GameState.DEATH_PREDATORS], 0)
 	assert_eq(deaths[GameState.DEATH_RIVALS], 0)
 	var other: Dictionary = game.last_deaths[1]
-	assert_true(other[GameState.DEATH_AGE] >= 40, "a generation a step: %s" % [other])
+	assert_true(other[GameState.DEATH_AGE] >= 4000, "a generation a step: %s" % [other])
 	assert_eq(other[GameState.DEATH_EVENTS], 0, "no event")
 	var lost: int = 0
 	for count: int in game.last_deaths[0].values():
 		lost += count
-	assert_eq(game.populations[0], 100 + game.last_births[0] - lost, "the counts add up")
+	assert_eq(game.populations[0], 10000 + game.last_births[0] - lost, "the counts add up")
 
 
 func test_seasons_swing_births_by_region_and_turn() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	var births := {}
 	for _turn: int in 3:
-		game.populations = {0: 50, 1: 50, 2: 50, 3: 50}
+		game.populations = {0: 5000, 1: 5000, 2: 5000, 3: 5000}
 		game.end_turn()
 		for region_id: int in game.last_births:
 			births[game.last_births[region_id]] = true
@@ -132,7 +132,7 @@ func test_a_skip_runs_its_inner_steps_and_ends_on_the_last() -> void:
 	game.end_turn()
 	assert_eq(game.last_steps.size(), GameState.SKIP_STEPS)
 	assert_eq(game.last_steps[-1], game.populations, "the skip ends on its last step")
-	var sizes := {10: true}
+	var sizes := {1000: true}
 	for step: Dictionary in game.last_steps:
 		sizes[step[0]] = true
 	assert_eq(sizes.size(), GameState.SKIP_STEPS + 1, "a growing group changes every step")
@@ -160,7 +160,7 @@ func _game_with_traits(traits: Array) -> RefCounted:
 		game.tree.append(entry)
 		game.unlocked.append(entry["id"])
 	game.starting_count = traits.size()
-	game.populations = {0: 10}
+	game.populations = {0: 1000}
 	# These tests count the other causes of death; test_game_state_predators.gd counts this one.
 	game.predators = {}
 	return FitTraits.without_drift(FitTraits.level_lands(game))

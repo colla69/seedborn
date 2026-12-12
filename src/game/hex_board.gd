@@ -385,8 +385,22 @@ func _circle_radius(radius: float, population: float) -> float:
 	return radius * MAX_CIRCLE * sqrt(population / float(GameState.MAX_POPULATION))
 
 
+## A number of individuals as the map shows it: plain below 1,000, then thousands with
+## one decimal below 10,000, such as "8.2k" or "3k", then whole thousands, such as "10k".
+## Rounded down, so a full region never shows more than it holds.
+static func short_number(number: int) -> String:
+	if number < 1000:
+		return str(number)
+	if number < 10000:
+		var tenths := floori(number / 100.0)
+		var whole := floori(tenths / 10.0)
+		var decimal := tenths % 10
+		return "%dk" % whole if decimal == 0 else "%d.%dk" % [whole, decimal]
+	return "%dk" % floori(number / 1000.0)
+
+
 func _draw_number(font: Font, center: Vector2, number: int) -> void:
-	var text := str(number)
+	var text := short_number(number)
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
 	var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR)

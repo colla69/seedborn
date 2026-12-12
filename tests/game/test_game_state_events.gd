@@ -46,8 +46,8 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	var game := _game_with_quake_on_region_0(1, 1)
 	game.events[0]["regions"] = [0, 1, 2]
 	# The quake cuts births below the deaths of age: region 0 shrinks but survives with
-	# 100, 2 dies with 1. Region 1 is empty.
-	game.populations = {0: 100, 2: 1}
+	# 10,000, 2 dies with 100. Region 1 is empty.
+	game.populations = {0: 10000, 2: 100}
 	game.end_turn()
 	assert_eq(game.populations.keys(), [0])
 	assert_eq(game.last_survival_points, GameState.EVENT_SURVIVAL_POINTS)
@@ -66,12 +66,12 @@ func test_flee_sends_what_does_not_fit_the_best_refuge_on_to_the_next() -> void:
 	game.land_weights["rich_test_land"] = {FitTraits.CARRIER: 2}
 	game.opened_by["rich_test_land"] = game.unlocked.duplicate()
 	assert_true(game.fit(1) > game.fit(6), "region 1 is the best refuge")
-	game.populations = {0: 60, 1: 80}
+	game.populations = {0: 6000, 1: 8000}
 	game.pending_choice = 0
 	assert_true(game.flee())
 	assert_true(not game.populations.has(0), "all left the quake: %s" % [game.populations])
 	assert_eq(game.populations[1], GameState.MAX_POPULATION)
-	assert_eq(game.total_population(), 140)
+	assert_eq(game.total_population(), 14000)
 
 
 ## Seeds 3 and 10 once fled with every refuge full, left some in the path, and the book
@@ -79,14 +79,14 @@ func test_flee_sends_what_does_not_fit_the_best_refuge_on_to_the_next() -> void:
 func test_no_flight_when_the_refuges_lack_room_for_all() -> void:
 	var game := _game_with_quake_on_region_0(4, 4)
 	var neighbors: Array = game.region_map.regions[0]["neighbors"]
-	game.populations = {0: 60}
+	game.populations = {0: 6000}
 	for neighbor: int in neighbors:
-		game.populations[neighbor] = GameState.MAX_POPULATION - 10
+		game.populations[neighbor] = GameState.MAX_POPULATION - 1000
 	game.pending_choice = 0
-	assert_true(neighbors.size() * 10 < 60, "the neighbors hold fewer than 60 more")
+	assert_true(neighbors.size() * 1000 < 6000, "the neighbors hold fewer than 6,000 more")
 	assert_true(not game.can_flee())
 	assert_true(not game.flee())
-	assert_eq(game.populations[0], 60)
+	assert_eq(game.populations[0], 6000)
 
 
 ## Seed 0 once fled a volcano into a land the methane rain struck, and the book later
@@ -100,7 +100,7 @@ func test_a_flight_never_runs_into_another_regional_event() -> void:
 	game.events.append({"event_id": "quake", "start_turn": 5, "end_turn": 6, "regions": rained})
 	game.pending_choice = 0
 	assert_true(game.flee())
-	assert_eq(game.populations, {open: 10})
+	assert_eq(game.populations, {open: 1000})
 
 
 ## Seed 4 once fled a quake out of two lands, and the story counted only the land most of
@@ -114,7 +114,7 @@ func test_a_flight_out_of_two_lands_counts_both_as_left() -> void:
 			break
 	assert_true(other != NO_REGION, "region 0 has a neighbor of another name")
 	game.events[0]["regions"] = [0, other]
-	game.populations = {0: 30, other: 5}
+	game.populations = {0: 3000, other: 500}
 	game.pending_choice = 0
 	assert_true(game.flee())
 	var name: String = game._region_names[other]
@@ -152,7 +152,7 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	_give_species(game, FitTraits.full())
 	game.starting_count = 1
-	game.populations = {0: 10}
+	game.populations = {0: 1000}
 	# These tests count what events do; test_game_state_predators.gd counts what predators do.
 	game.predators = {}
 	game.evolution_points = 0

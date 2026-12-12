@@ -7,8 +7,7 @@
 ## filler line: an open repeat thread goes on instead. Every line has a written form,
 ## "text", which names regions and events, and a spoken form, "spoken", for the voice,
 ## which names none.
-## The threads and their lines are in data/threads.json; the facts they name are the FACTS
-## below, read from the game state.
+## The threads and lines are in data/threads.json; the FACTS below are read from the game.
 ## Plain data, no nodes: the lines are picked with the seed, so the same seed and the same
 ## choices give the same story. The record keeps every beat told and every choice noted,
 ## oldest first, for the book (src/story/book.gd).
@@ -29,6 +28,7 @@ const HomeLands := preload("res://src/story/home_lands.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
+const PopulationScale := preload("res://src/core/population_scale.gd")
 const DEFAULT_PATH := "res://data/threads.json"
 const BEATS: Array[String] = ["open", "build", "peak", "close"]
 const OPEN := 0
@@ -181,12 +181,12 @@ const FACTS: Array[String] = [
 const NUMBERS_FACTS: Array[String] = [
 	"region_boom", "region_hungry", "region_crashed", "region_levelled", "region_full"
 ]
-const FEW := 5
-const THRIVING := 60
+const FEW := 5 * PopulationScale.POPULATION_SCALE
+const THRIVING := 60 * PopulationScale.POPULATION_SCALE
 const BOOM_PERCENT := 25
 const CRASH_PERCENT := 25
-const LEVEL_BAND := 2
-const AGE_MANY := 5
+const LEVEL_BAND := 2 * PopulationScale.POPULATION_SCALE
+const AGE_MANY := 5 * PopulationScale.POPULATION_SCALE
 ## The counts of regions held at which the species' range is worth a thread. Every new
 ## record would open it again each time it closed.
 const WIDE: Array[int] = [3, 6, 10, 15]

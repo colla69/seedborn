@@ -6,7 +6,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 
-const SIZE := 60
+const SIZE := 6000
 const FIT := 100
 const SHORT_LIFE := 30
 const LONG_LIFE := 1000

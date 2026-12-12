@@ -7,6 +7,7 @@
 extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const PopulationScale := preload("res://src/core/population_scale.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
@@ -15,7 +16,7 @@ const MAX_RIVALS := 3
 ## Traits a rival gets beyond the seed of life and the one that opens its home.
 const MIN_EXTRA_TRAITS := 1
 const MAX_EXTRA_TRAITS := 2
-const START_POPULATION := 10
+const START_POPULATION := 10 * PopulationScale.POPULATION_SCALE
 const NAME_STARTS: Array[String] = [
 	"Vel", "Ossa", "Kir", "Mau", "Thren", "Ula", "Zor", "Pell", "Quo", "Ny", "Brask", "Ilu"
 ]
