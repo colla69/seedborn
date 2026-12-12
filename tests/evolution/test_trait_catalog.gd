@@ -6,6 +6,8 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 ## Tier 1 traits that only one chemistry can grow: 3 each, but silicon has one more for
 ## each of its lava-free worlds (methane seas and dry).
 const OWN_TRAIT_COUNTS := {"silicon": 5}
+## Short and vivid, shown as the note on a trait card (concept, "The story", 12 Dec 2026).
+const MAX_DESCRIPTION_WORDS := 15
 
 
 func _trait(overrides: Dictionary) -> Dictionary:
@@ -20,6 +22,18 @@ func _trait(overrides: Dictionary) -> Dictionary:
 	}
 	entry.merge(overrides, true)
 	return entry
+
+
+func test_every_shipped_description_is_one_short_line() -> void:
+	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
+	for entry: Dictionary in catalog.traits:
+		var description := String(entry["description"]).strip_edges()
+		var words := description.split(" ", false).size()
+		assert_true(words > 0, entry["id"] + " has no description")
+		assert_true(
+			words <= MAX_DESCRIPTION_WORDS,
+			"%s has %d words: %s" % [entry["id"], words, description]
+		)
 
 
 func test_shipped_catalog_loads_without_errors() -> void:

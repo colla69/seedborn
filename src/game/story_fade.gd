@@ -43,6 +43,16 @@ func restart() -> void:
 		_tween.tween_property(_strip, "modulate:a", 1.0, _fade_seconds)
 
 
+## Puts the text on the label. Only a new text restarts the countdown, so showing the same
+## passage again does not keep the strip up.
+func tell(label: Label, text: String) -> void:
+	var told := text.strip_edges()
+	if told == label.text:
+		return
+	label.text = told
+	restart()
+
+
 ## Runs the countdown on by seconds of real time. Once it is over and the voice has
 ## finished the passage, the strip fades out and hides. The countdown waits while the strip
 ## is hidden, such as behind a choice's card, so the passage still shows after the answer.

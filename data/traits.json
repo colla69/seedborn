@@ -2,7 +2,7 @@
   {
     "id": "seed_of_life",
     "name": "Seed of Life",
-    "description": "A small, plain speck of life that can become anything the planet allows.",
+    "description": "A pale speck on bare ground, soft and shapeless, waiting.",
     "kind": "origin",
     "tier": 0,
     "after": [],
@@ -11,7 +11,7 @@
   {
     "id": "glow_eyes",
     "name": "Glow Eyes",
-    "description": "Big shining eyes that drink in a bright sky.",
+    "description": "Two wide lamps of eyes, gold-rimmed, that never seem to blink.",
     "does": "to see far under a bright sky",
     "kind": "sense",
     "tier": 1,
@@ -22,7 +22,7 @@
   {
     "id": "tremor_whiskers",
     "name": "Tremor Whiskers",
-    "description": "Long whiskers that feel every footstep in the dark.",
+    "description": "Whiskers longer than the body, trembling at the slightest hum below.",
     "does": "to feel every footstep in the dark",
     "kind": "sense",
     "tier": 1,
@@ -33,7 +33,7 @@
   {
     "id": "heat_pits",
     "name": "Heat Pits",
-    "description": "Warm-seeing dimples that spot prey on a cold night.",
+    "description": "Rows of shallow dimples along the snout, faintly warm to the touch.",
     "does": "to spot warm prey on a cold night",
     "kind": "sense",
     "tier": 1,
@@ -44,7 +44,7 @@
   {
     "id": "spark_feelers",
     "name": "Spark Feelers",
-    "description": "Antennae that taste the crackle of radiation in the air.",
+    "description": "Twin antennae that fizz and crackle when the sky turns harsh.",
     "does": "to taste the crackle of rays in the air",
     "kind": "sense",
     "tier": 1,
@@ -55,7 +55,7 @@
   {
     "id": "echo_horn",
     "name": "Echo Horn",
-    "description": "A hollow horn that hoots and listens for the bounce.",
+    "description": "A hollow, curled horn on the brow that hums like a bottle.",
     "does": "to find their way by the bounce of a hoot",
     "kind": "sense",
     "tier": 1,
@@ -66,7 +66,7 @@
   {
     "id": "drift_fronds",
     "name": "Drift Fronds",
-    "description": "Feathery fronds that read the tide in still ammonia seas.",
+    "description": "Feathery fronds that sway out from the head like slow pale smoke.",
     "does": "to read the tide in still ammonia seas",
     "kind": "sense",
     "tier": 1,
@@ -77,7 +77,7 @@
   {
     "id": "squat_shell",
     "name": "Squat Shell",
-    "description": "A low, heavy dome that laughs at crushing gravity.",
+    "description": "A low, heavy dome pressed flat to the ground like a stone.",
     "does": "to stand firm under crushing weight",
     "kind": "body",
     "tier": 1,
@@ -88,7 +88,7 @@
   {
     "id": "stilt_legs",
     "name": "Stilt Legs",
-    "description": "Tall, spindly legs that only light gravity can carry.",
+    "description": "Legs like dry reeds, absurdly long, swaying with each careful step.",
     "does": "to stride tall where the ground pulled lightly",
     "kind": "body",
     "tier": 1,
@@ -99,7 +99,7 @@
   {
     "id": "glider_flaps",
     "name": "Glider Flaps",
-    "description": "Skin flaps that ride a thick, heavy sky.",
+    "description": "Loose skin stretched between the limbs, rippling like wet sailcloth.",
     "does": "to ride a thick, heavy sky",
     "kind": "body",
     "tier": 1,
@@ -114,7 +114,7 @@
   {
     "id": "fin_tail",
     "name": "Fin Tail",
-    "description": "A wide paddle tail for zipping through open water.",
+    "description": "A broad paddle tail, flicking side to side, never quite still.",
     "does": "to zip through open water",
     "kind": "body",
     "tier": 1,
@@ -125,7 +125,7 @@
   {
     "id": "dust_scales",
     "name": "Dust Scales",
-    "description": "Dry, rattling scales that keep a body whole on a planet with no seas.",
+    "description": "Dry scales, dull as old bark, that rattle like falling grit.",
     "does": "to keep whole on dry ground with no seas",
     "kind": "body",
     "tier": 1,
@@ -136,7 +136,7 @@
   {
     "id": "fluff_coat",
     "name": "Fluff Coat",
-    "description": "A puffy coat that traps heat on a frozen world.",
+    "description": "A puffed-up coat so thick the body almost vanishes inside it.",
     "does": "to hold their heat on frozen ground",
     "kind": "body",
     "tier": 1,
@@ -150,7 +150,7 @@
   {
     "id": "mirror_hide",
     "name": "Mirror Hide",
-    "description": "A shiny skin that bounces harsh rays away.",
+    "description": "Skin polished bright as a puddle, flashing the sky back at itself.",
     "does": "to turn harsh rays away",
     "kind": "body",
     "tier": 1,
@@ -161,7 +161,7 @@
   {
     "id": "sun_sail",
     "name": "Sun Sail",
-    "description": "A back fin that soaks up sunlight like a leaf.",
+    "description": "A tall green fin along the back, tilting to follow the light.",
     "does": "to feed on sunlight like a leaf",
     "kind": "metabolism",
     "tier": 1,
@@ -172,7 +172,7 @@
   {
     "id": "rad_belly",
     "name": "Rad Belly",
-    "description": "A glowing gut that eats radiation for breakfast.",
+    "description": "A belly that glows faint blue through the skin after every meal.",
     "does": "to eat the rays that fell on them",
     "kind": "metabolism",
     "tier": 1,
@@ -183,7 +183,7 @@
   {
     "id": "lava_gut",
     "name": "Lava Gut",
-    "description": "A furnace stomach that burns hot rocks for food.",
+    "description": "A gut that hisses and smokes, with ember light behind the ribs.",
     "does": "to burn hot rocks for food",
     "kind": "metabolism",
     "tier": 1,
@@ -194,7 +194,7 @@
   {
     "id": "slow_burner",
     "name": "Slow Burner",
-    "description": "A sleepy body that lives for ages on a thin, cold breath.",
+    "description": "A cool, drowsy body that breathes once where others breathe twenty.",
     "does": "to live for ages on a thin, cold breath",
     "kind": "metabolism",
     "tier": 1,
@@ -205,7 +205,7 @@
   {
     "id": "air_sipper",
     "name": "Air Sipper",
-    "description": "Frilly gills that pull food straight from a rich sky.",
+    "description": "Frilly pink gills that flutter open on the neck like ruffled lace.",
     "does": "to pull food straight from a rich sky",
     "kind": "metabolism",
     "tier": 1,
@@ -216,7 +216,7 @@
   {
     "id": "brine_filter",
     "name": "Brine Filter",
-    "description": "Comb-like teeth that sieve tiny morsels from the sea.",
+    "description": "A mouth full of fine combs, crusted white with dried salt.",
     "does": "to sieve tiny morsels from the sea",
     "kind": "metabolism",
     "tier": 1,
@@ -227,7 +227,7 @@
   {
     "id": "rock_licker",
     "name": "Rock Licker",
-    "description": "A rough tongue that scrapes minerals off bare stone.",
+    "description": "A long, rasping tongue, gray and grainy as a whetstone.",
     "does": "to scrape a meal off bare stone",
     "kind": "metabolism",
     "tier": 1,
@@ -238,7 +238,7 @@
   {
     "id": "stubby_legs",
     "name": "Stubby Legs",
-    "description": "Short, sturdy legs that carry a body over open ground.",
+    "description": "Four short, thick legs, wobbly at first, then planted and sure.",
     "does": "to walk out over open ground",
     "kind": "body",
     "tier": 1,
@@ -249,7 +249,7 @@
   {
     "id": "grip_claws",
     "name": "Grip Claws",
-    "description": "Hooked claws that climb steep rock and sharp crystal.",
+    "description": "Curved black hooks on every toe, scratched bright at the tips.",
     "does": "to climb steep rock and sharp crystal",
     "kind": "body",
     "tier": 1,
@@ -260,7 +260,7 @@
   {
     "id": "burrow_claws",
     "name": "Burrow Claws",
-    "description": "Broad claws that dig down into the dark under the ground.",
+    "description": "Broad, shovel-flat claws caked with soil up to the elbow.",
     "does": "to dig down into the dark under the ground",
     "kind": "body",
     "tier": 1,
@@ -271,7 +271,7 @@
   {
     "id": "paddle_flippers",
     "name": "Paddle Flippers",
-    "description": "Flat flippers that push a body through any sea.",
+    "description": "Flat, rubbery flippers that slap the sea and leave wide ripples.",
     "does": "to push through any sea",
     "kind": "body",
     "tier": 1,
@@ -282,7 +282,7 @@
   {
     "id": "frost_feet",
     "name": "Frost Feet",
-    "description": "Wide, furry feet that walk on ice without freezing.",
+    "description": "Wide, hairy feet like snowshoes, rimed white between the toes.",
     "does": "to walk on ice without freezing",
     "kind": "body",
     "tier": 1,
@@ -293,7 +293,7 @@
   {
     "id": "heat_soles",
     "name": "Heat Soles",
-    "description": "Thick, stony soles that walk on hot ground.",
+    "description": "Thick gray soles, cracked like dry clay and smelling faintly of smoke.",
     "does": "to walk on hot ground",
     "kind": "body",
     "tier": 1,
@@ -304,7 +304,7 @@
   {
     "id": "scent_tendrils",
     "name": "Scent Tendrils",
-    "description": "Soft tendrils that sniff out food on the wind.",
+    "description": "Soft pink tendrils that curl and twitch toward every passing breeze.",
     "does": "to sniff out food on the wind",
     "kind": "sense",
     "tier": 1,
@@ -315,7 +315,7 @@
   {
     "id": "jelly_body",
     "name": "Jelly Body",
-    "description": "A wobbly, squishy body that squeezes through any crack.",
+    "description": "A clear, quivering body that slumps and pours like warm syrup.",
     "does": "to squeeze through any crack",
     "kind": "body",
     "tier": 1,
@@ -326,7 +326,7 @@
   {
     "id": "quick_gut",
     "name": "Quick Gut",
-    "description": "A fast, hungry gut that eats almost anything.",
+    "description": "A rumbling belly that is never full, always growling for more.",
     "does": "to eat almost anything",
     "kind": "metabolism",
     "tier": 1,
@@ -337,7 +337,7 @@
   {
     "id": "magnet_sense",
     "name": "Magnet Sense",
-    "description": "An inner compass that always knows where north is.",
+    "description": "A dark speck behind the eyes that tugs, always the same way.",
     "does": "to always know where north lay",
     "kind": "sense",
     "tier": 1,
@@ -348,7 +348,7 @@
   {
     "id": "plated_hide",
     "name": "Plated Hide",
-    "description": "Overlapping iron plates, heavy as a knight's armor.",
+    "description": "Overlapping iron-gray plates that clank softly with every breath.",
     "does": "to shrug off bites under heavy plates",
     "kind": "body",
     "tier": 1,
@@ -359,7 +359,7 @@
   {
     "id": "rust_lungs",
     "name": "Rust Lungs",
-    "description": "Lungs that rust the air and live on the heat it gives.",
+    "description": "Lungs stained orange-brown, each breath leaving red dust on the lips.",
     "does": "to live on the heat of rusting air",
     "kind": "metabolism",
     "tier": 1,
@@ -370,7 +370,7 @@
   {
     "id": "spark_talk",
     "name": "Spark Talk",
-    "description": "Little zaps that pass the news from one creature to the next.",
+    "description": "Tiny blue flickers that jump between bodies when they press close.",
     "does": "to pass the news from one to the next",
     "kind": "sense",
     "tier": 1,
@@ -381,7 +381,7 @@
   {
     "id": "coil_tail",
     "name": "Coil Tail",
-    "description": "A springy coil tail that stores a shock for enemies.",
+    "description": "A tight spiral tail that buzzes when touched, like an angry nest.",
     "does": "to shock anything that came too close",
     "kind": "body",
     "tier": 1,
@@ -392,7 +392,7 @@
   {
     "id": "current_sipper",
     "name": "Current Sipper",
-    "description": "A body that drinks the tiny currents in a salty sea.",
+    "description": "Smooth skin that tingles in the sea, drinking without a mouth.",
     "does": "to drink the tiny currents of a salty sea",
     "kind": "metabolism",
     "tier": 1,
@@ -406,7 +406,7 @@
   {
     "id": "prism_eyes",
     "name": "Prism Eyes",
-    "description": "Crystal eyes that split light into every color.",
+    "description": "Faceted crystal eyes that throw little rainbows on the ground below.",
     "does": "to see light split into every color",
     "kind": "sense",
     "tier": 1,
@@ -417,7 +417,7 @@
   {
     "id": "facet_shell",
     "name": "Facet Shell",
-    "description": "A glittering shell that nothing can scratch.",
+    "description": "A shell cut in flat, glittering faces, bright as broken ice.",
     "does": "to wear a shell that nothing could scratch",
     "kind": "body",
     "tier": 1,
@@ -428,7 +428,7 @@
   {
     "id": "light_lattice",
     "name": "Light Lattice",
-    "description": "A see-through body that stores sunlight for the long night.",
+    "description": "A glassy body with a soft glow still caught inside at night.",
     "does": "to store sunlight for the long night",
     "kind": "metabolism",
     "tier": 1,
@@ -439,7 +439,7 @@
   {
     "id": "heat_shimmer",
     "name": "Heat Shimmer",
-    "description": "Skin that feels the shimmer of heat rising from the ground.",
+    "description": "Thin, rippled skin that prickles wherever the air above the ground wavers.",
     "does": "to feel the heat rising from the ground",
     "kind": "sense",
     "tier": 1,
@@ -450,7 +450,7 @@
   {
     "id": "magma_crust",
     "name": "Magma Crust",
-    "description": "A crust of rock that heals itself in a dip of lava.",
+    "description": "A black rock crust, seamed with orange where the cracks glow.",
     "does": "to heal their crust in a dip of lava",
     "kind": "body",
     "tier": 1,
@@ -461,7 +461,7 @@
   {
     "id": "lava_lungs",
     "name": "Lava Lungs",
-    "description": "Glowing lungs that breathe the fumes of a lava sea.",
+    "description": "Glowing lungs that light the throat red on every slow exhale.",
     "does": "to breathe the fumes of a lava sea",
     "kind": "metabolism",
     "tier": 1,
@@ -472,7 +472,7 @@
   {
     "id": "frost_chimes",
     "name": "Frost Chimes",
-    "description": "Glassy spines that ring when something walks the methane shore.",
+    "description": "Glassy spines along the back that tinkle in the slightest wind.",
     "does": "to hear what walked the methane shore",
     "kind": "sense",
     "tier": 1,
@@ -483,7 +483,7 @@
   {
     "id": "dust_grinder",
     "name": "Dust Grinder",
-    "description": "A stone gizzard that grinds the dust of a dry world into food.",
+    "description": "A heavy stone gizzard that crunches and churns like a millstone.",
     "does": "to grind dust into food",
     "kind": "metabolism",
     "tier": 1,
@@ -494,7 +494,7 @@
   {
     "id": "vent_feelers",
     "name": "Vent Feelers",
-    "description": "Feelers that find warm vents in the pitch dark.",
+    "description": "Pale, blind feelers, warm at the tips, waving in the dark by the vents.",
     "does": "to find warm vents in the pitch dark",
     "kind": "sense",
     "tier": 1,
@@ -505,7 +505,7 @@
   {
     "id": "acid_spit",
     "name": "Acid Spit",
-    "description": "A sour gob that melts through any shell.",
+    "description": "A green, bubbling gob that hisses and smokes where it lands.",
     "does": "to melt through any shell",
     "kind": "body",
     "tier": 1,
@@ -516,7 +516,7 @@
   {
     "id": "stink_belly",
     "name": "Stink Belly",
-    "description": "A smelly gut that burns sulfur for food.",
+    "description": "A swollen yellow belly that smells of rotten eggs from far away.",
     "does": "to burn sulfur for food",
     "kind": "metabolism",
     "tier": 1,
@@ -527,7 +527,7 @@
   {
     "id": "thorn_hide",
     "name": "Thorn Hide",
-    "description": "The soft skin toughens into a hide of sharp thorns, heavy but safe.",
+    "description": "The soft skin roughens, then bristles with short, sharp thorns.",
     "does": "to keep biters off with sharp thorns",
     "kind": "body",
     "tier": 2,
@@ -539,7 +539,7 @@
   {
     "id": "briar_back",
     "name": "Briar Back",
-    "description": "The thorns grow into a thicket on the back that no jaw can bite through.",
+    "description": "Thorns crowd into a wild tangle, snagging leaves and grit as they pass.",
     "does": "to carry a thicket no jaw could bite through",
     "kind": "body",
     "tier": 3,
@@ -551,7 +551,7 @@
   {
     "id": "spring_limbs",
     "name": "Spring Limbs",
-    "description": "Rubbery, coiled limbs that fling the body far in one hop.",
+    "description": "Coiled, rubbery limbs that squeeze tight, then snap straight with a twang.",
     "does": "to fling themselves far in one hop",
     "kind": "body",
     "tier": 2,
@@ -563,7 +563,7 @@
   {
     "id": "bound_runner",
     "name": "Bound Runner",
-    "description": "The springy limbs carry the whole herd across a plain in one day.",
+    "description": "The springs grow long, and the herd moves in great rolling bounds.",
     "does": "to cross a whole plain in one day",
     "kind": "body",
     "tier": 3,
@@ -575,7 +575,7 @@
   {
     "id": "clam_shell",
     "name": "Clam Shell",
-    "description": "Minerals from the sea harden the soft body into two shells that snap shut.",
+    "description": "Two ridged shells, sea-white and hinged, that clap shut at a shadow.",
     "does": "to snap shut in a hard double shell",
     "kind": "body",
     "tier": 2,
@@ -587,7 +587,7 @@
   {
     "id": "reef_fortress",
     "name": "Reef Fortress",
-    "description": "The shells grow together into a reef that the whole colony lives inside.",
+    "description": "Shells fused into ridges and towers, small faces peering from every hole.",
     "does": "to live, all of them, inside one reef",
     "kind": "body",
     "tier": 3,
@@ -599,7 +599,7 @@
   {
     "id": "dart_fins",
     "name": "Dart Fins",
-    "description": "Stiff little fins that shoot a light body through the sea.",
+    "description": "Stiff little fins, sharp-edged, that blur when the body shoots off.",
     "does": "to shoot through the sea",
     "kind": "body",
     "tier": 2,
@@ -611,7 +611,7 @@
   {
     "id": "wave_racer",
     "name": "Wave Racer",
-    "description": "The fins grow long and strong enough to race across a whole ocean.",
+    "description": "Long, blade-like fins that slice the swell, leaving a white wake behind.",
     "does": "to race across a whole ocean",
     "kind": "body",
     "tier": 3,
@@ -623,7 +623,7 @@
   {
     "id": "scent_map",
     "name": "Scent Map",
-    "description": "A nose so sharp that it remembers every smell on the way home.",
+    "description": "Nostrils wide and wet, flaring at every trail left on the ground.",
     "does": "to smell their way home from anywhere",
     "kind": "sense",
     "tier": 2,
@@ -634,7 +634,7 @@
   {
     "id": "mind_bloom",
     "name": "Mind Bloom",
-    "description": "A swollen brain that makes plans out of the smells it remembers.",
+    "description": "A swollen, folded head, heavy with old smells and slow thoughts.",
     "does": "to make plans out of the smells they remembered",
     "kind": "sense",
     "tier": 3,
@@ -645,7 +645,7 @@
   {
     "id": "ground_ears",
     "name": "Ground Ears",
-    "description": "Flat pads on the feet that hear every step through the rock, where no air carries sound.",
+    "description": "Broad, flat pads on each foot, pressed to the rock to listen.",
     "does": "to hear every step through the rock",
     "kind": "sense",
     "tier": 2,
@@ -656,7 +656,7 @@
   {
     "id": "quake_map",
     "name": "Quake Map",
-    "description": "Remembers how every footstep shakes the ground, so it knows who walks where.",
+    "description": "Feet always still, head tilted, reading the faint shudders in the stone.",
     "does": "to know who walked where by the shaking of the ground",
     "kind": "sense",
     "tier": 3,
@@ -667,7 +667,7 @@
   {
     "id": "gut_garden",
     "name": "Gut Garden",
-    "description": "The hungry gut keeps tiny helpers that digest what nothing else can.",
+    "description": "A round belly that gurgles softly, full of tiny busy helpers.",
     "does": "to digest what nothing else could",
     "kind": "metabolism",
     "tier": 2,
@@ -678,7 +678,7 @@
   {
     "id": "seed_pouch",
     "name": "Seed Pouch",
-    "description": "The gut helpers grow food in a belly pouch, so the young never starve.",
+    "description": "A soft belly pouch, green and sprouting, where the young nibble.",
     "does": "to grow food in a pouch so the young never starved",
     "kind": "metabolism",
     "tier": 3,
@@ -689,7 +689,7 @@
   {
     "id": "ironclad",
     "name": "Ironclad",
-    "description": "The plates fuse into one thick shell. Nothing bites through it, but it walks slowly.",
+    "description": "The plates fuse into one dull iron shell that creaks as it walks.",
     "does": "to wear one thick shell that nothing bit through",
     "kind": "body",
     "tier": 2,
@@ -701,7 +701,7 @@
   {
     "id": "bastion_back",
     "name": "Bastion Back",
-    "description": "A shell so wide and heavy that the whole family sleeps under it.",
+    "description": "A shell as broad as a hut, with small heads peeking from beneath.",
     "does": "to shelter a whole family under one shell",
     "kind": "body",
     "tier": 3,
@@ -712,7 +712,7 @@
   {
     "id": "spike_shell",
     "name": "Spike Shell",
-    "description": "Iron spikes grow out of the shell, so a biter gets a mouth full of nails.",
+    "description": "Rusty iron spikes bristle from every plate like nails through a board.",
     "does": "to give a biter a mouth full of iron spikes",
     "kind": "body",
     "tier": 3,
@@ -723,7 +723,7 @@
   {
     "id": "wire_limbs",
     "name": "Wire Limbs",
-    "description": "Thin iron rods for legs, light, strong and quick.",
+    "description": "Thin iron legs, bright as wire, that ring when they strike stone.",
     "does": "to run light and quick on iron legs",
     "kind": "body",
     "tier": 2,
@@ -735,7 +735,7 @@
   {
     "id": "rail_stride",
     "name": "Rail Stride",
-    "description": "The iron legs take long strides that never tire on hard ground.",
+    "description": "Long iron legs that swing like pendulums, clicking steady across the flats.",
     "does": "to stride far over hard ground without tiring",
     "kind": "body",
     "tier": 3,
@@ -747,7 +747,7 @@
   {
     "id": "ore_sense",
     "name": "Ore Sense",
-    "description": "The inner pull learns to point at veins of metal in the ground.",
+    "description": "The inner tug sharpens and turns the head toward hidden metal.",
     "does": "to find veins of metal in the ground",
     "kind": "sense",
     "tier": 2,
@@ -758,7 +758,7 @@
   {
     "id": "storm_reader",
     "name": "Storm Reader",
-    "description": "Feels the planet's magnetic storms in the metal veins, days before they come.",
+    "description": "Fur that lifts and crackles on end, days before the sky turns.",
     "does": "to feel the planet's storms days before they came",
     "kind": "sense",
     "tier": 3,
@@ -769,7 +769,7 @@
   {
     "id": "ore_gizzard",
     "name": "Ore Gizzard",
-    "description": "The licked stone gathers in a gizzard that grinds rock into iron.",
+    "description": "A heavy, clanking gizzard that rattles with iron grit inside.",
     "does": "to grind rock into iron",
     "kind": "metabolism",
     "tier": 2,
@@ -780,7 +780,7 @@
   {
     "id": "forge_blood",
     "name": "Forge Blood",
-    "description": "The ground iron becomes hot, rich blood that keeps the body going in any cold.",
+    "description": "Dark, hot blood that steams in the cold and glows at wounds.",
     "does": "to keep going in any cold",
     "kind": "metabolism",
     "tier": 3,
@@ -792,7 +792,7 @@
   {
     "id": "verdigris_plates",
     "name": "Verdigris Plates",
-    "description": "A green copper crust that grows thicker every year.",
+    "description": "Copper plates gone mottled green, crusty and rough as old coins.",
     "does": "to grow a green copper crust thicker every year",
     "kind": "body",
     "tier": 2,
@@ -804,7 +804,7 @@
   {
     "id": "grounded_shell",
     "name": "Grounded Shell",
-    "description": "The copper crust sends any shock into the ground, so lightning cannot hurt it.",
+    "description": "A green copper shell trailing a thin metal tail that drags the ground.",
     "does": "to send any shock into the ground",
     "kind": "body",
     "tier": 3,
@@ -815,7 +815,7 @@
   {
     "id": "spark_legs",
     "name": "Spark Legs",
-    "description": "Muscles laced with licked copper fire on tiny shocks, so the body darts like lightning.",
+    "description": "Legs that twitch with tiny blue sparks, ready to jump at once.",
     "does": "to dart like lightning",
     "kind": "body",
     "tier": 2,
@@ -827,7 +827,7 @@
   {
     "id": "arc_leap",
     "name": "Arc Leap",
-    "description": "One big spark in the legs throws the body across a whole gorge.",
+    "description": "A loud crack, a smell of burning, and the body is across.",
     "does": "to leap across a whole gorge",
     "kind": "body",
     "tier": 3,
@@ -839,7 +839,7 @@
   {
     "id": "signal_web",
     "name": "Signal Web",
-    "description": "Zaps pass the news through the whole herd, so all know what one knows.",
+    "description": "Blue flickers racing from body to body across the whole sleeping herd.",
     "does": "to let the whole herd know what one knew",
     "kind": "sense",
     "tier": 2,
@@ -850,7 +850,7 @@
   {
     "id": "hive_current",
     "name": "Hive Current",
-    "description": "The herd's web of sparks grows so dense that it thinks as one big mind.",
+    "description": "A herd that turns all at once, lit by one pulse of light.",
     "does": "to think as one big mind",
     "kind": "sense",
     "tier": 3,
@@ -861,7 +861,7 @@
   {
     "id": "charge_cells",
     "name": "Charge Cells",
-    "description": "Cells that store the current from food like a battery for lean days.",
+    "description": "Plump cells under the skin that hum softly, like a full hive.",
     "does": "to store the current of their food for lean days",
     "kind": "metabolism",
     "tier": 2,
@@ -872,7 +872,7 @@
   {
     "id": "storm_feeder",
     "name": "Storm Feeder",
-    "description": "The charge cells grow big enough to drink the lightning of a storm.",
+    "description": "A body that stands tall in the storm, arms raised to the bolts.",
     "does": "to drink the lightning of a storm",
     "kind": "metabolism",
     "tier": 3,
@@ -884,7 +884,7 @@
   {
     "id": "diamond_plates",
     "name": "Diamond Plates",
-    "description": "The facets grow into hard, clear plates over the whole body.",
+    "description": "Clear, hard plates over every limb, glinting like ice in the sun.",
     "does": "to wear hard, clear plates over the whole body",
     "kind": "body",
     "tier": 2,
@@ -896,7 +896,7 @@
   {
     "id": "geode_body",
     "name": "Geode Body",
-    "description": "The plates close into a geode: rough stone outside, gems inside, all but unbreakable.",
+    "description": "Rough gray stone outside; crack it open and gems glitter within.",
     "does": "to close into stone that almost nothing could break",
     "kind": "body",
     "tier": 3,
@@ -907,7 +907,7 @@
   {
     "id": "glass_frame",
     "name": "Glass Frame",
-    "description": "A hollow, see-through body, light enough to run fast but easy to crack.",
+    "description": "A hollow glass body, clear as water, ringing faintly when tapped.",
     "does": "to run fast in a light, clear body",
     "kind": "body",
     "tier": 2,
@@ -919,7 +919,7 @@
   {
     "id": "flicker_run",
     "name": "Flicker Run",
-    "description": "The glass body bends light around it and seems to vanish as it runs.",
+    "description": "A ripple in the air where the glass body should be.",
     "does": "to bend light and seem to vanish as they ran",
     "kind": "body",
     "tier": 3,
@@ -930,7 +930,7 @@
   {
     "id": "rainbow_sight",
     "name": "Rainbow Sight",
-    "description": "Eyes that see heat and rays as colors of their own.",
+    "description": "Eyes that swim with colors no other creature has a name for.",
     "does": "to see heat and rays as colors",
     "kind": "sense",
     "tier": 2,
@@ -941,7 +941,7 @@
   {
     "id": "star_mapper",
     "name": "Star Mapper",
-    "description": "The colored sight grows sharp enough to map the stars and count the seasons.",
+    "description": "Eyes turned up all night, tracing slow paths between the stars.",
     "does": "to map the stars and count the seasons",
     "kind": "sense",
     "tier": 3,
@@ -953,7 +953,7 @@
   {
     "id": "layer_growth",
     "name": "Layer Growth",
-    "description": "Grows one thin crystal layer at a time and needs almost no food for it.",
+    "description": "A crystal body built in thin, see-through rings, like a slow tree.",
     "does": "to grow on almost no food",
     "kind": "metabolism",
     "tier": 2,
@@ -964,7 +964,7 @@
   {
     "id": "ageless_core",
     "name": "Ageless Core",
-    "description": "The layers close around a crystal heart that never ages and only grows.",
+    "description": "Deep inside the layers, a crystal heart glows, unchanged for ages.",
     "does": "to grow on and never age",
     "kind": "metabolism",
     "tier": 3,
@@ -976,7 +976,7 @@
   {
     "id": "basalt_hide",
     "name": "Basalt Hide",
-    "description": "A thick hide of cooled rock, heavy and hard.",
+    "description": "A dark, pitted hide of cooled rock, warm long after sunset.",
     "does": "to wear a hide of cooled rock",
     "kind": "body",
     "tier": 2,
@@ -991,7 +991,7 @@
   {
     "id": "obsidian_shell",
     "name": "Obsidian Shell",
-    "description": "The rock hide melts and sets again as black glass that lava cannot hurt.",
+    "description": "Glossy black glass from snout to tail, mirror-smooth and wickedly sharp.",
     "does": "to wade through lava unhurt",
     "kind": "body",
     "tier": 3,
@@ -1005,7 +1005,7 @@
   {
     "id": "sand_skimmer",
     "name": "Sand Skimmer",
-    "description": "Smooth stone scales that slide fast over sand and ice.",
+    "description": "Smooth, polished scales that hiss softly over grit and frost.",
     "does": "to slide fast over sand and ice",
     "kind": "body",
     "tier": 2,
@@ -1020,7 +1020,7 @@
   {
     "id": "dune_surfer",
     "name": "Dune Surfer",
-    "description": "The smooth scales spread into wide fins that surf down dunes and frozen slopes.",
+    "description": "Scales flared into broad fins, riding the slope in a spray of grit.",
     "does": "to surf down dunes and frozen slopes",
     "kind": "body",
     "tier": 3,
@@ -1035,7 +1035,7 @@
   {
     "id": "ground_song",
     "name": "Ground Song",
-    "description": "Feels the hum of the rock and hears a step a mile away.",
+    "description": "Body pressed low to the rock, eyes closed, humming along with it.",
     "does": "to hear a step a mile away through the rock",
     "kind": "sense",
     "tier": 2,
@@ -1049,7 +1049,7 @@
   {
     "id": "deep_listener",
     "name": "Deep Listener",
-    "description": "The hum grows clear enough to hear the core move and know a quake before it comes.",
+    "description": "Ears so still they catch the slow groan far beneath the crust.",
     "does": "to know a quake before it came",
     "kind": "sense",
     "tier": 3,
@@ -1064,7 +1064,7 @@
   {
     "id": "stone_stomach",
     "name": "Stone Stomach",
-    "description": "A gut that slowly melts the rock it eats, with no need for air.",
+    "description": "A heavy, airless gut where swallowed rock slowly softens into paste.",
     "does": "to eat rock with no need for air",
     "kind": "metabolism",
     "tier": 2,
@@ -1078,7 +1078,7 @@
   {
     "id": "core_tap",
     "name": "Core Tap",
-    "description": "The stone gut sends roots deep down to drink the planet's inner heat.",
+    "description": "Long rootlike tendrils from the belly, sunk deep into warm rock.",
     "does": "to drink the planet's inner heat",
     "kind": "metabolism",
     "tier": 3,
@@ -1093,7 +1093,7 @@
   {
     "id": "crust_coat",
     "name": "Crust Coat",
-    "description": "A coat of yellow sulfur crystals that stings any biter.",
+    "description": "A coat of bright yellow crystals that crunch and flake off.",
     "does": "to sting any biter with sulfur crystals",
     "kind": "body",
     "tier": 2,
@@ -1105,7 +1105,7 @@
   {
     "id": "fume_claws",
     "name": "Fume Claws",
-    "description": "Hooked claws that grip the rock by the vents and tear open anything that hides there.",
+    "description": "Hooked claws stained yellow, scarred from prying open sulfur rock.",
     "does": "to grip the rock by the vents and tear open what hid there",
     "kind": "body",
     "tier": 2,
@@ -1117,7 +1117,7 @@
   {
     "id": "acid_armor",
     "name": "Acid Armor",
-    "description": "The crust drips acid, so a bite costs the biter its teeth.",
+    "description": "A yellow crust that sweats bitter drops, pitting the stone beneath.",
     "does": "to make a bite cost the biter its teeth",
     "kind": "body",
     "tier": 3,
@@ -1128,7 +1128,7 @@
   {
     "id": "puff_sacs",
     "name": "Puff Sacs",
-    "description": "Sacs that fill with gas from the sulfur it eats, so the light body floats and darts.",
+    "description": "Round, smelly sacs puffed out on the flanks, wobbling as they bob.",
     "does": "to float and dart on the gas of the sulfur they ate",
     "kind": "body",
     "tier": 2,
@@ -1145,7 +1145,7 @@
   {
     "id": "cloud_drifter",
     "name": "Cloud Drifter",
-    "description": "The gas sacs swell until the body floats high and rides the wind.",
+    "description": "Swollen sacs like pale balloons, the body dangling below in the wind.",
     "does": "to float high and ride the wind",
     "kind": "body",
     "tier": 3,
@@ -1162,7 +1162,7 @@
   {
     "id": "fume_tongue",
     "name": "Fume Tongue",
-    "description": "Tastes the faintest fumes and follows them to the vent, even where eyes see nothing.",
+    "description": "A forked tongue, flicking out to taste each sour wisp.",
     "does": "to follow the faintest fumes to a vent",
     "kind": "sense",
     "tier": 2,
@@ -1175,7 +1175,7 @@
   {
     "id": "dark_map",
     "name": "Dark Map",
-    "description": "Remembers every fume and warm spot, so it maps a whole cave without light.",
+    "description": "A head that turns in the black, tracing walls it has never seen.",
     "does": "to map a whole cave without light",
     "kind": "sense",
     "tier": 3,
@@ -1187,7 +1187,7 @@
   {
     "id": "vent_garden",
     "name": "Vent Garden",
-    "description": "Grows sulfur-eating gardens where sulfur seeps out of vents or cave walls.",
+    "description": "Furry yellow mats of tiny life, tended around the warm vents.",
     "does": "to grow gardens where sulfur seeped out",
     "kind": "metabolism",
     "tier": 2,
@@ -1199,7 +1199,7 @@
   {
     "id": "brimstone_furnace",
     "name": "Brimstone Furnace",
-    "description": "The microbes heat the gut until it burns raw sulfur and glows in the dark.",
+    "description": "A belly glowing yellow through the skin, puffing sour smoke.",
     "does": "to burn raw sulfur and glow in the dark",
     "kind": "metabolism",
     "tier": 3,
@@ -1210,7 +1210,7 @@
   {
     "id": "sharp_wits",
     "name": "Sharp Wits",
-    "description": "Whatever the first sense was, it grows keen, so little sneaks up on the herd.",
+    "description": "Head always up, eyes and feelers twitching at the smallest change.",
     "does": "to let little sneak up on the herd",
     "kind": "sense",
     "tier": 2,
@@ -1225,7 +1225,7 @@
   {
     "id": "herd_memory",
     "name": "Herd Memory",
-    "description": "The old teach the young what they sensed, so each one knows the land before it sees it.",
+    "description": "The old ones murmuring to the young, long into the night.",
     "does": "to know the land before they saw it",
     "kind": "sense",
     "tier": 3,
@@ -1236,7 +1236,7 @@
   {
     "id": "sturdy_frame",
     "name": "Sturdy Frame",
-    "description": "Bones, shell or goo, the body grows thicker and harder to break.",
+    "description": "A body grown thick and blunt, harder to knock over.",
     "does": "to grow thicker and harder to break",
     "kind": "body",
     "tier": 2,
@@ -1252,7 +1252,7 @@
   {
     "id": "giant_growth",
     "name": "Giant Growth",
-    "description": "The body never stops growing, so the oldest ones dwarf everything around them.",
+    "description": "The oldest tower over the herd, slow and scarred, like moving hills.",
     "does": "to grow until the oldest dwarfed everything around them",
     "kind": "body",
     "tier": 3,
@@ -1266,7 +1266,7 @@
   {
     "id": "fat_stores",
     "name": "Fat Stores",
-    "description": "Whatever it eats, the body keeps a little back in soft lumps for lean days.",
+    "description": "Soft lumps along the back and belly, jiggling as it walks.",
     "does": "to keep a little back for lean days",
     "kind": "metabolism",
     "tier": 2,
@@ -1281,7 +1281,7 @@
   {
     "id": "long_sleep",
     "name": "Long Sleep",
-    "description": "When food runs out, it curls up and sleeps for years, then wakes as if no time passed.",
+    "description": "Curled tight in a dry hollow, breath so slow it barely shows.",
     "does": "to sleep through years without food",
     "kind": "metabolism",
     "tier": 3,
