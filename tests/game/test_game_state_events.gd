@@ -44,11 +44,10 @@ func test_upcoming_lists_an_event_three_turns_before_its_start() -> void:
 
 func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	var game := _game_with_quake_on_region_0(1, 1)
-	_give_species(game, FitTraits.at(20))
 	game.events[0]["regions"] = [0, 1, 2]
-	# Regions 0 and 2 have fit 20, below the break-even of the growth rule: 0 shrinks but
-	# survives with 10, 2 dies with 1. Region 1 is empty.
-	game.populations = {0: 10, 2: 1}
+	# The quake cuts births below the deaths of age: region 0 shrinks but survives with
+	# 100, 2 dies with 1. Region 1 is empty.
+	game.populations = {0: 100, 2: 1}
 	game.end_turn()
 	assert_eq(game.populations.keys(), [0])
 	assert_eq(game.last_survival_points, GameState.EVENT_SURVIVAL_POINTS)
@@ -125,6 +124,10 @@ func test_a_flight_out_of_two_lands_counts_both_as_left() -> void:
 
 func test_no_survival_points_before_the_event_ends() -> void:
 	var game := _game_with_quake_on_region_0(1, 2)
+	# A species of 480 years lives through two turns of the quake's cut of births.
+	var long_lived := FitTraits.full()
+	long_lived["stats"]["toughness"] = 12
+	_give_species(game, long_lived)
 	game.end_turn()
 	assert_eq(game.last_survival_points, 0)
 	game.end_turn()

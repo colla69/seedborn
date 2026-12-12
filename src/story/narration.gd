@@ -443,9 +443,8 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		choice_thread["next"] = BUILD
 		_open.append(choice_thread)
 	_open_new(game, told, _closed_in_skip)
-	# The opening tell comes before any time has passed, so it has nothing to go on with.
-	# The open threads go on before the new ones open, as their beats are told.
-	if _fills_short and _passages > 0 and _sentences(told) < MIN_SENTENCES:
+	# Nothing goes on before the opening. The open threads go on before the new ones open.
+	if _passages > 0 and _sentences(told) < MIN_SENTENCES:
 		for beat: Dictionary in _going_on(game, told):
 			told.insert(going_on_at, beat)
 			going_on_at += 1
@@ -474,10 +473,11 @@ func _advance(thread: Dictionary, index: int) -> void:
 	thread["next"] = index + 1
 
 
-## For a stretch told in fewer than MIN_SENTENCES: builds of the open repeat threads not
-## told yet, oldest first, past their limit, until the passage has MIN_SENTENCES, since a
-## filler line would say nothing. Then a steady region's beat, if it is still short.
+## For a short stretch: builds of the open repeat threads not told yet, oldest first, past
+## their limit, then a steady region's beat. A moment takes only SteadyBeat.after_short().
 func _going_on(game: RefCounted, told: Array[Dictionary]) -> Array[Dictionary]:
+	if not _fills_short:
+		return SteadyBeat.after_short(self, game, told)
 	var beats: Array[Dictionary] = []
 	for thread: Dictionary in _open:
 		if _sentences(told + beats) >= MIN_SENTENCES:

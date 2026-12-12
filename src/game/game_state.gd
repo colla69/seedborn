@@ -82,6 +82,8 @@ const HUNGER_DEATH_PERCENT := 150
 const HUNGER_MAX_PERCENT := 60
 ## Deaths per turn, in percent of the population, for each planet event that hits the region.
 const EVENT_DEATH_PERCENT := 10
+## Off each generation's growth for each event in the region; tools/measure_deaths.gd tunes it.
+const EVENT_BIRTH_CUT_PERCENT := 27
 ## The causes of death in last_deaths.
 const DEATH_AGE := "age"
 const DEATH_HUNGER := "hunger"
@@ -369,7 +371,8 @@ func _next_size(
 	most: int
 ) -> Dictionary:
 	var years := Lifespan.years(stats)
-	var renewal := _renewal(size, region_fit, _season_percent(region_id, step), years, step)
+	var cut := SituationFit.birth_cut(self, region_id)
+	var renewal := _renewal(size, region_fit, _season_percent(region_id, step), years, step, cut)
 	var births: int = renewal["births"]
 	var deaths := _deaths(region_id, size, region_fit, traits, stats, step)
 	deaths[DEATH_AGE] = renewal["age"]
@@ -921,13 +924,15 @@ static func food(region_fit: int) -> int:
 	return floori(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
 
 
-## Births and deaths of age of one step. Near food(), growth slows to the season's room.
-static func _renewal(size: int, region_fit: int, season: int, years: int, step: int) -> Dictionary:
+## Births and deaths of age of one step, cut percent off growth. Near food(), it slows.
+static func _renewal(
+	size: int, region_fit: int, season: int, years: int, step: int, cut: int
+) -> Dictionary:
 	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season / 100.0
 	var room := floori((food(region_fit) - size) * season / 100.0)
 	var generations := Lifespan.generations(SKIP_YEARS / float(SKIP_STEPS), years)
 	var least := Lifespan.MIN_BIRTHS if step == 0 else 0
-	return Lifespan.change(size, growth - LOSS_PERCENT, room, generations, least)
+	return Lifespan.change(size, growth - LOSS_PERCENT, room, generations, least, cut)
 
 
 ## Deaths of one inner step by cause, in the order they take their share.
@@ -939,15 +944,13 @@ func _deaths(
 		_step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step),
 		_step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step)
 	)
-	var hitting := active_at(turn).filter(
-		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
-	)
+	var hitting := SituationFit.events_hitting(self, region_id)
 	var event_percent := SituationFit.event_percent(self, traits, stats, region_id)
 	return {
 		# _renewal() counts the deaths of age; the key keeps their place first.
 		DEATH_AGE: 0,
 		DEATH_HUNGER: hunger,
-		DEATH_EVENTS: _step_share(size * event_percent * hitting.size() / 100.0, step),
+		DEATH_EVENTS: _step_share(size * event_percent * hitting / 100.0, step),
 		# Rivals kill in fights, which _count_fight_deaths() adds.
 		DEATH_PREDATORS:
 		_step_share(size * SituationFit.eaten(self, region_id, traits, stats) / 100.0, step),

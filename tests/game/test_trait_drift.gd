@@ -131,6 +131,9 @@ func test_a_trait_that_cannot_be_shed_does_not_drift() -> void:
 
 func test_the_announcement_and_the_loss_are_each_told_once_as_a_moment() -> void:
 	var game := GameState.new_game(42, true)
+	# Seed 42's species cannot flee its first volcano, and would die under it before it
+	# loses the trait: the volcano misses its start region 4.
+	game.events[0]["regions"].erase(4)
 	# No land weighs any stat twice: every trait the species can lose drifts.
 	for biome: String in game.land_weights:
 		game.land_weights[biome] = {}
