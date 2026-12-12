@@ -718,13 +718,16 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	var deaths: Dictionary = game.story.deaths.get(subject, {})
 	var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 	died -= deaths.get(GameState.DEATH_TRAVEL, 0)
+	var births: int = game.story.births.get(subject, 0)
+	var aged: int = deaths.get(GameState.DEATH_AGE, 0)
+	died -= mini(aged, births)
 	var next_to: bool = game.region_map.regions[subject]["neighbors"].any(
 		func(id: int) -> bool: return held.has(id)
 	)
 	match beat["fact"]:
 		"region_boom":
-			var births: int = game.story.births.get(subject, 0)
-			return size > was and was > 0 and births * 100 >= was * Narration.BOOM_PERCENT
+			var gained: int = births - aged
+			return size > was and was > 0 and gained * 100 >= was * Narration.BOOM_PERCENT
 		"region_hungry":
 			return size > 0 and deaths.get(GameState.DEATH_HUNGER, 0) > 0
 		"region_crashed":

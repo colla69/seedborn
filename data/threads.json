@@ -272,21 +272,21 @@
             "The danger reached the land they had left."
           ]},
           {"fact": "event_struck_stayed",
-            "again": "Once more the {event} broke over {where}, and they met it where they stood.",
+            "again": "Once more the {event} broke over {where}, and they met it where they stood. Again they had chosen not to run. They had only to last.",
             "lines": [
-            "Then the {event} came, and they were still there to meet it.",
-            "The {event} struck {where}, and they took it where they stood.",
-            "The {event} fell on them where they had stayed.",
-            "The {event} broke over {where}, and they met it as they were.",
-            "The {event} reached {where}, and found them still there.",
-            "Then the {event} came down on {where}, all around them."
+            "Then the {event} came, and they were still there to meet it. They had chosen to stay. Now they had only to last.",
+            "The {event} struck {where}, and they took it where they stood. None of them had fled. The waiting was over.",
+            "The {event} fell on them where they had stayed. They had seen it coming. They had not run.",
+            "The {event} broke over {where}, and they met it as they were. They had stayed to face it. There was no leaving now.",
+            "The {event} reached {where}, and found them still there. They had not left. They braced, and it went on around them.",
+            "Then the {event} came down on {where}, all around them. They had chosen to stay. Now it was upon them."
           ], "spoken": [
-            "Then the danger came, and they were still there to meet it.",
-            "The danger struck, and they took the blow where they stood.",
-            "The danger fell on them where they had stayed.",
-            "The danger broke over them, and they met it as they were.",
-            "The danger came, and found them still there.",
-            "Then the danger came down, all around them."
+            "Then the danger came, and they were still there to meet it. They had chosen to stay. Now they had only to last.",
+            "The danger struck, and they took the blow where they stood. None of them had fled. The waiting was over.",
+            "The danger fell on them where they had stayed. They had seen it coming. They had not run.",
+            "The danger broke over them, and they met it as they were. They had stayed to face it. There was no leaving now.",
+            "The danger came, and found them still there. They had not left. They braced, and it went on around them.",
+            "Then the danger came down, all around them. They had chosen to stay. Now it was upon them."
           ]},
           {"fact": "event_struck",
             "again": "Once again, the {event} broke over {where}.", "lines": [
@@ -531,6 +531,17 @@
             "Some of them never came back. The hunters were fed.",
             "The hunters took more of them.",
             "They learned to fear the hunters. Not all of them learned in time."
+          ]},
+          {"fact": "predator_met", "lines": [
+            "The {predators} of the {region} stayed close, but for a time they caught none of them.",
+            "In the {region}, the {predators} kept to their own ground. In those years, none of them were taken.",
+            "The {predators} still prowled the {region}, but this time they took none of them.",
+            "They lived in the {region} with the {predators} always near. For now, none of them were caught."
+          ], "spoken": [
+            "The hunters stayed close, but for a time they caught none of them.",
+            "The hunters kept to their own ground. In those years, none of them were taken.",
+            "The hunters still prowled their land, but this time they took none of them.",
+            "They lived with the hunters always near. For now, none of them were caught."
           ]}
         ],
         "peak": [
@@ -1031,15 +1042,15 @@
             "Their best land could not keep them all."
           ]},
           {"fact": "region_held", "lines": [
-            "In the {region}, they held what they had.",
-            "The {region} kept them, neither more nor fewer.",
-            "Life in the {region} stood still for a while.",
-            "In the {region}, the crowd neither grew nor shrank."
+            "In the {region}, they held what they had. The crowd there grew no bigger. It grew no smaller either.",
+            "The {region} kept them, neither more nor fewer. The rise there had stopped. For now, it was enough.",
+            "Life in the {region} stood still for a while. The years there passed without change. The crowd stayed as it was.",
+            "In the {region}, the crowd neither grew nor shrank. The land still fed them. It fed no more of them than before."
           ], "spoken": [
-            "In their best land, they held what they had.",
-            "Their best land kept them, neither more nor fewer.",
-            "Life in their best land stood still for a while.",
-            "In their best land, the crowd neither grew nor shrank."
+            "In their best land, they held what they had. The crowd there grew no bigger. It grew no smaller either.",
+            "Their best land kept them, neither more nor fewer. The rise there had stopped. For now, it was enough.",
+            "Life in their best land stood still for a while. The years there passed without change. The crowd stayed as it was.",
+            "In their best land, the crowd neither grew nor shrank. The land still fed them. It fed no more of them than before."
           ]}
         ],
         "close": [
@@ -1968,15 +1979,15 @@
   ],
   "neighbour": [
     {"fact": "neighbour_met", "lines": [
-      "Beside them lived the {rival}, a kind that fed and hid and bred in other ways. The two let each other be.",
-      "They met the {rival}, a kind that lived nothing like them. There was nothing to fight over.",
-      "The {rival} lived close by, but it lived another way. Neither kind stood in the other's path.",
-      "Next to them was the {rival}. It did not want what they wanted, so the two kinds left each other alone."
+      "Beside them lived the {rival}, a kind that fed and hid and bred in other ways. Their lives hardly crossed. The two let each other be.",
+      "They met the {rival}, a kind that lived nothing like them. It got by on other strengths. There was nothing to fight over.",
+      "The {rival} lived close by, but it lived another way. Its strengths were not theirs. Neither kind stood in the other's path.",
+      "Next to them was the {rival}. It did not want what they wanted. The two kinds left each other alone."
     ], "spoken": [
-      "Beside them lived another kind, one that fed and hid and bred in other ways. The two let each other be.",
-      "They met another kind, one that lived nothing like them. There was nothing to fight over.",
-      "Another kind lived close by, but it lived another way. Neither kind stood in the other's path.",
-      "Next to them was another kind. It did not want what they wanted, so the two kinds left each other alone."
+      "Beside them lived another kind, one that fed and hid and bred in other ways. Their lives hardly crossed. The two let each other be.",
+      "They met another kind, one that lived nothing like them. It got by on other strengths. There was nothing to fight over.",
+      "Another kind lived close by, but it lived another way. Its strengths were not theirs. Neither kind stood in the other's path.",
+      "Next to them was another kind. It did not want what they wanted. The two kinds left each other alone."
     ]},
     {"fact": "shared", "lines": [
       "Now they and the {rival} lived in the same land. Each kind had a little less room, and that was all.",

@@ -120,10 +120,11 @@ const RECORD_CHOICE := "choice"
 ## - life_confined: the species holds the region where life began and no other;
 ## - life_spread_out: the species holds a region other than the one where life began;
 ## - region_boom: the species holds the region, with more there than at the last tell,
-##   and births of BOOM_PERCENT or more of those there at the last tell;
+##   and births beyond the deaths of age of BOOM_PERCENT or more of those there at the
+##   last tell;
 ## - region_hungry: the species holds the region, and some there died of hunger;
 ## - region_crashed: the species holds the region, and deaths there took CRASH_PERCENT or
-##   more of those there at the last tell;
+##   more of those there at the last tell; deaths of age that births replaced do not count;
 ## - region_levelled: the species holds the region, within LEVEL_BAND of its number at
 ##   the last tell;
 ## - region_full: the species holds the region, as many there as GameState.cap() lets
@@ -710,16 +711,20 @@ func _holds_numbers_fact(fact: String, game: RefCounted, subject: int) -> bool:
 	var size: int = game.populations.get(subject, 0)
 	var before: int = _before.get(subject, 0)
 	var deaths: Dictionary = game.story.deaths.get(subject, {})
+	var births: int = game.story.births.get(subject, 0)
 	match fact:
 		"region_boom":
-			var births: int = game.story.births.get(subject, 0)
-			return before > 0 and size > before and births * 100 >= before * BOOM_PERCENT
+			var gained: int = births - deaths.get(game.DEATH_AGE, 0)
+			return before > 0 and size > before and gained * 100 >= before * BOOM_PERCENT
 		"region_hungry":
 			return size > 0 and deaths.get(game.DEATH_HUNGER, 0) > 0
 		"region_crashed":
 			var died: int = deaths.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 			# Those who died on the way to the region never reached it.
 			died -= deaths.get(game.DEATH_TRAVEL, 0)
+			# A short life dies of age many times over in a stretch, and births replace them.
+			# Only the deaths of age that no birth replaced shrink the region.
+			died -= mini(deaths.get(game.DEATH_AGE, 0), births)
 			return size > 0 and before > 0 and died * 100 >= before * CRASH_PERCENT
 		"region_levelled":
 			return size > 0 and before > 0 and absi(size - before) <= LEVEL_BAND
