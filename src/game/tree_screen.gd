@@ -223,7 +223,6 @@ func _ready() -> void:
 	%CloseButton.pressed.connect(_close_sheet)
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
-	_canvas.draw.connect(_draw_lines)
 	_canvas.gui_input.connect(_on_canvas_input)
 	var sheet_style := StyleBoxFlat.new()
 	# Opaque, so the map under the sheet does not show through.
@@ -413,6 +412,7 @@ func _build_nodes() -> void:
 		_add_node(entry)
 	for kind: String in _bands:
 		_add_heading(kind)
+	_add_lines_layer()
 	_place_nodes()
 
 
@@ -424,6 +424,17 @@ func _add_heading(kind: String) -> void:
 	heading.text = BAND_HEADINGS.get(kind, kind.capitalize())
 	_canvas.add_child(heading, false, Node.INTERNAL_MODE_FRONT)
 	_headings[kind] = heading
+
+
+## The lines between traits. Internal at the front, after the banners: a line that runs
+## from one band to another crosses a banner and must stay above it, and below the buttons.
+func _add_lines_layer() -> void:
+	var lines := Control.new()
+	lines.name = "Lines"
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lines.draw.connect(_draw_lines.bind(lines))
+	_canvas.add_child(lines, false, Node.INTERNAL_MODE_FRONT)
 
 
 ## The heading above the band of the kind, on the canvas.
@@ -642,7 +653,7 @@ func _show_nodes() -> void:
 	%TopBar.show_game(_game, _years)
 	for entry: Dictionary in _game.tree:
 		_show_node(entry)
-	_canvas.queue_redraw()
+	(_canvas.get_node("Lines") as Control).queue_redraw()
 	(_canvas.get_node("Pairs") as Control).queue_redraw()
 
 
@@ -738,13 +749,13 @@ func _fit_sheet() -> void:
 
 ## Lines to parents, the faint ones first so the open paths, or the path of the tapped
 ## trait, lie on top.
-func _draw_lines() -> void:
+func _draw_lines(layer: Control) -> void:
 	for on_top: bool in [false, true]:
 		for child_id: String in _parents:
 			for parent_id: String in _parents[child_id]:
 				var line := _line_look(parent_id, child_id)
 				if (line == OPEN_LINE or line == PATH_LINE) == on_top:
-					_canvas.draw_polyline(
+					layer.draw_polyline(
 						parent_line(parent_id, child_id), line["color"], line["width"]
 					)
 

@@ -50,6 +50,23 @@ func test_the_sticky_heading_shows_the_band_scrolled_past() -> void:
 	phone.free()
 
 
+## A line from one band to another crosses a banner, so the lines draw over the banners.
+func test_the_lines_draw_above_the_banners_and_below_the_traits() -> void:
+	var game := GameState.new_game(42, true)
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	var canvas: Control = screen.get_node("%Canvas")
+	var order := canvas.get_children(true)
+	var lines := order.find(canvas.get_node("Lines"))
+	for kind: String in KINDS:
+		assert_true(order.find(screen.band_heading(kind)) < lines, "%s under the lines" % kind)
+	for entry: Dictionary in game.tree:
+		var button := canvas.get_node(NodePath(entry["id"]))
+		assert_true(order.find(button) > lines, "%s over the lines" % entry["id"])
+	screen.free()
+
+
 ## Each banner is tall, spans more than two columns and covers no trait.
 func _expect_banners(screen: Control, game: RefCounted) -> void:
 	var canvas: Control = screen.get_node("%Canvas")
