@@ -238,6 +238,8 @@ func test_an_empty_region_chosen_in_the_panel_is_highlighted_without_selecting_i
 		game.end_turn()
 	game.spread(START, NEIGHBOR)
 	game.move(NEIGHBOR, START)
+	# A spark would take the tap on START.
+	game.sparks.clear()
 	var screen := await _open_history(game)
 	var board: Control = screen.get_node("%Board")
 	screen.get_node("HistoryPanel").region_chosen.emit(NEIGHBOR)

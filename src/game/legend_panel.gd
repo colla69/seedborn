@@ -214,6 +214,9 @@ class Swatch:
 	## An icon at the bottom of the hex in icon_color, as the board draws the fight icon.
 	var icon: Texture2D = null
 	var icon_color := CLEAR
+	## A spark at the top right of the hex, as on the board, which draws it in these colors.
+	var spark := CLEAR
+	var spark_glow := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -246,6 +249,10 @@ class Swatch:
 			draw_texture_rect(
 				icon, Rect2(icon_center - icon_half, icon_half * 2.0), false, icon_color
 			)
+		if spark.a > 0.0:
+			var spark_half := Vector2.ONE * radius * HexBoard.SPARK_SIZE
+			var spark_center := center + HexBoard.SPARK_OFFSET * radius
+			HexBoard.draw_spark(self, Rect2(spark_center - spark_half, spark_half * 2.0), 1.0)
 
 	func _draw_shared(center: Vector2, radius: float) -> void:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
