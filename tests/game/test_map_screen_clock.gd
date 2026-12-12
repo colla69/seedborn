@@ -58,7 +58,7 @@ func test_a_choice_that_opens_stops_the_rest_of_the_time() -> void:
 	var skips := 50
 	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * skips)
 	assert_true(game.turn < skips + 1, "something stopped the clock")
-	assert_true(screen.get_node("%ChoicePopup").visible, "a choice waits")
+	assert_true(screen.get_node("%ChoiceCard").visible, "a choice waits")
 	assert_true(not screen.clock_runs(), "and holds the clock")
 	screen.free()
 
@@ -71,7 +71,7 @@ func test_the_fight_confirmation_holds_the_clock() -> void:
 	board.region_tapped.emit(FightGame.RIVAL_REGION)
 	screen.get_node("%FightChoice").pressed.emit()
 	assert_true(screen.get_node("%AttackConfirm").visible, "the losing attack asks first")
-	screen.get_node("%ChoicePopup").visible = false
+	screen.set("_choice_waits", false)
 	assert_true(not screen.clock_runs(), "the confirmation holds the clock")
 	screen.get_node("%AttackConfirm").visible = false
 	assert_true(screen.clock_runs(), "and lets it go")
