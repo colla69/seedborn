@@ -32,6 +32,7 @@ const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const VOICE_AUTOLOAD := "Voice"
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const PointFly := preload("res://src/ui/point_fly.gd")
 const CLOCK_META := GameClock.META
 ## The most real time one frame passes on. A phone that wakes, or a browser tab that comes
 ## back, sends one long frame, and the years it missed are not played at once.
@@ -96,6 +97,8 @@ var _intro: Control
 var _way_out_trait := ""
 ## The tree screen while it lies open over the map, or null.
 var _tree_screen: Control
+## The points of each step on their way to the top bar.
+var _point_fly: Control
 
 @onready var _top_bar: Control = %TopBar
 @onready var _board: Control = %Board
@@ -177,6 +180,8 @@ func _ready() -> void:
 	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
 	FullScreenSheet.keep_below(_top_bar, _covers())
+	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
+	$Margin.add_sibling(_point_fly)
 	# A choice must be answered, so its popup lies above every panel, and its dim takes
 	# every tap without closing it. The intro of a first launch is the one exception: a new
 	# player reads it before the first choice.
@@ -311,6 +316,7 @@ func _on_step_ran() -> void:
 	_show_changes_on_tree()
 	# A passage told at an inner step shows at once: a later one would replace it unseen.
 	_show_new_story()
+	_point_fly.fly_step()
 
 
 ## When the species dies out, the book of the game opens in place of the map.
@@ -325,6 +331,7 @@ func _on_skip_ended() -> void:
 		return
 	_forget_lost_selection()
 	_show_game(false)
+	_point_fly.fly_step()
 	_show_news()
 	if new_story:
 		_show_story()
@@ -549,6 +556,7 @@ func _on_tree_closed() -> void:
 
 func _show_game(animate: bool) -> void:
 	_top_bar.show_game(_game, _clock.years_into_skip())
+	_point_fly.show_points()
 	_board.show_populations(_game.populations, animate)
 	_show_time()
 	_board.show_rivals(_game.rivals)

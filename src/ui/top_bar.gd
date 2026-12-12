@@ -21,8 +21,13 @@ func _ready() -> void:
 ## All three values of game, years_into_skip years into the running skip.
 func show_game(game: RefCounted, years_into_skip: float) -> void:
 	show_year(game, years_into_skip)
-	%Points.text = "%d EP" % game.evolution_points
+	show_points(game.evolution_points)
 	show_survival(game)
+
+
+## points as the bar shows them, which on the map lag behind the game's while they fly in.
+func show_points(points: int) -> void:
+	%Points.text = "%d EP" % points
 
 
 func show_year(game: RefCounted, years_into_skip: float) -> void:
