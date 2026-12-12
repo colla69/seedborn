@@ -1,11 +1,29 @@
-## The map screen's hints: whether the species can evolve now, and which trait opens a
-## way out of a closed-in home. Plain data, so it is tested headless.
+## The hints the map screen shows behind its Hints button: the problems of the species,
+## most urgent first, each with the action that helps. Plain data, so it is tested headless.
 ##
-##   var badge_shown := TurnHint.can_evolve(game)
+##   var hints := TurnHint.all(game)  # [] when nothing needs doing
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+
+
+## Every hint that applies now, at most one per check, in the order of the checks.
+static func all(game: RefCounted) -> Array[String]:
+	var names := _biome_names()
+	var hints: Array[String] = []
+	for check: Callable in [_event_hint, _shrink_hint, _evolve_hint, _neighbor_hint]:
+		var hint: String = check.call(game, names)
+		if not hint.is_empty():
+			hints.append(hint)
+	return hints
+
+
+## The most urgent hint, or "" when nothing needs doing.
+static func text(game: RefCounted) -> String:
+	var hints := all(game)
+	return "" if hints.is_empty() else hints[0]
 
 
 ## True when the species can unlock at least one tree entry now: the badge on Evolve.
@@ -34,3 +52,74 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 		if opens_one and game.can_unlock(entry["id"]) == "":
 			return entry
 	return {}
+
+
+## The soonest announced event that will hit a held region. Not the event of a waiting
+## choice: the story strip already asks to flee or stay, and the phone has no room twice.
+static func _event_hint(game: RefCounted, names: Dictionary) -> String:
+	for event: Dictionary in game.upcoming(GameState.ANNOUNCE_TURNS):
+		if game.events.find(event) == game.pending_choice:
+			continue
+		for region_id: int in event["regions"]:
+			if not game.populations.has(region_id):
+				continue
+			var wait: int = event["start_turn"] - game.turn
+			return (
+				"%s hits %s in about %s. Move away, or stay for survival points."
+				% [
+					game.event_types[event["event_id"]]["name"],
+					_region_name(game, region_id, names),
+					GameState.years_text(wait),
+				]
+			)
+	return ""
+
+
+## The held region with the lowest fit, when that fit makes it shrink.
+static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
+	var worst := -1
+	for region_id: int in game.populations:
+		if worst < 0 or game.fit(region_id) < game.fit(worst):
+			worst = region_id
+	if worst < 0 or game.fit(worst) >= GameState.GROWTH_FIT:
+		return ""
+	return (
+		"%s shrinks: your species fits it %d%%. Move to a better neighbour or evolve."
+		% [_region_name(game, worst, names), game.fit(worst)]
+	)
+
+
+static func _evolve_hint(game: RefCounted, _names: Dictionary) -> String:
+	if not can_evolve(game):
+		return ""
+	return "You can evolve: %d EP. Open Evolve." % game.evolution_points
+
+
+## The free neighbor of a held region that fits better than that region, best first.
+static func _neighbor_hint(game: RefCounted, names: Dictionary) -> String:
+	var best := -1
+	var best_fit := -1
+	for region_id: int in game.populations:
+		var here: int = game.fit(region_id)
+		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+			var there: int = game.fit(neighbor)
+			if not game.populations.has(neighbor) and there > here and there > best_fit:
+				best = neighbor
+				best_fit = there
+	if best < 0:
+		return ""
+	return (
+		"%s next to you would fit %d%%. Spread there." % [_region_name(game, best, names), best_fit]
+	)
+
+
+static func _region_name(game: RefCounted, region_id: int, names: Dictionary) -> String:
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	return names.get(biome, biome)
+
+
+static func _biome_names() -> Dictionary:
+	var names := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		names[biome["id"]] = biome["name"]
+	return names

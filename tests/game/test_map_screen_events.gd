@@ -148,11 +148,16 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	assert_eq(news.text, "Quake ends\nSurvivors: +%d EP" % GameState.EVENT_SURVIVAL_POINTS)
 	_end_turns(screen, 1)
 	assert_true(not news.visible, "nothing happened")
+	var hints: Control = screen.get_node("HintPanel")
+	assert_eq(hints.lines(), [hints.NOTHING] as Array[String], "a species that fits needs no hint")
+	assert_true(not screen.get_node("%HintDot").visible, "no dot without hints")
 	screen.free()
 
 
 func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	var game := _game_with_quake_on_region_0(2, 3)
+	# A low fit makes region 0 shrink, so the turn has a hint.
+	game.tree[0].merge(FitTraits.at(25), true)
 	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
 	game.events.append({"event_id": "drought", "start_turn": 5, "end_turn": 6, "regions": [1]})
 	game.event_types["drought"] = {
@@ -170,6 +175,10 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	await tree.process_frame
 	assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
 	assert_eq((screen.get_node("%EventNews") as Label).text, "Quake starts\nDrought ends")
+	var hints: Array[String] = screen.get_node("HintPanel").lines()
+	assert_true(
+		hints.any(func(line: String) -> bool: return line.contains(" shrinks: ")), str(hints)
+	)
 	var visible_area := Rect2(0, 0, 720, 1280)
 	for node_path: String in ["%TopBar/%Turn", "%SpeedBar"]:
 		var rect: Rect2 = (screen.get_node(node_path) as Control).get_global_rect()

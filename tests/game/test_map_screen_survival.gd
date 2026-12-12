@@ -92,16 +92,23 @@ func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() ->
 	screen.free()
 
 
-## Seed 42 showed a turn hint after its first turn before the hint line was removed.
-func test_seed_42_shows_no_turn_hint_after_the_first_turn() -> void:
+## Seed 42 has a hint after its first turn: Hints lists it, the news above the map does not.
+func test_seed_42_lists_its_hint_in_hints_not_in_the_news() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	_end_turn(screen)
+	var hint := TurnHint.text(game)
+	assert_true(not hint.is_empty(), "seed 42 has a hint")
 	var news: String = screen.get_node("%EventNews").text
-	for hint_part: String in [
-		"You can evolve", "Open Evolve", " hits ", "shrinks:", "Spread there"
-	]:
-		assert_true(not news.contains(hint_part), news)
+	assert_true(not news.contains(hint), news)
+	assert_true(screen.get_node("%HintDot").visible, "the dot on Hints")
+	screen.get_node("%HintButton").pressed.emit()
+	var panel: Control = screen.get_node("HintPanel")
+	assert_true(panel.visible, "the Hints popup opens")
+	assert_true(panel.lines().has(hint), "%s" % [panel.lines()])
+	assert_true(not screen.clock_runs(), "the clock waits while Hints is open")
+	screen.get_node("%HintButton").pressed.emit()
+	assert_true(not panel.visible, "a second tap closes it")
 	assert_true(screen.get_node("%TopBar/%Survival").text.begins_with("Life: "), "survival line")
 	screen.free()
 

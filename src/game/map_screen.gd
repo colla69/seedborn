@@ -28,6 +28,7 @@ const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
+const HintPanel := preload("res://src/game/hint_panel.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
@@ -95,6 +96,7 @@ var _history: Control
 var _species_sheet: Control
 var _voice_panel: Control
 var _legend: Control
+var _hints: Control
 var _intro: Control
 ## The trait the way-out hint names, or "" while it is hidden.
 var _way_out_trait := ""
@@ -176,11 +178,14 @@ func _ready() -> void:
 	_legend = LegendPanel.new()
 	add_child(_legend)
 	_legend.show_rivals(_rival_names())
-	%LegendButton.pressed.connect(_on_legend_pressed)
+	%LegendButton.pressed.connect(_toggle_cover.bind(_legend))
+	_hints = HintPanel.new()
+	add_child(_hints)
+	%HintButton.pressed.connect(_toggle_cover.bind(_hints))
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
-	%IntroButton.pressed.connect(_on_intro_pressed)
+	%IntroButton.pressed.connect(_toggle_cover.bind(_intro))
 	%BurgerButton.pressed.connect(_on_burger_pressed)
 	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
@@ -250,7 +255,7 @@ func clock_runs() -> bool:
 
 ## The panels that cover the map below the top bar, one at a time.
 func _covers() -> Array[Control]:
-	return [_history, _species_sheet, _voice_panel, _legend, _intro]
+	return [_history, _species_sheet, _voice_panel, _legend, _hints, _intro]
 
 
 ## Before a cover opens: the action menu and any other cover close, since the bar's buttons
@@ -320,7 +325,7 @@ func _on_step_ran() -> void:
 	_board.show_predators(_predator_counts())
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
-	_show_evolve_badge()
+	_show_hints()
 	_show_changes_on_tree()
 	# A passage told at an inner step shows at once: a later one would replace it unseen.
 	_show_new_story()
@@ -435,13 +440,13 @@ func _on_voice_pressed() -> void:
 	_voice_panel.open(_voice())
 
 
-## Opens the Map guide, or closes it when it is open.
-func _on_legend_pressed() -> void:
-	if _legend.visible:
-		_legend.close()
+## Opens cover, such as the Map guide or the Hints, or closes it when it is open.
+func _toggle_cover(cover: Control) -> void:
+	if cover.visible:
+		cover.close()
 		return
 	_make_room_for_cover()
-	_legend.open()
+	cover.open()
 
 
 func _rival_names() -> Array[String]:
@@ -449,11 +454,6 @@ func _rival_names() -> Array[String]:
 	for rival: Dictionary in _game.rivals:
 		names.append(rival["name"])
 	return names
-
-
-func _on_intro_pressed() -> void:
-	_make_room_for_cover()
-	_intro.open()
 
 
 ## The game's voice player, the autoload "Voice".
@@ -579,13 +579,16 @@ func _show_game(animate: bool) -> void:
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
 	_show_events()
-	_show_evolve_badge()
+	_show_hints()
 	_show_changes_on_tree()
 
 
-## The dot on Evolve: the species can unlock a trait now.
-func _show_evolve_badge() -> void:
+## The dot on Evolve while the species can unlock a trait, and the hints with their dot.
+func _show_hints() -> void:
 	%EvolveBadge.visible = TurnHint.can_evolve(_game)
+	var hints := TurnHint.all(_game)
+	_hints.show_hints(hints)
+	%HintDot.visible = not hints.is_empty()
 
 
 ## The open tree shows the new EP, and which traits the species can afford now.
