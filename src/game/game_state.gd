@@ -26,7 +26,7 @@ const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
 const Narration := preload("res://src/story/narration.gd")
 const TraitLands := preload("res://src/story/trait_lands.gd")
-const SeedRng := preload("res://src/core/seed_rng.gd")
+const Sparks := preload("res://src/game/sparks.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const SpeciesName := preload("res://src/world/species_name.gd")
@@ -142,6 +142,7 @@ const POINTS_PRESSURE := SkipEnd.POINTS_PRESSURE
 const POINTS_EVENT := SkipEnd.POINTS_EVENT
 const POINTS_TRAIT := SkipEnd.POINTS_TRAIT
 const POINTS_RECORD := SkipEnd.POINTS_RECORD
+const POINTS_SPARK := Sparks.POINTS_SPARK
 ## The region of a history entry that is not about one region.
 const NO_REGION := -1
 ## pending_choice when no choice waits for the player.
@@ -234,6 +235,8 @@ var mutation: RefCounted = Mutation.new()
 var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
+## Region id → the steps left before its spark fades, see sparks.gd.
+var sparks: Dictionary = {}
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -319,7 +322,13 @@ func run_step(step: int) -> void:
 	_live_step(step)
 	SkipEnd.pay_step(self, step)
 	last_steps.append(populations.duplicate())
+	Sparks.after_step(self, step)
 	story.after_step(self, step)
+
+
+## Pays the spark on the region and returns its points, 0 without one; see sparks.gd.
+func collect_spark(region_id: int) -> int:
+	return Sparks.collect(self, region_id)
 
 
 func finish_skip() -> void:
@@ -382,7 +391,8 @@ func _next_size(
 ) -> Dictionary:
 	var years := Lifespan.years(stats)
 	var cut := SituationFit.birth_cut(self, region_id)
-	var renewal := _renewal(size, region_fit, _season_percent(region_id, step), years, step, cut)
+	var season := SituationFit.season_percent(self, region_id, step)
+	var renewal := _renewal(size, region_fit, season, years, step, cut)
 	var births: int = renewal["births"]
 	var deaths := _deaths(region_id, size, region_fit, traits, stats, step)
 	deaths[DEATH_AGE] = renewal["age"]
@@ -978,13 +988,3 @@ func protections_against(region_id: int) -> Array[String]:
 
 func _predator_kind(region_id: int) -> Dictionary:
 	return predator_kinds[predators[region_id]["kind"]]
-
-
-## The season's swing of births in the region on this inner step of the turn, in
-## percent. Seeded per region, turn and step, so it does not depend on which regions the
-## species holds.
-func _season_percent(region_id: int, step: int) -> int:
-	var seasons_seed := SeedRng.derive(world_seed, "seasons")
-	var key := "%d:%d:%d" % [region_id, turn, step]
-	var rng := SeedRng.new(SeedRng.derive(seasons_seed, key))
-	return rng.next_range(SEASON_MIN_PERCENT, SEASON_MAX_PERCENT)
