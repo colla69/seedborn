@@ -6,7 +6,8 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-const SEED_COUNT := 200
+## Each seed makes a 2,560-hex map, so the seeds are few.
+const SEED_COUNT := 60
 const TURNS := 60
 
 

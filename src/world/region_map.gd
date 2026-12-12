@@ -36,6 +36,8 @@ const DESERT_WETNESS_BELOW := 0.25
 const NO_LIQUID := "none"
 
 static var _catalog: RefCounted
+## Each hex's neighbors_of, worked out once: the grid never changes.
+static var _neighbors: Array = []
 
 ## In id order: region i sits at column i % COLUMNS, row i / COLUMNS.
 var regions: Array[Dictionary] = []
@@ -43,27 +45,25 @@ var regions: Array[Dictionary] = []
 
 ## Each hex's biome follows from its height, warmth and wetness, which the seed makes.
 static func generate(world_seed: int, planet: Planet) -> RefCounted:
-	var neighbors: Array = []
-	for id: int in COLUMNS * ROWS:
-		neighbors.append(neighbors_of(id))
+	var neighbors := _grid_neighbors()
 	var layers := _layers(world_seed, planet, neighbors)
 	var biome_ids := _place_biomes(layers, neighbors, planet)
-	var biome_by_id := {}
-	for entry: Dictionary in possible_biomes(planet):
-		biome_by_id[entry["id"]] = entry
-	var map: RefCounted = load("res://src/world/region_map.gd").new()
 	var planet_dials := planet.to_dict()
+	var dials_of := {}
+	for entry: Dictionary in possible_biomes(planet):
+		dials_of[entry["id"]] = _apply(planet_dials, entry["modifiers"])
+	var map: RefCounted = load("res://src/world/region_map.gd").new()
 	for id: int in COLUMNS * ROWS:
-		var biome: Dictionary = biome_by_id[biome_ids[id]]
+		var biome := biome_ids[id]
 		(
 			map
 			. regions
 			. append(
 				{
 					"id": id,
-					"biome": biome["id"],
-					"neighbors": neighbors[id],
-					"dials": _apply(planet_dials, biome["modifiers"]),
+					"biome": biome,
+					"neighbors": neighbors[id].duplicate(),
+					"dials": dials_of[biome].duplicate(),
 					"height": layers["height"][id],
 					"warmth": layers["warmth"][id],
 					"wetness": layers["wetness"][id],
@@ -157,6 +157,13 @@ static func neighbors_of(id: int) -> Array[int]:
 		found.append(row * COLUMNS + (column + floori(COLUMNS / 2.0)) % COLUMNS)
 	found.sort()
 	return found
+
+
+static func _grid_neighbors() -> Array:
+	if _neighbors.is_empty():
+		for id: int in COLUMNS * ROWS:
+			_neighbors.append(neighbors_of(id))
+	return _neighbors
 
 
 static func _layers(world_seed: int, planet: Planet, neighbors: Array) -> Dictionary:

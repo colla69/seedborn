@@ -8,7 +8,8 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
-const SEEDS := 50
+## Each seed makes a 2,560-hex map, so the seeds are few.
+const SEEDS := 20
 ## The rivals' names before the species had a name: naming it must not change them.
 const PINNED_RIVAL_NAMES := {
 	1: ["Ossatal", "Nygrim", "Threnkari"],
