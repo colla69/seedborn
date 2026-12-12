@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 ## The words a stat's line must hold, one of them, for each situation where it weighs most.
 const SITUATION_WORDS := {
@@ -67,6 +68,33 @@ func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
 	assert_true(after != before, "the trait changed a stat")
 	screen.get_node("%TopBar/%StatsButton").pressed.emit()
 	assert_eq(screen.get_node("SpeciesSheet").shown_values(), after)
+	screen.free()
+
+
+func test_the_sheet_shows_the_lifespan_and_its_change_after_a_trait() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open(game)
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var before := Lifespan.of_species(game)
+	assert_eq(sheet.lifespan_text(), "Lives about %d years" % Lifespan.rounded(before))
+	var row: Node = sheet.find_child("Lifespan", true, false)
+	assert_eq((row.find_child("Line", true, false) as Label).text, sheet.LIFESPAN_LINE)
+	var longer := ""
+	for entry: Dictionary in game.tree:
+		var stats: Dictionary = entry.get(TraitStats.FIELD, {})
+		if not game.unlocked.has(entry["id"]) and stats.get("toughness", 0) > 0:
+			longer = entry["id"]
+			break
+	assert_true(not longer.is_empty(), "a trait raises toughness")
+	game.unlocked.append(longer)
+	sheet.close()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var after := Lifespan.of_species(game)
+	assert_true(after > before, "%d after %d" % [after, before])
+	assert_eq(
+		sheet.lifespan_text(), "Lives about %s years" % GameState.grouped(Lifespan.rounded(after))
+	)
 	screen.free()
 
 
