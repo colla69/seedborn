@@ -2,7 +2,7 @@
   "origin": [
     "They began as a speck that fell into the {biome} of {a_world} world.",
     "They began as a single speck, dropped into the {biome} of {a_world} world.",
-    "Their first speck came down in the {biome} of {a_world} world and stayed.",
+    "Their first speck came down in the {biome} of {a_world} world and took hold.",
     "They started small, one speck of life in the {biome} of {a_world} world.",
     "A speck fell from the sky into the {biome} of {a_world} world, and they came from it."
   ],
@@ -14,9 +14,9 @@
     "atmosphere": ["airless", "thin-aired", "fair-aired", "thick-aired", "soupy"]
   },
   "bare": {
-    "body": ["soft", "small and soft", "shapeless", "still soft"],
-    "metabolism": ["slow", "always hungry", "slow to feed", "still slow"],
-    "sense": ["blind", "deaf to the world", "still blind", "sightless"]
+    "body": ["soft", "shapeless", "boneless", "frail"],
+    "metabolism": ["slow", "always hungry", "slow to feed", "sluggish"],
+    "sense": ["blind", "deaf to the world", "sightless", "unseeing"]
   },
   "trait": {
     "seed_of_life": "They are a small, plain speck that could still become anything.",
@@ -30,7 +30,7 @@
     "stilt_legs": "They stride on tall, spindly legs where the ground pulls lightly.",
     "glider_flaps": "Flaps of skin let them ride the thick, heavy sky.",
     "fin_tail": "A wide paddle tail zips them through open water.",
-    "dust_scales": "Dry, rattling scales keep them whole on ground with no seas.",
+    "dust_scales": "Dry, rattling scales hold their water in on a world with no seas.",
     "fluff_coat": "A puffy coat holds their heat on frozen ground.",
     "mirror_hide": "Their mirror hide turns the harsh rays away.",
     "sun_sail": "A sail on their backs feeds them on sunlight like a leaf.",
@@ -38,7 +38,7 @@
     "lava_gut": "A furnace gut lets them burn hot rocks for food.",
     "slow_burner": "They burn slowly and live for ages on a thin, cold breath.",
     "air_sipper": "Frilly gills pull their food straight from the rich sky.",
-    "brine_filter": "Comb teeth sieve tiny morsels from the sea for them.",
+    "brine_filter": "They sieve tiny morsels from the sea through comb teeth.",
     "rock_licker": "Their rough tongues scrape a meal off bare stone.",
     "stubby_legs": "Short, sturdy legs carry them over open ground.",
     "grip_claws": "Hooked claws let them climb steep rock and sharp crystal.",
@@ -51,7 +51,7 @@
     "quick_gut": "A quick, hungry gut lets them eat almost anything.",
     "magnet_sense": "A compass inside them always knows where north lies.",
     "plated_hide": "They shrug off bites under heavy iron plates.",
-    "rust_lungs": "Their lungs rust the air and live on the heat it gives.",
+    "rust_lungs": "Their lungs rust the air, and they live on the heat it gives.",
     "spark_talk": "Little zaps pass the news from one of them to the next.",
     "coil_tail": "A springy coil tail shocks anything that comes too close.",
     "current_sipper": "They drink the tiny currents of the salty sea.",
@@ -86,7 +86,7 @@
     "wire_limbs": "They run light and quick on legs of thin iron.",
     "rail_stride": "Their iron legs take long strides that never tire on hard ground.",
     "ore_sense": "An inner pull points them at veins of metal in the ground.",
-    "storm_reader": "They feel the planet's storms in the metal days before they come.",
+    "storm_reader": "They feel the planet's storms in their metal days before they come.",
     "ore_gizzard": "A gizzard grinds the stone they lick into iron.",
     "forge_blood": "Hot, iron-rich blood keeps them going in any cold.",
     "verdigris_plates": "A green copper crust covers them and grows thicker every year.",
@@ -98,8 +98,8 @@
     "charge_cells": "Their cells store the current of their food for lean days.",
     "storm_feeder": "They drink the lightning of the storms.",
     "diamond_plates": "Hard, clear plates cover their whole bodies.",
-    "geode_body": "They are closed in stone outside and gems inside, and almost nothing can break them.",
-    "glass_frame": "Their hollow glass bodies are light enough to run fast and easy to crack.",
+    "geode_body": "They are stone outside and gems inside, and almost nothing can break them.",
+    "glass_frame": "Their hollow glass bodies run fast and crack easily.",
     "flicker_run": "Their glass bodies bend the light, so they seem to vanish as they run.",
     "rainbow_sight": "Their eyes see heat and rays as colors of their own.",
     "star_mapper": "Their colored sight maps the stars and counts the seasons.",
@@ -146,8 +146,8 @@
     "fronds": "Their {material} fronds read the air around them.",
     "ears": "Their {material} ears hear whatever moves nearby.",
     "tongue": "Their {material} tongues taste the way to food.",
-    "gut": "Their {material} gut breaks down the hardest food.",
-    "lungs": "Deep {material} lungs fill with every breath they draw.",
+    "gut": "Their {material} guts break down what others cannot eat.",
+    "lungs": "Their {material} lungs pull breath from the thinnest air.",
     "cells": "Their {material} cells split fast, and the young come in swarms.",
     "blood": "Their {material} blood keeps them warm and strong.",
     "gills": "Their {material} gills let them breathe underwater.",
@@ -165,7 +165,7 @@
       "They are no longer alone, and others know their scent.",
       "Other life has found them now, and the world is no longer theirs alone.",
       "Something else shares this world with them now, and it has seen them.",
-      "They have met others, and nothing will forget them now."
+      "They have met other life now, and it knows where they live."
     ]
   }
 }
