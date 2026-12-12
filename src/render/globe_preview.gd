@@ -1,9 +1,16 @@
 ## Globe preview: shows the globe a seed produces, so the owner can look at many seeds.
 ## Drag to turn the globe; let go and it keeps its slow spin. Opened from the map with
-## show_game, it shows only the planet of that game, with no seed controls.
+## show_game, it shows only the planet of that game, with no seed controls. Under the
+## globe the page scrolls down through the planet's conditions, its ambient and its biomes.
 extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
+const Planet := preload("res://src/world/planet.gd")
+const PlanetDescription := preload("res://src/world/planet_description.gd")
+const Story := preload("res://src/evolution/story.gd")
+const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const HexBoard := preload("res://src/game/hex_board.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two
 # preloads would form a cycle.
@@ -13,6 +20,12 @@ const GAME_TITLE := "Your planet"
 
 ## Radians the globe turns per pixel of horizontal drag.
 const TURN_PER_PIXEL := 0.01
+const CONDITION_ICON_SIZE := Vector2(48, 48)
+const SWATCH_SIZE := Vector2(40, 40)
+## The globe's part of the screen height, which leaves the conditions room below it.
+const GLOBE_HEIGHT_SHARE := 0.45
+## The biome lines sit a little behind the biome names.
+const LINE_TINT := Color(1, 1, 1, 0.75)
 
 var _seed := 0
 var _start_mild := false
@@ -51,6 +64,8 @@ func _ready() -> void:
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
 	%BackButton.pressed.connect(_on_back_pressed)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_globe())
+	get_viewport().size_changed.connect(_fit_globe_height)
+	_fit_globe_height()
 	%GlobeView.gui_input.connect(_on_globe_view_input)
 	if _played_game != null:
 		%Title.text = GAME_TITLE
@@ -60,6 +75,10 @@ func _ready() -> void:
 		_show_globe()
 	else:
 		_on_new_seed_pressed()
+
+
+func _fit_globe_height() -> void:
+	%GlobeView.custom_minimum_size.y = get_viewport_rect().size.y * GLOBE_HEIGHT_SHARE
 
 
 func _on_back_pressed() -> void:
@@ -103,5 +122,72 @@ func _on_globe_view_input(event: InputEvent) -> void:
 
 func _show_globe() -> void:
 	_seed_edit.text = str(_seed)
-	var planet := PlanetGenerator.generate(_seed, _mild_toggle.button_pressed)
+	var planet: Planet
+	var region_map: RefCounted
+	if _played_game != null:
+		planet = _played_game.planet
+		region_map = _played_game.region_map
+	else:
+		planet = PlanetGenerator.generate(_seed, _mild_toggle.button_pressed)
+		region_map = RegionMap.generate(_seed, planet)
 	_globe.show_planet(planet.to_dict(), _seed)
+	_show_conditions(planet)
+	%Ambient.text = PlanetDescription.ambient(_seed, planet)
+	_show_biomes(PlanetDescription.biome_rows(_seed, region_map))
+
+
+## One cell per level dial: its tinted icon above its word, such as "heavy".
+func _show_conditions(planet: Planet) -> void:
+	_clear(%Conditions)
+	for dial: String in Planet.LEVEL_DIALS:
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var icon := TextureRect.new()
+		icon.name = "%sIcon" % dial.capitalize()
+		icon.texture = load(ConditionIcons.icon_path(dial))
+		icon.modulate = ConditionIcons.color(dial)
+		icon.custom_minimum_size = CONDITION_ICON_SIZE
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.tooltip_text = ConditionIcons.name_of(dial)
+		cell.add_child(icon)
+		var word := Label.new()
+		word.text = Story.LEVEL_WORDS[dial][planet.get(dial)]
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(word)
+		%Conditions.add_child(cell)
+
+
+## One row per biome: its map color, "Name · 32%", and its line under them.
+func _show_biomes(rows: Array[Dictionary]) -> void:
+	_clear(%Biomes)
+	for row: Dictionary in rows:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 16)
+		var swatch := ColorRect.new()
+		swatch.color = HexBoard.BIOME_COLORS.get(row["id"], HexBoard.UNKNOWN_BIOME_COLOR)
+		swatch.custom_minimum_size = SWATCH_SIZE
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(swatch)
+		var text := VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.add_child(_wrapping_label("%s · %d%%" % [row["name"], row["share"]]))
+		var said := _wrapping_label(row["line"])
+		said.modulate = LINE_TINT
+		text.add_child(said)
+		line.add_child(text)
+		%Biomes.add_child(line)
+
+
+static func _wrapping_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 1
+	return label
+
+
+static func _clear(container: Node) -> void:
+	for child: Node in container.get_children():
+		container.remove_child(child)
+		child.queue_free()

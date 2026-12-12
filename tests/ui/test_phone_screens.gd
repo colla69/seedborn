@@ -906,15 +906,23 @@ func test_the_tree_screen_fits_a_phone() -> void:
 		)
 
 
-## The globe of the player's own planet, opened from the map's top bar.
+## The globe of the player's own planet, opened from the map's top bar. It scrolls only up
+## and down, shows the five conditions before any scrolling, and its last biome row can be
+## scrolled into view.
 func test_the_globe_of_a_game_fits_a_phone() -> void:
-	for seed_value: int in [5, 42]:
-		var game := GameState.new_game(seed_value, true)
-		await _expect_fit(
-			GlobePreviewScene,
-			func(screen: Control) -> void: screen.show_game(game),
-			"seed %d" % seed_value
-		)
+	for seed_value: int in [5, 42, 777]:
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var phone := Phone.open(GlobePreviewScene, func(s: Control) -> void: s.show_game(game))
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		var scroll: ScrollContainer = screen.get_node("%Scroll")
+		assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
+		var conditions: Control = screen.get_node("%Conditions")
+		assert_eq(conditions.get_child_count(), 5)
+		var unscrolled := scroll.get_global_rect().encloses(conditions.get_global_rect())
+		assert_true(unscrolled, "seed %d: the conditions need scrolling" % seed_value)
+		await _expect_fit_scrolled_to_both_ends(phone, scroll)
+		phone.free()
 
 
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:

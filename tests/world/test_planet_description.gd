@@ -38,8 +38,13 @@ func test_the_ambient_is_two_or_three_sentences_with_every_placeholder_filled() 
 		var planet := PlanetGenerator.generate(world_seed, world_seed % 2 == 0)
 		var text := PlanetDescription.ambient(world_seed, planet)
 		var sentences := ends.search_all(text).size()
-		assert_true(sentences in [2, 3], "seed %d: %d sentences in %s" % [world_seed, sentences, text])
-		assert_true(not ("{" in text or "}" in text),"seed %d: a placeholder left in %s" % [world_seed, text])
+		assert_true(
+			sentences in [2, 3], "seed %d: %d sentences in %s" % [world_seed, sentences, text]
+		)
+		assert_true(
+			not ("{" in text or "}" in text),
+			"seed %d: a placeholder left in %s" % [world_seed, text]
+		)
 
 
 func test_a_planet_with_a_dial_at_an_end_gets_a_third_sentence() -> void:
@@ -60,7 +65,9 @@ func test_shares_add_up_to_100_largest_first() -> void:
 		var previous := 100
 		for row: Dictionary in rows:
 			total += int(row["share"])
-			assert_true(int(row["share"]) <= previous, "seed %d: rows not largest first" % world_seed)
+			assert_true(
+				int(row["share"]) <= previous, "seed %d: rows not largest first" % world_seed
+			)
 			previous = row["share"]
 		assert_eq(total, 100, "seed %d" % world_seed)
 
@@ -89,9 +96,9 @@ func test_every_biome_has_at_least_three_lines() -> void:
 
 
 func test_every_ambient_line_is_one_sentence_and_every_case_has_lines() -> void:
-	var ambient: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(PlanetDescription.WORDS_PATH)
-	)["ambient"]
+	var ambient: Dictionary = (
+		JSON.parse_string(FileAccess.get_file_as_string(PlanetDescription.WORDS_PATH))["ambient"]
+	)
 	var groups: Array = [ambient["opening"]]
 	for liquid: String in Planet.LIQUIDS:
 		groups.append(ambient["liquid"].get(liquid, []))
