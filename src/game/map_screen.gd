@@ -99,6 +99,9 @@ var _intro: Control
 var _way_out_trait := ""
 ## The tree screen while it lies open over the map, or null.
 var _tree_screen: Control
+## Whether a choice waits for an answer. Its card hides while the tree lies open, and the
+## clock still waits.
+var _choice_waits := false
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
 
@@ -148,10 +151,10 @@ func _ready() -> void:
 	%DebugButton.pressed.connect(_on_debug_pressed)
 	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
 	_fight_choice.pressed.connect(_on_fight_pressed)
-	for popup: Control in [%AttackConfirm, %ChoicePopup]:
+	for panel: Control in [%AttackConfirm.get_node("Center/Panel"), %ChoiceCard]:
 		var glass := FullScreenSheet.glass()
 		glass.set_content_margin_all(FullScreenSheet.GAP)
-		popup.get_node("Center/Panel").add_theme_stylebox_override("panel", glass)
+		panel.add_theme_stylebox_override("panel", glass)
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
@@ -185,10 +188,7 @@ func _ready() -> void:
 	FullScreenSheet.keep_below(_top_bar, _covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
-	# A choice must be answered, so its popup lies above every panel, and its dim takes
-	# every tap without closing it. The intro of a first launch is the one exception: a new
-	# player reads it before the first choice.
-	move_child(%ChoicePopup, -1)
+	# A new player reads the intro of a first launch before anything else.
 	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
@@ -236,7 +236,7 @@ func pass_time(delta: float) -> void:
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
-	if %ChoicePopup.visible or %AttackConfirm.visible:
+	if _choice_waits or %AttackConfirm.visible:
 		return false
 	for cover: Control in _covers():
 		if cover.visible:
@@ -536,8 +536,8 @@ func _on_globe_pressed() -> void:
 
 
 ## The tree opens over the map, not in its place, so the clock runs on while the player
-## chooses a trait. A choice that opens meanwhile shows above it. focus is the trait to
-## tap, or "".
+## chooses a trait. A waiting choice's card hides under it, and a choice that opens
+## meanwhile closes it, see _show_choice(). focus is the trait to tap, or "".
 func _open_tree(focus: String) -> void:
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
@@ -549,8 +549,8 @@ func _open_tree(focus: String) -> void:
 	_tree_screen.closed.connect(_on_tree_closed)
 	add_child(_tree_screen)
 	_point_fly.add_cover(_tree_screen)
-	move_child(%ChoicePopup, -1)
 	move_child(_intro, -1)
+	%ChoiceCard.hide()
 
 
 ## The screen the player sees: the tree while it lies open over the map, else the map.
@@ -564,6 +564,7 @@ func _on_tree_closed() -> void:
 	_tree_screen.queue_free()
 	_tree_screen = null
 	_show_game(false)
+	_show_choice()
 
 
 func _show_game(animate: bool) -> void:
@@ -724,13 +725,22 @@ func _show_story() -> void:
 	_show_choice()
 
 
-## The waiting choice in a popup over the screen, its passage and its answers, see
-## choice_answers.gd. While it shows, the clock waits for an answer, see clock_runs(). A
-## rival meeting holds the clock until the player fights or moves away.
+## The waiting choice in a card above the bottom bar, its passage and its answers, see
+## choice_answers.gd. The map, Evolve and the bar stay usable, so the player can look
+## before answering; the clock waits for the answer, see clock_runs(). A rival meeting
+## holds the clock until the player fights or moves away. The card says the story strip's
+## passage, so the strip hides while it shows. A choice that opens while the tree lies over
+## the map closes the tree, so the player sees why time stopped.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
-	%ChoicePopup.visible = not answers.is_empty()
+	var opened := not _choice_waits and not answers.is_empty()
+	_choice_waits = not answers.is_empty()
+	if opened and _tree_screen != null:
+		_on_tree_closed()
+		return
+	%ChoiceCard.visible = _choice_waits and _tree_screen == null
+	%StoryStrip.visible = not _choice_waits and not %Story.text.is_empty()
 	if answers.is_empty():
 		return
 	%ChoiceText.text = %Story.text

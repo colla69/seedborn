@@ -62,16 +62,19 @@ static func problems(viewport: SubViewport) -> Array[String]:
 	return found
 
 
-## The regions whose hex the map screen's story strip covers, even in part.
+## The regions whose hex the map screen's story strip or choice card covers, even in part.
 static func hexes_under_the_story(screen: Control, game: RefCounted) -> Array[int]:
 	var board: Control = screen.get_node("%Board")
-	var strip: Rect2 = (screen.get_node("%StoryStrip") as Control).get_global_rect()
 	var covered: Array[int] = []
-	for region_id: int in game.region_map.regions.size():
-		var hex: Rect2 = board.hex_rect(region_id)
-		hex.position += board.global_position
-		if hex.intersects(strip):
-			covered.append(region_id)
+	for path: String in ["%StoryStrip", "%ChoiceCard"]:
+		var panel: Control = screen.get_node(path)
+		if not panel.visible:
+			continue
+		for region_id: int in game.region_map.regions.size():
+			var hex: Rect2 = board.hex_rect(region_id)
+			hex.position += board.global_position
+			if hex.intersects(panel.get_global_rect()) and not covered.has(region_id):
+				covered.append(region_id)
 	return covered
 
 

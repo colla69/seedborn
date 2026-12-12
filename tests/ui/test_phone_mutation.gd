@@ -23,7 +23,7 @@ func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
 		var screen := Phone.screen_of(phone)
 		await Phone.lay_out()
 		var label := "seed %d" % seed_value
-		assert_true(screen.get_node("%ChoicePopup").visible, label)
+		assert_true(screen.get_node("%ChoiceCard").visible, label)
 		assert_true(not screen.clock_runs(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
