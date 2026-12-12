@@ -234,6 +234,12 @@ silicon compounds down, so silicon life lives only in molten rock, liquid methan
 dry worlds. Decided on 28 Nov 2026.
 The chemistry flows into the tech tree: iron life never has to discover metal.
 
+**The player chooses the chemistry** (decided 12 Dec 2026). After the planet is
+revealed, the player picks among the 2–3 chemistries it allows. Each shows a card with
+its name, a one-line description and what it leads to later ("Iron: never has to
+discover metal"). The seed still decides the planet, so the start stays random, and
+the chemistry becomes the player's first real decision.
+
 ## World generation
 
 The full game is too big to generate up front, and content made up on the fly tends to
@@ -738,10 +744,6 @@ Based on the market research in [market-research.md](market-research.md):
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
 - How do war, rivals and the endgame work in chapter 3?
-- Does the player choose the life chemistry, or does the seed decide it? Option: the
-  player picks among the 2–3 chemistries the planet allows, a first decision that keeps
-  the random start. The prototype seeds it for now and keeps the list of possible
-  chemistries, so a choice can be added later. Raised on 28 Nov 2026.
 - Which text-to-speech service and which voice? The Claude app's voice reportedly comes
   from ElevenLabs. The owner picks the voice by ear. Raised on 29 Nov 2026.
 - How does the game make money?
