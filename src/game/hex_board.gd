@@ -28,8 +28,9 @@ const BIOME_COLORS := {
 const UNKNOWN_BIOME_COLOR := Color("808080")
 ## The shader's index for a biome not in BIOME_COLORS, which gets a plain soft noise.
 const UNKNOWN_BIOME_INDEX := 10
-## How far the seed may shift each biome's texture, in pattern units.
-const TILE_SHIFT_RANGE := 1000
+## How far the seed may shift each biome's texture, in pattern units. Small, since the
+## shader's sin-based hash loses precision on phone GPUs for large positions.
+const TILE_SHIFT_RANGE := 64
 ## The hex across each side of a pointy-top hex, as offsets (column on an even row, row,
 ## column on an odd row). Side i runs from corner i to corner i + 1 of corners(). Odd rows
 ## sit half a hex to the right, so a diagonal neighbour's column depends on the row.
