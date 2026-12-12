@@ -439,6 +439,20 @@ with an older point of this section, they win.
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
   growth in good regions and fast evolution at the harsh edges.
+- **More points, more often** (decided 12 Dec 2026, after the owner felt too few points
+  came, above all at the start, and that they came in lumps every 1,000 years):
+  - **Paid every step.** Points are paid at each 250-year step, not once per 1,000-year
+    skip. The total per skip stays the same.
+  - **Records.** The first time the species' total population passes 1k, 2k, 5k, 10k,
+    20k, 50k, 100k, 200k, 500k or 1M, it gets 3 points. Each mark is about double the
+    last, so this source flattens fast.
+  - **Sparks.** Now and then a spark appears on a region the species holds: about one
+    per 1,000 years. A tap collects it for 3 points, or 5 on a region where the species
+    barely fits. A spark fades after 1,000 game years, so it waits while the game is
+    paused. The seed places sparks, so the same seed gives the same sparks.
+  - **Points fly to the bar.** When a region earns points, the number floats from it to
+    the points on the top bar, with a colour for each source (base, pressure, event,
+    record, spark), so the player sees where the points come from.
 - **Skill tree:** traits are the nodes, in tiers. The seed of life is the root, and
   tier 1 grows from it; higher tiers build on lower ones. The tree must never feel the
   same twice: two games share almost no traits, so the player has the feeling of an
@@ -481,8 +495,11 @@ with an older point of this section, they win.
   branch stops before tier 3 (decided 29 Nov 2026). Points unlock a node once its parent is unlocked. Some
   nodes also need the population to live in a kind of region, such as Lava Lungs on a
   lava field. Some choices close other branches for good (armoured or fast, never
-  both), so no game gets everything, and every game ends up specialized. Each unlocked trait
-  makes the next one cost more, so a large species still has to choose.
+  both), so no game gets everything, and every game ends up specialized. Costs grow per
+  tier (decided 12 Dec 2026, replacing +1 on every later trait): the first 3 traits of a
+  tier cost its base price (5, 10, 20), and every further trait of that tier costs 2, 4
+  or 8 more than the one before. The start is cheap, and filling one tier gets
+  expensive, so a large species still has to choose.
   **The trait card** (decided 11 Dec 2026, replacing the text sheet): a tapped node
   opens a card, drawn with the feel of a collectible card or a page of a field journal,
   and it shows only what the player needs. Why: the owner found the old sheet's lines

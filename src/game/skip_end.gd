@@ -1,39 +1,110 @@
-## Parts of the end of a skip in a GameState: the pressure and survival points, and the predators
-## breeding and starving. They live beside GameState and not in it, since GameState is at
-## its limit of lines.
+## Parts of a skip in a GameState: the evolution points of each inner step, and the predators
+## breeding and starving at its end. They live beside GameState and not in it, since
+## GameState is at its limit of lines.
 ##
-##   game.last_pressure_points = SkipEnd.pressure_points(game)
+##   SkipEnd.clear_points(game)
+##   SkipEnd.pay_step(game, step)
 ##   SkipEnd.feed_predators(game)
 extends RefCounted
 
+const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const POPULATION_SCALE := preload("res://src/core/population_scale.gd").POPULATION_SCALE
+const POINTS_BASE := "base"
+const POINTS_PRESSURE := "pressure"
+const POINTS_EVENT := "event"
+const POINTS_TRAIT := "trait"
+## The skip's total that each source of points adds to.
+const TOTALS := {
+	POINTS_BASE: "last_base_points",
+	POINTS_PRESSURE: "last_pressure_points",
+	POINTS_EVENT: "last_survival_points",
+	POINTS_TRAIT: "last_trait_points",
+}
 
 
-## The evolution points from pressure: in each region held below GROWTH_FIT, the percent
-## of the population the fit lacks, divided by PRESSURE_DIVISOR. The size counts in units
-## of POPULATION_SCALE, so the points stay those of the rules as first tuned.
+static func clear_points(game: RefCounted) -> void:
+	for total: String in TOTALS.values():
+		game.set(total, 0)
+	game.last_step_points.clear()
+
+
+## Pays one inner step its share of each amount a skip pays, worked out on the populations
+## after the step, so the four shares add up to a skip's amount. Base points are
+## game.BASE_POINTS, of no region, and one for each region held. The survival points of
+## events come whole at the last step, since events end on a skip.
+static func pay_step(game: RefCounted, step: int) -> void:
+	game.last_step_points.clear()
+	var steps: int = game.SKIP_STEPS
+	_pay(game, game.NO_REGION, POINTS_BASE, _share(game.BASE_POINTS, step, steps))
+	for region_id: int in game.populations:
+		_pay(game, region_id, POINTS_BASE, _share(1, step, steps))
+	var pressure := pressure_by_region(game)
+	for region_id: int in pressure:
+		_pay(game, region_id, POINTS_PRESSURE, _share(pressure[region_id], step, steps))
+	var traits := TraitEffects.points(game.species_traits())
+	_pay(game, game.NO_REGION, POINTS_TRAIT, _share(traits, step, steps))
+	if step == steps - 1:
+		var survival := survival_by_region(game)
+		for region_id: int in survival:
+			_pay(game, region_id, POINTS_EVENT, survival[region_id])
+
+
+## This step's whole share of points per skip, so the shares of all steps add up to the
+## points. PopulationScale.step_share() would round them to whole POPULATION_SCALE.
+static func _share(per_skip: int, step: int, steps: int) -> int:
+	return floori(per_skip * (step + 1) / float(steps)) - floori(per_skip * step / float(steps))
+
+
+static func _pay(game: RefCounted, region_id: int, source: String, amount: int) -> void:
+	if amount <= 0:
+		return
+	game.last_step_points.append({"region": region_id, "amount": amount, "source": source})
+	game.evolution_points += amount
+	game.set(TOTALS[source], game.get(TOTALS[source]) + amount)
+
+
+## The evolution points from pressure, the sum of pressure_by_region().
 static func pressure_points(game: RefCounted) -> int:
-	var pressure := 0
+	return _sum(pressure_by_region(game))
+
+
+## Region id → its evolution points from pressure: in each region held below GROWTH_FIT,
+## the percent of the population the fit lacks, divided by PRESSURE_DIVISOR. The size counts
+## in units of POPULATION_SCALE, so the points stay those of the rules as first tuned.
+static func pressure_by_region(game: RefCounted) -> Dictionary:
+	var pressure := {}
 	for region_id: int in game.populations:
 		var region_fit: int = game.fit(region_id)
 		if region_fit < game.GROWTH_FIT:
 			var size: int = floori(game.populations[region_id] / float(POPULATION_SCALE))
 			var lacking := floori(size * (game.GROWTH_FIT - region_fit) / 100.0)
-			pressure += floori(lacking / float(game.PRESSURE_DIVISOR))
+			pressure[region_id] = floori(lacking / float(game.PRESSURE_DIVISOR))
 	return pressure
 
 
-## EVENT_SURVIVAL_POINTS for each region, of an event that ends this turn, that still
-## has a population.
+## The survival points, the sum of survival_by_region().
 static func survival_points(game: RefCounted) -> int:
-	var points := 0
+	return _sum(survival_by_region(game))
+
+
+## Region id → EVENT_SURVIVAL_POINTS for each event that ends this turn in the region, if
+## the region still has a population.
+static func survival_by_region(game: RefCounted) -> Dictionary:
+	var points := {}
 	for event: Dictionary in game.events:
 		if event["end_turn"] != game.turn:
 			continue
 		for region_id: int in event["regions"]:
 			if game.populations.has(region_id):
-				points += game.EVENT_SURVIVAL_POINTS
+				points[region_id] = points.get(region_id, 0) + game.EVENT_SURVIVAL_POINTS
 	return points
+
+
+static func _sum(points: Dictionary) -> int:
+	var total := 0
+	for amount: int in points.values():
+		total += amount
+	return total
 
 
 ## Predators multiply on what they ate this turn and starve at PREDATOR_DEATH_PERCENT, so
