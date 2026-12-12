@@ -623,8 +623,9 @@ with an older point of this section, they win.
   - The description as an italic journal note.
   - Each stat it changes as a chip with the species' value now and after, such as
     "💪 Strength 4 → 6", green when it rises and red when it falls.
-  - Up to four lines with icons: the lands it thrives in, the land it opens, the traits
-    it leads to, and, as a warning, the traits it closes for good.
+  - Up to three lines with icons: the lands it thrives in, the land it opens, and, as a
+    warning, the traits it closes for good. Changed on 12 Dec 2026: no "Leads to" line,
+    since the tree already shows what a trait leads to.
   - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
     cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
     shows the cost. The button shows on every trait not yet evolved or closed, greyed out
