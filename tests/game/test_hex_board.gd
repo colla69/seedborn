@@ -82,6 +82,42 @@ func test_the_texture_offsets_follow_the_seed() -> void:
 	assert_true(HexBoard.biome_offsets(43) != offsets, "another seed, other offsets")
 
 
+## The selected hex lifts off the map on its own layer: the board draws no selection
+## outline under it, and the layer draws it at LIFT_SCALE once the lift is done.
+func test_the_selected_hex_lifts_and_has_no_outline() -> void:
+	var board: Control = HexBoard.new()
+	var constants: Dictionary = (HexBoard as GDScript).get_script_constant_map()
+	assert_true(not constants.has("SELECTED_COLOR"), "no selection outline color")
+	board.show_selection(7, [] as Array[int])
+	assert_eq(board.lift, 1.0, "outside the tree the lift is done at once")
+	assert_eq(board.lifted_region(), 7)
+	assert_eq(board.lifted_scale(), HexBoard.LIFT_SCALE)
+	board.free()
+
+
+func test_with_no_selection_nothing_lifts() -> void:
+	var board: Control = HexBoard.new()
+	assert_eq(board.lifted_region(), -1, "nothing selected at the start")
+	board.show_selection(7, [] as Array[int])
+	board.show_selection(-1, [] as Array[int])
+	assert_eq(board.lifted_region(), -1, "nothing selected after a clear")
+	board.free()
+
+
+## The lift grows the hex around its own center, so it stays in place.
+func test_the_lift_scales_around_the_hex_center() -> void:
+	var board: Control = HexBoard.new()
+	board.size = Vector2(720, 1000)
+	board.show_selection(7, [] as Array[int])
+	var lifted: Transform2D = board.lift_transform()
+	var center: Vector2 = board.center_of(7)
+	assert_true((lifted * center).is_equal_approx(center), "the center stays")
+	var above := center + Vector2(0, -10)
+	var grown := center + Vector2(0, -10 * HexBoard.LIFT_SCALE)
+	assert_true((lifted * above).is_equal_approx(grown), "a point moves out by LIFT_SCALE")
+	board.free()
+
+
 func _board_with(biomes: Dictionary) -> Control:
 	var map := RegionMap.new()
 	for id: int in biomes:

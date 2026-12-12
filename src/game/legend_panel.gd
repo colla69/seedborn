@@ -217,6 +217,10 @@ class Swatch:
 	## A spark at the top right of the hex, as on the board, which draws it in these colors.
 	var spark := CLEAR
 	var spark_glow := CLEAR
+	## The hex lifted off the map, grown and over a shadow in the shadow color, as the board
+	## draws the selected hex.
+	var lift := false
+	var shadow := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -224,6 +228,16 @@ class Swatch:
 	func _draw() -> void:
 		var center := size / 2.0
 		var radius := minf(size.x / sqrt(3.0), size.y / 2.0)
+		if lift:
+			# Smaller, so the grown hex and its shadow still fit the swatch.
+			var offset := HexBoard.LIFT_SHADOW_OFFSET / 2.0
+			radius = (radius - offset.y) / HexBoard.LIFT_SCALE
+			center -= offset
+			draw_colored_polygon(
+				HexBoard.corners(center + offset * 2.0, radius * HexBoard.LIFT_SCALE).slice(0, 6),
+				shadow
+			)
+			radius *= HexBoard.LIFT_SCALE
 		var corners := HexBoard.corners(center, radius)
 		draw_colored_polygon(corners.slice(0, 6), ground)
 		draw_colored_polygon(corners.slice(0, 6), tint)

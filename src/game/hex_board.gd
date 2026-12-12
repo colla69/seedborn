@@ -44,8 +44,13 @@ const SIDE_NEIGHBOURS: Array[Vector3i] = [
 	Vector3i(-1, 0, -1),
 	Vector3i(-1, -1, 0),
 ]
-const SELECTED_COLOR := Color.WHITE
 const LIT_COLOR := Color("ffe14d")
+## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
+## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
+const LIFT_SCALE := 1.1
+const LIFT_SHADOW_OFFSET := Vector2(0, 6)
+const LIFT_SHADOW_COLOR := Color(0, 0, 0, 0.45)
+const LIFT_SECONDS := 0.18
 ## Outlines a hex an upcoming event will hit.
 const WARNING_COLOR := Color("ff8c1a")
 ## Tints a hex an active event hits.
@@ -99,8 +104,8 @@ const MARKS: Array[Dictionary] = [
 	{
 		"id": "Selected",
 		"title": "Selected",
-		"line": "The hex you tapped.",
-		"swatch": {"outline": SELECTED_COLOR}
+		"line": "The hex you tapped: it lifts off the map.",
+		"swatch": {"lift": true, "shadow": LIFT_SHADOW_COLOR},
 	},
 	{
 		"id": "Warning",
@@ -178,7 +183,7 @@ const HEIGHT_IN_RADII := RegionMap.ROWS * 1.5 + 0.5
 var blend: float = 1.0:
 	set(value):
 		blend = value
-		queue_redraw()
+		_redraw()
 var selected: int = -1
 var lit: Array[int] = []
 ## Hexes an upcoming event will hit.
@@ -199,7 +204,12 @@ var sparks: Array[int] = []
 var fight_glow: float = 0.0:
 	set(value):
 		fight_glow = value
-		queue_redraw()
+		_redraw()
+## From 0 to 1, how far the selected hex has lifted. The spring overshoots 1 for a moment.
+var lift: float = 1.0:
+	set(value):
+		lift = value
+		_redraw_lifted()
 ## False while the game is paused: then waves and lava stand still.
 var time_flows: bool = true
 
@@ -210,12 +220,20 @@ var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _tween: Tween
+var _lift_tween: Tween
 var _flow_time: float = 0.0
 ## Region id → biome id.
 var _biomes: Dictionary = {}
 ## The hex fills, drawn behind the board with the biome shader, so the board's overlays,
 ## lines and marks stay above the texture.
 var _fills := Control.new()
+## The selected hex, lifted above the board in three layers: _lifted draws the shadow,
+## its child _lifted_fill the biome fill with the shader, and its child _lifted_marks the
+## hex's marks. The shadow and the marks get no shader, which would put a biome's pattern
+## on them.
+var _lifted := Control.new()
+var _lifted_fill := Control.new()
+var _lifted_marks := Control.new()
 ## Seconds the sparks have pulsed.
 var _pulse_time: float = 0.0
 
@@ -229,6 +247,17 @@ func _init() -> void:
 	_fills.material = tiles
 	_fills.draw.connect(_draw_fills)
 	add_child(_fills)
+	for layer: Control in [_lifted, _lifted_fill, _lifted_marks]:
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# The board's fill material, so the seed's offsets and the flow time reach both.
+	_lifted_fill.material = tiles
+	_lifted.draw.connect(_draw_lift_shadow)
+	_lifted_fill.draw.connect(_draw_lifted_fill)
+	_lifted_marks.draw.connect(_draw_lifted_marks)
+	_lifted.add_child(_lifted_fill)
+	_lifted.add_child(_lifted_marks)
+	add_child(_lifted)
 
 
 func setup(region_map: RefCounted, world_seed: int) -> void:
@@ -238,7 +267,7 @@ func setup(region_map: RefCounted, world_seed: int) -> void:
 		_biomes[region["id"]] = region["biome"]
 	_fills.material.set_shader_parameter("biome_offsets", biome_offsets(world_seed))
 	_fills.queue_redraw()
-	queue_redraw()
+	_redraw()
 
 
 ## One shift of the texture for each biome in BIOME_COLORS, in their order, and a last one
@@ -285,7 +314,7 @@ func _process(delta: float) -> void:
 	if sparks.is_empty():
 		return
 	_pulse_time += delta
-	queue_redraw()
+	_redraw()
 
 
 ## With animate, the circles and numbers move from what is drawn now to the new values.
@@ -302,21 +331,50 @@ func show_populations(populations: Dictionary, animate: bool) -> void:
 		blend = 1.0
 
 
+## A newly selected hex lifts with a short spring.
 func show_selection(selected_id: int, lit_ids: Array[int]) -> void:
+	var newly := selected_id >= 0 and selected_id != selected
 	selected = selected_id
 	lit = lit_ids
-	queue_redraw()
+	_redraw()
+	if not newly:
+		return
+	if _lift_tween != null:
+		_lift_tween.kill()
+	if not is_inside_tree():
+		lift = 1.0
+		return
+	lift = 0.0
+	_lift_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_lift_tween.tween_property(self, "lift", 1.0, LIFT_SECONDS)
+
+
+## The hex the lifted layer draws, or -1 when nothing is selected.
+func lifted_region() -> int:
+	return selected
+
+
+## How much bigger the lifted hex is drawn than the others, now.
+func lifted_scale() -> float:
+	return lerpf(1.0, LIFT_SCALE, lift)
+
+
+## Grows the board around the lifted hex's center by lifted_scale().
+func lift_transform() -> Transform2D:
+	var grow := lifted_scale()
+	var center := center_of(lifted_region())
+	return Transform2D(0.0, Vector2(grow, grow), 0.0, center * (1.0 - grow))
 
 
 func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 	warned = warned_ids
 	struck = struck_ids
-	queue_redraw()
+	_redraw()
 
 
 func show_closed(closed_ids: Array[int]) -> void:
 	closed = closed_ids
-	queue_redraw()
+	_redraw()
 
 
 ## game_rivals as GameState.rivals holds them.
@@ -326,7 +384,7 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 		var held: Dictionary = game_rivals[index]["populations"]
 		for region_id: int in held:
 			rivals[region_id] = {"rival": index, "size": held[region_id]}
-	queue_redraw()
+	_redraw()
 
 
 ## Marks the hexes of new fights with the fight icon, beside the marks already there, and
@@ -359,7 +417,7 @@ func clear_fights() -> void:
 
 func show_sparks(region_ids: Array[int]) -> void:
 	sparks = region_ids
-	queue_redraw()
+	_redraw()
 
 
 ## The box around the spark on the hex, on the board.
@@ -385,7 +443,7 @@ static func draw_spark(canvas: CanvasItem, box: Rect2, glow: float) -> void:
 
 func show_predators(counts: Dictionary) -> void:
 	predators = counts
-	queue_redraw()
+	_redraw()
 
 
 ## The box of the predator badge on the hex, on the board.
@@ -451,70 +509,134 @@ func _draw() -> void:
 		var id: int = region["id"]
 		var center := center_of(id)
 		var outline := corners(center, radius)
-		if closed.has(id):
-			draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
-		if struck.has(id):
-			draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
+		_draw_tints(self, id, outline)
 		for side: int in border_sides(id):
 			draw_line(outline[side], outline[side + 1], EDGE_COLOR, EDGE_WIDTH)
-		# Inside the selection outlines, so a warned hex can still show as lit or selected.
-		if warned.has(id):
-			var inset := radius - OUTLINE_WIDTH * 2.0
-			draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
-		if lit.has(id):
-			draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
-		if id == selected:
-			draw_polyline(corners(center, radius - OUTLINE_WIDTH), SELECTED_COLOR, OUTLINE_WIDTH)
-		if _flashed.has(id) and fight_glow > 0.0:
-			var glow := Color(FIGHT_COLOR, fight_glow)
-			draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
-		if predators.has(id):
-			_draw_predators(id, font)
-		_draw_population(id, radius, font)
-		# Over the circle, so a full population cannot hide where a fight happened.
-		if fought.has(id):
-			draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
-		if sparks.has(id):
-			var pulse := (1.0 - cos(TAU * _pulse_time / SPARK_PULSE_SECONDS)) / 2.0
-			draw_spark(self, spark_rect(id), pulse)
+		_draw_outlines(self, id, radius)
+		_draw_marks(self, id, radius, font)
+
+
+func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
+	var center := center_of(id)
+	# Inside the lit outline, so a warned hex can still show as lit.
+	if warned.has(id):
+		var inset := radius - OUTLINE_WIDTH * 2.0
+		canvas.draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
+	if lit.has(id):
+		canvas.draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
+	if _flashed.has(id) and fight_glow > 0.0:
+		var glow := Color(FIGHT_COLOR, fight_glow)
+		canvas.draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
+
+
+func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
+	if closed.has(id):
+		canvas.draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
+	if struck.has(id):
+		canvas.draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
+
+
+func _draw_marks(canvas: CanvasItem, id: int, radius: float, font: Font) -> void:
+	if predators.has(id):
+		_draw_predators(canvas, id, font)
+	_draw_population(canvas, id, radius, font)
+	# Over the circle, so a full population cannot hide where a fight happened.
+	if fought.has(id):
+		canvas.draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
+	if sparks.has(id):
+		var pulse := (1.0 - cos(TAU * _pulse_time / SPARK_PULSE_SECONDS)) / 2.0
+		draw_spark(canvas, spark_rect(id), pulse)
+
+
+## The lifted hex's shadow, as big as the lifted hex. It fades in as the hex lifts.
+func _draw_lift_shadow() -> void:
+	var id := lifted_region()
+	if id < 0:
+		return
+	var shape := corners(center_of(id) + LIFT_SHADOW_OFFSET, _radius() * lifted_scale())
+	var shadow := Color(LIFT_SHADOW_COLOR, LIFT_SHADOW_COLOR.a * clampf(lift, 0.0, 1.0))
+	_lifted.draw_colored_polygon(shape.slice(0, 6), shadow)
+
+
+## The lifted hex's biome, as _draw_fills draws it, grown by lift_transform(). The shader
+## lays out the pattern before the transform, so the texture grows with the hex and stands
+## apart from neighbours of the same biome. It covers the hex, its outlines and its marks
+## on the board, so _draw_lifted_marks draws them again.
+func _draw_lifted_fill() -> void:
+	var id := lifted_region()
+	if id < 0:
+		return
+	_lifted_fill.draw_set_transform_matrix(lift_transform())
+	var shape := corners(center_of(id), _radius()).slice(0, 6)
+	_draw_fill(_lifted_fill, shape, _biomes.get(id, ""))
+
+
+## The lifted hex's tints, edge, outlines and marks, grown with it. The edge goes all
+## around, so the hex stands out on a neighbour of its own biome.
+func _draw_lifted_marks() -> void:
+	var id := lifted_region()
+	if id < 0:
+		return
+	var radius := _radius()
+	var outline := corners(center_of(id), radius)
+	_lifted_marks.draw_set_transform_matrix(lift_transform())
+	_draw_tints(_lifted_marks, id, outline)
+	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
+	_draw_outlines(_lifted_marks, id, radius)
+	_draw_marks(_lifted_marks, id, radius, get_theme_default_font())
+
+
+## Redraws the board and the lifted hex, which shows the board's marks too.
+func _redraw() -> void:
+	queue_redraw()
+	_redraw_lifted()
+
+
+func _redraw_lifted() -> void:
+	_lifted.queue_redraw()
+	_lifted_fill.queue_redraw()
+	_lifted_marks.queue_redraw()
 
 
 ## Each fill carries its biome's index in BIOME_COLORS as UV.x, which picks its pattern
 ## in the shader.
 func _draw_fills() -> void:
 	var radius := _radius()
-	var biome_ids := BIOME_COLORS.keys()
 	for region: Dictionary in _regions:
-		var biome: String = region["biome"]
-		var index := biome_ids.find(biome)
-		if index < 0:
-			index = UNKNOWN_BIOME_INDEX
 		var shape := corners(center_of(region["id"]), radius).slice(0, 6)
-		var uv := PackedVector2Array()
-		uv.resize(shape.size())
-		uv.fill(Vector2(index, 0))
-		var color: Color = BIOME_COLORS.get(biome, UNKNOWN_BIOME_COLOR)
-		_fills.draw_polygon(shape, PackedColorArray([color]), uv)
+		_draw_fill(_fills, shape, region["biome"])
+
+
+static func _draw_fill(canvas: CanvasItem, shape: PackedVector2Array, biome: String) -> void:
+	var index := BIOME_COLORS.keys().find(biome)
+	if index < 0:
+		index = UNKNOWN_BIOME_INDEX
+	var uv := PackedVector2Array()
+	uv.resize(shape.size())
+	uv.fill(Vector2(index, 0))
+	var color: Color = BIOME_COLORS.get(biome, UNKNOWN_BIOME_COLOR)
+	canvas.draw_polygon(shape, PackedColorArray([color]), uv)
 
 
 ## The species' circle and number on the hex, those of the rival that holds it, or both
 ## side by side in a shared region. The numbers go on last, so no circle hides one.
-func _draw_population(region_id: int, radius: float, font: Font) -> void:
+func _draw_population(canvas: CanvasItem, region_id: int, radius: float, font: Font) -> void:
 	var population := _drawn_population(region_id)
 	var has_species := population >= 0.5
 	var species_at := population_center(region_id)
 	var shrink := SHARED_SCALE if is_shared(region_id) else 1.0
 	if has_species:
-		draw_circle(species_at, _circle_radius(radius, population) * shrink, POPULATION_COLOR)
+		var species_circle := _circle_radius(radius, population) * shrink
+		canvas.draw_circle(species_at, species_circle, POPULATION_COLOR)
 	if rivals.has(region_id):
 		var rival: Dictionary = rivals[region_id]
 		var rival_at := rival_center(region_id)
 		var circle := _circle_radius(radius, rival["size"]) * shrink
-		draw_circle(rival_at, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
-		draw_arc(rival_at, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
-		_draw_number(font, rival_at, rival["size"])
+		canvas.draw_circle(rival_at, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
+		canvas.draw_arc(rival_at, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
+		_draw_number(canvas, font, rival_at, rival["size"])
 	if has_species:
-		_draw_number(font, species_at, roundi(population))
+		_draw_number(canvas, font, species_at, roundi(population))
 
 
 ## Whether the species and a rival both live in the region, as drawn now.
@@ -556,20 +678,22 @@ static func short_number(number: int) -> String:
 	return "%dk" % floori(number / 1000.0)
 
 
-func _draw_number(font: Font, center: Vector2, number: int) -> void:
+static func _draw_number(canvas: CanvasItem, font: Font, center: Vector2, number: int) -> void:
 	var text := short_number(number)
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
 	var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
-	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR)
+	canvas.draw_string(
+		font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR
+	)
 
 
-func _draw_predators(region_id: int, font: Font) -> void:
+func _draw_predators(canvas: CanvasItem, region_id: int, font: Font) -> void:
 	var badge := predator_rect(region_id)
-	draw_rect(badge, PREDATOR_COLOR)
+	canvas.draw_rect(badge, PREDATOR_COLOR)
 	var text := str(predators[region_id])
 	var size_of := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE)
 	var baseline := badge.get_center() + Vector2(-size_of.x / 2.0, size_of.y / 4.0)
-	draw_string(
+	canvas.draw_string(
 		font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE, NUMBER_COLOR
 	)
 
