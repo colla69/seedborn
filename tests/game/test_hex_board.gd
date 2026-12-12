@@ -32,9 +32,7 @@ func test_the_widest_number_fits_a_full_circle_and_half_a_shared_hex() -> void:
 	for number: int in WIDEST_NUMBERS:
 		var text := HexBoard.short_number(number)
 		var width := (
-			font
-			. get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HexBoard.NUMBER_SIZE)
-			. x
+			font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HexBoard.NUMBER_SIZE).x
 		)
 		assert_true(width < circle, "%s is %.0f px, the circle %.0f" % [text, width, circle])
 		assert_true(width < half_hex, "%s is %.0f px, half a hex %.0f" % [text, width, half_hex])
