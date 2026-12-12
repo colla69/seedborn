@@ -11,6 +11,7 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
+const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
@@ -606,10 +607,17 @@ func _predator_info(region_id: int) -> String:
 			GameState.grouped(GameState.SKIP_YEARS),
 		]
 	)
+	text += ". Escape by: %s" % _heaviest(StatScore.PREDATOR, region_id)
 	var protections: Array[String] = _game.protections_against(region_id)
 	if protections.is_empty():
 		return text + ". Nothing this world grows protects against them."
 	return text + ". Protects: %s" % ", ".join(protections)
+
+
+## The species' three heaviest stats for the situation in the region: "STL 5 · SEN 4 · TGH 3".
+func _heaviest(situation: String, region_id: int) -> String:
+	var stats := Bond.species_stats(_game)
+	return StatScore.heaviest_text(stats, situation, _game.weights_of(region_id))
 
 
 ## The regions no unlocked trait opens yet.
@@ -813,7 +821,12 @@ func _spread_detail() -> String:
 	if not blocker.is_empty():
 		return blocker
 	var going := _spreading()
-	return "%d go, %d stay" % [going, _game.populations.get(_selected, 0) - going]
+	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.SPREAD)
+	var staying: int = _game.populations.get(_selected, 0) - going
+	return (
+		"%d go, %d arrive, %d stay\n%s"
+		% [going, arrive, staying, _heaviest(StatScore.SPREAD, _target)]
+	)
 
 
 ## What a fight for the rival's _target does, or why it cannot. A fight is a spread, so
@@ -871,9 +884,10 @@ func _move_detail() -> String:
 	var going := mini(population, room)
 	if going <= 0:
 		return "no room there"
-	if going == population:
-		return "all %d go" % going
-	return "%d go, %d stay" % [going, population - going]
+	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.MOVE)
+	var gone := "all %d go" % going if going == population else "%d go" % going
+	var staying := "" if going == population else ", %d stay" % (population - going)
+	return "%s, %d arrive%s\n%s" % [gone, arrive, staying, _heaviest(StatScore.MOVE, _target)]
 
 
 ## Why the species may not enter _target: the first trait of the tree that opens it. Info
@@ -928,16 +942,12 @@ func _region_info(region_id: int) -> String:
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
-	var stats := Bond.species_stats(_game)
 	var lines: Array[String] = [
 		(
 			"%s — fit %d%%"
 			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
 		),
-		(
-			"Grows by: %s"
-			% StatScore.heaviest_text(stats, StatScore.GROWTH, _game.weights_of(region_id))
-		),
+		"Grows by: %s" % _heaviest(StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
 	if not _game.is_open(region_id):
@@ -950,20 +960,11 @@ func _region_info(region_id: int) -> String:
 	if not predator_text.is_empty():
 		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
-		var modifiers: Dictionary = _game.event_types[event["event_id"]]["modifiers"]
-		(
-			lines
-			. append(
-				(
-					"%s in about %s: %s"
-					% [
-						_event_name(event),
-						GameState.years_text(event["start_turn"] - _game.turn),
-						ConditionIcons.changes(modifiers),
-					]
-				)
-			)
-		)
+		var event_name := _event_name(event)
+		var when := GameState.years_text(event["start_turn"] - _game.turn)
+		var changes := ConditionIcons.changes(_game.event_types[event["event_id"]]["modifiers"])
+		var endure := _heaviest(StatScore.EVENT, region_id)
+		lines.append("%s in about %s: %s. Endure by: %s" % [event_name, when, changes, endure])
 	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))

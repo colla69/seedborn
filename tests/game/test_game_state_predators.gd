@@ -4,6 +4,10 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const GROWS := "fertility"
+
 ## A kind from data/predators.json, and the first trait it lists as a protection.
 const KIND := "reef_snapper"
 const PROTECTION := "clam_shell"
@@ -64,8 +68,12 @@ func test_protections_name_only_the_traits_of_this_tree() -> void:
 	assert_eq(game.protections_against(0), ["Clam Shell"] as Array[String])
 
 
+## With a species that grows well but hides badly: one that hides well halves what they eat,
+## and the predators starve before a cycle starts.
 func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 	var game := _game_with_predators(3)
+	game.tree[0]["stats"] = _grows_well_hides_badly()
+	assert_true(game.fit(0) == GameState.FIT_MAX, "fit %d" % game.fit(0))
 	game.populations = {0: 40}
 	var prey: Array[int] = []
 	var hunters: Array[int] = []
@@ -120,6 +128,17 @@ static func _peaks(values: Array[int]) -> int:
 				rising = true
 				high = value
 	return peaks
+
+
+## Stats of only Fertility, which weighs 3 for growth and 1 against predators, enough for
+## full fit in a level land.
+static func _grows_well_hides_badly() -> Dictionary:
+	var stats := {}
+	for id: String in TraitStats.ids():
+		stats[id] = -TraitStats.BASE
+	var weight := TraitStats.weight_in(GROWS, StatScore.GROWTH)
+	stats[GROWS] = ceili(GameState.FIT_REFERENCE / float(weight)) - TraitStats.BASE
+	return stats
 
 
 ## A game whose species fits region 0 fully, with predators of KIND there.

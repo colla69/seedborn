@@ -24,6 +24,8 @@ const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 ## Wild and mild seeds enough for every case here. A played game takes seconds, so more
 ## seeds make the suite slow without finding more.
@@ -580,6 +582,10 @@ func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> v
 			var info: String = screen.get_node("%Info").text
 			assert_true(info.contains(kind["name"]), "%s: %s" % [label, info])
 			assert_true(info.contains("Protects") or info.contains("Nothing"), info)
+			var weights: Dictionary = game.weights_of(region_id)
+			var stats := TraitStats.of(game.species_traits())
+			var escape := StatScore.heaviest_text(stats, StatScore.PREDATOR, weights)
+			assert_true(info.contains("Escape by: %s" % escape), info)
 			var found := Phone.problems(phone)
 			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		phone.free()

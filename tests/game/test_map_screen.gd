@@ -104,10 +104,17 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	board.region_tapped.emit(target)
 	assert_eq(game.populations, {7: 24}, "tapping a neighbor only opens the menu")
 	assert_true(menu.visible, "menu on the target")
-	assert_eq(screen.get_node("%SpreadChoice").text, "Spread\n12 go, 12 stay")
-	assert_eq(screen.get_node("%MoveChoice").text, "Move\nall 24 go")
+	# Of those who go, those whose travel fit fails them die on the way; the second line names
+	# the stats that weigh most for the trip.
+	assert_eq(
+		screen.get_node("%SpreadChoice").text,
+		"Spread\n12 go, 9 arrive, 12 stay\nSEN 5 · FER 5 · SPD 5"
+	)
+	assert_eq(
+		screen.get_node("%MoveChoice").text, "Move\nall 24 go, 19 arrive\nSEN 5 · STL 5 · SPD 5"
+	)
 	screen.get_node("%SpreadChoice").pressed.emit()
-	assert_eq(game.populations, {7: 12, target: 12})
+	assert_eq(game.populations, {7: 12, target: 9}, "as the menu said")
 	assert_eq(game.evolution_points, 3, "a spread costs no points")
 	assert_eq(board.selected, -1)
 	assert_true(not menu.visible, "the menu closes after acting")
@@ -124,7 +131,7 @@ func test_move_in_the_menu_moves_the_whole_population() -> void:
 	board.region_tapped.emit(7)
 	board.region_tapped.emit(target)
 	screen.get_node("%MoveChoice").pressed.emit()
-	assert_eq(game.populations, {target: 10})
+	assert_eq(game.populations, {target: 8}, "all go, and a travel fit below 100 loses some")
 	assert_eq(game.evolution_points, 0)
 	screen.free()
 
@@ -136,9 +143,13 @@ func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 	var board: Control = screen.get_node("%Board")
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
-	assert_eq(screen.get_node("%MoveChoice").text, "Move\n20 go, 10 stay")
+	assert_eq(
+		screen.get_node("%MoveChoice").text,
+		"Move\n20 go, 16 arrive, 10 stay\nSEN 5 · STL 5 · SPD 5"
+	)
 	screen.get_node("%MoveChoice").pressed.emit()
-	assert_eq(game.populations, {0: 10, 1: GameState.MAX_POPULATION}, "as the menu said")
+	assert_eq(game.populations, {0: 10, 1: GameState.MAX_POPULATION - 4}, "as the menu said")
+	game.populations[1] = GameState.MAX_POPULATION
 	board.region_tapped.emit(0)
 	board.region_tapped.emit(1)
 	assert_eq(screen.get_node("%MoveChoice").text, "Move\nno room there")
@@ -156,10 +167,10 @@ func test_spread_and_move_without_points_are_open() -> void:
 	board.region_tapped.emit(1)
 	var spread: Button = screen.get_node("%SpreadChoice")
 	assert_true(not spread.disabled, "0 EP can spread")
-	assert_eq(spread.text, "Spread\n5 go, 5 stay")
+	assert_eq(spread.text, "Spread\n5 go, 3 arrive, 5 stay\nSEN 5 · FER 5 · SPD 5")
 	assert_true(not screen.get_node("%MoveChoice").disabled, "0 EP can move")
 	spread.pressed.emit()
-	assert_eq(game.populations, {0: 5, 1: 5})
+	assert_eq(game.populations, {0: 5, 1: 3})
 	assert_eq(game.evolution_points, 0)
 	screen.free()
 

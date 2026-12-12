@@ -14,7 +14,6 @@
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
-const Lifespan := preload("res://src/game/lifespan.gd")
 
 ## How many years pass in one real second at 1×: 1,000 years in 5 minutes. The only
 ## number that sets how fast time runs; every rate that moves with time follows it.
@@ -106,12 +105,13 @@ func shown_population(region_id: int) -> int:
 	if size <= 0:
 		return 0
 	# The same rule the step runs, as RivalTurn uses it; it draws nothing and changes nothing.
+	var stats := GameState.Bond.species_stats(_game)
 	var change: Dictionary = _game._next_size(
 		region_id,
 		size,
 		_game.fit(region_id),
 		_game.unlocked,
-		Lifespan.of_species(_game),
+		stats,
 		_next_step,
 		_game.cap(region_id)
 	)

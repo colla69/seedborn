@@ -59,7 +59,7 @@ func test_step_reports_births_and_age_that_add_up() -> void:
 	game.predators = {}
 	game.events = []
 	game.populations = {0: 30}
-	var change: Dictionary = game._next_size(0, 30, 100, [], 30, 0, 100)
+	var change: Dictionary = game._next_size(0, 30, 100, [], {}, 0, 100)
 	var deaths: Dictionary = change["deaths"]
 	assert_true(change["births"] > 0 and deaths[GameState.DEATH_AGE] > 0, str(change))
 	var lost: int = 0
