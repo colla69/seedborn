@@ -21,22 +21,6 @@ content_margin_right = 16.0
 content_margin_bottom = 8.0
 bg_color = Color(0, 0, 0, 0.7)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-bg_color = Color(0.12, 0.12, 0.14, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.6, 0.6, 0.6, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="MapScreen" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -203,7 +187,7 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(272, 0)
 layout_mode = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+theme_type_variation = &"MenuPanel"
 script = ExtResource("4_menu")
 
 [node name="Choices" type="VBoxContainer" parent="ActionMenu"]
@@ -237,7 +221,7 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+theme_type_variation = &"MenuPanel"
 
 [node name="Entries" type="VBoxContainer" parent="BurgerMenu"]
 layout_mode = 2
@@ -289,7 +273,7 @@ grow_vertical = 2
 [node name="Panel" type="PanelContainer" parent="AttackConfirm/Center"]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+theme_type_variation = &"MenuPanel"
 
 [node name="Column" type="VBoxContainer" parent="AttackConfirm/Center/Panel"]
 layout_mode = 2
@@ -343,7 +327,7 @@ grow_vertical = 2
 [node name="Panel" type="PanelContainer" parent="ChoicePopup/Center"]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+theme_type_variation = &"MenuPanel"
 
 [node name="Column" type="VBoxContainer" parent="ChoicePopup/Center/Panel"]
 layout_mode = 2

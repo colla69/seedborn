@@ -12,12 +12,11 @@
 extends RefCounted
 
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
 const CLOSE_WIDTH := 136
-## Very dark glass: almost opaque, with the screen beneath only just showing through.
-const GLASS := Color(0.06, 0.06, 0.08, 0.92)
 const GLASS_RADIUS := 16
 const GLASS_BORDER := Color(1, 1, 1, 0.12)
 const GLASS_BORDER_WIDTH := 1
@@ -114,7 +113,9 @@ static func keep_below(bar: Control, covers: Array[Control]) -> void:
 
 static func glass() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = GLASS
+	# Very dark glass in the planet's colour: almost opaque, with the screen beneath only
+	# just showing through.
+	style.bg_color = PlanetPalette.current()["glass"]
 	style.set_corner_radius_all(GLASS_RADIUS)
 	style.border_color = GLASS_BORDER
 	style.set_border_width_all(GLASS_BORDER_WIDTH)

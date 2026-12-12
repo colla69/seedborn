@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## Each panel of the map screen, and the button that opens it.
 const PANEL_BUTTONS := {
@@ -50,7 +51,7 @@ func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 		var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
 		assert_true(style != null and style.draw_center, "%s has a filled panel" % panel_name)
 		if style != null:
-			assert_eq(style.bg_color, FullScreenSheet.GLASS, panel_name)
+			assert_eq(style.bg_color, PlanetPalette.current()["glass"], panel_name)
 			assert_eq(style.corner_radius_top_left, FullScreenSheet.GLASS_RADIUS, panel_name)
 			assert_eq(style.border_color, FullScreenSheet.GLASS_BORDER, panel_name)
 			assert_eq(style.border_width_top, 1, panel_name)

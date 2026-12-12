@@ -126,6 +126,7 @@ func _ready() -> void:
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
 		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
+	preload("res://src/ui/planet_palette.gd").apply_game(_game)
 	_clock = GameClock.new(_game)
 	if _game.has_meta(CLOCK_META):
 		_clock.restore(_game.get_meta(CLOCK_META))
