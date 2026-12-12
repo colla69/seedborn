@@ -45,6 +45,8 @@ func test_no_region_goes_over_one_hundred() -> void:
 ## booms to its food in the first skip; test_lifespan.gd compares short and long lives.
 func test_good_region_grows_then_levels_off() -> void:
 	var game := _game_with_traits([FitTraits.full()])
+	# An event cuts births, and this species of 30 years falls fast under one.
+	game.events = []
 	var sizes: Array[int] = [game.populations[0]]
 	for _turn: int in 30:
 		game.end_turn()
@@ -85,11 +87,10 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	assert_eq(GameState.food(100), 80)
 	game.end_turn()
 	# Region 0 starts 20 above its food of 80 and is hit by the event. Its species lives
-	# 30 years, so in the first step all 100 die of age and 100 are born, as a hungry
-	# population is only replaced; then it loses 8 of hunger (150% of 20, rounded up)
-	# and 1 of the event (10%, halved by an event fit of 100), each a quarter of a
-	# skip's share.
-	assert_eq(game.last_steps[0][0], 91)
+	# 30 years, so in the first step all 100 die of age, and the event's cut of births
+	# leaves 62 born; then it loses 8 of hunger (150% of 20, rounded up) and 1 of the
+	# event (10%, halved by an event fit of 100), each a quarter of a skip's share.
+	assert_eq(game.last_steps[0][0], 53)
 	var deaths: Dictionary = game.last_deaths[0]
 	for cause: String in [GameState.DEATH_AGE, GameState.DEATH_HUNGER, GameState.DEATH_EVENTS]:
 		assert_true(deaths[cause] > 0, "%s: %s" % [cause, deaths])

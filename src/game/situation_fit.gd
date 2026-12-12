@@ -37,6 +37,22 @@ static func event_percent(game: RefCounted, ids: Array, stats: Dictionary, regio
 	return softened(game.EVENT_DEATH_PERCENT, fit)
 
 
+## How many planet events hit the region this turn.
+static func events_hitting(game: RefCounted, region_id: int) -> int:
+	return (
+		game
+		. active_at(game.turn)
+		. filter(func(event: Dictionary) -> bool: return event["regions"].has(region_id))
+		. size()
+	)
+
+
+## The percent the events that hit the region take off each generation's growth:
+## EVENT_BIRTH_CUT_PERCENT each, added, at most 100.
+static func birth_cut(game: RefCounted, region_id: int) -> int:
+	return mini(events_hitting(game, region_id) * game.EVENT_BIRTH_CUT_PERCENT, 100)
+
+
 ## The percent of a population with the trait ids, whose stats with bonds are stats, that
 ## the region's predators eat a turn: count × PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT
 ## a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.

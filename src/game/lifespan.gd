@@ -5,7 +5,7 @@
 ## and a lifespan".
 ##
 ##   var lifespan := Lifespan.of_species(game)  # years, such as 95
-##   var change := Lifespan.change(size, 12.0, room, Lifespan.generations(250.0, lifespan), 1)
+##   var change := Lifespan.change(size, 12.0, room, Lifespan.generations(250.0, lifespan), 1, 0)
 ##   # {"births": int, "age": int}
 extends RefCounted
 
@@ -49,20 +49,19 @@ static func generations(step_years: float, lifespan: int) -> float:
 
 
 ## The births and the deaths of age of size individuals over these generations, each
-## growing by growth_percent, which is below 0 in land they barely fit. The size after
-## them, size + births - age, grows at most by room, and not at all when room is below 0.
-## Where growth_percent and room are above 0, it grows at least by least, so a small group
-## of a long life, whose growth rounds down to 0, can still grow.
+## growing by growth_percent, which is below 0 in land they barely fit, with cut_percent
+## of each generation's growth taken off, as planet events do: deaths of age stay, so a
+## cut shows as fewer births. The size after them, size + births - age, grows at most by
+## room, and not at all when room is below 0. Where the growth after the cut and room are
+## above 0, it grows at least by least, so a small group of a long life, whose growth
+## rounds down to 0, can still grow.
 static func change(
-	size: int, growth_percent: float, room: int, gens: float, least: int
+	size: int, growth_percent: float, room: int, gens: float, least: int, cut_percent: int
 ) -> Dictionary:
-	var factor := (
-		pow(1.0 + growth_percent / 100.0, gens)
-		if gens >= 1.0
-		else 1.0 + gens * growth_percent / 100.0
-	)
+	var rate := (1.0 + growth_percent / 100.0) * (1.0 - clampi(cut_percent, 0, 100) / 100.0)
+	var factor := pow(rate, gens) if gens >= 1.0 else 1.0 + gens * (rate - 1.0)
 	var after := floori(size * factor)
-	if size > 0 and growth_percent > 0.0:
+	if size > 0 and rate > 1.0:
 		after = maxi(after, size + least)
 	if after > size:
 		after = size + mini(after - size, maxi(room, 0))
