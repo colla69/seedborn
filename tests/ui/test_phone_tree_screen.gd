@@ -74,12 +74,12 @@ static func _longest_named_child(game: RefCounted) -> Dictionary:
 
 
 ## The card at its tallest: a rare trait that changes every stat, with the longest
-## description, conditions, and all four lines on what it does. Its body scrolls inside
-## the sheet.
+## description, conditions, and all three lines on what it does. Its body scrolls
+## inside the sheet.
 func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var id := _make_tallest_card(game)
-	assert_eq(TraitCard.does(game, id).size(), 4, "every line on what it does")
+	assert_eq(TraitCard.does(game, id).size(), 3, "every line on what it does")
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

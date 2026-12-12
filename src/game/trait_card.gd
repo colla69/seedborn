@@ -46,7 +46,6 @@ const ITALIC_SLANT := 0.2
 const NOTE_COLOR := Color("d8cfbd")
 const THRIVES_TEXT := "Thrives in %s"
 const OPENS_TEXT := "Opens %s"
-const LEADS_TEXT := "Leads to %s"
 const CLOSES_TEXT := "Closes for good: %s"
 const DRIFT_TEXT := "Fading: lost in %d skips. Live where it counts, or evolve from it."
 const EVOLVE_TEXT := "Evolve"
@@ -252,9 +251,10 @@ static func _with_bonuses(stats: Dictionary, bonuses: Array[Dictionary]) -> Dict
 	return stats
 
 
-## What the trait would do, at most four lines, each {"glyph", "text", "warning"}: the
-## lands it thrives in, the closed land it opens, the traits it leads to and the traits it
-## closes for good. Only for a trait the species could still evolve.
+## What the trait would do, at most three lines, each {"glyph", "text", "warning"}: the
+## lands it thrives in, the closed land it opens and the traits it closes for good. Only
+## for a trait the species could still evolve. No line for the traits it leads to: the
+## tree already shows them.
 static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	if not can_still_evolve(game, trait_id):
@@ -269,9 +269,6 @@ static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 	var ground: Array[String] = game.opens_ground(trait_id)
 	if not ground.is_empty():
 		lines.append(_does_line(Glyph.OPENS, OPENS_TEXT % ", ".join(ground)))
-	var leads: Array[String] = TraitWorth.opens(game, trait_id)
-	if not leads.is_empty():
-		lines.append(_does_line(Glyph.LEADS, LEADS_TEXT % ", ".join(leads)))
 	var closing: Array[String] = game.closes(trait_id)
 	if not closing.is_empty():
 		lines.append(_does_line(Glyph.CLOSES, CLOSES_TEXT % ", ".join(closing), true))
@@ -424,8 +421,8 @@ func _needs(game: RefCounted, entry: Dictionary) -> RichTextLabel:
 
 
 ## A small drawn icon of a line of the card: a sprout for the lands it thrives in, the
-## map's ground hex for land it opens, an arrow for what it leads to, a cross for what it
-## closes.
+## map's ground hex for land it opens, an arrow from a value now to the value after, a
+## cross for what it closes.
 func _glyph(glyph: Glyph, color: Color) -> Control:
 	var mark := Control.new()
 	mark.custom_minimum_size = Vector2.ONE * LINE_GLYPH_SIZE
