@@ -571,13 +571,13 @@
           ]},
           {"fact": "predator_met", "lines": [
             "For years they had shared the {region} with the {predators}. Neither drove the other out.",
-            "The {predators} were still in the {region}, and so were they. The two kinds had settled side by side.",
-            "The {predators} had not left the {region}, and neither had they. Each kind kept its own place there.",
+            "Both kinds now lived in the {region}. The {predators} kept to their ground, and they kept to theirs.",
+            "The {region} was home to them and to the {predators} alike. There was room in it for both kinds.",
             "Years went by in the {region} with the {predators} close at hand. They had learned to live near them."
           ], "spoken": [
             "For years they had shared their land with the hunters. Neither drove the other out.",
-            "The hunters were still in their land, and so were they. The two kinds had settled side by side.",
-            "The hunters had not left that land, and neither had they. Each kind kept its own place there.",
+            "Both kinds now lived on that land. The hunters kept to their ground, and they kept to theirs.",
+            "That land was home to them and to the hunters alike. There was room in it for both kinds.",
             "Years went by on that land with the hunters close at hand. They had learned to live near them."
           ]}
         ]
