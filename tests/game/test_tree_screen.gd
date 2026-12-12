@@ -4,7 +4,6 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 
 const TreeScreen := preload("res://src/game/tree_screen.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -275,9 +274,7 @@ func test_card_of_a_locked_trait_on_seed_42_tells_what_it_does() -> void:
 	var note: Label = screen.get_node("%Body").get_child(0)
 	assert_eq(note.text, screen._entries[id]["description"], "the journal note first")
 	var details := _card_text(screen)
-	var opening: Array[String] = TraitWorth.opens(game, id)
-	if not opening.is_empty():
-		assert_true(details.contains("Leads to %s" % ", ".join(opening)), details)
+	assert_true(not details.contains("Leads to"), details)
 	var font := screen.get_theme_default_font()
 	for character: String in details.replace("\n", ""):
 		assert_true(font.has_char(character.unicode_at(0)), "the font draws %s" % character)
@@ -304,7 +301,7 @@ func test_card_names_the_lands_a_trait_thrives_in_without_numbers() -> void:
 	_tap(screen, "rival_a")
 	details = _card_text(screen)
 	assert_true(not details.contains("Thrives in"), "nothing changes: %s" % details)
-	assert_true(details.contains("Leads to Rival B"), details)
+	assert_true(not details.contains("Leads to"), details)
 	assert_true(details.contains("Closes for good: Rival B"), details)
 	screen.free()
 
