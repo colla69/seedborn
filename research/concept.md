@@ -263,6 +263,32 @@ be bad. Seedborn solves both with seeds.
 The main risk: if the parts combine too predictably, every run looks like "the same
 blob in a different color". An early prototype of step 2 should test this.
 
+**A huge map with biomes placed by logic** (decided 12 Dec 2026, before chapter 2). Why:
+the owner wants the planet to feel huge, and found the maps so far random: 30 hexes, with
+4 to 6 biome areas dropped on random hexes and grown at random. The globe did not use the
+map at all.
+- The map is the globe unrolled: about 64 by 40 hexes (2,560). The owner found a few
+  hundred too small. East to west it wraps. Over a pole it goes on as on a real globe:
+  scrolling north past the pole brings the player down the far side of the planet
+  (half the map's width away), seen upside down, and a compass turns north back up.
+- The seed makes three layers over it: height, wetness and warmth. Warmth comes from
+  latitude (cold poles, warm equator), shifted by the planet's dials. Each hex's biome
+  follows from them: sea in the low places, highlands on high ground, ice at the poles,
+  vents along ridges and the sea floor, dust desert far from water. A hot planet has no
+  ice; a frozen one has ice down to the equator. The player can read it and plan
+  ("toward the equator for warmth"). Logic for the player, not realism for its own sake.
+- The globe draws the same layers, so the globe page shows the world the player plays on.
+- The map zooms with a pinch. Far out it shows only biome colours and where the species
+  lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
+  towns. Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
+  screen are drawn. Zoomed out all the way, the map turns into the 3D globe, which the
+  player can spin; pinching in lands on the map where the globe was turned to.
+- Every seed gets a new map. The planet's dials stay the same (`test_output_is_pinned`
+  pins the planet, not the map).
+- Spreading, events, rivals and EP are tuned again on the new map, measured over many
+  seeds.
+- Later, maybe: the species knows only the land around it, and the rest is unexplored.
+
 ## Three chapters
 
 1. **Micro organisms to walking life** (chemistry level)
