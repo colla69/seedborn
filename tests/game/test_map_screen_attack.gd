@@ -37,7 +37,7 @@ func test_a_winning_fight_says_so_and_attacks_at_once() -> void:
 	assert_true(expected.spread(SPECIES_REGION, RIVAL_REGION), "the direct spread")
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight\n10 attack · you win\n%s" % _stats(game))
+	assert_eq(fight.text, "Fight\n1,000 attack · you win\n%s" % _stats(game))
 	assert_true(not fight.has_theme_stylebox_override("normal"), "no warning on a win")
 	fight.pressed.emit()
 	assert_true(not screen.get_node("%AttackConfirm").visible, "a win needs no question")
@@ -51,7 +51,7 @@ func test_a_losing_fight_names_the_dead_and_looks_like_a_warning() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight\n10 attack · all 10 die\n%s" % _stats(game))
+	assert_eq(fight.text, "Fight\n1,000 attack · all 1,000 die\n%s" % _stats(game))
 	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a loss")
 	screen.free()
 
@@ -60,7 +60,7 @@ func test_a_tie_is_a_loss() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
 	var screen := _open_on(game, RIVAL_REGION)
 	var fight: Button = screen.get_node("%FightChoice")
-	assert_eq(fight.text, "Fight\n10 attack · all 10 die\n%s" % _stats(game))
+	assert_eq(fight.text, "Fight\n1,000 attack · all 1,000 die\n%s" % _stats(game))
 	assert_true(fight.has_theme_stylebox_override("normal"), "a warning on a tie")
 	screen.free()
 
@@ -74,14 +74,15 @@ func test_a_losing_fight_asks_first_and_cancel_changes_nothing() -> void:
 	var style := (confirm.get_node("Center/Panel") as Control).get_theme_stylebox("panel")
 	assert_eq((style as StyleBoxFlat).bg_color, FullScreenSheet.GLASS, "the question is glass")
 	assert_eq(
-		screen.get_node("%AttackQuestion").text, "Attack the Testlings? All 10 attackers will die."
+		screen.get_node("%AttackQuestion").text,
+		"Attack the Testlings? All 1,000 attackers will die."
 	)
-	assert_eq(game.populations, {SPECIES_REGION: 20}, "no attack before the answer")
+	assert_eq(game.populations, {SPECIES_REGION: 2000}, "no attack before the answer")
 	screen.get_node("%CancelAttackButton").pressed.emit()
 	assert_true(not confirm.visible, "cancel closes the question")
 	assert_true(screen.get_node("%FightChoice").visible, "back on the same Fight")
-	assert_eq(game.populations, {SPECIES_REGION: 20})
-	assert_eq(game.rivals[0]["populations"], {RIVAL_REGION: 10})
+	assert_eq(game.populations, {SPECIES_REGION: 2000})
+	assert_eq(game.rivals[0]["populations"], {RIVAL_REGION: 1000})
 	assert_eq(game.evolution_points, 10)
 	screen.free()
 

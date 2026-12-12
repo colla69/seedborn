@@ -1,5 +1,5 @@
-## For tests of an attack on a rival: the species in SPECIES_REGION with 20, one rival,
-## the Testlings, in RIVAL_REGION with 10. On level lands "fits" fits every region fully,
+## For tests of an attack on a rival: the species in SPECIES_REGION with 2,000, one rival,
+## the Testlings, in RIVAL_REGION with 1,000. On level lands "fits" fits every region fully,
 ## and its Toughness, as high as its Cunning, makes its attack and defence scores equal.
 ## "never" takes half of the fit and all of the Toughness away, so the side with "never"
 ## fits worse and loses every fight with a side without it. Every biome is open to "fits".
@@ -31,14 +31,14 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	game.evolution_points = 10
 	for biome: String in game.opened_by:
 		game.opened_by[biome] = ["fits"]
-	game.populations = {SPECIES_REGION: 20}
+	game.populations = {SPECIES_REGION: 2000}
 	game.rivals = (
 		[
 			{
 				"name": "Testlings",
 				"traits": rival,
 				"home": RIVAL_REGION,
-				"populations": {RIVAL_REGION: 10}
+				"populations": {RIVAL_REGION: 1000}
 			}
 		]
 		as Array[Dictionary]

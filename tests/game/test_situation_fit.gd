@@ -23,8 +23,8 @@ func test_softened_keeps_all_at_fit_0_and_half_at_fit_100() -> void:
 
 
 func test_arriving_is_half_at_fit_0_and_all_at_fit_100() -> void:
-	assert_eq(SituationFit.arriving(20, 0), 10)
-	assert_eq(SituationFit.arriving(20, 100), 20)
+	assert_eq(SituationFit.arriving(2000, 0), 1000)
+	assert_eq(SituationFit.arriving(2000, 100), 2000)
 
 
 func test_higher_stealth_means_fewer_eaten() -> void:
@@ -51,12 +51,12 @@ func test_higher_speed_means_more_arrive() -> void:
 	var fast := _game_with({"speed": HIGH})
 	var slow := _game_with({"speed": LOW})
 	for game: RefCounted in [fast, slow]:
-		game.populations = {0: 40}
+		game.populations = {0: 4000}
 	var near: Array = fast.region_map.regions[0]["neighbors"]
 	assert_true(fast.spread(0, near[0]))
 	assert_true(slow.spread(0, near[0]))
-	assert_eq(fast.populations[0], 20, "a spread still takes half")
-	assert_eq(slow.populations[0], 20)
+	assert_eq(fast.populations[0], 2000, "a spread still takes half")
+	assert_eq(slow.populations[0], 2000)
 	var told := "%s vs %s" % [fast.populations, slow.populations]
 	assert_true(fast.populations[near[0]] > slow.populations[near[0]], told)
 	assert_true(fast.move(0, near[1]))
@@ -67,10 +67,10 @@ func test_higher_speed_means_more_arrive() -> void:
 
 func test_travel_deaths_count_as_travel_and_add_up_with_the_other_causes() -> void:
 	var game := _game_with({"speed": LOW})
-	game.populations = {0: 40}
+	game.populations = {0: 4000}
 	var target: int = game.region_map.regions[0]["neighbors"][0]
 	assert_true(game.spread(0, target))
-	var died: int = 20 - game.populations[target]
+	var died: int = 2000 - game.populations[target]
 	assert_true(died > 0, "some died on the way")
 	var line: String = game.history.back()["text"]
 	assert_true(line.ends_with("%d died on the way" % died), line)
@@ -91,11 +91,11 @@ func test_travel_deaths_count_as_travel_and_add_up_with_the_other_causes() -> vo
 
 func test_a_move_that_empties_a_region_counts_its_travel_deaths_too() -> void:
 	var game := _game_with({"speed": LOW})
-	game.populations = {0: 10}
+	game.populations = {0: 1000}
 	var target: int = game.region_map.regions[0]["neighbors"][0]
 	assert_true(game.move(0, target))
 	assert_true(not game.populations.has(0))
-	var died: int = 10 - game.populations[target]
+	var died: int = 1000 - game.populations[target]
 	assert_true(died > 0, "some died on the way")
 	game.end_turn()
 	assert_eq(game.last_deaths[target][GameState.DEATH_TRAVEL], died)
@@ -152,7 +152,7 @@ func _game_with(changes: Dictionary) -> RefCounted:
 	game.starting_count = 1
 	game.events = []
 	game.predators = {}
-	game.populations = {0: 60}
+	game.populations = {0: 6000}
 	for rival: Dictionary in game.rivals:
 		rival["populations"] = {}
 	return OpenMap.all_open(game)
@@ -161,7 +161,7 @@ func _game_with(changes: Dictionary) -> RefCounted:
 ## The species eaten in region 0 on one step of 60, by the rules of end_turn().
 static func _eaten(game: RefCounted) -> int:
 	var stats := Bond.species_stats(game)
-	var deaths: Dictionary = game._deaths(0, 60, game.fit(0), game.unlocked, stats, 0)
+	var deaths: Dictionary = game._deaths(0, 6000, game.fit(0), game.unlocked, stats, 0)
 	return deaths[GameState.DEATH_PREDATORS]
 
 

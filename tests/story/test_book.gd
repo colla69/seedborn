@@ -292,10 +292,10 @@ func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
 			away = neighbor
 			break
 	assert_true(away >= 0, "seed 42 has no neighbor of another name")
-	game.populations = {start: 40}
+	game.populations = {start: 4000}
 	game.evolution_points = 100
 	assert_true(game.spread(start, away), "spread away")
-	game.populations = {away: 40}
+	game.populations = {away: 4000}
 	assert_true(game.spread(away, start), "spread back")
 	var choices := Book.sentences(game).filter(
 		func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE

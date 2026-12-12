@@ -28,7 +28,7 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var survival: Label = screen.get_node("%TopBar/%Survival")
-	assert_eq(survival.text, "Life: %d in 1 region" % game.total_population())
+	assert_eq(survival.text, "Life: %s in 1 region" % GameState.grouped(game.total_population()))
 	var before: int = game.total_population()
 	_end_turn(screen)
 	var after: int = game.total_population()
@@ -36,12 +36,13 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 	assert_eq(
 		survival.text,
 		(
-			"Life: %d in %d %s %+d"
+			"Life: %s in %d %s %s%s"
 			% [
-				after,
+				GameState.grouped(after),
 				game.populations.size(),
 				"region" if game.populations.size() == 1 else "regions",
-				after - before,
+				"+" if after >= before else "",
+				GameState.grouped(after - before),
 			]
 		)
 	)
@@ -52,7 +53,7 @@ func test_survival_line_is_red_after_a_loss_only() -> void:
 	var game := FitTraits.level_lands(GameState.new_game(42, true))
 	game.tree = [_fits(), _poor()]
 	game.unlocked = ["fits"] as Array[String]
-	game.populations = {0: 50}
+	game.populations = {0: 5000}
 	var screen := _open_screen(game)
 	var survival: Label = screen.get_node("%TopBar/%Survival")
 	_end_turn(screen)
@@ -61,7 +62,9 @@ func test_survival_line_is_red_after_a_loss_only() -> void:
 	_end_turn(screen)
 	assert_true(not game.populations.is_empty(), "poor land shrinks it but does not end it")
 	assert_true(game.last_population_change < 0, "the population fell")
-	assert_true(survival.text.ends_with(" %d" % game.last_population_change), survival.text)
+	assert_true(
+		survival.text.ends_with(" " + GameState.grouped(game.last_population_change)), survival.text
+	)
 	assert_eq(survival.get_theme_color("font_color"), screen.get_node("%TopBar").LOSS_COLOR)
 	screen.free()
 

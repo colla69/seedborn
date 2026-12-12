@@ -81,7 +81,7 @@ func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 	assert_true(
 		Lifespan.of_species(game) >= LIFESPAN_FOR_A_CYCLE, "lifespan %d" % Lifespan.of_species(game)
 	)
-	game.populations = {0: 40}
+	game.populations = {0: 4000}
 	var prey: Array[int] = []
 	var hunters: Array[int] = []
 	for _turn: int in CYCLE_TURNS:
@@ -96,7 +96,7 @@ func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 
 func test_predators_starve_down_to_a_few_without_prey() -> void:
 	var game := _game_with_predators(10)
-	game.populations = {5: 10}
+	game.populations = {5: 1000}
 	for _turn: int in 10:
 		game.end_turn()
 	assert_eq(game.predators[0]["count"], GameState.PREDATOR_MIN)
@@ -163,6 +163,6 @@ func _game_with_predators(count: int) -> RefCounted:
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
 	game.events = []
-	game.populations = {0: 60}
+	game.populations = {0: 6000}
 	game.predators = {0: {"kind": KIND, "count": count}}
 	return game

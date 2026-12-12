@@ -61,18 +61,18 @@ func test_a_numbers_thread_with_no_peak_closes_as_held_and_one_with_a_peak_does_
 		game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS
 	)
 	var built := {"id": "numbers", "subject": region, "next": Narration.BUILD, "builds": 2}
-	narration._before[region] = size - 100
+	narration._before[region] = size - 10000
 	var due: Dictionary = narration._due(built, game)
 	assert_eq(due.get("index", -1), Narration.CLOSE, "builds done, numbers still rising")
 	assert_eq(due.get("case", {}).get("fact", ""), "region_kept", "builds done, no peak")
-	narration._before[region] = size + 1 + Narration.LEVEL_BAND
+	narration._before[region] = size + 100 + Narration.LEVEL_BAND
 	assert_eq(narration._due(built, game), {}, "fell, though short of a crash: not kept")
 	var crashed := {
 		"id": "numbers", "subject": region, "next": Narration.CLOSE, "peak": "region_crashed"
 	}
-	narration._before[region] = size - 100
+	narration._before[region] = size - 10000
 	assert_eq(narration._due(crashed, game)["case"]["fact"], "region_grew", "climbs again")
-	narration._before[region] = size + 100
+	narration._before[region] = size + 10000
 	assert_eq(narration._due(crashed, game), {}, "after a crash, no held close")
 
 

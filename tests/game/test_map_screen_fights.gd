@@ -29,7 +29,10 @@ func test_a_lost_attack_names_the_region_the_rival_and_the_dead() -> void:
 	assert_true(news.visible, "the line shows")
 	assert_eq(
 		news.text,
-		"Lost the fight for %s to the Testlings: 10 died\n%s" % [_name(game, RIVAL_REGION), stats]
+		(
+			"Lost the fight for %s to the Testlings: 1,000 died\n%s"
+			% [_name(game, RIVAL_REGION), stats]
+		)
 	)
 	_assert_flashed(screen, [RIVAL_REGION])
 	screen.free()
@@ -43,7 +46,8 @@ func test_a_won_attack_names_the_region_the_rival_and_those_that_moved_in() -> v
 	var news: Label = screen.get_node("%FightNews")
 	assert_true(news.visible, "the line shows")
 	assert_eq(
-		news.text, "Won %s from the Testlings: 10 moved in\n%s" % [_name(game, RIVAL_REGION), stats]
+		news.text,
+		"Won %s from the Testlings: 1,000 moved in\n%s" % [_name(game, RIVAL_REGION), stats]
 	)
 	_assert_flashed(screen, [RIVAL_REGION])
 	screen.free()
@@ -85,7 +89,8 @@ func test_tapping_a_marked_hex_tells_its_fight_in_the_info_box() -> void:
 	screen.get_node("%Board").region_tapped.emit(RIVAL_REGION)
 	var info: String = screen.get("_info").text
 	var line := (
-		"Lost the fight for %s to the Testlings: 10 died\n%s" % [_name(game, RIVAL_REGION), stats]
+		"Lost the fight for %s to the Testlings: 1,000 died\n%s"
+		% [_name(game, RIVAL_REGION), stats]
 	)
 	assert_true(info.begins_with(line), "the info box starts with the fight: %s" % info)
 	screen.free()
@@ -105,9 +110,9 @@ func _move_off(screen: Control, game: RefCounted) -> void:
 
 func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
-	game.rivals[0]["populations"][RIVAL_REGION] = 60
+	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	# Far from the rival, so the game goes on, and the map stays, when the rival takes 0.
-	game.populations[FAR_REGION] = 40
+	game.populations[FAR_REGION] = 4000
 	var stats := FightRule.rival_attack_text(game, 0, SPECIES_REGION)
 	var screen := _open(game)
 	var news: Label = screen.get_node("%FightNews")
@@ -119,7 +124,10 @@ func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> 
 			assert_true(dead > 0, "the species died there")
 			assert_eq(
 				news.text,
-				"The Testlings took %s: %d died\n%s" % [_name(game, SPECIES_REGION), dead, stats]
+				(
+					"The Testlings took %s: %s died\n%s"
+					% [_name(game, SPECIES_REGION), GameState.grouped(dead), stats]
+				)
 			)
 			_assert_flashed(screen, [SPECIES_REGION])
 			told = true
@@ -131,7 +139,7 @@ func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> 
 
 func test_a_rival_attack_the_species_held_says_the_rival_lost() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
-	game.rivals[0]["populations"][RIVAL_REGION] = 60
+	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	var stats := FightRule.rival_attack_text(game, 0, SPECIES_REGION)
 	var screen := _open(game)
 	var news: Label = screen.get_node("%FightNews")

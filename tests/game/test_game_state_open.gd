@@ -40,7 +40,7 @@ func test_after_unlocking_an_opener_the_species_can_spread_into_that_biome() -> 
 	var neighbor: int = game.region_map.regions[start]["neighbors"][0]
 	var opener := _tier_one_opener(game, neighbor)
 	assert_true(opener != "", "no tier 1 opener for region %d" % neighbor)
-	game.populations = {start: 40}
+	game.populations = {start: 4000}
 	game.evolution_points = 100
 	assert_true(not game.can_spread(start, neighbor), "closed before the trait")
 	assert_true(game.unlock(opener), opener)

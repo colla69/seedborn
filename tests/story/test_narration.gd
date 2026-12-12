@@ -379,7 +379,7 @@ func test_thin_ground_opens_where_a_population_shrinks_and_closes_when_it_holds(
 	var game: RefCounted = setup["game"]
 	var narration: RefCounted = setup["narration"]
 	var facts: Array[String] = []
-	for size: int in [15, 12, 12, 12]:
+	for size: int in [1500, 1200, 1200, 1200]:
 		game.populations[0] = size
 		game.turn += 1
 		facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
@@ -393,7 +393,7 @@ func test_thin_ground_closes_when_the_region_is_lost() -> void:
 	var setup := _thin_ground_setup()
 	var game: RefCounted = setup["game"]
 	var narration: RefCounted = setup["narration"]
-	game.populations[0] = 15
+	game.populations[0] = 1500
 	var facts := _thin_ground_facts(narration.tell(game, game.turn))
 	game.populations.erase(0)
 	facts.append_array(_thin_ground_facts(narration.tell(game, game.turn)))
@@ -416,7 +416,7 @@ func test_an_open_told_in_every_line_is_told_again_in_its_again_line() -> void:
 	var rounds := 0
 	while opens.size() <= lines.size() and rounds < 200:
 		rounds += 1
-		for size: int in [15, 12, 12, 12]:
+		for size: int in [1500, 1200, 1200, 1200]:
 			game.populations[0] = size
 			# Each tell is a skip of its own: within one skip a closed thread does not open
 			# again, and this loop would never end.
@@ -443,7 +443,7 @@ func _thin_ground_setup() -> Dictionary:
 	game.events = []
 	game.pending_choice = GameState.NO_CHOICE
 	game.unlocked = [] as Array[String]
-	game.populations = {0: 20, 1: 20}
+	game.populations = {0: 2000, 1: 2000}
 	assert_true(game.fit(0) < GameState.GROWTH_FIT, "region 0 fits too well")
 	var narration := Narration.create(game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS)
 	return {"game": game, "narration": narration}
