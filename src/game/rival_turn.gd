@@ -9,12 +9,14 @@ const FightRule := preload("res://src/game/fight_rule.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const Niche := preload("res://src/game/niche.gd")
+const Bond := preload("res://src/game/bond.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
 	_fight_shared(game, index)
 	var held: Dictionary = game.rivals[index]["populations"]
 	var traits: Array = game.rivals[index]["traits"]
+	var stats := Bond.rival_stats(game, index)
 	for step: int in game.SKIP_STEPS:
 		for region_id: int in held.keys():
 			var region_fit: int = game.rival_fit(index, region_id)
@@ -25,7 +27,7 @@ static func play(game: RefCounted, index: int) -> void:
 				else game.MAX_POPULATION
 			)
 			var change: Dictionary = game._next_size(
-				region_id, held[region_id], region_fit, traits, step, most
+				region_id, held[region_id], region_fit, traits, stats, step, most
 			)
 			var next: int = change["next"]
 			if next <= 0:

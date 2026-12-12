@@ -10,6 +10,10 @@ extends RefCounted
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 const GROWTH := "growth"
+const PREDATOR := "predator"
+const EVENT := "event"
+const SPREAD := "spread"
+const MOVE := "move"
 const ATTACK := "attack"
 const DEFENCE := "defence"
 const DEFAULT_WEIGHT := 1

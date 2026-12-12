@@ -88,8 +88,8 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	game.end_turn()
 	# Region 0 starts 20 above its food of 80 and is hit by the event, so in the first
 	# step it has no births and loses 1 of age (5%), 8 of hunger (150% of 20, rounded up)
-	# and 2 of the event (10%), each a quarter of a skip's share.
-	assert_eq(game.last_steps[0][0], 89)
+	# and 1 of the event (10%, halved by an event fit of 100), each a quarter of a skip's share.
+	assert_eq(game.last_steps[0][0], 90)
 	var deaths: Dictionary = game.last_deaths[0]
 	for cause: String in [GameState.DEATH_AGE, GameState.DEATH_HUNGER, GameState.DEATH_EVENTS]:
 		assert_true(deaths[cause] > 0, "%s: %s" % [cause, deaths])
