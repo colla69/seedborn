@@ -571,10 +571,14 @@
           ]},
           {"fact": "predator_met", "lines": [
             "For years they had shared the {region} with the {predators}. Neither drove the other out.",
-            "The {predators} were still in the {region}, and so were they. The two kinds had settled side by side."
+            "The {predators} were still in the {region}, and so were they. The two kinds had settled side by side.",
+            "The {predators} had not left the {region}, and neither had they. Each kind kept its own place there.",
+            "Years went by in the {region} with the {predators} close at hand. They had learned to live near them."
           ], "spoken": [
             "For years they had shared their land with the hunters. Neither drove the other out.",
-            "The hunters were still in their land, and so were they. The two kinds had settled side by side."
+            "The hunters were still in their land, and so were they. The two kinds had settled side by side.",
+            "The hunters had not left that land, and neither had they. Each kind kept its own place there.",
+            "Years went by on that land with the hunters close at hand. They had learned to live near them."
           ]}
         ]
       }
@@ -666,12 +670,12 @@
           {"fact": "region_lost", "lines": [
             "In the end, none of them were left in the {region}. The crowded years there were over. Only the empty land remained.",
             "The {region} emptied of them. Nothing remained of the crowd it had held. The land went back to what it had been.",
-            "None of their kind lived in the {region} anymore. The land that had filled so fast was empty. Their story there was over.",
+            "None of their kind lived in the {region} anymore. The land that had filled so fast was empty. The land held none of them now.",
             "The last of them in the {region} were gone. The land was quiet. Nothing of theirs moved there now."
           ], "spoken": [
             "In the end, none of them were left there. The crowded years were over. Only the empty land remained.",
             "The crowded land emptied of them. Nothing remained of the crowd it had held. The land went back to what it had been.",
-            "None of their kind lived in the crowded land anymore. The land that had filled so fast was empty. Their story there was over.",
+            "None of their kind lived in the crowded land anymore. The land that had filled so fast was empty. The land held none of them now.",
             "The last of them in the crowded land were gone. The land was quiet. Nothing of theirs moved there now."
           ]},
           {"fact": "region_grew", "after": ["region_crashed", "region_levelled"], "lines": [
