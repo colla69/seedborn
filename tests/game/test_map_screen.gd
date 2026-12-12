@@ -26,6 +26,8 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 	MapClock.run_skip(screen)
 	assert_eq(game.turn, 2)
 	assert_eq(screen.get_node("%TopBar/%Turn").text, _year_after_one_skip)
+	# The bar counts the points in as they fly to it.
+	screen.get("_point_fly").land_all()
 	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points)
 	screen.free()
 
