@@ -7,7 +7,7 @@
       "Here is a {light} world, {atmosphere}, with {gravity} gravity.",
       "Seen from above, the world is {temperature} and {light}, under a {radiation} sky.",
       "It is a {light} planet with {gravity} gravity, {temperature} to the touch.",
-      "Nothing named this {temperature}, {atmosphere} world, and nothing yet walks on it.",
+      "Nothing named this {temperature}, {atmosphere} world.",
       "The rock below is {temperature}, the sky above is {radiation}, and the gravity is {gravity}."
     ],
     "liquid": {
@@ -34,7 +34,7 @@
       "none": [
         "There are no seas, only dry basins where seas might have been.",
         "Not a drop pools anywhere, and the basins lie bare.",
-        "The land runs dry from coast to coast, with no sea to meet it."
+        "The land runs dry from end to end, with no sea to meet it."
       ]
     },
     "striking": {
@@ -112,7 +112,7 @@
       "Currents that carry the fast and drown the slow"
     ],
     "shallows": [
-      "Shallow water crowded with life",
+      "Shallow pools crowded with life",
       "Reefs where the young hide easily",
       "Tide pools that feed everything in reach"
     ],
