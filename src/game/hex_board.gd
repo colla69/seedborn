@@ -2,7 +2,7 @@
 ## number, each rival's population the same way in the rival's color, and reports which hex
 ## the player taps. It only draws: the game state lives in the map screen.
 ##
-##   board.setup(game.region_map)
+##   board.setup(game.region_map, game.world_seed)
 ##   board.show_populations(game.populations, true)
 extends Control
 
@@ -10,6 +10,8 @@ signal region_tapped(region_id: int)
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
+const BIOME_TILES := preload("res://src/render/biome_tiles.gdshader")
 
 const BIOME_COLORS := {
 	"plains": Color("7fb069"),
@@ -24,6 +26,21 @@ const BIOME_COLORS := {
 	"dust_desert": Color("d8b86a"),
 }
 const UNKNOWN_BIOME_COLOR := Color("808080")
+## The shader's index for a biome not in BIOME_COLORS, which gets a plain soft noise.
+const UNKNOWN_BIOME_INDEX := 10
+## How far the seed may shift each biome's texture, in pattern units.
+const TILE_SHIFT_RANGE := 1000
+## The hex across each side of a pointy-top hex, as offsets (column on an even row, row,
+## column on an odd row). Side i runs from corner i to corner i + 1 of corners(). Odd rows
+## sit half a hex to the right, so a diagonal neighbour's column depends on the row.
+const SIDE_NEIGHBOURS: Array[Vector3i] = [
+	Vector3i(0, -1, 1),
+	Vector3i(1, 0, 1),
+	Vector3i(0, 1, 1),
+	Vector3i(-1, 1, 0),
+	Vector3i(-1, 0, -1),
+	Vector3i(-1, -1, 0),
+]
 const SELECTED_COLOR := Color.WHITE
 const LIT_COLOR := Color("ffe14d")
 ## Outlines a hex an upcoming event will hit.
@@ -163,6 +180,8 @@ var fight_glow: float = 0.0:
 	set(value):
 		fight_glow = value
 		queue_redraw()
+## False while the game is paused: then waves and lava stand still.
+var time_flows: bool = true
 
 var _fight_tween: Tween
 ## The hexes of the newest fights, outlined while fight_glow fades.
@@ -171,10 +190,76 @@ var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _tween: Tween
+var _flow_time: float = 0.0
+## Region id → biome id.
+var _biomes: Dictionary = {}
+## The hex fills, drawn behind the board with the biome shader, so the board's overlays,
+## lines and marks stay above the texture.
+var _fills := Control.new()
 
 
-func setup(region_map: RefCounted) -> void:
+func _init() -> void:
+	_fills.show_behind_parent = true
+	_fills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fills.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var tiles := ShaderMaterial.new()
+	tiles.shader = BIOME_TILES
+	_fills.material = tiles
+	_fills.draw.connect(_draw_fills)
+	add_child(_fills)
+
+
+func setup(region_map: RefCounted, world_seed: int) -> void:
 	_regions = region_map.regions
+	_biomes = {}
+	for region: Dictionary in _regions:
+		_biomes[region["id"]] = region["biome"]
+	_fills.material.set_shader_parameter("biome_offsets", biome_offsets(world_seed))
+	_fills.queue_redraw()
+	queue_redraw()
+
+
+## One shift of the texture for each biome in BIOME_COLORS, in their order, and a last one
+## for any other biome. The same seed gives the same shifts.
+static func biome_offsets(world_seed: int) -> PackedVector2Array:
+	var rng := SeedRng.new(SeedRng.derive(world_seed, "biome_tiles"))
+	var offsets := PackedVector2Array()
+	for index: int in UNKNOWN_BIOME_INDEX + 1:
+		offsets.append(Vector2(rng.next_int(TILE_SHIFT_RANGE), rng.next_int(TILE_SHIFT_RANGE)))
+	return offsets
+
+
+## The sides of the hex that get an edge line: where it meets a hex of another biome, or
+## the map's rim. A side between two hexes goes only to the one with the lower id, so no
+## line is drawn twice.
+func border_sides(region_id: int) -> Array[int]:
+	var sides: Array[int] = []
+	for side: int in SIDE_NEIGHBOURS.size():
+		var across := neighbour_across(region_id, side)
+		if across < 0:
+			sides.append(side)
+		elif across > region_id and _biomes.get(across) != _biomes.get(region_id):
+			sides.append(side)
+	return sides
+
+
+## The id of the hex across a side of the hex, or -1 at the map's rim.
+static func neighbour_across(region_id: int, side: int) -> int:
+	var row := floori(region_id / float(RegionMap.COLUMNS))
+	var offset := SIDE_NEIGHBOURS[side]
+	var column := region_id % RegionMap.COLUMNS + (offset.z if row % 2 == 1 else offset.x)
+	var across_row := row + offset.y
+	if column < 0 or column >= RegionMap.COLUMNS:
+		return -1
+	if across_row < 0 or across_row >= RegionMap.ROWS:
+		return -1
+	return across_row * RegionMap.COLUMNS + column
+
+
+func _process(delta: float) -> void:
+	if time_flows:
+		_flow_time += delta
+		_fills.material.set_shader_parameter("flow_time", _flow_time)
 
 
 ## With animate, the circles and numbers move from what is drawn now to the new values.
@@ -314,13 +399,12 @@ func _draw() -> void:
 		var id: int = region["id"]
 		var center := center_of(id)
 		var outline := corners(center, radius)
-		var biome_color: Color = BIOME_COLORS.get(region["biome"], UNKNOWN_BIOME_COLOR)
-		draw_colored_polygon(outline.slice(0, 6), biome_color)
 		if closed.has(id):
 			draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
 		if struck.has(id):
 			draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
-		draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
+		for side: int in border_sides(id):
+			draw_line(outline[side], outline[side + 1], EDGE_COLOR, EDGE_WIDTH)
 		# Inside the selection outlines, so a warned hex can still show as lit or selected.
 		if warned.has(id):
 			var inset := radius - OUTLINE_WIDTH * 2.0
@@ -338,6 +422,24 @@ func _draw() -> void:
 		# Over the circle, so a full population cannot hide where a fight happened.
 		if fought.has(id):
 			draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
+
+
+## Each fill carries its biome's index in BIOME_COLORS as UV.x, which picks its pattern
+## in the shader.
+func _draw_fills() -> void:
+	var radius := _radius()
+	var biome_ids := BIOME_COLORS.keys()
+	for region: Dictionary in _regions:
+		var biome: String = region["biome"]
+		var index := biome_ids.find(biome)
+		if index < 0:
+			index = UNKNOWN_BIOME_INDEX
+		var shape := corners(center_of(region["id"]), radius).slice(0, 6)
+		var uv := PackedVector2Array()
+		uv.resize(shape.size())
+		uv.fill(Vector2(index, 0))
+		var color: Color = BIOME_COLORS.get(biome, UNKNOWN_BIOME_COLOR)
+		_fills.draw_polygon(shape, PackedColorArray([color]), uv)
 
 
 ## The species' circle and number on the hex, those of the rival that holds it, or both
