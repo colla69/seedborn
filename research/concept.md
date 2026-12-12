@@ -370,6 +370,22 @@ of this section, they win.
     The hints stay, behind a lightbulb button in the top bar: a dot on it while hints
     wait, and a tap lists them all, most urgent first. When the species can evolve, a
     badge on the Evolve button says so. The way-out hint on a tapped home hex stays.
+  - **The hints become "What's happening?"** (decided 12 Dec 2026, from sketches the
+    owner liked): the place to go for answers about what is going on. Time keeps running
+    while it is open.
+    - The page is sorted by questions: Right now (the urgent hints, as before), Why is
+      my life rising or falling? (the two or three biggest causes, such as a land that
+      is too cold or a rival taking a region), What's coming? (events on their way with
+      a countdown, rivals moving closer), and What can I do? (traits that would help,
+      better land next door).
+    - Every line has a short "why" under it and an arrow that goes there: the map
+      centres on the hex, or the tree opens on the trait.
+    - Tapping a line opens its answer: what causes it, with the game's real numbers,
+      what would help (a trait or a move, and what it would change), and buttons to
+      show it on the map or open the tree.
+    - At the bottom, "How it works": short answers to the rules (EP, fit, why regions
+      shrink, rivals, events, the way off the planet), filled with the game's own
+      numbers. The question about map marks opens the Map guide.
   - A choice (an event, a rival meeting, a fight) docks as a card just above the bottom
     bar, not as a popup over the screen (decided 12 Dec 2026). Time stays stopped until
     the player answers, but the map, the hex info, Evolve and the tree all still work, so
@@ -623,8 +639,9 @@ with an older point of this section, they win.
   - The description as an italic journal note.
   - Each stat it changes as a chip with the species' value now and after, such as
     "💪 Strength 4 → 6", green when it rises and red when it falls.
-  - Up to four lines with icons: the lands it thrives in, the land it opens, the traits
-    it leads to, and, as a warning, the traits it closes for good.
+  - Up to three lines with icons: the lands it thrives in, the land it opens, and, as a
+    warning, the traits it closes for good. Changed on 12 Dec 2026: no "Leads to" line,
+    since the tree already shows what a trait leads to.
   - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
     cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
     shows the cost. The button shows on every trait not yet evolved or closed, greyed out
