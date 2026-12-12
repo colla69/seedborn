@@ -88,6 +88,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"after": _press.bind("%LegendButton", 0.0)
 		},
 		{
+			"name": "hints",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _press.bind("%HintButton", FullScreenSheet.FADE_SECONDS)
+		},
+		{
 			"name": "intro",
 			"scene": MapScreenScene,
 			"setup": on_game,
@@ -209,10 +215,11 @@ func _select_home(screen: Control, game: RefCounted) -> void:
 	await Phone.lay_out()
 
 
-## After a turn the survival line, the news and the badge on Evolve all show at once.
-func test_the_map_screen_with_the_evolve_badge_fits_a_phone() -> void:
-	var badged := 0
-	# Seed 42 can evolve after its first turn, so the badge shows.
+## After a turn the survival line, the news and the dots on Evolve and Hints all show at
+## once, each dot inside its button.
+func test_the_map_screen_with_its_dots_fits_a_phone() -> void:
+	var shown := {}
+	# Seed 42 can evolve after its first turn, and has a hint.
 	for seed_value: int in range(SEEDS) + [42]:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var phone := Phone.open(
@@ -225,13 +232,14 @@ func test_the_map_screen_with_the_evolve_badge_fits_a_phone() -> void:
 		assert_true(screen.get_node("%TopBar/%Survival").visible, label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		var evolve: Control = screen.get_node("%EvolveButton")
-		var badge: Control = screen.get_node("%EvolveBadge")
-		assert_true(evolve.get_global_rect().encloses(badge.get_global_rect()), label)
-		if badge.visible:
-			badged += 1
+		for dot_name: String in ["EvolveBadge", "HintDot"]:
+			var dot: Control = screen.get_node("%" + dot_name)
+			var button := dot.get_parent() as Control
+			assert_true(button.get_global_rect().encloses(dot.get_global_rect()), label)
+			if dot.visible:
+				shown[dot_name] = true
 		phone.free()
-	assert_true(badged > 0, "no seed showed the badge")
+	assert_eq(shown, {"EvolveBadge": true, "HintDot": true}, "a seed showed each dot")
 
 
 ## Each seed's longest turn text of the scripted play, on the map screen. A seed whose
