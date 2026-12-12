@@ -902,15 +902,8 @@ func _move_detail() -> String:
 	var staying := (
 		"" if going == population else ", %s stay" % GameState.grouped(population - going)
 	)
-	return (
-		"%s, %s arrive%s\n%s"
-		% [
-			gone,
-			GameState.grouped(arrive),
-			staying,
-			ShrinkInfo.heaviest(_game, StatScore.MOVE, _target)
-		]
-	)
+	var helps := ShrinkInfo.heaviest(_game, StatScore.MOVE, _target)
+	return "%s, %s arrive%s\n%s" % [gone, GameState.grouped(arrive), staying, helps]
 
 
 ## Why the species may not enter _target: the first trait of the tree that opens it. Info
