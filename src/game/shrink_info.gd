@@ -69,8 +69,7 @@ static func _cause_line(game: GameState, region_id: int, cause: String, count: i
 			return "Predators: %s." % number
 		GameState.DEATH_EVENTS:
 			return (
-				"Events: %s. Endure by: %s"
-				% [number, heaviest(game, StatScore.EVENT, region_id)]
+				"Events: %s. Endure by: %s" % [number, heaviest(game, StatScore.EVENT, region_id)]
 			)
 		GameState.DEATH_RIVALS:
 			return "Fights with rivals: %s." % number
