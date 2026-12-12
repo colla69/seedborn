@@ -18,6 +18,15 @@ func test_years_double_every_three_points_and_stay_in_bounds() -> void:
 	assert_eq(Lifespan.years({"toughness": 21}), 3840)
 
 
+func test_the_shown_lifespan_keeps_two_significant_digits() -> void:
+	assert_eq(Lifespan.rounded(40), 40)
+	assert_eq(Lifespan.rounded(5), 5)
+	assert_eq(Lifespan.rounded(240), 240)
+	assert_eq(Lifespan.rounded(243), 240)
+	assert_eq(Lifespan.rounded(3840), 3800)
+	assert_eq(GameState.grouped(Lifespan.rounded(3840)), "3,800")
+
+
 func test_generations_are_capped() -> void:
 	assert_eq(Lifespan.generations(STEP_YEARS, 5), float(Lifespan.GENERATIONS_MAX))
 	assert_eq(Lifespan.generations(STEP_YEARS, 500), 0.5)

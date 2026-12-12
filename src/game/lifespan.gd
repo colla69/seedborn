@@ -43,6 +43,14 @@ static func years(stats: Dictionary) -> int:
 	return clampi(span, MIN_YEARS, MAX_YEARS)
 
 
+## The lifespan as the game shows it, rounded to two significant digits: 3840 → 3800.
+static func rounded(lifespan: int) -> int:
+	var step := 1
+	while lifespan >= step * 100:
+		step *= 10
+	return roundi(lifespan / float(step)) * step
+
+
 ## How many generations of a species of this lifespan live through a step of step_years.
 static func generations(step_years: float, lifespan: int) -> float:
 	return minf(step_years / lifespan, GENERATIONS_MAX)

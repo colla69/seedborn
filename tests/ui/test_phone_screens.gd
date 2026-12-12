@@ -780,7 +780,7 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 
 
 ## The Species sheet open over the map screen, scrolled to its top and to its end, with
-## all eight stats reachable, with a bond line for every rival.
+## all eight stats and the lifespan reachable, with a bond line for every rival.
 func test_the_species_sheet_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	for index: int in game.rivals.size():
@@ -790,8 +790,10 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	var screen := Phone.screen_of(phone)
 	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
-	assert_eq(scroll.get_child(0).get_child_count(), 8, "eight stats")
-	for row: Node in scroll.get_child(0).get_children():
+	var list := scroll.get_child(0)
+	assert_eq(list.get_child_count(), 9, "eight stats and the lifespan")
+	assert_eq(list.get_child(8).name, &"Lifespan", "the lifespan under the stats")
+	for row: Node in list.get_children().slice(0, 8):
 		var value: Control = row.find_child("Value", true, false)
 		var stat_name: Control = row.find_child("Name", true, false)
 		assert_true(

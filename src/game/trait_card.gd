@@ -1,9 +1,10 @@
 ## The card of the tapped trait on the tree's sheet, "The trait card" in research/concept.md:
 ## a frame and gem in the colour of the trait's kind, the kind's icon large and the name,
 ## the description as an italic journal note, a chip per stat with the species' value now
-## and after, up to four lines on what the trait does, the needs, and the Evolve button with
-## its cost in a gem. Evolving plays a burst: the icon cracks open and glows. The tree
-## screen decides which buttons show; the card fills them in and draws everything else.
+## and after, the lifespan now and after when the trait changes it, up to four lines on
+## what the trait does, the needs, and the Evolve button with its cost in a gem. Evolving
+## plays a burst: the icon cracks open and glows. The tree screen decides which buttons
+## show; the card fills them in and draws everything else.
 ##
 ##   card.frame = sheet_style
 ##   card.show_trait(game, entry)
@@ -18,6 +19,8 @@ const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
+const Bond := preload("res://src/game/bond.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 
 ## The frame and gem of a trait, by its kind.
 const KIND_COLORS := {
@@ -47,6 +50,9 @@ const LEADS_TEXT := "Leads to %s"
 const CLOSES_TEXT := "Closes for good: %s"
 const DRIFT_TEXT := "Fading: lost in %d skips. Live where it counts, or evolve from it."
 const EVOLVE_TEXT := "Evolve"
+# The arrow between them is drawn, as on the chips.
+const LIFESPAN_NOW_TEXT := "Lifespan %s"
+const LIFESPAN_AFTER_TEXT := "%s years"
 # Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
 # back on.
 const MET_MARK := "√"
@@ -122,6 +128,9 @@ func show_trait(game: RefCounted, entry: Dictionary) -> void:
 	var chip_values := chips(game, entry)
 	if not chip_values.is_empty():
 		_body.add_child(_chip_flow(chip_values))
+	var span := lifespans(game, entry)
+	if span["now"] != span["after"]:
+		_body.add_child(_lifespan_row(span))
 	for line: Dictionary in does(game, id):
 		_body.add_child(_does_row(line))
 	_body.add_child(_needs(game, entry))
@@ -221,6 +230,26 @@ static func chips(game: RefCounted, entry: Dictionary) -> Array[Dictionary]:
 				)
 			)
 	return found
+
+
+## The species' lifespan in years as the game shows it, rounded, without the trait and
+## with it, as {"now", "after"}, with the bonds' bonuses in both, like chips().
+static func lifespans(game: RefCounted, entry: Dictionary) -> Dictionary:
+	var without: Array = game.species_traits().filter(
+		func(other: Dictionary) -> bool: return other["id"] != entry["id"]
+	)
+	var bonuses := Bond.species_bonuses(game)
+	return {
+		"now": Lifespan.rounded(Lifespan.years(_with_bonuses(TraitStats.of(without), bonuses))),
+		"after":
+		Lifespan.rounded(Lifespan.years(_with_bonuses(TraitStats.of(without + [entry]), bonuses))),
+	}
+
+
+static func _with_bonuses(stats: Dictionary, bonuses: Array[Dictionary]) -> Dictionary:
+	for bonus: Dictionary in bonuses:
+		stats[bonus["stat"]] += Bond.BONUS
+	return stats
 
 
 ## What the trait would do, at most four lines, each {"glyph", "text", "warning"}: the
@@ -330,6 +359,21 @@ func _chip(value: Dictionary) -> PanelContainer:
 	after.name = "After"
 	row.add_child(after)
 	return chip
+
+
+## "Lifespan 40 → 63 years", span as lifespans() gives it.
+func _lifespan_row(span: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "Lifespan"
+	row.add_theme_constant_override("separation", 6)
+	var now := _chip_text(LIFESPAN_NOW_TEXT % GameState.grouped(span["now"]), Color.WHITE)
+	now.name = "Now"
+	row.add_child(now)
+	row.add_child(_glyph(Glyph.LEADS, Color.WHITE))
+	var after := _chip_text(LIFESPAN_AFTER_TEXT % GameState.grouped(span["after"]), Color.WHITE)
+	after.name = "After"
+	row.add_child(after)
+	return row
 
 
 func _chip_text(text: String, color: Color) -> Label:

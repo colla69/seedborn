@@ -2,6 +2,7 @@
 ## the order of data/stats.json, each with its icon, the species' value in the stat's
 ## colour, its name and its line from data/stats.json that says what the stat does. It is
 ## a glass popup over the screen that fades in, and closes on Close or a tap beside it.
+## Under the stats, the species' lifespan and a line on what it means.
 ##
 ##   var sheet: Control = SpeciesSheet.new()
 ##   add_child(sheet)
@@ -13,9 +14,13 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 
 const ROW_GAP := 16
 const VALUE_WIDTH := 64
+const LIFESPAN_TEXT := "Lives about %s years"
+const LIFESPAN_LINE := "Short lives grow and fall fast. Long lives hold on, but grow slowly."
 
 var _sheet: PanelContainer
 var _list: VBoxContainer
@@ -44,7 +49,9 @@ func _init() -> void:
 ## Fills the sheet with the stats of the species of game now, and fades in.
 func open(game: RefCounted) -> void:
 	title().text = game.species_name
-	_fill(Bond.species_stats(game), Bond.species_bonuses(game))
+	var stats := Bond.species_stats(game)
+	_fill(stats, Bond.species_bonuses(game))
+	_list.add_child(_lifespan_row(Lifespan.years(stats)))
 	show()
 	FullScreenSheet.fade_in(self)
 
@@ -61,9 +68,15 @@ func title() -> Label:
 ## The value the sheet shows for each stat id.
 func shown_values() -> Dictionary:
 	var values := {}
-	for row: Node in _list.get_children():
-		values[String(row.name)] = int((row.find_child("Value", true, false) as Label).text)
+	for id: String in TraitStats.ids():
+		var value: Label = _list.get_node(id).find_child("Value", true, false)
+		values[id] = int(value.text)
 	return values
+
+
+## The lifespan line under the stats, such as "Lives about 3,800 years".
+func lifespan_text() -> String:
+	return (_list.get_node("Lifespan/Value") as Label).text
 
 
 ## The bond lines the sheet shows under the stat id, oldest bond first.
@@ -126,6 +139,22 @@ func _row(stat: Dictionary, value: int) -> VBoxContainer:
 	var line := Label.new()
 	line.name = "Line"
 	line.text = stat["line"]
+	line.theme_type_variation = &"SmallLabel"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(line)
+	return row
+
+
+func _lifespan_row(years: int) -> VBoxContainer:
+	var row := VBoxContainer.new()
+	row.name = "Lifespan"
+	var shown := Label.new()
+	shown.name = "Value"
+	shown.text = LIFESPAN_TEXT % GameState.grouped(Lifespan.rounded(years))
+	row.add_child(shown)
+	var line := Label.new()
+	line.name = "Line"
+	line.text = LIFESPAN_LINE
 	line.theme_type_variation = &"SmallLabel"
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(line)
