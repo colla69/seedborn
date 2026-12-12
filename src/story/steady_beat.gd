@@ -6,6 +6,9 @@
 ##   beats.append_array(SteadyBeat.filling(narration, game, told))
 extends RefCounted
 
+const Passage := preload("res://src/story/passage.gd")
+const MomentPassage := preload("res://src/story/moment_passage.gd")
+
 const THREAD := "steady"
 const NUMBERS_THREAD := "numbers"
 const LEVELLED_FACT := "region_levelled"
@@ -48,6 +51,28 @@ static func filling(
 			beats.append(beat)
 		break
 	return beats
+
+
+## For a moment passage: the steady beat, when the passage and the one before it are told
+## in one sentence each, else none. Only the steady beat, so the open threads do not bury
+## the moment. Seed 688 told "And then the radiation storm was upon the Shallows." and then
+## only "As time passed, the young of the Zorlith grew Shade Shell, …" (PR #308).
+static func after_short(
+	narration: RefCounted, game: RefCounted, told: Array[Dictionary]
+) -> Array[Dictionary]:
+	var last: Array = narration.record.filter(
+		func(entry: Dictionary) -> bool:
+			return (
+				entry["kind"] == narration.RECORD_BEAT
+				and entry["passage"] == narration._passages - 1
+			)
+	)
+	var texts: Array = last.map(
+		func(entry: Dictionary) -> String: return entry.get(MomentPassage.TOLD, entry["text"])
+	)
+	if narration._sentences(told) > 1 or Passage.count(" ".join(texts)) != 1:
+		return [] as Array[Dictionary]
+	return filling(narration, game, told)
 
 
 ## The held regions, those the passage names first, then by their numbers, most first.
