@@ -89,4 +89,6 @@ func _game_with_trait(entry: Dictionary) -> RefCounted:
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
 	game.evolution_points = 0
+	# Every record paid, so the tests of other points do not count records.
+	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
 	return FitTraits.level_lands(OpenMap.all_open(game))
