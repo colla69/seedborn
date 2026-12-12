@@ -2,6 +2,14 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
+
+## The sides of a hex, as HexBoard.border_sides numbers them.
+const UPPER_RIGHT := 0
+const RIGHT := 1
+const LOWER_RIGHT := 2
+const LEFT := 4
+const UPPER_LEFT := 5
 
 ## The widest number a hex can show: "9.9k" has the most characters, "999" none narrower.
 const WIDEST_NUMBERS: Array[int] = [999, 9999, 9900, 8800, 10000]
@@ -37,3 +45,47 @@ func test_the_widest_number_fits_a_full_circle_and_half_a_shared_hex() -> void:
 		assert_true(width < circle, "%s is %.0f px, the circle %.0f" % [text, width, circle])
 		assert_true(width < half_hex, "%s is %.0f px, half a hex %.0f" % [text, width, half_hex])
 	board.free()
+
+
+## Every side of every hex looks across to one of its neighbours, or to the map's rim,
+## so the edge lines follow the same hexes the game counts as neighbours.
+func test_each_side_looks_across_to_a_neighbour_or_the_rim() -> void:
+	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+		var across: Array[int] = []
+		for side: int in 6:
+			var other := HexBoard.neighbour_across(id, side)
+			if other >= 0:
+				across.append(other)
+		across.sort()
+		assert_eq(across, RegionMap.neighbors_of(id), "hex %d" % id)
+
+
+func test_an_edge_is_drawn_only_between_two_biomes() -> void:
+	var biomes := {}
+	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+		biomes[id] = "plains"
+	# Hex 1 sits right of hex 0. Hex 6, on the odd row below, sits at hex 0's lower right.
+	biomes[6] = "open_sea"
+	var board := _board_with(biomes)
+	assert_true(not board.border_sides(0).has(RIGHT), "plains next to plains")
+	assert_true(not board.border_sides(1).has(LEFT), "plains next to plains, seen from hex 1")
+	assert_true(board.border_sides(0).has(LOWER_RIGHT), "plains next to sea")
+	assert_true(not board.border_sides(6).has(UPPER_LEFT), "a side is drawn once, by hex 0")
+	assert_true(board.border_sides(0).has(UPPER_RIGHT), "the map's top rim")
+	board.free()
+
+
+func test_the_texture_offsets_follow_the_seed() -> void:
+	var offsets := HexBoard.biome_offsets(42)
+	assert_eq(offsets.size(), HexBoard.BIOME_COLORS.size() + 1, "one per biome and the rest")
+	assert_eq(HexBoard.biome_offsets(42), offsets, "the same seed, the same offsets")
+	assert_true(HexBoard.biome_offsets(43) != offsets, "another seed, other offsets")
+
+
+func _board_with(biomes: Dictionary) -> Control:
+	var map := RegionMap.new()
+	for id: int in biomes:
+		map.regions.append({"id": id, "biome": biomes[id]})
+	var board: Control = HexBoard.new()
+	board.setup(map, 42)
+	return board

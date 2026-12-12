@@ -136,7 +136,7 @@ func _ready() -> void:
 	_fights_told = _game.contact.fights.size()
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biome_names[biome["id"]] = biome["name"]
-	_board.setup(_game.region_map)
+	_board.setup(_game.region_map, _game.world_seed)
 	_board.region_tapped.connect(_on_region_tapped)
 	DragScroll.attach(%InfoScroll)
 	%Column.minimum_size_changed.connect(_fit_info_box)
@@ -206,6 +206,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	pass_time(minf(delta, MAX_FRAME_SECONDS))
+	_board.time_flows = clock_runs()
 
 
 ## Runs the clock on by delta real seconds, and shows each inner step as it runs. Time
