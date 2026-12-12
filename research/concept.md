@@ -309,6 +309,19 @@ of this section, they win.
   - On a computer, every icon names what it means when the mouse rests on it.
   - The species sheet shows each stat's value first, then its name and line. Cards
     were rejected: they work badly on a phone.
+- **The planet tints the app** (decided 12 Dec 2026). Each game takes its colours from
+  its own globe (`globe_params.gd`): backgrounds and the dark glass of panels take a very
+  dark shade of the sea colour, buttons and the top bar the darkened land low colour,
+  and the accent (selection, the points gem, highlights) the land high or aurora colour.
+  A water world plays in deep blue glass, a lava world in dark ember. Text and the
+  colours that carry a meaning stay the same on every planet: warnings, fights, rivals
+  and the red of too few points. Every tinted colour is darkened or lightened until text
+  on it reads well.
+- **Hexes look like land** (decided 12 Dec 2026). Each biome is drawn with a texture
+  from a shader (grass speckle, slow waves, ice cracks, glowing lava flow …), laid out by
+  position on the map, so neighbouring hexes of one biome run into each other with no
+  seam. Lines are drawn only between different biomes; how those borders look comes
+  later. The seed shifts each texture, so two planets never look stamped from one tile.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger
