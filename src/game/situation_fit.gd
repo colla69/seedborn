@@ -12,6 +12,7 @@ const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
 
 
 ## The score of stats for the situation in the region's land, by StatScore, scaled by
@@ -143,3 +144,13 @@ static func count_travel_deaths(game: RefCounted) -> void:
 	for region_id: int in game.last_deaths:
 		game.last_deaths[region_id][game.DEATH_TRAVEL] = game.travel_deaths.get(region_id, 0)
 	game.travel_deaths = {}
+
+
+## The season's swing of births in the region on this inner step of the turn, in percent.
+## Seeded per region, turn and step, so it does not depend on which regions the species
+## holds.
+static func season_percent(game: RefCounted, region_id: int, step: int) -> int:
+	var seasons_seed := SeedRng.derive(game.world_seed, "seasons")
+	var key := "%d:%d:%d" % [region_id, game.turn, step]
+	var rng := SeedRng.new(SeedRng.derive(seasons_seed, key))
+	return rng.next_range(game.SEASON_MIN_PERCENT, game.SEASON_MAX_PERCENT)
