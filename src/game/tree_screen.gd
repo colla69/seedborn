@@ -304,11 +304,6 @@ func show_changes(years_into_skip: float) -> void:
 		_show_details()
 
 
-## Whether a panel lies over the tree, such as the Species sheet. Time holds while one does.
-func has_open_panel() -> bool:
-	return _species_sheet.visible
-
-
 ## Opaque, as a screen of its own: the map it lies over must not show through.
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), RenderingServer.get_default_clear_color())
