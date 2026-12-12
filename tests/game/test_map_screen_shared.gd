@@ -8,6 +8,8 @@ const LegendPanel := preload("res://src/game/legend_panel.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 const Neighbours := preload("res://tests/game/test_game_state_neighbours.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
@@ -65,6 +67,15 @@ func test_the_info_on_a_neighbours_region_says_neighbours_with_both_niches() -> 
 	var info: String = screen.get_node("%Info").text
 	assert_true(info.contains("The Testlings live differently: neighbours"), info)
 	assert_true(info.contains(_niches(game)), info)
+	screen.free()
+
+
+func test_the_info_on_a_rivals_region_gives_its_lifespan() -> void:
+	var game := _neighbour_game()
+	var screen := _open_on(game, RIVAL_REGION)
+	var info: String = screen.get_node("%Info").text
+	var years := GameState.grouped(Lifespan.rounded(Lifespan.of_rival(game, 0)))
+	assert_true(info.contains("%s. They live about %s years" % [_niches(game), years]), info)
 	screen.free()
 
 

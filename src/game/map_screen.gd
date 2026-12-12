@@ -14,6 +14,7 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
@@ -911,8 +912,8 @@ func _rival_text(rival: int, region_id: int) -> String:
 	)
 
 
-## Such as "The Velkari live differently: neighbours. SPD SEN CUN vs STR TGH FER", the
-## species' niche first.
+## Such as "The Velkari live differently: neighbours. SPD SEN CUN vs STR TGH FER. They
+## live about 240 years", the species' niche first.
 func _niche_text(rival: int) -> String:
 	var relation := (
 		"live differently: neighbours"
@@ -922,12 +923,13 @@ func _niche_text(rival: int) -> String:
 	var species := Niche.of(TraitStats.of(_game.species_traits()))
 	var theirs := Niche.of(TraitStats.of(_game.rival_traits(rival)))
 	return (
-		"The %s %s. %s vs %s"
+		"The %s %s. %s vs %s. They live about %s years"
 		% [
 			_game.rivals[rival]["name"],
 			relation,
 			Niche.short_text(species),
-			Niche.short_text(theirs)
+			Niche.short_text(theirs),
+			GameState.grouped(Lifespan.rounded(Lifespan.of_rival(_game, rival))),
 		]
 	)
 

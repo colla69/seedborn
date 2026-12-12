@@ -74,6 +74,32 @@ func test_a_rare_trait_shimmers_and_a_plain_one_does_not() -> void:
 	screen.free()
 
 
+func test_the_card_shows_the_lifespan_only_when_the_trait_changes_it() -> void:
+	var game := _game_with_tusks()
+	var shell := _entry("shell", 2, ["root"])
+	shell["stats"] = {"toughness": 3}
+	game.tree.append(shell)
+	var screen := _open_screen(game)
+	_tap(screen, "tusks")
+	assert_true(not screen.get_node("%Body").has_node("Lifespan"), "tusks leave it alone")
+	_tap(screen, "shell")
+	# Every stat starts at 5: 95 years, and 3 more toughness double it.
+	var lifespan: Control = screen.get_node("%Body/Lifespan")
+	assert_eq((lifespan.get_node("Now") as Label).text, "Lifespan 95")
+	assert_eq((lifespan.get_node("After") as Label).text, "190 years")
+	screen.free()
+
+
+func test_the_lifespan_of_a_held_trait_shows_the_change_it_made() -> void:
+	var game := _game_with_tusks()
+	var shell := _entry("shell", 2, ["root"])
+	shell["stats"] = {"toughness": 3}
+	game.tree.append(shell)
+	game.unlocked.append("shell")
+	assert_eq(TraitCard.lifespans(game, shell), {"now": 95, "after": 190})
+	assert_eq(TraitCard.lifespans(game, game.tree[1]), {"now": 190, "after": 190})
+
+
 func _expect_chip(chip: Control, now: String, after: String, color: Color) -> void:
 	var now_label: Label = chip.find_child("Now", true, false)
 	var after_label: Label = chip.find_child("After", true, false)
