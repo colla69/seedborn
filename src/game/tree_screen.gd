@@ -634,7 +634,8 @@ func _show_details() -> void:
 		return
 	var entry: Dictionary = _entries[_selected]
 	_card.show_trait(_game, entry)
-	_unlock_button.visible = _game.can_unlock(_selected) == ""
+	_unlock_button.visible = TraitCard.can_still_evolve(_game, _selected)
+	_unlock_button.disabled = _game.can_unlock(_selected) != ""
 	_show_shed_button(entry)
 	_fit_sheet()
 

@@ -1960,5 +1960,71 @@
       "What they carried held. Their young were still born with it.",
       "Something they carried stopped fading from their kind."
     ], "again": "Once more, {trait} held in their young."}
+  ],
+  "neighbour": [
+    {"fact": "neighbour_met", "lines": [
+      "Beside them lived the {rival}, a kind that fed and hid and bred in other ways. The two let each other be.",
+      "They met the {rival}, a kind that lived nothing like them. There was nothing to fight over.",
+      "The {rival} lived close by, but it lived another way. Neither kind stood in the other's path.",
+      "Next to them was the {rival}. It did not want what they wanted, so the two kinds left each other alone."
+    ], "spoken": [
+      "Beside them lived another kind, one that fed and hid and bred in other ways. The two let each other be.",
+      "They met another kind, one that lived nothing like them. There was nothing to fight over.",
+      "Another kind lived close by, but it lived another way. Neither kind stood in the other's path.",
+      "Next to them was another kind. It did not want what they wanted, so the two kinds left each other alone."
+    ]},
+    {"fact": "shared", "lines": [
+      "Now they and the {rival} lived in the same land. Each kind had a little less room, and that was all.",
+      "They and the {rival} came to share one land. There was less room for both, but no fight.",
+      "The {rival} and they now lived side by side in one land. Each grew a little slower for it.",
+      "The {rival} lived among them now. The land fed both kinds, if a little less well."
+    ], "spoken": [
+      "Now they and the other kind lived in the same land. Each kind had a little less room, and that was all.",
+      "They and the other kind came to share one land. There was less room for both, but no fight.",
+      "The other kind and they now lived side by side in one land. Each grew a little slower for it.",
+      "The other kind lived among them now. The land fed both kinds, if a little less well."
+    ]}
+  ],
+  "ties": [
+    {"fact": "bond_formed", "lines": [
+      "Years of shared land drew them and the {rival} close. They took on some of the {rival}'s {gain}, and the {rival} some of their {give}.",
+      "They and the {rival} began to lean on each other. They gained in {gain}, the {rival} in {give}.",
+      "Over many lives, they and the {rival} grew used to each other. Each learned from the other: they in {gain}, the {rival} in {give}.",
+      "The {rival} was no longer a stranger. From it they gained {gain}, and it gained {give} from them."
+    ], "spoken": [
+      "Years of shared land drew them and the other kind close. Each took on some of what the other did best.",
+      "They and the other kind began to lean on each other. Each gained in what the other did best.",
+      "Over many lives, they and the other kind grew used to each other. Each learned from the other.",
+      "The other kind was no longer a stranger. Each gained something from the other."
+    ]},
+    {"fact": "bond_ended_apart", "lines": [
+      "They and the {rival} no longer shared any land. What each had taken from the other slowly wore away.",
+      "The last land they shared with the {rival} was behind them. The two kinds went their own ways.",
+      "With no land left in common, they lost touch with the {rival}. The gifts between them faded."
+    ], "spoken": [
+      "They and the other kind no longer shared any land. What each had taken from the other slowly wore away.",
+      "The last land they shared with the other kind was behind them. The two kinds went their own ways.",
+      "With no land left in common, they lost touch with the other kind. The gifts between them faded."
+    ]},
+    {"fact": "bond_ended_rivals", "lines": [
+      "Whatever had held them and the {rival} together was gone. Each now stood in the other's way.",
+      "The old ease with the {rival} ended. Kinds that lived alike could not help each other for long.",
+      "The {rival} was no friend any longer. What each had given the other was gone."
+    ], "spoken": [
+      "Whatever had held them and the other kind together was gone. Each now stood in the other's way.",
+      "The old ease with the other kind ended. Kinds that lived alike could not help each other for long.",
+      "The other kind was no friend any longer. What each had given the other was gone."
+    ]},
+    {"fact": "turned_competitor", "lines": [
+      "As they changed, they came to live more like the {rival}. Soon both kinds would want the same land.",
+      "Their new ways brought them close to the {rival}'s way of life. The peace between the two kinds would not last.",
+      "Now they and the {rival} lived much the same way. If they met again, it would come to a fight.",
+      "The {rival} had let them be, because they lived differently. That was changing."
+    ], "spoken": [
+      "As they changed, they came to live more like the other kind. Soon both kinds would want the same land.",
+      "Their new ways brought them close to the other kind's way of life. The peace between the two kinds would not last.",
+      "Now they and the other kind lived much the same way. If they met again, it would come to a fight.",
+      "The other kind had let them be, because they lived differently. That was changing."
+    ]}
   ]
 }

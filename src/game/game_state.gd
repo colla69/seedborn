@@ -1,6 +1,5 @@
 # gdlint: disable=max-public-methods
-# The game is one object the screens read and act on; splitting it only to stay under the
-# limit would scatter its rules.
+# One object the screens read and act on; splitting it would scatter its rules.
 ## One game of chapter 1: the world from a seed, and the species' populations on the
 ## region map, which are born and die each turn. Plain data, no nodes, and every draw,
 ## such as a season, comes from the world seed, so the same game and the same choices
@@ -43,10 +42,12 @@ const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
+const RivalTies := preload("res://src/game/rival_ties.gd")
+const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
-## only ever sees years. A number to tune by playtesting.
+## only ever sees years.
 const SKIP_YEARS := 1000
 ## How many times the population rules run in one skip, so the numbers change during
 ## the stretch and the map can play it out. The rates below are per skip, and each step
@@ -76,8 +77,7 @@ const SEASON_MAX_PERCENT := 150
 ## Deaths of hunger per turn, in percent of those above what the region feeds. Split over
 ## the steps of a skip, a boom that overshoots shrinks back toward the food line.
 const HUNGER_DEATH_PERCENT := 150
-## Hunger kills at most this percent of the population a turn, so even a region that
-## feeds nobody leaves a few turns to move away or evolve.
+## Hunger kills at most this percent a turn: where food is gone, a few turns remain to act.
 const HUNGER_MAX_PERCENT := 60
 ## Deaths per turn, in percent of the population, for each planet event that hits the region.
 const EVENT_DEATH_PERCENT := 10
@@ -123,8 +123,7 @@ const COST_PER_UNLOCK := 1
 const SCHEDULE_TURNS := 200
 ## How many turns before its start the player learns of an event.
 const ANNOUNCE_TURNS := 3
-## Evolution points each region hit by an event gives when it still has a population
-## at the event's end.
+## Evolution points of each region an event hit that still has a population at its end.
 const EVENT_SURVIVAL_POINTS := 4
 ## The kinds of history entries.
 const HISTORY_EVENT := "event"
@@ -215,6 +214,7 @@ var contact: RefCounted = RivalContact.new()
 var mutation: RefCounted = Mutation.new()
 var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
+var ties: RefCounted = RivalTies.new()
 ## Region id → the name of its biome, for the history texts.
 var _region_names: Dictionary = {}
 ## Biome id → its name.
@@ -286,6 +286,8 @@ func start_skip() -> void:
 	_total_before_skip = total_population()
 	last_births = {}
 	last_deaths = {}
+	# Before the rivals' turns, so a turn to competitors is told before the fight it starts.
+	ties.check(self)
 	# Before the species' own births and deaths, so a region lost in a fight has none.
 	for index: int in rivals.size():
 		RivalTurn.play(self, index)
@@ -301,6 +303,7 @@ func run_step(step: int) -> void:
 func finish_skip() -> void:
 	RivalTurn.count_fight_deaths(self)
 	bond.count_turn(self)
+	ties.check(self)
 	last_pressure_points = SkipEnd.pressure_points(self)
 	SkipEnd.feed_predators(self)
 	last_population_change = total_population() - _total_before_skip
@@ -573,8 +576,7 @@ func can_unlock(trait_id: String) -> String:
 
 
 ## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
-## region, points. A trait that another unlock closed for good gets only the closed line,
-## since nothing else can open it.
+## region, points (marked POINTS_REQUIREMENT); a trait closed for good has only that line.
 func requirements(trait_id: String) -> Array:
 	var entry := _tree_entry(trait_id)
 	for other: String in entry.get("excludes", []):
@@ -591,7 +593,8 @@ func requirements(trait_id: String) -> Array:
 		lines.append(_requirement(region_text, _lives_in_any(biomes)))
 	var price := cost(trait_id)
 	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
-	lines.append(_requirement(points_text, evolution_points >= price))
+	var points_line := _requirement(points_text, evolution_points >= price)
+	lines.append(points_line.merged({POINTS_REQUIREMENT: true}))
 	return lines
 
 
@@ -914,9 +917,7 @@ static func food(region_fit: int) -> int:
 	return floori(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
 
 
-## Births and deaths of age of one step by Lifespan.change(). Growth rises with the fit
-## and swings with the season. Near food() it slows to the room left below it, which a
-## good season stretches a little, so a population levels off instead of swinging.
+## Births and deaths of age of one step. Near food(), growth slows to the season's room.
 static func _renewal(size: int, region_fit: int, season_percent: int, years: int) -> Dictionary:
 	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season_percent
 	var room := floori((food(region_fit) - size) * season_percent / 100.0)
