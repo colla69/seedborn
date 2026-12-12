@@ -60,6 +60,17 @@ const BANNER_CORNER := 6
 const STICKY_NAME := "StickyHeading"
 ## The heading of each band, by the kind of its traits.
 const BAND_HEADINGS := {"body": "Body", "sense": "Senses", "metabolism": "Metabolism"}
+## The colour of each band: the fill of its banner and the stripe on its traits.
+const BAND_COLORS := {
+	"body": Color("e0895f"), "sense": Color("5fa8e0"), "metabolism": Color("4fc1b0")
+}
+## Dark text on the light band colours, for a contrast of at least 4.5:1.
+const BANNER_TEXT_COLOR := Color("1c2129")
+## Along the left edge of a trait of a band.
+const STRIPE_WIDTH := 6
+const NODE_CORNER := 10
+## Behind the map, darker than the screen, so the traits stand out.
+const CANVAS_BACKGROUND := Color("1c2129")
 ## Right of the last column: room for the "or" of a pair in that column.
 const RIGHT_MARGIN := 32.0
 ## The theme type variation of a trait node, which gives its font size.
@@ -67,22 +78,24 @@ const NODE_THEME_TYPE := &"SmallButton"
 const SIDE_PADDING := 8
 ## The stat changes of a trait, one line under its name.
 ## Smaller than the name, so three changes fit one line.
-const STATS_FONT_SIZE := 13
+const STATS_FONT_SIZE := 18
 ## The stat icons on that line, a little taller than its text.
-const STATS_ICON_SIZE := 16
+const STATS_ICON_SIZE := 22
+## Narrower spaces between the changes on that line, in px.
+const STATS_SPACE_SPACING := -3
 ## Room at the bottom of a node for the stat line; the name centers in the rest.
-const STATS_ROOM := 24.0
+const STATS_ROOM := 26.0
 ## Left and right of the stat line, inside the node's border.
 const STATS_INSET := 4.0
 ## On a narrow screen, the room left of the tier 1 traits for the trunk of the seed's lines.
 const TRUNK_MARGIN := 2 * LANE_START
 ## The meta of a ScrollContainer that pans both ways, which tests/ui/phone.gd reads.
 const PAN_META := &"pans_both_ways"
-const OPEN_LINE := {"color": Color("9be38a"), "width": 5.0}
-const SHUT_LINE := {"color": Color(1, 1, 1, 0.18), "width": 2.0}
+const OPEN_LINE := {"color": Color("9be38a"), "width": 7.0}
+const SHUT_LINE := {"color": Color(1, 1, 1, 0.35), "width": 4.0}
 ## A line on the path of the tapped trait, and any other line while a trait is tapped.
-const PATH_LINE := {"color": Color.WHITE, "width": 5.0}
-const DIM_LINE := {"color": Color(1, 1, 1, 0.07), "width": 2.0}
+const PATH_LINE := {"color": Color.WHITE, "width": 7.0}
+const DIM_LINE := {"color": Color(1, 1, 1, 0.12), "width": 3.0}
 ## A trait off the path of the tapped trait.
 const DIM_MODULATE := Color(1, 1, 1, 0.3)
 ## How far left of a column the lane 0 runs, and how far apart the lanes are at most.
@@ -112,22 +125,24 @@ const CHEMISTRY_COLORS := {
 }
 const DEFAULT_CHEMISTRY_COLOR := Color("3f8f3a")
 const LOCKED_LOOK := {
-	"fill": Color("353c47"),
-	"outline": Color(1, 1, 1, 0.15),
-	"outline_width": 2,
-	"text": Color(1, 1, 1, 0.45),
+	"fill": Color("252a32"),
+	"outline": Color.TRANSPARENT,
+	"outline_width": 0,
+	"text": Color(1, 1, 1, 0.4),
 }
 ## The look of a node in each state. A null fill is the chemistry color. A trait that
-## waits for a region looks like any other locked one.
+## waits for a region looks like any other locked one. Owned, affordable and locked
+## traits have three fills apart in brightness, so the states read at a glance.
 const LOOKS := {
 	GameState.NodeState.UNLOCKED:
 	{"fill": null, "outline": Color.TRANSPARENT, "outline_width": 0, "text": Color.WHITE},
 	GameState.NodeState.CAN_UNLOCK:
 	{
-		"fill": Color("2c3440"),
+		# At least 0.08 brighter than a locked trait, and as far below the darkest owned fill.
+		"fill": Color("3a4556"),
 		"outline": Color("ffd34d"),
 		"outline_width": 4,
-		"text": Color("dcdcdc"),
+		"text": Color.WHITE,
 	},
 	GameState.NodeState.LOCKED: LOCKED_LOOK,
 	GameState.NodeState.NEEDS_REGION: LOCKED_LOOK,
@@ -224,6 +239,9 @@ func _ready() -> void:
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
 	_canvas.gui_input.connect(_on_canvas_input)
+	var backdrop := StyleBoxFlat.new()
+	backdrop.bg_color = CANVAS_BACKGROUND
+	_scroll.add_theme_stylebox_override("panel", backdrop)
 	var sheet_style := StyleBoxFlat.new()
 	# Opaque, so the map under the sheet does not show through.
 	sheet_style.bg_color = PlanetPalette.current()["background"]
@@ -416,6 +434,7 @@ func _build_nodes() -> void:
 ## canvas's children, and at the front, so it lies behind the buttons.
 func _add_heading(kind: String) -> void:
 	var heading := _new_banner()
+	_color_banner(heading, kind)
 	heading.name = "Heading_%s" % kind
 	heading.text = BAND_HEADINGS.get(kind, kind.capitalize())
 	_canvas.add_child(heading, false, Node.INTERNAL_MODE_FRONT)
@@ -443,22 +462,26 @@ func sticky_band() -> String:
 	return _sticky_kind
 
 
-## The band names stand out from the small text on the map: light text on the dark fill
-## of the top bar.
 func _new_banner() -> Label:
 	var banner := Label.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = PlanetPalette.current()["bar"]
-	style.set_corner_radius_all(BANNER_CORNER)
-	style.content_margin_left = SIDE_PADDING * 2
-	style.content_margin_right = SIDE_PADDING * 2
-	banner.add_theme_stylebox_override("normal", style)
 	banner.add_theme_font_size_override("font_size", BANNER_FONT_SIZE)
-	banner.add_theme_color_override("font_color", Color.WHITE)
 	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	banner.clip_text = true
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return banner
+
+
+## The band names stand out from the small text on the map: dark text on the band's colour,
+## or light text on the dark fill of the top bar for a kind without one.
+func _color_banner(banner: Label, kind: String) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = BAND_COLORS.get(kind, PlanetPalette.current()["bar"])
+	style.set_corner_radius_all(BANNER_CORNER)
+	style.content_margin_left = SIDE_PADDING * 2
+	style.content_margin_right = SIDE_PADDING * 2
+	banner.add_theme_stylebox_override("normal", style)
+	var text := BANNER_TEXT_COLOR if BAND_COLORS.has(kind) else Color.WHITE
+	banner.add_theme_color_override("font_color", text)
 
 
 ## Over the scroll area, not in it, so it stays at the top while the map moves under it,
@@ -487,6 +510,7 @@ func _show_sticky_heading() -> void:
 	if _sticky_kind == "":
 		return
 	_sticky.text = (_headings[_sticky_kind] as Label).text
+	_color_banner(_sticky, _sticky_kind)
 	_sticky.position = _scroll.get_global_rect().position - get_global_rect().position
 	_sticky.size = Vector2(_scroll.size.x, HEADING_HEIGHT - 2 * BANNER_MARGIN)
 
@@ -598,6 +622,9 @@ func _add_node(entry: Dictionary) -> void:
 	button.clip_text = true
 	button.theme_type_variation = NODE_THEME_TYPE
 	button.pressed.connect(_on_node_pressed.bind(entry["id"]))
+	var kind: String = entry.get("kind", "")
+	if BAND_COLORS.has(kind):
+		button.add_child(_new_stripe(BAND_COLORS[kind]))
 	var strike := Control.new()
 	strike.name = "Strike"
 	strike.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -633,11 +660,37 @@ func _add_node(entry: Dictionary) -> void:
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	stats.add_theme_font_size_override("normal_font_size", STATS_FONT_SIZE)
+	stats.add_theme_font_override("normal_font", _stats_font())
 	stats.position = Vector2(STATS_INSET, NODE_SIZE.y - STATS_ROOM)
 	stats.size = Vector2(NODE_SIZE.x - 2 * STATS_INSET, STATS_ROOM)
 	button.add_child(stats)
 	_canvas.add_child(button)
 	_buttons[entry["id"]] = button
+
+
+## The theme's font with narrower spaces, so three changes in the large stat size fit one
+## line of a node.
+func _stats_font() -> FontVariation:
+	var font := FontVariation.new()
+	font.base_font = ThemeDB.fallback_font
+	font.spacing_space = STATS_SPACE_SPACING
+	return font
+
+
+## The band's colour along the left edge of a trait. A left border on the node's rounded
+## shape, so the stripe follows its corners.
+func _new_stripe(color: Color) -> Panel:
+	var stripe := Panel.new()
+	stripe.name = "Stripe"
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stripe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.border_width_left = STRIPE_WIDTH
+	style.border_color = color
+	style.set_corner_radius_all(NODE_CORNER)
+	stripe.add_theme_stylebox_override("panel", style)
+	return stripe
 
 
 func _show_tree() -> void:
@@ -660,13 +713,15 @@ func _show_node(entry: Dictionary) -> void:
 	var button: Button = _buttons[id]
 	button.get_node("Strike").visible = state == GameState.NodeState.CLOSED
 	button.get_node("Drift").visible = _game.drift.warned(id)
+	if button.has_node("Stripe"):
+		button.get_node("Stripe").visible = state != GameState.NodeState.CLOSED
 	button.get_node("Ground").visible = (
 		state != GameState.NodeState.CLOSED and not _game.opens_ground(id).is_empty()
 	)
 	button.modulate = Color.WHITE if is_lit(id) else DIM_MODULATE
 	var style := StyleBoxFlat.new()
 	style.bg_color = look["fill"] if look["fill"] != null else _chemistry_color()
-	style.set_corner_radius_all(10)
+	style.set_corner_radius_all(NODE_CORNER)
 	style.content_margin_left = SIDE_PADDING
 	style.content_margin_right = SIDE_PADDING
 	style.content_margin_bottom = _stats_room(button)
@@ -681,9 +736,8 @@ func _show_node(entry: Dictionary) -> void:
 		"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
 	]:
 		button.add_theme_color_override(color_name, look["text"])
-	(button.get_node("Stats") as RichTextLabel).add_theme_color_override(
-		"default_color", look["text"]
-	)
+	# The stat icons carry their own tint, which default_color does not reach.
+	(button.get_node("Stats") as RichTextLabel).self_modulate = look["text"]
 
 
 ## The room at the bottom of button that its stat line takes: none for a trait without
@@ -751,9 +805,15 @@ func _draw_lines(layer: Control) -> void:
 			for parent_id: String in _parents[child_id]:
 				var line := _line_look(parent_id, child_id)
 				if (line == OPEN_LINE or line == PATH_LINE) == on_top:
-					layer.draw_polyline(
-						parent_line(parent_id, child_id), line["color"], line["width"]
-					)
+					_draw_round_polyline(layer, parent_line(parent_id, child_id), line)
+
+
+## A smooth line with round corners: a dot as wide as the line on each corner.
+func _draw_round_polyline(layer: Control, points: PackedVector2Array, line: Dictionary) -> void:
+	var width: float = line["width"]
+	layer.draw_polyline(points, line["color"], width, true)
+	for index: int in range(1, points.size() - 1):
+		layer.draw_circle(points[index], width / 2, line["color"], true, -1.0, true)
 
 
 func _line_look(parent_id: String, child_id: String) -> Dictionary:
