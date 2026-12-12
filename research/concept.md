@@ -686,8 +686,9 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   - An alliance opens new possibilities: allied peoples get ideas neither could reach
     alone, made from both bodies, up to a shared way off the planet (a sighted and a
     listening people that both see and hear the stars).
-  - Still open: whether the player plays only the people that evolved the Spark of Mind,
-    with the other kin run by the game, or more than one people.
+  - The player plays one people: the one whose branch evolved the Spark of Mind. The
+    other kin peoples are run by the game, like rivals but related. That keeps the
+    controls one people deep, which suits a phone.
 
 ## Tech from biology
 
@@ -736,7 +737,6 @@ Based on the market research in [market-research.md](market-research.md):
 - How long is a time skip in each chapter? It grows with the game, but the numbers come
   from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- Chapter 2: does the player play one people or several? Raised on 12 Dec 2026.
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
