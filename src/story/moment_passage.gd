@@ -36,6 +36,8 @@ const WEIGHTS := {
 	"rival/open": 2,
 	"rival/peak": 2,
 	"rival/close": 2,
+	"ties": 2,
+	"neighbour": 3,
 	"new_ground": 3,
 	"return": 3,
 	"wide_range": 3,

@@ -1,7 +1,8 @@
 ## The beats of the single-beat threads that a choice since the last passage starts: a
 ## trait evolved or shed, a drift announced or ended in a loss, and a spread or move back
 ## into a land they had left, which the story would otherwise tell as nothing, or as a new
-## land. Each is told once, first in the passage after the choice. It lives beside
+## land. Each is told once, first in the passage after the choice. So are the moments of
+## the species' ties with its rivals, such as a bond formed. It lives beside
 ## narration.gd, which is at its limit of lines.
 ##
 ##   var beats: Array[Dictionary] = MomentBeats.of(narration, game)
@@ -9,6 +10,12 @@ extends RefCounted
 
 const Passage := preload("res://src/story/passage.gd")
 const TraitDoes := preload("res://src/story/trait_does.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
+## The threads of the rivals' ties in data/threads.json, each a list of cases by fact. The
+## book keeps the bond's and the turn to competitors, and leaves out the neighbour's.
+const NEIGHBOUR_THREAD := "neighbour"
+const TIES_THREAD := "ties"
+const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD]
 const OPENS := "opens"
 const HUNTERS := "hunters"
 const ANY := "any"
@@ -37,7 +44,53 @@ static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
 			thread["id"] = narration.RETURN_THREAD
 			thread["slots"] = {"region": entry["slots"]["region"]}
 			beats.append(narration._beat(thread, narration._return[0]))
+	beats.append_array(_tie_beats(narration, game))
 	return beats
+
+
+## Puts the tie moments of the beats a full passage left out back in game.ties, so the
+## next passage tells them, and a bond or a turn to competitors is not lost.
+static func put_back_untold(game: RefCounted, beats: Array[Dictionary], told: Array) -> void:
+	for beat: Dictionary in beats:
+		if beat["thread"] in TIE_THREADS and not told.has(beat):
+			game.ties.put_back(beat["subject"], beat["fact"])
+
+
+## The beats of the moments of the species' ties with its rivals since the last passage,
+## from game.ties (src/game/rival_ties.gd), in TIE_THREADS. Each line is picked with its
+## own label, so the lines the rest of the story picks stay as they were.
+static func _tie_beats(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
+	var beats: Array[Dictionary] = []
+	for moment: Dictionary in game.ties.take_untold():
+		var thread := _tie_thread(narration, moment["fact"])
+		var case := _case(narration._ties[thread], moment["fact"])
+		var label := "rival_ties:%d:%d:%s" % [moment["turn"], moment["rival"], moment["fact"]]
+		var rng := SeedRng.new(SeedRng.derive(game.world_seed, label))
+		var line := rng.next_int(case["lines"].size())
+		(
+			beats
+			. append(
+				{
+					"thread": thread,
+					"subject": moment["rival"],
+					"beat": narration.BEATS[narration.CLOSE],
+					"fact": moment["fact"],
+					"slots": moment["slots"],
+					"text": narration._filled(case["lines"][line], moment["slots"]),
+					"spoken": Passage.say(case["spoken"][line], narration._passage_said),
+					"line": line,
+				}
+			)
+		)
+	return beats
+
+
+static func _tie_thread(narration: RefCounted, fact: String) -> String:
+	for thread: String in TIE_THREADS:
+		if narration._ties[thread].any(func(case: Dictionary) -> bool: return case["fact"] == fact):
+			return thread
+	push_error("threads.json has no line for the moment: %s" % fact)
+	return TIES_THREAD
 
 
 ## The beat of a trait evolved: the trait, what it lets them do, and what it answered, a
