@@ -7,7 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 
-func test_the_top_bar_holds_the_stats_history_globe_map_guide_and_the_burger() -> void:
+func test_the_top_bar_holds_the_stats_hints_history_globe_map_guide_and_the_burger() -> void:
 	var phone := _open()
 	await Phone.lay_out()
 	var bar := Phone.screen_of(phone).get_node("Margin/Column/TopBar")
@@ -15,7 +15,13 @@ func test_the_top_bar_holds_the_stats_history_globe_map_guide_and_the_burger() -
 	for child: Node in bar.get_children():
 		names.append(child.name)
 	var expected: Array[String] = [
-		"Values", "StatsButton", "HistoryButton", "GlobeButton", "LegendButton", "BurgerButton"
+		"Values",
+		"StatsButton",
+		"HintButton",
+		"HistoryButton",
+		"GlobeButton",
+		"LegendButton",
+		"BurgerButton",
 	]
 	assert_eq(names, expected)
 	phone.free()
