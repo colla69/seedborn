@@ -91,6 +91,19 @@ func test_the_globe_opens_over_the_map_and_the_clock_runs_on() -> void:
 	screen.free()
 
 
+func test_the_globe_over_the_map_hides_it_behind_an_opaque_background() -> void:
+	var game := GameState.new_game(42, true)
+	game.events[0]["regions"].erase(4)
+	var screen := _open_answered(game)
+	screen.get_node("%GlobeButton").pressed.emit()
+	var globe: Control = screen.get_node("GlobePreview")
+	var back: Node = globe.get_child(0, true)
+	assert_true(back is ColorRect, "the globe page's backmost child is a background")
+	assert_eq((back as ColorRect).color.a, 1.0, "the background is opaque")
+	assert_eq((back as ColorRect).size, globe.size, "the background covers the page")
+	screen.free()
+
+
 func test_a_choice_that_opens_closes_the_globe() -> void:
 	var game := GameState.new_game(42, true)
 	game.events[0]["regions"].erase(4)

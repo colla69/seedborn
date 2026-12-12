@@ -61,6 +61,7 @@ func show_game(game: RefCounted) -> void:
 
 
 func _ready() -> void:
+	_add_background()
 	_mild_toggle.button_pressed = _start_mild
 	_seed_edit.text_submitted.connect(_on_seed_submitted)
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
@@ -78,6 +79,17 @@ func _ready() -> void:
 		_show_globe()
 	else:
 		_on_new_seed_pressed()
+
+
+## Opaque, as a screen of its own: the map it lies over must not show through.
+func _add_background() -> void:
+	var background := ColorRect.new()
+	background.color = RenderingServer.get_default_clear_color()
+	background.color.a = 1.0
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# An internal child at the front is drawn first, so behind every other child.
+	add_child(background, false, Node.INTERNAL_MODE_FRONT)
 
 
 func _fit_globe_height() -> void:
