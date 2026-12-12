@@ -21,18 +21,85 @@ func test_the_chosen_speed_is_marked_and_the_others_are_not() -> void:
 	screen.free()
 
 
-func test_a_panel_holds_the_clock_and_it_goes_on_at_the_old_speed() -> void:
+func test_the_clock_runs_while_history_is_open() -> void:
 	var game := GameState.new_game(42, true)
+	game.events[0]["regions"].erase(4)
 	var screen := _open_answered(game)
 	_press(screen, GameClock.SPEED_10X)
 	screen.get_node("%HistoryButton").pressed.emit()
-	assert_true(not screen.clock_runs(), "History holds the clock")
-	screen.pass_time(60.0)
-	assert_eq(game.turn, 1, "no years pass under History")
-	screen.get_node("HistoryPanel").hide()
-	assert_true(screen.clock_runs(), "the clock runs again")
-	assert_eq(screen.get("_clock").speed, GameClock.SPEED_10X, "at the old speed")
-	_expect_marked(screen, GameClock.SPEED_10X)
+	assert_true(screen.get_node("HistoryPanel").visible, "History is open")
+	assert_true(screen.clock_runs(), "the clock runs while History is open")
+	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * MapClock.SLACK)
+	assert_true(game.turn > 1, "years pass under History")
+	screen.free()
+
+
+func test_the_clock_runs_while_any_panel_or_the_menu_is_open() -> void:
+	var opened := {
+		"_history": "%HistoryButton",
+		"_species_sheet": "%TopBar/%StatsButton",
+		"_voice_panel": "%VoiceButton",
+		"_legend": "%LegendButton",
+		"_hints": "%HintButton",
+		"_burger_menu": "%BurgerButton",
+	}
+	for panel: String in opened:
+		var screen := _open_answered(GameState.new_game(42, true))
+		screen.get_node(opened[panel]).pressed.emit()
+		assert_true((screen.get(panel) as Control).visible, "%s is open" % panel)
+		assert_true(screen.clock_runs(), "the clock runs with %s open" % panel)
+		screen.free()
+
+
+func test_the_clock_runs_while_a_tree_detail_panel_is_open() -> void:
+	var screen := _open_answered(GameState.new_game(42, true))
+	screen.get_node("%EvolveButton").pressed.emit()
+	var tree: Control = screen.shown_screen()
+	tree.get_node("%TopBar/%StatsButton").pressed.emit()
+	assert_true(tree.get("_species_sheet").visible, "the tree's Species sheet is open")
+	assert_true(screen.clock_runs(), "the clock runs")
+	screen.free()
+
+
+func test_the_intro_holds_the_clock() -> void:
+	var screen := _open_answered(GameState.new_game(42, true))
+	screen.get_node("%IntroButton").pressed.emit()
+	assert_true(screen.get("_intro").visible, "the intro is open")
+	assert_true(not screen.clock_runs(), "the intro holds the clock")
+	(screen.get("_intro") as Control).hide()
+	assert_true(screen.clock_runs(), "closed, it lets the clock go")
+	screen.free()
+
+
+func test_the_globe_opens_over_the_map_and_the_clock_runs_on() -> void:
+	var game := GameState.new_game(42, true)
+	game.events[0]["regions"].erase(4)
+	var screen := _open_answered(game)
+	screen.get_node("%GlobeButton").pressed.emit()
+	var globe: Control = screen.get_node("GlobePreview")
+	assert_true(screen.is_inside_tree(), "the map stays in the tree")
+	assert_true(screen.clock_runs(), "the clock runs under the globe")
+	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * MapClock.SLACK)
+	assert_true(game.turn > 1, "the year moves on")
+	globe.get_node("%BackButton").pressed.emit()
+	assert_true(
+		not is_instance_valid(globe) or not globe.is_inside_tree(), "Back removes the globe"
+	)
+	assert_true(not screen.has_node("GlobePreview"), "the map shows again")
+	var root := (Engine.get_main_loop() as SceneTree).root
+	assert_true(root.get_child(root.get_child_count() - 1) == screen, "the same map screen")
+	screen.free()
+
+
+func test_a_choice_that_opens_closes_the_globe() -> void:
+	var game := GameState.new_game(42, true)
+	game.events[0]["regions"].erase(4)
+	var screen := _open_answered(game)
+	_press(screen, GameClock.SPEED_10X)
+	screen.get_node("%GlobeButton").pressed.emit()
+	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * 50)
+	assert_true(screen.get_node("%ChoiceCard").visible, "a choice waits")
+	assert_true(not screen.has_node("GlobePreview"), "the globe closed so the card shows")
 	screen.free()
 
 

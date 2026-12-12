@@ -103,6 +103,8 @@ var _intro: Control
 var _way_out_trait := ""
 ## The tree screen while it lies open over the map, or null.
 var _tree_screen: Control
+## The globe page while it lies open over the map, else null.
+var _globe_page: Control
 ## A choice waits for an answer. The clock waits too, also while the tree hides its card.
 var _choice_waits := false
 ## The points of each step on their way to the top bar.
@@ -238,20 +240,16 @@ func pass_time(delta: float) -> void:
 	_show_time()
 
 
-## False while the player paused time, a choice waits for an answer, or a panel covers the
-## map or the tree; the tree itself does not. A held clock goes on at its old speed once
-## the choice is answered or the panel closes.
+## False while the player paused time, a choice waits for an answer (an event, a meeting
+## or the attack confirmation), or the first-time intro is open. No other panel or page
+## holds it, such as the history, the globe or the tree. A held clock goes on at its old
+## speed once the choice is answered or the intro closes.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
 	if _choice_waits or %AttackConfirm.visible:
 		return false
-	for cover: Control in _covers():
-		if cover.visible:
-			return false
-	if _tree_screen != null and _tree_screen.has_open_panel():
-		return false
-	return not _burger_menu.visible
+	return not _intro.visible
 
 
 ## The panels that cover the map below the top bar, one at a time.
@@ -534,10 +532,20 @@ func _on_debug_pressed() -> void:
 	ScreenSwap.replace(self, screen)
 
 
+## The globe opens over the map, not in its place, so the clock runs on while it is open.
 func _on_globe_pressed() -> void:
-	var globe: Control = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
-	globe.show_game(_game)
-	ScreenSwap.replace(self, globe)
+	_make_room_for_cover()
+	_globe_page = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
+	_globe_page.show_game(_game)
+	_globe_page.closed.connect(_close_globe)
+	add_child(_globe_page)
+	move_child(_intro, -1)
+
+
+func _close_globe() -> void:
+	remove_child(_globe_page)
+	_globe_page.queue_free()
+	_globe_page = null
 
 
 ## The tree opens over the map, not in its place, so the clock runs on while the player
@@ -729,12 +737,15 @@ func _show_story() -> void:
 
 ## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
 ## waits. The card holds only the choice, never the passage. The strip hides while the card
-## shows, so the board keeps room for hexes big enough to tap. A new choice closes the tree.
+## shows, so the board keeps room for hexes big enough to tap. A new choice closes the globe
+## and the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
 	var opened := not _choice_waits and not answers.is_empty()
 	_choice_waits = not answers.is_empty()
+	if opened and _globe_page != null:
+		_close_globe()
 	if opened and _tree_screen != null:
 		_on_tree_closed()
 		return

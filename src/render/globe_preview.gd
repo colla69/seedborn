@@ -4,6 +4,9 @@
 ## globe the page scrolls down through the planet's conditions, its ambient and its biomes.
 extends Control
 
+## Back pressed on a globe opened over the map with show_game: the map frees the page.
+signal closed
+
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Planet := preload("res://src/world/planet.gd")
@@ -15,7 +18,6 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two
 # preloads would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
-const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 const GAME_TITLE := "Your planet"
 
 ## Radians the globe turns per pixel of horizontal drag.
@@ -32,7 +34,7 @@ var _start_mild := false
 var _seed_given := false
 ## The map screen's game, handed back to the debug screen on Back.
 var _kept_game: RefCounted
-## The game whose planet the preview shows, handed back to the map screen on Back.
+## The game whose planet the preview shows; the page then lies over the map screen.
 var _played_game: RefCounted
 
 @onready var _seed_edit: LineEdit = %SeedEdit
@@ -52,6 +54,7 @@ func keep_game(game: RefCounted) -> void:
 
 
 ## Call before the preview enters the tree: shows the planet of this game, the player's own.
+## The page then lies over the map screen, and Back emits closed instead of changing screens.
 func show_game(game: RefCounted) -> void:
 	start_with(game.world_seed, game.mild)
 	_played_game = game
@@ -83,9 +86,7 @@ func _fit_globe_height() -> void:
 
 func _on_back_pressed() -> void:
 	if _played_game != null:
-		var map: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
-		map.start_with(_played_game)
-		ScreenSwap.replace(self, map)
+		closed.emit()
 		return
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_seed, _mild_toggle.button_pressed)
