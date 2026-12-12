@@ -372,6 +372,17 @@ of this section, they win.
   position on the map, so neighbouring hexes of one biome run into each other with no
   seam. Lines are drawn only between different biomes; how those borders look comes
   later. The seed shifts each texture, so two planets never look stamped from one tile.
+- **The globe page tells about the planet** (decided 12 Dec 2026). Under the turning
+  globe, which is smaller to make room, the page scrolls down through:
+  - the planet's five conditions (temperature, light, gravity, radiation, air), each as
+    its icon and a word such as "heavy" or "dim";
+  - the ambient: two or three vivid sentences built from the seed, such as "A heavy, dim
+    world under a thin, cold sky. Storms crawl across the ice, and the seas never
+    freeze.";
+  - the biomes on this planet, one row each: colour, name, share of the land, and one
+    vivid line ("Grass to the horizon, and nowhere to hide").
+  The writer agent writes the sentences into a data file and the seed picks them, so the
+  same planet always reads the same.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger
