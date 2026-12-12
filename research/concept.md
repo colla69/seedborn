@@ -94,6 +94,11 @@ text too long, too plain and taking too much of the phone screen. Where this cla
 - A passage is one or two vivid sentences, about 25 words at most. It still tells one
   moment as cause and effect, but it shows what happened instead of explaining the rules:
   "The volcano woke. Half the Plains went quiet."
+- A third sentence is allowed only when a new thread opens in that passage (decided 13
+  Dec 2026). Why: with two sentences, the threads already running filled both, and new
+  moments such as a lost fight, a flight into a new land or thin ground were never told.
+  The new thread takes the third sentence, so it is always told. Such a passage may run
+  to about 35 words.
 - The story strip fades out after about 6 seconds, or when the voice has finished,
   whichever is later. The history and the book keep every passage.
 - No empty lines: a sentence that tells the player nothing new is cut.
