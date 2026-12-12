@@ -141,6 +141,7 @@ const POINTS_BASE := SkipEnd.POINTS_BASE
 const POINTS_PRESSURE := SkipEnd.POINTS_PRESSURE
 const POINTS_EVENT := SkipEnd.POINTS_EVENT
 const POINTS_TRAIT := SkipEnd.POINTS_TRAIT
+const POINTS_RECORD := SkipEnd.POINTS_RECORD
 const POINTS_SPARK := Sparks.POINTS_SPARK
 ## The region of a history entry that is not about one region.
 const NO_REGION := -1
@@ -169,6 +170,9 @@ var last_regions_held: int = 0
 var last_pressure_points: int = 0
 var last_survival_points: int = 0
 var last_trait_points: int = 0
+var last_record_points: int = 0
+## How many of Records.MARKS the total population has passed this game, so each pays once.
+var records_passed: int = 0
 ## The payments of the last inner step, {"region": int, "amount": int, "source": POINTS_},
 ## region NO_REGION for points of no region.
 var last_step_points: Array[Dictionary] = []
@@ -255,6 +259,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.evolution_points = START_POINTS
 	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
 	game.populations[game.start_region] = START_POPULATION
+	game.records_passed = SkipEnd.Records.passed(START_POPULATION)
 	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
 	for kind: Dictionary in kinds:
 		game.predator_kinds[kind["id"]] = kind
@@ -334,8 +339,7 @@ func finish_skip() -> void:
 	SkipEnd.feed_predators(self)
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
-	var gained := last_base_points + last_pressure_points + last_survival_points + last_trait_points
-	_log_turn_end(gained)
+	SkipEnd.log_points(self)
 	turn += 1
 	_log_turn_start()
 	_open_choice(
@@ -753,20 +757,6 @@ func total_population() -> int:
 	for size: int in populations.values():
 		total += size
 	return total
-
-
-## What end_turn() did on this turn: the events that ended, the survivors' points and
-## the points gained in all.
-func _log_turn_end(gained: int) -> void:
-	for event: Dictionary in events:
-		if event["end_turn"] == turn:
-			_log(HISTORY_EVENT, "%s ends" % _event_name(event))
-	if last_survival_points > 0:
-		_log(HISTORY_EVENT, "Survivors: +%d EP" % last_survival_points)
-	var text := "+%d EP: %d base, %d pressure" % [gained, last_base_points, last_pressure_points]
-	if last_survival_points > 0:
-		text += ", %d survivors" % last_survival_points
-	_log(HISTORY_POINTS, text)
 
 
 ## The events that strike from this turn on, and those announced on it. A global event
