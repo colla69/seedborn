@@ -48,12 +48,22 @@ func test_keep_unlocks_the_trait_at_no_cost_and_it_counts_for_the_next() -> void
 	var game := _offered()
 	var id: String = game.mutation.pending
 	var points: int = game.evolution_points
-	var other: String = Mutation.candidates_of(game).filter(func(c: String) -> bool: return c != id)[0]
-	var cost_before: int = game.cost(other)
+	var tier: int = game.tree_index.entry(game.tree, id)["tier"]
+	var same_tier: Array = game.tree.filter(
+		func(entry: Dictionary) -> bool:
+			return (
+				entry["tier"] == tier and entry["id"] != id and not game.unlocked.has(entry["id"])
+			)
+	)
+	# Two held traits of the tier, so the kept one is the last at the base price.
+	game.unlocked.append(same_tier[0]["id"])
+	game.unlocked.append(same_tier[1]["id"])
+	var other: String = same_tier[2]["id"]
+	assert_eq(game.cost(other), GameState.TIER_COSTS[tier])
 	assert_true(game.mutation.keep(game))
 	assert_true(game.unlocked.has(id))
 	assert_eq(game.evolution_points, points, "no EP")
-	assert_eq(game.cost(other), cost_before + GameState.COST_PER_UNLOCK)
+	assert_eq(game.cost(other), GameState.TIER_COSTS[tier] + GameState.TIER_STEP_COSTS[tier])
 	assert_eq(game.mutation.pending, Mutation.NONE)
 	assert_true(game.history[-1]["text"].contains("Kept"), game.history[-1]["text"])
 

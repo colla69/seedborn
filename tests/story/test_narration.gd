@@ -89,10 +89,12 @@ func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 					assert_true(not text.contains("{") and not text.contains("}"), label)
 
 
-## Issue #138: a stretch of time is told in a passage of several sentences, not in a
-## filler line such as "Seasons passed, and little changed." The first ten stretches of
-## seeds 5, 42 and 175 each tell three sentences or more, written and spoken.
-func test_the_first_stretches_tell_passages_of_three_sentences_or_more() -> void:
+## Issue #138: a stretch of time is told in a passage, not in a filler line such as
+## "Seasons passed, and little changed." On 12 Dec 2026 the owner dropped the length rule
+## (research/concept.md, "The story": "The old limit of three sentences and about 240
+## characters per turn is dropped"), so the first ten stretches of seeds 5, 42 and 175
+## each tell at least one sentence, written and spoken.
+func test_the_first_stretches_tell_a_passage_not_a_filler_line() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	assert_true(not _data().has("quiet"), "the data still has filler lines")
 	for seed_value: int in FIRST_STRETCH_SEEDS:
@@ -102,9 +104,9 @@ func test_the_first_stretches_tell_passages_of_three_sentences_or_more() -> void
 			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
 				var text := Narration.text_of(passage)
 				var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, text]
-				assert_true(sentence.search_all(text).size() >= 3, label)
+				assert_true(sentence.search_all(text).size() >= 1, label)
 				var spoken := Narration.spoken_of(passage)
-				assert_true(sentence.search_all(spoken).size() >= 3, label)
+				assert_true(sentence.search_all(spoken).size() >= 1, label)
 
 
 ## The narrator's review of issue #138 found seed 117 telling "Next to the Volcanic Vents
