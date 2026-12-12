@@ -600,6 +600,48 @@ with an older point of this section, they win.
   each with its own body and so its own tech. Two peoples from one seed may work
   together or fight.
 
+## Chapter 2: civilization
+
+Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
+- **The Spark of Mind opens it.** A capstone trait at the top of the chapter 1 tree,
+  the Spark of Mind, needs a few brain and sense traits first. Evolving it opens
+  chapter 2, so the player chooses when, and evolution stays the way in. This answers
+  "how chapter 2 opens" (left open on 29 Nov 2026).
+- **Same map, new layer.** Chapter 2 plays on the chapter 1 hexes, under the same
+  clock. The people found camps, which grow into villages and then cities, drawn as a
+  new layer of marks. Chapter 1 keeps running underneath on the same map.
+- **Three ideas per era.** Each era the people get three ideas to pick one from. The
+  seed draws them from what the body allows times what the land offers: living by the
+  vents with heat-sensing gives forging; blind with vibration-sensing gives drums, and
+  later sonar; no hands gives tools held in the mouth, or tamed animals. The narrator
+  tells each discovery.
+- **The player sees ideas coming.** Why: the owner feared a random draw would make the
+  player feel out of control. Since land and body decide the draw, the player steers it
+  by where the people settle and what the species evolves, and the game shows that
+  ahead: a tapped hex says what living there could bring ("Settle by the vents: forging
+  could come"), and a trait names the ideas it opens ("Opens: sonar, drums"). How this
+  is shown on screen comes later: mechanics first, and the GUI gets its own rework.
+- **The goal is to leave the planet.** How a species reaches the sky depends on its
+  body: a sighted species builds telescopes and rockets, a listening species hears the
+  stars and grows a living ship, a light-eater sails on starlight. That way out is the
+  gate into chapter 3, so every species gets there differently.
+- **Chapters 1 and 2 feed each other** (decided 12 Dec 2026). The rules stay few.
+  - People are the population: a camp is founded only on a hex with enough population,
+    and grows into a village and a city only as that hex's population grows. A starving
+    hex shrinks its town.
+  - No stockpile: land decides which ideas can come and how towns grow. There is no
+    wood, stone or gold to count or spend, so there is no economy screen.
+  - Events, predators and rivals still come from chapter 1, and now hit towns too.
+  - Traits still evolve, more slowly, and a new trait can open new ideas.
+  - Ideas work like traits: they change the same stats under the same rules (farming
+    raises the food fit, walls the defence, boats let the people cross water, medicine
+    the lifespan), and chapter 1's rules play it out.
+  - Predators leave a settled hex, and rivals find it harder to take.
+  - Civilization changes the land for good, for better and worse: farms turn forest
+    into plains, mines poison a hex, and a town too big for its land drains it until
+    its population starves. This answers "can the map change for good?" for chapter 2
+    only; planet events still leave it as it is.
+
 ## Tech from biology
 
 The species' biology decides which tech it can invent. Example: life from a dark
@@ -647,6 +689,7 @@ Based on the market research in [market-research.md](market-research.md):
 - How long is a time skip in each chapter? It grows with the game, but the numbers come
   from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
+- Chapter 2: how peoples from one seed meet. Raised on 12 Dec 2026.
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
