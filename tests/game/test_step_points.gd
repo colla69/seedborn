@@ -43,9 +43,7 @@ func test_step_points_add_up_to_the_step_and_name_held_regions() -> void:
 			paid += payment["amount"]
 			assert_true(payment["amount"] > 0, str(payment))
 			var region: int = payment["region"]
-			assert_true(
-				region == GameState.NO_REGION or game.populations.has(region), str(payment)
-			)
+			assert_true(region == GameState.NO_REGION or game.populations.has(region), str(payment))
 		assert_eq(paid, game.evolution_points - before)
 	game.finish_skip()
 
