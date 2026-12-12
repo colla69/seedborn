@@ -53,7 +53,12 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	assert_eq(game.last_survival_points, GameState.EVENT_SURVIVAL_POINTS)
 	assert_eq(
 		game.evolution_points,
-		game.last_base_points + game.last_pressure_points + GameState.EVENT_SURVIVAL_POINTS
+		(
+			game.last_base_points
+			+ game.last_pressure_points
+			+ GameState.EVENT_SURVIVAL_POINTS
+			+ game.last_record_points
+		)
 	)
 
 
