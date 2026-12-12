@@ -110,6 +110,21 @@ static func _ordered(narration: RefCounted, beats: Array[Dictionary]) -> Array[D
 	return ordered
 
 
+## The open threads by the weight of their next beat, the most important first and the
+## oldest first within one weight: a passage of two sentences (12 Dec 2026) has room for
+## few of them, so what changed goes before a quiet line.
+static func threads_by_weight(
+	narration: RefCounted, threads: Array[Dictionary]
+) -> Array[Dictionary]:
+	var ordered: Array[Dictionary] = []
+	for weight: int in QUIET + 1:
+		for thread: Dictionary in threads:
+			var beat: String = narration.BEATS[mini(thread["next"], narration.CLOSE)]
+			if weight_of({"thread": thread["id"], "beat": beat}) == weight:
+				ordered.append(thread)
+	return ordered
+
+
 static func weight_of(beat: Dictionary) -> int:
 	var by_beat := "%s/%s" % [beat["thread"], beat["beat"]]
 	return WEIGHTS.get(by_beat, WEIGHTS.get(beat["thread"], QUIET))

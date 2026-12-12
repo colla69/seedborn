@@ -1,8 +1,8 @@
 ## The narrator's story threads. A thread follows one subject, a planet event, a region or
 ## the species, through four beats: open, build, peak, close. Each stretch of time (a turn
-## in the code) tell() first moves the open threads on by one beat, oldest first, then
-## opens new ones, within MAX_LINES sentences and MAX_CHARS characters: a passage of
-## several sentences. A thread marked "repeat" in data/threads.json builds over several
+## in the code) tell() first moves the open threads on by one beat, the weightiest first,
+## then opens new ones, within MAX_LINES sentences and MAX_CHARS characters: one or two
+## short sentences. A thread marked "repeat" in data/threads.json builds over several
 ## stretches, up to that many times, until its peak holds. A stretch with no beat has no
 ## filler line: an open repeat thread goes on instead. Every line has a written form,
 ## "text", which names regions and events, and a spoken form, "spoken", for the voice,
@@ -35,11 +35,11 @@ const OPEN := 0
 const BUILD := 1
 const PEAK := 2
 const CLOSE := 3
-## The limit of sentences in a stretch's passage. A line is one to three sentences.
-const MAX_LINES := 8
-const MAX_CHARS := 900
-## A passage shorter than this goes on with the open threads (issue #138).
-const MIN_SENTENCES := 3
+## The limit of sentences in a stretch's passage. A line is one short sentence.
+const MAX_LINES := 2
+const MAX_CHARS := 180
+## A passage shorter than this goes on with the open threads: only an empty one (12 Dec 2026).
+const MIN_SENTENCES := 1
 const EVENT := "event"
 const REGION := "region"
 const SPECIES := "species"
@@ -409,7 +409,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 		if _fits(told + reserved, beat):
 			told.append(beat)
 	MomentBeats.put_back_untold(game, returns, told)
-	for thread: Dictionary in _open.duplicate():
+	for thread: Dictionary in MomentPassage.threads_by_weight(self, _open):
 		if _sentences(told + reserved) >= MAX_LINES:
 			break
 		if _names_a_return(thread, told):
