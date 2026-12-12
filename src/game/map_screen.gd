@@ -102,8 +102,7 @@ var _intro: Control
 var _way_out_trait := ""
 ## The tree screen while it lies open over the map, or null.
 var _tree_screen: Control
-## Whether a choice waits for an answer. Its card hides while the tree lies open, and the
-## clock still waits.
+## A choice waits for an answer. The clock waits too, also while the tree hides its card.
 var _choice_waits := false
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
@@ -195,7 +194,6 @@ func _ready() -> void:
 	FullScreenSheet.keep_below(_top_bar, _covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
-	# A new player reads the intro of a first launch before anything else.
 	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
@@ -539,8 +537,7 @@ func _on_globe_pressed() -> void:
 
 
 ## The tree opens over the map, not in its place, so the clock runs on while the player
-## chooses a trait. A waiting choice's card hides under it, and a choice that opens
-## meanwhile closes it, see _show_choice(). focus is the trait to tap, or "".
+## chooses a trait. It hides a waiting choice's card. focus is the trait to tap, or "".
 func _open_tree(focus: String) -> void:
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
@@ -734,12 +731,8 @@ func _show_story() -> void:
 	_show_choice()
 
 
-## The waiting choice in a card above the bottom bar, its passage and its answers, see
-## choice_answers.gd. The map, Evolve and the bar stay usable, so the player can look
-## before answering; the clock waits for the answer, see clock_runs(). A rival meeting
-## holds the clock until the player fights or moves away. The card says the story strip's
-## passage, so the strip hides while it shows. A choice that opens while the tree lies over
-## the map closes the tree, so the player sees why time stopped.
+## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
+## waits. The card repeats the story strip, which hides. A new choice closes the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
