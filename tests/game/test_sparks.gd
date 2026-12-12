@@ -36,9 +36,7 @@ func test_a_spark_pays_3_on_a_good_region() -> void:
 	game.sparks = {0: Sparks.LIFE_STEPS}
 	assert_eq(game.collect_spark(0), Sparks.POINTS)
 	assert_eq(game.evolution_points, 3)
-	assert_eq(
-		game.last_step_points, [{"region": 0, "amount": 3, "source": GameState.POINTS_SPARK}]
-	)
+	assert_eq(game.last_step_points, [{"region": 0, "amount": 3, "source": GameState.POINTS_SPARK}])
 	assert_eq(game.history.back()["kind"], GameState.HISTORY_POINTS)
 
 

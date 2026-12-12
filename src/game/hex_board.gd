@@ -56,6 +56,15 @@ const PREDATOR_NUMBER_SIZE := 20
 ## hex radius.
 const PREDATOR_BADGE := 0.22
 const PREDATOR_LIFT := 0.6
+## A spark to collect: a glowing star at the top right of the hex, clear of the number,
+## the predator badge and a rival's circle. Its glow pulses once every SPARK_PULSE_SECONDS.
+const SPARK_COLOR := Color("fff6c2")
+const SPARK_GLOW_COLOR := Color("ffd23f")
+## The spark's center right of and above the hex center, and its half size, as shares of
+## the hex radius.
+const SPARK_OFFSET := Vector2(0.5, -0.42)
+const SPARK_SIZE := 0.2
+const SPARK_PULSE_SECONDS := 1.2
 ## Every mark _draw puts on a hex, in the order the Map guide lists them. The Map guide
 ## builds one row from each, so a mark added to _draw belongs here too, or the guide
 ## cannot explain it. swatch holds the LegendPanel.Swatch fields that draw the mark on a
@@ -126,6 +135,12 @@ const MARKS: Array[Dictionary] = [
 		"line": "A fight with a rival happened here in this stretch of time.",
 		"swatch": {"icon": FIGHT_ICON, "icon_color": FIGHT_COLOR},
 	},
+	{
+		"id": "Spark",
+		"title": "Spark",
+		"line": "Tap to collect evolution points.",
+		"swatch": {"spark": SPARK_COLOR, "spark_glow": SPARK_GLOW_COLOR},
+	},
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
@@ -158,6 +173,8 @@ var rivals: Dictionary = {}
 var predators: Dictionary = {}
 ## Hexes where a fight happened in this stretch of time. Each shows the fight icon.
 var fought: Array[int] = []
+## Hexes with a spark to collect.
+var sparks: Array[int] = []
 ## From 1 to 0, how strong the outline of the newest fights' hexes is as it fades.
 var fight_glow: float = 0.0:
 	set(value):
@@ -171,6 +188,8 @@ var _regions: Array[Dictionary] = []
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _tween: Tween
+## Seconds the sparks have pulsed.
+var _pulse_time: float = 0.0
 
 
 func setup(region_map: RefCounted) -> void:
@@ -244,6 +263,39 @@ func clear_fights() -> void:
 	fought = []
 	_flashed = []
 	fight_glow = 0.0
+
+
+func show_sparks(region_ids: Array[int]) -> void:
+	sparks = region_ids
+	queue_redraw()
+
+
+## The box around the spark on the hex, on the board.
+func spark_rect(region_id: int) -> Rect2:
+	var radius := _radius()
+	var half := Vector2.ONE * radius * SPARK_SIZE
+	return Rect2(center_of(region_id) + SPARK_OFFSET * radius - half, half * 2.0)
+
+
+## A four-pointed star in a soft glow in the box, glow from 0 to 1.
+static func draw_spark(canvas: CanvasItem, box: Rect2, glow: float) -> void:
+	var center := box.get_center()
+	var reach := box.size.x / 2.0
+	var halo := Color(SPARK_GLOW_COLOR, 0.25 + 0.35 * glow)
+	canvas.draw_circle(center, reach * (0.8 + 0.4 * glow), halo)
+	var star := PackedVector2Array()
+	for point: int in 8:
+		var angle := TAU * point / 8.0 - PI / 2.0
+		var length := reach if point % 2 == 0 else reach * 0.3
+		star.append(center + Vector2(cos(angle), sin(angle)) * length)
+	canvas.draw_colored_polygon(star, SPARK_COLOR)
+
+
+func _process(delta: float) -> void:
+	if sparks.is_empty():
+		return
+	_pulse_time += delta
+	queue_redraw()
 
 
 func show_predators(counts: Dictionary) -> void:
@@ -338,6 +390,9 @@ func _draw() -> void:
 		# Over the circle, so a full population cannot hide where a fight happened.
 		if fought.has(id):
 			draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
+		if sparks.has(id):
+			var pulse := (1.0 - cos(TAU * _pulse_time / SPARK_PULSE_SECONDS)) / 2.0
+			draw_spark(self, spark_rect(id), pulse)
 
 
 ## The species' circle and number on the hex, those of the rival that holds it, or both
