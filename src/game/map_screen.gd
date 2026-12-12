@@ -9,6 +9,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
+const PredatorInfo := preload("res://src/game/predator_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
@@ -610,29 +611,6 @@ func _predator_counts() -> Dictionary:
 	return counts
 
 
-## What hunts in the region, how much of the species it eats, and what protects against
-## it. Empty in a region without predators.
-func _predator_info(region_id: int) -> String:
-	if not _game.predators.has(region_id):
-		return ""
-	var count: int = _game.predators[region_id]["count"]
-	var kind: Dictionary = _game.predator_kinds[_game.predators[region_id]["kind"]]
-	var text := (
-		"%d %s: eat %d%% of your life here every %s years"
-		% [
-			count,
-			kind["name"],
-			_game.predator_share(region_id),
-			GameState.grouped(GameState.SKIP_YEARS),
-		]
-	)
-	text += ". Escape by: %s" % _heaviest(StatScore.PREDATOR, region_id)
-	var protections: Array[String] = _game.protections_against(region_id)
-	if protections.is_empty():
-		return text + ". Nothing this world grows protects against them."
-	return text + ". Protects: %s" % ", ".join(protections)
-
-
 ## The species' three heaviest stats for the situation in the region: "STL 5 · SEN 4 · TGH 3".
 func _heaviest(situation: String, region_id: int) -> String:
 	var stats := Bond.species_stats(_game)
@@ -990,7 +968,7 @@ func _region_info(region_id: int) -> String:
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, _rival_text(rival, region_id))
 		lines.insert(2, _niche_text(rival))
-	var predator_text := _predator_info(region_id)
+	var predator_text := PredatorInfo.text(_game, region_id)
 	if not predator_text.is_empty():
 		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
