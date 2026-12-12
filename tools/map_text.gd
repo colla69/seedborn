@@ -63,7 +63,10 @@ func _print_coverage(mild: bool) -> void:
 				shortfalls.append("%d:%s %.3f" % [world_seed, biome, share])
 	print("mild %s: seeds with >= 2%% of each possible biome" % mild)
 	for biome: String in LETTERS:
-		print("  %s %s: %d of %d" % [
-			LETTERS[biome], biome, seeds_with.get(biome, 0), seeds_possible.get(biome, 0)
-		])
+		print(
+			(
+				"  %s %s: %d of %d"
+				% [LETTERS[biome], biome, seeds_with.get(biome, 0), seeds_possible.get(biome, 0)]
+			)
+		)
 	print("  short: %s" % ", ".join(shortfalls))
