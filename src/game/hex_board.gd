@@ -47,10 +47,14 @@ const SIDE_NEIGHBOURS: Array[Vector3i] = [
 const LIT_COLOR := Color("ffe14d")
 ## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
 ## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
-const LIFT_SCALE := 1.1
-const LIFT_SHADOW_OFFSET := Vector2(0, 6)
-const LIFT_SHADOW_COLOR := Color(0, 0, 0, 0.45)
-const LIFT_SECONDS := 0.18
+const LIFT_SCALE := 1.2
+const LIFT_SHADOW_OFFSET := Vector2(0, 14)
+const LIFT_SHADOW_COLOR := Color(0, 0, 0, 0.6)
+## The shadow is LIFT_SHADOW_LAYERS hexes, each LIFT_SHADOW_SPREAD wider than the next, so
+## its rim fades out.
+const LIFT_SHADOW_LAYERS := 3
+const LIFT_SHADOW_SPREAD := 0.04
+const LIFT_SECONDS := 0.24
 ## Outlines a hex an upcoming event will hit.
 const WARNING_COLOR := Color("ff8c1a")
 ## Tints a hex an active event hits.
@@ -548,14 +552,32 @@ func _draw_marks(canvas: CanvasItem, id: int, radius: float, font: Font) -> void
 		draw_spark(canvas, spark_rect(id), pulse)
 
 
-## The lifted hex's shadow, as big as the lifted hex. It fades in as the hex lifts.
 func _draw_lift_shadow() -> void:
+	var shadow := lift_shadow_color()
+	for shape: PackedVector2Array in lift_shadow_shapes():
+		_lifted.draw_colored_polygon(shape, shadow)
+
+
+## The lifted hex's soft shadow: LIFT_SHADOW_LAYERS hexes, the widest first and the last
+## as big as the lifted hex, so the overlaps darken toward the middle. None when nothing
+## is lifted.
+func lift_shadow_shapes() -> Array[PackedVector2Array]:
+	var shapes: Array[PackedVector2Array] = []
 	var id := lifted_region()
 	if id < 0:
-		return
-	var shape := corners(center_of(id) + LIFT_SHADOW_OFFSET, _radius() * lifted_scale())
-	var shadow := Color(LIFT_SHADOW_COLOR, LIFT_SHADOW_COLOR.a * clampf(lift, 0.0, 1.0))
-	_lifted.draw_colored_polygon(shape.slice(0, 6), shadow)
+		return shapes
+	var center := center_of(id) + LIFT_SHADOW_OFFSET
+	for layer: int in range(LIFT_SHADOW_LAYERS - 1, -1, -1):
+		var grow := lifted_scale() * (1.0 + LIFT_SHADOW_SPREAD * layer)
+		shapes.append(corners(center, _radius() * grow).slice(0, 6))
+	return shapes
+
+
+## The color of one shadow layer: an equal share of LIFT_SHADOW_COLOR's alpha, faded in
+## as the hex lifts.
+func lift_shadow_color() -> Color:
+	var alpha := LIFT_SHADOW_COLOR.a / LIFT_SHADOW_LAYERS * clampf(lift, 0.0, 1.0)
+	return Color(LIFT_SHADOW_COLOR, alpha)
 
 
 ## The lifted hex's biome, as _draw_fills draws it, grown by lift_transform(). The shader
