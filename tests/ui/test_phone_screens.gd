@@ -314,7 +314,7 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		for docked: String in ["%ChoiceCard", "%Column/BottomBar"]:
 			var rect := (screen.get_node(docked) as Control).get_global_rect()
 			assert_true(phone_rect.encloses(rect), "%s: %s on screen" % [label, docked])
-		assert_true(not (screen.get_node("%ChoiceText") as Label).text.is_empty(), label)
+		assert_true(not (screen.get_node("%ChoiceTitle") as Label).text.is_empty(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)

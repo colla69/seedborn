@@ -728,7 +728,7 @@ func _show_story() -> void:
 
 
 ## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
-## waits. The card repeats the story strip, which hides. A new choice closes the tree.
+## waits. The card holds only the choice, the strip the passage. A new choice closes the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
@@ -738,27 +738,29 @@ func _show_choice() -> void:
 		_on_tree_closed()
 		return
 	%ChoiceCard.visible = _choice_waits and _tree_screen == null
-	%StoryStrip.visible = not _choice_waits and not %Story.text.is_empty()
+	%StoryStrip.visible = not %Story.text.is_empty()
 	if answers.is_empty():
 		return
-	%ChoiceText.text = %Story.text
+	var card := ChoiceAnswers.card(_game)
+	%ChoiceTitle.text = card["title"]
+	%ChoiceText.text = card["line"]
+	%ChoiceText.visible = not card["line"].is_empty()
 	%FleeButton.text = answers["first"]
 	%FleeButton.disabled = not answers["first_on"]
 	%StayButton.text = answers["second"]
 	%StayButton.disabled = not answers["second_on"]
 
 
-## The mutation's passage after the story, its offer or the line after the answer, and
-## the voice says it. Built from the story each time, so a second call does not add the
-## passage twice.
+## The voice says the mutation's offer or the line after the answer. The answer's line
+## also follows the story on the strip; the offer does not, since the card asks it. Built
+## from the story each time, so a second call does not add the line twice.
 func _show_mutation() -> void:
 	var told: Array[Dictionary] = _game.mutation.shown(_game)
 	if told.is_empty():
 		return
-	var texts := [Narration.text_of(_game.last_story), told[0]["text"]]
-	%Story.text = " ".join(texts).strip_edges()
-	%StoryStrip.visible = true
 	_say(told)
+	if not _game.mutation.waits(_game):
+		%Story.text = " ".join([Narration.text_of(_game.last_story), told[0]["text"]]).strip_edges()
 
 
 static func _events_hitting(candidates: Array, region_id: int) -> Array:

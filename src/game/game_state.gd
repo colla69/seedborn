@@ -488,7 +488,7 @@ func can_flee() -> bool:
 		return false
 	if not _someone_in_path():
 		return false
-	return _room_for_all(events[pending_choice])
+	return not flight_refuges(events[pending_choice]).has(NO_REGION)
 
 
 ## Answers the waiting choice by staying: nothing changes, and the event strikes as
@@ -843,19 +843,22 @@ func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
 	return best
 
 
-## Whether a flight from the event would leave nobody in its path: the refuges, filled
-## in the order flee() fills them, have room for all.
-func _room_for_all(event: Dictionary) -> bool:
+## The refuges a flight from the event would fill, each once, in the order flee() fills
+## them, and NO_REGION last when some would find no room. Changes nothing.
+func flight_refuges(event: Dictionary) -> Array[int]:
+	var refuges: Array[int] = []
 	var sizes := populations.duplicate()
 	for region_id: int in event["regions"]:
 		while sizes.get(region_id, 0) > 0:
 			var refuge := _refuge_in(sizes, region_id, event)
+			if not refuges.has(refuge):
+				refuges.append(refuge)
 			if refuge == NO_REGION:
-				return false
+				return refuges
 			var moving := mini(sizes[region_id], cap(refuge) - sizes.get(refuge, 0))
 			sizes[refuge] = sizes.get(refuge, 0) + moving
 			sizes[region_id] -= moving
-	return true
+	return refuges
 
 
 ## Opens the choice of the first of the announced events that hits a region the species

@@ -1,10 +1,11 @@
 extends RefCounted
 ## The two answers of the choice that waits on the map: an event's (flee or stay), a
 ## rival's (fight or move away) or a mutation's (keep it or let it go), in that order. Plain
-## code, so the map screen only draws the buttons.
+## code, so the map screen only draws the card.
 ##
 ##   var answers := ChoiceAnswers.buttons(game)
 ##   if not answers.is_empty():
+##       title.text = ChoiceAnswers.card(game)["title"]
 ##       button.text = answers["first"]
 ##   ChoiceAnswers.first(game)  # on a tap of the first button
 
@@ -21,7 +22,13 @@ static func buttons(game: RefCounted) -> Dictionary:
 	var can_move_away: bool = game.contact.can_move_away(game)
 	if not (event_waits or can_fight or can_move_away):
 		if game.mutation.waits(game):
-			return {"first": "Keep it", "first_on": true, "second": "Let it go", "second_on": true}
+			var trait_name := _trait_name(game)
+			return {
+				"first": "Keep %s" % trait_name,
+				"first_on": true,
+				"second": "Let %s go" % trait_name,
+				"second_on": true,
+			}
 		return {}
 	var beat := choice_beat(game)
 	if beat.is_empty():
@@ -34,12 +41,42 @@ static func buttons(game: RefCounted) -> Dictionary:
 			"second_on": can_move_away,
 		}
 	var can_flee: bool = game.can_flee()
+	var flee: String = beat["flee"]
+	var refuges: Array[int] = game.flight_refuges(game.events[game.pending_choice])
+	if can_flee and refuges.size() == 1:
+		flee = "Flee to the %s" % _region_name(game, refuges[0])
 	return {
-		"first": beat["flee"] if can_flee else beat["no_flee"],
+		"first": flee if can_flee else beat["no_flee"],
 		"first_on": can_flee,
 		"second": beat["stay"],
 		"second_on": true,
 	}
+
+
+## What the waiting choice is about, for the card above its buttons: {"title": String,
+## "line": String}, the line "" when there is nothing short to add. Empty when no choice
+## waits. Never the story's passage, which stays on the story strip.
+static func card(game: RefCounted) -> Dictionary:
+	if buttons(game).is_empty():
+		return {}
+	if game.pending_choice != game.NO_CHOICE:
+		var event: Dictionary = game.events[game.pending_choice]
+		var kind: Dictionary = game.event_types[event["event_id"]]
+		var lived: Array = event["regions"].filter(
+			func(id: int) -> bool: return game.populations.has(id)
+		)
+		var where: int = lived[0] if not lived.is_empty() else event["regions"][0]
+		return {
+			"title": "%s in the %s" % [kind["name"], _region_name(game, where)],
+			"line": kind.get("description", ""),
+		}
+	if game.mutation.waits(game):
+		var entry: Dictionary = game.tree_index.entry(game.tree, game.mutation.pending)
+		return {
+			"title": "A few young were born with %s" % entry["name"],
+			"line": "%s It may not last." % entry["description"],
+		}
+	return {"title": "%s at the border" % game.rivals[game.contact.pending]["name"], "line": ""}
 
 
 ## The first answer of the waiting choice: flee an event, keep a mutation, or fight a rival.
@@ -70,3 +107,11 @@ static func choice_beat(game: RefCounted) -> Dictionary:
 		if beat["fact"] == Narration.RIVAL_CHOICE_FACT and beat["subject"] == rival:
 			return beat
 	return {}
+
+
+static func _trait_name(game: RefCounted) -> String:
+	return game.tree_index.entry(game.tree, game.mutation.pending)["name"]
+
+
+static func _region_name(game: RefCounted, region_id: int) -> String:
+	return game.biome_name(game.region_map.regions[region_id]["biome"])
