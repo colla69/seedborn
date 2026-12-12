@@ -104,18 +104,6 @@ func test_tier_costs_before_any_unlock() -> void:
 	assert_eq(game.cost("grandchild"), 20)
 
 
-func test_tier_two_cost_goes_up_by_one_after_each_unlock() -> void:
-	var game := _game_with_tree()
-	game.evolution_points = 1000
-	assert_eq(game.cost("rival_b"), 10)
-	game.unlock("other_root")
-	assert_eq(game.cost("rival_b"), 11)
-	game.unlock("child")
-	assert_eq(game.cost("rival_b"), 12)
-	game.unlock("grandchild")
-	assert_eq(game.cost("rival_b"), 13)
-
-
 func test_unlocking_a_trait_that_raises_a_stat_raises_fit() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 100

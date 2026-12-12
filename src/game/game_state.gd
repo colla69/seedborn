@@ -117,13 +117,12 @@ const BASE_POINTS := 2
 const PRESSURE_DIVISOR := 3
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4 * PopulationScale.POPULATION_SCALE
-## Tier → evolution points to unlock a trait of that tier, before COST_PER_UNLOCK.
+## Tier → price of its first TIER_FREE_COUNT traits; each next one costs TIER_STEP_COSTS more.
 const TIER_COSTS := {1: 5, 2: 10, 3: 20}
+const TIER_FREE_COUNT := 3
+const TIER_STEP_COSTS := {1: 2, 2: 4, 3: 8}
 ## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
 const START_POINTS: int = TIER_COSTS[1]
-## Each trait unlocked after the starting ones makes every later trait cost this much more,
-## so a large species with a high income still has to choose.
-const COST_PER_UNLOCK := 1
 ## Turns of planet events new_game() schedules.
 const SCHEDULE_TURNS := 200
 ## How many turns before its start the player learns of an event.
@@ -651,11 +650,12 @@ func traits_evolvable_in(biome_id: String) -> Array[String]:
 	return names
 
 
-## Evolution points to unlock the trait now: its tier cost plus COST_PER_UNLOCK for every
-## trait unlocked after the starting ones.
+## Evolution points to unlock the trait now. Starting traits do not count, kept mutations do.
 func cost(trait_id: String) -> int:
 	var tier := int(_tree_entry(trait_id)["tier"])
-	return TIER_COSTS[tier] + (unlocked.size() - starting_count) * COST_PER_UNLOCK
+	var in_tier := func(id: String) -> bool: return int(_tree_entry(id)["tier"]) == tier
+	var held := unlocked.slice(starting_count).filter(in_tier).size()
+	return TIER_COSTS[tier] + maxi(0, held - TIER_FREE_COUNT + 1) * TIER_STEP_COSTS[tier]
 
 
 ## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
