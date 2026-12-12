@@ -625,6 +625,22 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   body: a sighted species builds telescopes and rockets, a listening species hears the
   stars and grows a living ship, a light-eater sails on starlight. That way out is the
   gate into chapter 3, so every species gets there differently.
+- **Chapters 1 and 2 feed each other** (decided 12 Dec 2026). The rules stay few.
+  - People are the population: a camp is founded only on a hex with enough population,
+    and grows into a village and a city only as that hex's population grows. A starving
+    hex shrinks its town.
+  - No stockpile: land decides which ideas can come and how towns grow. There is no
+    wood, stone or gold to count or spend, so there is no economy screen.
+  - Events, predators and rivals still come from chapter 1, and now hit towns too.
+  - Traits still evolve, more slowly, and a new trait can open new ideas.
+  - Ideas work like traits: they change the same stats under the same rules (farming
+    raises the food fit, walls the defence, boats let the people cross water, medicine
+    the lifespan), and chapter 1's rules play it out.
+  - Predators leave a settled hex, and rivals find it harder to take.
+  - Civilization changes the land for good, for better and worse: farms turn forest
+    into plains, mines poison a hex, and a town too big for its land drains it until
+    its population starves. This answers "can the map change for good?" for chapter 2
+    only; planet events still leave it as it is.
 
 ## Tech from biology
 
@@ -673,8 +689,7 @@ Based on the market research in [market-research.md](market-research.md):
 - How long is a time skip in each chapter? It grows with the game, but the numbers come
   from playtesting. Raised on 1 Dec 2026.
 - How do war, rivals and the endgame work in chapter 3?
-- Chapter 2: how it feeds back into chapter 1, and how peoples from one seed meet.
-  Raised on 12 Dec 2026.
+- Chapter 2: how peoples from one seed meet. Raised on 12 Dec 2026.
 - Do layers change on their own in the background, or only when the player acts there?
   The answer so far: they must be interdependent. The details are open.
 - Does the player choose the life chemistry, or does the seed decide it? Option: the
