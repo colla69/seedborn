@@ -33,6 +33,7 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
+const StoryFade := preload("res://src/game/story_fade.gd")
 const VOICE_AUTOLOAD := "Voice"
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PointFly := preload("res://src/ui/point_fly.gd")
@@ -107,6 +108,7 @@ var _choice_waits := false
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
 
+@onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
 @onready var _top_bar: Control = %TopBar
 @onready var _board: Control = %Board
 @onready var _info: RichTextLabel = %Info
@@ -136,6 +138,7 @@ func _ready() -> void:
 	PlanetPalette.apply_game(_game)
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["accent"]
 	_clock = GameClock.new(_game)
+	add_child(_story_fade)
 	if _game.has_meta(CLOCK_META):
 		_clock.restore(_game.get_meta(CLOCK_META))
 	_clock.years_per_second = ClockSettings.pace(clock_settings_path)
@@ -715,20 +718,18 @@ func _fit_info_box() -> void:
 
 
 ## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its
-## own row between the board and Info, so it never covers a hex.
+## own row between the board and Info, so it never covers a hex. StoryFade fades it out.
 func _show_story() -> void:
-	var strip: Control = %StoryStrip
 	_story_shown = _game.story.count
 	%Story.text = Narration.text_of(_game.last_story)
-	strip.visible = not %Story.text.is_empty()
-	if strip.visible and is_inside_tree():
-		strip.modulate.a = 0.0
-		create_tween().tween_property(strip, "modulate:a", 1.0, NEWS_FADE_SECONDS)
+	%StoryStrip.visible = not %Story.text.is_empty()
+	_story_fade.restart()
 	_show_choice()
 
 
 ## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
-## waits. The card repeats the story strip, which hides. A new choice closes the tree.
+## waits. The card holds only the choice, never the passage. The strip hides while the card
+## shows, so the board keeps room for hexes big enough to tap. A new choice closes the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
@@ -738,27 +739,29 @@ func _show_choice() -> void:
 		_on_tree_closed()
 		return
 	%ChoiceCard.visible = _choice_waits and _tree_screen == null
-	%StoryStrip.visible = not _choice_waits and not %Story.text.is_empty()
+	%StoryStrip.visible = not _choice_waits and not _story_fade.faded and not %Story.text.is_empty()
 	if answers.is_empty():
 		return
-	%ChoiceText.text = %Story.text
+	var card := ChoiceAnswers.card(_game)
+	%ChoiceTitle.text = card["title"]
+	%ChoiceText.text = card["line"]
+	%ChoiceText.visible = not card["line"].is_empty()
 	%FleeButton.text = answers["first"]
 	%FleeButton.disabled = not answers["first_on"]
 	%StayButton.text = answers["second"]
 	%StayButton.disabled = not answers["second_on"]
 
 
-## The mutation's passage after the story, its offer or the line after the answer, and
-## the voice says it. Built from the story each time, so a second call does not add the
-## passage twice.
+## The voice says the mutation's offer or the line after the answer. The answer's line
+## also follows the story on the strip; the offer does not, since the card asks it. Built
+## from the story each time, so a second call does not add the line twice.
 func _show_mutation() -> void:
 	var told: Array[Dictionary] = _game.mutation.shown(_game)
 	if told.is_empty():
 		return
-	var texts := [Narration.text_of(_game.last_story), told[0]["text"]]
-	%Story.text = " ".join(texts).strip_edges()
-	%StoryStrip.visible = true
 	_say(told)
+	if not _game.mutation.waits(_game):
+		_story_fade.tell(%Story, " ".join([Narration.text_of(_game.last_story), told[0]["text"]]))
 
 
 static func _events_hitting(candidates: Array, region_id: int) -> Array:

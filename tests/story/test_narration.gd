@@ -89,10 +89,11 @@ func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 					assert_true(not text.contains("{") and not text.contains("}"), label)
 
 
-## Issue #138: a stretch of time is told, not left with a filler line such as "Seasons
-## passed, and little changed." Since 12 Dec 2026 (issue #338) a passage is one or two
-## sentences, so the first ten stretches of seeds 5, 42 and 175 each tell at least one.
-func test_the_first_stretches_tell_passages_of_one_sentence_or_more() -> void:
+## Issue #138: a stretch of time is told in a passage, not in a filler line such as
+## "Seasons passed, and little changed." Since 12 Dec 2026 (issue #338) a passage is one
+## or two sentences, so the first ten stretches of seeds 5, 42 and 175 each tell at least
+## one sentence, written and spoken.
+func test_the_first_stretches_tell_a_passage_not_a_filler_line() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	assert_true(not _data().has("quiet"), "the data still has filler lines")
 	for seed_value: int in FIRST_STRETCH_SEEDS:
