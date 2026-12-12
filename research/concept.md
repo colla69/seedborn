@@ -309,6 +309,10 @@ of this section, they win.
   - On a computer, every icon names what it means when the mouse rests on it.
   - The species sheet shows each stat's value first, then its name and line. Cards
     were rejected: they work badly on a phone.
+  - The selected hex pops out (decided 12 Dec 2026): it lifts off the map, growing about
+    10% and floating over its neighbours on a soft drop shadow, in a short springy
+    animation. Its texture, circle and marks lift with it. There is no selection outline:
+    a white line was hard to see on light biomes such as ice, and looked bad.
 - **The planet tints the app** (decided 12 Dec 2026). Each game takes its colours from
   its own globe (`globe_params.gd`): backgrounds and the dark glass of panels take a very
   dark shade of the sea colour, buttons and the top bar the darkened land low colour,

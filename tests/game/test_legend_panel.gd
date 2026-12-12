@@ -30,6 +30,14 @@ func test_the_shallows_are_called_shallows() -> void:
 	panel.free()
 
 
+func test_the_selected_row_shows_a_lifted_hex() -> void:
+	var panel: Control = LegendPanel.new()
+	var row := panel.find_child("Mark_Selected", true, false)
+	assert_true(row.get_child(0).lift, "the swatch lifts")
+	assert_eq(_text(row, "Line"), "The hex you tapped: it lifts off the map.")
+	panel.free()
+
+
 ## Without a game, each mark in HexBoard.MARKS has one row, the rivals one generic row.
 func test_every_mark_the_board_draws_has_a_row_in_the_board_color() -> void:
 	var panel: Control = LegendPanel.new()
