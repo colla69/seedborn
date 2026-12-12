@@ -125,6 +125,8 @@ func test_a_spread_does_not_replay_the_news() -> void:
 	var game := _game_with_quake_on_region_0(2, 2)
 	var screen := _open_screen(game)
 	_end_turns(screen, 1)
+	# A spark would take the tap on region 0.
+	game.sparks.clear()
 	var news: Label = screen.get_node("%EventNews")
 	news.text = "seen"
 	var board: Control = screen.get_node("%Board")
