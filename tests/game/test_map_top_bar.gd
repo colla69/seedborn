@@ -104,32 +104,12 @@ func test_the_globe_button_shows_the_games_own_planet_without_seed_controls() ->
 	screen.start_with(game)
 	root.add_child(screen)
 	screen.get_node("%GlobeButton").pressed.emit()
-	var globe: Control = root.get_node("GlobePreview")
+	var globe: Control = screen.get_node("GlobePreview")
 	assert_eq(_shown_values(globe), _expected_values(42, true))
 	assert_true(_shown_values(globe) != _expected_values(42, false), "the mild planet")
 	for control: String in ["%SeedRow", "%NewSeedButton", "%MildToggle"]:
 		assert_true(not globe.get_node(control).is_visible_in_tree(), control)
 	screen.free()
-	globe.free()
-
-
-func test_back_from_the_globe_returns_the_same_game() -> void:
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var game := GameState.new_game(42, true)
-	game.end_turn()
-	var turn: int = game.turn
-	var screen: Control = MapScreenScene.instantiate()
-	screen.start_with(game)
-	root.add_child(screen)
-	screen.get_node("%GlobeButton").pressed.emit()
-	var globe: Control = root.get_node("GlobePreview")
-	globe.get_node("%BackButton").pressed.emit()
-	var map: Control = root.get_node("MapScreen")
-	assert_true(map._game == game, "the same game")
-	assert_eq(map._game.turn, turn)
-	screen.free()
-	globe.free()
-	map.free()
 
 
 func _shown_values(globe: Control) -> Array:

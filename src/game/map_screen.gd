@@ -10,6 +10,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
 const PredatorInfo := preload("res://src/game/predator_info.gd")
+const RivalInfo := preload("res://src/game/rival_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -17,8 +18,6 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
-const Lifespan := preload("res://src/game/lifespan.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -105,6 +104,8 @@ var _intro: Control
 var _way_out_trait := ""
 ## The tree screen while it lies open over the map, or null.
 var _tree_screen: Control
+## The globe page while it lies open over the map, else null.
+var _globe_page: Control
 ## A choice waits for an answer. The clock waits too, also while the tree hides its card.
 var _choice_waits := false
 ## The points of each step on their way to the top bar.
@@ -241,21 +242,16 @@ func pass_time(delta: float) -> void:
 	_show_time()
 
 
-## False while the player paused time, a choice waits for an answer, or a panel covers the
-## map or the tree; the tree itself does not. A held clock goes on at its old speed once
-## the choice is answered or the panel closes.
+## False while the player paused time, a choice waits for an answer (an event, a meeting
+## or the attack confirmation), or the first-time intro is open. No other panel or page
+## holds it, such as the history, the globe or the tree. A held clock goes on at its old
+## speed once the choice is answered or the intro closes.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
 	if _choice_waits or %AttackConfirm.visible:
 		return false
-	for cover: Control in _covers():
-		# Time keeps running while "What's happening?" is open (concept, 12 Dec 2026).
-		if cover.visible and cover != _hints:
-			return false
-	if _tree_screen != null and _tree_screen.has_open_panel():
-		return false
-	return not _burger_menu.visible
+	return not _intro.visible
 
 
 ## The panels that cover the map below the top bar, one at a time.
@@ -538,10 +534,20 @@ func _on_debug_pressed() -> void:
 	ScreenSwap.replace(self, screen)
 
 
+## The globe opens over the map, not in its place, so the clock runs on while it is open.
 func _on_globe_pressed() -> void:
-	var globe: Control = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
-	globe.show_game(_game)
-	ScreenSwap.replace(self, globe)
+	_make_room_for_cover()
+	_globe_page = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
+	_globe_page.show_game(_game)
+	_globe_page.closed.connect(_close_globe)
+	add_child(_globe_page)
+	move_child(_intro, -1)
+
+
+func _close_globe() -> void:
+	remove_child(_globe_page)
+	_globe_page.queue_free()
+	_globe_page = null
 
 
 ## The tree opens over the map, not in its place, so the clock runs on while the player
@@ -722,12 +728,15 @@ func _show_story() -> void:
 
 ## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
 ## waits. The card holds only the choice, never the passage. The strip hides while the card
-## shows, so the board keeps room for hexes big enough to tap. A new choice closes the tree.
+## shows, so the board keeps room for hexes big enough to tap. A new choice closes the globe
+## and the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
 	var opened := not _choice_waits and not answers.is_empty()
 	_choice_waits = not answers.is_empty()
+	if opened and _globe_page != null:
+		_close_globe()
 	if opened and _tree_screen != null:
 		_on_tree_closed()
 		return
@@ -915,39 +924,6 @@ func _is_neighbor_of_selected(region_id: int) -> bool:
 	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
 
 
-## Such as "Rival: the Velkari, fit 66%. Seed of Life, Fin Tail".
-func _rival_text(rival: int, region_id: int) -> String:
-	var names: Array[String] = []
-	for entry: Dictionary in _game.rival_traits(rival):
-		names.append(entry["name"])
-	return (
-		"Rival: the %s, fit %d%%. %s"
-		% [_game.rivals[rival]["name"], _game.rival_fit(rival, region_id), ", ".join(names)]
-	)
-
-
-## Such as "The Velkari live differently: neighbours. SPD SEN CUN vs STR TGH FER. They
-## live about 240 years", the species' niche first.
-func _niche_text(rival: int) -> String:
-	var relation := (
-		"live differently: neighbours"
-		if Niche.is_neighbour(_game, rival)
-		else "live as you do: competitors"
-	)
-	var species := Niche.of(TraitStats.of(_game.species_traits()))
-	var theirs := Niche.of(TraitStats.of(_game.rival_traits(rival)))
-	return (
-		"The %s %s. %s vs %s. They live about %s years"
-		% [
-			_game.rivals[rival]["name"],
-			relation,
-			Niche.short_text(species),
-			Niche.short_text(theirs),
-			GameState.grouped(Lifespan.rounded(Lifespan.of_rival(_game, rival))),
-		]
-	)
-
-
 func _region_info(region_id: int) -> String:
 	var region: Dictionary = _game.region_map.regions[region_id]
 	var base_dials: Dictionary = region["dials"]
@@ -970,8 +946,8 @@ func _region_info(region_id: int) -> String:
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
 	var rival: int = _game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
-		lines.insert(1, _rival_text(rival, region_id))
-		lines.insert(2, _niche_text(rival))
+		lines.insert(1, RivalInfo.text(_game, rival, region_id))
+		lines.insert(2, RivalInfo.niche_text(_game, rival))
 	var shrink_text := ShrinkInfo.text(_game, region_id)
 	if not shrink_text.is_empty():
 		lines.insert(1, shrink_text)

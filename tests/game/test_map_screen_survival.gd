@@ -106,6 +106,7 @@ func test_seed_42_lists_its_hint_in_hints_not_in_the_news() -> void:
 	var panel: Control = screen.get_node("HintPanel")
 	assert_true(panel.visible, "the Hints popup opens")
 	assert_true(panel.lines().has(hint), "%s" % [panel.lines()])
+	assert_true(screen.clock_runs(), "the clock runs while Hints is open")
 	screen.get_node("%HintButton").pressed.emit()
 	assert_true(not panel.visible, "a second tap closes it")
 	assert_true(screen.get_node("%TopBar/%Survival").text.begins_with("Life: "), "survival line")
