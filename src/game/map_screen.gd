@@ -10,6 +10,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
 const PredatorInfo := preload("res://src/game/predator_info.gd")
+const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
@@ -17,7 +18,6 @@ const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
-const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -323,6 +323,7 @@ func _on_step_ran() -> void:
 	_top_bar.show_survival(_game)
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
+	_board.show_shrinking(ShrinkInfo.shrinking(_game))
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
 	_show_hints()
@@ -576,6 +577,7 @@ func _show_game(animate: bool) -> void:
 	_show_time()
 	_board.show_rivals(_game.rivals)
 	_board.show_predators(_predator_counts())
+	_board.show_shrinking(ShrinkInfo.shrinking(_game))
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
 	_show_events()
@@ -623,12 +625,6 @@ func _predator_counts() -> Dictionary:
 	for region_id: int in _game.predators:
 		counts[region_id] = _game.predators[region_id]["count"]
 	return counts
-
-
-## The species' three heaviest stats for the situation in the region: "STL 5 · SEN 4 · TGH 3".
-func _heaviest(situation: String, region_id: int) -> String:
-	var stats := Bond.species_stats(_game)
-	return StatScore.heaviest_text(stats, situation, _game.weights_of(region_id))
 
 
 ## The regions no unlocked trait opens yet.
@@ -839,7 +835,7 @@ func _spread_detail() -> String:
 			GameState.grouped(going),
 			GameState.grouped(arrive),
 			GameState.grouped(staying),
-			_heaviest(StatScore.SPREAD, _target),
+			ShrinkInfo.heaviest(_game, StatScore.SPREAD, _target),
 		]
 	)
 
@@ -906,10 +902,8 @@ func _move_detail() -> String:
 	var staying := (
 		"" if going == population else ", %s stay" % GameState.grouped(population - going)
 	)
-	return (
-		"%s, %s arrive%s\n%s"
-		% [gone, GameState.grouped(arrive), staying, _heaviest(StatScore.MOVE, _target)]
-	)
+	var helps := ShrinkInfo.heaviest(_game, StatScore.MOVE, _target)
+	return "%s, %s arrive%s\n%s" % [gone, GameState.grouped(arrive), staying, helps]
 
 
 ## Why the species may not enter _target: the first trait of the tree that opens it. Info
@@ -970,7 +964,7 @@ func _region_info(region_id: int) -> String:
 			"%s — fit %d%%"
 			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
 		),
-		"Grows by: %s" % _heaviest(StatScore.GROWTH, region_id),
+		"Grows by: %s" % ShrinkInfo.heaviest(_game, StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
 	if not _game.is_open(region_id):
@@ -979,6 +973,9 @@ func _region_info(region_id: int) -> String:
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, _rival_text(rival, region_id))
 		lines.insert(2, _niche_text(rival))
+	var shrink_text := ShrinkInfo.text(_game, region_id)
+	if not shrink_text.is_empty():
+		lines.insert(1, shrink_text)
 	var predator_text := PredatorInfo.text(_game, region_id)
 	if not predator_text.is_empty():
 		lines.append(predator_text)
@@ -986,7 +983,7 @@ func _region_info(region_id: int) -> String:
 		var event_name := _event_name(event)
 		var when := GameState.years_text(event["start_turn"] - _game.turn)
 		var changes := ConditionIcons.changes(_game.event_types[event["event_id"]]["modifiers"])
-		var endure := _heaviest(StatScore.EVENT, region_id)
+		var endure := ShrinkInfo.heaviest(_game, StatScore.EVENT, region_id)
 		lines.append("%s in about %s: %s. Endure by: %s" % [event_name, when, changes, endure])
 	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
