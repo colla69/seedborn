@@ -56,7 +56,8 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 			+ game.last_trait_points
 		)
 	assert_eq(pressure, 0)
-	assert_eq(gained, 26)
-	assert_eq(game.evolution_points, 9)
-	assert_eq(game.total_population(), 43800)
-	assert_eq(game.populations.size(), 9)
+	# Measured with the slower points of #408 and osmosis (#405) together.
+	assert_eq(gained, 27)
+	assert_eq(game.evolution_points, 10)
+	assert_eq(game.total_population(), 49200)
+	assert_eq(game.populations.size(), 10)

@@ -369,9 +369,12 @@ of this section, they win.
   so the first act is a choice and not a skip.
 - **Traits open the map.** Each kind of region is closed until the species has a trait
   that lets it get there and live there: fins for the seas, legs for land, and later
-  traits for ice, lava, vents and the rest. With only the seed of life the species
-  holds its first region and cannot spread; the first trait is what lets it move
-  (decided 2 Dec 2026). Every other region is closed, those of the home biome too, and
+  traits for ice, lava, vents and the rest. The whole home biome is open from the start:
+  the species can move, spread and osmose through every region of the biome where life
+  began, and the first trait opens a second biome. On the 30-hex map a region was one
+  biome area; on the big map that area is many hexes, and all of them are open (made
+  clear on 13 Dec 2026; the rule of 2 Dec 2026 meant the same). Rivals get the
+  same: their home biome is open to them. Every region of another biome is closed, and
   every biome has a tier 1 trait that opens it. The map shows each closed region with
   the trait that opens it, and the skill tree marks the traits that open new ground, so
   the tree has a visible goal. Expanding is hard on purpose.
@@ -442,6 +445,32 @@ of this section, they win.
   position on the map, so neighbouring hexes of one biome run into each other with no
   seam. Lines are drawn only between different biomes; how those borders look comes
   later. The seed shifts each texture, so two planets never look stamped from one tile.
+- **The map's look: painted land with real borders** (decided 13 Dec 2026, after the owner
+  found the hexes plain and saw their texture slide while zooming). Inspired by the calm,
+  painted look of tile games such as Dorfromantik, in principle only: no copied art,
+  shapes or palettes.
+  - The texture sits on the land: it grows and moves with the hexes when the player
+    zooms or pans, and never slides across them.
+  - Each biome has a small hand-picked palette of 3 to 5 tones in place of a noise
+    speckle. Palettes are checked in grey first: the biomes must tell apart by lightness,
+    and hue only adds mood.
+  - One light comes from the top left. It lights the high side of a cliff, shades the low
+    side and gives every prop a lit and a shaded face. Hexes of one biome stay seamless:
+    the light does not draw tile edges.
+  - Zoomed in, a few small simple props stand on the land, placed by the seed: trees,
+    rocks, ice shards, crystals. Zoomed out, the land shows only flat palette colours.
+  - Borders replace the straight edge lines. Each biome has a height (water, low or high)
+    and an edge material (sand, snow, ash, crystal grit, dust …). The border between two
+    biomes is the first rule that fits:
+    - water meets land: a coastline, a sand or shallow strip with a foam line;
+    - water meets water: a soft fade, no line;
+    - lava field or volcanic vents meet anything: a dark cooled-rock rim with a faint glow;
+    - different heights: a cliff, lit on the high side, a shadow on the low side;
+    - same height: a ragged blend, where the two fringes interlock with no line.
+  - A border never follows the straight hex side: it wobbles, from the seed, so the land
+    looks drawn, not tiled. It is worked out from the neighbours, so when an event changes
+    a hex (lava turning sea into land) the coast redraws itself. A new biome needs only a
+    height and a material, not a border for every pair.
 - **The globe page tells about the planet** (decided 12 Dec 2026). Under the turning
   globe, which is smaller to make room, the page scrolls down through:
   - the planet's five conditions (temperature, light, gravity, radiation, air), each as
@@ -561,7 +590,7 @@ with an older point of this section, they win.
   its best-fitting free neighbour (open to the species, no rival, no event announced or
   running there) and so claims new land slowly, at most one region every few turns.
   Osmosis costs nothing and needs no tap; a tapped Spread stays the quick way to take
-  land. Rivals keep their own spread rule.
+  land. Rivals osmose by the same rule (13 Dec 2026, see "The rules on the big map").
 
 - **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
   lava), generated from the seed.
@@ -599,6 +628,21 @@ with an older point of this section, they win.
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
   growth in good regions and fast evolution at the harsh edges.
+- **The rules on the big map** (decided 13 Dec 2026, after the owner found that a lot of
+  land paid far too many points). The rules were tuned for about 30 regions; on the map
+  of hexes every hex is a region, so rules that pay or act per region are changed:
+  - **Base points grow slower than land:** 2, plus 1 for every 5 hexes held.
+  - **Surviving an event pays per event,** not per hex: 4 points for each event the
+    species lives through, however many of its hexes the event hit.
+  - **Pressure points count only the harshest hexes:** each skip, only the few hexes
+    that earn the most pressure pay it.
+  - **Move reaches farther:** the whole population of a hex can move several hexes,
+    over open land no rival holds, so it can still leave an event that covers hundreds
+    of hexes.
+  - **A Spread settles a small patch:** the group that spreads shares itself between
+    the hex tapped and a few free hexes next to it.
+  - **More rivals, and they osmose:** the number of rivals grows with the map, and
+    rivals spread a little by themselves by the species' osmosis rule.
 - **More points, more often** (decided 12 Dec 2026, after the owner felt too few points
   came, above all at the start, and that they came in lumps every 1,000 years):
   - **Paid every step.** Points are paid at each 250-year step, not once per 1,000-year
