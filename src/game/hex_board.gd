@@ -4,8 +4,14 @@
 ## number, each rival's population the same way in the rival's color, and reports which hex
 ## the player taps. It only draws: the game state lives in the map screen.
 ##
+## The player pinches to zoom and drags to pan. The map wraps east to west, and past a pole
+## it goes on down the far side of the planet, drawn upside down (flipped). Far out, the
+## board draws only biome colours, dots for the species and the rivals, and event marks.
+## Only the hexes on the board, and a margin, are drawn.
+##
 ##   board.setup(game.region_map, game.world_seed)
 ##   board.show_populations(game.populations, true)
+##   board.focus(game.start_region)
 extends Control
 
 signal region_tapped(region_id: int)
@@ -99,6 +105,13 @@ const SPARK_PULSE_SECONDS := 1.2
 const SHRINK_COLOR := Color("ff5a4f")
 const SHRINK_OFFSET := Vector2(-0.5, 0.42)
 const SHRINK_SIZE := 0.16
+## Far out, a dot shows where the species lives, and a dot in the rival's color where a
+## rival lives, as shares of the hex radius.
+const SPECIES_DOT_COLOR := Color("ffffff")
+const DOT_SIZE := 0.5
+const CompassButton := preload("res://src/game/compass_button.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
+const MapGestures := preload("res://src/game/map_gestures.gd")
 ## Every mark _draw puts on a hex, in the order the Map guide lists them. The Map guide
 ## builds one row from each, so a mark added to _draw belongs here too, or the guide
 ## cannot explain it. swatch holds the LegendPanel.Swatch fields that draw the mark on a
@@ -181,6 +194,18 @@ const MARKS: Array[Dictionary] = [
 		"line": "Your life here dies faster than it is born. Tap the hex to see why.",
 		"swatch": {"shrink": SHRINK_COLOR},
 	},
+	{
+		"id": "Dot",
+		"title": "From far out",
+		"line": "Zoomed out, a white dot marks your species, a colored dot a rival.",
+		"swatch": {"dot": SPECIES_DOT_COLOR},
+	},
+	{
+		"id": "Compass",
+		"title": "Compass",
+		"line": "Points north. Past a pole the map turns upside down: tap it to turn north up.",
+		"swatch": {"compass": CompassButton.NORTH_COLOR},
+	},
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
@@ -189,6 +214,15 @@ const MAX_CIRCLE := 0.8
 ## number, and even a full circle stays inside the hex, 0.87 radii wide on each side.
 const SHARED_SHIFT := 0.42
 const SHARED_SCALE := 0.5
+
+## The hex radius in px, center to corner, close in. Far out, the whole map's width fills
+## the board: min_radius().
+const ZOOM_MAX_RADIUS := 70.0
+## From this hex radius up, the board draws textures, edges, numbers and every mark. Below
+## it, only flat biome colours, dots and the event marks.
+const DETAIL_RADIUS := 28.0
+## The compass button's gap to the board's top right corner, in px.
+const COMPASS_GAP := 8.0
 
 ## From 0 to 1, how far the drawing has moved from the old populations to the new ones.
 var blend: float = 1.0:
@@ -225,6 +259,8 @@ var lift: float = 1.0:
 		_redraw_lifted()
 ## False while the game is paused: then waves and lava stand still.
 var time_flows: bool = true
+## The hex radius in px, from min_radius() to ZOOM_MAX_RADIUS.
+var zoom_radius: float = ZOOM_MAX_RADIUS
 
 var _fight_tween: Tween
 ## The hexes of the newest fights, outlined while fight_glow fades.
@@ -249,28 +285,50 @@ var _lifted_fill := Control.new()
 var _lifted_marks := Control.new()
 ## Seconds the sparks have pulsed.
 var _pulse_time: float = 0.0
+## The point of the plane, in hex radii, at the middle of the board's top edge. Anchored
+## at the top, so the hexes stay under the finger when the story strip takes room below.
+## The map itself is sheet 0 of the plane; past each pole lie its mirror images (see
+## MapPlane).
+var _view := Vector2.ZERO
+## A hex focus() could not center yet, since the board had no size: it does on resize.
+var _pending_focus: int = -1
+var _gestures := MapGestures.new()
+var _compass: Button = CompassButton.new()
+## The biome shader of the fills and the lifted fill, so the seed's offsets and the flow
+## time reach both.
+var _tile_material := ShaderMaterial.new()
 
 
 func _init() -> void:
 	_fills.show_behind_parent = true
 	_fills.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fills.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var tiles := ShaderMaterial.new()
-	tiles.shader = BIOME_TILES
-	_fills.material = tiles
+	_tile_material.shader = BIOME_TILES
+	_fills.material = _tile_material
 	_fills.draw.connect(_draw_fills)
 	add_child(_fills)
 	for layer: Control in [_lifted, _lifted_fill, _lifted_marks]:
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# The board's fill material, so the seed's offsets and the flow time reach both.
-	_lifted_fill.material = tiles
+	_lifted_fill.material = _tile_material
 	_lifted.draw.connect(_draw_lift_shadow)
 	_lifted_fill.draw.connect(_draw_lifted_fill)
 	_lifted_marks.draw.connect(_draw_lifted_marks)
 	_lifted.add_child(_lifted_fill)
 	_lifted.add_child(_lifted_marks)
 	add_child(_lifted)
+	_compass.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_compass.offset_left = -CompassButton.SIDE - COMPASS_GAP
+	_compass.offset_right = -COMPASS_GAP
+	_compass.offset_top = COMPASS_GAP
+	_compass.offset_bottom = COMPASS_GAP + CompassButton.SIDE
+	_compass.pressed.connect(turn_north_up)
+	_gestures.panned.connect(pan)
+	_gestures.zoomed.connect(_zoom_by)
+	_gestures.tapped.connect(_tap)
+	add_child(_compass)
+	clip_contents = true
+	resized.connect(_on_resized)
 
 
 func setup(region_map: RefCounted, world_seed: int) -> void:
@@ -278,9 +336,76 @@ func setup(region_map: RefCounted, world_seed: int) -> void:
 	_biomes = {}
 	for region: Dictionary in _regions:
 		_biomes[region["id"]] = region["biome"]
-	_fills.material.set_shader_parameter("biome_offsets", biome_offsets(world_seed))
-	_fills.queue_redraw()
+	_tiles().set_shader_parameter("biome_offsets", biome_offsets(world_seed))
 	_redraw()
+
+
+## Centers the hex on the board, at the zoom and turn it has now: its copy nearest the
+## board's center.
+func focus(region_id: int) -> void:
+	if size.y <= 0.0:
+		_pending_focus = region_id
+		return
+	_pending_focus = -1
+	_center_on(_to_plane(center_of(region_id)))
+
+
+## Turns the view north up, with the hex in the board's center staying there.
+func turn_north_up() -> void:
+	var middle := view_center()
+	_center_on(MapPlane.from_sheet(MapPlane.sheet_of(middle.y), middle))
+
+
+## True when the board's center lies on a copy of the map past a pole, which shows the
+## planet's far side upside down.
+func is_flipped() -> bool:
+	return MapPlane.sheet_of(view_center().y) % 2 != 0
+
+
+## Whether the board draws textures, edges, numbers and every mark: at or above
+## DETAIL_RADIUS.
+func detailed() -> bool:
+	return zoom_radius >= DETAIL_RADIUS
+
+
+## The far zoom: the whole map's width fills the board. Never above ZOOM_MAX_RADIUS.
+func min_radius() -> float:
+	return minf(size.x / MapPlane.map_width(), ZOOM_MAX_RADIUS)
+
+
+## Zooms to radius, as far as the zoom range lets it, with the point under at staying.
+func zoom_to(radius: float, at: Vector2) -> void:
+	var held := _to_plane(at)
+	zoom_radius = clampf(radius, min_radius(), ZOOM_MAX_RADIUS)
+	_view = held - Vector2(at.x - size.x / 2.0, at.y) / zoom_radius
+	_view_changed()
+
+
+## Moves the map by shift px on the board, as a finger drags it.
+func pan(shift: Vector2) -> void:
+	_view -= shift / zoom_radius
+	_view_changed()
+
+
+## The point of the plane, in hex radii, at the board's center.
+func view_center() -> Vector2:
+	return _view + Vector2(0, size.y / 2.0 / zoom_radius)
+
+
+## Each hex drawn now: {"id": region id, "center": its center on the board}. A hex shows
+## once for each copy of the map on the board, which only happens far out.
+func visible_hexes() -> Array[Dictionary]:
+	var shown: Array[Dictionary] = []
+	if _regions.is_empty() or size.x <= 0.0 or size.y <= 0.0:
+		return shown
+	# Each hex that reaches onto the board, even in part: its box overlaps the board.
+	var reach := Vector2(MapPlane.SQRT3 / 2.0, 1.0) * zoom_radius
+	var area := Rect2(-reach, size + reach * 2.0).grow(-0.01)
+	var top_left := _to_plane(area.position)
+	var plane_area := Rect2(top_left, _to_plane(area.end) - top_left)
+	for hex: Dictionary in MapPlane.hexes_in(plane_area):
+		shown.append({"id": hex["id"], "center": _to_board(hex["center"])})
+	return shown
 
 
 ## One shift of the texture for each biome in BIOME_COLORS, in their order, and a last one
@@ -322,7 +447,7 @@ static func neighbour_across(region_id: int, side: int) -> int:
 func _process(delta: float) -> void:
 	if time_flows:
 		_flow_time += delta
-		_fills.material.set_shader_parameter("flow_time", _flow_time)
+		_tiles().set_shader_parameter("flow_time", _flow_time)
 	if sparks.is_empty():
 		return
 	_pulse_time += delta
@@ -497,55 +622,121 @@ func _badge_rect(region_id: int, drop: float) -> Rect2:
 	return Rect2(center - half, half * 2.0)
 
 
-## The hex under a point on the board, or -1 between and outside the hexes.
+## The hex under a point on the board, or -1 between the hexes and outside the board.
 func region_at(point: Vector2) -> int:
-	var radius := _radius()
-	for region: Dictionary in _regions:
-		if point.distance_to(center_of(region["id"])) <= radius * 0.9:
-			return region["id"]
-	return -1
+	if not Rect2(Vector2.ZERO, size).has_point(point):
+		return -1
+	return MapPlane.hex_at(_to_plane(point))
 
 
+## The hex's center on the board: of the copy nearest the board's center, which may lie
+## off the board.
 func center_of(region_id: int) -> Vector2:
-	var radius := _radius()
-	var width := sqrt(3.0) * radius
-	var column := region_id % RegionMap.columns
-	var row := floori(region_id / float(RegionMap.columns))
-	var left := (size.x - width_in_hexes() * width) / 2.0
-	# At the top, not centered: the story strip below takes room from the board when it
-	# shows, and the hexes must not move under the player's finger.
-	return Vector2(left + width * (column + 0.5 + (row % 2) * 0.5), radius * (1.0 + row * 1.5))
+	return _to_board(MapPlane.nearest_copy(MapPlane.hex_center(region_id), view_center()))
+
+
+## A point on the board to a point of the plane, in hex radii.
+func _to_plane(point: Vector2) -> Vector2:
+	return _view + Vector2(point.x - size.x / 2.0, point.y) / zoom_radius
+
+
+func _to_board(plane_point: Vector2) -> Vector2:
+	var offset := (plane_point - _view) * zoom_radius
+	return Vector2(size.x / 2.0 + offset.x, offset.y)
+
+
+## Puts the point of the plane, in hex radii, in the board's center.
+func _center_on(plane_point: Vector2) -> void:
+	_view = plane_point - Vector2(0, size.y / 2.0 / zoom_radius)
+	_view_changed()
+
+
+## The plane repeats every map width east and west, so the view stays in one.
+func _view_changed() -> void:
+	_view.x = fposmod(_view.x, MapPlane.map_width())
+	_compass.north_up = not is_flipped()
+	_tiles().set_shader_parameter("view_offset", _view * zoom_radius - Vector2(size.x / 2.0, 0))
+	var tiles := _tiles() if detailed() else null
+	_fills.material = tiles
+	_lifted_fill.material = tiles
+	_fills.queue_redraw()
+	_redraw()
+
+
+## The biome shader, which draws the textures. Far out the fills go without it.
+func _tiles() -> ShaderMaterial:
+	return _tile_material
+
+
+func _on_resized() -> void:
+	zoom_radius = clampf(zoom_radius, min_radius(), ZOOM_MAX_RADIUS)
+	if _pending_focus >= 0 and size.y > 0.0:
+		focus(_pending_focus)
+		return
+	_view_changed()
 
 
 ## The box around the hex, on the board.
 func hex_rect(region_id: int) -> Rect2:
 	var radius := _radius()
-	var half := Vector2(sqrt(3.0) * radius / 2.0, radius)
+	var half := Vector2(MapPlane.SQRT3 * radius / 2.0, radius)
 	return Rect2(center_of(region_id) - half, half * 2.0)
 
 
 func _gui_input(event: InputEvent) -> void:
-	var press := event as InputEventMouseButton
-	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_LEFT:
-		return
-	var region_id := region_at(press.position)
+	if _gestures.handle(event):
+		accept_event()
+
+
+func _zoom_by(factor: float, at: Vector2) -> void:
+	zoom_to(zoom_radius * factor, at)
+
+
+func _tap(at: Vector2) -> void:
+	var region_id := region_at(at)
 	if region_id >= 0:
 		region_tapped.emit(region_id)
-		accept_event()
 
 
 func _draw() -> void:
 	var radius := _radius()
 	var font := get_theme_default_font()
-	for region: Dictionary in _regions:
-		var id: int = region["id"]
-		var center := center_of(id)
-		var outline := corners(center, radius)
+	var detail := detailed()
+	for hex: Dictionary in visible_hexes():
+		var id: int = hex["id"]
+		var center: Vector2 = hex["center"]
+		if not detail:
+			_draw_far(self, id, center, radius)
+			continue
+		# The marks place themselves around center_of(id), the copy nearest the board's
+		# center; the shift moves them onto this copy.
+		var home := center_of(id)
+		draw_set_transform(center - home)
+		var outline := corners(home, radius)
 		_draw_tints(self, id, outline)
 		for side: int in border_sides(id):
 			draw_line(outline[side], outline[side + 1], EDGE_COLOR, EDGE_WIDTH)
 		_draw_outlines(self, id, radius)
 		_draw_marks(self, id, radius, font)
+	draw_set_transform(Vector2.ZERO)
+
+
+## A hex far out: an event's tint or outline, a white dot where the species lives and a
+## dot in the rival's color where a rival lives, side by side when both do.
+func _draw_far(canvas: CanvasItem, id: int, center: Vector2, radius: float) -> void:
+	if struck.has(id):
+		canvas.draw_colored_polygon(corners(center, radius).slice(0, 6), STRUCK_COLOR)
+	if warned.has(id):
+		canvas.draw_polyline(corners(center, radius * 0.85), WARNING_COLOR, maxf(radius * 0.2, 1.0))
+	var species := _drawn_population(id) >= 0.5
+	var shared := species and rivals.has(id)
+	var shift := Vector2(radius * SHARED_SHIFT, 0) if shared else Vector2.ZERO
+	var dot := radius * DOT_SIZE * (SHARED_SCALE * 1.4 if shared else 1.0)
+	if rivals.has(id):
+		var rival: int = rivals[id]["rival"]
+		canvas.draw_circle(center + shift, dot, RIVAL_COLORS[rival % RIVAL_COLORS.size()])
+	if species:
+		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
 
 
 func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
@@ -632,6 +823,10 @@ func _draw_lifted_marks() -> void:
 	var radius := _radius()
 	var outline := corners(center_of(id), radius)
 	_lifted_marks.draw_set_transform_matrix(lift_transform())
+	if not detailed():
+		_draw_far(_lifted_marks, id, center_of(id), radius)
+		_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
+		return
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 	_draw_outlines(_lifted_marks, id, radius)
@@ -654,9 +849,9 @@ func _redraw_lifted() -> void:
 ## in the shader.
 func _draw_fills() -> void:
 	var radius := _radius()
-	for region: Dictionary in _regions:
-		var shape := corners(center_of(region["id"]), radius).slice(0, 6)
-		_draw_fill(_fills, shape, region["biome"])
+	for hex: Dictionary in visible_hexes():
+		var shape := corners(hex["center"], radius).slice(0, 6)
+		_draw_fill(_fills, shape, _biomes.get(hex["id"], ""))
 
 
 static func _draw_fill(canvas: CanvasItem, shape: PackedVector2Array, biome: String) -> void:
@@ -758,19 +953,9 @@ func drawn_populations() -> Dictionary:
 	return drawn
 
 
-## The hex radius, center to corner, that fits the board's size.
+## The hex radius, center to corner, at the current zoom.
 func _radius() -> float:
-	return minf(size.x / (width_in_hexes() * sqrt(3.0)), size.y / _height_in_radii())
-
-
-## The board is half a hex wider than its columns, because odd rows sit half a hex right.
-static func width_in_hexes() -> float:
-	return RegionMap.columns + 0.5
-
-
-## Rows overlap by a quarter of a hex height: each row takes 1.5 radii, plus half a radius.
-static func _height_in_radii() -> float:
-	return RegionMap.rows * 1.5 + 0.5
+	return zoom_radius
 
 
 ## Pointy-top corners, closed back to the first one for an outline.

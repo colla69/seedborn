@@ -290,11 +290,15 @@ func test_a_point_on_a_hex_center_finds_that_hex() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
 	var board: Control = screen.get_node("%Board")
 	board.size = Vector2(672, 600)
+	var on_board := 0
 	for id: int in RegionMap.columns * RegionMap.rows:
-		assert_eq(board.region_at(board.center_of(id)), id)
+		var center: Vector2 = board.center_of(id)
+		if Rect2(Vector2.ZERO, board.size).has_point(center):
+			on_board += 1
+			assert_eq(board.region_at(center), id)
+	assert_true(on_board >= 10, "%d hexes on the board" % on_board)
 	assert_eq(board.region_at(Vector2(-10, -10)), -1)
-	var width: float = board.center_of(1).x - board.center_of(0).x
-	assert_true(width >= 48.0, "hex width %s" % width)
+	assert_true(board.hex_rect(0).size.x >= 48.0, "hex width %s" % board.hex_rect(0).size.x)
 	screen.free()
 
 
