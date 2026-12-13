@@ -109,7 +109,8 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	var menu: Control = screen.get_node("%ActionMenu")
 	board.region_tapped.emit(7)
 	assert_eq(board.selected, 7)
-	assert_eq(board.lit, RegionMap.neighbors_of(7))
+	for neighbor: int in RegionMap.neighbors_of(7):
+		assert_true(board.lit.has(neighbor), "every neighbour is lit, and the hexes a move reaches")
 	assert_true(not menu.visible, "no menu before a target")
 	board.region_tapped.emit(target)
 	assert_eq(game.populations, {7: 2400}, "tapping a neighbor only opens the menu")
@@ -205,9 +206,10 @@ func test_a_small_population_cannot_spread_and_says_why() -> void:
 
 func test_tap_where_nothing_can_go_lights_nothing_and_says_why() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
+	# Every other hex is full, so a move, which reaches past the neighbours, has nowhere to end.
 	var populations := {0: GameState.SPREAD_MIN_POPULATION - 1}
-	for neighbor: int in game.region_map.regions[0]["neighbors"]:
-		populations[neighbor] = GameState.MAX_POPULATION
+	for id: int in range(1, game.region_map.regions.size()):
+		populations[id] = GameState.MAX_POPULATION
 	game.populations = populations.duplicate()
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")

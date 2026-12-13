@@ -144,7 +144,6 @@ func test_move_into_a_population_leaves_behind_what_does_not_fit() -> void:
 
 func test_move_that_is_not_allowed_changes_nothing() -> void:
 	var cases := [
-		{"why": "not a neighbor", "from": 0, "to": 2, "populations": {0: 1000}, "points": 1},
 		{"why": "no population", "from": 7, "to": 1, "populations": {0: 1000}, "points": 1},
 		{"why": "target full", "from": 0, "to": 1, "populations": {0: 1000, 1: 10000}, "points": 1},
 	]

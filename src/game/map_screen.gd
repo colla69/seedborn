@@ -408,7 +408,7 @@ func _on_region_tapped(region_id: int) -> void:
 		_info.text = "Spark collected: +%d evolution points." % spark_points
 		return
 	_target = -1
-	if _selected >= 0 and _is_neighbor_of_selected(region_id):
+	if _selected >= 0 and _is_target_of_selected(region_id):
 		_target = region_id
 	elif _game.populations.has(region_id) and region_id != _selected:
 		_selected = region_id
@@ -807,8 +807,9 @@ func _event_name(event: Dictionary) -> String:
 func _show_selection() -> void:
 	var lit: Array[int] = []
 	if _selected >= 0:
+		lit = GameState.MoveRange.reachable(_game, _selected)
 		for neighbor: int in _game.region_map.regions[_selected]["neighbors"]:
-			if _game.can_spread(_selected, neighbor) or _game.can_move(_selected, neighbor):
+			if _game.can_spread(_selected, neighbor) and not lit.has(neighbor):
 				lit.append(neighbor)
 	_board.show_selection(_selected, lit)
 	_show_way_out()
@@ -948,8 +949,9 @@ func _closed_detail() -> String:
 	return "needs %s" % _game.openers_of(_target)[0]
 
 
-func _is_neighbor_of_selected(region_id: int) -> bool:
-	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
+func _is_target_of_selected(region_id: int) -> bool:
+	var neighbors: Array = _game.region_map.regions[_selected]["neighbors"]
+	return neighbors.has(region_id) or _board.lit.has(region_id)
 
 
 func _region_info(region_id: int) -> String:
