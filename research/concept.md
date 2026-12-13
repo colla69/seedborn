@@ -289,6 +289,12 @@ map at all.
   ice; a frozen one has ice down to the equator. The player can read it and plan
   ("toward the equator for warmth"). Logic for the player, not realism for its own sake.
 - The globe draws the same layers, so the globe page shows the world the player plays on.
+- **Where life starts** (decided 13 Dec 2026, on PR #434): among the biomes whose
+  tier 1 traits fit best, the seed picks one, each with the same chance. Then it picks a
+  hex inside that biome, whose neighbours all share it, or any hex of it if none is
+  inside. So starts vary across biomes, and the species never starts squeezed against a
+  pole. Picking among inner hexes of all tied biomes at once made nearly every start
+  the Plains, the largest land biome.
 - The map zooms with a pinch. Far out it shows only biome colours and where the species
   lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
   towns. Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
