@@ -11,7 +11,7 @@ const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 
 const SEEDS := 20
-const PlayedGames := preload("res://tests/story/played_games.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 const TURNS := 30
 ## Turns played by the checks of spoken forms and the phone's limits.
 const STORY_TURNS := 40

@@ -65,4 +65,4 @@ func test_every_paragraph_after_the_first_starts_with_a_lead_or_a_join() -> void
 
 
 static func _played(seed_value: int) -> RefCounted:
-	return preload("res://tests/story/played_games.gd").played(seed_value)
+	return preload("res://tests/played_games.gd").played(seed_value)

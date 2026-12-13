@@ -7,6 +7,7 @@ const MomentBeats := preload("res://src/story/moment_beats.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 ## Enough seeds for every case these tests look for. A game of 40 turns takes seconds, so
 ## more seeds make the suite slow without finding more.
@@ -22,21 +23,21 @@ func test_a_choice_opens_exactly_when_an_event_on_a_held_region_is_announced() -
 	var opened := 0
 	var announced_elsewhere := 0
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.plain_turns(seed_value, seed_value % 2 == 0)
 		for turn: int in TURNS:
-			var hitting := _announced_now(game).filter(
-				func(event: Dictionary) -> bool: return _hits_held(game, event)
+			var seen: Dictionary = turns[turn]
+			var hitting := _announced_now(seen).filter(
+				func(event: Dictionary) -> bool: return _hits_held(seen["populations"], event)
 			)
-			var label := "seed %d, turn %d" % [seed_value, game.turn]
+			var label := "seed %d, turn %d" % [seed_value, seen["turn"]]
 			if hitting.is_empty():
-				assert_eq(game.pending_choice, GameState.NO_CHOICE, label)
-				if not _announced_now(game).is_empty():
+				assert_eq(seen["pending_choice"], GameState.NO_CHOICE, label)
+				if not _announced_now(seen).is_empty():
 					announced_elsewhere += 1
 			else:
-				assert_eq(game.pending_choice, game.events.find(hitting[0]), label)
+				assert_eq(seen["pending_choice"], seen["events"].find(hitting[0]), label)
 				opened += 1
-			ScriptedPlay.play_turn(game)
-			if game.populations.is_empty():
+			if turns[turn + 1]["populations"].is_empty():
 				break
 	assert_true(opened > 0, "no choice opened")
 	assert_true(announced_elsewhere > 0, "no event was announced away from the species")
@@ -158,11 +159,12 @@ func test_the_choice_beat_hands_two_short_answers() -> void:
 	var sentence := RegEx.create_from_string(Narration.SENTENCE_END)
 	var shown := 0
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.plain_turns(seed_value, seed_value % 2 == 0)
 		for turn: int in TURNS:
-			if game.pending_choice != GameState.NO_CHOICE:
-				var choice := _choice_beat(game)
-				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, choice]
+			var seen: Dictionary = turns[turn]
+			if seen["pending_choice"] != GameState.NO_CHOICE:
+				var choice := _choice_beat(seen["last_story"])
+				var label := "seed %d, turn %d: %s" % [seed_value, seen["turn"], choice]
 				assert_true(not choice.is_empty(), label)
 				assert_true(
 					sentence.search_all(choice["text"]).size() <= MAX_CHOICE_SENTENCES, label
@@ -173,10 +175,10 @@ func test_the_choice_beat_hands_two_short_answers() -> void:
 				shown += 1
 			else:
 				assert_true(
-					_choice_beat(game).is_empty(), "seed %d, turn %d" % [seed_value, game.turn]
+					_choice_beat(seen["last_story"]).is_empty(),
+					"seed %d, turn %d" % [seed_value, seen["turn"]]
 				)
-			ScriptedPlay.play_turn(game)
-			if game.populations.is_empty():
+			if turns[turn + 1]["populations"].is_empty():
 				break
 	assert_true(shown > 0, "no choice was told")
 
@@ -187,8 +189,8 @@ func test_the_flee_answer_says_so_when_there_is_nowhere_to_flee() -> void:
 	)
 	var options: Array = _threads_choice()
 	var no_flee: Array = options.map(func(option: Dictionary) -> String: return option["no_flee"])
-	var flee: String = _choice_beat(game)["no_flee"]
-	var slots: Dictionary = _choice_beat(game)["slots"]
+	var flee: String = _choice_beat(game.last_story)["no_flee"]
+	var slots: Dictionary = _choice_beat(game.last_story)["slots"]
 	assert_true(
 		no_flee.any(func(line: String) -> bool: return Narration._filled(line, slots) == flee), flee
 	)
@@ -197,16 +199,16 @@ func test_the_flee_answer_says_so_when_there_is_nowhere_to_flee() -> void:
 func test_the_beats_after_the_choice_follow_the_answer() -> void:
 	var followed := {GameState.FLED: 0, GameState.STAYED: 0}
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.plain_turns(seed_value, seed_value % 2 == 0)
 		for turn: int in TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
-				var answer: String = game.choices.get(beat["subject"], "")
+			var seen: Dictionary = turns[turn + 1]
+			for beat: Dictionary in seen["last_story"]:
+				var answer: String = seen["choices"].get(beat["subject"], "")
 				if beat["thread"] != "planet_event" or answer.is_empty():
 					continue
-				var label := "seed %d, turn %d: %s" % [seed_value, game.turn, beat]
+				var label := "seed %d, turn %d: %s" % [seed_value, seen["turn"], beat]
 				# A species that fled and went back, or stayed and left, gets the plain lines.
-				var in_path := _hits_held(game, game.events[beat["subject"]])
+				var in_path := _hits_held(seen["populations"], seen["events"][beat["subject"]])
 				var holds := in_path == (answer == GameState.STAYED)
 				if beat["beat"] == "build" or beat["beat"] == "peak":
 					assert_eq(beat["fact"].ends_with(answer), holds, label)
@@ -214,7 +216,7 @@ func test_the_beats_after_the_choice_follow_the_answer() -> void:
 						followed[answer] += 1
 				if beat["beat"] == "close" and answer == GameState.FLED and holds:
 					assert_eq(beat["fact"], "event_over_fled", label)
-			if game.populations.is_empty():
+			if seen["populations"].is_empty():
 				break
 	assert_true(followed[GameState.FLED] > 0, "no beat followed a flight")
 	assert_true(followed[GameState.STAYED] > 0, "no beat followed a stay")
@@ -309,22 +311,24 @@ func _played(seed_value: int) -> Array:
 	return record
 
 
-## The events whose announcement came with the last turn, or with new_game() on turn 1.
-static func _announced_now(game: RefCounted) -> Array:
-	return game.events.filter(
+## The events whose announcement came with the last turn, or with new_game() on turn 1,
+## in a turn of PlayedGames.plain_turns().
+static func _announced_now(seen: Dictionary) -> Array:
+	var turn: int = seen["turn"]
+	return seen["events"].filter(
 		func(event: Dictionary) -> bool:
-			if game.turn == 1:
+			if turn == 1:
 				return event["start_turn"] <= 1 + GameState.ANNOUNCE_TURNS
-			return event["start_turn"] == game.turn + GameState.ANNOUNCE_TURNS
+			return event["start_turn"] == turn + GameState.ANNOUNCE_TURNS
 	)
 
 
-static func _hits_held(game: RefCounted, event: Dictionary) -> bool:
-	return event["regions"].any(func(id: int) -> bool: return game.populations.has(id))
+static func _hits_held(populations: Dictionary, event: Dictionary) -> bool:
+	return event["regions"].any(func(id: int) -> bool: return populations.has(id))
 
 
-static func _choice_beat(game: RefCounted) -> Dictionary:
-	for beat: Dictionary in game.last_story:
+static func _choice_beat(last_story: Array[Dictionary]) -> Dictionary:
+	for beat: Dictionary in last_story:
 		if beat["fact"] == Narration.CHOICE_FACT:
 			return beat
 	return {}

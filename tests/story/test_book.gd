@@ -7,7 +7,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
-const PlayedGames := preload("res://tests/story/played_games.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS := 20
 ## Since the trees grow their chemistry's traits, none of the printout games flees into a
@@ -304,14 +304,9 @@ func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
 	assert_true(choices[-1]["text"].contains(home), "the return is missing: %s" % [choices])
 
 
-## The game of tools/print_stories.gd's book for the seed.
+## The game of tools/print_stories.gd's book for the seed, shared: a test must only read it.
 static func _printout_game(seed_value: int, mild: bool) -> RefCounted:
-	var game := GameState.new_game(seed_value, mild)
-	for turn: int in PrintStories.BOOK_TURNS:
-		if game.populations.is_empty():
-			break
-		ScriptedPlay.play_turn(game)
-	return game
+	return PlayedGames.book_game(seed_value, mild)
 
 
 ## Seed 175's book told "Then the volcano came to the Plains, and found none of them there."

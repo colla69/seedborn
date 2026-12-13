@@ -336,4 +336,4 @@ static func _data() -> Dictionary:
 
 
 static func _played(seed_value: int) -> RefCounted:
-	return preload("res://tests/story/played_games.gd").played(seed_value)
+	return preload("res://tests/played_games.gd").played(seed_value)
