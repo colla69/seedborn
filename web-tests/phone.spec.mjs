@@ -106,7 +106,12 @@ async function pinchFps(page, center, apart, together) {
   return ((end.frames - start.frames) * 1000) / (Date.now() - startTime);
 }
 
+// The CI runner draws only 4–13 frames per second, and every pinch step waits for a
+// frame, so the three pinches here outlast the global 90 s limit on a slow run.
+const PINCH_FPS_TIMEOUT_MS = 240_000;
+
 test("frames per second during a steady pinch on the map and on the globe", async ({ page }, info) => {
+  test.setTimeout(PINCH_FPS_TIMEOUT_MS);
   await openGame(page);
   const viewport = page.viewportSize();
   const compass = await buttonCenter(page, "CompassButton");
