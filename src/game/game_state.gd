@@ -178,6 +178,8 @@ var records_passed: int = 0
 var last_step_points: Array[Dictionary] = []
 ## total_population() after the last end_turn() minus that before it.
 var last_population_change: int = 0
+## The region osmosis.gd claimed in the last skip, or NO_REGION.
+var last_osmosis_claim: int = NO_REGION
 ## Region id → births in the last end_turn(), for each region that had a population.
 var last_births: Dictionary = {}
 ## Region id → {cause: deaths} in the last end_turn(), one entry for each DEATH_ cause,
@@ -316,6 +318,7 @@ func start_skip() -> void:
 		RivalTurn.play(self, index)
 	last_steps = []
 	SkipEnd.clear_points(self)
+	last_osmosis_claim = NO_REGION
 
 
 func run_step(step: int) -> void:
@@ -337,6 +340,7 @@ func finish_skip() -> void:
 	bond.count_turn(self)
 	ties.check(self)
 	SkipEnd.feed_predators(self)
+	preload("res://src/game/osmosis.gd").flow(self)
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
 	SkipEnd.log_points(self)
@@ -476,7 +480,8 @@ func flee() -> bool:
 	# Every land they fled counts as left, though "where" names only one.
 	for where: String in left:
 		narration.note_left(where)
-	_answer(FLED)
+	choices[pending_choice] = FLED
+	pending_choice = NO_CHOICE
 	story.after_action(self)
 	return true
 
@@ -502,7 +507,8 @@ func stay() -> bool:
 		var event_name := _event_name(events[pending_choice])
 		_log(HISTORY_ACTION, "Stayed for the %s" % event_name)
 		narration.note_choice(self, "stay", {"event": event_name.to_lower()})
-	_answer(STAYED)
+	choices[pending_choice] = STAYED
+	pending_choice = NO_CHOICE
 	story.after_action(self)
 	return true
 
@@ -760,10 +766,7 @@ func active_at(turn_number: int) -> Array:
 
 
 func total_population() -> int:
-	var total := 0
-	for size: int in populations.values():
-		total += size
-	return total
+	return populations.values().reduce(func(total: int, size: int) -> int: return total + size, 0)
 
 
 ## The events that strike from this turn on, and those announced on it. A global event
@@ -875,11 +878,6 @@ func _open_choice(announced: Array) -> void:
 		if event["regions"].any(func(id: int) -> bool: return populations.has(id)):
 			pending_choice = events.find(event)
 			return
-
-
-func _answer(answer: String) -> void:
-	choices[pending_choice] = answer
-	pending_choice = NO_CHOICE
 
 
 func _room_in(region_id: int) -> int:

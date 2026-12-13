@@ -564,7 +564,7 @@ with an older point of this section, they win.
   its best-fitting free neighbour (open to the species, no rival, no event announced or
   running there) and so claims new land slowly, at most one region every few turns.
   Osmosis costs nothing and needs no tap; a tapped Spread stays the quick way to take
-  land. Rivals keep their own spread rule.
+  land. Rivals osmose by the same rule (13 Dec 2026, see "The rules on the big map").
 
 - **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
   lava), generated from the seed.
@@ -602,6 +602,21 @@ with an older point of this section, they win.
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
   growth in good regions and fast evolution at the harsh edges.
+- **The rules on the big map** (decided 13 Dec 2026, after the owner found that a lot of
+  land paid far too many points). The rules were tuned for about 30 regions; on the map
+  of hexes every hex is a region, so rules that pay or act per region are changed:
+  - **Base points grow slower than land:** 2, plus 1 for every 5 hexes held.
+  - **Surviving an event pays per event,** not per hex: 4 points for each event the
+    species lives through, however many of its hexes the event hit.
+  - **Pressure points count only the harshest hexes:** each skip, only the few hexes
+    that earn the most pressure pay it.
+  - **Move reaches farther:** the whole population of a hex can move several hexes,
+    over open land no rival holds, so it can still leave an event that covers hundreds
+    of hexes.
+  - **A Spread settles a small patch:** the group that spreads shares itself between
+    the hex tapped and a few free hexes next to it.
+  - **More rivals, and they osmose:** the number of rivals grows with the map, and
+    rivals spread a little by themselves by the species' osmosis rule.
 - **More points, more often** (decided 12 Dec 2026, after the owner felt too few points
   came, above all at the start, and that they came in lumps every 1,000 years):
   - **Paid every step.** Points are paid at each 250-year step, not once per 1,000-year
