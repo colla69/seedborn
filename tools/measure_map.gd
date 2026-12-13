@@ -35,7 +35,9 @@ static func table(seeds: int) -> String:
 	var rows: Array[Dictionary] = []
 	for world_seed: int in range(1, seeds + 1):
 		rows.append(measure_seed(world_seed))
-	var lines: Array[String] = [_row(COLUMNS), _row(COLUMNS.map(func(_c: String) -> String: return "---"))]
+	var lines: Array[String] = [
+		_row(COLUMNS), _row(COLUMNS.map(func(_c: String) -> String: return "---"))
+	]
 	for row: Dictionary in rows:
 		lines.append(_row(_cells(str(row["seed"]), row)))
 	var medians := {}

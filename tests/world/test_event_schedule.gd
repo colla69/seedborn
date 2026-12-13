@@ -9,6 +9,9 @@ const Conditions := preload("res://src/evolution/conditions.gd")
 ## Each seed makes a 2,560-hex map, so the seeds are few.
 const SEED_COUNT := 60
 const TURNS := 60
+## The median share of the map a regional event hit on seeds 1–50 before the big map, as
+## tools/measure_map.gd measured it (issue #351).
+const SMALL_MAP_EVENT_PERCENT := 10.5
 
 
 func test_same_seed_gives_same_schedule() -> void:
@@ -18,6 +21,25 @@ func test_same_seed_gives_same_schedule() -> void:
 		EventSchedule.schedule(42, planet, map, TURNS),
 		EventSchedule.schedule(42, planet, map, TURNS)
 	)
+
+
+func test_a_regional_event_hits_about_the_share_it_hit_before_the_big_map() -> void:
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	for world_seed: int in [1, 2, 3]:
+		var planet := PlanetGenerator.generate(world_seed, true)
+		var map := RegionMap.generate(world_seed, planet)
+		var hit := 0
+		var count := 0
+		for entry: Dictionary in EventSchedule.schedule(world_seed, planet, map, TURNS):
+			if entry["regions"].size() < map.regions.size():
+				hit += entry["regions"].size()
+				count += 1
+		var percent: float = hit * 100.0 / (count * map.regions.size())
+		assert_true(
+			absf(percent - SMALL_MAP_EVENT_PERCENT) <= SMALL_MAP_EVENT_PERCENT / 2,
+			"seed %d: events hit %.2f%% of the map" % [world_seed, percent]
+		)
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 
 
 func test_schedules_depend_on_the_seed() -> void:
