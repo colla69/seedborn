@@ -417,6 +417,11 @@ of this section, they win.
     almost opaque, with the screen beneath only just showing through.
   - A fight leaves a mark on its hex until the next stretch of time starts, so the
     player sees where it happened.
+  - **The Map guide explains only the marks** (decided 13 Dec 2026): the marks on the
+    map and the rivals. Its biome rows go: a flat swatch in one fixed colour never
+    looked like the textured tiles, and each planet now colours its biomes its own way.
+    A tapped hex explains its own biome instead: the hex info names it and adds its one
+    line, such as "Shallow water along the coast".
   - On a computer, every icon names what it means when the mouse rests on it.
   - The species sheet shows each stat's value first, then its name and line. Cards
     were rejected: they work badly on a phone.
