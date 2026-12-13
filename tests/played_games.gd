@@ -14,6 +14,7 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const TURNS := 40
 ## The turns stories() keeps: the 30 of the narration tests and the 15 in which their
@@ -31,9 +32,10 @@ static var _plain_turns: Dictionary = {}
 
 
 static func played(seed_value: int) -> RefCounted:
-	if not _cache.has(seed_value):
-		_cache[seed_value] = play(seed_value)
-	return _cache[seed_value]
+	var key := _key(seed_value, seed_value % 2 == 0)
+	if not _cache.has(key):
+		_cache[key] = play(seed_value)
+	return _cache[key]
 
 
 ## Every beat told in each of STORY_TURNS turns of the scripted play, in all its
@@ -52,33 +54,34 @@ static func stories(seed_value: int) -> Array[Array]:
 ## The passages told in each of the turns of stories(), oldest first, each its beats in
 ## order. A turn tells several passages or none. Shared like played().
 static func passages_of(seed_value: int) -> Array[Array]:
-	if not _stories.has(seed_value):
+	var key := _key(seed_value, seed_value % 2 == 0)
+	if not _stories.has(key):
 		var game := new_game(seed_value, seed_value % 2 == 0)
 		var turns: Array[Array] = []
 		var regions: Array[Array] = []
-		_died_on[seed_value] = -1
+		_died_on[key] = -1
 		for turn: int in STORY_TURNS:
 			ScriptedPlay.play_turn(game)
 			turns.append(game.story.last_turn_passages(game))
 			regions.append(game.populations.keys())
-			if game.populations.is_empty() and _died_on[seed_value] < 0:
-				_died_on[seed_value] = turn
-		_stories[seed_value] = turns
-		_held[seed_value] = regions
-	return _stories[seed_value]
+			if game.populations.is_empty() and _died_on[key] < 0:
+				_died_on[key] = turn
+		_stories[key] = turns
+		_held[key] = regions
+	return _stories[key]
 
 
 ## The regions the species held after each of the turns of stories(), oldest first.
 static func held(seed_value: int) -> Array[Array]:
 	passages_of(seed_value)
-	return _held[seed_value]
+	return _held[_key(seed_value, seed_value % 2 == 0)]
 
 
 ## The index in stories() of the turn after which the species of the seed had died out,
 ## or -1.
 static func died_on(seed_value: int) -> int:
 	passages_of(seed_value)
-	return _died_on[seed_value]
+	return _died_on[_key(seed_value, seed_value % 2 == 0)]
 
 
 ## A new game of the seed, played as played() plays it.
@@ -144,8 +147,10 @@ static func _play_plain(seed_value: int, mild: bool, stop_on_death: bool) -> voi
 		_book_games[key] = game
 
 
+## The key of a game in the caches. A test file can play on another map size, which
+## makes another game of the same seed.
 static func _key(seed_value: int, mild: bool) -> String:
-	return "%d:%s" % [seed_value, mild]
+	return "%d:%s:%dx%d" % [seed_value, mild, RegionMap.columns, RegionMap.rows]
 
 
 static func _seen(game: RefCounted) -> Dictionary:

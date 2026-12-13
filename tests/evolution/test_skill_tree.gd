@@ -6,7 +6,8 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
-const SEED_COUNT := 300
+## Each seed makes a 2,560-hex map, so the seeds are few.
+const SEED_COUNT := 15
 const TRAIT_COUNT := 50
 const TOP_TIER := 3
 const KINDS: Array[String] = ["body", "sense", "metabolism"]

@@ -15,6 +15,7 @@ const ORDER: Array[String] = ["now", "why", "coming", "do"]
 func test_sections_keep_their_order_and_leave_out_empty_ones() -> void:
 	var game := _game_of_seed_42()
 	game.evolution_points = 0
+	_give_neighbours_the_held_land(game)
 	assert_eq(_ids(game), [] as Array[String], "nothing happens on a quiet start")
 	game.events = [_quake_on(_held(game), game.turn + 2)]
 	_starve(game, _held(game), 40)
@@ -240,6 +241,15 @@ func _game_of_seed_42() -> RefCounted:
 	game.last_births = {}
 	game.last_deaths = {}
 	return game
+
+
+## No free neighbour fits better than home, so the start has nothing to move for.
+func _give_neighbours_the_held_land(game: RefCounted) -> void:
+	for region_id: int in game.populations:
+		var land: String = game.region_map.regions[region_id]["biome"]
+		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+			if not game.populations.has(neighbor):
+				game.region_map.regions[neighbor]["biome"] = land
 
 
 func _held(game: RefCounted) -> int:

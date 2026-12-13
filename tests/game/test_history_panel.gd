@@ -10,9 +10,8 @@ const TraitLands := preload("res://src/story/trait_lands.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
-const START := 4
-const NEIGHBOR := 3
 const STORY_TURNS := 20
 ## Enough story to scroll in the wide headless window.
 const LONG_TURNS := 60
@@ -233,19 +232,22 @@ func test_a_tap_on_a_region_name_closes_the_panel_and_sends_its_region() -> void
 ## An empty region is shown, but a tap on a held neighbor then selects that neighbor and
 ## opens no menu, since the empty region was never selected.
 func test_an_empty_region_chosen_in_the_panel_is_highlighted_without_selecting_it() -> void:
-	var game := GameState.new_game(42, true)
+	var game := OpenMap.all_open(GameState.new_game(42, true))
 	for turn: int in 3:
 		game.end_turn()
-	game.spread(START, NEIGHBOR)
-	game.move(NEIGHBOR, START)
-	# A spark would take the tap on START.
+	var start: int = game.populations.keys()[0]
+	var neighbors: Array = game.region_map.regions[start]["neighbors"]
+	var neighbor: int = neighbors.filter(func(id: int) -> bool: return game.can_spread(start, id))[0]
+	assert_true(game.spread(start, neighbor), "spread")
+	assert_true(game.move(neighbor, start), "and back")
+	# A spark would take the tap on the start region.
 	game.sparks.clear()
 	var screen := await _open_history(game)
 	var board: Control = screen.get_node("%Board")
-	screen.get_node("HistoryPanel").region_chosen.emit(NEIGHBOR)
-	assert_eq(board.selected, NEIGHBOR, "drawn as selected")
-	board.region_tapped.emit(START)
-	assert_eq(board.selected, START)
+	screen.get_node("HistoryPanel").region_chosen.emit(neighbor)
+	assert_eq(board.selected, neighbor, "drawn as selected")
+	board.region_tapped.emit(start)
+	assert_eq(board.selected, start)
 	assert_true(not screen.get_node("%ActionMenu").visible, "no menu on the held region")
 	screen.free()
 

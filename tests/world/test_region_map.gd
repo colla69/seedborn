@@ -9,7 +9,9 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
-const SEED_COUNT := 200
+## Tests the game's own map size, not the small map of the other tests.
+const FULL_MAP := true
+const SEED_COUNT := 10
 
 
 func test_same_seed_gives_same_map() -> void:
@@ -25,21 +27,33 @@ func test_maps_depend_on_the_seed() -> void:
 	assert_true(seen.size() > 1, "20 seeds gave one map")
 
 
-func test_grid_has_thirty_regions_with_symmetric_neighbors() -> void:
+func test_grid_has_2560_regions_with_symmetric_neighbors() -> void:
 	var map := RegionMap.generate(3, PlanetGenerator.generate(3, false))
-	assert_eq(map.regions.size(), 30)
+	assert_eq(map.regions.size(), 2560)
 	for region: Dictionary in map.regions:
 		var neighbors: Array[int] = region["neighbors"]
-		assert_true(neighbors.size() >= 2 and neighbors.size() <= 6, str(region))
+		assert_true(neighbors.size() == 5 or neighbors.size() == 6, str(neighbors))
 		for other: int in neighbors:
-			assert_true(other != region["id"], str(region))
-			assert_true(map.regions[other]["neighbors"].has(region["id"]), str(region))
+			assert_true(other != region["id"], str(region["id"]))
+			assert_true(map.regions[other]["neighbors"].has(region["id"]), str(region["id"]))
 
 
-func test_corner_and_middle_neighbors() -> void:
-	assert_eq(RegionMap.neighbors_of(0), [1, 6] as Array[int])
-	assert_eq(RegionMap.neighbors_of(8), [2, 3, 7, 9, 14, 15] as Array[int])
-	assert_eq(RegionMap.neighbors_of(14), [7, 8, 13, 15, 19, 20] as Array[int])
+func test_the_map_wraps_east_to_west() -> void:
+	assert_eq(RegionMap.neighbors_of(64), [0, 1, 65, 127, 128, 129] as Array[int])
+	assert_eq(RegionMap.neighbors_of(127), [0, 63, 64, 126, 128, 191] as Array[int])
+
+
+func test_a_pole_hex_neighbours_the_hex_half_way_round() -> void:
+	assert_eq(RegionMap.neighbors_of(0), [1, 32, 63, 64, 127] as Array[int])
+	assert_eq(RegionMap.neighbors_of(2559), [2432, 2495, 2496, 2527, 2558] as Array[int])
+
+
+func test_no_neighbour_across_top_and_bottom() -> void:
+	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+		var row := floori(id / float(RegionMap.COLUMNS))
+		for other: int in RegionMap.neighbors_of(id):
+			var other_row := floori(other / float(RegionMap.COLUMNS))
+			assert_true(absi(other_row - row) <= 1, "%d next to %d" % [id, other])
 
 
 func test_every_map_follows_the_rules() -> void:
@@ -63,7 +77,7 @@ func test_every_map_follows_the_rules() -> void:
 func test_neighbors_tend_to_share_a_biome() -> void:
 	var shared := 0
 	var pairs := 0
-	for world_seed: int in SEED_COUNT:
+	for world_seed: int in 5:
 		var map := RegionMap.generate(world_seed, PlanetGenerator.generate(world_seed, true))
 		for region: Dictionary in map.regions:
 			for other: int in region["neighbors"]:
@@ -89,7 +103,7 @@ func test_dials_add_the_biome_modifiers() -> void:
 
 func test_start_region_fits_the_tier_one_traits_best() -> void:
 	var starts := {}
-	for world_seed: int in 50:
+	for world_seed: int in 10:
 		var planet := PlanetGenerator.generate(world_seed, true)
 		var map := RegionMap.generate(world_seed, planet)
 		var fits := _fits(world_seed, planet, map)
@@ -99,7 +113,7 @@ func test_start_region_fits_the_tier_one_traits_best() -> void:
 		assert_eq(fits.find(best), start, "seed %d: not the lowest id" % world_seed)
 		starts[start] = true
 	# The seed of life fits every region, so it alone would always pick region 0.
-	assert_true(starts.size() > 1, "50 seeds all start in region %s" % str(starts.keys()))
+	assert_true(starts.size() > 1, "10 seeds all start in region %s" % str(starts.keys()))
 
 
 func test_shipped_biomes_load_without_errors() -> void:

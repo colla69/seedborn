@@ -9,6 +9,7 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 const SEED_COUNT := 1000
+const MAP_SEED_COUNT := 30
 
 
 func test_every_planet_allows_life() -> void:
@@ -24,7 +25,8 @@ func test_every_planet_allows_life() -> void:
 
 
 func test_the_only_starting_trait_is_the_seed_of_life() -> void:
-	for world_seed in SEED_COUNT:
+	# Each seed makes a 2,560-hex map, so the seeds are few.
+	for world_seed in MAP_SEED_COUNT:
 		for mild: bool in [true, false]:
 			var planet := PlanetGenerator.generate(world_seed, mild)
 			var tree := SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))

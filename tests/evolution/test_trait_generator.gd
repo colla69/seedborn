@@ -14,7 +14,8 @@ const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 ## Six branches of three and the four forks of TraitGenerator.FORKS.
 const COUNT := 22
-const SEEDS := 50
+## Each seed makes a 2,560-hex map, so the seeds are few.
+const SEEDS := 10
 ## Words a sentence may repeat without reading badly.
 const JOINING_WORDS: Array[String] = [
 	"a", "an", "the", "and", "or", "of", "to", "into", "in", "on", "at", "it", "its", "with"

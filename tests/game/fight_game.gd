@@ -10,7 +10,7 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
-## Region 1 of the 6-wide map neighbors 0, 2, 6 and 7.
+## Neighbours on every map: region 1 is next to region 0 in the same row.
 const SPECIES_REGION := 0
 const RIVAL_REGION := 1
 ## Weighs 3 in defence and 1 in attack, the other way round from FitTraits.CARRIER.
@@ -18,7 +18,8 @@ const GUARD := "toughness"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Without drift, so the traits that decide the fights stay.
+	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true)))
 	var fits := FitTraits.full()
 	fits["stats"][GUARD] = fits["stats"][FitTraits.CARRIER]
 	fits.merge({"id": "fits", "name": "Fits", "tier": 1})

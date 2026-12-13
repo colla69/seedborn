@@ -28,8 +28,16 @@ static var _catalog: RefCounted
 static func schedule(world_seed: int, planet: Planet, map: RefCounted, turns: int) -> Array:
 	var rng := SeedRng.new(SeedRng.derive(world_seed, "events"))
 	var dials := planet.to_dict()
-	var regional := _possible(dials, map, EventCatalog.REGIONAL)
-	var global := _possible(dials, map, EventCatalog.GLOBAL)
+	# Each regional event's regions and start regions, found once: the map has thousands
+	# of regions.
+	var candidates := {}
+	var starts := {}
+	for event: Dictionary in _shipped_catalog().events:
+		if event["scope"] == EventCatalog.REGIONAL and Conditions.meets(dials, event["requires"]):
+			candidates[event["id"]] = _as_set(_candidates(event, map))
+			starts[event["id"]] = _starts(event, map, candidates[event["id"]])
+	var regional := _possible(dials, starts, EventCatalog.REGIONAL)
+	var global := _possible(dials, starts, EventCatalog.GLOBAL)
 	var all_regions: Array[int] = []
 	for region: Dictionary in map.regions:
 		all_regions.append(region["id"])
@@ -45,20 +53,21 @@ static func schedule(world_seed: int, planet: Planet, map: RefCounted, turns: in
 		else:
 			if not regional.is_empty():
 				var event: Dictionary = _pick_weighted(rng, regional, dials)
-				found.append(_entry(event, next_regional, _place(rng, event, map)))
+				var patch := _place(rng, event, map, candidates[event["id"]], starts[event["id"]])
+				found.append(_entry(event, next_regional, patch))
 			next_regional += rng.next_range(REGIONAL_GAP_MIN, REGIONAL_GAP_MAX)
 	return found
 
 
 ## The catalog events of scope whose requires the planet meets and, for a regional event,
-## that have a place to start on the map. In catalog order.
-static func _possible(dials: Dictionary, map: RefCounted, scope: String) -> Array[Dictionary]:
+## that have a place to start on the map, in starts. In catalog order.
+static func _possible(dials: Dictionary, starts: Dictionary, scope: String) -> Array[Dictionary]:
 	return _shipped_catalog().events.filter(
 		func(event: Dictionary) -> bool:
 			return (
 				event["scope"] == scope
 				and Conditions.meets(dials, event["requires"])
-				and (scope == EventCatalog.GLOBAL or not _starts(event, map).is_empty())
+				and (scope == EventCatalog.GLOBAL or not starts.get(event["id"], []).is_empty())
 			)
 	)
 
@@ -106,15 +115,16 @@ static func _entry(event: Dictionary, start_turn: int, regions: Array[int]) -> D
 ## Starts on a random region from _starts and grows one neighbor of the event's biomes
 ## at a time, up to a drawn size. The patch stays smaller, but never below the minimum
 ## size, when its biomes run out.
-static func _place(rng: SeedRng, event: Dictionary, map: RefCounted) -> Array[int]:
-	var candidates := _candidates(event, map)
+static func _place(
+	rng: SeedRng, event: Dictionary, map: RefCounted, is_candidate: Dictionary, starts: Array[int]
+) -> Array[int]:
 	var size := rng.next_range(int(event["size"]["min"]), int(event["size"]["max"]))
-	var patch: Array[int] = [rng.pick(_starts(event, map))]
+	var patch: Array[int] = [rng.pick(starts)]
 	while patch.size() < size:
 		var edge: Array[int] = []
 		for id: int in patch:
 			for other: int in map.regions[id]["neighbors"]:
-				if candidates.has(other) and not patch.has(other) and not edge.has(other):
+				if is_candidate.has(other) and not patch.has(other) and not edge.has(other):
 					edge.append(other)
 		if edge.is_empty():
 			break
@@ -125,16 +135,17 @@ static func _place(rng: SeedRng, event: Dictionary, map: RefCounted) -> Array[in
 
 
 ## The candidate regions whose connected group of candidates is at least the event's
-## minimum size, lowest first.
-static func _starts(event: Dictionary, map: RefCounted) -> Array[int]:
-	var candidates := _candidates(event, map)
+## minimum size, lowest first. is_candidate holds the event's candidates as keys.
+static func _starts(event: Dictionary, map: RefCounted, is_candidate: Dictionary) -> Array[int]:
+	var candidates: Array[int] = []
+	candidates.assign(is_candidate.keys())
 	var min_size := int(event["size"]["min"])
 	# Each group is walked once, not once for each of its regions: a new game draws over 30
 	# events, and the walk per region made a third of a second of every test that starts one.
 	var group_size := {}
 	for id: int in candidates:
 		if not group_size.has(id):
-			var group := _group(id, candidates, map)
+			var group := _group(id, is_candidate, map)
 			for member: int in group:
 				group_size[member] = group.size()
 	var found: Array[int] = []
@@ -145,10 +156,8 @@ static func _starts(event: Dictionary, map: RefCounted) -> Array[int]:
 
 
 ## The candidates reachable from start through neighbors that are candidates too.
-static func _group(start: int, candidates: Array[int], map: RefCounted) -> Array[int]:
-	var is_candidate := {}
-	for id: int in candidates:
-		is_candidate[id] = true
+## is_candidate holds each candidate id as a key.
+static func _group(start: int, is_candidate: Dictionary, map: RefCounted) -> Array[int]:
 	var reached: Array[int] = [start]
 	var seen := {start: true}
 	var index := 0
@@ -159,6 +168,13 @@ static func _group(start: int, candidates: Array[int], map: RefCounted) -> Array
 				reached.append(other)
 		index += 1
 	return reached
+
+
+static func _as_set(ids: Array[int]) -> Dictionary:
+	var found := {}
+	for id: int in ids:
+		found[id] = true
+	return found
 
 
 ## The ids of the regions an event may hit, lowest first.

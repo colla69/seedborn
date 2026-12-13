@@ -6,7 +6,8 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
-const SEED_COUNT := 200
+## Each seed makes a 2,560-hex map, so the seeds are few.
+const SEED_COUNT := 15
 
 
 func test_same_seed_gives_same_story() -> void:

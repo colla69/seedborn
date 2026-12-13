@@ -6,6 +6,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
 func test_evolve_opens_the_tree_over_the_map_and_back_closes_it() -> void:
@@ -50,9 +51,9 @@ func test_the_clock_runs_while_a_panel_opened_from_the_tree_is_open() -> void:
 ## card on the map and why time stopped.
 func test_a_choice_that_opens_closes_the_tree_and_holds_the_clock() -> void:
 	var game := GameState.new_game(42, true)
-	# Seed 42's species cannot flee its first volcano, and would die under it before the
-	# next choice: the volcano misses its start region 4.
-	game.events[0]["regions"].erase(4)
+	# The species may not flee its first event, and would die under it before the next
+	# choice: the event misses its start region.
+	game.events[0]["regions"].erase(game.start_region)
 	var map := _open_answered(game)
 	_set_speed(map, GameClock.SPEED_10X)
 	var tree := _open_tree(map)
@@ -70,12 +71,12 @@ func test_a_choice_that_opens_closes_the_tree_and_holds_the_clock() -> void:
 ## Evolve works while a choice waits: the player can look at the EP before answering.
 ## The card hides under the tree, the clock still waits, and Back shows the same choice.
 func test_evolve_opens_the_tree_while_a_choice_waits() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var map: Control = MapScreenScene.instantiate()
 	map.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(map)
 	var card: Control = map.get_node("%ChoiceCard")
-	assert_true(card.visible, "seed 42 opens on a choice")
+	assert_true(card.visible, "the game opens on a choice")
 	var text := (map.get_node("%ChoiceText") as Label).text
 	var tree := _open_tree(map)
 	assert_true(tree is TreeScreen, "Evolve opened the tree")

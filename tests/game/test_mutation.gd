@@ -5,6 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Mutation := preload("res://src/game/mutation.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 const SKIPS := 100
 
@@ -137,11 +138,11 @@ func test_the_story_follows_the_answer() -> void:
 		assert_true(not (told[0]["spoken"] as String).is_empty(), answer)
 
 
-## Seed 42 announces a volcano before the first turn: its choice comes first.
+## ChoiceGame's seed announces an event before the first turn: its choice comes first.
 func test_a_mutation_waits_while_an_event_choice_waits() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	OfferMutation.offer(game)
-	assert_true(game.pending_choice != GameState.NO_CHOICE, "seed 42 waits on its volcano")
+	assert_true(game.pending_choice != GameState.NO_CHOICE, "the game waits on its event")
 	assert_true(not game.mutation.waits(game))
 	assert_true(not game.mutation.keep(game))
 	game.stay()

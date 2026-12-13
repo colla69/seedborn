@@ -3,31 +3,40 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
-## On seed 42 the species starts in region 4, and a volcano hits regions 4, 5 and 9 from
-## turn 4. Region 3, a neighbor of region 4, is Deep Caves.
-const START := 4
-const NEIGHBOR := 3
-const VOLCANO_ENDS := 4
+## The choice seed announces an event over its start region before the first turn. The
+## scripted game makes it end on the turn it strikes.
+const EVENT_ENDS := 4
 
 
 func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 	var game := _scripted_game()
+	var start: int = game.start_region
+	var neighbor := _neighbor(game)
+	var event := ChoiceGame.event_name(ChoiceGame.new_game())
 	var history: Array[Dictionary] = game.history
 	for entry: Dictionary in [
-		_entry(1, "event", "Volcano announced: in about %s" % GameState.years_text(3), -1),
-		_entry(4, "event", "Volcano hits Plains", START),
+		_entry(1, "event", "%s announced: in about %s" % [event, GameState.years_text(3)], -1),
+		_entry(4, "event", "%s hits %s" % [event, _name(game, start)], start),
 		_entry(1, "points", "Record: 2,000 alive, +3 EP", -1),
 		_entry(1, "points", "+6 EP: 3 base, 0 pressure, 3 records", -1),
 		_entry(2, "points", "+3 EP: 3 base, 0 pressure", -1),
-		_entry(4, "region", "Gained Deep Caves", NEIGHBOR),
-		_entry(4, "action", "Spread to Deep Caves: 2,000 went, 500 died on the way", NEIGHBOR),
-		_entry(4, "region", "Left Deep Caves", NEIGHBOR),
-		_entry(4, "action", "Moved to Plains: 1,500 went, 300 died on the way", START),
+		_entry(4, "region", "Gained %s" % _name(game, neighbor), neighbor),
+		_entry(
+			4,
+			"action",
+			"Spread to %s: 2,000 went, 500 died on the way" % _name(game, neighbor),
+			neighbor
+		),
+		_entry(4, "region", "Left %s" % _name(game, neighbor), neighbor),
+		_entry(
+			4, "action", "Moved to %s: 1,500 went, 300 died on the way" % _name(game, start), start
+		),
 		_entry(4, "evolve", "Unlocked %s for 5 EP" % _first_trait(game)["name"], -1),
-		_entry(VOLCANO_ENDS, "event", "Volcano ends", -1),
-		_entry(VOLCANO_ENDS, "event", "Survivors: +4 EP", -1),
-		_entry(VOLCANO_ENDS, "points", "+7 EP: 3 base, 0 pressure, 4 survivors", -1),
+		_entry(EVENT_ENDS, "event", "%s ends" % event, -1),
+		_entry(EVENT_ENDS, "event", "Survivors: +4 EP", -1),
+		_entry(EVENT_ENDS, "points", "+7 EP: 3 base, 0 pressure, 4 survivors", -1),
 	]:
 		assert_true(history.has(entry), "missing %s" % entry)
 
@@ -44,37 +53,53 @@ func test_the_same_seed_and_choices_give_the_same_history() -> void:
 
 func test_a_population_that_dies_out_is_logged_as_lost() -> void:
 	var game := GameState.new_game(42, true)
+	var region: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	var never := FitTraits.none()
 	never.merge({"id": "never", "name": "Never", "tier": 1})
 	game.tree = [never]
 	game.unlocked = ["never"] as Array[String]
-	game.populations = {NEIGHBOR: 100}
+	game.populations = {region: 100}
 	game.end_turn()
-	assert_true(game.history.has(_entry(1, "region", "Lost Deep Caves", NEIGHBOR)))
+	assert_true(game.history.has(_entry(1, "region", "Lost %s" % _name(game, region), region)))
 
 
 func test_a_refused_action_logs_nothing() -> void:
 	var game := GameState.new_game(42, true)
 	game.evolution_points = 0
+	var start: int = game.start_region
+	var neighbor: int = game.region_map.regions[start]["neighbors"][0]
 	var before: Array[Dictionary] = game.history.duplicate()
-	assert_true(not game.spread(START, NEIGHBOR), "no points to spread")
-	assert_true(not game.move(START, NEIGHBOR), "no points to move")
+	assert_true(not game.spread(start, neighbor), "no points to spread")
+	assert_true(not game.move(start, neighbor), "no points to move")
 	assert_eq(game.history, before)
 
 
-## End turns to turn 4, when the volcano hits; spread, move back, unlock; then on to turn 8.
+## End turns to turn 4, when the event hits; spread, move back, unlock; then on to turn 8.
 func _scripted_game() -> RefCounted:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	# The volcano lasts one turn: its cut of births would leave no survivors of four.
-	game.events[0]["end_turn"] = VOLCANO_ENDS
+	var game := OpenMap.all_open(ChoiceGame.new_game())
+	# The event lasts one turn: a longer one could leave no survivors of four.
+	game.events[game.pending_choice]["end_turn"] = EVENT_ENDS
 	for turn: int in 3:
 		game.end_turn()
-	assert_true(game.spread(START, NEIGHBOR), "spread")
-	assert_true(game.move(NEIGHBOR, START), "move")
+	assert_true(game.spread(game.start_region, _neighbor(game)), "spread")
+	assert_true(game.move(_neighbor(game), game.start_region), "move")
 	assert_true(game.unlock(_first_trait(game)["id"]), "unlock")
 	for turn: int in 4:
 		game.end_turn()
 	return game
+
+
+## The start region's first neighbor out of the event's path.
+static func _neighbor(game: RefCounted) -> int:
+	var hit: Array = game.events[0]["regions"]
+	for neighbor: int in game.region_map.regions[game.start_region]["neighbors"]:
+		if not hit.has(neighbor):
+			return neighbor
+	return GameState.NO_REGION
+
+
+static func _name(game: RefCounted, region_id: int) -> String:
+	return game.biome_name(game.region_map.regions[region_id]["biome"])
 
 
 ## The first tier 1 trait of the game's tree that the species may unlock in its start region.
@@ -85,11 +110,12 @@ static func _first_trait(game: RefCounted) -> Dictionary:
 	return {}
 
 
-## Seed 42 announces a volcano over its start region before the first turn.
+## The choice seed announces an event over its start region before the first turn.
 func test_an_answered_choice_is_logged() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
+	var event := ChoiceGame.event_name(game)
 	assert_true(game.stay())
-	var stayed := _entry(1, "action", "Stayed for the Volcano", GameState.NO_REGION)
+	var stayed := _entry(1, "action", "Stayed for the %s" % event, GameState.NO_REGION)
 	assert_eq(game.history.back(), stayed)
 
 

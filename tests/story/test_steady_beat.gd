@@ -4,7 +4,12 @@ const Narration := preload("res://src/story/narration.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 const SENTENCE_END := "[.!?](\\s|$)"
+## On the 8 × 6 test map no seed of tools/print_stories.gd tells a steady beat, so the
+## steady beat test plays on a larger map.
+const STEADY_COLUMNS := 16
+const STEADY_ROWS := 12
 
 
 ## Issue #302: under the lifespan rule most regions reach their food within one skip and
@@ -27,12 +32,14 @@ func test_no_passage_is_empty() -> void:
 ## their numbers stayed as they were." A steady beat never tells of a region whose
 ## numbers the passage already told.
 func test_a_steady_beat_does_not_say_twice_that_numbers_held() -> void:
+	RegionMap.use_size(STEADY_COLUMNS, STEADY_ROWS)
 	var told_steady := 0
 	for game: Array in _games():
 		var turns: Array[Dictionary] = PlayedGames.plain_turns(game[0], game[1])
 		for turn: int in PrintStories.STORY_TURNS:
 			for passage: Array[Dictionary] in turns[turn + 1]["passages"]:
 				told_steady += _check_steady(passage, game[0])
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 	assert_true(told_steady > 0, "no seed told a steady beat")
 
 

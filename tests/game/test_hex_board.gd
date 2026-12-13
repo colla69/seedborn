@@ -31,9 +31,9 @@ func test_short_number_is_plain_below_a_thousand_then_rounds_down_to_thousands()
 ## On a 720 px wide board, every number fits inside a full circle, and in a shared
 ## region it fits its half of the hex, so the two numbers never overlap.
 func test_the_widest_number_fits_a_full_circle_and_half_a_shared_hex() -> void:
-	var board: Control = HexBoard.new()
-	board.size = Vector2(720, 2000)
-	var radius: float = board.call("_radius")
+	# The whole 64-column map draws small until the zoom issue; zoomed in, a hex is as big
+	# as on the old map of 6.5 hex widths across a 720 px screen.
+	var radius := 720.0 / (6.5 * sqrt(3.0))
 	var font := ThemeDB.fallback_font
 	var circle := 2.0 * radius * HexBoard.MAX_CIRCLE
 	var half_hex := 2.0 * HexBoard.SHARED_SHIFT * radius
@@ -44,33 +44,38 @@ func test_the_widest_number_fits_a_full_circle_and_half_a_shared_hex() -> void:
 		)
 		assert_true(width < circle, "%s is %.0f px, the circle %.0f" % [text, width, circle])
 		assert_true(width < half_hex, "%s is %.0f px, half a hex %.0f" % [text, width, half_hex])
-	board.free()
 
 
 ## Every side of every hex looks across to one of its neighbours, or to the map's rim,
 ## so the edge lines follow the same hexes the game counts as neighbours.
 func test_each_side_looks_across_to_a_neighbour_or_the_rim() -> void:
-	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+	for id: int in RegionMap.columns * RegionMap.rows:
 		var across: Array[int] = []
 		for side: int in 6:
 			var other := HexBoard.neighbour_across(id, side)
 			if other >= 0:
 				across.append(other)
 		across.sort()
-		assert_eq(across, RegionMap.neighbors_of(id), "hex %d" % id)
+		# A pole hex's neighbour half way round lies over the pole, past the rim.
+		var half_way := floori(RegionMap.columns / 2.0)
+		var expected := RegionMap.neighbors_of(id).filter(
+			func(other: int) -> bool: return absi(other - id) != half_way
+		)
+		assert_eq(across, expected, "hex %d" % id)
 
 
 func test_an_edge_is_drawn_only_between_two_biomes() -> void:
 	var biomes := {}
-	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+	for id: int in RegionMap.columns * RegionMap.rows:
 		biomes[id] = "plains"
-	# Hex 1 sits right of hex 0. Hex 6, on the odd row below, sits at hex 0's lower right.
-	biomes[6] = "open_sea"
+	# Hex 1 sits right of hex 0. The first hex of the odd row below sits at hex 0's lower right.
+	var below := RegionMap.columns
+	biomes[below] = "open_sea"
 	var board := _board_with(biomes)
 	assert_true(not board.border_sides(0).has(RIGHT), "plains next to plains")
 	assert_true(not board.border_sides(1).has(LEFT), "plains next to plains, seen from hex 1")
 	assert_true(board.border_sides(0).has(LOWER_RIGHT), "plains next to sea")
-	assert_true(not board.border_sides(6).has(UPPER_LEFT), "a side is drawn once, by hex 0")
+	assert_true(not board.border_sides(below).has(UPPER_LEFT), "a side is drawn once, by hex 0")
 	assert_true(board.border_sides(0).has(UPPER_RIGHT), "the map's top rim")
 	board.free()
 

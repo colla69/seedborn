@@ -10,6 +10,10 @@ const DebugScene := preload("res://src/main.tscn")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
+## The land of the target in the travel tests: its weights give the numbers and stats in
+## their menu texts, wherever the target lies on the map.
+const TRAVEL_LAND := "deep_caves"
+
 var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
 
 
@@ -97,6 +101,7 @@ func _last_points_on_debug(game: RefCounted) -> String:
 func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
+	game.region_map.regions[target]["biome"] = TRAVEL_LAND
 	game.populations = {7: 2400}
 	game.evolution_points = 3
 	var screen := _open_screen(game)
@@ -130,6 +135,7 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 func test_move_in_the_menu_moves_the_whole_population() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	var target: int = RegionMap.neighbors_of(7)[0]
+	game.region_map.regions[target]["biome"] = TRAVEL_LAND
 	game.populations = {7: 1000}
 	game.evolution_points = 0
 	var screen := _open_screen(game)
@@ -144,6 +150,7 @@ func test_move_in_the_menu_moves_the_whole_population() -> void:
 
 func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
+	game.region_map.regions[1]["biome"] = TRAVEL_LAND
 	game.populations = {0: 3000, 1: GameState.MAX_POPULATION - 2000}
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
@@ -165,6 +172,7 @@ func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
 
 func test_spread_and_move_without_points_are_open() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
+	game.region_map.regions[1]["biome"] = TRAVEL_LAND
 	game.populations = {0: 1000}
 	game.evolution_points = 0
 	var screen := _open_screen(game)
@@ -282,7 +290,7 @@ func test_a_point_on_a_hex_center_finds_that_hex() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
 	var board: Control = screen.get_node("%Board")
 	board.size = Vector2(672, 600)
-	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+	for id: int in RegionMap.columns * RegionMap.rows:
 		assert_eq(board.region_at(board.center_of(id)), id)
 	assert_eq(board.region_at(Vector2(-10, -10)), -1)
 	var width: float = board.center_of(1).x - board.center_of(0).x

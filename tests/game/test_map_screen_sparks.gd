@@ -6,6 +6,7 @@ const Sparks := preload("res://src/game/sparks.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const REGION := 7
 
@@ -27,7 +28,10 @@ func test_a_tap_on_a_spark_collects_it_and_does_not_open_the_region() -> void:
 	screen.free()
 
 
+## On a board of 4 × 4 hexes, as large as on the 6 × 5 map before 64 × 40: the tests'
+## 8 × 6 board has hexes too small on a phone for a spark of 20 px.
 func test_the_spark_on_a_phone_sits_in_its_hex_clear_of_the_number_and_badges() -> void:
+	RegionMap.use_size(4, 4)
 	var game := _game_with_spark()
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
@@ -42,6 +46,7 @@ func test_the_spark_on_a_phone_sits_in_its_hex_clear_of_the_number_and_badges() 
 	assert_true(not spark.intersects(board.predator_rect(REGION)), "clear of the predators")
 	assert_true(not spark.intersects(board.fight_rect(REGION)), "clear of the fight icon")
 	phone.free()
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 
 
 func _game_with_spark() -> RefCounted:

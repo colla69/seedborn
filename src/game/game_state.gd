@@ -590,8 +590,13 @@ func openers_of(region_id: int) -> Array[String]:
 ## Names of the biomes on this map, still closed to the species, that the trait would
 ## open, in catalog order.
 func opens_ground(trait_id: String) -> Array[String]:
+	# Outside the start region, is_open() depends only on the biome: one check per biome.
+	var checked := {}
 	var on_map := {}
 	for region: Dictionary in region_map.regions:
+		if region["id"] == start_region or checked.has(region["biome"]):
+			continue
+		checked[region["biome"]] = true
 		if not is_open(region["id"]):
 			on_map[region["biome"]] = true
 	var names: Array[String] = []

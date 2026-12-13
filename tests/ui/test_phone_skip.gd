@@ -9,6 +9,7 @@ const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const Narration := preload("res://src/story/narration.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 ## Real-time slices a skip is cut into: more than its inner steps, so the numbers can be
 ## seen between them.
@@ -86,7 +87,7 @@ func test_a_passage_told_at_an_inner_step_shows_before_the_skip_ends() -> void:
 ## An answer that tells a passage shows it at once: the clock waits on the choice it opens,
 ## so no inner step comes to show it.
 func test_a_passage_told_by_an_answer_shows_at_once() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

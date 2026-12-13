@@ -6,7 +6,8 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 
-const LAST_SEED := 200
+## Each seed makes a 2,560-hex map, so the seeds are few.
+const LAST_SEED := 40
 
 
 func test_every_seed_has_a_rival_away_from_the_first_region() -> void:

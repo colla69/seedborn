@@ -67,6 +67,8 @@ static func _homes(
 	var near: Array = region_map.regions[start_region]["neighbors"]
 	var far: Array[int] = []
 	var roomy: Array[int] = []
+	# Biome id → whether the tree has a trait that opens it, worked out once per biome.
+	var opens_biome := {}
 	for region: Dictionary in region_map.regions:
 		var id: int = region["id"]
 		if id == start_region or near.has(id) or taken.has(id):
@@ -76,8 +78,10 @@ static func _homes(
 		var same_biome_neighbor: bool = region["neighbors"].any(
 			func(other: int) -> bool: return region_map.regions[other]["biome"] == biome
 		)
-		var openers := _in_tree(TraitEffects.openers(tree, opened_by, biome), tree)
-		if same_biome_neighbor and not openers.is_empty():
+		if not opens_biome.has(biome):
+			var openers := _in_tree(TraitEffects.openers(tree, opened_by, biome), tree)
+			opens_biome[biome] = not openers.is_empty()
+		if same_biome_neighbor and opens_biome[biome]:
 			roomy.append(id)
 	return roomy if not roomy.is_empty() else far
 

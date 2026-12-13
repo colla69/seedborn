@@ -732,6 +732,28 @@
             "The crowded land was not theirs alone, and their crowd there grew no more.",
             "In the crowded land, another kind ate its share of the food.",
             "Others lived in the crowded land beside them, so it would never hold more of them."
+          ]},
+          {"fact": "region_shrank", "after": ["region_levelled"], "lines": [
+            "The {region} had been full, and now it was not.",
+            "In the {region}, the steady crowd gave way, and their numbers fell.",
+            "Fewer of them lived in the {region} now than at the height of the crowd.",
+            "After years at its limit, the {region} had room in it again."
+          ], "spoken": [
+            "The crowded land had been full, and now it was not.",
+            "In the crowded land, the steady crowd gave way, and their numbers fell.",
+            "Fewer of them lived in the crowded land now than at the height of the crowd.",
+            "After years at its limit, the crowded land had room in it again."
+          ]},
+          {"fact": "region_held", "after": ["region_levelled"], "lines": [
+            "Years passed, and in the {region} the crowd was simply home to their young.",
+            "After the crowd levelled off, their numbers in the {region} still held.",
+            "The {region} stayed packed, and each generation only replaced the last.",
+            "In the {region}, the packed crowd was no longer a change, only their life."
+          ], "spoken": [
+            "Years passed, and in the crowded land the crowd was simply home to their young.",
+            "After the crowd levelled off, their numbers in the crowded land still held.",
+            "The crowded land stayed packed, and each generation only replaced the last.",
+            "In the crowded land, the packed crowd was no longer a change, only their life."
           ]}
         ]
       }

@@ -24,9 +24,11 @@ func test_the_score_multiplies_situation_and_land_weights() -> void:
 
 func test_the_same_species_fits_two_lands_differently() -> void:
 	var game := GameState.new_game(42, true)
-	var plains := _region_of(game, "plains")
-	var caves := _region_of(game, "deep_caves")
-	assert_true(plains >= 0 and caves >= 0, "seed 42 has plains and deep caves")
+	# The small test map need not have both lands, so two regions get them.
+	var plains := 0
+	var caves := 1
+	game.region_map.regions[plains]["biome"] = "plains"
+	game.region_map.regions[caves]["biome"] = "deep_caves"
 	assert_true(game.fit(plains) != game.fit(caves), "%d %d" % [game.fit(plains), game.fit(caves)])
 
 
@@ -47,10 +49,3 @@ func test_grows_by_names_the_three_heaviest_stats_with_their_values() -> void:
 	stats["fertility"] = 9
 	stats["senses"] = 7
 	assert_eq(StatScore.heaviest_text(stats, StatScore.GROWTH, DEEP_CAVES), "FER 9 · HRD 5 · STL 5")
-
-
-func _region_of(game: RefCounted, biome: String) -> int:
-	for region: Dictionary in game.region_map.regions:
-		if region["biome"] == biome:
-			return region["id"]
-	return -1

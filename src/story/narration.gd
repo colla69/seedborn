@@ -596,11 +596,11 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 			if kind.get("single", false) and _open.any(_of_kind.bind(id)):
 				break
 			var thread := {"id": id, "subject": subject, "next": OPEN, "slots": {}}
-			var told_as := "%s:%s" % [id, _slots(kind, subject, game)]
-			if kind.get("once", false) and _ever_opened.has(told_as):
-				continue
 			var case := _holding(kind["beats"]["open"], game, thread)
 			if case.is_empty():
+				continue
+			var told_as := "%s:%s" % [id, _slots(kind, subject, game)]
+			if kind.get("once", false) and _ever_opened.has(told_as):
 				continue
 			thread["slots"] = _slots(kind, subject, game)
 			if _clashes(thread, _open + closed) or _names_a_return(thread, told):
@@ -819,7 +819,8 @@ func _subjects(kind: Dictionary, game: RefCounted) -> Array[int]:
 		EVENT:
 			count = game.events.size()
 		REGION:
-			count = game.region_map.regions.size()
+			# A region thread's open facts all need the species in the region or next to it.
+			return game.region_map.near(game.populations.keys())
 		RIVAL:
 			count = game.rivals.size()
 	var subjects: Array[int] = []
@@ -977,8 +978,7 @@ func _remember(game: RefCounted) -> void:
 	for region_id: int in game.predators:
 		_predators_before[region_id] = game.predators[region_id]["count"]
 	_most_regions = maxi(_most_regions, game.populations.size())
-	for region: Dictionary in game.region_map.regions:
-		_fit_before[region["id"]] = game.fit(region["id"])
+	_fit_before = game.region_map.by_biome(game.fit)
 	for region_id: int in game.populations:
 		_biomes_held[game.region_map.regions[region_id]["biome"]] = true
 

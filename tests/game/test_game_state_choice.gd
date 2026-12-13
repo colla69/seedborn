@@ -7,6 +7,7 @@ const MomentBeats := preload("res://src/story/moment_beats.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
 ## Enough seeds for every case these tests look for. A game of 40 turns takes seconds, so
@@ -135,10 +136,9 @@ func test_flee_cannot_be_picked_when_every_neighbor_is_hit() -> void:
 	assert_true(game.pending_choice != GameState.NO_CHOICE, "the choice still waits")
 
 
-## Seed 42 opens its first volcano's choice on turn 1, when only the first region is open.
+## The choice seed opens its choice on turn 1, when only the start region is open.
 func test_flee_cannot_go_into_a_closed_region() -> void:
-	var game := GameState.new_game(42, true)
-	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
+	var game := ChoiceGame.new_game()
 	assert_true(not game.can_flee(), "every neighbor is closed")
 	assert_true(not game.flee())
 	assert_true(OpenMap.all_open(game).can_flee(), "with the map open, it can flee")
@@ -222,39 +222,40 @@ func test_the_beats_after_the_choice_follow_the_answer() -> void:
 	assert_true(followed[GameState.STAYED] > 0, "no beat followed a stay")
 
 
-## The stay lines say they are in the event's path. On seed 42 the species stays for its
-## first volcano and then leaves the path on its own, so the plain event lines must tell
-## the rest.
+## The stay lines say they are in the event's path. On the choice seed the species stays
+## for its first event and then leaves the path on its own, so the plain event lines must
+## tell the rest.
 func test_the_stay_lines_wait_for_the_species_to_be_in_the_path() -> void:
-	var game := GameState.new_game(42, true)
-	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
+	var game := ChoiceGame.new_game()
+	var index: int = game.pending_choice
 	game.stay()
-	var hit: Array = game.events[0]["regions"]
+	var hit: Array = game.events[index]["regions"]
 	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
 	var away: int = range(game.region_map.regions.size()).filter(outside)[0]
 	game.populations = {away: 20}
 	for turn: int in TURNS:
 		game.end_turn()
 		for beat: Dictionary in game.last_story:
-			if beat["thread"] == "planet_event" and beat["subject"] == 0:
+			if beat["thread"] == "planet_event" and beat["subject"] == index:
 				var label := "turn %d: %s" % [game.turn, beat]
 				assert_true(not beat["fact"].ends_with(GameState.STAYED), label)
 		if game.populations.is_empty():
 			break
 
 
-## The fled lines say they left the event's path. On seed 42 the species flees its first
-## volcano and then goes back into a hit region, so the plain event lines must tell the rest.
+## The fled lines say they left the event's path. On the choice seed the species flees its
+## first event and then goes back into a hit region, so the plain event lines must tell the
+## rest.
 func test_the_fled_lines_wait_for_the_species_to_be_out_of_the_path() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	assert_eq(game.pending_choice, 0, "seed 42 opens its first volcano's choice")
-	assert_true(game.flee(), "seed 42 can flee its first volcano")
-	var hit: Array = game.events[0]["regions"]
+	var game := OpenMap.all_open(ChoiceGame.new_game())
+	var index: int = game.pending_choice
+	assert_true(game.flee(), "the choice seed can flee its first event")
+	var hit: Array = game.events[index]["regions"]
 	game.populations = {hit[0]: 20}
 	for turn: int in TURNS:
 		game.end_turn()
 		for beat: Dictionary in game.last_story:
-			if beat["thread"] == "planet_event" and beat["subject"] == 0:
+			if beat["thread"] == "planet_event" and beat["subject"] == index:
 				var label := "turn %d: %s" % [game.turn, beat]
 				assert_true(not beat["fact"].ends_with(GameState.FLED), label)
 		if game.populations.is_empty():

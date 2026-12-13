@@ -96,8 +96,9 @@ func test_spread_moves_half_to_a_neighbor_for_no_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 900, 1: 9500}
 	game.evolution_points = 0
-	assert_true(game.spread(0, 6), "0 and 6 are neighbors")
-	assert_eq(game.populations, {0: 500, 1: 9500, 6: 400})
+	var below := RegionMap.columns
+	assert_true(game.spread(0, below), "0 and the hex below are neighbors")
+	assert_eq(game.populations, {0: 500, 1: 9500, below: 400})
 	assert_eq(game.evolution_points, 0)
 
 
@@ -128,8 +129,9 @@ func test_move_empties_the_source_and_fills_the_neighbor() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 900}
 	game.evolution_points = 0
-	assert_true(game.move(0, 6), "0 and 6 are neighbors")
-	assert_eq(game.populations, {6: 900})
+	var below := RegionMap.columns
+	assert_true(game.move(0, below), "0 and the hex below are neighbors")
+	assert_eq(game.populations, {below: 900})
 	assert_eq(game.evolution_points, 0, "a move costs no points")
 
 

@@ -6,6 +6,7 @@ extends SceneTree
 
 const SelectedTests := preload("res://tests/selected_tests.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SLOWEST_SHOWN := 5
 
@@ -30,6 +31,7 @@ func _run_all() -> void:
 	for path: String in paths:
 		var started := Time.get_ticks_msec()
 		var script: GDScript = load(path)
+		_use_map_size(script)
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
 			if not name.begins_with("test_"):
@@ -49,6 +51,15 @@ func _run_all() -> void:
 	print("%d passed, %d failed" % [passed, failed])
 	_print_slowest(times)
 	quit(1 if failed > 0 or passed == 0 else 0)
+
+
+## A test file plays on a small map, so the suite stays fast, unless it declares
+## `const FULL_MAP := true` because it tests the game's map itself.
+static func _use_map_size(script: GDScript) -> void:
+	if script.get_script_constant_map().has("FULL_MAP"):
+		RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	else:
+		RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 
 
 func _print_slowest(times: Array[Dictionary]) -> void:
