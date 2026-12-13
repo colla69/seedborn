@@ -718,7 +718,9 @@ static func _text_of(
 				return ""
 			if entry.get("returning", false):
 				var list_name := "%s_back" % choice
-				return lines.pick(list_name, data["returns"][choice], entry["slots"])
+				var back := lines.pick(list_name, data["returns"][choice], entry["slots"])
+				# Once every line for this land is told, one more return adds nothing new.
+				return "" if lines.told.has(back) else back
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
 			return entry["text"] if _is_kept_beat(entry, game.narration) else ""
