@@ -5,6 +5,7 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const Instinct := preload("res://src/game/instinct.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
 ## The choice seed announces an event over its start region before the first turn. The
 ## scripted game makes it end on the turn it strikes.
@@ -68,7 +69,7 @@ func test_a_refused_action_logs_nothing() -> void:
 	var game := GameState.new_game(42, true)
 	game.evolution_points = 0
 	var start: int = game.start_region
-	var neighbor: int = game.region_map.regions[start]["neighbors"][0]
+	var neighbor := BoxedIn.foreign_neighbor(game, start)
 	var before: Array[Dictionary] = game.history.duplicate()
 	assert_true(not game.spread(start, neighbor), "no points to spread")
 	assert_true(not game.move(start, neighbor), "no points to move")

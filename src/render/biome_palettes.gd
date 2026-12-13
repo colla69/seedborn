@@ -37,22 +37,23 @@ const UNKNOWN := [
 const MAX_TONES := 5
 
 
-## The biome's middle tone, the one the land shows zoomed out.
-static func base(biome: String) -> Color:
-	var tones: Array = tones_of(biome)
+## The biome's middle tone, the one the land shows zoomed out. palettes has the shape of
+## PALETTES, such as a planet's from PlanetPalettes.
+static func base(biome: String, palettes: Dictionary = PALETTES) -> Color:
+	var tones: Array = tones_of(biome, palettes)
 	return tones[floori(tones.size() / 2.0)]
 
 
-static func tones_of(biome: String) -> Array:
-	return PALETTES.get(biome, UNKNOWN)
+static func tones_of(biome: String, palettes: Dictionary = PALETTES) -> Array:
+	return palettes.get(biome, UNKNOWN)
 
 
 ## MAX_TONES tones for each biome in order, then for an unknown biome, as the shader's
 ## palettes uniform reads them. A palette with fewer tones repeats its last tone.
-static func shader_tones(biomes: Array) -> PackedColorArray:
+static func shader_tones(biomes: Array, palettes: Dictionary = PALETTES) -> PackedColorArray:
 	var flat := PackedColorArray()
 	for biome: String in biomes + [""]:
-		var tones: Array = tones_of(biome)
+		var tones: Array = tones_of(biome, palettes)
 		for slot: int in MAX_TONES:
 			flat.append(tones[mini(slot, tones.size() - 1)])
 	return flat

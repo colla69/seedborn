@@ -4,7 +4,7 @@
 ## ended it either way, it is marked as seen in the settings file, and the map screen no
 ## longer opens it on its own.
 ##
-##   var intro: Control = IntroPanel.new()
+##   var intro: Control = IntroPanel.new(game.planet)
 ##   intro.settings_path = IntroPanel.SETTINGS_PATH
 ##   add_child(intro)
 ##   if not IntroPanel.was_seen(intro.settings_path):
@@ -14,6 +14,7 @@ extends Control
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
@@ -102,6 +103,8 @@ var _hexes: HBoxContainer
 var _page_number: Label
 var _next: Button
 var _scroll: ScrollContainer
+## The colour of a plain hex of MARK_GROUND on the planet, under every mark.
+var _ground: Color
 
 
 ## Whether the player has ended the intro once, by Skip or by its last page.
@@ -120,7 +123,11 @@ static func mark_seen(path: String) -> void:
 	file.save(path)
 
 
-func _init() -> void:
+## The hexes lie on the planet's own ground; without a planet, on the water planet's.
+func _init(planet: RefCounted = null) -> void:
+	_ground = HexBoard.BIOME_COLORS[MARK_GROUND]
+	if planet != null:
+		_ground = PlanetPalettes.base_colors(planet)[MARK_GROUND]
 	name = "IntroPanel"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -227,7 +234,7 @@ func _buttons() -> HBoxContainer:
 func _hex(caption: String, mark: Dictionary) -> VBoxContainer:
 	var cell := VBoxContainer.new()
 	var swatch := LegendPanel.Swatch.new()
-	swatch.ground = HexBoard.BIOME_COLORS[MARK_GROUND]
+	swatch.ground = _ground
 	for field: String in mark:
 		swatch.set(field, mark[field])
 	swatch.custom_minimum_size = HEX_SIZE

@@ -581,12 +581,12 @@ func set_heading(region_id: int) -> void:
 	heading = region_id
 
 
-## The species may enter the region: it is the region where life began, or the species has
-## a trait that opens the region's biome.
+## The species may enter the region: it is of the biome where life began, or the species
+## has a trait that opens the region's biome.
 func is_open(region_id: int) -> bool:
-	if region_id == start_region:
-		return true
 	var biome: String = region_map.regions[region_id]["biome"]
+	if biome == region_map.regions[start_region]["biome"]:
+		return true
 	return unlocked.any(tree_index.opens.bind(biome, tree, opened_by))
 
 
@@ -603,11 +603,11 @@ func openers_of(region_id: int) -> Array[String]:
 ## Names of the biomes on this map, still closed to the species, that the trait would
 ## open, in catalog order.
 func opens_ground(trait_id: String) -> Array[String]:
-	# Outside the start region, is_open() depends only on the biome: one check per biome.
+	# is_open() depends only on the biome: one check per biome.
 	var checked := {}
 	var on_map := {}
 	for region: Dictionary in region_map.regions:
-		if region["id"] == start_region or checked.has(region["biome"]):
+		if checked.has(region["biome"]):
 			continue
 		checked[region["biome"]] = true
 		if not is_open(region["id"]):

@@ -228,7 +228,10 @@ func test_no_claim_into_closed_rival_or_event_land() -> void:
 		var neighbours := _neighbours(game, middle)
 		neighbours.erase(game.start_region)
 		var closed := neighbours[0]
-		game.opened_by[game.region_map.regions[closed]["biome"]] = []
+		# The home biome is always open, so the closed hex gets a biome of its own.
+		game.region_map.regions[closed]["biome"] = "test_closed"
+		game.opened_by["test_closed"] = []
+		assert_true(not game.is_open(closed), "closed")
 		var rival := neighbours[1]
 		game.rivals[0]["populations"] = {rival: 1000}
 		var event_id: String = game.event_types.keys()[0]

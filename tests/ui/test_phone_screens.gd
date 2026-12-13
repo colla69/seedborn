@@ -24,6 +24,7 @@ const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
@@ -200,8 +201,9 @@ func test_the_map_screen_fits_a_phone() -> void:
 
 ## Home selected at the start of a game: the way-out hint shows above Info.
 func test_the_map_screen_with_the_way_out_hint_fits_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+	# The hint shows only while every neighbour of home is closed.
+	for seed_value: int in BoxedIn.seeds(SEEDS):
+		var game := GameState.new_game(seed_value, true)
 		await _expect_fit(
 			MapScreenScene,
 			func(screen: Control) -> void: screen.start_with(game),
@@ -501,39 +503,6 @@ static func _contrast(a: Color, b: Color) -> float:
 static func _luminance(color: Color) -> float:
 	var linear := color.srgb_to_linear()
 	return 0.2126 * linear.r + 0.7152 * linear.g + 0.0722 * linear.b
-
-
-## A new game shows every region but the first as closed; a tap on a closed neighbor names
-## the traits that open it, in Info and in the action menu, and the screen still fits.
-func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var phone := Phone.open(
-			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		await Phone.lay_out()
-		var screen := Phone.screen_of(phone)
-		var board: Control = screen.get_node("%Board")
-		var label := "seed %d" % seed_value
-		var start: int = game.start_region
-		assert_eq(board.closed.size(), game.region_map.regions.size() - 1, label)
-		assert_true(not board.closed.has(start), "%s: the first region is open" % label)
-		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
-		var openers: String = ", ".join(game.openers_of(neighbor))
-		board.region_tapped.emit(start)
-		board.region_tapped.emit(neighbor)
-		await Phone.lay_out()
-		var info: String = screen.get_node("%Info").text
-		assert_true(info.contains("Opened by: %s" % openers), "%s: %s" % [label, info])
-		var spread: Button = screen.get_node("%SpreadChoice")
-		var move: Button = screen.get_node("%MoveChoice")
-		assert_true(spread.disabled and move.disabled, label)
-		var needs: String = "needs %s" % game.openers_of(neighbor)[0]
-		assert_true(spread.text.contains(needs), "%s: %s" % [label, spread.text])
-		assert_true(move.text.contains(needs), "%s: %s" % [label, move.text])
-		var found := Phone.problems(phone)
-		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		phone.free()
 
 
 ## Every rival shows on the board, and a tap on its region names it and its traits, while

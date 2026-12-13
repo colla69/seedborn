@@ -2,7 +2,8 @@
 ## biome color in RGB and its height in alpha. Columns are longitude and rows latitude,
 ## with row 0 at the north pole. Plain data, no nodes.
 ##
-##   var image := GlobeMap.image(region_map, game.populations.keys())
+##   var colors := PlanetPalettes.base_colors(planet)
+##   var image := GlobeMap.image(region_map, game.populations.keys(), colors)
 ##   material.set_shader_parameter("biome_map", ImageTexture.create_from_image(image))
 ##   material.set_shader_parameter("sea_level", GlobeMap.sea_level(region_map, planet))
 extends RefCounted
@@ -16,13 +17,16 @@ const LIVED_LIGHTEN := 0.45
 const ALPHA_STEPS := 255.0
 
 
-## The hexes in lived_ids are drawn lighter than their biome.
-static func image(region_map: RefCounted, lived_ids: Array = []) -> Image:
+## The hexes in lived_ids are drawn lighter than their biome. biome_colors maps a biome to
+## its colour, such as a planet's from PlanetPalettes.base_colors.
+static func image(
+	region_map: RefCounted, lived_ids: Array = [], biome_colors: Dictionary = HexBoard.BIOME_COLORS
+) -> Image:
 	var columns := RegionMap.columns
 	var found := Image.create_empty(columns, RegionMap.rows, false, Image.FORMAT_RGBA8)
 	for region: Dictionary in region_map.regions:
 		var id: int = region["id"]
-		var color: Color = HexBoard.BIOME_COLORS.get(region["biome"], HexBoard.UNKNOWN_BIOME_COLOR)
+		var color: Color = biome_colors.get(region["biome"], HexBoard.UNKNOWN_BIOME_COLOR)
 		if lived_ids.has(id):
 			color = color.lightened(LIVED_LIGHTEN)
 		color.a = region["height"]

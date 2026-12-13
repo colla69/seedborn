@@ -39,6 +39,16 @@ func test_the_returns_of_seeds_42_36_and_176_are_told_with_the_return_line() -> 
 	assert_true(returns > 0, "seeds 42, 36 and 176 made no return")
 
 
+## A return fires for any land the species held before, of any biome. "The Shallows drew
+## some of them home again." called a land of another biome home: only the land where life
+## began is home, and it has its own {home} slot.
+func test_no_return_line_calls_the_land_home() -> void:
+	var data := _book_data()
+	for choice: String in data["returns"]:
+		for line: String in data["returns"][choice]:
+			assert_true(not line.to_lower().contains("home"), "%s: %s" % [choice, line])
+
+
 ## A spread or a move into a land the species never held keeps its own line, and the turn
 ## after it tells no return.
 ## Seed 36 told "They were not alone in the Open Sea." in place of its return to the Open
@@ -82,6 +92,10 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
 		for entry: Dictionary in record:
+			# Seed 11 seeped into the Shallows on turn 14 with no choice, as the new ground
+			# it reached told, fled it with the Plains on turn 15 and spread back on turn 17.
+			if entry["kind"] == Narration.RECORD_BEAT and entry["fact"] == "region_new_kind":
+				held.append(entry["slots"]["region"])
 			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
 			# Seed 13 grew into a Highlands on its own, with no choice in the record, and
