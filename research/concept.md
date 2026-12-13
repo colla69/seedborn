@@ -453,6 +453,10 @@ of this section, they win.
     vivid line ("Grass to the horizon, and nowhere to hide").
   The writer agent writes the sentences into a data file and the seed picks them, so the
   same planet always reads the same.
+- **The planet hangs among the stars** (decided 13 Dec 2026). The globe page shows the
+  planet in front of a field of stars with depth: near stars move more than far ones
+  when the globe turns or the page scrolls. The seed lays out the stars. This view may
+  later grow into chapter 3's universe; that is not decided yet.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger
