@@ -93,7 +93,8 @@ var _story_shown := 0
 var _selected := -1
 ## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
 var _target := -1
-var _biome_names: Dictionary = {}
+## Each biome of data/biomes.json by its id, for its name and its line in a tapped hex's info.
+var _biomes: Dictionary = {}
 var _history: Control
 var _species_sheet: Control
 var _voice_panel: Control
@@ -149,7 +150,7 @@ func _ready() -> void:
 	_clock.years_per_second = ClockSettings.pace(clock_settings_path)
 	_fights_told = _game.contact.fights.size()
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		_biome_names[biome["id"]] = biome["name"]
+		_biomes[biome["id"]] = biome
 	_board.setup(_game.region_map, _game.world_seed)
 	_board.focus(_home_region())
 	_board.region_tapped.connect(_on_region_tapped)
@@ -408,7 +409,7 @@ func _on_region_tapped(region_id: int) -> void:
 		_info.text = "Spark collected: +%d evolution points." % spark_points
 		return
 	_target = -1
-	if _selected >= 0 and _is_neighbor_of_selected(region_id):
+	if _selected >= 0 and _is_target_of_selected(region_id):
 		_target = region_id
 	elif _game.populations.has(region_id) and region_id != _selected:
 		_selected = region_id
@@ -807,9 +808,7 @@ func _event_name(event: Dictionary) -> String:
 func _show_selection() -> void:
 	var lit: Array[int] = []
 	if _selected >= 0:
-		for neighbor: int in _game.region_map.regions[_selected]["neighbors"]:
-			if _game.can_spread(_selected, neighbor) or _game.can_move(_selected, neighbor):
-				lit.append(neighbor)
+		lit = GameState.MoveRange.lit(_game, _selected)
 	_board.show_selection(_selected, lit)
 	_show_way_out()
 	if _target < 0:
@@ -863,14 +862,15 @@ func _spread_detail() -> String:
 	if not blocker.is_empty():
 		return blocker
 	var going := _spreading()
-	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.SPREAD)
+	var arrive := GameState.SpreadPatch.arriving(_game, _target, going)
 	var staying: int = _game.populations.get(_selected, 0) - going
 	return (
-		"%s go, %s arrive, %s stay\n%s"
+		"%s go, %s arrive, %s stay%s\n%s"
 		% [
 			GameState.grouped(going),
 			GameState.grouped(arrive),
 			GameState.grouped(staying),
+			GameState.SpreadPatch.into_text(_game, _target, going),
 			ShrinkInfo.heaviest(_game, StatScore.SPREAD, _target),
 		]
 	)
@@ -889,6 +889,8 @@ func _fight_detail() -> String:
 
 ## Why a spread from _selected to _target cannot happen, or "" when it can.
 func _spread_blocker() -> String:
+	if not _game.region_map.regions[_selected]["neighbors"].has(_target):
+		return "reaches only next door"
 	if not _game.is_open(_target):
 		return _closed_detail()
 	if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
@@ -948,8 +950,10 @@ func _closed_detail() -> String:
 	return "needs %s" % _game.openers_of(_target)[0]
 
 
-func _is_neighbor_of_selected(region_id: int) -> bool:
-	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
+func _is_target_of_selected(region_id: int) -> bool:
+	var neighbors: Array = _game.region_map.regions[_selected]["neighbors"]
+	var far_free: bool = _board.lit.has(region_id) and not _game.populations.has(region_id)
+	return neighbors.has(region_id) or far_free
 
 
 func _region_info(region_id: int) -> String:
@@ -962,11 +966,9 @@ func _region_info(region_id: int) -> String:
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
+	var biome: Dictionary = _biomes.get(region["biome"], {})
 	var lines: Array[String] = [
-		(
-			"%s — fit %d%%"
-			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
-		),
+		"%s — fit %d%%" % [biome.get("name", region["biome"]), _game.fit(region_id)],
 		"Grows by: %s" % ShrinkInfo.heaviest(_game, StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
@@ -994,4 +996,5 @@ func _region_info(region_id: int) -> String:
 	if region_id == _selected and _board.lit.is_empty():
 		var least := GameState.grouped(GameState.SPREAD_MIN_POPULATION)
 		lines.append("To spread: a population of %s." % least)
+	lines.insert(1, biome.get("line", ""))  # last, so the lines inserted at 1 stay under it
 	return "\n".join(lines)

@@ -27,17 +27,17 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(
 			4,
 			"action",
-			"Spread to %s: 2,000 went, 500 died on the way" % _name(game, neighbor),
+			"Spread to %s: 2,000 went, 600 died on the way" % _name(game, neighbor),
 			neighbor
 		),
 		_entry(4, "region", "Left %s" % _name(game, neighbor), neighbor),
 		_entry(
-			4, "action", "Moved to %s: 1,500 went, 300 died on the way" % _name(game, start), start
+			4, "action", "Moved to %s: 600 went, 200 died on the way" % _name(game, start), start
 		),
 		_entry(4, "evolve", "Unlocked %s for 5 EP" % _first_trait(game)["name"], -1),
 		_entry(EVENT_ENDS, "event", "%s ends" % event, -1),
 		_entry(EVENT_ENDS, "event", "Survivors: +4 EP", -1),
-		_entry(EVENT_ENDS, "points", "+7 EP: 3 base, 0 pressure, 4 survivors", -1),
+		_entry(EVENT_ENDS, "points", "+9 EP: 5 base, 0 pressure, 4 survivors", -1),
 	]:
 		assert_true(history.has(entry), "missing %s" % entry)
 

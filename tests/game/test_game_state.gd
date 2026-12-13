@@ -98,7 +98,8 @@ func test_spread_moves_half_to_a_neighbor_for_no_points() -> void:
 	game.evolution_points = 0
 	var below := RegionMap.columns
 	assert_true(game.spread(0, below), "0 and the hex below are neighbors")
-	assert_eq(game.populations, {0: 500, 1: 9500, below: 400})
+	# The 400 who go share themselves with the free neighbour of below that fits best.
+	assert_eq(game.populations, {0: 500, 1: 9500, below: 200, below + 1: 200})
 	assert_eq(game.evolution_points, 0)
 
 
@@ -106,7 +107,7 @@ func test_spread_into_a_population_adds_up_to_the_cap() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 900, 1: 9800}
 	assert_true(game.spread(0, 1), "spread into 1")
-	assert_eq(game.populations, {0: 500, 1: 10000})
+	assert_eq(game.populations, {0: 500, 1: 10000, 2: 200}, "200 of the 400 settle 2")
 
 
 func test_spread_that_is_not_allowed_changes_nothing() -> void:
@@ -144,7 +145,6 @@ func test_move_into_a_population_leaves_behind_what_does_not_fit() -> void:
 
 func test_move_that_is_not_allowed_changes_nothing() -> void:
 	var cases := [
-		{"why": "not a neighbor", "from": 0, "to": 2, "populations": {0: 1000}, "points": 1},
 		{"why": "no population", "from": 7, "to": 1, "populations": {0: 1000}, "points": 1},
 		{"why": "target full", "from": 0, "to": 1, "populations": {0: 1000, 1: 10000}, "points": 1},
 	]

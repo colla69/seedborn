@@ -1,7 +1,7 @@
-## The Map guide of the map screen: what each biome color and each mark on the board means.
+## The Map guide of the map screen: what each mark on the board and each rival's color means.
 ## It is a glass popup over the map, and scrolls up and down. A tap anywhere closes it, also on the
-## Map guide button under it, but a drag only scrolls. The colors and the marks come from
-## hex_board.gd, so the guide shows what the board draws.
+## Map guide button under it, but a drag only scrolls. The marks come from hex_board.gd, so the
+## guide shows what the board draws. A tapped hex explains its own biome, not the guide.
 ##
 ##   var panel: Control = LegendPanel.new()
 ##   add_child(panel)
@@ -11,23 +11,9 @@ extends Control
 
 const HexBoard := preload("res://src/game/hex_board.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
-const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
-## One short line for each biome in HexBoard.BIOME_COLORS.
-const BIOME_LINES := {
-	"plains": "Open grassland on firm ground.",
-	"highlands": "High, cold ground with thin air and more light.",
-	"deep_caves": "Dark tunnels under the ground.",
-	"open_sea": "Deep water far from the coast.",
-	"shallows": "Shallow water along the coast.",
-	"ice_sheet": "Frozen ground on a cold planet.",
-	"volcanic_vents": "Hot cracks that breathe out gas.",
-	"lava_field": "Ground covered by molten rock.",
-	"crystal_spires": "Tall towers of crystal.",
-	"dust_desert": "Dry dust and sand.",
-}
 const SWATCH_SIZE := Vector2(64, 64)
 const PADDING := 24
 
@@ -72,7 +58,7 @@ func _init() -> void:
 	_list.add_theme_constant_override("separation", 16)
 	scroll.add_child(_list)
 	DragScroll.attach(scroll)
-	_fill(_biome_names())
+	_fill()
 
 
 func open() -> void:
@@ -114,13 +100,7 @@ func _covered_at(point: Vector2) -> bool:
 	return false
 
 
-func _fill(names: Dictionary) -> void:
-	for biome_id: String in HexBoard.BIOME_COLORS:
-		var swatch := Swatch.new()
-		swatch.ground = HexBoard.BIOME_COLORS[biome_id]
-		_add_row(
-			"Biome_" + biome_id, swatch, names.get(biome_id, ""), BIOME_LINES.get(biome_id, "")
-		)
+func _fill() -> void:
 	for mark: Dictionary in HexBoard.MARKS:
 		if mark.get("per_rival", false):
 			_rival_rows = _list.get_child_count()
@@ -184,13 +164,6 @@ func _add_row(row_name: String, swatch: Control, title: String, line: String) ->
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(line_label)
 	_list.add_child(row)
-
-
-static func _biome_names() -> Dictionary:
-	var names := {}
-	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		names[biome["id"]] = biome["name"]
-	return names
 
 
 ## One hex drawn the way the board draws it, with at most the given marks.

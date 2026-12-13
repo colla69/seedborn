@@ -41,9 +41,12 @@ const TreeIndex := preload("res://src/evolution/tree_index.gd")
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
+const SpreadPatch := preload("res://src/game/spread_patch.gd")
 const Niche := preload("res://src/game/niche.gd")
+const MoveRange := preload("res://src/game/move_range.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
+const Osmosis := preload("res://src/game/osmosis.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -340,7 +343,8 @@ func finish_skip() -> void:
 	bond.count_turn(self)
 	ties.check(self)
 	SkipEnd.feed_predators(self)
-	preload("res://src/game/osmosis.gd").flow(self)
+	Osmosis.flow(self)
+	Osmosis.flow_rivals(self)
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
 	SkipEnd.log_points(self)
@@ -530,10 +534,7 @@ func spread(from_id: int, to_id: int) -> bool:
 		return true
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving: int = PopulationScale.round_down(populations[from_id] / 2.0)
-	var died := SituationFit.travel(self, from_id, to_id, moving, StatScore.SPREAD)
-	_log(
-		HISTORY_ACTION, SituationFit.told(self, "Spread", _region_names[to_id], moving, died), to_id
-	)
+	SpreadPatch.settle(self, from_id, to_id, moving)
 	story.after_action(self)
 	return true
 
@@ -546,9 +547,9 @@ func can_spread(from_id: int, to_id: int) -> bool:
 	)
 
 
-## Moves the whole population of from_id into the neighbor to_id, up to cap()
-## there, for no evolution points. What does not fit stays behind. Returns false and changes
-## nothing when can_move() says no.
+## Moves the whole population of from_id into to_id, up to MoveRange.MOVE_STEPS hexes
+## away, up to cap() there, for no evolution points. What does not fit stays behind.
+## Returns false and changes nothing when can_move() says no.
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
@@ -562,16 +563,10 @@ func move(from_id: int, to_id: int) -> bool:
 	return true
 
 
-## A move into a full region would move nobody, so it is refused. A competitor's region
-## is taken by a spread, not a move.
+## MoveRange.reachable() refuses a full region, which would take nobody, and a
+## competitor's region, which is taken by a spread, not a move.
 func can_move(from_id: int, to_id: int) -> bool:
-	return (
-		populations.get(from_id, 0) > 0
-		and _room_in(to_id) > 0
-		and not Niche.competitor_at(self, to_id)
-		and region_map.regions[from_id]["neighbors"].has(to_id)
-		and is_open(to_id)
-	)
+	return populations.get(from_id, 0) > 0 and MoveRange.reachable(self, from_id).has(to_id)
 
 
 ## The species may enter the region: it is of the biome where life began, or the species

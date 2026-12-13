@@ -118,8 +118,8 @@ func test_a_rival_may_enter_its_home_biome_without_a_trait() -> void:
 		elif region["biome"] != biome and other < 0:
 			other = region["id"]
 	assert_true(same >= 0, "the rival's home biome has a second region")
-	assert_true(RivalTurn._is_open(game, 0, same), "home biome open to the rival")
-	assert_true(not RivalTurn._is_open(game, 0, other), "another biome closed to the rival")
+	assert_true(RivalTurn.is_open(game, 0, same), "home biome open to the rival")
+	assert_true(not RivalTurn.is_open(game, 0, other), "another biome closed to the rival")
 
 
 ## The id of a tier 1 trait of the game's tree that opens the region, or "".

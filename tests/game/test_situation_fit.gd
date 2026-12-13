@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
+const SpreadPatch := preload("res://src/game/spread_patch.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const Bond := preload("res://src/game/bond.gd")
@@ -69,8 +70,11 @@ func test_travel_deaths_count_as_travel_and_add_up_with_the_other_causes() -> vo
 	var game := _game_with({"speed": LOW})
 	game.populations = {0: 4000}
 	var target: int = game.region_map.regions[0]["neighbors"][0]
+	var patch := SpreadPatch.patch(game, target, 2000)
 	assert_true(game.spread(0, target))
-	var died: int = 2000 - game.populations[target]
+	var died := 2000
+	for id: int in patch:
+		died -= game.populations[id]
 	assert_true(died > 0, "some died on the way")
 	var line: String = game.history.back()["text"]
 	assert_true(line.ends_with("%d died on the way" % died), line)
@@ -83,7 +87,10 @@ func test_travel_deaths_count_as_travel_and_add_up_with_the_other_causes() -> vo
 	var born := 0
 	for births: int in game.last_births.values():
 		born += births
-	assert_eq(game.last_deaths[target][GameState.DEATH_TRAVEL], died)
+	var counted_travel := 0
+	for id: int in patch:
+		counted_travel += game.last_deaths[id][GameState.DEATH_TRAVEL]
+	assert_eq(counted_travel, died)
 	assert_eq(game.last_deaths[0][GameState.DEATH_TRAVEL], 0)
 	# The travel deaths came before the skip, so the skip's own change leaves them out.
 	assert_eq(game.total_population() - before, born - (counted - died))

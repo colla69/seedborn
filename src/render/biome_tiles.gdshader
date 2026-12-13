@@ -1,28 +1,36 @@
-// Gives each biome's hex fills a texture made from noise, laid out by the position on the
-// board, so neighbouring hexes of one biome run into each other with no seam.
-// The fill's vertex color is the biome color; UV.x carries the biome's index in
-// HexBoard.BIOME_COLORS, and any other index gets a plain soft noise. The pattern only
-// varies the color's value, by at most PATTERN_STRENGTH, so the biome stays known at a glance.
+// Paints each biome's hex fills in patches of its palette's tones (BiomePalettes), laid out
+// by the position on the board, so neighbouring hexes of one biome run into each other with
+// no seam. The fill's vertex color is the biome's base tone; UV.x carries the biome's index
+// in HexBoard.BIOME_COLORS, and any other index gets a plain soft noise in greys.
+// A pattern's shade picks a tone in bands, with a soft edge of one pixel between them, and
+// fades into the base tone as the board zooms out.
 shader_type canvas_item;
 
-const float PATTERN_STRENGTH = 0.15;
-// Board pixels per pattern unit.
-const float PATTERN_SIZE = 40.0;
+// BiomePalettes.MAX_TONES: the tones per biome in palettes.
+const int TONES = 5;
+// Hex radii per pattern unit, so the texture sits on the land and grows with the hexes.
+// As big as 40 board pixels at HexBoard.DETAIL_RADIUS: 40.0 / 28.0.
+const float PATTERN_SIZE = 1.4285714;
 
 // One offset per biome index, from the world seed, so two planets never look stamped
 // from one tile. Index 10 is for biomes not in HexBoard.BIOME_COLORS.
 uniform vec2 biome_offsets[11];
+// TONES tones per biome index, from darkest to lightest: BiomePalettes.shader_tones().
+uniform vec4 palettes[55];
 // Seconds that waves and lava have moved. The board stops it while the game is paused.
 uniform float flow_time = 0.0;
 // The board's pan in board pixels, so the pattern moves with the hexes.
 uniform vec2 view_offset = vec2(0.0);
+// The board's hex radius in pixels, so the pattern grows with the hexes when they zoom.
+uniform float zoom_radius = 1.0;
 // From 0 to 1, how strong the pattern shows: the board fades it in as it zooms closer.
 uniform float detail = 1.0;
 
+// The point on the map's plane, in hex radii.
 varying vec2 board_position;
 
 void vertex() {
-	board_position = VERTEX + view_offset;
+	board_position = (VERTEX + view_offset) / zoom_radius;
 }
 
 float hash(vec2 p) {
@@ -33,25 +41,26 @@ vec2 hash2(vec2 p) {
 	return vec2(hash(p), hash(p + vec2(37.0, 17.0)));
 }
 
+float corner(vec2 i, vec2 to, vec2 f) {
+	return dot(hash2(i + to) * 2.0 - 1.0, f - to);
+}
+
+// Gradient noise, from about 0 to 1. Value noise goes flat along its grid lines, and the
+// bands would show those as straight edges.
 float noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
-	float bottom = mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x);
-	float top = mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x);
-	return mix(bottom, top, u.y);
+	float bottom = mix(corner(i, vec2(0.0, 0.0), f), corner(i, vec2(1.0, 0.0), f), u.x);
+	float top = mix(corner(i, vec2(0.0, 1.0), f), corner(i, vec2(1.0, 1.0), f), u.x);
+	return clamp(0.5 + mix(bottom, top, u.y), 0.0, 1.0);
 }
 
-// From about 0 to 1.
-float fbm(vec2 p) {
-	float sum = 0.0;
-	float weight = 0.5;
-	for (int octave = 0; octave < 4; octave++) {
-		sum += weight * noise(p);
-		p *= 2.0;
-		weight *= 0.5;
-	}
-	return sum / 0.9375;
+// From about 0 to 1, in broad shapes with a little wobble on their rims and no grain.
+// The second layer turns, so neither lines up with the grid.
+float calm(vec2 p) {
+	vec2 turned = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 2.1 + vec2(13.0, 7.0);
+	return noise(p) * 0.7 + noise(turned) * 0.3;
 }
 
 // x: distance to the nearest cell point, y: the gap to the second nearest,
@@ -78,63 +87,64 @@ vec4 cells(vec2 p) {
 	return vec4(nearest, second - nearest, nearest_id);
 }
 
-// Each pattern returns a shade from -1 (darker) to 1 (lighter).
+// Each pattern returns a shade from -1 (darkest tone) to 1 (lightest tone).
 
-float grass_speckle(vec2 p) {
-	return (hash(floor(p * 7.0)) - 0.5) * 1.2 + (noise(p * 1.5) - 0.5) * 0.8;
+float meadow_patches(vec2 p) {
+	return (calm(p * 0.9) - 0.5) * 3.0;
 }
 
-float rocky_blotches(vec2 p) {
-	return smoothstep(0.45, 0.62, fbm(p * 1.2)) * 1.6 - 0.8 + (hash(floor(p * 5.0)) - 0.5) * 0.4;
+float rocky_ridges(vec2 p) {
+	float ridge = 1.0 - abs(calm(p * 0.7) * 2.0 - 1.0);
+	return (ridge - 0.6) * 2.6;
 }
 
 float dark_mottling(vec2 p) {
-	return (fbm(p * 1.8) - 0.5) * 2.0;
+	return (calm(p * 1.1) - 0.5) * 2.6;
 }
 
 float slow_waves(vec2 p, float t) {
-	float wave = sin(p.y * 2.5 + p.x * 0.6 + noise(p * 0.7 + t * 0.05) * 4.0 - t * 0.8);
-	return wave * 0.7 + (noise(p * 2.0 + vec2(t * 0.1, 0.0)) - 0.5) * 0.6;
+	float wave = sin(p.y * 2.0 + p.x * 0.5 + noise(p * 0.6 + t * 0.05) * 3.0 - t * 0.8);
+	return wave * 0.8 + (noise(p * 0.9 + vec2(t * 0.1, 0.0)) - 0.5) * 0.6;
 }
 
-float fine_cracks(vec2 p) {
-	float gap = cells(p * 1.3).y;
-	float crack = 1.0 - smoothstep(0.0, 0.07, gap);
-	return 0.3 + (noise(p * 3.0) - 0.5) * 0.4 - crack * 1.3;
+float cracked_plates(vec2 p) {
+	vec4 cell = cells(p * 1.3);
+	float crack = 1.0 - smoothstep(0.0, 0.07, cell.y);
+	return 0.2 + (hash(cell.zw) - 0.5) * 0.8 - crack * 1.6;
 }
 
 float glowing_flow(vec2 p, float t) {
 	vec2 drift = vec2(t * 0.08, t * 0.05);
-	float flow = fbm(p * 1.1 + drift + fbm(p * 0.8 - drift) * 1.5);
-	return smoothstep(0.3, 0.75, flow) * 2.0 - 1.0;
+	float flow = calm(p * 1.1 + drift + calm(p * 0.8 - drift) * 1.5);
+	return smoothstep(0.35, 0.7, flow) * 2.0 - 1.0;
 }
 
 float sharp_facets(vec2 p) {
 	vec4 cell = cells(p * 1.1);
 	float edge = 1.0 - smoothstep(0.0, 0.05, cell.y);
-	return (hash(cell.zw) - 0.5) * 1.6 + edge * 0.4;
+	return (hash(cell.zw) - 0.5) * 1.6 + edge * 0.6;
 }
 
 float drifting_ripples(vec2 p, float t) {
-	return sin((p.x + p.y * 0.4) * 4.0 + noise(p * 0.8) * 3.0 - t * 0.3) * 0.7
-		+ (noise(p * 3.0) - 0.5) * 0.4;
+	return sin((p.x + p.y * 0.4) * 3.0 + noise(p * 0.8) * 3.0 - t * 0.3) * 0.8
+		+ (noise(p * 0.9) - 0.5) * 0.5;
 }
 
 float soft_noise(vec2 p) {
-	return (noise(p) - 0.5) * 1.6;
+	return (noise(p) - 0.5) * 2.0;
 }
 
 float shade(int biome, vec2 p, float t) {
 	if (biome == 0) {
-		return grass_speckle(p);
+		return meadow_patches(p);
 	} else if (biome == 1) {
-		return rocky_blotches(p);
+		return rocky_ridges(p);
 	} else if (biome == 2) {
 		return dark_mottling(p);
 	} else if (biome == 3 || biome == 4) {
 		return slow_waves(p, t);
 	} else if (biome == 5) {
-		return fine_cracks(p);
+		return cracked_plates(p);
 	} else if (biome == 6 || biome == 7) {
 		return glowing_flow(p, t);
 	} else if (biome == 8) {
@@ -145,9 +155,20 @@ float shade(int biome, vec2 p, float t) {
 	return soft_noise(p);
 }
 
+// The tone the shade falls in, blended with the next one only across the band's edge,
+// about one pixel wide.
+vec3 banded_tone(int biome, float shade_value) {
+	float band = (clamp(shade_value, -1.0, 1.0) + 1.0) * 0.5 * float(TONES - 1);
+	float lower = min(floor(band), float(TONES - 2));
+	float edge = max(fwidth(band) * 0.5, 0.0001);
+	float upward = smoothstep(0.5 - edge, 0.5 + edge, band - lower);
+	int first = biome * TONES + int(lower);
+	return mix(palettes[first].rgb, palettes[first + 1].rgb, upward);
+}
+
 void fragment() {
 	int biome = clamp(int(UV.x + 0.5), 0, 10);
 	vec2 p = board_position / PATTERN_SIZE + biome_offsets[biome];
-	float amount = clamp(shade(biome, p, flow_time), -1.0, 1.0) * PATTERN_STRENGTH * detail;
-	COLOR = vec4(clamp(COLOR.rgb * (1.0 + amount), 0.0, 1.0), COLOR.a);
+	vec3 tone = banded_tone(biome, shade(biome, p, flow_time));
+	COLOR = vec4(mix(COLOR.rgb, tone, detail), COLOR.a);
 }

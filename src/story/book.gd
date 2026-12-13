@@ -718,7 +718,12 @@ static func _text_of(
 				return ""
 			if entry.get("returning", false):
 				var list_name := "%s_back" % choice
-				return lines.pick(list_name, data["returns"][choice], entry["slots"])
+				var returns: Array = data["returns"][choice]
+				# A return is never left out, or the book jumps from "none of them there" to
+				# "they were still there". Once every return line for that land is told, a
+				# plain move line still puts them back in it without a repeat.
+				if not lines.all_told(returns, entry["slots"]):
+					return lines.pick(list_name, returns, entry["slots"])
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
 			return entry["text"] if _is_kept_beat(entry, game.narration) else ""
@@ -883,6 +888,9 @@ class _Lines:
 		used.append(picked)
 		_used[list_name] = used
 		return _filled(list[picked], slots)
+
+	func all_told(list: Array, slots: Dictionary) -> bool:
+		return list.all(func(line: String) -> bool: return told.has(_filled(line, slots)))
 
 	static func _filled(line: String, slots: Dictionary) -> String:
 		var text := line

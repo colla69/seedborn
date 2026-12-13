@@ -109,7 +109,8 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	var menu: Control = screen.get_node("%ActionMenu")
 	board.region_tapped.emit(7)
 	assert_eq(board.selected, 7)
-	assert_eq(board.lit, RegionMap.neighbors_of(7))
+	for neighbor: int in RegionMap.neighbors_of(7):
+		assert_true(board.lit.has(neighbor), "every neighbour is lit, and the hexes a move reaches")
 	assert_true(not menu.visible, "no menu before a target")
 	board.region_tapped.emit(target)
 	assert_eq(game.populations, {7: 2400}, "tapping a neighbor only opens the menu")
@@ -118,14 +119,14 @@ func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
 	# the stats that weigh most for the trip.
 	assert_eq(
 		screen.get_node("%SpreadChoice").text,
-		"Spread\n1,200 go, 900 arrive, 1,200 stay\nSEN 5 · FER 5 · SPD 5"
+		"Spread\n1,200 go, 900 arrive, 1,200 stay · into 3 hexes\nSEN 5 · FER 5 · SPD 5"
 	)
 	assert_eq(
 		screen.get_node("%MoveChoice").text,
 		"Move\nall 2,400 go, 1,900 arrive\nSEN 5 · STL 5 · SPD 5"
 	)
 	screen.get_node("%SpreadChoice").pressed.emit()
-	assert_eq(game.populations, {7: 1200, target: 900}, "as the menu said")
+	assert_eq(game.populations, {7: 1200, target: 300, 1: 300, 15: 300}, "as the menu said")
 	assert_eq(game.evolution_points, 3, "a spread costs no points")
 	assert_eq(board.selected, -1)
 	assert_true(not menu.visible, "the menu closes after acting")
@@ -181,10 +182,12 @@ func test_spread_and_move_without_points_are_open() -> void:
 	board.region_tapped.emit(1)
 	var spread: Button = screen.get_node("%SpreadChoice")
 	assert_true(not spread.disabled, "0 EP can spread")
-	assert_eq(spread.text, "Spread\n500 go, 300 arrive, 500 stay\nSEN 5 · FER 5 · SPD 5")
+	assert_eq(
+		spread.text, "Spread\n500 go, 300 arrive, 500 stay · into 2 hexes\nSEN 5 · FER 5 · SPD 5"
+	)
 	assert_true(not screen.get_node("%MoveChoice").disabled, "0 EP can move")
 	spread.pressed.emit()
-	assert_eq(game.populations, {0: 500, 1: 300})
+	assert_eq(game.populations, {0: 500, 1: 200, 2: 100})
 	assert_eq(game.evolution_points, 0)
 	screen.free()
 
@@ -205,9 +208,10 @@ func test_a_small_population_cannot_spread_and_says_why() -> void:
 
 func test_tap_where_nothing_can_go_lights_nothing_and_says_why() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
+	# Every other hex is full, so a move, which reaches past the neighbours, has nowhere to end.
 	var populations := {0: GameState.SPREAD_MIN_POPULATION - 1}
-	for neighbor: int in game.region_map.regions[0]["neighbors"]:
-		populations[neighbor] = GameState.MAX_POPULATION
+	for id: int in range(1, game.region_map.regions.size()):
+		populations[id] = GameState.MAX_POPULATION
 	game.populations = populations.duplicate()
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
@@ -260,12 +264,15 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	phone.free()
 
 
-func test_tapping_a_hex_shows_its_fit() -> void:
+## The Map guide has no biome rows, so the tapped hex explains its biome right under its name.
+func test_tapping_a_hex_shows_its_fit_and_its_biome_line_under_it() -> void:
 	var game := GameState.new_game(42, true)
+	game.region_map.regions[7]["biome"] = "shallows"
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(7)
-	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("fit %d%%" % game.fit(7)), info)
+	var lines: PackedStringArray = (screen.get_node("%Info").text as String).split("\n")
+	assert_eq(lines[0], "Shallows — fit %d%%" % game.fit(7))
+	assert_eq(lines[1], "Shallow water along the coast.")
 	screen.free()
 
 
