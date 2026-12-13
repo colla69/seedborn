@@ -16,6 +16,8 @@ const MapGestures := preload("res://src/game/map_gestures.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const GlobeFacing := preload("res://src/render/globe_facing.gd")
 const PlanetGlobeScene := preload("res://src/render/planet_globe.tscn")
+const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
+const HexBoard := preload("res://src/game/hex_board.gd")
 
 ## Seconds the board and the globe take to cross-fade into each other.
 const FADE_SECONDS := 0.3
@@ -35,6 +37,10 @@ var _pinch := 1.0
 var _fade: Tween
 var _gestures := MapGestures.new()
 var _globe: Node3D = PlanetGlobeScene.instantiate()
+## The board's find-species button, which the globe covers: this one stands in its place.
+var _find_species: Button = FindSpeciesButton.new()
+## The turn find_species() starts. A drag stops it where it is.
+var _turning: Tween
 
 
 func _init(board: Control, game: RefCounted) -> void:
@@ -56,6 +62,14 @@ func _init(board: Control, game: RefCounted) -> void:
 	viewport.add_child(_globe)
 	view.add_child(viewport)
 	add_child(view)
+	var board_find: Button = board.get_node("FindSpeciesButton")
+	_find_species.place_under_compass(HexBoard.COMPASS_GAP)
+	_find_species.visible = board_find.visible
+	board_find.visibility_changed.connect(
+		func() -> void: _find_species.visible = board_find.visible
+	)
+	_find_species.pressed.connect(find_species)
+	add_child(_find_species)
 	_gestures.panned.connect(_spin)
 	_gestures.zoomed.connect(_on_zoomed)
 	board.pinched_past_far.connect(show_globe)
@@ -72,6 +86,7 @@ func show_globe() -> void:
 		return
 	shown = true
 	_pinch = 1.0
+	_stop_turning()
 	_globe.show_planet(_game.planet, _game.world_seed, _game.region_map, _game.populations.keys())
 	_face(GlobeFacing.turn_toward(MapPlane.map_spot(_board.view_center())))
 	modulate.a = 0.0
@@ -85,6 +100,7 @@ func show_board() -> void:
 	if not shown:
 		return
 	shown = false
+	_stop_turning()
 	_board.show_far(facing_spot())
 	_cross_fade(self, _board).chain().tween_callback(hide)
 
@@ -94,12 +110,40 @@ func facing_spot() -> Vector2:
 	return GlobeFacing.spot_facing(turn)
 
 
+## Turns the globe, in FindSpeciesButton.GLIDE_SECONDS, so the region where most of the
+## species lives faces the player.
+func find_species() -> void:
+	var home := FindSpeciesButton.home_of(_game.populations)
+	if home < 0:
+		return
+	var end := GlobeFacing.turn_toward(MapPlane.hex_center(home))
+	_stop_turning()
+	if not is_inside_tree():
+		_face(end)
+		return
+	_turning = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_turning.tween_method(_turn_step.bind(turn, end), 0.0, 1.0, FindSpeciesButton.GLIDE_SECONDS)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if _gestures.handle(event):
 		accept_event()
 
 
+## One step of find_species(): done, from 0 to 1, of the way from the turn start to end, the
+## short way around.
+func _turn_step(done: float, start: Vector2, end: Vector2) -> void:
+	_face(Vector2(wrapf(lerp_angle(start.x, end.x, done), -PI, PI), lerpf(start.y, end.y, done)))
+
+
+func _stop_turning() -> void:
+	if _turning != null:
+		_turning.kill()
+		_turning = null
+
+
 func _spin(shift: Vector2) -> void:
+	_stop_turning()
 	_face(GlobeFacing.dragged(turn, shift.x * TURN_PER_PIXEL, shift.y * TURN_PER_PIXEL))
 
 
