@@ -12,11 +12,8 @@ export async function openGame(page) {
   await expect.poll(async () => "IntroSkipButton" in (await state(page)).buttons).toBe(true);
   await tapButton(page, "IntroSkipButton");
   await expect.poll(async () => "IntroSkipButton" in (await state(page)).buttons).toBe(false);
-  // Seed 42 announces a volcano on the first turn. Its choice popup covers the map until
-  // it is answered.
-  await expect.poll(async () => "StayButton" in (await state(page)).buttons).toBe(true);
-  await tapButton(page, "StayButton");
-  await expect.poll(async () => "StayButton" in (await state(page)).buttons).toBe(false);
+  // On the 64 × 40 map, seed 42 opens with no event choice, so no popup covers the map.
+  expect("StayButton" in (await state(page)).buttons).toBe(false);
 }
 
 export async function state(page) {

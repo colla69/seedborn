@@ -7,6 +7,8 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 ## TEST_SEED in web-tests/game.mjs.
 const WEB_TEST_SEED := 42
+## The browser plays the game's own map, so these tests do too.
+const FULL_MAP := true
 
 
 func test_the_state_names_the_screen_and_its_visible_buttons() -> void:
@@ -42,6 +44,13 @@ func test_the_web_test_seed_has_a_tree_that_scrolls_only_up_and_down() -> void:
 	assert_true(down.max_value - down.page > 0, "scrolls up and down")
 	assert_true(across.max_value - across.page <= 0, "fits the width")
 	phone.free()
+
+
+## openGame in web-tests/game.mjs expects no event choice over the map at the start. When
+## seed 42 still opened with a volcano choice from the 30-hex map, every browser test broke.
+func test_the_web_test_seed_opens_with_no_choice() -> void:
+	var game := GameState.new_game(WEB_TEST_SEED, true)
+	assert_eq(game.pending_choice, -1)
 
 
 ## The hook reads the page address through JavaScriptBridge, which a headless run cannot
