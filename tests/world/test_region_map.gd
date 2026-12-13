@@ -180,6 +180,21 @@ func test_bad_biome_fields_are_errors() -> void:
 	assert_eq(BiomeCatalog.from_data([_biome({}), _biome({})]).errors.size(), 1)
 
 
+func test_a_biome_without_a_line_is_an_error() -> void:
+	var expected: Array[String] = ["test_bog: line is empty"]
+	var entry := _biome({})
+	entry.erase("line")
+	assert_eq(BiomeCatalog.from_data([entry]).errors, expected)
+	assert_eq(BiomeCatalog.from_data([_biome({"line": " "})]).errors, expected)
+
+
+func test_every_shipped_biome_has_a_line() -> void:
+	var text := FileAccess.get_file_as_string(BiomeCatalog.DEFAULT_PATH)
+	var entries: Array = JSON.parse_string(text)
+	for entry: Dictionary in entries:
+		assert_true(not str(entry.get("line", "")).strip_edges().is_empty(), entry["id"])
+
+
 func test_a_biome_without_a_trait_that_opens_it_is_an_error() -> void:
 	var expected: Array[String] = ["test_bog: opened_by must be a non-empty list of trait ids"]
 	var entry := _biome({})
@@ -211,6 +226,7 @@ func _biome(overrides: Dictionary) -> Dictionary:
 	var entry := {
 		"id": "test_bog",
 		"name": "Test Bog",
+		"line": "Wet ground for tests.",
 		"requires": {"light": {"max": 2}},
 		"modifiers": {"light": -1},
 		"opened_by": ["fin_tail"],
