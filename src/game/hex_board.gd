@@ -794,17 +794,23 @@ func _draw_detail() -> void:
 		return
 	var radius := _radius()
 	var font := get_theme_default_font()
-	for hex: Dictionary in visible_hexes():
+	var hexes := visible_hexes()
+	# Every border first: a border reaches into the hex across, and at the map's seam that
+	# hex comes earlier in the list, so its marks would end up under the border.
+	for hex: Dictionary in hexes:
+		var id: int = hex["id"]
+		var center: Vector2 = hex["center"]
+		var outline := MapPlane.corners(center, radius)
+		for side: int in border_sides(id):
+			_draw_border(id, side, drawn_side(side, center), outline)
+	for hex: Dictionary in hexes:
 		var id: int = hex["id"]
 		var center: Vector2 = hex["center"]
 		# The marks place themselves around center_of(id), the copy nearest the board's
 		# center; the shift moves them onto this copy.
 		var home := center_of(id)
 		_detail.draw_set_transform(center - home)
-		var outline := MapPlane.corners(home, radius)
-		_draw_tints(_detail, id, outline)
-		for side: int in border_sides(id):
-			_draw_border(id, side, drawn_side(side, center), outline)
+		_draw_tints(_detail, id, MapPlane.corners(home, radius))
 		_draw_outlines(_detail, id, radius)
 		_draw_marks(_detail, id, radius, font)
 	_detail.draw_set_transform(Vector2.ZERO)

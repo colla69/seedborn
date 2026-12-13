@@ -57,17 +57,13 @@ func test_water_comes_before_heat_and_heat_before_height() -> void:
 
 func test_a_biome_not_in_the_table_is_low_dust() -> void:
 	assert_eq(BiomeBorders.height("ocean"), BiomeBorders.LOW)
-	assert_eq(
-		BiomeBorders.material_color("ocean"), BiomeBorders.MATERIAL_COLORS["dust"]
-	)
+	assert_eq(BiomeBorders.material_color("ocean"), BiomeBorders.MATERIAL_COLORS["dust"])
 	assert_eq(BiomeBorders.kind("ocean", "dust_desert"), BiomeBorders.BLEND)
 
 
 func test_every_material_has_a_colour() -> void:
 	for biome: String in BIOMES:
-		assert_true(
-			BiomeBorders.MATERIAL_COLORS.has(BiomeBorders.MATERIAL[biome]), biome
-		)
+		assert_true(BiomeBorders.MATERIAL_COLORS.has(BiomeBorders.MATERIAL[biome]), biome)
 
 
 func test_the_high_side_is_the_higher_biome_either_way() -> void:
