@@ -18,6 +18,9 @@ const REGIONAL_GAP_MIN := 4
 const REGIONAL_GAP_MAX := 7
 const GLOBAL_GAP_MIN := 20
 const GLOBAL_GAP_MAX := 30
+## The regions of the map that the sizes in data/events.json were tuned on, before the big
+## map. An event's size grows with the map, so it hits about the same share of it.
+const TUNED_MAP_REGIONS := 30
 
 static var _catalog: RefCounted
 
@@ -112,26 +115,44 @@ static func _entry(event: Dictionary, start_turn: int, regions: Array[int]) -> D
 	}
 
 
+## The event's size bound, "min" or "max", scaled from TUNED_MAP_REGIONS to the map.
+static func scaled_size(event: Dictionary, bound: String, map: RefCounted) -> int:
+	var scale: float = map.regions.size() / float(TUNED_MAP_REGIONS)
+	return maxi(1, roundi(int(event["size"][bound]) * scale))
+
+
 ## Starts on a random region from _starts and grows one neighbor of the event's biomes
 ## at a time, up to a drawn size. The patch stays smaller, but never below the minimum
 ## size, when its biomes run out.
 static func _place(
 	rng: SeedRng, event: Dictionary, map: RefCounted, is_candidate: Dictionary, starts: Array[int]
 ) -> Array[int]:
-	var size := rng.next_range(int(event["size"]["min"]), int(event["size"]["max"]))
+	var size := rng.next_range(scaled_size(event, "min", map), scaled_size(event, "max", map))
 	var patch: Array[int] = [rng.pick(starts)]
-	while patch.size() < size:
-		var edge: Array[int] = []
-		for id: int in patch:
-			for other: int in map.regions[id]["neighbors"]:
-				if is_candidate.has(other) and not patch.has(other) and not edge.has(other):
-					edge.append(other)
-		if edge.is_empty():
-			break
-		edge.sort()
-		patch.append(rng.pick(edge))
+	var in_patch := {patch[0]: true}
+	# The edge is kept as the patch grows, not found again on each step: a patch on the full
+	# map grows to hundreds of regions.
+	var edge := {}
+	_add_edge(patch[0], map, is_candidate, in_patch, edge)
+	while patch.size() < size and not edge.is_empty():
+		var sorted: Array[int] = []
+		sorted.assign(edge.keys())
+		sorted.sort()
+		var next: int = rng.pick(sorted)
+		patch.append(next)
+		in_patch[next] = true
+		edge.erase(next)
+		_add_edge(next, map, is_candidate, in_patch, edge)
 	patch.sort()
 	return patch
+
+
+static func _add_edge(
+	id: int, map: RefCounted, is_candidate: Dictionary, in_patch: Dictionary, edge: Dictionary
+) -> void:
+	for other: int in map.regions[id]["neighbors"]:
+		if is_candidate.has(other) and not in_patch.has(other):
+			edge[other] = true
 
 
 ## The candidate regions whose connected group of candidates is at least the event's
@@ -139,7 +160,7 @@ static func _place(
 static func _starts(event: Dictionary, map: RefCounted, is_candidate: Dictionary) -> Array[int]:
 	var candidates: Array[int] = []
 	candidates.assign(is_candidate.keys())
-	var min_size := int(event["size"]["min"])
+	var min_size := scaled_size(event, "min", map)
 	# Each group is walked once, not once for each of its regions: a new game draws over 30
 	# events, and the walk per region made a third of a second of every test that starts one.
 	var group_size := {}

@@ -104,7 +104,8 @@ func test_radiation_storms_come_more_often_under_high_radiation() -> void:
 
 func _check_regional(regions: Array[int], event: Dictionary, map: RefCounted, at: String) -> void:
 	var size := regions.size()
-	assert_true(size >= int(event["size"]["min"]) and size <= int(event["size"]["max"]), at)
+	var low := EventSchedule.scaled_size(event, "min", map)
+	assert_true(size >= low and size <= EventSchedule.scaled_size(event, "max", map), at)
 	for id: int in regions:
 		if event.has("biomes"):
 			assert_true(event["biomes"].has(map.regions[id]["biome"]), at)
