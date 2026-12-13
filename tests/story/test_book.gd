@@ -171,6 +171,43 @@ func test_the_book_tells_no_sentence_twice() -> void:
 			told.append(text)
 
 
+## Seed 5 lost Mist Dome to drift five times, and data/book.json has four drift lines, so
+## the book told "Where they lived, nothing asked for Mist Dome, and it was lost." twice.
+## A loss with all its lines told is told in the narration's own words, or not at all.
+func test_a_trait_lost_more_often_than_its_lines_is_never_told_lost_alike_twice() -> void:
+	var game := GameState.new_game(42, true)
+	var drift_lines: Array = (
+		JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))["choices"]["drift"]
+	)
+	var record: Array[Dictionary] = game.narration.record
+	for loss: int in drift_lines.size() + 2:
+		var turn: int = game.turn + 3 * loss
+		var slots := {"trait": "Mist Dome"}
+		record.append({"kind": Narration.RECORD_CHOICE, "turn": turn, "choice": "drift", "slots": slots})
+		record.append(
+			{
+				"kind": Narration.RECORD_BEAT,
+				"thread": Narration.DRIFT_THREAD,
+				"subject": -1,
+				"beat": "close",
+				"fact": "any",
+				"slots": slots,
+				"text": "Mist Dome was lost, time %d." % loss,
+				"turn": turn,
+			}
+		)
+	var told: Array[String] = []
+	var losses := 0
+	for sentence: Dictionary in Book.sentences(game):
+		var text: String = sentence["text"]
+		if not text.contains("Mist Dome"):
+			continue
+		losses += 1
+		assert_true(not told.has(text), "told twice: %s" % text)
+		told.append(text)
+	assert_eq(losses, drift_lines.size() + 2, str(told))
+
+
 ## Seed 42 grew Sulfur Tail to reach the Deep Caves and fled into them on the turn it woke,
 ## and its book then told "they could reach the edge of the Deep Caves, and no further":
 ## the trait was told before the flee's warning, and the closed land after it. A land the

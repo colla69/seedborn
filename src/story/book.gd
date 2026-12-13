@@ -6,7 +6,8 @@
 ## spread or move that opens a region thread on its region is told by that thread's open
 ## beat, in the choice's place. Any other spread or move is kept only into a region the
 ## book has not named yet. A line of data/book.json whose text the book told already is
-## picked only when its list has no other. A thread with a "book" list in data/threads.json
+## picked only when its list has no other; a shed or drift is then told in the narration's
+## own line, or left out when that was told too. A thread with a "book" list in data/threads.json
 ## keeps only the beats it lists.
 ##
 ## So the chapter reads as a story and not a list (issue #185):
@@ -151,6 +152,8 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			text = told_entry["text"]
 		else:
 			text = _text_of(entry, data, lines, game)
+		if lines.told.has(text) and LOSS_CHOICES.has(entry.get("choice", "")):
+			text = _untold_loss_beat(narration, index, lines)
 		var once_key := _once_key(entry, narration)
 		if text.is_empty() or told_once.has(once_key):
 			continue
@@ -493,6 +496,24 @@ static func _first_into(land: int, index: int, narration: RefCounted, plan: Dict
 				if narration.region_of(entry) == land and _is_kept_beat(entry, narration):
 					return later
 	return -1
+
+
+## The narration's own line for the loss choice at index: the beat of its thread on the same
+## turn, for the same trait. "" when there is none or the book told it already. A trait lost
+## more often than its list has lines would else be told lost in the same words twice: seed
+## 5 lost Mist Dome to drift five times.
+static func _untold_loss_beat(narration: RefCounted, index: int, lines: _Lines) -> String:
+	var loss: Dictionary = narration.record[index]
+	for entry: Dictionary in narration.record.slice(index + 1):
+		if entry["turn"] != loss["turn"]:
+			break
+		if (
+			entry["kind"] == Narration.RECORD_BEAT
+			and entry["thread"] == loss["choice"]
+			and entry["slots"].get("trait", "") == loss["slots"]["trait"]
+		):
+			return "" if lines.told.has(entry["text"]) else entry["text"]
+	return ""
 
 
 static func _picked(text: Dictionary, data: Dictionary, lines: _Lines) -> String:
