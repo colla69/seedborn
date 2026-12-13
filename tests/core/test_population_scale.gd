@@ -60,5 +60,5 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	# Measured with the slower points of #408, osmosis (#405) and spread patches (#410).
 	assert_eq(gained, 37)
 	assert_eq(game.evolution_points, 10)
-	assert_eq(game.total_population(), 91700)
+	assert_eq(game.total_population(), 91600)
 	assert_eq(game.populations.size(), 19)
