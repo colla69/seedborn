@@ -25,6 +25,7 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BIOME_TILES := preload("res://src/render/biome_tiles.gdshader")
+const BorderStrip := preload("res://src/render/border_strip.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 
@@ -284,6 +285,8 @@ var _flow_time: float = 0.0
 var _biomes: Dictionary = {}
 ## Biome id → the flat fill the planet gives it, the middle tone of its palette.
 var _biome_colors: Dictionary = BIOME_COLORS
+## The seed the borders wobble by.
+var _world_seed: int = 0
 ## The hex fills, drawn behind the board with the biome shader, so the board's overlays,
 ## lines and marks stay above the texture.
 var _fills := Control.new()
@@ -357,6 +360,7 @@ func _init() -> void:
 ## Without a planet, the board shows the water planet's base colours.
 func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -> void:
 	_regions = region_map.regions
+	_world_seed = world_seed
 	_biomes = {}
 	for region: Dictionary in _regions:
 		_biomes[region["id"]] = region["biome"]
@@ -805,21 +809,42 @@ func _draw_detail() -> void:
 		return
 	var radius := _radius()
 	var font := get_theme_default_font()
-	for hex: Dictionary in visible_hexes():
+	var hexes := visible_hexes()
+	# Every border first: a border reaches into the hex across, and at the map's seam that
+	# hex comes earlier in the list, so its marks would end up under the border.
+	for hex: Dictionary in hexes:
+		var id: int = hex["id"]
+		var center: Vector2 = hex["center"]
+		var outline := MapPlane.corners(center, radius)
+		for side: int in border_sides(id):
+			_draw_border(id, side, drawn_side(side, center), outline)
+	for hex: Dictionary in hexes:
 		var id: int = hex["id"]
 		var center: Vector2 = hex["center"]
 		# The marks place themselves around center_of(id), the copy nearest the board's
 		# center; the shift moves them onto this copy.
 		var home := center_of(id)
 		_detail.draw_set_transform(center - home)
-		var outline := MapPlane.corners(home, radius)
-		_draw_tints(_detail, id, outline)
-		for side: int in border_sides(id):
-			var drawn := drawn_side(side, center)
-			_detail.draw_line(outline[drawn], outline[drawn + 1], EDGE_COLOR, EDGE_WIDTH)
+		_draw_tints(_detail, id, MapPlane.corners(home, radius))
 		_draw_outlines(_detail, id, radius)
 		_draw_marks(_detail, id, radius, font)
 	_detail.draw_set_transform(Vector2.ZERO)
+
+
+## The wobbly border to the hex across the side, or a plain line at the map's rim. It
+## reads both biomes now, so a hex an event changed redraws its borders.
+func _draw_border(id: int, side: int, drawn: int, outline: PackedVector2Array) -> void:
+	var across := MapPlane.neighbour_across(id, side)
+	if across < 0:
+		_detail.draw_line(outline[drawn], outline[drawn + 1], EDGE_COLOR, EDGE_WIDTH)
+		return
+	var biomes := PackedStringArray([_biomes.get(id, ""), _biomes.get(across, "")])
+	var fills := PackedColorArray()
+	for biome: String in biomes:
+		fills.append(_biome_colors.get(biome, UNKNOWN_BIOME_COLOR))
+	var ends := outline.slice(drawn, drawn + 2)
+	var center := (outline[0] + outline[3]) / 2.0
+	BorderStrip.draw(_detail, _world_seed, id, side, ends, center, biomes, fills)
 
 
 ## A hex far out: an event's tint or outline, a white dot where the species lives and a
