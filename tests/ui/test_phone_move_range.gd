@@ -24,9 +24,33 @@ func test_a_hex_three_steps_away_is_lit_and_offers_only_move() -> void:
 	await Phone.lay_out()
 	assert_true(screen.get_node("%SpreadChoice").visible)
 	assert_true(screen.get_node("%SpreadChoice").disabled, "a spread reaches only a neighbour")
+	assert_true(
+		screen.get_node("%SpreadChoice").text.contains("reaches only next door"),
+		"the disabled Spread says why, not the numbers of a spread that cannot happen"
+	)
 	assert_true(not screen.get_node("%MoveChoice").disabled, "a move reaches it")
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
+	phone.free()
+
+
+func test_a_tap_on_a_held_hex_two_steps_away_selects_it() -> void:
+	var game := OpenMap.all_open(GameState.new_game(42, true))
+	game.rivals = [] as Array[Dictionary]
+	var from: int = game.populations.keys()[0]
+	var far := _three_steps_from(game, from)
+	assert_true(far >= 0, "the map has a hex three steps away")
+	game.populations[far] = game.populations[from]
+	assert_true(MoveRange.reachable(game, from).has(far), "a move reaches the held far hex")
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	board.region_tapped.emit(from)
+	board.region_tapped.emit(far)
+	await Phone.lay_out()
+	assert_eq(board.selected, far, "the tap selects the held far hex")
+	assert_true(not screen.get_node("%ActionMenu").visible, "no menu opens")
 	phone.free()
 
 

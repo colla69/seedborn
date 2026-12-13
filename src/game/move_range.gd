@@ -32,5 +32,15 @@ static func reachable(game: RefCounted, from_id: int) -> Array[int]:
 	return ends
 
 
+## The hexes the map lights for from_id: every hex a move reaches and every neighbour a
+## spread reaches, each once.
+static func lit(game: RefCounted, from_id: int) -> Array[int]:
+	var hexes := reachable(game, from_id)
+	for neighbor: int in game.region_map.regions[from_id]["neighbors"]:
+		if game.can_spread(from_id, neighbor) and not hexes.has(neighbor):
+			hexes.append(neighbor)
+	return hexes
+
+
 static func _passable(game: RefCounted, region_id: int) -> bool:
 	return game.is_open(region_id) and not Niche.competitor_at(game, region_id)

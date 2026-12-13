@@ -807,10 +807,7 @@ func _event_name(event: Dictionary) -> String:
 func _show_selection() -> void:
 	var lit: Array[int] = []
 	if _selected >= 0:
-		lit = GameState.MoveRange.reachable(_game, _selected)
-		for neighbor: int in _game.region_map.regions[_selected]["neighbors"]:
-			if _game.can_spread(_selected, neighbor) and not lit.has(neighbor):
-				lit.append(neighbor)
+		lit = GameState.MoveRange.lit(_game, _selected)
 	_board.show_selection(_selected, lit)
 	_show_way_out()
 	if _target < 0:
@@ -890,6 +887,8 @@ func _fight_detail() -> String:
 
 ## Why a spread from _selected to _target cannot happen, or "" when it can.
 func _spread_blocker() -> String:
+	if not _game.region_map.regions[_selected]["neighbors"].has(_target):
+		return "reaches only next door"
 	if not _game.is_open(_target):
 		return _closed_detail()
 	if _game.populations.get(_selected, 0) < GameState.SPREAD_MIN_POPULATION:
@@ -951,7 +950,8 @@ func _closed_detail() -> String:
 
 func _is_target_of_selected(region_id: int) -> bool:
 	var neighbors: Array = _game.region_map.regions[_selected]["neighbors"]
-	return neighbors.has(region_id) or _board.lit.has(region_id)
+	var far_free: bool = _board.lit.has(region_id) and not _game.populations.has(region_id)
+	return neighbors.has(region_id) or far_free
 
 
 func _region_info(region_id: int) -> String:
