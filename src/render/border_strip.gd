@@ -60,11 +60,11 @@ static func draw(
 		BiomeBorders.CLIFF:
 			_draw_cliff(canvas, line, out * radius, biomes, fills)
 		BiomeBorders.BLEND:
-			var rng := _stream(world_seed, region_id, side)
+			var counts := teeth_counts(world_seed, region_id, side)
 			var here := BiomeBorders.material_color(a)
 			var across := BiomeBorders.material_color(b)
-			_draw_teeth(canvas, line, out * radius, here, 0.25, rng)
-			_draw_teeth(canvas, line, -out * radius, across, 0.75, rng)
+			_draw_teeth(canvas, line, out * radius, here, 0.25, counts[0])
+			_draw_teeth(canvas, line, -out * radius, across, 0.75, counts[1])
 
 
 ## The side from corner from to corner to, with INNER_POINTS points between, each pushed
@@ -83,10 +83,21 @@ static func wobble(
 	return points
 
 
+## The number of teeth on each side of a blend. The teeth have their own stream, so
+## their count does not follow from the wobble's draws.
+static func teeth_counts(world_seed: int, region_id: int, side: int) -> Array[int]:
+	var rng := SeedRng.new(SeedRng.derive(_side_seed(world_seed, region_id, side), "teeth"))
+	return [rng.next_range(MIN_TEETH, MAX_TEETH), rng.next_range(MIN_TEETH, MAX_TEETH)]
+
+
 ## One stream per hex side, labelled by the lower region id and its side.
 static func _stream(world_seed: int, region_id: int, side: int) -> SeedRng:
+	return SeedRng.new(_side_seed(world_seed, region_id, side))
+
+
+static func _side_seed(world_seed: int, region_id: int, side: int) -> int:
 	var border := SeedRng.derive(world_seed, "border")
-	return SeedRng.new(SeedRng.derive(border, "%d:%d" % [region_id, side]))
+	return SeedRng.derive(border, "%d:%d" % [region_id, side])
 
 
 ## Paints the area between the straight side and the wobbly line in the base colour of
@@ -185,9 +196,8 @@ static func _draw_teeth(
 	into: Vector2,
 	color: Color,
 	stagger: float,
-	rng: SeedRng
+	count: int
 ) -> void:
-	var count := rng.next_range(MIN_TEETH, MAX_TEETH)
 	var tangent := (line[line.size() - 1] - line[0]) * TOOTH_BASE
 	for tooth: int in count:
 		var along := (tooth + stagger) / count
