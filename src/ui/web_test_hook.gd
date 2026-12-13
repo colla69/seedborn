@@ -64,6 +64,8 @@ static func state_of(screen: Control) -> Dictionary:
 	if scroll_node != null:
 		scroll = [scroll_node.scroll_horizontal, scroll_node.scroll_vertical]
 	var state := {"screen": String(screen.name), "scroll": scroll, "buttons": buttons}
+	# Frames drawn since the start, so a test can count frames per second.
+	state["frames"] = Engine.get_frames_drawn()
 	# The map's zoom, as its hex radius in viewport pixels, so a test can see a pinch work.
 	var board := screen.find_child("Board", true, false)
 	if board != null and "zoom_radius" in board:

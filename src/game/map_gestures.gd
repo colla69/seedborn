@@ -1,13 +1,16 @@
 ## Turns touches and the mouse on the map board into pans, zooms and taps.
 ##
 ## One finger drags the map, two pinch it, and a finger that lifts without a drag taps.
-## On a computer the mouse does the same, and its wheel zooms.
+## On a computer the mouse does the same, and its wheel zooms: each notch adds to a target
+## zoom, and the zoom glides there over WHEEL_GLIDE_SECONDS, frame by frame in advance().
 ##
 ## Usage:
 ##     var gestures := MapGestures.new()
 ##     gestures.panned.connect(board.pan)
 ##     if gestures.handle(event):
 ##         accept_event()
+##     # In the owner's _process:
+##     gestures.advance(delta)
 extends RefCounted
 
 ## The map moves by shift px.
@@ -16,11 +19,15 @@ signal panned(shift: Vector2)
 signal zoomed(factor: float, at: Vector2)
 ## A finger or the mouse lifted at, without a drag.
 signal tapped(at: Vector2)
+## The last finger lifted, or the wheel's glide ended: nothing moves the map any more.
+signal released
 
 ## How far, in px, a finger or the mouse moves before a press drags instead of taps.
 const DRAG_THRESHOLD := 12.0
 ## How much one wheel step zooms.
 const WHEEL_STEP := 1.15
+## Seconds the zoom takes to glide to the wheel's target, counted from the last notch.
+const WHEEL_GLIDE_SECONDS := 0.15
 
 ## Finger index → position, for the fingers down.
 var _fingers: Dictionary = {}
@@ -29,6 +36,10 @@ var _dragged := false
 var _mouse_down := false
 var _pinch_distance: float = 0.0
 var _pinch_middle := Vector2.ZERO
+## The zoom the wheel's glide still has to go, as the log of a zoom factor.
+var _wheel_left := 0.0
+var _wheel_seconds_left := 0.0
+var _wheel_at := Vector2.ZERO
 
 
 ## Whether the event was one of the map's gestures.
@@ -53,6 +64,20 @@ func handle(event: InputEvent) -> bool:
 	return true
 
 
+## Moves the wheel's glide on by delta seconds.
+func advance(delta: float) -> void:
+	if _wheel_seconds_left <= 0.0:
+		return
+	var share := minf(delta / _wheel_seconds_left, 1.0)
+	var step := _wheel_left * share
+	_wheel_left -= step
+	_wheel_seconds_left -= delta
+	zoomed.emit(exp(step), _wheel_at)
+	if _wheel_seconds_left <= 0.0:
+		_wheel_left = 0.0
+		released.emit()
+
+
 func _on_touch(touch: InputEventScreenTouch) -> void:
 	if touch.pressed:
 		_fingers[touch.index] = touch.position
@@ -70,6 +95,8 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 		_start_pinch()
 	if was_tap:
 		tapped.emit(touch.position)
+	if _fingers.is_empty():
+		released.emit()
 
 
 func _on_finger_drag(drag: InputEventScreenDrag) -> void:
@@ -99,9 +126,9 @@ func _start_pinch() -> void:
 
 func _on_mouse_button(button: InputEventMouseButton) -> void:
 	if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
-		zoomed.emit(WHEEL_STEP, button.position)
+		_wheel(log(WHEEL_STEP), button.position)
 	elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:
-		zoomed.emit(1.0 / WHEEL_STEP, button.position)
+		_wheel(-log(WHEEL_STEP), button.position)
 	elif button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
 		_mouse_down = true
 		_press_at = button.position
@@ -110,6 +137,12 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 		_mouse_down = false
 		if not _dragged:
 			tapped.emit(button.position)
+
+
+func _wheel(notch: float, at: Vector2) -> void:
+	_wheel_left += notch
+	_wheel_seconds_left = WHEEL_GLIDE_SECONDS
+	_wheel_at = at
 
 
 ## One finger or the mouse moved to at, by relative since the last move. Once it has gone

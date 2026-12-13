@@ -16,8 +16,10 @@
 extends Control
 
 signal region_tapped(region_id: int)
-## The player pinched out past the farthest zoom, by PINCH_TO_GLOBE, to see the globe.
-signal pinched_past_far
+## The player pinched out past the farthest zoom, by factor, which the globe takes over.
+signal pinched_past_far(factor: float)
+## The last finger lifted, or the wheel's glide ended.
+signal released
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
@@ -42,20 +44,6 @@ const UNKNOWN_BIOME_INDEX := 10
 ## How far the seed may shift each biome's texture, in pattern units. Small, since the
 ## shader's sin-based hash loses precision on phone GPUs for large positions.
 const TILE_SHIFT_RANGE := 64
-## The hex across each side of a pointy-top hex, as offsets (column on an even row, row,
-## column on an odd row). Side i runs from corner i to corner i + 1 of corners(). Odd rows
-## sit half a hex to the right, so a diagonal neighbour's column depends on the row.
-const SIDE_NEIGHBOURS: Array[Vector3i] = [
-	Vector3i(0, -1, 1),
-	Vector3i(1, 0, 1),
-	Vector3i(0, 1, 1),
-	Vector3i(-1, 1, 0),
-	Vector3i(-1, 0, -1),
-	Vector3i(-1, -1, 0),
-]
-## The side numbers of a hex mirrored top to bottom: north-east and south-east swap, and so
-## do south-west and north-west.
-const MIRRORED_SIDES: Array[int] = [2, 1, 0, 5, 4, 3]
 const LIT_COLOR := Color("ffe14d")
 ## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
 ## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
@@ -231,11 +219,11 @@ const SHARED_SCALE := 0.5
 ## The hex radius in px, center to corner, close in. Far out, the whole map's width fills
 ## the board: min_radius().
 const ZOOM_MAX_RADIUS := 70.0
-## From this hex radius up, the board draws textures, edges, numbers and every mark. Below
-## it, only flat biome colours, dots and the event marks.
+## Around this hex radius the detail fades in: textures, edges, numbers and every mark, over
+## the far map's flat colours, dots and event marks. It fades over DETAIL_RADIUS × (1 ±
+## DETAIL_BAND), driven by the zoom.
 const DETAIL_RADIUS := 28.0
-## How far, as a zoom factor, a pinch goes past the farthest zoom to show the globe.
-const PINCH_TO_GLOBE := 0.8
+const DETAIL_BAND := 0.2
 ## The compass button's gap to the board's top right corner, in px.
 const COMPASS_GAP := 8.0
 
@@ -276,6 +264,8 @@ var lift: float = 1.0:
 var time_flows: bool = true
 ## The hex radius in px, from min_radius() to ZOOM_MAX_RADIUS.
 var zoom_radius: float = ZOOM_MAX_RADIUS
+## True while the globe shows: the board passes the pinch still on it to the globe.
+var globe_shown := false
 
 var _fight_tween: Tween
 ## The hexes of the newest fights, outlined while fight_glow fades.
@@ -307,8 +297,8 @@ var _pulse_time: float = 0.0
 var _view := Vector2.ZERO
 ## A hex focus() could not center yet, since the board had no size: it does on resize.
 var _pending_focus: int = -1
-## How far the player has pinched out past the farthest zoom, as a zoom factor.
-var _past_far := 1.0
+## Edges, tints, outlines and marks, over the far map's dots, at detail_alpha().
+var _detail := Control.new()
 var _gestures := MapGestures.new()
 var _compass: Button = CompassButton.new()
 var _find_species: Button = FindSpeciesButton.new()
@@ -327,7 +317,8 @@ func _init() -> void:
 	_fills.material = _tile_material
 	_fills.draw.connect(_draw_fills)
 	add_child(_fills)
-	for layer: Control in [_lifted, _lifted_fill, _lifted_marks]:
+	_detail.draw.connect(_draw_detail)
+	for layer: Control in [_detail, _lifted, _lifted_fill, _lifted_marks]:
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_lifted_fill.material = _tile_material
@@ -336,6 +327,7 @@ func _init() -> void:
 	_lifted_marks.draw.connect(_draw_lifted_marks)
 	_lifted.add_child(_lifted_fill)
 	_lifted.add_child(_lifted_marks)
+	add_child(_detail)
 	add_child(_lifted)
 	_compass.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_compass.offset_left = -CompassButton.SIDE - COMPASS_GAP
@@ -346,6 +338,7 @@ func _init() -> void:
 	_gestures.panned.connect(pan)
 	_gestures.zoomed.connect(zoom_by)
 	_gestures.tapped.connect(_tap)
+	_gestures.released.connect(released.emit)
 	add_child(_compass)
 	_find_species.place_under_compass(COMPASS_GAP)
 	_find_species.visible = false
@@ -414,10 +407,16 @@ func is_flipped() -> bool:
 	return MapPlane.sheet_of(view_center().y) % 2 != 0
 
 
-## Whether the board draws textures, edges, numbers and every mark: at or above
-## DETAIL_RADIUS.
+## At or above DETAIL_RADIUS, where the lifted hex switches to its detail.
 func detailed() -> bool:
 	return zoom_radius >= DETAIL_RADIUS
+
+
+## How strongly the detail shows: 0 below the band, 1 above it, in between inside it.
+func detail_alpha() -> float:
+	var low := DETAIL_RADIUS * (1.0 - DETAIL_BAND)
+	var high := DETAIL_RADIUS * (1.0 + DETAIL_BAND)
+	return clampf((zoom_radius - low) / (high - low), 0.0, 1.0)
 
 
 ## The far zoom: the whole map's width fills the board. Never above ZOOM_MAX_RADIUS.
@@ -476,8 +475,8 @@ static func biome_offsets(world_seed: int) -> PackedVector2Array:
 ## line is drawn twice.
 func border_sides(region_id: int) -> Array[int]:
 	var sides: Array[int] = []
-	for side: int in SIDE_NEIGHBOURS.size():
-		var across := neighbour_across(region_id, side)
+	for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+		var across := MapPlane.neighbour_across(region_id, side)
 		if across < 0:
 			sides.append(side)
 		elif across > region_id and _biomes.get(across) != _biomes.get(region_id):
@@ -491,22 +490,11 @@ func border_sides(region_id: int) -> Array[int]:
 func drawn_side(side: int, center: Vector2) -> int:
 	if MapPlane.sheet_of(_to_plane(center).y) % 2 == 0:
 		return side
-	return MIRRORED_SIDES[side]
-
-
-## The id of the hex across a side of the hex, or -1 at the map's rim.
-static func neighbour_across(region_id: int, side: int) -> int:
-	var row := floori(region_id / float(RegionMap.columns))
-	var offset := SIDE_NEIGHBOURS[side]
-	var shift := offset.z if row % 2 == 1 else offset.x
-	var column := posmod(region_id % RegionMap.columns + shift, RegionMap.columns)
-	var across_row := row + offset.y
-	if across_row < 0 or across_row >= RegionMap.rows:
-		return -1
-	return across_row * RegionMap.columns + column
+	return MapPlane.MIRRORED_SIDES[side]
 
 
 func _process(delta: float) -> void:
+	_gestures.advance(delta)
 	if time_flows:
 		_flow_time += delta
 		_tiles().set_shader_parameter("flow_time", _flow_time)
@@ -719,7 +707,10 @@ func _view_changed() -> void:
 	_view.x = fposmod(_view.x, MapPlane.map_width())
 	_compass.north_up = not is_flipped()
 	_tiles().set_shader_parameter("view_offset", _view * zoom_radius - Vector2(size.x / 2.0, 0))
-	var tiles := _tiles() if detailed() else null
+	var detail := detail_alpha()
+	_tiles().set_shader_parameter("detail", detail)
+	_detail.modulate.a = detail
+	var tiles := _tiles() if detail > 0.0 else null
 	_fills.material = tiles
 	_lifted_fill.material = tiles
 	_fills.queue_redraw()
@@ -751,17 +742,17 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## Zooms by factor around at. Past the farthest zoom a pinch out gathers to PINCH_TO_GLOBE.
+## Zooms by factor around at. Past the farthest zoom, and over the globe, the zoom goes
+## on to the globe through pinched_past_far.
 func zoom_by(factor: float, at: Vector2) -> void:
 	_stop_glide()
-	if factor < 1.0 and is_equal_approx(zoom_radius, min_radius()):
-		_past_far *= factor
-		if _past_far <= PINCH_TO_GLOBE:
-			_past_far = 1.0
-			pinched_past_far.emit()
+	if globe_shown:
+		pinched_past_far.emit(factor)
 		return
-	_past_far = 1.0
+	var past_far := zoom_radius * factor / min_radius()
 	zoom_to(zoom_radius * factor, at)
+	if past_far < 1.0 and not is_equal_approx(past_far, 1.0):
+		pinched_past_far.emit(past_far)
 
 
 ## One step of find_species(): done, from 0 to 1, of the way from start at radius from to end
@@ -783,46 +774,61 @@ func _tap(at: Vector2) -> void:
 		region_tapped.emit(region_id)
 
 
+## The far map's dots and event marks, faded out as the detail fades in.
 func _draw() -> void:
+	var far := 1.0 - detail_alpha()
+	if far <= 0.0:
+		return
+	var radius := _radius()
+	for hex: Dictionary in visible_hexes():
+		_draw_far(self, hex["id"], hex["center"], radius, far)
+
+
+func _draw_detail() -> void:
+	if detail_alpha() <= 0.0:
+		return
 	var radius := _radius()
 	var font := get_theme_default_font()
-	var detail := detailed()
 	for hex: Dictionary in visible_hexes():
 		var id: int = hex["id"]
 		var center: Vector2 = hex["center"]
-		if not detail:
-			_draw_far(self, id, center, radius)
-			continue
 		# The marks place themselves around center_of(id), the copy nearest the board's
 		# center; the shift moves them onto this copy.
 		var home := center_of(id)
-		draw_set_transform(center - home)
-		var outline := corners(home, radius)
-		_draw_tints(self, id, outline)
+		_detail.draw_set_transform(center - home)
+		var outline := MapPlane.corners(home, radius)
+		_draw_tints(_detail, id, outline)
 		for side: int in border_sides(id):
 			var drawn := drawn_side(side, center)
-			draw_line(outline[drawn], outline[drawn + 1], EDGE_COLOR, EDGE_WIDTH)
-		_draw_outlines(self, id, radius)
-		_draw_marks(self, id, radius, font)
-	draw_set_transform(Vector2.ZERO)
+			_detail.draw_line(outline[drawn], outline[drawn + 1], EDGE_COLOR, EDGE_WIDTH)
+		_draw_outlines(_detail, id, radius)
+		_draw_marks(_detail, id, radius, font)
+	_detail.draw_set_transform(Vector2.ZERO)
 
 
 ## A hex far out: an event's tint or outline, a white dot where the species lives and a
-## dot in the rival's color where a rival lives, side by side when both do.
-func _draw_far(canvas: CanvasItem, id: int, center: Vector2, radius: float) -> void:
+## dot in the rival's color where a rival lives, side by side when both do. All at alpha.
+func _draw_far(
+	canvas: CanvasItem, id: int, center: Vector2, radius: float, alpha: float = 1.0
+) -> void:
+	var fade := Color(1, 1, 1, alpha)
 	if struck.has(id):
-		canvas.draw_colored_polygon(corners(center, radius).slice(0, 6), STRUCK_COLOR)
+		canvas.draw_colored_polygon(
+			MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR * fade
+		)
 	if warned.has(id):
-		canvas.draw_polyline(corners(center, radius * 0.85), WARNING_COLOR, maxf(radius * 0.2, 1.0))
+		var width := maxf(radius * 0.2, 1.0)
+		canvas.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR * fade, width)
 	var species := _drawn_population(id) >= 0.5
 	var shared := species and rivals.has(id)
 	var shift := Vector2(radius * SHARED_SHIFT, 0) if shared else Vector2.ZERO
 	var dot := radius * DOT_SIZE * (SHARED_SCALE * 1.4 if shared else 1.0)
 	if rivals.has(id):
 		var rival: int = rivals[id]["rival"]
-		canvas.draw_circle(center + shift, dot, RIVAL_COLORS[rival % RIVAL_COLORS.size()])
+		var color: Color = RIVAL_COLORS[rival % RIVAL_COLORS.size()]
+		canvas.draw_circle(center + shift, dot, color * fade)
 	if species:
-		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
+		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR * fade)
 
 
 func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
@@ -830,12 +836,14 @@ func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
 	# Inside the lit outline, so a warned hex can still show as lit.
 	if warned.has(id):
 		var inset := radius - OUTLINE_WIDTH * 2.0
-		canvas.draw_polyline(corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
+		canvas.draw_polyline(MapPlane.corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
 	if lit.has(id):
-		canvas.draw_polyline(corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH)
+		canvas.draw_polyline(
+			MapPlane.corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH
+		)
 	if _flashed.has(id) and fight_glow > 0.0:
 		var glow := Color(FIGHT_COLOR, fight_glow)
-		canvas.draw_polyline(corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
+		canvas.draw_polyline(MapPlane.corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
 
 
 func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
@@ -876,7 +884,7 @@ func lift_shadow_shapes() -> Array[PackedVector2Array]:
 	var center := center_of(id) + LIFT_SHADOW_OFFSET
 	for layer: int in range(LIFT_SHADOW_LAYERS - 1, -1, -1):
 		var grow := lifted_scale() * (1.0 + LIFT_SHADOW_SPREAD * layer)
-		shapes.append(corners(center, _radius() * grow).slice(0, 6))
+		shapes.append(MapPlane.corners(center, _radius() * grow).slice(0, 6))
 	return shapes
 
 
@@ -896,7 +904,7 @@ func _draw_lifted_fill() -> void:
 	if id < 0:
 		return
 	_lifted_fill.draw_set_transform_matrix(lift_transform())
-	var shape := corners(center_of(id), _radius()).slice(0, 6)
+	var shape := MapPlane.corners(center_of(id), _radius()).slice(0, 6)
 	_draw_fill(_lifted_fill, shape, _biomes.get(id, ""))
 
 
@@ -907,7 +915,7 @@ func _draw_lifted_marks() -> void:
 	if id < 0:
 		return
 	var radius := _radius()
-	var outline := corners(center_of(id), radius)
+	var outline := MapPlane.corners(center_of(id), radius)
 	_lifted_marks.draw_set_transform_matrix(lift_transform())
 	if not detailed():
 		_draw_far(_lifted_marks, id, center_of(id), radius)
@@ -922,6 +930,7 @@ func _draw_lifted_marks() -> void:
 ## Redraws the board and the lifted hex, which shows the board's marks too.
 func _redraw() -> void:
 	queue_redraw()
+	_detail.queue_redraw()
 	_redraw_lifted()
 
 
@@ -936,7 +945,7 @@ func _redraw_lifted() -> void:
 func _draw_fills() -> void:
 	var radius := _radius()
 	for hex: Dictionary in visible_hexes():
-		var shape := corners(hex["center"], radius).slice(0, 6)
+		var shape := MapPlane.corners(hex["center"], radius).slice(0, 6)
 		_draw_fill(_fills, shape, _biomes.get(hex["id"], ""))
 
 
@@ -1042,12 +1051,3 @@ func drawn_populations() -> Dictionary:
 ## The hex radius, center to corner, at the current zoom.
 func _radius() -> float:
 	return zoom_radius
-
-
-## Pointy-top corners, closed back to the first one for an outline.
-static func corners(center: Vector2, radius: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for corner: int in 7:
-		var angle := deg_to_rad(60.0 * corner - 90.0)
-		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	return points

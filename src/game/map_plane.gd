@@ -16,6 +16,20 @@ extends RefCounted
 const RegionMap := preload("res://src/world/region_map.gd")
 
 const SQRT3 := 1.7320508075688772
+## The hex across each side of a pointy-top hex, as offsets (column on an even row, row,
+## column on an odd row). Side i runs from corner i to corner i + 1 of corners(). Odd rows
+## sit half a hex to the right, so a diagonal neighbour's column depends on the row.
+const SIDE_NEIGHBOURS: Array[Vector3i] = [
+	Vector3i(0, -1, 1),
+	Vector3i(1, 0, 1),
+	Vector3i(0, 1, 1),
+	Vector3i(-1, 1, 0),
+	Vector3i(-1, 0, -1),
+	Vector3i(-1, -1, 0),
+]
+## The side numbers of a hex mirrored top to bottom: north-east and south-east swap, and so
+## do south-west and north-west.
+const MIRRORED_SIDES: Array[int] = [2, 1, 0, 5, 4, 3]
 ## The north pole's height, between row 0's top corner and its upper sides, so the hexes
 ## mirrored over it interlock with row 0.
 const POLE_Y := 0.25
@@ -138,3 +152,24 @@ static func south_pole() -> float:
 
 static func sheet_height() -> float:
 	return RegionMap.rows * 1.5
+
+
+## The id of the hex across a side of the hex, or -1 at the map's rim.
+static func neighbour_across(region_id: int, side: int) -> int:
+	var row := floori(region_id / float(RegionMap.columns))
+	var offset := SIDE_NEIGHBOURS[side]
+	var shift := offset.z if row % 2 == 1 else offset.x
+	var column := posmod(region_id % RegionMap.columns + shift, RegionMap.columns)
+	var across_row := row + offset.y
+	if across_row < 0 or across_row >= RegionMap.rows:
+		return -1
+	return across_row * RegionMap.columns + column
+
+
+## Pointy-top corners, closed back to the first one for an outline.
+static func corners(center: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for corner: int in 7:
+		var angle := deg_to_rad(60.0 * corner - 90.0)
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	return points

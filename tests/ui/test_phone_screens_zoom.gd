@@ -39,8 +39,6 @@ func test_the_map_screen_with_the_globe_fits_a_phone() -> void:
 	var screen := Phone.screen_of(phone)
 	var globe: Control = screen.get_node("MapGlobe")
 	globe.show_globe()
-	var tree := Engine.get_main_loop() as SceneTree
-	await tree.create_timer(globe.FADE_SECONDS).timeout
 	await Phone.lay_out()
 	assert_true(globe.is_visible_in_tree(), "the globe shows")
 	assert_eq(globe.modulate.a, 1.0, "faded in")
