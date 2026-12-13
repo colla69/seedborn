@@ -511,6 +511,10 @@ of this section, they win.
     cliffs lit from the top left with a soft shadow at the foot; props on every biome;
     soft light and no dark outlines. Drawn outside the game; its colours are one water
     and carbon planet.
+    Where it differs from the lines above, the picture wins: growth on the plains stands
+    in dense stands spanning several hexes, like the forests in the picture, not only a
+    few props per hex; lines between biomes are smooth curves with no sharp corners; and
+    nothing draws a dark line, not even at the map's rim.
 - **The globe page tells about the planet** (decided 12 Dec 2026). Under the turning
   globe, which is smaller to make room, the page scrolls down through:
   - the planet's five conditions (temperature, light, gravity, radiation, air), each as
