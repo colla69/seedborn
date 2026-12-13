@@ -121,6 +121,22 @@ func test_a_sense_trait_reaches_a_good_hex_three_steps_out() -> void:
 	assert_eq(claimed, [false, true] as Array[bool], "claimed with no sense trait, with one")
 
 
+## A small edge hex sends no group, but the species senses from it all the same.
+func test_reach_counts_from_held_land_too_small_to_send_a_group() -> void:
+	var game := _game()
+	var middle := _busy_region(game)
+	var good := _at_steps(game, middle, 3)
+	var edge := (
+		_neighbours(game, middle).filter(func(id: int) -> bool: return _steps(game, id, good) == 2)[0]
+		as int
+	)
+	_make_rich(game, good)
+	game.populations = {middle: FULL, edge: GameState.SPREAD_MIN_POPULATION - 1}
+	game.set_mood(Instinct.EXPAND)
+	Instinct.act(game)
+	assert_true(game.last_instinct_claims.has(good), str(game.last_instinct_claims))
+
+
 func test_sense_reach_stops_at_its_most() -> void:
 	var game := _game()
 	_add_traits(game, "sense", Instinct.SENSE_REACH_MAX + 2)
@@ -172,6 +188,24 @@ func test_a_shrinking_hex_moves_to_better_land_except_in_hold() -> void:
 		)
 		assert_eq(moves.size(), 1, "%s: one move, in the history" % mood)
 		assert_true(moves[0].get(Instinct.BY_INSTINCT, false), "%s: marked, no tap" % mood)
+
+
+## The hex that shrank most already sits on the best land, so the next one moves.
+func test_the_next_shrinking_hex_moves_when_the_worst_has_nowhere_better() -> void:
+	var game := _game()
+	var poor := _busy_region(game)
+	var good := _at_steps(game, poor, 2)
+	var rich: int = _neighbours(game, poor)[0]
+	_make_rich(game, good)
+	_make_rich(game, rich)
+	game.populations = {poor: 5000, rich: 5000}
+	game.last_births = {poor: 100, rich: 100}
+	game.last_deaths = {poor: {GameState.DEATH_HUNGER: 300}, rich: {GameState.DEATH_HUNGER: 900}}
+	game.turn = NO_CLAIM_TURN
+	Instinct.act(game)
+	assert_true(not game.populations.has(poor), "the poor hex left: %s" % game.populations)
+	assert_true(game.populations.has(good), str(game.populations))
+	assert_eq(game.populations[rich], 5000, "the worst stays")
 
 
 func test_a_hex_that_grew_stays() -> void:

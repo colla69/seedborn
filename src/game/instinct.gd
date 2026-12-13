@@ -48,10 +48,13 @@ static func act(game: RefCounted) -> void:
 
 
 static func _act(game: RefCounted) -> void:
-	_leave_bad_land(game)
+	# game.fit() works out the species' traits and stats on each call, and none of what it
+	# reads changes during the act, so each hex's fit is worked out once.
+	var fits := {}
+	_leave_bad_land(game, fits)
 	if game.mood == EXPAND:
 		for _claim: int in claims_per_skip(game):
-			if not _claim_one(game):
+			if not _claim_one(game, fits):
 				break
 	else:
 		Osmosis.claim(game)
@@ -71,30 +74,38 @@ static func claims_per_skip(game: RefCounted) -> int:
 
 
 static func _count_kind(game: RefCounted, kind: String) -> int:
-	return game.species_traits().filter(
-		func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind
-	).size()
+	return (
+		game
+		. species_traits()
+		. filter(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind)
+		. size()
+	)
 
 
 ## Sends half of the nearest source's population into the best free hex in reach, as a
 ## spread settles it. Returns false when there is no such hex.
-static func _claim_one(game: RefCounted) -> bool:
+static func _claim_one(game: RefCounted, fits: Dictionary) -> bool:
+	var held: Array[int] = []
 	var sources: Array[int] = []
 	for region_id: int in game.populations:
+		held.append(region_id)
 		if game.populations[region_id] >= game.SPREAD_MIN_POPULATION:
 			sources.append(region_id)
+	held.sort()
 	sources.sort()
-	var near := _walk(game, sources, sense_reach(game))
+	# Reach counts from all held land; the group leaves from the nearest hex that can send one.
+	var in_reach := _walk(game, held, sense_reach(game))
+	var near := _walk(game, sources, game.region_map.regions.size())
 	var blocked := Osmosis.event_regions(game)
 	var heading_steps := _heading_steps(game)
 	var target: int = game.NO_REGION
 	var best_score := 0
-	var ids: Array = near.keys()
+	var ids: Array = in_reach.keys()
 	ids.sort()
 	for id: int in ids:
-		if not _is_free(game, id, blocked):
+		if not near.has(id) or not _is_free(game, id, blocked):
 			continue
-		var score := _score(game, id, near[id].y, heading_steps)
+		var score := _score(game, fits, id, near[id].y, heading_steps)
 		if target == game.NO_REGION or score > best_score:
 			target = id
 			best_score = score
@@ -112,35 +123,40 @@ static func _claim_one(game: RefCounted) -> bool:
 
 ## Moves the whole population of the hex that shrank most over the skip, the lower id on a
 ## tie, as GameState.move() does, into the best free hex a move reaches, when that hex fits
-## better. Only that one hex looks: a look costs a walk of MoveRange.MOVE_STEPS and the fit
-## of every hex on it, too much to repeat for every shrinking hex each skip.
-static func _leave_bad_land(game: RefCounted) -> void:
-	var from_id: int = game.NO_REGION
-	var most := 0
+## better. The next shrinking hex tries when that one has nowhere better to go. At most
+## one move.
+static func _leave_bad_land(game: RefCounted, fits: Dictionary) -> void:
+	var losses := {}
 	for region_id: int in game.populations:
 		var loss := _loss(game, region_id)
-		if loss > most or (loss == most and loss > 0 and region_id < from_id):
-			from_id = region_id
-			most = loss
-	if from_id == game.NO_REGION:
+		if loss > 0:
+			losses[region_id] = loss
+	if losses.is_empty():
 		return
-	var to_id := _best_move(game, from_id, Osmosis.event_regions(game), _heading_steps(game))
-	if to_id != game.NO_REGION:
-		_move(game, from_id, to_id)
+	var shrinking: Array = losses.keys()
+	shrinking.sort_custom(
+		func(a: int, b: int) -> bool:
+			return losses[a] > losses[b] or (losses[a] == losses[b] and a < b)
+	)
+	var blocked := Osmosis.event_regions(game)
+	var heading_steps := _heading_steps(game)
+	for from_id: int in shrinking:
+		var to_id := _best_move(game, fits, from_id, blocked, heading_steps)
+		if to_id != game.NO_REGION:
+			_move(game, from_id, to_id)
+			return
 
 
 static func _best_move(
-	game: RefCounted, from_id: int, blocked: Dictionary, heading_steps: Dictionary
+	game: RefCounted, fits: Dictionary, from_id: int, blocked: Dictionary, heading_steps: Dictionary
 ) -> int:
 	var best: int = game.NO_REGION
 	var best_score := 0
-	var own_fit: int = game.fit(from_id)
+	var own_fit := _fit(game, fits, from_id)
 	for id: int in MoveRange.reachable(game, from_id):
-		if not _is_free(game, id, blocked):
+		if not _is_free(game, id, blocked) or _fit(game, fits, id) <= own_fit:
 			continue
-		var score := _score(game, id, from_id, heading_steps)
-		if score - HEADING_BONUS <= own_fit and game.fit(id) <= own_fit:
-			continue
+		var score := _score(game, fits, id, from_id, heading_steps)
 		if best == game.NO_REGION or score > best_score:
 			best = id
 			best_score = score
@@ -167,11 +183,20 @@ static func _loss(game: RefCounted, region_id: int) -> int:
 
 
 ## The hex's fit, plus HEADING_BONUS when it is fewer steps from the heading than from_id.
-static func _score(game: RefCounted, id: int, from_id: int, heading_steps: Dictionary) -> int:
-	var score: int = game.fit(id)
+static func _score(
+	game: RefCounted, fits: Dictionary, id: int, from_id: int, heading_steps: Dictionary
+) -> int:
+	var score := _fit(game, fits, id)
 	if heading_steps.has(id) and heading_steps[id] < heading_steps.get(from_id, 0):
 		score += HEADING_BONUS
 	return score
+
+
+## game.fit(id), worked out once per act into fits.
+static func _fit(game: RefCounted, fits: Dictionary, id: int) -> int:
+	if not fits.has(id):
+		fits[id] = game.fit(id)
+	return fits[id]
 
 
 ## Hex id → hex steps to the heading, over the whole map; empty without a heading.
