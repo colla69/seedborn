@@ -167,13 +167,14 @@ static func _last_points_text(game: RefCounted) -> String:
 		return "Last %s: none yet" % GameState.years_text(1)
 	var regions: int = game.last_regions_held
 	return (
-		"Last %s: +%d base (%d + %d %s), +%d pressure"
+		"Last %s: +%d base (%d + %d %s / %d), +%d pressure"
 		% [
 			GameState.years_text(1),
 			game.last_base_points,
 			GameState.BASE_POINTS,
 			regions,
 			"region" if regions == 1 else "regions",
+			GameState.SkipEnd.HEXES_PER_BASE_POINT,
 			game.last_pressure_points,
 		]
 	)

@@ -10,10 +10,11 @@ func test_two_regions_earn_points_in_more_than_one_step() -> void:
 	game.populations = {0: 5000, 1: 5000}
 	var gains := _play_skip(game)
 	assert_true(gains.filter(func(gain: int) -> bool: return gain > 0).size() >= 2, str(gains))
-	# The same as one skip paid in one lump: 2 + 2 regions, no pressure at full fit.
-	assert_eq(_sum(gains), GameState.BASE_POINTS + 2)
-	assert_eq(game.last_base_points, GameState.BASE_POINTS + 2)
-	assert_eq(game.evolution_points, GameState.BASE_POINTS + 2)
+	# The same as one skip paid in one lump: 2, as 2 regions are fewer than 5, no pressure at
+	# full fit.
+	assert_eq(_sum(gains), GameState.BASE_POINTS)
+	assert_eq(game.last_base_points, GameState.BASE_POINTS)
+	assert_eq(game.evolution_points, GameState.BASE_POINTS)
 
 
 func test_the_steps_add_up_to_the_skip_totals() -> void:
@@ -60,6 +61,43 @@ func test_pressure_is_paid_on_its_region() -> void:
 		var source: String = payment["source"]
 		if source == GameState.POINTS_PRESSURE:
 			assert_eq(payment["region"], 0)
+
+
+func test_base_points_grow_one_for_every_five_hexes() -> void:
+	var game := _game_with_trait(FitTraits.full())
+	game.populations = _hexes(10, 5000)
+	_play_skip(game)
+	assert_eq(game.last_base_points, 4, "10 hexes: 2 + 10 / 5")
+	game.populations = _hexes(4, 5000)
+	_play_skip(game)
+	assert_eq(game.last_base_points, 2, "4 hexes: 2 + 0")
+
+
+func test_only_the_five_harshest_hexes_pay_pressure() -> void:
+	var game := _game_with_trait(FitTraits.at(25))
+	game.populations = {}
+	for region_id: int in 8:
+		game.populations[region_id] = (region_id + 1) * 3000
+	var pressure: Dictionary = GameState.SkipEnd.pressure_by_region(game)
+	assert_eq(pressure.size(), GameState.SkipEnd.PRESSURE_HEXES, str(pressure))
+	for region_id: int in [3, 4, 5, 6, 7]:
+		assert_true(pressure.has(region_id), "the largest pay most: %s" % str(pressure))
+
+
+func test_an_event_pays_once_on_its_most_populous_held_hex() -> void:
+	var game := _game_with_trait(FitTraits.full())
+	game.populations = _hexes(6, 3000)
+	game.populations[4] = 9000
+	game.events = [{"end_turn": game.turn, "regions": [0, 1, 2, 3, 4, 5, 6, 7]}]
+	var survival: Dictionary = GameState.SkipEnd.survival_by_region(game)
+	assert_eq(survival, {4: GameState.EVENT_SURVIVAL_POINTS})
+
+
+func _hexes(count: int, size: int) -> Dictionary:
+	var populations := {}
+	for region_id: int in count:
+		populations[region_id] = size
+	return populations
 
 
 func _play_skip(game: RefCounted) -> Array[int]:

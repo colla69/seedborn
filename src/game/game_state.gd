@@ -114,7 +114,7 @@ const PREDATOR_DEATH_PERCENT := 25
 ## live on other prey too, and wait for the species.
 const PREDATOR_MIN := 1
 const PREDATOR_MAX := 20
-## Each turn adds BASE_POINTS plus one point for each region held as a base.
+## Each turn adds BASE_POINTS plus one for every SkipEnd.HEXES_PER_BASE_POINT regions held.
 const BASE_POINTS := 2
 ## Each turn, a population below GROWTH_FIT that survives its loss adds
 ## size * (GROWTH_FIT - fit) / 100 / PRESSURE_DIVISOR / POPULATION_SCALE pressure points.
@@ -131,7 +131,7 @@ const START_POINTS: int = TIER_COSTS[1]
 const SCHEDULE_TURNS := 200
 ## How many turns before its start the player learns of an event.
 const ANNOUNCE_TURNS := 3
-## Evolution points of each region an event hit that still has a population at its end.
+## Evolution points of each event that ends with a region it hit still held.
 const EVENT_SURVIVAL_POINTS := 4
 ## The kinds of history entries.
 const HISTORY_EVENT := "event"

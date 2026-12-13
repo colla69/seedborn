@@ -482,14 +482,18 @@ of this section, they win.
       2–3 materials: carbon soft trees and ferns, crystal shards and spires, iron rusty
       spikes, copper blue-green branching growths, sulfur yellow chimneys and crusts,
       silicon glassy bubbles and domes;
-    - the sea's props come from its liquid: kelp and foam on water, floating pale
+    - the sea's props come from its liquid: low rocks with foam at their base, and foam, on
+      water (rocks in place of kelp, decided 13 Dec 2026), floating pale
       bubbles on ammonia, oily slicks on methane, drifting crust plates on molten rock;
     - rocks, stalagmites, ice shards, crystal prisms, vent chimneys and cooled lava
       keep their shapes on every planet and take its colours.
   - One light comes from the top left. It lights the high side of a cliff, shades the low
     side and gives every prop a lit and a shaded face. Hexes of one biome stay seamless:
     the light does not draw tile edges.
-  - Zoomed in, a few small simple props stand on the land, placed by the seed: trees,
+  - Props are big, solid shapes, not thin pins: 0.32–0.5 of a hex radius, each at least
+    half as wide as tall, and one hex's props stand together as a group (decided 13 Dec
+    2026, after the first props looked like specks; #453).
+  - Zoomed in, a few props stand on the land, placed by the seed: trees,
     rocks, ice shards, crystals. Zoomed out, the land shows only flat palette colours.
   - Borders replace the straight edge lines. Each biome has a height (water, low or high)
     and an edge material (sand, snow, ash, crystal grit, dust …). The border between two
