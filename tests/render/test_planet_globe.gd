@@ -2,45 +2,33 @@ extends "res://tests/test_case.gd"
 
 const PlanetGlobeScene := preload("res://src/render/planet_globe.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 const GlobeParams := preload("res://src/render/globe_params.gd")
+const GlobeMap := preload("res://src/render/globe_map.gd")
 
 
-func test_show_planet_sets_the_shader_values() -> void:
+func test_show_planet_draws_the_region_map() -> void:
 	var globe: Node3D = PlanetGlobeScene.instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(globe)
-	var planet := PlanetGenerator.generate(42, false).to_dict()
-	globe.show_planet(planet, 42)
-	var expected := GlobeParams.params(planet, 42)
+	var planet := PlanetGenerator.generate(42, false)
+	var map := RegionMap.generate(42, planet)
+	globe.show_planet(planet, 42, map)
 	var material: ShaderMaterial = globe.get_node("Globe").material_override
-	assert_eq(material.get_shader_parameter("noise_offset"), expected["noise_offset"])
-	assert_eq(material.get_shader_parameter("sea_level"), expected["sea_level"])
+	var biome_map: ImageTexture = material.get_shader_parameter("biome_map")
+	assert_eq(biome_map.get_image().get_data(), GlobeMap.image(map).get_data())
+	assert_eq(material.get_shader_parameter("sea_level"), GlobeMap.sea_level(map, planet))
+	var expected := GlobeParams.params(planet.to_dict(), 42)
+	assert_eq(material.get_shader_parameter("haze_strength"), expected["haze_strength"])
 	assert_eq(globe.get_node("Sun").light_energy, expected["sun_energy"])
 	globe.free()
 
 
-func test_two_globes_show_their_own_planet() -> void:
-	var first: Node3D = PlanetGlobeScene.instantiate()
-	var second: Node3D = PlanetGlobeScene.instantiate()
-	first.show_planet(PlanetGenerator.generate(1, false).to_dict(), 1)
-	second.show_planet(PlanetGenerator.generate(2, false).to_dict(), 2)
-	var first_material: ShaderMaterial = first.get_node("Globe").material_override
-	var second_material: ShaderMaterial = second.get_node("Globe").material_override
-	assert_true(
-		(
-			first_material.get_shader_parameter("noise_offset")
-			!= second_material.get_shader_parameter("noise_offset")
-		)
-	)
-	first.free()
-	second.free()
-
-
-func test_show_planet_works_before_the_globe_enters_the_tree() -> void:
+func test_show_planet_marks_where_the_species_lives() -> void:
 	var globe: Node3D = PlanetGlobeScene.instantiate()
-	globe.show_planet(PlanetGenerator.generate(7, false).to_dict(), 7)
+	var planet := PlanetGenerator.generate(7, false)
+	var map := RegionMap.generate(7, planet)
+	globe.show_planet(planet, 7, map, [3])
 	var material: ShaderMaterial = globe.get_node("Globe").material_override
-	assert_eq(
-		material.get_shader_parameter("noise_offset"),
-		GlobeParams.params(PlanetGenerator.generate(7, false).to_dict(), 7)["noise_offset"]
-	)
+	var biome_map: ImageTexture = material.get_shader_parameter("biome_map")
+	assert_eq(biome_map.get_image().get_data(), GlobeMap.image(map, [3]).get_data())
 	globe.free()
