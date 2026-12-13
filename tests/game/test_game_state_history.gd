@@ -19,9 +19,9 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 	for entry: Dictionary in [
 		_entry(1, "event", "%s announced: in about %s" % [event, GameState.years_text(3)], -1),
 		_entry(4, "event", "%s hits %s" % [event, _name(game, start)], start),
-		_entry(1, "points", "Record: 2,000 alive, +3 EP", -1),
-		_entry(1, "points", "+6 EP: 3 base, 0 pressure, 3 records", -1),
-		_entry(2, "points", "+3 EP: 3 base, 0 pressure", -1),
+		_entry(2, "points", "Record: 2,000 alive, +3 EP", -1),
+		_entry(2, "points", "+6 EP: 3 base, 0 pressure, 3 records", -1),
+		_entry(3, "points", "+3 EP: 3 base, 0 pressure", -1),
 		_entry(4, "region", "Gained %s" % _name(game, neighbor), neighbor),
 		_entry(
 			4,
@@ -89,11 +89,11 @@ func _scripted_game() -> RefCounted:
 	return game
 
 
-## The start region's first neighbor out of the event's path.
+## The start region's first neighbor out of the event's path that no rival holds.
 static func _neighbor(game: RefCounted) -> int:
 	var hit: Array = game.events[0]["regions"]
 	for neighbor: int in game.region_map.regions[game.start_region]["neighbors"]:
-		if not hit.has(neighbor):
+		if not hit.has(neighbor) and game.rival_at(neighbor) == GameState.NO_RIVAL:
 			return neighbor
 	return GameState.NO_REGION
 

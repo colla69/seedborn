@@ -9,6 +9,9 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const TestBookStory := preload("res://tests/story/test_book_story.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
+## The beat of a land they first lived in, which a spread's patch can reach with no choice.
+const SETTLED_NEW_LAND := "region_new_kind"
+
 
 ## Seed 42 told "The volcano drove them onto the land next to it. Some of them went on into
 ## the Plains." though they woke in the Plains, and seed 36 "A few groups set out for the
@@ -82,6 +85,10 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
 		for entry: Dictionary in record:
+			# Seed 18 settled the Shallows with the patch of a spread into the Ice Sheet,
+			# with no choice of its own, fled it, and spread back: that is a return.
+			if entry["kind"] == Narration.RECORD_BEAT and entry["fact"] == SETTLED_NEW_LAND:
+				held.append(entry["slots"]["region"])
 			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
 			# Seed 13 grew into a Highlands on its own, with no choice in the record, and

@@ -13,10 +13,25 @@ func test_a_chapter_of_more_than_one_turn_has_more_than_one_paragraph() -> void:
 	for seed_value: int in SEEDS:
 		var game := _played(seed_value)
 		var sentences := Book.sentences(game)
-		if sentences[0]["turn"] == sentences[-1]["turn"]:
+		if sentences[0]["turn"] == sentences[-1]["turn"] or _one_event_long(sentences):
 			continue
 		var paragraphs := Book.chapter_one(game)
 		assert_true(paragraphs.size() > 1, "seed %d: %s" % [seed_value, paragraphs])
+
+
+## Whether the chapter is its opening and one event, warned right after it and ending the
+## chapter: seed 0 braced for a dust storm and died out in it. The warning follows the
+## opening, and an event stays in one paragraph, so the chapter has one.
+static func _one_event_long(sentences: Array[Dictionary]) -> bool:
+	if sentences.size() < 2 or not sentences[1].has("event_open"):
+		return false
+	for index: int in range(2, sentences.size()):
+		if sentences[index].has("event_end"):
+			var end_turn: int = sentences[index]["turn"]
+			return sentences.slice(index).all(
+				func(sentence: Dictionary) -> bool: return sentence["turn"] == end_turn
+			)
+	return true
 
 
 ## A thread's open beat starts a paragraph, unless a sentence that started one or another
