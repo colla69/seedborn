@@ -30,21 +30,21 @@ func test_same_seed_stays_equal_over_twenty_turns() -> void:
 	assert_eq(first.turn, 21)
 
 
-func test_new_game_gets_three_base_points_in_its_first_turn() -> void:
+func test_new_game_gets_two_base_points_in_its_first_turn() -> void:
 	var game := GameState.new_game(42, true)
 	game.end_turn()
 	assert_eq(game.populations.size(), 1)
 	assert_eq(game.last_regions_held, 1)
-	assert_eq(game.last_base_points, 3)
+	assert_eq(game.last_base_points, 2)
 
 
-func test_five_regions_held_give_seven_base_points() -> void:
+func test_five_regions_held_give_three_base_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 1000, 1: 1000, 2: 1000, 3: 1000, 4: 1000}
 	game.end_turn()
 	assert_eq(game.last_regions_held, 5)
-	assert_eq(game.last_base_points, 7)
-	assert_eq(game.evolution_points, 7)
+	assert_eq(game.last_base_points, 3)
+	assert_eq(game.evolution_points, 3)
 
 
 func test_base_points_ignore_population_size() -> void:
@@ -54,18 +54,18 @@ func test_base_points_ignore_population_size() -> void:
 	full.populations = {0: 10000}
 	small.end_turn()
 	full.end_turn()
-	assert_eq(small.last_base_points, 3)
-	assert_eq(full.last_base_points, 3)
+	assert_eq(small.last_base_points, 2)
+	assert_eq(full.last_base_points, 2)
 
 
 func test_full_fit_gives_only_base_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.populations[0] = 5000
 	game.end_turn()
-	# One region held: 2 + 1 = 3.
-	assert_eq(game.last_base_points, 3)
+	# One region held: 2, as fewer than 5 regions add nothing.
+	assert_eq(game.last_base_points, 2)
 	assert_eq(game.last_pressure_points, 0)
-	assert_eq(game.evolution_points, 3)
+	assert_eq(game.evolution_points, 2)
 
 
 func test_low_fit_that_survives_gives_pressure_points() -> void:
@@ -73,13 +73,13 @@ func test_low_fit_that_survives_gives_pressure_points() -> void:
 	assert_eq(game.fit(0), 25)
 	game.populations[0] = 2000
 	game.end_turn()
-	# Base 2 + 1 region = 3. Pressure size * 25 / 100 / 3, per 100 individuals.
+	# Base 2 for one region. Pressure size * 25 / 100 / 3, per 100 individuals.
 	var size: int = game.populations[0]
 	assert_true(size > 0, "it survives")
-	assert_eq(game.last_base_points, 3)
+	assert_eq(game.last_base_points, 2)
 	assert_eq(game.last_pressure_points, floori(size / 100.0 * 25 / 100.0 / 3.0))
 	assert_true(game.last_pressure_points > 0, "barely fitting still earns points")
-	assert_eq(game.evolution_points, 3 + game.last_pressure_points)
+	assert_eq(game.evolution_points, 2 + game.last_pressure_points)
 
 
 func test_population_that_dies_gives_no_pressure_points() -> void:

@@ -16,6 +16,10 @@ const POINTS_PRESSURE := "pressure"
 const POINTS_EVENT := "event"
 const POINTS_TRAIT := "trait"
 const POINTS_RECORD := "record"
+## Held regions that add one base point per skip, so base points grow slower than land.
+const HEXES_PER_BASE_POINT := 5
+## The most regions that pay pressure in a skip: the ones with the most pressure.
+const PRESSURE_HEXES := 5
 ## The skip's total that each source of points adds to.
 const TOTALS := {
 	POINTS_BASE: "last_base_points",
@@ -34,15 +38,13 @@ static func clear_points(game: RefCounted) -> void:
 
 ## Pays one inner step its share of each amount a skip pays, worked out on the populations
 ## after the step, so the four shares add up to a skip's amount. Base points are
-## game.BASE_POINTS, of no region, and one for each region held. The survival points of
+## base_points(), of no region. The survival points of
 ## events come whole at the last step, since events end on a skip. Records pay at the step
 ## the total population first reaches them, see pay_records().
 static func pay_step(game: RefCounted, step: int) -> void:
 	game.last_step_points.clear()
 	var steps: int = game.SKIP_STEPS
-	_pay(game, game.NO_REGION, POINTS_BASE, _share(game.BASE_POINTS, step, steps))
-	for region_id: int in game.populations:
-		_pay(game, region_id, POINTS_BASE, _share(1, step, steps))
+	_pay(game, game.NO_REGION, POINTS_BASE, _share(base_points(game), step, steps))
 	var pressure := pressure_by_region(game)
 	for region_id: int in pressure:
 		_pay(game, region_id, POINTS_PRESSURE, _share(pressure[region_id], step, steps))
@@ -53,6 +55,12 @@ static func pay_step(game: RefCounted, step: int) -> void:
 		for region_id: int in survival:
 			_pay(game, region_id, POINTS_EVENT, survival[region_id])
 	pay_records(game)
+
+
+## The base points of a skip: game.BASE_POINTS, plus one for every HEXES_PER_BASE_POINT
+## regions held.
+static func base_points(game: RefCounted) -> int:
+	return game.BASE_POINTS + floori(game.populations.size() / float(HEXES_PER_BASE_POINT))
 
 
 ## Pays Records.POINTS, of no region, for each mark of Records.MARKS the total population
@@ -107,10 +115,24 @@ static func pressure_points(game: RefCounted) -> int:
 	return _sum(pressure_by_region(game))
 
 
-## Region id → its evolution points from pressure: in each region held below GROWTH_FIT,
-## the percent of the population the fit lacks, divided by PRESSURE_DIVISOR. The size counts
-## in units of POPULATION_SCALE, so the points stay those of the rules as first tuned.
+## Region id → its evolution points from pressure, in the PRESSURE_HEXES held regions below
+## GROWTH_FIT with the most pressure (ties: lowest id): the percent of the population the
+## fit lacks, divided by PRESSURE_DIVISOR. The size counts in units of POPULATION_SCALE, so
+## the points stay those of the rules as first tuned.
 static func pressure_by_region(game: RefCounted) -> Dictionary:
+	var pressure := _pressure_in_every_region(game)
+	var ranked: Array = pressure.keys()
+	ranked.sort_custom(
+		func(a: int, b: int) -> bool:
+			return pressure[a] > pressure[b] or (pressure[a] == pressure[b] and a < b)
+	)
+	var harshest := {}
+	for region_id: int in ranked.slice(0, PRESSURE_HEXES):
+		harshest[region_id] = pressure[region_id]
+	return harshest
+
+
+static func _pressure_in_every_region(game: RefCounted) -> Dictionary:
 	var pressure := {}
 	for region_id: int in game.populations:
 		var region_fit: int = game.fit(region_id)
@@ -126,17 +148,30 @@ static func survival_points(game: RefCounted) -> int:
 	return _sum(survival_by_region(game))
 
 
-## Region id → EVENT_SURVIVAL_POINTS for each event that ends this turn in the region, if
-## the region still has a population.
+## Region id → EVENT_SURVIVAL_POINTS once for each event that ends this turn with a region
+## still held, paid on its held region with the largest population (ties: lowest id).
 static func survival_by_region(game: RefCounted) -> Dictionary:
 	var points := {}
 	for event: Dictionary in game.events:
 		if event["end_turn"] != game.turn:
 			continue
-		for region_id: int in event["regions"]:
-			if game.populations.has(region_id):
-				points[region_id] = points.get(region_id, 0) + game.EVENT_SURVIVAL_POINTS
+		var survivor := _most_populous_held(game, event["regions"])
+		if survivor != game.NO_REGION:
+			points[survivor] = points.get(survivor, 0) + game.EVENT_SURVIVAL_POINTS
 	return points
+
+
+static func _most_populous_held(game: RefCounted, region_ids: Array) -> int:
+	var best: int = game.NO_REGION
+	for region_id: int in region_ids:
+		if not game.populations.has(region_id):
+			continue
+		var size: int = game.populations[region_id]
+		if best == game.NO_REGION or size > game.populations[best]:
+			best = region_id
+		elif size == game.populations[best] and region_id < best:
+			best = region_id
+	return best
 
 
 static func _sum(points: Dictionary) -> int:

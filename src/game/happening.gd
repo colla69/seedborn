@@ -85,8 +85,8 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 			(
 				(
 					"You learn of an event %s before it strikes, and where it hits it kills and "
-					+ "cuts births. Move away in time, or stay: each region that lives through it "
-					+ "pays %d EP."
+					+ "cuts births. Move away in time, or stay: if some of you live through it, "
+					+ "it pays %d EP."
 				)
 				% [GameState.years_text(GameState.ANNOUNCE_TURNS), GameState.EVENT_SURVIVAL_POINTS]
 			)
@@ -116,13 +116,16 @@ static func _ep_answer(game: RefCounted) -> String:
 		last_step += payment["amount"]
 	return (
 		(
-			"Every %s pays %d EP, 1 more for each region you hold, and more where the fit is "
-			+ "below %d%%. A region that lives through an event pays %d, a population record "
-			+ "%d, and a spark %d, or %d where you barely fit. Last step you earned %d."
+			"Every %s pays %d EP, 1 more for every %d hexes you hold, and more in the %d hexes "
+			+ "where the fit is lowest below %d%%. Each event you live through pays %d, a "
+			+ "population record %d, and a spark %d, or %d where you barely fit. "
+			+ "Last step you earned %d."
 		)
 		% [
 			GameState.years_text(1),
 			GameState.BASE_POINTS,
+			GameState.SkipEnd.HEXES_PER_BASE_POINT,
+			GameState.SkipEnd.PRESSURE_HEXES,
 			GameState.GROWTH_FIT,
 			GameState.EVENT_SURVIVAL_POINTS,
 			Records.POINTS,

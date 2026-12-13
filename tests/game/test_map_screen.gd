@@ -61,12 +61,14 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	var screen := _open_screen(game)
 	assert_eq(_last_points_on_debug(game), "Last 1,000 years: none yet")
 	MapClock.run_skip(screen)
-	# One region at full fit: 2 + 1 = 3 base, no pressure.
-	assert_eq(_last_points_on_debug(game), "Last 1,000 years: +3 base (2 + 1 region), +0 pressure")
+	# One region at full fit: 2 base, as fewer than 5 regions add nothing, no pressure.
+	assert_eq(
+		_last_points_on_debug(game), "Last 1,000 years: +2 base (2 + 1 region / 5), +0 pressure"
+	)
 	game.unlocked = ["quarter"] as Array[String]
 	MapClock.run_skip(screen)
 	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
-	# each step's share of the size after it, times 25 / 100 / 3, of pressure.
+	# each step's share of the size after it, times 25 / 100 / 3, of pressure. 2 base.
 	var pressure := 0
 	for step: int in GameState.SKIP_STEPS:
 		var size: int = game.last_steps[step][0]
@@ -75,13 +77,13 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	assert_true(pressure > 0, "pressure on %s" % str(game.last_steps))
 	assert_eq(
 		_last_points_on_debug(game),
-		"Last 1,000 years: +3 base (2 + 1 region), +%d pressure" % pressure
+		"Last 1,000 years: +2 base (2 + 1 region / 5), +%d pressure" % pressure
 	)
 	game.populations[1] = 5000
 	MapClock.run_skip(screen)
 	assert_eq(
 		_last_points_on_debug(game),
-		"Last 1,000 years: +4 base (2 + 2 regions), +%d pressure" % game.last_pressure_points
+		"Last 1,000 years: +2 base (2 + 2 regions / 5), +%d pressure" % game.last_pressure_points
 	)
 	assert_true(game.last_pressure_points >= 2, "pressure from both regions")
 	screen.free()
