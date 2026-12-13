@@ -68,6 +68,10 @@ static func state_of(screen: Control) -> Dictionary:
 	var board := screen.find_child("Board", true, false)
 	if board != null and "zoom_radius" in board:
 		state["zoom"] = board.get("zoom_radius")
+	# Whether the map has turned into the globe, zoomed out past its farthest zoom.
+	var globe := screen.find_child("MapGlobe", false, false)
+	if globe != null:
+		state["globe"] = globe.get("shown")
 	return state
 
 

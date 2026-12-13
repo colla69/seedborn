@@ -111,6 +111,13 @@ static func from_sheet(sheet: int, point: Vector2) -> Vector2:
 	return Vector2(point.x - half_round(), 2.0 * POLE_Y - point.y + climb + 2.0 * sheet_height())
 
 
+## The point of the map itself that point of the plane shows, with x inside the map's
+## width: on a mirrored sheet, the point its copy there stands for.
+static func map_spot(point: Vector2) -> Vector2:
+	var spot := from_sheet(sheet_of(point.y), point)
+	return Vector2(fposmod(spot.x, map_width()), spot.y)
+
+
 ## Odd sheets show the planet's far side upside down.
 static func sheet_of(plane_y: float) -> int:
 	return floori((plane_y - POLE_Y) / sheet_height())

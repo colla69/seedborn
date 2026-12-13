@@ -7,9 +7,13 @@ extends Node3D
 
 const GlobeParams := preload("res://src/render/globe_params.gd")
 const GlobeMap := preload("res://src/render/globe_map.gd")
+const GlobeFacing := preload("res://src/render/globe_facing.gd")
 
 ## Radians per second around the globe's axis.
 const SPIN_SPEED := 0.15
+
+## False on a globe the player turns to a spot, such as the map's: it holds still.
+var spins := true
 
 
 func _ready() -> void:
@@ -18,7 +22,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	turn(SPIN_SPEED * delta)
+	if spins:
+		turn(SPIN_SPEED * delta)
+
+
+## Sets the globe to a turn of GlobeFacing, Vector2(yaw, pitch).
+func face(turn_to: Vector2) -> void:
+	($Globe as MeshInstance3D).basis = GlobeFacing.basis(turn_to)
 
 
 ## Turns the globe around its axis, such as when the player drags it.

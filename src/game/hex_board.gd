@@ -15,6 +15,8 @@
 extends Control
 
 signal region_tapped(region_id: int)
+## The player pinched out past the farthest zoom, by PINCH_TO_GLOBE, to see the globe.
+signal pinched_past_far
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
@@ -224,6 +226,8 @@ const ZOOM_MAX_RADIUS := 70.0
 ## From this hex radius up, the board draws textures, edges, numbers and every mark. Below
 ## it, only flat biome colours, dots and the event marks.
 const DETAIL_RADIUS := 28.0
+## How far, as a zoom factor, a pinch goes past the farthest zoom to show the globe.
+const PINCH_TO_GLOBE := 0.8
 ## The compass button's gap to the board's top right corner, in px.
 const COMPASS_GAP := 8.0
 
@@ -295,6 +299,8 @@ var _pulse_time: float = 0.0
 var _view := Vector2.ZERO
 ## A hex focus() could not center yet, since the board had no size: it does on resize.
 var _pending_focus: int = -1
+## How far the player has pinched out past the farthest zoom, as a zoom factor.
+var _past_far := 1.0
 var _gestures := MapGestures.new()
 var _compass: Button = CompassButton.new()
 ## The biome shader of the fills and the lifted fill, so the seed's offsets and the flow
@@ -327,7 +333,7 @@ func _init() -> void:
 	_compass.offset_bottom = COMPASS_GAP + CompassButton.SIDE
 	_compass.pressed.connect(turn_north_up)
 	_gestures.panned.connect(pan)
-	_gestures.zoomed.connect(_zoom_by)
+	_gestures.zoomed.connect(zoom_by)
 	_gestures.tapped.connect(_tap)
 	add_child(_compass)
 	clip_contents = true
@@ -357,6 +363,12 @@ func focus(region_id: int) -> void:
 func turn_north_up() -> void:
 	var middle := view_center()
 	_center_on(MapPlane.from_sheet(MapPlane.sheet_of(middle.y), middle))
+
+
+## Zooms out all the way, north up, with spot, a map point in hex radii, in the center.
+func show_far(spot: Vector2) -> void:
+	zoom_radius = min_radius()
+	_center_on(spot)
 
 
 ## True when the board's center lies on a copy of the map past a pole, which shows the
@@ -700,7 +712,15 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-func _zoom_by(factor: float, at: Vector2) -> void:
+## Zooms by factor around at. Past the farthest zoom a pinch out gathers to PINCH_TO_GLOBE.
+func zoom_by(factor: float, at: Vector2) -> void:
+	if factor < 1.0 and is_equal_approx(zoom_radius, min_radius()):
+		_past_far *= factor
+		if _past_far <= PINCH_TO_GLOBE:
+			_past_far = 1.0
+			pinched_past_far.emit()
+		return
+	_past_far = 1.0
 	zoom_to(zoom_radius * factor, at)
 
 
