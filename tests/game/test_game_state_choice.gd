@@ -286,10 +286,9 @@ func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
 			break
 
 
-## The shared plain play is the first play, so this test plays only the second.
 func test_the_same_seed_and_choices_give_the_same_text_and_game() -> void:
 	for seed_value: int in SEEDS:
-		var first := _shared_record(seed_value)
+		var first := _played(seed_value)
 		assert_eq(_played(seed_value), first, "seed %d" % seed_value)
 
 
@@ -300,17 +299,6 @@ func _played(seed_value: int) -> Array:
 		ScriptedPlay.play_turn(game)
 		record.append(Narration.text_of(game.last_story))
 	record.append([game.populations, game.evolution_points, game.choices, game.turn])
-	return record
-
-
-## _played() of the seed, read from the shared plain play.
-static func _shared_record(seed_value: int) -> Array:
-	var turns := PlayedGames.plain_turns(seed_value, seed_value % 2 == 0)
-	var record: Array = []
-	for seen: Dictionary in turns.slice(0, TURNS + 1):
-		record.append(Narration.text_of(seen["last_story"]))
-	var last: Dictionary = turns[TURNS]
-	record.append([last["populations"], last["evolution_points"], last["choices"], last["turn"]])
 	return record
 
 
