@@ -19,6 +19,11 @@ const MapLayers := preload("res://src/world/map_layers.gd")
 ## across a pole is half the row away and odd rows line up when the map wraps.
 const COLUMNS := 64
 const ROWS := 40
+## The size of the maps that the tests make, unless a test file sets FULL_MAP. A new game
+## on the full map takes about 310 ms, and the suite starts hundreds of them. Both even,
+## as on the full map.
+const TEST_COLUMNS := 8
+const TEST_ROWS := 6
 const FIRST_UNLOCK_TIER := 1
 
 ## The biome rules' thresholds. A share is a share of all hexes, ranked by height.
@@ -35,11 +40,15 @@ const CAVES_SHARE := 0.08
 const DESERT_WETNESS_BELOW := 0.25
 const NO_LIQUID := "none"
 
+## The size of the maps that generate() makes: always COLUMNS × ROWS in the game. Only the
+## tests change it, through use_size().
+static var columns := COLUMNS
+static var rows := ROWS
 static var _catalog: RefCounted
-## Each hex's neighbors_of, worked out once: the grid never changes.
+## Each hex's neighbors_of, worked out once: the grid changes only with use_size().
 static var _neighbors: Array = []
 
-## In id order: region i sits at column i % COLUMNS, row i / COLUMNS.
+## In id order: region i sits at column i % columns, row i / columns.
 var regions: Array[Dictionary] = []
 
 
@@ -53,7 +62,7 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 	for entry: Dictionary in possible_biomes(planet):
 		dials_of[entry["id"]] = _apply(planet_dials, entry["modifiers"])
 	var map: RefCounted = load("res://src/world/region_map.gd").new()
-	for id: int in COLUMNS * ROWS:
+	for id: int in columns * rows:
 		var biome := biome_ids[id]
 		(
 			map
@@ -137,8 +146,8 @@ static func possible_biomes(planet: Planet) -> Array[Dictionary]:
 ## The map is a globe unrolled: it wraps east to west, and a hex in the first or last row
 ## also neighbours the hex across the pole, half the row away. Rows do not wrap.
 static func neighbors_of(id: int) -> Array[int]:
-	var column := id % COLUMNS
-	var row := floori(id / float(COLUMNS))
+	var column := id % columns
+	var row := floori(id / float(columns))
 	var shift := row % 2
 	var offsets: Array[Vector2i] = [
 		Vector2i(-1, 0),
@@ -151,30 +160,39 @@ static func neighbors_of(id: int) -> Array[int]:
 	var found: Array[int] = []
 	for offset: Vector2i in offsets:
 		var r := row + offset.y
-		if r >= 0 and r < ROWS:
-			found.append(r * COLUMNS + posmod(column + offset.x, COLUMNS))
-	if row == 0 or row == ROWS - 1:
-		found.append(row * COLUMNS + (column + floori(COLUMNS / 2.0)) % COLUMNS)
+		if r >= 0 and r < rows:
+			found.append(r * columns + posmod(column + offset.x, columns))
+	if row == 0 or row == rows - 1:
+		found.append(row * columns + (column + floori(columns / 2.0)) % columns)
 	found.sort()
 	return found
 
 
+## Makes the maps of generate() new_columns × new_rows. Only for the tests.
+static func use_size(new_columns: int, new_rows: int) -> void:
+	if new_columns == columns and new_rows == rows:
+		return
+	columns = new_columns
+	rows = new_rows
+	_neighbors.clear()
+
+
 static func _grid_neighbors() -> Array:
 	if _neighbors.is_empty():
-		for id: int in COLUMNS * ROWS:
+		for id: int in columns * rows:
 			_neighbors.append(neighbors_of(id))
 	return _neighbors
 
 
 static func _layers(world_seed: int, planet: Planet, neighbors: Array) -> Dictionary:
-	var height := MapLayers.height(world_seed, COLUMNS, ROWS)
+	var height := MapLayers.height(world_seed, columns, rows)
 	var height_rank := _ranks(height)
 	var has_liquid := planet.liquid != NO_LIQUID
 	var is_sea := _sea(height_rank, has_liquid)
-	var noise := MapLayers.wetness_noise(world_seed, COLUMNS, ROWS)
+	var noise := MapLayers.wetness_noise(world_seed, columns, rows)
 	return {
 		"height": height,
-		"warmth": MapLayers.warmth(world_seed, planet.temperature, COLUMNS, ROWS),
+		"warmth": MapLayers.warmth(world_seed, planet.temperature, columns, rows),
 		"wetness_noise": noise,
 		"wetness": MapLayers.wetness(noise, is_sea, neighbors, has_liquid),
 		"is_sea": is_sea,

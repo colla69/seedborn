@@ -6,6 +6,7 @@ const MomentPassage := preload("res://src/story/moment_passage.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
@@ -478,12 +479,12 @@ func test_every_line_in_the_data_has_a_spoken_form_with_no_slot() -> void:
 		assert_eq(sentence.search_all(spoken).size(), sentence.search_all(pair[0]).size(), spoken)
 
 
-## On seed 42 the first turns tell one thread from start to end: the volcano announced
-## on turn 1 opens, with its choice, builds and strikes, in that order. A second volcano's
-## choice over the Plains then silences it before it closes. Its rival's choice on turn 1
-## would silence the volcano first, so the game has no rivals.
-func test_seed_42_tells_its_first_volcano_in_order() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
+## On ChoiceGame's seed the first turns tell one thread: the event announced on turn 1
+## opens, with its choice, builds and strikes, in that order. A rival's choice on turn 1
+## would silence the event first, so the game has no rivals.
+func test_the_first_event_is_told_in_order() -> void:
+	var game := OpenMap.all_open(ChoiceGame.new_game())
+	var first: int = game.pending_choice
 	game.rivals = [] as Array[Dictionary]
 	var beats: Array[String] = []
 	var told: Array[Dictionary] = game.last_story.duplicate()
@@ -491,7 +492,7 @@ func test_seed_42_tells_its_first_volcano_in_order() -> void:
 		ScriptedPlay.play_turn(game)
 		told.append_array(game.last_story)
 	for beat: Dictionary in told:
-		if beat["thread"] == "planet_event" and beat["subject"] == 0:
+		if beat["thread"] == "planet_event" and beat["subject"] == first:
 			beats.append(beat["beat"])
 	assert_eq(beats.slice(0, 3), ["open", "build", "peak"] as Array[String])
 

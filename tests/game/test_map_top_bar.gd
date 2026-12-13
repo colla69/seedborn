@@ -26,7 +26,7 @@ func test_the_top_bar_leaves_the_board_room() -> void:
 	await Phone.lay_out()
 	var board: Control = Phone.screen_of(phone).get_node("%Board")
 	var hex_width: float = board.hex_rect(0).size.x
-	var full_width: float = board.size.x / board.WIDTH_IN_HEXES
+	var full_width: float = board.size.x / board.width_in_hexes()
 	assert_true(is_equal_approx(hex_width, full_width), "hexes %d px wide" % hex_width)
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()

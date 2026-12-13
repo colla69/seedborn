@@ -6,6 +6,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
 func test_a_waiting_mutation_names_its_trait_on_the_card_and_the_buttons() -> void:
@@ -29,9 +30,9 @@ func test_the_card_never_holds_the_story_or_the_mutation_offer() -> void:
 		assert_true(not text.contains(game.mutation.passage), text)
 
 
-## Seed 42 opens on a volcano over its start region.
+## ChoiceGame's seed opens on an event over its start region.
 func test_an_event_card_names_the_event_and_the_region_it_hits() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var event: Dictionary = game.events[game.pending_choice]
 	var kind: Dictionary = game.event_types[event["event_id"]]
 	var home: int = game.populations.keys()[0]
@@ -43,10 +44,10 @@ func test_an_event_card_names_the_event_and_the_region_it_hits() -> void:
 
 ## One refuge for the whole flight: the first button names it.
 func test_flee_names_the_refuge_when_all_go_to_the_same_one() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	assert_true(game.can_flee(), "seed 42 can flee its first volcano")
+	var game := OpenMap.all_open(ChoiceGame.new_game())
+	assert_true(game.can_flee(), "the species can flee its first event")
 	var refuges: Array[int] = game.flight_refuges(game.events[game.pending_choice])
-	assert_eq(refuges.size(), 1, "seed 42 flees to one refuge")
+	assert_eq(refuges.size(), 1, "the species flees to one refuge")
 	var refuge: String = game.biome_name(game.region_map.regions[refuges[0]]["biome"])
 	assert_eq(ChoiceAnswers.buttons(game)["first"], "Flee to the %s" % refuge)
 	var populations: Dictionary = game.populations.duplicate()
@@ -58,7 +59,7 @@ func test_flee_names_the_refuge_when_all_go_to_the_same_one() -> void:
 
 
 func test_flee_keeps_the_beat_label_when_the_flight_splits() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
+	var game := OpenMap.all_open(ChoiceGame.new_game())
 	var home: int = game.populations.keys()[0]
 	game.events[game.pending_choice]["regions"] = [home]
 	var refuges: Array[int] = game.flight_refuges(game.events[game.pending_choice])

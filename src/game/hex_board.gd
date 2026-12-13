@@ -189,10 +189,6 @@ const MAX_CIRCLE := 0.8
 ## number, and even a full circle stays inside the hex, 0.87 radii wide on each side.
 const SHARED_SHIFT := 0.42
 const SHARED_SCALE := 0.5
-## The board is half a hex wider than its columns, because odd rows sit half a hex right.
-const WIDTH_IN_HEXES := RegionMap.COLUMNS + 0.5
-## Rows overlap by a quarter of a hex height: each row takes 1.5 radii, plus half a radius.
-const HEIGHT_IN_RADII := RegionMap.ROWS * 1.5 + 0.5
 
 ## From 0 to 1, how far the drawing has moved from the old populations to the new ones.
 var blend: float = 1.0:
@@ -313,14 +309,14 @@ func border_sides(region_id: int) -> Array[int]:
 
 ## The id of the hex across a side of the hex, or -1 at the map's rim.
 static func neighbour_across(region_id: int, side: int) -> int:
-	var row := floori(region_id / float(RegionMap.COLUMNS))
+	var row := floori(region_id / float(RegionMap.columns))
 	var offset := SIDE_NEIGHBOURS[side]
 	var shift := offset.z if row % 2 == 1 else offset.x
-	var column := posmod(region_id % RegionMap.COLUMNS + shift, RegionMap.COLUMNS)
+	var column := posmod(region_id % RegionMap.columns + shift, RegionMap.columns)
 	var across_row := row + offset.y
-	if across_row < 0 or across_row >= RegionMap.ROWS:
+	if across_row < 0 or across_row >= RegionMap.rows:
 		return -1
-	return across_row * RegionMap.COLUMNS + column
+	return across_row * RegionMap.columns + column
 
 
 func _process(delta: float) -> void:
@@ -513,9 +509,9 @@ func region_at(point: Vector2) -> int:
 func center_of(region_id: int) -> Vector2:
 	var radius := _radius()
 	var width := sqrt(3.0) * radius
-	var column := region_id % RegionMap.COLUMNS
-	var row := floori(region_id / float(RegionMap.COLUMNS))
-	var left := (size.x - WIDTH_IN_HEXES * width) / 2.0
+	var column := region_id % RegionMap.columns
+	var row := floori(region_id / float(RegionMap.columns))
+	var left := (size.x - width_in_hexes() * width) / 2.0
 	# At the top, not centered: the story strip below takes room from the board when it
 	# shows, and the hexes must not move under the player's finger.
 	return Vector2(left + width * (column + 0.5 + (row % 2) * 0.5), radius * (1.0 + row * 1.5))
@@ -764,7 +760,17 @@ func drawn_populations() -> Dictionary:
 
 ## The hex radius, center to corner, that fits the board's size.
 func _radius() -> float:
-	return minf(size.x / (WIDTH_IN_HEXES * sqrt(3.0)), size.y / HEIGHT_IN_RADII)
+	return minf(size.x / (width_in_hexes() * sqrt(3.0)), size.y / _height_in_radii())
+
+
+## The board is half a hex wider than its columns, because odd rows sit half a hex right.
+static func width_in_hexes() -> float:
+	return RegionMap.columns + 0.5
+
+
+## Rows overlap by a quarter of a hex height: each row takes 1.5 radii, plus half a radius.
+static func _height_in_radii() -> float:
+	return RegionMap.rows * 1.5 + 0.5
 
 
 ## Pointy-top corners, closed back to the first one for an outline.

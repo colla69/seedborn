@@ -47,7 +47,12 @@ func test_a_generated_trait_gives_its_ep_each_turn() -> void:
 	var before: int = game.evolution_points
 	game.end_turn()
 	var gained: int = game.evolution_points - before
-	var others: int = game.last_base_points + game.last_pressure_points + game.last_survival_points
+	var others: int = (
+		game.last_base_points
+		+ game.last_pressure_points
+		+ game.last_survival_points
+		+ game.last_record_points
+	)
 	assert_eq(gained, others + MADE_UP_EP)
 
 

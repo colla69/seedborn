@@ -8,6 +8,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const PlayedGames := preload("res://tests/story/played_games.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 const SEEDS := 20
 ## Since the trees grow their chemistry's traits, none of the printout games flees into a
@@ -449,8 +450,8 @@ func test_the_book_tells_an_answer_to_an_event_once() -> void:
 ## The answer to an event is told with its warning, in one sentence (issue #185).
 func test_the_answer_to_an_events_choice_is_told_with_its_warning() -> void:
 	for answer: String in ["flee", "stay"]:
-		var game := OpenMap.all_open(GameState.new_game(42, true))
-		assert_true(game.pending_choice != game.NO_CHOICE, "seed 42 hands a choice at once")
+		var game := OpenMap.all_open(ChoiceGame.new_game())
+		assert_true(game.pending_choice != game.NO_CHOICE, "the game hands a choice at once")
 		var event_name: String = game._event_name(game.events[game.pending_choice]).to_lower()
 		var answered: bool = game.flee() if answer == "flee" else game.stay()
 		assert_true(answered, answer)
@@ -691,7 +692,7 @@ static func _turns_of(entries: Array) -> Array[int]:
 ## A flight with nobody in the event's path moved nobody, so it had no refuge to name, and
 ## the book printed "They fled the volcano for the {region}." Such a flight is refused.
 func test_nobody_can_flee_once_the_path_is_empty() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var hit: Array = game.events[game.pending_choice]["regions"]
 	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
 	var away: int = range(game.region_map.regions.size()).filter(outside)[0]
@@ -706,7 +707,7 @@ func test_nobody_can_flee_once_the_path_is_empty() -> void:
 ## Once everyone has left the event's path, staying faces nothing, so the book must not say
 ## "They stayed to face the volcano."
 func test_nobody_stays_once_the_path_is_empty() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var hit: Array = game.events[game.pending_choice]["regions"]
 	var outside: Callable = func(id: int) -> bool: return not hit.has(id)
 	var away: int = range(game.region_map.regions.size()).filter(outside)[0]

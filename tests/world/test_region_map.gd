@@ -9,6 +9,8 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
+## Tests the game's own map size, not the small map of the other tests.
+const FULL_MAP := true
 const SEED_COUNT := 10
 
 

@@ -4,6 +4,8 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Planet := preload("res://src/world/planet.gd")
 
+## Tests the game's own map size, not the small map of the other tests.
+const FULL_MAP := true
 const MIN_SHARE := 0.02
 ## Only wild planets can have these biomes.
 const WILD_ONLY: Array[String] = ["lava_field", "dust_desert"]

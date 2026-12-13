@@ -9,6 +9,7 @@ const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
 const StoryFade := preload("res://src/game/story_fade.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
 func test_without_the_voice_the_strip_fades_after_the_show_seconds() -> void:
@@ -87,10 +88,10 @@ func test_a_new_passage_shows_the_strip_again() -> void:
 	screen.free()
 
 
-## Seed 42 asks a choice before the first turn. Its card hides the strip, so the strip's
-## time does not run out behind it, and the passage stays once the choice is answered.
+## ChoiceGame's seed asks a choice before the first turn. Its card hides the strip, so the
+## strip's time does not run out behind it, and the passage stays once the choice is answered.
 func test_the_countdown_waits_while_a_choice_card_hides_the_strip() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var screen := _open_screen(game)
 	var voice := _silent_voice(screen)
 	var strip: Control = screen.get_node("%StoryStrip")

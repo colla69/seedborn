@@ -88,8 +88,12 @@ static func wetness(
 
 
 ## Values on a coarse grid of points one cell apart, blended smoothly between them. The
-## grid wraps east to west; rows do not wrap. Odd rows sit half a hex to the right.
-static func _value_noise(rng: SeedRng, columns: int, rows: int, cell: int) -> PackedFloat32Array:
+## grid wraps east to west; rows do not wrap. Odd rows sit half a hex to the right. On a
+## map narrower than a cell, such as the tests' small map, the cell is the map's width.
+static func _value_noise(
+	rng: SeedRng, columns: int, rows: int, wanted_cell: int
+) -> PackedFloat32Array:
+	var cell := mini(wanted_cell, columns)
 	var grid_columns := floori(columns / float(cell))
 	var grid_rows := ceili((rows - 1) / float(cell)) + 1
 	var points := PackedFloat32Array()

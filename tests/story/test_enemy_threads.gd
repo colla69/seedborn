@@ -9,6 +9,7 @@ const Passage := preload("res://src/story/passage.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -16,14 +17,6 @@ const TURNS := 40
 ## which do not border region 1, so the species has room to move away.
 const SPECIES_REGION := 2
 const RIVAL_REGION := 1
-## A mild game the rivals end. Seed 339 ended on stretch 20 with no cause told (issue
-## #139); with each game's generated tree, its chemistry's traits in it and a scripted
-## play that spreads, seed 130 was the first a rival ends. With rarities in the tree (issue
-## #198), seed 129 was the only one up to 400. With openers whose part fits their land
-## (issue #225), seeds 193 and 375 are the ones up to 400. With fit from stats (issue #238),
-## seeds 227, 231 and 343 are. With fights by stats (issue #239), seed 348 is the only one.
-## With a lifespan for every species (issue #302), seeds 287, 311 and 343 are.
-const LOST_TO_RIVAL_SEED := 287
 
 
 func test_a_predator_thread_opens_and_closes_in_a_scripted_game() -> void:
@@ -118,12 +111,8 @@ func test_a_lost_fight_with_a_rival_is_told() -> void:
 
 
 func test_a_species_a_rival_ends_gets_an_end_with_that_cause() -> void:
-	var game := GameState.new_game(LOST_TO_RIVAL_SEED, true)
-	for turn: int in TURNS:
-		ScriptedPlay.play_turn(game)
-		if game.populations.is_empty():
-			break
-	assert_true(game.populations.is_empty(), "seed %d no longer dies" % LOST_TO_RIVAL_SEED)
+	var game := _lost_to_rival()
+	assert_true(game.populations.is_empty(), "the rival ended the species")
 	var ends: Array = game.narration.record.filter(
 		func(e: Dictionary) -> bool: return e.get("thread", "") == Narration.END_THREAD
 	)
@@ -134,11 +123,7 @@ func test_a_species_a_rival_ends_gets_an_end_with_that_cause() -> void:
 ## The book of a species a rival ended tells a fight's outcome and ends with that cause,
 ## not with a closing line that names none (review of #178).
 func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() -> void:
-	var game := GameState.new_game(LOST_TO_RIVAL_SEED, true)
-	for turn: int in TURNS:
-		ScriptedPlay.play_turn(game)
-		if game.populations.is_empty():
-			break
+	var game := _lost_to_rival()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
 	var told: Array[Dictionary] = Book.sentences(game)
 	var rival_peaks: Array = game.narration.record.filter(
@@ -152,6 +137,22 @@ func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() ->
 	var fights_told: Array = fight_lines.filter(func(line: String) -> bool: return texts.has(line))
 	assert_true(not fights_told.is_empty(), "the book tells no fight with a rival")
 	assert_true(data["closing_by_end"]["rival_took_land"].has(told.back()["text"]))
+
+
+## A game a rival ends: a stronger rival beside the species' only region takes it. Scripted
+## seeds that a rival ends changed with nearly every rule (seed 287 last) and none up to
+## 278 does on the tests' map, so the fight is set up.
+func _lost_to_rival() -> RefCounted:
+	var game := FightGame.make(["fits", "never"], ["fits"])
+	game.rivals[0]["populations"][FightGame.RIVAL_REGION] = 6000
+	game.end_turn()
+	# The species meets the rival and fights, and loses: the book has a fight to tell.
+	assert_true(game.contact.fight(game), "the species fights the rival it met")
+	for turn: int in TURNS:
+		game.end_turn()
+		if game.populations.is_empty():
+			break
+	return game
 
 
 ## Seed 141 said "The other kind kept its distance." twice in a stretch: two rivals told

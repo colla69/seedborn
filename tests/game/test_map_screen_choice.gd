@@ -4,14 +4,16 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 
 
-## Seed 42 announces a volcano over its start region before the first turn.
+## ChoiceGame's seed announces an event over its start region before the first turn.
 func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
+	var asked: int = game.pending_choice
 	var screen := _open_screen(game)
 	var buttons: Control = screen.get_node("%ChoiceCard")
 	assert_true(buttons.visible, "the choice before the first turn")
@@ -22,7 +24,7 @@ func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 	var flee: Button = screen.get_node("%FleeButton")
 	assert_eq(flee.disabled, not game.can_flee())
 	screen.get_node("%StayButton").pressed.emit()
-	assert_eq(game.choices, {0: GameState.STAYED})
+	assert_eq(game.choices, {asked: GameState.STAYED})
 	assert_true(not buttons.visible, "the answers are gone")
 	assert_true(screen.clock_runs(), "the clock runs again")
 	screen.free()
@@ -32,7 +34,7 @@ func test_a_waiting_choice_holds_the_clock_until_an_answer() -> void:
 ## dims the map: a tap on a hex selects it and tells about it, the bar's buttons open their
 ## panels over the card, and the clock still waits until an answer.
 func test_a_docked_choice_leaves_the_map_usable_until_it_is_answered() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -69,7 +71,7 @@ func test_a_docked_choice_leaves_the_map_usable_until_it_is_answered() -> void:
 
 ## The speed buttons choose the speed for after the answer; the choice still holds time.
 func test_the_speed_buttons_work_while_a_choice_waits() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var screen := _open_screen(game)
 	var buttons: Dictionary = screen.get("_speed_buttons")
 	var fast: Button = buttons[GameClock.SPEED_10X]
@@ -85,10 +87,10 @@ func test_the_speed_buttons_work_while_a_choice_waits() -> void:
 ## A move made while the choice waits refreshes the answers: once the whole species sits
 ## where the event will strike, Flee has nowhere to go.
 func test_a_move_while_the_choice_waits_refreshes_the_answers() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
+	var game := OpenMap.all_open(ChoiceGame.new_game())
 	var screen := _open_screen(game)
 	var flee: Button = screen.get_node("%FleeButton")
-	assert_true(not flee.disabled, "seed 42 can flee its first volcano")
+	assert_true(not flee.disabled, "the species can flee its first event")
 	var from: int = game.populations.keys()[0]
 	var neighbors: Array = game.region_map.regions[from]["neighbors"]
 	var to: int = neighbors.filter(func(id: int) -> bool: return game.can_move(from, id))[0]
@@ -105,9 +107,9 @@ func test_a_move_while_the_choice_waits_refreshes_the_answers() -> void:
 
 
 func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
+	var game := OpenMap.all_open(ChoiceGame.new_game())
 	var screen := _open_screen(game)
-	assert_true(game.can_flee(), "seed 42 can flee its first volcano")
+	assert_true(game.can_flee(), "the species can flee its first event")
 	screen.get_node("%FleeButton").pressed.emit()
 	var hit: Array = game.events[0]["regions"]
 	assert_true(game.populations.keys().all(func(id: int) -> bool: return not hit.has(id)))
@@ -118,10 +120,10 @@ func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
 ## The event grows over the whole planet behind the screen's back; the spread that
 ## follows must show that Flee no longer has anywhere to go.
 func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
+	var game := OpenMap.all_open(ChoiceGame.new_game())
 	var screen := _open_screen(game)
 	var flee: Button = screen.get_node("%FleeButton")
-	assert_true(not flee.disabled, "seed 42 can flee its first volcano")
+	assert_true(not flee.disabled, "the species can flee its first event")
 	var open_text := flee.text
 	game.events[game.pending_choice]["regions"] = range(game.region_map.regions.size())
 	var from: int = game.populations.keys()[0]

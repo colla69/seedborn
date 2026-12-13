@@ -49,7 +49,7 @@ func test_the_widest_number_fits_a_full_circle_and_half_a_shared_hex() -> void:
 ## Every side of every hex looks across to one of its neighbours, or to the map's rim,
 ## so the edge lines follow the same hexes the game counts as neighbours.
 func test_each_side_looks_across_to_a_neighbour_or_the_rim() -> void:
-	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+	for id: int in RegionMap.columns * RegionMap.rows:
 		var across: Array[int] = []
 		for side: int in 6:
 			var other := HexBoard.neighbour_across(id, side)
@@ -57,7 +57,7 @@ func test_each_side_looks_across_to_a_neighbour_or_the_rim() -> void:
 				across.append(other)
 		across.sort()
 		# A pole hex's neighbour half way round lies over the pole, past the rim.
-		var half_way := floori(RegionMap.COLUMNS / 2.0)
+		var half_way := floori(RegionMap.columns / 2.0)
 		var expected := RegionMap.neighbors_of(id).filter(
 			func(other: int) -> bool: return absi(other - id) != half_way
 		)
@@ -66,10 +66,10 @@ func test_each_side_looks_across_to_a_neighbour_or_the_rim() -> void:
 
 func test_an_edge_is_drawn_only_between_two_biomes() -> void:
 	var biomes := {}
-	for id: int in RegionMap.COLUMNS * RegionMap.ROWS:
+	for id: int in RegionMap.columns * RegionMap.rows:
 		biomes[id] = "plains"
 	# Hex 1 sits right of hex 0. The first hex of the odd row below sits at hex 0's lower right.
-	var below := RegionMap.COLUMNS
+	var below := RegionMap.columns
 	biomes[below] = "open_sea"
 	var board := _board_with(biomes)
 	assert_true(not board.border_sides(0).has(RIGHT), "plains next to plains")
