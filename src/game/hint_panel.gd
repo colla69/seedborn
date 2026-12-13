@@ -2,7 +2,10 @@
 ## a heading over its lines. A line is a card with a stripe of its kind, its text and its
 ## why. A tap on a line about a region opens its answer, Happening.answer, in the same
 ## popup, with ‹ back to the list; a tap on any other line with a target sends
-## line_chosen. It is a glass popup over the screen, and closes on Close or a tap beside it.
+## line_chosen. At the bottom, a row opens "How it works", the questions of
+## Happening.how_it_works: a tap on one opens its answer under it, and the question without
+## an answer sends map_guide_chosen. It is a glass popup over the screen, and closes on
+## Close or a tap beside it.
 ##
 ##   var panel: Control = HintPanel.new()
 ##   add_child(panel)
@@ -10,6 +13,7 @@
 ##   panel.line_chosen.connect(_go_to)
 ##   panel.region_shown.connect(_show_region)
 ##   panel.tree_opened.connect(_open_tree.bind(""))
+##   panel.map_guide_chosen.connect(_open_map_guide)
 ##   panel.open()
 extends Control
 
@@ -18,6 +22,7 @@ signal line_chosen(line: Dictionary)
 signal region_shown(region_id: int)
 ## "Open tree" on an answer, after the panel closed.
 signal tree_opened
+signal map_guide_chosen
 
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
@@ -31,6 +36,10 @@ const BACK := "‹"
 const HELP_HEADING := "What would help"
 const FIT_HEADING := "How well you fit %s"
 const FIT_LINE := "Overall %d%%. Below %d%% a region shrinks."
+const HOW_TITLE := "How it works"
+const HOW_SUBTITLE := "Short answers, filled with your game's numbers"
+const OPEN_MARK := "+"
+const CLOSE_MARK := "−"
 
 const HEADING_COLOR := Color("9be38a")
 const HEADING_FONT_SIZE := 24
@@ -61,6 +70,10 @@ var _answer: VBoxContainer
 var _answer_buttons: HBoxContainer
 ## The region whose answer shows, or -1 while the list shows.
 var _region := -1
+var _how_scroll: ScrollContainer
+var _how: VBoxContainer
+## The question whose answer is open, or "".
+var _open_question := ""
 
 
 func _init() -> void:
@@ -89,28 +102,95 @@ func _init() -> void:
 	_answer_buttons.add_child(_button("ShowOnMapButton", "Show on map", _on_show_on_map))
 	_answer_buttons.add_child(_button("OpenTreeButton", "Open tree", _on_open_tree))
 	column.add_child(_answer_buttons)
+	_how_scroll = _scroll("HowScroll")
+	column.add_child(_how_scroll)
+	var how_page := _how_scroll.get_child(0) as VBoxContainer
+	how_page.add_child(_title_row(HOW_TITLE, "HowBackButton", "HowTitle"))
+	how_page.add_child(_why_label(HOW_SUBTITLE))
+	_how = VBoxContainer.new()
+	_how.name = "HowItWorks"
+	_how.add_theme_constant_override("separation", FullScreenSheet.SEPARATION)
+	how_page.add_child(_how)
 	show_sections([] as Array[Dictionary])
 	show_list()
 
 
-## The lines of the game now, and the answer shown, if one is, with its numbers now.
+## The lines of the game now, the questions of How it works, and the answer shown, if one
+## is, with its numbers now.
 func show_game(game: RefCounted) -> void:
 	_game = game
 	show_sections(Happening.sections(game))
+	show_how_it_works(Happening.how_it_works(game))
 	if _region >= 0:
 		show_answer(_region)
 
 
-## A heading and the line cards of each section, or NOTHING without lines.
+## A heading and the line cards of each section, or NOTHING without lines, and the row that
+## opens How it works.
 func show_sections(sections: Array[Dictionary]) -> void:
 	_clear(_list)
 	if sections.is_empty():
 		_list.add_child(_wrapped_label(NOTHING))
-		return
 	for section: Dictionary in sections:
 		_list.add_child(_heading(section["title"]))
 		for line: Dictionary in section["lines"]:
 			_list.add_child(_card(line))
+	var row := _row("HowItWorksRow", "%s %s" % [HOW_TITLE, ARROW], "")
+	_on_tap(row, show_how_it_works_page)
+	_list.add_child(row)
+
+
+## A row for each question of How it works; an open answer stays open if its question is
+## still there.
+func show_how_it_works(entries: Array[Dictionary]) -> void:
+	_clear(_how)
+	for question: Dictionary in entries:
+		var link: bool = question["answer"].is_empty()
+		var row := _row(
+			"Question%d" % entries.find(question),
+			question["question"],
+			ARROW if link else OPEN_MARK
+		)
+		row.set_meta("question", question)
+		if link:
+			_on_tap(row, map_guide_chosen.emit)
+		else:
+			var answer := _why_label(question["answer"])
+			answer.name = "Answer"
+			row.get_child(0).add_child(answer)
+			_on_tap(row, toggle_answer.bind(question["question"]))
+		_how.add_child(row)
+	_show_open_answer()
+
+
+## How it works in place of the list, with every answer closed.
+func show_how_it_works_page() -> void:
+	_region = -1
+	_open_question = ""
+	_show_open_answer()
+	_show_page(_how_scroll)
+	_how_scroll.scroll_vertical = 0
+
+
+## The questions of How it works in order.
+func questions() -> Array[String]:
+	var texts: Array[String] = []
+	for row: Node in _how.get_children():
+		texts.append(row.get_meta("question")["question"])
+	return texts
+
+
+## The answer open now, or "".
+func open_answer() -> String:
+	for row: Node in _how.get_children():
+		if row.get_meta("question")["question"] == _open_question:
+			return row.get_meta("question")["answer"]
+	return ""
+
+
+func toggle_answer(question: String) -> void:
+	_open_question = "" if _open_question == question else question
+	_show_open_answer()
 
 
 ## The answer page of the region in place of the list: why it fares as it does and what
@@ -119,7 +199,7 @@ func show_answer(region_id: int) -> void:
 	_region = region_id
 	var answer := Happening.answer(_game, region_id)
 	_clear(_answer)
-	_answer.add_child(_answer_title(answer["title"]))
+	_answer.add_child(_title_row(answer["title"], "BackButton", "AnswerTitle"))
 	_answer.add_child(_why_label(answer["summary"]))
 	_answer.add_child(_fit_card(answer))
 	for cause: Dictionary in answer["causes"]:
@@ -130,14 +210,14 @@ func show_answer(region_id: int) -> void:
 		_answer.add_child(_heading(HELP_HEADING))
 		for line: Dictionary in answer["helps"]:
 			_answer.add_child(_card(line))
-	_set_answer_shown(true)
+	_show_page(_answer_scroll)
 	_answer_scroll.scroll_vertical = 0
 
 
-## The list of lines in place of an answer.
+## The list of lines in place of an answer or How it works.
 func show_list() -> void:
 	_region = -1
-	_set_answer_shown(false)
+	_show_page(_list_scroll)
 
 
 ## The region whose answer shows, or -1 while the list shows.
@@ -168,11 +248,23 @@ func close() -> void:
 	show_list()
 
 
-func _set_answer_shown(shown: bool) -> void:
-	_subtitle.visible = not shown
-	_list_scroll.visible = not shown
-	_answer_scroll.visible = shown
-	_answer_buttons.visible = shown
+## Shows the page in scroll, one of the list, the answer and How it works, and hides the others.
+func _show_page(scroll: ScrollContainer) -> void:
+	_subtitle.visible = scroll == _list_scroll
+	_list_scroll.visible = scroll == _list_scroll
+	_answer_scroll.visible = scroll == _answer_scroll
+	_answer_buttons.visible = scroll == _answer_scroll
+	_how_scroll.visible = scroll == _how_scroll
+
+
+func _show_open_answer() -> void:
+	for row: Node in _how.get_children():
+		var answer := row.find_child("Answer", true, false) as Label
+		if answer == null:
+			continue
+		var open_now: bool = row.get_meta("question")["question"] == _open_question
+		answer.visible = open_now
+		(row.find_child("Mark", true, false) as Label).text = CLOSE_MARK if open_now else OPEN_MARK
 
 
 func _on_show_on_map() -> void:
@@ -219,17 +311,17 @@ func _button(button_name: String, text: String, on_press: Callable) -> Button:
 
 
 ## ‹ and the title, side by side.
-func _answer_title(title: String) -> HBoxContainer:
+func _title_row(title: String, back_name: String, title_name: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var back := Button.new()
-	back.name = "BackButton"
+	back.name = back_name
 	back.text = BACK
 	back.tooltip_text = "Back to the list"
 	back.custom_minimum_size = Vector2(FullScreenSheet.ROW_HEIGHT, FullScreenSheet.ROW_HEIGHT)
 	back.pressed.connect(show_list)
 	row.add_child(back)
 	var label := _wrapped_label(title)
-	label.name = "AnswerTitle"
+	label.name = title_name
 	label.add_theme_font_size_override("font_size", HEADING_FONT_SIZE + 4)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_vertical = Control.SIZE_FILL
@@ -307,6 +399,36 @@ func _card(line: Dictionary) -> PanelContainer:
 	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arrow.size_flags_vertical = Control.SIZE_FILL
 	row.add_child(arrow)
+	_on_tap(card, _on_line_tapped.bind(line))
+	return card
+
+
+## A rounded card of no kind with the text, and the mark at its right unless it is "". Its
+## first child is a column, so more can go under the text.
+func _row(row_name: String, text: String, mark: String) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = row_name
+	card.custom_minimum_size.y = FullScreenSheet.ROW_HEIGHT
+	card.add_theme_stylebox_override("panel", _card_style(""))
+	var column := VBoxContainer.new()
+	card.add_child(column)
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(row)
+	var label := _wrapped_label(text)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	if not mark.is_empty():
+		var mark_label := Label.new()
+		mark_label.name = "Mark"
+		mark_label.text = mark
+		mark_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(mark_label)
+	return card
+
+
+## Calls action on a tap of card that barely moves; a longer one is a scroll.
+func _on_tap(card: Control, action: Callable) -> void:
 	var press_at: Array[Vector2] = [Vector2.INF]
 	card.gui_input.connect(
 		func(event: InputEvent) -> void:
@@ -317,9 +439,8 @@ func _card(line: Dictionary) -> PanelContainer:
 				press_at[0] = button.global_position
 			elif button.global_position.distance_to(press_at[0]) <= DragScroll.DRAG_THRESHOLD:
 				press_at[0] = Vector2.INF
-				_on_line_tapped(line)
+				action.call()
 	)
-	return card
 
 
 func _card_style(kind: String) -> StyleBoxFlat:
