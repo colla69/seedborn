@@ -8,6 +8,7 @@ const SteadyBeat := preload("res://src/story/steady_beat.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
 ## Enough seeds for every case these tests look for. A game of 40 turns takes seconds, so
@@ -138,8 +139,17 @@ func test_flee_cannot_be_picked_when_every_neighbor_is_hit() -> void:
 
 ## The choice seed opens its choice on turn 1, when only the start region is open.
 func test_flee_cannot_go_into_a_closed_region() -> void:
-	var game := ChoiceGame.new_game()
-	assert_true(not game.can_flee(), "every neighbor is closed")
+	# The home biome is open from the start, so the seed is one whose open land lies under
+	# the event or nowhere next to it.
+	var game: RefCounted = null
+	for candidate: int in BoxedIn.SEARCH_SEEDS:
+		game = GameState.new_game(candidate, true)
+		if game.pending_choice != GameState.NO_CHOICE and not game.can_flee():
+			break
+		game = null
+	assert_true(game != null, "no seed opens a choice with nowhere open to flee")
+	if game == null:
+		return
 	assert_true(not game.flee())
 	assert_true(OpenMap.all_open(game).can_flee(), "with the map open, it can flee")
 

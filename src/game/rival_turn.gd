@@ -145,13 +145,13 @@ static func count_fight_deaths(game: RefCounted) -> void:
 	game.contact.fight_deaths = {}
 
 
-## A rival may enter its home and the regions of the biomes its traits open, as is_open()
-## lets the species.
+## A rival may enter the regions of its home biome and of the biomes its traits open, as
+## is_open() lets the species.
 static func is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	var rival: Dictionary = game.rivals[index]
-	if region_id == rival["home"]:
-		return true
 	var biome: String = game.region_map.regions[region_id]["biome"]
+	if biome == game.region_map.regions[rival["home"]]["biome"]:
+		return true
 	var openers := TraitEffects.openers(game.tree, game.opened_by, biome)
 	return openers.any(func(id: String) -> bool: return rival["traits"].has(id))
 

@@ -51,12 +51,13 @@ static func shed(game: RefCounted, trait_id: String) -> bool:
 
 
 ## The biome of a region the species holds that only this trait keeps open, or "". The
-## region where life began stays open without any trait.
+## biome where life began stays open without any trait.
 static func _lived_biome_it_alone_opens(game: RefCounted, trait_id: String) -> String:
+	var home: String = game.region_map.regions[game.start_region]["biome"]
 	for region_id: int in game.populations:
-		if region_id == game.start_region:
-			continue
 		var biome: String = game.region_map.regions[region_id]["biome"]
+		if biome == home:
+			continue
 		if not game.tree_index.opens(trait_id, biome, game.tree, game.opened_by):
 			continue
 		var kept_open: bool = game.unlocked.any(
