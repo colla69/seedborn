@@ -74,6 +74,49 @@ func test_the_last_finger_lifting_releases() -> void:
 	assert_eq(seen["released"], 1)
 
 
+## The two fingers of a pinch never lift at the same moment: the one left down must not pan
+## the map while it lifts.
+func test_a_staggered_release_after_a_pinch_does_not_pan() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_release_a_pinch_staggered(gestures)
+	assert_eq(seen["pans"].size(), 1, "only the pinch drag pans: %s" % [seen["pans"]])
+	assert_eq(seen["taps"], [])
+	assert_eq(seen["released"], 1)
+
+
+func test_a_new_drag_after_a_pinch_pans_again() -> void:
+	var gestures := MapGestures.new()
+	_release_a_pinch_staggered(gestures)
+	var seen := _watch(gestures)
+	_touch(gestures, 0, Vector2(100, 100), true)
+	_drag(gestures, 0, Vector2(140, 100), Vector2(40, 0))
+	_touch(gestures, 0, Vector2(140, 100), false)
+	assert_eq(seen["pans"], [Vector2(40, 0)])
+	assert_eq(seen["taps"], [])
+
+
+func test_a_second_finger_down_again_starts_a_new_pinch() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_touch(gestures, 0, Vector2(100, 100), true)
+	_touch(gestures, 1, Vector2(200, 100), true)
+	_touch(gestures, 1, Vector2(200, 100), false)
+	_drag(gestures, 0, Vector2(120, 100), Vector2(20, 0))
+	_touch(gestures, 1, Vector2(220, 100), true)
+	_drag(gestures, 1, Vector2(320, 100), Vector2(100, 0))
+	assert_eq(seen["zooms"], [2.0])
+
+
+func _release_a_pinch_staggered(gestures: RefCounted) -> void:
+	_touch(gestures, 0, Vector2(100, 100), true)
+	_touch(gestures, 1, Vector2(200, 100), true)
+	_drag(gestures, 1, Vector2(300, 100), Vector2(100, 0))
+	_touch(gestures, 1, Vector2(300, 100), false)
+	_drag(gestures, 0, Vector2(180, 100), Vector2(80, 0))
+	_touch(gestures, 0, Vector2(180, 100), false)
+
+
 func test_a_mouse_event_made_from_a_touch_is_left_alone() -> void:
 	var gestures := MapGestures.new()
 	var click := InputEventMouseButton.new()
