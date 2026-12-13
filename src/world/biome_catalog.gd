@@ -3,6 +3,7 @@
 ## Its "modifiers" add whole numbers to the planet's level dials in that region.
 ## Its "opened_by" lists the traits that let the species enter its regions: any one is enough.
 ## Its "parts" lists the trait parts that fit it, for the generated traits that open it.
+## Its "line" is the one line that a tapped hex of the biome shows under its name.
 ##
 ##   var catalog := BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
@@ -66,6 +67,8 @@ static func _check_biome(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 		found.append("%s: the id is used twice" % label)
 	if str(entry.get("name", "")).strip_edges().is_empty():
 		found.append("%s: name is empty" % label)
+	if str(entry.get("line", "")).strip_edges().is_empty():
+		found.append("%s: line is empty" % label)
 	found.append_array(check_planet_requires(label, entry.get("requires")))
 	found.append_array(check_modifiers(label, entry.get("modifiers")))
 	found.append_array(_check_opened_by(label, entry.get("opened_by")))
