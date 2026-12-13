@@ -71,6 +71,9 @@ const OPENING_LINES := 3
 const OPENING_CHARS := 270
 ## The passages an open thread may go untold before it goes first.
 const LONG_WAIT := 4
+## The weight of a thread that waited long: that of new land reached, so it goes before the
+## quiet threads but not before an event, whose build tells what the player chose.
+const LONG_WAIT_WEIGHT := 3
 
 
 ## The beats in the order they are told, with their written forms as the passage tells
@@ -124,8 +127,8 @@ static func _ordered(narration: RefCounted, beats: Array[Dictionary]) -> Array[D
 ## oldest first within one weight: a passage of two sentences (12 Dec 2026) has room for
 ## few of them, so what changed goes before a quiet line. A thread is weighed by the beat
 ## due now, not the one it waits on: a rival's fight is its peak, told in place of a build.
-## A thread untold for LONG_WAIT passages goes first, so a quiet one still reaches its end
-## when a trait evolves in nearly every passage, as on seed 10.
+## A thread untold for LONG_WAIT passages takes LONG_WAIT_WEIGHT, so a quiet one still
+## reaches its end when a trait evolves in nearly every passage, as on seed 10.
 static func threads_by_weight(
 	narration: RefCounted, threads: Array[Dictionary], game: RefCounted
 ) -> Array[Dictionary]:
@@ -135,13 +138,42 @@ static func threads_by_weight(
 		var beat: String = narration.BEATS[mini(due.get("index", thread["next"]), narration.CLOSE)]
 		var told_at: int = thread.get("told_at", thread.get("opened_at", narration._passages))
 		var waits_long: bool = narration._passages - told_at >= LONG_WAIT
-		weights.append(0 if waits_long else weight_of({"thread": thread["id"], "beat": beat}))
+		var weight := weight_of({"thread": thread["id"], "beat": beat})
+		weights.append(mini(weight, LONG_WAIT_WEIGHT) if waits_long else weight)
 	var ordered: Array[Dictionary] = []
 	for weight: int in QUIET + 1:
 		for index: int in threads.size():
 			if weights[index] == weight:
 				ordered.append(threads[index])
 	return ordered
+
+
+## The beats the choices since the last passage start, less the traits evolved that give up
+## their sentence to an open thread untold for LONG_WAIT passages (13 Dec 2026). A trait
+## evolves in nearly every passage late in a game, and new threads open in the third
+## sentence, so without this a running thread could wait to the end, as on seed 12. The
+## trait is not lost: the tree and the History show it.
+static func yielding_to_long_waits(
+	narration: RefCounted, game: RefCounted, returns: Array[Dictionary], reserved: Array
+) -> Array[Dictionary]:
+	var waiting := 0
+	for thread: Dictionary in narration._open:
+		var told_at: int = thread.get("told_at", thread.get("opened_at", narration._passages))
+		if (
+			narration._passages - told_at >= LONG_WAIT
+			and not narration._due(thread, game).is_empty()
+		):
+			waiting += 1
+	if waiting == 0:
+		return returns
+	var kept: Array[Dictionary] = returns.duplicate()
+	for index: int in range(kept.size() - 1, -1, -1):
+		var room: int = narration.MAX_LINES - narration._sentences(kept + reserved)
+		if room >= waiting:
+			break
+		if kept[index]["thread"] == EVOLVED:
+			kept.remove_at(index)
+	return kept
 
 
 ## The kinds of thread in the order they open, by the weight of their open beat and in

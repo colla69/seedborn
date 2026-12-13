@@ -404,7 +404,7 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 	if not choice_thread.is_empty():
 		reserved.append(_choice_beat(choice_thread))
 		_silence_clashes(choice_thread)
-	for beat: Dictionary in returns:
+	for beat: Dictionary in MomentPassage.yielding_to_long_waits(self, game, returns, reserved):
 		if _fits(told + reserved, beat):
 			told.append(beat)
 	MomentBeats.put_back_untold(game, returns, told)
