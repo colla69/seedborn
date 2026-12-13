@@ -12,6 +12,7 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 ## Tests the game's own map size, not the small map of the other tests.
 const FULL_MAP := true
 const SEED_COUNT := 10
+const POLE_ROWS := 4
 
 
 func test_same_seed_gives_same_map() -> void:
@@ -103,17 +104,52 @@ func test_dials_add_the_biome_modifiers() -> void:
 
 func test_start_region_fits_the_tier_one_traits_best() -> void:
 	var starts := {}
-	for world_seed: int in 10:
+	var lowest_id_starts := 0
+	for world_seed: int in SEED_COUNT:
 		var planet := PlanetGenerator.generate(world_seed, true)
 		var map := RegionMap.generate(world_seed, planet)
 		var fits := _fits(world_seed, planet, map)
 		var start := RegionMap.start_region(world_seed, planet, map)
 		var best: int = fits.max()
 		assert_eq(fits[start], best, "seed %d: %s" % [world_seed, fits])
-		assert_eq(fits.find(best), start, "seed %d: not the lowest id" % world_seed)
+		var has_inner := false
+		for id: int in fits.size():
+			has_inner = has_inner or (fits[id] == best and map.is_inner(id))
+		if has_inner:
+			assert_true(
+				map.is_inner(start), "seed %d: start %d is on a border" % [world_seed, start]
+			)
+		if fits.find(best) == start:
+			lowest_id_starts += 1
 		starts[start] = true
 	# The seed of life fits every region, so it alone would always pick region 0.
 	assert_true(starts.size() > 1, "10 seeds all start in region %s" % str(starts.keys()))
+	# Ids run row by row from the north pole: the lowest id is always near the top.
+	assert_true(lowest_id_starts < SEED_COUNT, "every seed starts at the lowest id")
+
+
+## Seeds whose best biome lies only near a pole are counted apart: there is nowhere else.
+func test_few_starts_lie_near_a_pole() -> void:
+	var near_pole := 0
+	var only_near_pole := 0
+	for world_seed: int in range(1, 21):
+		var planet := PlanetGenerator.generate(world_seed, true)
+		var map := RegionMap.generate(world_seed, planet)
+		var fits := _fits(world_seed, planet, map)
+		var best: int = fits.max()
+		var elsewhere := false
+		for id: int in fits.size():
+			elsewhere = elsewhere or (fits[id] == best and not _near_pole(id))
+		if not elsewhere:
+			only_near_pole += 1
+		elif _near_pole(RegionMap.start_region(world_seed, planet, map)):
+			near_pole += 1
+	assert_true(near_pole < 5, "%d of %d starts near a pole" % [near_pole, 20 - only_near_pole])
+
+
+func _near_pole(id: int) -> bool:
+	var row := floori(id / float(RegionMap.columns))
+	return row < POLE_ROWS or row >= RegionMap.rows - POLE_ROWS
 
 
 func test_shipped_biomes_load_without_errors() -> void:
