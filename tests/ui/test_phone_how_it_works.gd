@@ -24,7 +24,7 @@ func test_how_it_works_with_an_answer_open_fits_a_phone() -> void:
 		var page: Control = screen.get_node("HintPanel")
 		page.show_how_it_works_page()
 		page.toggle_answer(page.questions()[0])
-		var scroll: ScrollContainer = page.find_child("HintScroll", true, false)
+		var scroll: ScrollContainer = page.find_child("HowScroll", true, false)
 		assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
 		await Phone.lay_out()
 		for end: String in ["top", "bottom"]:
@@ -35,7 +35,7 @@ func test_how_it_works_with_an_answer_open_fits_a_phone() -> void:
 			assert_true(
 				found.is_empty(), "seed %d %s: %s" % [seed_value, end, "; ".join(found.slice(0, 3))]
 			)
-		var back: Button = page.find_child("BackButton", true, false)
+		var back: Button = page.find_child("HowBackButton", true, false)
 		assert_true(back.is_visible_in_tree(), "‹ back shows")
 		assert_true(back.size.y >= Phone.tap_height(back), "back is %d px high" % back.size.y)
 		var last: Control = page.find_child("HowItWorks", true, false).get_children().back()
