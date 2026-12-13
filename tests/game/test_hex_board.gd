@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 ## The sides of a hex, as HexBoard.border_sides numbers them.
@@ -52,7 +53,7 @@ func test_each_side_looks_across_to_a_neighbour_or_the_rim() -> void:
 	for id: int in RegionMap.columns * RegionMap.rows:
 		var across: Array[int] = []
 		for side: int in 6:
-			var other := HexBoard.neighbour_across(id, side)
+			var other := MapPlane.neighbour_across(id, side)
 			if other >= 0:
 				across.append(other)
 		across.sort()
@@ -173,13 +174,39 @@ func test_far_out_the_detail_is_off() -> void:
 	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
 	var board := _sized_board(Vector2(672, 700))
 	assert_true(board.detailed(), "close up the board draws every detail")
-	board.zoom_to(HexBoard.DETAIL_RADIUS - 1.0, Vector2(336, 350))
+	var below := HexBoard.DETAIL_RADIUS * (1.0 - HexBoard.DETAIL_BAND) - 1.0
+	board.zoom_to(below, Vector2(336, 350))
 	assert_true(not board.detailed(), "far out the board drops the detail")
 	var fills_material: Material = board.get_child(0).material
 	board.zoom_to(HexBoard.DETAIL_RADIUS, Vector2(336, 350))
 	assert_true(board.detailed(), "from DETAIL_RADIUS on the detail is back")
 	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
-	assert_eq(fills_material, null)
+	assert_eq(fills_material, null, "below the band the fills go without the texture")
+	board.free()
+
+
+## The detail fades in with the zoom, over the band around DETAIL_RADIUS, with no step.
+func test_the_detail_fades_in_over_a_band_of_zoom() -> void:
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	var board := _sized_board(Vector2(672, 700))
+	var at := Vector2(336, 350)
+	var low := HexBoard.DETAIL_RADIUS * (1.0 - HexBoard.DETAIL_BAND)
+	var high := HexBoard.DETAIL_RADIUS * (1.0 + HexBoard.DETAIL_BAND)
+	board.zoom_to(low - 1.0, at)
+	assert_eq(board.detail_alpha(), 0.0, "below the band")
+	board.zoom_to(high + 1.0, at)
+	assert_eq(board.detail_alpha(), 1.0, "above the band")
+	var last := 0.0
+	for step: int in range(1, 10):
+		board.zoom_to(lerpf(low, high, step / 10.0), at)
+		var alpha: float = board.detail_alpha()
+		assert_true(alpha > last and alpha < 1.0, "inside the band it grows: %f" % alpha)
+		last = alpha
+	var fills: Control = board.get_child(0)
+	assert_true(fills.material != null, "inside the band the texture shows in part")
+	var texture: float = fills.material.get_shader_parameter("detail")
+	assert_eq(texture, last, "as strong as the detail")
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 	board.free()
 
 
@@ -256,9 +283,9 @@ func test_on_a_flipped_view_each_side_faces_its_map_neighbour() -> void:
 	for hex: Dictionary in board.visible_hexes():
 		var id: int = hex["id"]
 		var center: Vector2 = hex["center"]
-		var outline := HexBoard.corners(center, board.zoom_radius)
-		for side: int in HexBoard.SIDE_NEIGHBOURS.size():
-			var neighbour := HexBoard.neighbour_across(id, side)
+		var outline := MapPlane.corners(center, board.zoom_radius)
+		for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+			var neighbour := MapPlane.neighbour_across(id, side)
 			var drawn: int = board.drawn_side(side, center)
 			var middle := (outline[drawn] + outline[drawn + 1]) / 2.0
 			var across := center + (middle - center) * 2.0

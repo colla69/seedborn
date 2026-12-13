@@ -16,6 +16,8 @@ uniform vec2 biome_offsets[11];
 uniform float flow_time = 0.0;
 // The board's pan in board pixels, so the pattern moves with the hexes.
 uniform vec2 view_offset = vec2(0.0);
+// From 0 to 1, how strong the pattern shows: the board fades it in as it zooms closer.
+uniform float detail = 1.0;
 
 varying vec2 board_position;
 
@@ -146,6 +148,6 @@ float shade(int biome, vec2 p, float t) {
 void fragment() {
 	int biome = clamp(int(UV.x + 0.5), 0, 10);
 	vec2 p = board_position / PATTERN_SIZE + biome_offsets[biome];
-	float amount = clamp(shade(biome, p, flow_time), -1.0, 1.0) * PATTERN_STRENGTH;
+	float amount = clamp(shade(biome, p, flow_time), -1.0, 1.0) * PATTERN_STRENGTH * detail;
 	COLOR = vec4(clamp(COLOR.rgb * (1.0 + amount), 0.0, 1.0), COLOR.a);
 }

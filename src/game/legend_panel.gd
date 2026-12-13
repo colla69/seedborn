@@ -10,6 +10,7 @@
 extends Control
 
 const HexBoard := preload("res://src/game/hex_board.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
@@ -242,17 +243,17 @@ class Swatch:
 			radius = (radius - offset.y) / HexBoard.LIFT_SCALE
 			center -= offset
 			draw_colored_polygon(
-				HexBoard.corners(center + offset * 2.0, radius * HexBoard.LIFT_SCALE).slice(0, 6),
+				MapPlane.corners(center + offset * 2.0, radius * HexBoard.LIFT_SCALE).slice(0, 6),
 				shadow
 			)
 			radius *= HexBoard.LIFT_SCALE
-		var corners := HexBoard.corners(center, radius)
+		var corners := MapPlane.corners(center, radius)
 		draw_colored_polygon(corners.slice(0, 6), ground)
 		draw_colored_polygon(corners.slice(0, 6), tint)
 		draw_polyline(corners, HexBoard.EDGE_COLOR, HexBoard.EDGE_WIDTH)
 		var width := HexBoard.OUTLINE_WIDTH / 2.0
-		draw_polyline(HexBoard.corners(center, radius - width * 2.0), inset, width)
-		draw_polyline(HexBoard.corners(center, radius - width), outline, width)
+		draw_polyline(MapPlane.corners(center, radius - width * 2.0), inset, width)
+		draw_polyline(MapPlane.corners(center, radius - width), outline, width)
 		if side_circle.a > 0.0:
 			_draw_shared(center, radius)
 		elif circle.a > 0.0:

@@ -52,7 +52,7 @@ test("pinching out past the farthest zoom shows the globe, and pinching in the m
   }
   await expect.poll(async () => (await state(page)).globe).toBe(true);
   const far = (await state(page)).zoom;
-  // The cross-fade takes 0.3 s.
+  // Let go halfway, the globe glides to the nearer side for 0.2 s.
   await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath("map-globe.png") });
   await pinch(page, center, viewport.width * 0.2, viewport.width * 0.6);
