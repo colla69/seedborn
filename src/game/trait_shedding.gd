@@ -1,7 +1,8 @@
-## Shedding: the species drops a trait it holds, for no evolution points, and its stat
-## changes and effects stop at once. A shed trait can be evolved again at the normal cost,
-## which counts the traits the species holds now. It lives beside GameState and not in
-## it, since GameState is at its limit of lines.
+## Shedding: the species drops a trait it holds and gets back half the evolution points it
+## paid for it, rounded down; its stat changes and effects stop at once. Starting traits
+## and mutations cost nothing, so they give nothing back. A shed trait can be evolved
+## again at the normal cost, which counts the traits the species holds now. It lives
+## beside GameState and not in it, since GameState is at its limit of lines.
 ##
 ##   if TraitShedding.why_not(game, "fin_tail") == "":
 ##       TraitShedding.shed(game, "fin_tail")
@@ -27,14 +28,24 @@ static func why_not(game: RefCounted, trait_id: String) -> String:
 	return ""
 
 
+## The evolution points shedding the trait gives back: half its price, rounded down. A
+## trait the species did not pay for gives 0.
+static func refund(game: RefCounted, trait_id: String) -> int:
+	return floori(int(game.paid.get(trait_id, 0)) / 2.0)
+
+
 ## Drops the trait, or returns false when why_not() gives a reason. The History logs it,
 ## and the narrator tells it at the start of the next passage.
 static func shed(game: RefCounted, trait_id: String) -> bool:
 	if why_not(game, trait_id) != "":
 		return false
 	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]
+	var back := refund(game, trait_id)
 	game.unlocked.erase(trait_id)
-	game._log(game.HISTORY_EVOLVE, "Shed %s" % trait_name)
+	game.paid.erase(trait_id)
+	game.evolution_points += back
+	var line := "Shed %s, +%d EP back" % [trait_name, back] if back > 0 else "Shed %s" % trait_name
+	game._log(game.HISTORY_EVOLVE, line)
 	game.narration.note_choice(game, "shed", {"trait": trait_name})
 	return true
 
