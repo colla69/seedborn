@@ -831,12 +831,11 @@ func _draw_detail() -> void:
 	_detail.draw_set_transform(Vector2.ZERO)
 
 
-## The wobbly border to the hex across the side, or a plain line at the map's rim. It
+## The smooth border to the hex across the side. At the map's rim it draws nothing. It
 ## reads both biomes now, so a hex an event changed redraws its borders.
 func _draw_border(id: int, side: int, drawn: int, outline: PackedVector2Array) -> void:
 	var across := MapPlane.neighbour_across(id, side)
 	if across < 0:
-		_detail.draw_line(outline[drawn], outline[drawn + 1], EDGE_COLOR, EDGE_WIDTH)
 		return
 	var biomes := PackedStringArray([_biomes.get(id, ""), _biomes.get(across, "")])
 	var fills := PackedColorArray()
@@ -844,7 +843,42 @@ func _draw_border(id: int, side: int, drawn: int, outline: PackedVector2Array) -
 		fills.append(_biome_colors.get(biome, UNKNOWN_BIOME_COLOR))
 	var ends := outline.slice(drawn, drawn + 2)
 	var center := (outline[0] + outline[3]) / 2.0
-	BorderStrip.draw(_detail, _world_seed, id, side, ends, center, biomes, fills)
+	var line := border_line(id, side, drawn, outline)
+	BorderStrip.draw(_detail, line, ends, center, biomes, fills)
+
+
+## The drawn line of the hex's side, drawn on the outline as side drawn. Where it is one
+## of two borders at a corner, it leaves the corner in the mean of the two borders'
+## directions, so the two curves join without a bend.
+func border_line(id: int, side: int, drawn: int, outline: PackedVector2Array) -> PackedVector2Array:
+	var center := (outline[0] + outline[3]) / 2.0
+	var start := outline[drawn]
+	var end := outline[drawn + 1]
+	var before := posmod(drawn - 1, 6)
+	var after := posmod(drawn + 1, 6)
+	var leaves := PackedVector2Array(
+		[
+			_leave(id, side, center, [start, end, outline[before]], before),
+			_leave(id, side, center, [end, start, outline[posmod(drawn + 2, 6)]], after),
+		]
+	)
+	return BorderStrip.smooth(_world_seed, id, side, PackedVector2Array([start, end]), leaves)
+
+
+## The direction the border on the hex's side leaves a corner, or Vector2.ZERO where the
+## corner is not one of exactly two borders. points holds the corner, the side's other
+## end and the far end of the hex's drawn side other, which meets the side there. The
+## corner's third line runs straight out from center, between the hexes across the two.
+func _leave(id: int, side: int, center: Vector2, points: Array[Vector2], other: int) -> Vector2:
+	var near := MapPlane.neighbour_across(id, side)
+	var far := MapPlane.neighbour_across(id, drawn_side(other, center))
+	var other_border: bool = far >= 0 and _biomes.get(far) != _biomes.get(id)
+	var outward_border: bool = far >= 0 and near >= 0 and _biomes.get(far) != _biomes.get(near)
+	if other_border == outward_border:
+		return Vector2.ZERO
+	var at := points[0]
+	var away := points[2] - at if other_border else at - center
+	return ((points[1] - at).normalized() - away.normalized()).normalized()
 
 
 ## A hex far out: an event's tint or outline, a white dot where the species lives and a
