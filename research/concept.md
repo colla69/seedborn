@@ -371,8 +371,9 @@ of this section, they win.
   that lets it get there and live there: fins for the seas, legs for land, and later
   traits for ice, lava, vents and the rest. The whole home biome is open from the start:
   the species can move, spread and osmose through every region of the biome where life
-  began, and the first trait opens a second biome (decided 13 Dec 2026, for the big map;
-  it reverses the rule of 2 Dec 2026 that only the first region was open). Rivals get the
+  began, and the first trait opens a second biome. On the 30-hex map a region was one
+  biome area; on the big map that area is many hexes, and all of them are open (made
+  clear on 13 Dec 2026; the rule of 2 Dec 2026 meant the same). Rivals get the
   same: their home biome is open to them. Every region of another biome is closed, and
   every biome has a tier 1 trait that opens it. The map shows each closed region with
   the trait that opens it, and the skill tree marks the traits that open new ground, so
