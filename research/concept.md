@@ -643,6 +643,26 @@ with an older point of this section, they win.
     the hex tapped and a few free hexes next to it.
   - **More rivals, and they osmose:** the number of rivals grows with the map, and
     rivals spread a little by themselves by the species' osmosis rule.
+- **Instinct: the species moves by itself** (decided 13 Dec 2026, because tapping Move
+  and Spread hex by hex is too much on a map of 2,560 hexes). The population acts on
+  its own, and how it acts comes from what it is and what it has lived through, not
+  from a tier number:
+  - **The traits shape the instinct,** by the tree's bands. Senses decide how far the
+    species notices things: an event coming, good land, a rival. Body decides how far
+    and how fast it travels by itself. Metabolism decides what land it looks for, such
+    as warmth, water or food. Two species with as many traits act differently: one
+    with keen senses flees early, one with strong legs roams far.
+  - **It learns from experience.** Each kind of event it survives teaches it that kind,
+    so the next time it moves away before the event strikes. Losses to a rival teach
+    it to keep away from that rival. This is the species' memory, and the story tells
+    it ("They remembered the last storm").
+  - **The player steers.** The player points a direction or picks a mood (Expand,
+    Settle or Hold), and the species follows in its own way.
+  - **The Move and Spread buttons go.** Instinct and steering replace them; there is
+    no tap to move or spread a single hex.
+  - **Rivals move by the same instinct,** shaped by their own evolution: their traits
+    and what they have lived through.
+  - **Left out for now:** a large, dense population acting as a swarm.
 - **More points, more often** (decided 12 Dec 2026, after the owner felt too few points
   came, above all at the start, and that they came in lumps every 1,000 years):
   - **Paid every step.** Points are paid at each 250-year step, not once per 1,000-year
