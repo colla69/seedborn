@@ -10,6 +10,7 @@ signal turned(radians: float)
 
 const GlobeParams := preload("res://src/render/globe_params.gd")
 const GlobeMap := preload("res://src/render/globe_map.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const GlobeFacing := preload("res://src/render/globe_facing.gd")
 
 ## Radians per second around the globe's axis.
@@ -54,7 +55,7 @@ func show_planet(
 	for key: String in values:
 		if uniforms.has(key):
 			material.set_shader_parameter(key, values[key])
-	var image := GlobeMap.image(region_map, lived_ids)
+	var image := GlobeMap.image(region_map, lived_ids, PlanetPalettes.base_colors(planet))
 	material.set_shader_parameter("biome_map", ImageTexture.create_from_image(image))
 	material.set_shader_parameter("sea_level", GlobeMap.sea_level(region_map, planet))
 	($Sun as DirectionalLight3D).light_energy = values["sun_energy"]

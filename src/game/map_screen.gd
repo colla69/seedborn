@@ -151,7 +151,7 @@ func _ready() -> void:
 	_fights_told = _game.contact.fights.size()
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biomes[biome["id"]] = biome
-	_board.setup(_game.region_map, _game.world_seed)
+	_board.setup(_game.region_map, _game.world_seed, _game.planet)
 	_board.focus(_home_region())
 	_board.region_tapped.connect(_on_region_tapped)
 	DragScroll.attach(%InfoScroll)
@@ -187,7 +187,7 @@ func _ready() -> void:
 	_voice_panel = VoicePanel.new()
 	add_child(_voice_panel)
 	%VoiceButton.pressed.connect(_on_voice_pressed)
-	_legend = LegendPanel.new()
+	_legend = LegendPanel.new(_game.planet)
 	add_child(_legend)
 	_legend.show_rivals(_rival_names())
 	%LegendButton.pressed.connect(_toggle_cover.bind(_legend))
@@ -199,7 +199,7 @@ func _ready() -> void:
 	_hints.tree_opened.connect(_open_tree.bind(""))
 	# _toggle_cover hides every cover, this page too, before the Map guide opens.
 	_hints.map_guide_chosen.connect(_toggle_cover.bind(_legend))
-	_intro = IntroPanel.new()
+	_intro = IntroPanel.new(_game.planet)
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
 	%IntroButton.pressed.connect(_toggle_cover.bind(_intro))

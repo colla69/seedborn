@@ -10,6 +10,7 @@ const DebugScene := preload("res://src/main.tscn")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const GlobeMap := preload("res://src/render/globe_map.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 const SCRIPTED_TURNS := 20
@@ -104,7 +105,9 @@ func test_the_globe_button_shows_the_games_own_planet_without_seed_controls() ->
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
 	var shown := _shown_map(globe)
-	assert_eq(shown, GlobeMap.image(game.region_map, game.populations.keys()).get_data())
+	var colors := PlanetPalettes.base_colors(game.planet)
+	var expected := GlobeMap.image(game.region_map, game.populations.keys(), colors)
+	assert_eq(shown, expected.get_data())
 	var harsh_planet := PlanetGenerator.generate(42, false)
 	var harsh_map := RegionMap.generate(42, harsh_planet)
 	assert_true(shown != GlobeMap.image(harsh_map).get_data(), "the mild planet")
