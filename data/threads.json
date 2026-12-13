@@ -734,15 +734,15 @@
             "Others lived in the crowded land beside them, so it would never hold more of them."
           ]},
           {"fact": "region_shrank", "after": ["region_levelled"], "lines": [
-            "In the {region}, the crowd thinned a little, and the young had more room.",
-            "Over those years, a few fewer of them lived in the {region} than before.",
-            "The crowd in the {region} eased a little, though most of them were still there.",
-            "In the {region}, deaths ran just ahead of births, and the crowd grew thinner."
+            "The {region} had been full, and now it was not.",
+            "In the {region}, their numbers, level for so long, began to fall.",
+            "Fewer of them lived in the {region} now than at the height of the crowd.",
+            "After years at its limit, the {region} had room in it again."
           ], "spoken": [
-            "In the crowded land, the crowd thinned a little, and the young had more room.",
-            "Over those years, a few fewer of them lived in the crowded land than before.",
-            "The crowd in the crowded land eased a little, though most of them were still there.",
-            "In the crowded land, deaths ran just ahead of births, and the crowd grew thinner."
+            "The crowded land had been full, and now it was not.",
+            "In the crowded land, their numbers, level for so long, began to fall.",
+            "Fewer of them lived in the crowded land now than at the height of the crowd.",
+            "After years at its limit, the crowded land had room in it again."
           ]},
           {"fact": "region_held", "after": ["region_levelled"], "lines": [
             "Years passed, and in the {region} the crowd was simply home to their young.",

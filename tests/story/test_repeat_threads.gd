@@ -115,6 +115,27 @@ func test_a_levelled_numbers_thread_closes_on_a_small_fall_without_saying_it_hel
 		assert_true(not "held" in line and not "packed" in line, line)
 
 
+## The review of PR 363 found the fall close after a levelled peak saying the crowd
+## "thinned a little" though any fall reaches it, a crash too. Its lines must not say how
+## far the numbers fell.
+func test_a_levelled_numbers_thread_closes_on_a_big_fall_without_saying_it_was_small() -> void:
+	var game := GameState.new_game(42, true)
+	var region: int = game.populations.keys()[0]
+	var narration: RefCounted = Narration.create(
+		game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS
+	)
+	var levelled := {
+		"id": "numbers", "subject": region, "next": Narration.CLOSE, "peak": "region_levelled"
+	}
+	narration._before[region] = game.populations[region] * 4
+	var due: Dictionary = narration._due(levelled, game)
+	var case: Dictionary = due.get("case", {})
+	assert_eq(due.get("index", -1), Narration.CLOSE, "a big fall closes the thread")
+	for line: String in case.get("lines", []) + case.get("spoken", []):
+		for small: String in ["a little", "a few", "just", "most of them"]:
+			assert_true(not small in line, line)
+
+
 ## A case of a repeat thread's build whose fact is also a peak case is never told, since
 ## the peak comes first: the hunger build of the numbers thread was dead text.
 func test_no_build_case_of_a_repeat_thread_is_also_a_peak_case() -> void:
