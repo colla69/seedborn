@@ -13,8 +13,9 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const SEEDS := 20
 ## Since the trees grow their chemistry's traits, none of the printout games flees into a
 ## land it opens; this scripted game does. Seed 262 did until fit came from stats (issue
-## #238); seeds 48, 75 and 163 do now.
-const FLEE_INTO_NEW_LAND_SEED := 48
+## #238), and seeds 48, 75 and 163 until the start biome became a seeded pick (#424).
+## Seed 30 does now.
+const FLEE_INTO_NEW_LAND_SEED := 30
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")

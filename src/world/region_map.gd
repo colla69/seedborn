@@ -27,6 +27,7 @@ const TEST_COLUMNS := 8
 const TEST_ROWS := 6
 const FIRST_UNLOCK_TIER := 1
 const START_REGION_LABEL := "start_region"
+const START_BIOME_LABEL := "start_biome"
 
 ## The biome rules' thresholds. A share is a share of all hexes, ranked by height.
 const SEA_SHARE := 0.4
@@ -85,9 +86,11 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 
 
 ## A region where most tier 1 traits of the skill tree fit, the first traits the species
-## can unlock. The seed of life fits everywhere, so it cannot choose. Every hex of the best
-## biome ties, and ids run row by row from the north pole, so the seed picks among them.
-## It prefers an inner hex, one whose neighbours all share its biome.
+## can unlock. The seed of life fits everywhere, so it cannot choose. The best count often
+## ties across several biomes, so the seed first picks one of them, each with the same
+## chance: picking among all tied hexes would favour the largest biome. Within that biome
+## it prefers an inner hex, one whose neighbours all share its biome, since ids run row by
+## row from the north pole and the lowest one lies near it.
 static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> int:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	var tree := SkillTree.build(world_seed, planet, map)
@@ -97,10 +100,16 @@ static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> in
 	# A region's dials follow from its biome alone.
 	var fits: Dictionary = map.by_biome(_fit_count.bind(map, starting, chemistry_id))
 	var best: int = fits.values().max()
+	var tied_biomes: Array[String] = []
+	for region: Dictionary in map.regions:
+		if fits[region["id"]] == best and not tied_biomes.has(region["biome"]):
+			tied_biomes.append(region["biome"])
+	tied_biomes.sort()
+	var biome: String = SeedRng.new(SeedRng.derive(world_seed, START_BIOME_LABEL)).pick(tied_biomes)
 	var candidates: Array[int] = []
 	var inner: Array[int] = []
 	for region: Dictionary in map.regions:
-		if fits[region["id"]] == best:
+		if region["biome"] == biome:
 			candidates.append(region["id"])
 			if map.is_inner(region["id"]):
 				inner.append(region["id"])

@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
 const RegionMap := preload("res://src/world/region_map.gd")
@@ -145,6 +146,17 @@ func test_few_starts_lie_near_a_pole() -> void:
 		elif _near_pole(RegionMap.start_region(world_seed, planet, map)):
 			near_pole += 1
 	assert_true(near_pole < 5, "%d of %d starts near a pole" % [near_pole, 20 - only_near_pole])
+
+
+## The seed picks the start biome among the tied ones first, so the largest biome does not
+## win almost every time.
+func test_starts_lie_in_varied_biomes() -> void:
+	var biomes := {}
+	for world_seed: int in 20:
+		var planet := PlanetGenerator.generate(world_seed, true)
+		var map := RegionMap.generate(world_seed, planet)
+		biomes[map.regions[RegionMap.start_region(world_seed, planet, map)]["biome"]] = true
+	assert_true(biomes.size() >= 3, "20 seeds start only in %s" % str(biomes.keys()))
 
 
 func _near_pole(id: int) -> bool:

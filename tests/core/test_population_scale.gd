@@ -56,8 +56,9 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 			+ game.last_trait_points
 		)
 	assert_eq(pressure, 0)
-	# Measured again on 13 Dec 2026 after the start region became a seeded pick (#424).
-	assert_eq(gained, 60)
-	assert_eq(game.evolution_points, 15)
-	assert_eq(game.total_population(), 53900)
-	assert_eq(game.populations.size(), 9)
+	# Measured again on 13 Dec 2026 after the start biome and region became seeded picks
+	# (#424). From that start the scripted species dies out before turn 10.
+	assert_eq(gained, 24)
+	assert_eq(game.evolution_points, 2)
+	assert_eq(game.total_population(), 0)
+	assert_eq(game.populations.size(), 0)
