@@ -65,7 +65,9 @@ func test_a_prop_takes_its_planets_colours() -> void:
 	)
 	var spike := {"kind": "spike", "at": Vector2.ZERO, "size": 0.2, "material": "iron"}
 	var shard := {"kind": "shard", "at": Vector2.ZERO, "size": 0.2, "material": "crystal"}
-	assert_true(HexProps.color_of(spike, "plains", iron) != HexProps.color_of(shard, "plains", iron))
+	assert_true(
+		HexProps.color_of(spike, "plains", iron) != HexProps.color_of(shard, "plains", iron)
+	)
 
 
 func test_the_same_seed_gives_the_same_props() -> void:

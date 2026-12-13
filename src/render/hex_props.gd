@@ -74,7 +74,8 @@ const SHAPES := {
 		Vector2(-0.4, -0.72),
 		Vector2(-0.36, -0.5),
 	],
-	"fern": [Vector2(-0.1, 0), Vector2(0.1, 0), Vector2(0.3, -0.5), Vector2(0, -1.0), Vector2(-0.3, -0.5)],
+	"fern":
+	[Vector2(-0.1, 0), Vector2(0.1, 0), Vector2(0.3, -0.5), Vector2(0, -1.0), Vector2(-0.3, -0.5)],
 	"shard": [Vector2(-0.12, 0), Vector2(0.12, 0), Vector2(0.02, -1.15)],
 	"spike": [Vector2(-0.1, 0), Vector2(0.12, 0), Vector2(0.38, -0.95)],
 	"branch":
@@ -111,13 +112,25 @@ const SHAPES := {
 	"stalagmite": [Vector2(-0.28, 0), Vector2(0.28, 0), Vector2(0, -0.7)],
 	"vent": [Vector2(-0.22, 0), Vector2(0.22, 0), Vector2(0.16, -0.55), Vector2(-0.16, -0.55)],
 	"cooled_rock":
-	[Vector2(-0.5, 0), Vector2(0.5, 0), Vector2(0.38, -0.2), Vector2(-0.1, -0.3), Vector2(-0.4, -0.2)],
+	[
+		Vector2(-0.5, 0),
+		Vector2(0.5, 0),
+		Vector2(0.38, -0.2),
+		Vector2(-0.1, -0.3),
+		Vector2(-0.4, -0.2)
+	],
 	"kelp": [Vector2(-0.06, 0), Vector2(0.06, 0), Vector2(0.04, -0.8), Vector2(-0.04, -0.8)],
 	"foam": _OVAL_SMALL,
 	"float_bubble": _ARC_FULL,
 	"slick": _OVAL_FLAT,
 	"crust_plate":
-	[Vector2(-0.4, 0.05), Vector2(0.05, -0.15), Vector2(0.42, -0.05), Vector2(0.3, 0.15), Vector2(-0.2, 0.18)],
+	[
+		Vector2(-0.4, 0.05),
+		Vector2(0.05, -0.15),
+		Vector2(0.42, -0.05),
+		Vector2(0.3, 0.15),
+		Vector2(-0.2, 0.18)
+	],
 }
 const _ARC_FULL: Array[Vector2] = [
 	Vector2(0, 0),
@@ -156,7 +169,9 @@ const _OVAL_FLAT: Array[Vector2] = [
 ]
 ## Kind → the palette tone of its colour, 0 the darkest of five. A kind missing here takes
 ## the darkest tone but one, so it reads against its ground.
-const TONES := {"foam": 4, "float_bubble": 4, "slick": 0, "crust_plate": 0, "vent": 0, "cooled_rock": 0}
+const TONES := {
+	"foam": 4, "float_bubble": 4, "slick": 0, "crust_plate": 0, "vent": 0, "cooled_rock": 0
+}
 const DEFAULT_TONE := 1
 ## How far a growth prop leans toward its material's tint.
 const GROWTH_TINT := 0.5
@@ -172,7 +187,9 @@ const SHADOW_ALPHA := 0.35
 
 ## The props of one hex, each {"kind", "at", "size"} with at and size in hex radii from the
 ## hex's centre, and a growth prop's "material" too.
-static func props(world_seed: int, region_id: int, biome: String, planet: Planet) -> Array[Dictionary]:
+static func props(
+	world_seed: int, region_id: int, biome: String, planet: Planet
+) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var role: String = ROLES.get(biome, "")
 	if role == "" or (role == "sea" and not SEA_KINDS.has(planet.liquid)):
@@ -203,7 +220,12 @@ static func props(world_seed: int, region_id: int, biome: String, planet: Planet
 ## Draws one prop of a hex at center with the given radius. palettes is
 ## PlanetPalettes.for_planet(planet), which gives every colour.
 static func draw(
-	canvas: CanvasItem, center: Vector2, radius: float, prop: Dictionary, biome: String, palettes: Dictionary
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: float,
+	prop: Dictionary,
+	biome: String,
+	palettes: Dictionary
 ) -> void:
 	var color := color_of(prop, biome, palettes)
 	var scale: float = prop["size"] * radius
@@ -248,7 +270,9 @@ static func _shadow(middle: Vector2, scale: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for corner: int in 8:
 		var angle := TAU * corner / 8.0
-		points.append(middle + Vector2(cos(angle) * SHADOW_WIDTH, sin(angle) * SHADOW_HEIGHT) * scale)
+		points.append(
+			middle + Vector2(cos(angle) * SHADOW_WIDTH, sin(angle) * SHADOW_HEIGHT) * scale
+		)
 	return points
 
 
@@ -260,7 +284,9 @@ static func _centroid(outline: PackedVector2Array) -> Vector2:
 
 
 ## The part of a convex outline behind the line through middle, seen along toward.
-static func _cut(outline: PackedVector2Array, middle: Vector2, toward: Vector2) -> PackedVector2Array:
+static func _cut(
+	outline: PackedVector2Array, middle: Vector2, toward: Vector2
+) -> PackedVector2Array:
 	var kept := PackedVector2Array()
 	for index: int in outline.size():
 		var from := outline[index]
