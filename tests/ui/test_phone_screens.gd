@@ -259,8 +259,8 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
 		)
 		var screen := Phone.screen_of(phone)
-		# Ended on the screen, so the news shows beside the story.
-		MapClock.run_skip(screen)
+		# Ended on the screen, so the news shows beside the story, with no choice's card.
+		MapClock.run_skip_and_settle(screen)
 		assert_true(screen.get_node("%StoryStrip").visible, "seed %d" % seed_value)
 		await Phone.lay_out()
 		var label := "seed %d, turn %d" % [seed_value, longest_turn]
