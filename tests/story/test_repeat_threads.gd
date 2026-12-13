@@ -76,6 +76,25 @@ func test_a_numbers_thread_with_no_peak_closes_as_held_and_one_with_a_peak_does_
 	assert_eq(narration._due(crashed, game), {}, "after a crash, no held close")
 
 
+## Seed 8 levelled out in a land of the 8 × 6 test map and stayed at that number, with no
+## rival there, so its numbers thread waited for a rise, a loss or a rival and never closed.
+## After a levelled peak, a land they still hold closes the thread.
+func test_a_levelled_numbers_thread_closes_while_the_number_stays() -> void:
+	var game := GameState.new_game(42, true)
+	var region: int = game.populations.keys()[0]
+	var narration: RefCounted = Narration.create(
+		game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS
+	)
+	var levelled := {
+		"id": "numbers", "subject": region, "next": Narration.CLOSE, "peak": "region_levelled"
+	}
+	assert_eq(game.rival_at(region), game.NO_RIVAL, "no rival shares the land")
+	narration._before[region] = game.populations[region]
+	var due: Dictionary = narration._due(levelled, game)
+	assert_eq(due.get("index", -1), Narration.CLOSE, "the number stayed")
+	assert_eq(due.get("case", {}).get("fact", ""), "region_held")
+
+
 ## A case of a repeat thread's build whose fact is also a peak case is never told, since
 ## the peak comes first: the hunger build of the numbers thread was dead text.
 func test_no_build_case_of_a_repeat_thread_is_also_a_peak_case() -> void:

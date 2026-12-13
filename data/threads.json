@@ -732,6 +732,17 @@
             "The crowded land was not theirs alone. They shared it with another kind. Their crowd there grew no more.",
             "In the crowded land, another kind of life took its share. From then on, their numbers there stayed where they were. There was only so much to go round.",
             "Others lived in the crowded land beside them, in their own way. The land fed both. It would never hold more of them."
+          ]},
+          {"fact": "region_held", "after": ["region_levelled"], "lines": [
+            "Years passed, and their numbers in the {region} held where they were. The young grew up in a land already packed. To them, the crowd was simply home.",
+            "The {region} stayed as packed as before. No new hunger came, and no new room. They lived there at the edge of what the land could give.",
+            "In the {region}, the crowd lasted. Each generation replaced the last, in the same number. The crowded years were no longer a change, only their life there.",
+            "Long after their rise, the {region} held just as many of them. The land gave what it could, and they took all of it. That was how it stayed."
+          ], "spoken": [
+            "Years passed, and their numbers in the crowded land held where they were. The young grew up in a land already packed. To them, the crowd was simply home.",
+            "The crowded land stayed as packed as before. No new hunger came, and no new room. They lived there at the edge of what the land could give.",
+            "In the crowded land, the crowd lasted. Each generation replaced the last, in the same number. The crowded years were no longer a change, only their life there.",
+            "Long after their rise, the crowded land held just as many of them. The land gave what it could, and they took all of it. That was how it stayed."
           ]}
         ]
       }
