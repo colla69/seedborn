@@ -132,7 +132,7 @@ func test_a_levelled_numbers_thread_closes_on_a_big_fall_without_saying_it_was_s
 	var case: Dictionary = due.get("case", {})
 	assert_eq(due.get("index", -1), Narration.CLOSE, "a big fall closes the thread")
 	for line: String in case.get("lines", []) + case.get("spoken", []):
-		for small: String in ["a little", "a few", "just", "most of them"]:
+		for small: String in ["a little", "a few", "just", "most of them", "so long"]:
 			assert_true(not small in line, line)
 
 

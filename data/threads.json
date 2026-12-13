@@ -735,12 +735,12 @@
           ]},
           {"fact": "region_shrank", "after": ["region_levelled"], "lines": [
             "The {region} had been full, and now it was not.",
-            "In the {region}, their numbers, level for so long, began to fall.",
+            "In the {region}, the steady crowd gave way, and their numbers fell.",
             "Fewer of them lived in the {region} now than at the height of the crowd.",
             "After years at its limit, the {region} had room in it again."
           ], "spoken": [
             "The crowded land had been full, and now it was not.",
-            "In the crowded land, their numbers, level for so long, began to fall.",
+            "In the crowded land, the steady crowd gave way, and their numbers fell.",
             "Fewer of them lived in the crowded land now than at the height of the crowd.",
             "After years at its limit, the crowded land had room in it again."
           ]},
