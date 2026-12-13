@@ -122,8 +122,8 @@ static func scaled_size(event: Dictionary, bound: String, map: RefCounted) -> in
 
 
 ## Starts on a random region from _starts and grows one neighbor of the event's biomes
-## at a time, up to a drawn size. The patch stays smaller, but never below the minimum
-## size, when its biomes run out.
+## at a time, up to a drawn size scaled to the map. The patch stays smaller when its biomes
+## run out, but never below the unscaled minimum in data/events.json.
 static func _place(
 	rng: SeedRng, event: Dictionary, map: RefCounted, is_candidate: Dictionary, starts: Array[int]
 ) -> Array[int]:
@@ -160,7 +160,9 @@ static func _add_edge(
 static func _starts(event: Dictionary, map: RefCounted, is_candidate: Dictionary) -> Array[int]:
 	var candidates: Array[int] = []
 	candidates.assign(is_candidate.keys())
-	var min_size := scaled_size(event, "min", map)
+	# The unscaled minimum: an event whose biomes lie in small groups still strikes, on a
+	# patch as large as its group.
+	var min_size := int(event["size"]["min"])
 	# Each group is walked once, not once for each of its regions: a new game draws over 30
 	# events, and the walk per region made a third of a second of every test that starts one.
 	var group_size := {}
