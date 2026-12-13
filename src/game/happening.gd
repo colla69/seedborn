@@ -116,8 +116,8 @@ static func _ep_answer(game: RefCounted) -> String:
 		last_step += payment["amount"]
 	return (
 		(
-			"Every %s pays %d EP, 1 more for every %d hexes you hold, and more in the %d hexes "
-			+ "where the fit is lowest below %d%%. Each event you live through pays %d, a "
+			"Every %s pays %d EP, 1 more for every %d hexes you hold, and more where the fit "
+			+ "is below %d%%, in the %d hexes that earn the most. Each event you live through pays %d, a "
 			+ "population record %d, and a spark %d, or %d where you barely fit. "
 			+ "Last step you earned %d."
 		)
@@ -125,8 +125,8 @@ static func _ep_answer(game: RefCounted) -> String:
 			GameState.years_text(1),
 			GameState.BASE_POINTS,
 			GameState.SkipEnd.HEXES_PER_BASE_POINT,
-			GameState.SkipEnd.PRESSURE_HEXES,
 			GameState.GROWTH_FIT,
+			GameState.SkipEnd.PRESSURE_HEXES,
 			GameState.EVENT_SURVIVAL_POINTS,
 			Records.POINTS,
 			Sparks.POINTS,
