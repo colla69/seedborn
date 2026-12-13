@@ -5,6 +5,9 @@
 ##   globe.show_planet(planet, world_seed, region_map, game.populations.keys())
 extends Node3D
 
+## The globe turned by this many radians, by a drag or by its spin.
+signal turned(radians: float)
+
 const GlobeParams := preload("res://src/render/globe_params.gd")
 const GlobeMap := preload("res://src/render/globe_map.gd")
 const GlobeFacing := preload("res://src/render/globe_facing.gd")
@@ -34,6 +37,7 @@ func face(turn_to: Vector2) -> void:
 ## Turns the globe around its axis, such as when the player drags it.
 func turn(radians: float) -> void:
 	($Globe as MeshInstance3D).rotate_y(radians)
+	turned.emit(radians)
 
 
 ## Works before the globe enters the tree too, so a caller can set it up first. The hexes

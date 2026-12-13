@@ -2,6 +2,7 @@
 ## Drag to turn the globe; let go and it keeps its slow spin. Opened from the map with
 ## show_game, it shows only the planet of that game, with no seed controls. Under the
 ## globe the page scrolls down through the planet's conditions, its ambient and its biomes.
+## Behind it all lies the seed's starfield, which moves with the globe's turn and the scroll.
 extends Control
 
 ## Back pressed on a globe opened over the map with show_game: the map frees the page.
@@ -15,6 +16,7 @@ const Story := preload("res://src/evolution/story.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two
 # preloads would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
@@ -40,6 +42,7 @@ var _played_game: RefCounted
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
 @onready var _globe: Node3D = %PlanetGlobe
+@onready var _stars: Control = %Starfield
 
 
 ## Call before the preview enters the tree; without it the preview starts on a new seed.
@@ -71,6 +74,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_globe_height)
 	_fit_globe_height()
 	%GlobeView.gui_input.connect(_on_globe_view_input)
+	# A turn of TURN_PER_PIXEL radians moves the globe's surface about one pixel.
+	_globe.turned.connect(func(radians: float) -> void: _stars.turn(radians / TURN_PER_PIXEL))
+	(%Scroll as ScrollContainer).get_v_scroll_bar().value_changed.connect(_stars.scroll_to)
+	_put_sections_on_glass()
 	if _played_game != null:
 		%Title.text = GAME_TITLE
 		for control: Control in [%SeedRow, %NewSeedButton, _mild_toggle]:
@@ -90,6 +97,14 @@ func _add_background() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# An internal child at the front is drawn first, so behind every other child.
 	add_child(background, false, Node.INTERNAL_MODE_FRONT)
+
+
+## The text under the globe stays readable over the stars.
+func _put_sections_on_glass() -> void:
+	for panel: PanelContainer in [%ConditionsPanel, %AmbientPanel, %BiomesPanel]:
+		var glass := FullScreenSheet.glass()
+		glass.set_content_margin_all(FullScreenSheet.GAP)
+		panel.add_theme_stylebox_override("panel", glass)
 
 
 func _fit_globe_height() -> void:
@@ -146,6 +161,7 @@ func _show_globe() -> void:
 		planet = PlanetGenerator.generate(_seed, _mild_toggle.button_pressed)
 		region_map = RegionMap.generate(_seed, planet)
 	_globe.show_planet(planet, _seed, region_map, lived_ids)
+	_stars.lay_out(_seed)
 	_show_conditions(planet)
 	%Ambient.text = PlanetDescription.ambient(_seed, planet)
 	_show_biomes(PlanetDescription.biome_rows(_seed, region_map))

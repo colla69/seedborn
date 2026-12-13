@@ -7,6 +7,15 @@ test("the game starts on the map", async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath("map.png") });
 });
 
+test("the globe page shows the planet among stars", async ({ page }, info) => {
+  await openGame(page);
+  expect((await state(page)).stars).toBeUndefined();
+  await tapButton(page, "GlobeButton");
+  await expect.poll(async () => (await state(page)).stars ?? 0).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath("globe-stars.png") });
+});
+
 test("Evolve opens the skill tree and Back returns to the map", async ({ page }, info) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
