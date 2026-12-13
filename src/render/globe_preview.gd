@@ -137,13 +137,15 @@ func _show_globe() -> void:
 	_seed_edit.text = str(_seed)
 	var planet: Planet
 	var region_map: RefCounted
+	var lived_ids: Array = []
 	if _played_game != null:
 		planet = _played_game.planet
 		region_map = _played_game.region_map
+		lived_ids = _played_game.populations.keys()
 	else:
 		planet = PlanetGenerator.generate(_seed, _mild_toggle.button_pressed)
 		region_map = RegionMap.generate(_seed, planet)
-	_globe.show_planet(planet.to_dict(), _seed)
+	_globe.show_planet(planet, _seed, region_map, lived_ids)
 	_show_conditions(planet)
 	%Ambient.text = PlanetDescription.ambient(_seed, planet)
 	_show_biomes(PlanetDescription.biome_rows(_seed, region_map))

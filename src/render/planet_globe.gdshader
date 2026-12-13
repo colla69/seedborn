@@ -1,12 +1,10 @@
-// The planet globe. All detail is procedural noise, with no textures, so it runs on
-// old phones and on the gl_compatibility renderer. Values come from globe_params.gd.
+// The planet globe, drawn from the region map: globe_map.gd unrolls the map into one
+// pixel per hex, the biome color in RGB and the height in alpha. Light, haze and aurora
+// come from globe_params.gd. Runs on the gl_compatibility renderer.
 shader_type spatial;
 
-uniform vec3 noise_offset = vec3(0.0);
-uniform vec3 land_low_color : source_color = vec3(0.3, 0.55, 0.25);
-uniform vec3 land_high_color : source_color = vec3(0.55, 0.45, 0.3);
-uniform vec3 sea_color : source_color = vec3(0.1, 0.3, 0.75);
-// Noise heights run from 0 to 1. Below sea_level is sea, so 0 means no sea.
+uniform sampler2D biome_map : source_color, filter_linear, repeat_enable;
+// Heights run from 0 to 1. Below sea_level the globe lies flat, so 0 means no sea.
 uniform float sea_level = 0.5;
 uniform float sea_emission = 0.0;
 uniform float night_light = 0.05;
@@ -15,50 +13,27 @@ uniform float haze_strength = 0.5;
 uniform vec3 aurora_color : source_color = vec3(0.3, 1.0, 0.6);
 uniform float aurora_strength = 0.0;
 uniform float relief_height = 0.04;
-// How much each finer octave adds: higher is rougher.
-uniform float relief_gain = 0.5;
 
-const float CONTINENT_SCALE = 1.6;
-const int OCTAVES = 4;
-const float NORMAL_STEP = 0.01;
+const float NORMAL_STEP = 0.02;
+// The map's heights step from hex to hex, so full relief makes a lumpy outline.
+const float MAP_RELIEF_SCALE = 0.35;
 
 varying vec3 sphere_pos;
 
-float hash(vec3 p) {
-	p = fract(p * 0.3183099 + 0.1);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float value_noise(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float x00 = mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x);
-	float x10 = mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x);
-	float x01 = mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x);
-	float x11 = mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x);
-	return mix(mix(x00, x10, f.y), mix(x01, x11, f.y), f.z);
-}
-
-// A height in [0, 1] for a point on the unit sphere.
-float height_at(vec3 p) {
-	vec3 q = p * CONTINENT_SCALE + noise_offset;
-	float sum = 0.0;
-	float amplitude = 1.0;
-	float total = 0.0;
-	for (int i = 0; i < OCTAVES; i++) {
-		sum += amplitude * value_noise(q);
-		total += amplitude;
-		q *= 2.0;
-		amplitude *= relief_gain;
-	}
-	return sum / total;
+// The map's point for a point on the unit sphere: columns run around the equator and
+// wrap, rows run from the north pole down. Rows stop half a pixel short of each edge,
+// so the texture's wrap does not blend one pole into the other.
+vec4 map_at(vec3 p) {
+	float rows = float(textureSize(biome_map, 0).y);
+	// Seen from outside, columns run left to right as on the map, not mirrored.
+	float u = atan(p.x, p.z) / (2.0 * PI) + 0.5;
+	float v = clamp(acos(clamp(p.y, -1.0, 1.0)) / PI, 0.5 / rows, 1.0 - 0.5 / rows);
+	return textureLod(biome_map, vec2(u, v), 0.0);
 }
 
 // A point on the unit sphere, raised by its land height. The sea stays flat.
 vec3 raised(vec3 p) {
-	return p * (1.0 + max(height_at(p) - sea_level, 0.0) * relief_height);
+	return p * (1.0 + max(map_at(p).a - sea_level, 0.0) * relief_height * MAP_RELIEF_SCALE);
 }
 
 // The normal comes from two nearby raised points, so the light shows the relief.
@@ -78,10 +53,9 @@ void vertex() {
 
 void fragment() {
 	vec3 p = normalize(sphere_pos);
-	float h = height_at(p);
-	bool is_sea = h < sea_level;
-	float land_t = clamp((h - sea_level) / max(1.0 - sea_level, 0.001), 0.0, 1.0);
-	vec3 color = is_sea ? sea_color : mix(land_low_color, land_high_color, land_t);
+	vec4 hex = map_at(p);
+	bool is_sea = hex.a < sea_level;
+	vec3 color = hex.rgb;
 	ALBEDO = color;
 	ROUGHNESS = is_sea ? 0.35 : 0.9;
 
@@ -91,7 +65,7 @@ void fragment() {
 	float flicker = 0.75 + 0.25 * sin(TIME * 2.0 + p.x * 12.0);
 
 	vec3 glow = color * night_light;
-	glow += is_sea ? sea_color * sea_emission : vec3(0.0);
+	glow += is_sea ? color * sea_emission : vec3(0.0);
 	glow += haze_color * rim * haze_strength;
 	glow += aurora_color * aurora_band * flicker * aurora_strength * 0.6;
 	EMISSION = glow;

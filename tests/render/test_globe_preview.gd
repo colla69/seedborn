@@ -3,6 +3,8 @@ extends "res://tests/test_case.gd"
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const GlobeParams := preload("res://src/render/globe_params.gd")
+const GlobeMap := preload("res://src/render/globe_map.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 
 func test_entering_a_seed_shows_its_globe() -> void:
@@ -98,21 +100,17 @@ func _enter_seed(preview: Control, text: String) -> void:
 
 func _shown_values(preview: Control) -> Array:
 	var material: ShaderMaterial = preview.get_node("%PlanetGlobe/Globe").material_override
+	var biome_map: ImageTexture = material.get_shader_parameter("biome_map")
 	return [
-		material.get_shader_parameter("noise_offset"),
-		material.get_shader_parameter("sea_color"),
-		material.get_shader_parameter("land_low_color"),
+		biome_map.get_image().get_data(),
 		material.get_shader_parameter("haze_strength"),
 	]
 
 
 func _expected_values(world_seed: int, mild: bool) -> Array:
-	var values := GlobeParams.params(
-		PlanetGenerator.generate(world_seed, mild).to_dict(), world_seed
-	)
+	var planet := PlanetGenerator.generate(world_seed, mild)
+	var values := GlobeParams.params(planet.to_dict(), world_seed)
 	return [
-		values["noise_offset"],
-		values["sea_color"],
-		values["land_low_color"],
+		GlobeMap.image(RegionMap.generate(world_seed, planet)).get_data(),
 		values["haze_strength"],
 	]
