@@ -31,6 +31,7 @@ const WEIGHTS := {
 	"drift_warn": 0,
 	"drift": 0,
 	"drift_held": 0,
+	"planet_event/build": 2,
 	"planet_event/peak": 1,
 	"planet_event/close": 1,
 	"rival/open": 2,
@@ -43,9 +44,11 @@ const WEIGHTS := {
 	"wide_range": 3,
 	"want/peak": 3,
 	"want/close": 3,
+	"first_life/open": 0,
 	"first_life/peak": 3,
 	"first_life/close": 3,
 	"predator/open": 4,
+	"predator/build": QUIET,
 	"predator": 5,
 	"numbers": 5,
 	"thriving": 5,
@@ -61,6 +64,13 @@ const THEY := "\\b([Tt])hey\\b"
 const ALONE := "alone"
 ## A record entry's text as its passage told it, when that differs from its own line.
 const TOLD := "told"
+## A passage holds one or two sentences, plus a third only when a new thread opens: the new
+## thread takes it, so it is always told (13 Dec 2026). Such a passage runs to about 35
+## words. A second new thread that finds no room waits for the next passage.
+const OPENING_LINES := 3
+const OPENING_CHARS := 270
+## The passages an open thread may go untold before it goes first.
+const LONG_WAIT := 4
 
 
 ## The beats in the order they are told, with their written forms as the passage tells
@@ -112,17 +122,55 @@ static func _ordered(narration: RefCounted, beats: Array[Dictionary]) -> Array[D
 
 ## The open threads by the weight of their next beat, the most important first and the
 ## oldest first within one weight: a passage of two sentences (12 Dec 2026) has room for
-## few of them, so what changed goes before a quiet line.
+## few of them, so what changed goes before a quiet line. A thread is weighed by the beat
+## due now, not the one it waits on: a rival's fight is its peak, told in place of a build.
+## A thread untold for LONG_WAIT passages goes first, so a quiet one still reaches its end
+## when a trait evolves in nearly every passage, as on seed 10.
 static func threads_by_weight(
-	narration: RefCounted, threads: Array[Dictionary]
+	narration: RefCounted, threads: Array[Dictionary], game: RefCounted
 ) -> Array[Dictionary]:
+	var weights: Array[int] = []
+	for thread: Dictionary in threads:
+		var due: Dictionary = narration._due(thread, game)
+		var beat: String = narration.BEATS[mini(due.get("index", thread["next"]), narration.CLOSE)]
+		var told_at: int = thread.get("told_at", thread.get("opened_at", narration._passages))
+		var waits_long: bool = narration._passages - told_at >= LONG_WAIT
+		weights.append(0 if waits_long else weight_of({"thread": thread["id"], "beat": beat}))
 	var ordered: Array[Dictionary] = []
 	for weight: int in QUIET + 1:
-		for thread: Dictionary in threads:
-			var beat: String = narration.BEATS[mini(thread["next"], narration.CLOSE)]
-			if weight_of({"thread": thread["id"], "beat": beat}) == weight:
-				ordered.append(thread)
+		for index: int in threads.size():
+			if weights[index] == weight:
+				ordered.append(threads[index])
 	return ordered
+
+
+## The kinds of thread in the order they open, by the weight of their open beat and in
+## data/threads.json's order within one weight: a passage has room for few new threads, so
+## the first life and numbers that fell go before a land they cannot reach.
+static func kinds_by_weight(kinds: Array[String]) -> Array[String]:
+	var ordered: Array[String] = []
+	for weight: int in QUIET + 1:
+		for id: String in kinds:
+			if weight_of({"thread": id, "beat": "open"}) == weight:
+				ordered.append(id)
+	return ordered
+
+
+## Whether the opening beat of a new thread fits the passage, with the one more sentence a
+## new thread may take. A passage that hands the player a choice has opened its new thread,
+## and keeps to two sentences beside the answers.
+static func fits_opening(
+	narration: RefCounted, passage: Array[Dictionary], beat: Dictionary
+) -> bool:
+	if passage.any(func(other: Dictionary) -> bool: return _is_choice(narration, other)):
+		return narration._fits(passage, beat)
+	var beats: Array = passage + [beat]
+	var fits: bool = (
+		not str(beat["spoken"]).is_empty() and narration._sentences(beats) <= OPENING_LINES
+	)
+	for form: String in narration.FORMS:
+		fits = fits and narration._joined(beats, form).length() <= OPENING_CHARS
+	return fits
 
 
 static func weight_of(beat: Dictionary) -> int:
