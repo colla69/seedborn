@@ -1,6 +1,7 @@
 ## Turns touches and the mouse on the map board into pans, zooms and taps.
 ##
 ## One finger drags the map, two pinch it, and a finger that lifts without a drag taps.
+## After a pinch, the map stays still until every finger has lifted.
 ## On a computer the mouse does the same, and its wheel zooms: each notch adds to a target
 ## zoom, and the zoom glides there over WHEEL_GLIDE_SECONDS, frame by frame in advance().
 ##
@@ -33,6 +34,8 @@ const WHEEL_GLIDE_SECONDS := 0.15
 var _fingers: Dictionary = {}
 var _press_at := Vector2.ZERO
 var _dragged := false
+## A second finger went down since the first one did.
+var _pinched := false
 var _mouse_down := false
 var _pinch_distance: float = 0.0
 var _pinch_middle := Vector2.ZERO
@@ -87,6 +90,7 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 		else:
 			# A pinch never ends in a tap.
 			_dragged = true
+			_pinched = true
 			_start_pinch()
 		return
 	var was_tap := _fingers.size() == 1 and not _dragged
@@ -96,13 +100,15 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 	if was_tap:
 		tapped.emit(touch.position)
 	if _fingers.is_empty():
+		_pinched = false
 		released.emit()
 
 
 func _on_finger_drag(drag: InputEventScreenDrag) -> void:
 	_fingers[drag.index] = drag.position
 	if _fingers.size() < 2:
-		_drag_to(drag.position, drag.relative)
+		if not _pinched:
+			_drag_to(drag.position, drag.relative)
 		return
 	var points: Array = _fingers.values()
 	var a: Vector2 = points[0]
