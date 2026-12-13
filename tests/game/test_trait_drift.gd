@@ -191,9 +191,11 @@ func _tier_one(game: RefCounted) -> String:
 	return ""
 
 
+## A region of another biome than the start region's: the home biome needs no opener.
 func _region_away_from_start(game: RefCounted) -> int:
+	var home: String = game.region_map.regions[game.start_region]["biome"]
 	for region: Dictionary in game.region_map.regions:
-		if region["id"] != game.start_region:
+		if region["biome"] != home:
 			return region["id"]
 	return -1
 

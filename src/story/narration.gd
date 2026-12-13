@@ -23,7 +23,6 @@ const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const EventFacts := preload("res://src/story/event_facts.gd")
 const ReachFacts := preload("res://src/story/reach_facts.gd")
 const Passage := preload("res://src/story/passage.gd")
-const HomeLands := preload("res://src/story/home_lands.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
@@ -117,8 +116,8 @@ const RECORD_CHOICE := "choice"
 ## - species_aging: some of them died of age in the stretch that ended;
 ## - species_aging_many: AGE_MANY or more of them died of age in it;
 ## - life_began: no time has passed yet: the opening tell of new_game();
-## - life_confined: the species holds the region where life began and no other;
-## - life_spread_out: the species holds a region other than the one where life began;
+## - life_confined: the species holds regions only of the biome where life began;
+## - life_spread_out: the species holds a region of another biome;
 ## - region_boom: the species holds the region, with more there than at the last tell,
 ##   and births beyond the deaths of age of BOOM_PERCENT or more of those there at the
 ##   last tell;
@@ -691,14 +690,15 @@ func _holds(case: Dictionary, game: RefCounted, thread: Dictionary) -> bool:
 
 
 func _holds_life_fact(fact: String, game: RefCounted) -> bool:
+	var home: String = game.region_map.regions[game.start_region]["biome"]
 	var beyond: bool = game.populations.keys().any(
-		func(id: int) -> bool: return id != game.start_region
+		func(id: int) -> bool: return game.region_map.regions[id]["biome"] != home
 	)
 	match fact:
 		"life_began":
 			return _passages == 0
 		"life_confined":
-			return game.populations.has(game.start_region) and not beyond
+			return not game.populations.is_empty() and not beyond
 		"life_spread_out":
 			return beyond
 	push_error("threads.json names an unknown fact: %s" % fact)
@@ -842,7 +842,7 @@ func _slots(kind: Dictionary, subject: int, game: RefCounted) -> Dictionary:
 	if kind["subject"] == RIVAL:
 		return {"rival": game.rivals[subject]["name"]}
 	if kind["subject"] == REGION:
-		var slots := {"region": HomeLands.name_in(kind["id"], game, subject)}
+		var slots := {"region": _region_names[subject]}
 		var near := _near(game, subject)
 		if kind.get("near", false) and near != NO_REGION:
 			slots["near"] = _region_names[near]
