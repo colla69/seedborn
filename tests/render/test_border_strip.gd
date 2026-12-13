@@ -9,18 +9,25 @@ const MAX_TURN := 20.0
 
 
 ## Every border at seed 42 is a smooth curve: two segments in a row never turn by more
-## than MAX_TURN degrees, also where two borders meet at a corner and round it.
+## than MAX_TURN degrees, also where two borders meet at a corner and round it. Sheet 1
+## shows the map upside down, with each side drawn as its mirrored side.
 func test_the_borders_bend_smoothly_also_round_a_corner() -> void:
 	var board := _board(42)
+	for sheet: int in [0, 1]:
+		_assert_smooth_sheet(board, sheet)
+	board.free()
+
+
+func _assert_smooth_sheet(board: HexBoard, sheet: int) -> void:
 	var corners := {}
 	var lines := 0
 	for id: int in RegionMap.columns * RegionMap.rows:
-		var center := board._to_board(MapPlane.hex_center(id))
+		var center := board._to_board(MapPlane.sheet_point(sheet, MapPlane.hex_center(id)))
 		var outline := MapPlane.corners(center, board.zoom_radius)
 		for side: int in board.border_sides(id):
 			if MapPlane.neighbour_across(id, side) < 0:
 				continue
-			var line := board.border_line(id, side, side, outline)
+			var line := board.border_line(id, side, board.drawn_side(side, center), outline)
 			lines += 1
 			_assert_smooth(line, "hex %d side %d" % [id, side])
 			for end: Vector2 in [line[0], line[line.size() - 1]]:
@@ -39,10 +46,9 @@ func test_the_borders_bend_smoothly_also_round_a_corner() -> void:
 		var joined := into.duplicate()
 		for point: Vector2 in out_of.slice(1):
 			joined.append(point + shift)
-		_assert_smooth(joined, "round the corner at %s" % key)
-	assert_true(lines > 50, "%d borders walked" % lines)
-	assert_true(rounded > 20, "%d rounded corners walked" % rounded)
-	board.free()
+		_assert_smooth(joined, "sheet %d, round the corner at %s" % [sheet, key])
+	assert_true(lines > 50, "%d borders walked on sheet %d" % [lines, sheet])
+	assert_true(rounded > 20, "%d rounded corners walked on sheet %d" % [rounded, sheet])
 
 
 ## The map's rim gets no line: drawing a rim side outside a draw call would log an error,
@@ -65,13 +71,15 @@ func _board(world_seed: int) -> HexBoard:
 
 ## The corner on the map, the same for the copies east and west of the map's seam.
 func _corner_key(board: HexBoard, point: Vector2) -> Vector2i:
-	var plane := board._to_plane(point)
-	var x := fposmod(plane.x, MapPlane.map_width())
-	return Vector2i(roundi(x * 100.0) % roundi(MapPlane.map_width() * 100.0), roundi(plane.y * 100.0))
+	var spot := MapPlane.map_spot(board._to_plane(point))
+	var width := roundi(MapPlane.map_width() * 100.0)
+	return Vector2i(roundi(spot.x * 100.0) % width, roundi(spot.y * 100.0))
 
 
 ## The line walked so it ends at the corner key, with into, or starts there, without.
-func _toward(line: PackedVector2Array, key: Vector2i, board: HexBoard, into: bool) -> PackedVector2Array:
+func _toward(
+	line: PackedVector2Array, key: Vector2i, board: HexBoard, into: bool
+) -> PackedVector2Array:
 	var ends_there := _corner_key(board, line[line.size() - 1]) == key
 	var walked := line.duplicate()
 	if ends_there != into:
