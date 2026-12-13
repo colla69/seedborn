@@ -126,7 +126,11 @@ func test_an_answer_tells_the_fit_the_heaviest_stats_and_the_causes() -> void:
 	var values := Bond.species_stats(game)
 	for stat: Dictionary in stats:
 		assert_eq(stat["value"], values[stat["id"]], stat["id"])
-		assert_true(stat["max"] >= stat["value"], str(stat))
+		# The bar's end is a value some life of this game has.
+		var reached: Array[int] = [values[stat["id"]], TraitStats.BASE]
+		for index: int in game.rivals.size():
+			reached.append(Bond.rival_stats(game, index)[stat["id"]])
+		assert_eq(stat["max"], reached.max(), str(stat))
 	var causes: Array = answer["causes"].map(
 		func(cause: Dictionary) -> Array: return [cause["cause"], cause["count"]]
 	)

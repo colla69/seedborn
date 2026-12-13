@@ -56,9 +56,10 @@ static func sections(game: RefCounted) -> Array[Dictionary]:
 
 ## The page behind a region line: what goes on there and why, as {"title", "summary",
 ## "fit", "growth_fit", "stats", "causes", "helps"}. "stats" holds the ANSWER_STATS stats
-## the land weighs most for growth, each {"id", "name", "short", "color", "value", "max"}; "max" is
-## the most the stat reaches with every trait of the tree. "causes" holds the deaths of
-## the last step, {"cause", "count"}, biggest first. "helps" holds lines as sections() has.
+## the land weighs most for growth, each {"id", "name", "short", "color", "value", "max"}:
+## "value" is the species' own, "max" the highest of the species and the rivals in this
+## game, at least TraitStats.BASE. "causes" holds the deaths of the last step, as
+## {"cause", "count"}, biggest first. "helps" holds lines as sections() has.
 static func answer(game: RefCounted, region_id: int) -> Dictionary:
 	var names := TurnHint.biome_names()
 	var deaths: Dictionary = game.last_deaths.get(region_id, {})
@@ -107,33 +108,27 @@ static func _summary(game: RefCounted, region_id: int, change: int) -> String:
 
 static func _answer_stats(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	var values := Bond.species_stats(game)
+	var all_stats := _stats_of_all(game, values)
 	var stats: Array[Dictionary] = []
 	for stat: Dictionary in StatScore.heaviest(
 		StatScore.GROWTH, game.weights_of(region_id), ANSWER_STATS
 	):
-		var value := int(values.get(stat["id"], 0))
-		(
-			stats
-			. append(
-				{
-					"id": stat["id"],
-					"name": stat["name"],
-					"short": stat["short"],
-					"color": stat["color"],
-					"value": value,
-					"max": maxi(_tree_max(game, stat["id"]), value),
-				}
-			)
-		)
+		var id: String = stat["id"]
+		var most := TraitStats.BASE
+		for of_one: Dictionary in all_stats:
+			most = maxi(most, int(of_one.get(id, 0)))
+		var entry := {"id": id, "name": stat["name"], "short": stat["short"]}
+		entry.merge({"color": stat["color"], "value": int(values.get(id, 0)), "max": most})
+		stats.append(entry)
 	return stats
 
 
-## TraitStats.BASE plus every rise of the stat in the game's tree.
-static func _tree_max(game: RefCounted, stat_id: String) -> int:
-	var most := TraitStats.BASE
-	for entry: Dictionary in game.tree:
-		most += maxi(int(entry.get(TraitStats.FIELD, {}).get(stat_id, 0)), 0)
-	return most
+## The stats of the species, then of each rival, each with its bonds.
+static func _stats_of_all(game: RefCounted, species: Dictionary) -> Array[Dictionary]:
+	var all: Array[Dictionary] = [species]
+	for index: int in game.rivals.size():
+		all.append(Bond.rival_stats(game, index))
+	return all
 
 
 static func _causes(deaths: Dictionary) -> Array[Dictionary]:
