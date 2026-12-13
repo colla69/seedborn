@@ -6,6 +6,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const TestBook := preload("res://tests/story/test_book.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const TestBookStory := preload("res://tests/story/test_book_story.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
 
 
 ## Seed 42 told "The volcano drove them onto the land next to it. Some of them went on into
@@ -80,6 +82,13 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
 		for entry: Dictionary in record:
+			# A spread patch (#410) or osmosis takes land with no choice in the record: seed
+			# 14 held a Plains that way, fled a drought there, and spread back into it on
+			# turn 35. A land the story told them gone from or lost was held.
+			if Narration.GONE_FACTS.has(entry.get("fact", "")):
+				held.append((entry["slots"]["where"] as String).trim_prefix("the "))
+			if Narration.REGION_GONE_FACTS.has(entry.get("fact", "")):
+				held.append(entry["slots"]["region"])
 			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
 			# Seed 13 grew into a Highlands on its own, with no choice in the record, and
@@ -259,3 +268,19 @@ static func _open_printout_game(seed_value: int) -> RefCounted:
 
 static func _book_data() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+
+
+## Rivals that osmose changed seed 275's play: it spread back into the Plains a fourth time
+## and the book, with three return lines, told one of them twice. A return the book has told
+## in every line is still told, with a plain spread line, so the book never jumps from "none
+## of them there" to "they were still there".
+func test_a_return_past_the_last_return_line_is_still_told() -> void:
+	var data := _book_data()
+	var lines := Book._Lines.new(SeedRng.new(1))
+	var entry := TestBookStory._spread_into_open_sea(3, true)
+	var count: int = data["returns"]["spread"].size()
+	for _return: int in count + 1:
+		var text := Book._text_of(entry, data, lines, null)
+		assert_true(not lines.told.has(text), "told twice: %s" % text)
+		assert_true(text.contains("Open Sea"), "a return that does not put them back: %s" % text)
+		lines.told[text] = true

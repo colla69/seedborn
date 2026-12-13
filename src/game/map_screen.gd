@@ -861,14 +861,15 @@ func _spread_detail() -> String:
 	if not blocker.is_empty():
 		return blocker
 	var going := _spreading()
-	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.SPREAD)
+	var arrive := GameState.SpreadPatch.arriving(_game, _target, going)
 	var staying: int = _game.populations.get(_selected, 0) - going
 	return (
-		"%s go, %s arrive, %s stay\n%s"
+		"%s go, %s arrive, %s stay%s\n%s"
 		% [
 			GameState.grouped(going),
 			GameState.grouped(arrive),
 			GameState.grouped(staying),
+			GameState.SpreadPatch.into_text(_game, _target, going),
 			ShrinkInfo.heaviest(_game, StatScore.SPREAD, _target),
 		]
 	)
