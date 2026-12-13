@@ -6,6 +6,7 @@ const Planet := preload("res://src/world/planet.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
 
 const SEAS: Array[String] = ["open_sea", "shallows"]
 ## Enough regions for every check: ids are only a seed label to props().
@@ -17,6 +18,8 @@ func test_seed_42_props_stand_in_the_ring_apart() -> void:
 	var map := RegionMap.generate(42, planet)
 	var seen := 0
 	for region: Dictionary in map.regions:
+		if region["biome"] == "plains" and HexProps.grown(42, region["id"]):
+			continue
 		var props := HexProps.props(42, region["id"], region["biome"], planet)
 		assert_true(props.size() <= HexProps.MAX_PROPS, "region %d" % region["id"])
 		for index: int in props.size():
@@ -81,6 +84,83 @@ func test_the_same_seed_gives_the_same_props() -> void:
 	assert_true(differ * 2 > SAMPLE, "%d of %d differ" % [differ, SAMPLE])
 
 
+func test_the_same_seed_gives_the_same_grown_hexes() -> void:
+	var grown := 0
+	var differ := 0
+	for id: int in SAMPLE:
+		assert_eq(HexProps.grown(42, id), HexProps.grown(42, id), "region %d" % id)
+		if HexProps.grown(42, id):
+			grown += 1
+		if HexProps.grown(43, id) != HexProps.grown(42, id):
+			differ += 1
+	assert_true(grown > 0 and grown < SAMPLE, "%d of %d grown" % [grown, SAMPLE])
+	assert_true(differ > 0, "another seed grows other hexes")
+
+
+func test_seed_42_has_a_stand_of_three_grown_plains() -> void:
+	# On the game's map: the stands are the ones a player sees at seed 42.
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	var map := RegionMap.generate(42, PlanetGenerator.generate(42, false))
+	var grown := {}
+	for region: Dictionary in map.regions:
+		if region["biome"] == "plains" and HexProps.grown(42, region["id"]):
+			grown[region["id"]] = true
+	var largest := _largest_stand(grown)
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
+	assert_true(largest >= 3, "largest stand %d" % largest)
+
+
+## The most grown hexes that touch one another, in hexes.
+func _largest_stand(grown: Dictionary) -> int:
+	var largest := 0
+	var seen := {}
+	for start: int in grown:
+		if seen.has(start):
+			continue
+		var stand: Array[int] = [start]
+		seen[start] = true
+		var index := 0
+		while index < stand.size():
+			for side: int in 6:
+				var across := MapPlane.neighbour_across(stand[index], side)
+				if grown.has(across) and not seen.has(across):
+					seen[across] = true
+					stand.append(across)
+			index += 1
+		largest = maxi(largest, stand.size())
+	return largest
+
+
+func test_a_grown_hex_is_dense_inside_its_edge() -> void:
+	var planet := _planet("water", ["carbon", "copper", "silicon"])
+	var checked := 0
+	for id: int in SAMPLE:
+		if not HexProps.grown(42, id):
+			continue
+		checked += 1
+		var props := HexProps.props(42, id, "plains", planet)
+		assert_true(props.size() >= 12 and props.size() <= 18, "region %d: %d" % [id, props.size()])
+		for index: int in props.size():
+			var prop: Dictionary = props[index]
+			for point: Vector2 in HexProps.SHAPES[prop["kind"]]:
+				var spot: Vector2 = prop["at"] + point * prop["size"]
+				assert_true(_in_hex(spot), "region %d: %s" % [id, spot])
+			for other: int in range(index + 1, props.size()):
+				var gap: float = (prop["at"] as Vector2).distance_to(props[other]["at"])
+				assert_true(gap >= 0.18, "region %d" % id)
+			if index > 0:
+				assert_true(props[index - 1]["at"].y <= prop["at"].y, "back to front")
+	assert_true(checked > 0, "some grown hexes")
+
+
+func test_grown_hexes_are_only_plains() -> void:
+	var planet := _planet("water", ["carbon", "iron"])
+	for id: int in SAMPLE:
+		if HexProps.grown(7, id):
+			assert_true(HexProps.props(7, id, "dust_desert", planet).size() <= 1)
+			assert_true(HexProps.props(7, id, "highlands", planet).size() <= HexProps.MAX_PROPS)
+
+
 func test_unknown_biomes_have_no_props() -> void:
 	var planet := _planet("water", ["carbon", "iron"])
 	for id: int in SAMPLE:
@@ -108,6 +188,28 @@ func test_a_hex_whose_biome_changed_shows_its_new_props() -> void:
 	assert_eq(board.hex_props(id)[0]["kind"], "rock")
 	board._biomes[id] = "open_sea"
 	assert_eq(board.hex_props(id), HexProps.props(42, id, "open_sea", planet))
+	board.free()
+
+
+## Whether a point lies inside a pointy-top hex of radius 1 around the origin.
+func _in_hex(spot: Vector2) -> bool:
+	var across := absf(spot.x)
+	return across <= sqrt(3.0) / 2.0 + 0.0001 and across / sqrt(3.0) + absf(spot.y) <= 1.0001
+
+
+func test_a_grown_hex_turned_desert_loses_its_stand() -> void:
+	var planet := _planet("water", ["carbon", "iron"])
+	var map := RegionMap.new()
+	for id: int in 40:
+		map.regions.append({"id": id, "biome": "plains"})
+	var board: Control = HexBoard.new()
+	board.setup(map, 42, planet)
+	var id := 0
+	while not HexProps.grown(42, id):
+		id += 1
+	assert_true(board.hex_props(id).size() >= HexProps.GROWN_MIN)
+	board._biomes[id] = "dust_desert"
+	assert_true(board.hex_props(id).size() <= 1)
 	board.free()
 
 
