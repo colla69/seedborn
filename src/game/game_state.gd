@@ -46,6 +46,7 @@ const Niche := preload("res://src/game/niche.gd")
 const MoveRange := preload("res://src/game/move_range.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
+const Osmosis := preload("res://src/game/osmosis.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -342,7 +343,8 @@ func finish_skip() -> void:
 	bond.count_turn(self)
 	ties.check(self)
 	SkipEnd.feed_predators(self)
-	preload("res://src/game/osmosis.gd").flow(self)
+	Osmosis.flow(self)
+	Osmosis.flow_rivals(self)
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
 	SkipEnd.log_points(self)

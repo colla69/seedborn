@@ -73,7 +73,7 @@ static func _spread(game: RefCounted, index: int) -> void:
 		return
 	var targets: Array[int] = []
 	for neighbor: int in game.region_map.regions[source]["neighbors"]:
-		if _is_open(game, index, neighbor) and game.rival_at(neighbor) == game.NO_RIVAL:
+		if is_open(game, index, neighbor) and game.rival_at(neighbor) == game.NO_RIVAL:
 			targets.append(neighbor)
 	if targets.is_empty():
 		return
@@ -147,7 +147,7 @@ static func count_fight_deaths(game: RefCounted) -> void:
 
 ## A rival may enter its home and the regions of the biomes its traits open, as is_open()
 ## lets the species.
-static func _is_open(game: RefCounted, index: int, region_id: int) -> bool:
+static func is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	var rival: Dictionary = game.rivals[index]
 	if region_id == rival["home"]:
 		return true

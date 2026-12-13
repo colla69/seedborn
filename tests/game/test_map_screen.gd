@@ -266,12 +266,15 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	phone.free()
 
 
-func test_tapping_a_hex_shows_its_fit() -> void:
+## The Map guide has no biome rows, so the tapped hex explains its biome right under its name.
+func test_tapping_a_hex_shows_its_fit_and_its_biome_line_under_it() -> void:
 	var game := GameState.new_game(42, true)
+	game.region_map.regions[7]["biome"] = "shallows"
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(7)
-	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("fit %d%%" % game.fit(7)), info)
+	var lines: PackedStringArray = (screen.get_node("%Info").text as String).split("\n")
+	assert_eq(lines[0], "Shallows — fit %d%%" % game.fit(7))
+	assert_eq(lines[1], "Shallow water along the coast.")
 	screen.free()
 
 

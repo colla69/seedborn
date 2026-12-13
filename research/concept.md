@@ -417,6 +417,11 @@ of this section, they win.
     almost opaque, with the screen beneath only just showing through.
   - A fight leaves a mark on its hex until the next stretch of time starts, so the
     player sees where it happened.
+  - **The Map guide explains only the marks** (decided 13 Dec 2026): the marks on the
+    map and the rivals. Its biome rows go: a flat swatch in one fixed colour never
+    looked like the textured tiles, and each planet now colours its biomes its own way.
+    A tapped hex explains its own biome instead: the hex info names it and adds its one
+    line, such as "Shallow water along the coast".
   - On a computer, every icon names what it means when the mouse rests on it.
   - The species sheet shows each stat's value first, then its name and line. Cards
     were rejected: they work badly on a phone.
@@ -454,6 +459,27 @@ of this section, they win.
   - Each biome has a small hand-picked palette of 3 to 5 tones in place of a noise
     speckle. Palettes are checked in grey first: the biomes must tell apart by lightness,
     and hue only adds mood.
+  - **Each planet colours its own land and sea** (decided 13 Dec 2026, after the owner
+    found every sea blue whatever the planet). The planet shifts the biome palettes, so
+    a sea still reads as a sea, but in that world's liquid:
+    - the sea by its liquid: water blue, ammonia a pale milky teal, methane a dark
+      amber-brown, molten rock a glowing orange-red under dark crust;
+    - the land by the planet's geology: iron rusty reds, sulfur yellows, copper
+      green-blue, crystal pale violet, carbon sooty greys, silicon pale sandy greys;
+    - a dim star darkens and cools every colour, and a thick atmosphere adds a haze.
+    The shift keeps each palette's order from dark to light, so the grey check still
+    holds.
+  - **Each planet grows its own props** (decided 13 Dec 2026). The biome decides where
+    props stand and what role they play; the planet decides what they are and their
+    colours, from its palettes:
+    - growth on plains and dust desert comes from the planet's geology, mixed from its
+      2–3 materials: carbon soft trees and ferns, crystal shards and spires, iron rusty
+      spikes, copper blue-green branching growths, sulfur yellow chimneys and crusts,
+      silicon glassy bubbles and domes;
+    - the sea's props come from its liquid: kelp and foam on water, floating pale
+      bubbles on ammonia, oily slicks on methane, drifting crust plates on molten rock;
+    - rocks, stalagmites, ice shards, crystal prisms, vent chimneys and cooled lava
+      keep their shapes on every planet and take its colours.
   - One light comes from the top left. It lights the high side of a cliff, shades the low
     side and gives every prop a lit and a shaded face. Hexes of one biome stay seamless:
     the light does not draw tile edges.
