@@ -10,6 +10,7 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
 const PredatorInfo := preload("res://src/game/predator_info.gd")
+const RivalInfo := preload("res://src/game/rival_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -17,8 +18,6 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
-const Lifespan := preload("res://src/game/lifespan.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -29,6 +28,7 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const HintPanel := preload("res://src/game/hint_panel.gd")
+const FightNews := preload("res://src/game/fight_news.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
@@ -103,6 +103,8 @@ var _intro: Control
 var _way_out_trait := ""
 ## The tree screen while it lies open over the map, or null.
 var _tree_screen: Control
+## The globe page while it lies open over the map, else null.
+var _globe_page: Control
 ## A choice waits for an answer. The clock waits too, also while the tree hides its card.
 var _choice_waits := false
 ## The points of each step on their way to the top bar.
@@ -187,6 +189,9 @@ func _ready() -> void:
 	_hints = HintPanel.new()
 	add_child(_hints)
 	%HintButton.pressed.connect(_toggle_cover.bind(_hints))
+	_hints.line_chosen.connect(_on_hint_line_chosen)
+	_hints.region_shown.connect(_show_region)
+	_hints.tree_opened.connect(_open_tree.bind(""))
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
@@ -238,20 +243,16 @@ func pass_time(delta: float) -> void:
 	_show_time()
 
 
-## False while the player paused time, a choice waits for an answer, or a panel covers the
-## map or the tree; the tree itself does not. A held clock goes on at its old speed once
-## the choice is answered or the panel closes.
+## False while the player paused time, a choice waits for an answer (an event, a meeting
+## or the attack confirmation), or the first-time intro is open. No other panel or page
+## holds it, such as the history, the globe or the tree. A held clock goes on at its old
+## speed once the choice is answered or the intro closes.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
 	if _choice_waits or %AttackConfirm.visible:
 		return false
-	for cover: Control in _covers():
-		if cover.visible:
-			return false
-	if _tree_screen != null and _tree_screen.has_open_panel():
-		return false
-	return not _burger_menu.visible
+	return not _intro.visible
 
 
 ## The panels that cover the map below the top bar, one at a time.
@@ -406,7 +407,7 @@ func _on_region_tapped(region_id: int) -> void:
 	_show_selection()
 	_info.text = _region_info(region_id)
 	if _marked_fights.has(region_id):
-		_info.text = "%s\n\n%s" % [_fight_text(_marked_fights[region_id]), _info.text]
+		_info.text = "%s\n\n%s" % [FightNews.text(_game, _marked_fights[region_id]), _info.text]
 
 
 func _on_history_pressed() -> void:
@@ -534,10 +535,20 @@ func _on_debug_pressed() -> void:
 	ScreenSwap.replace(self, screen)
 
 
+## The globe opens over the map, not in its place, so the clock runs on while it is open.
 func _on_globe_pressed() -> void:
-	var globe: Control = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
-	globe.show_game(_game)
-	ScreenSwap.replace(self, globe)
+	_make_room_for_cover()
+	_globe_page = (load(GLOBE_SCREEN_PATH) as PackedScene).instantiate()
+	_globe_page.show_game(_game)
+	_globe_page.closed.connect(_close_globe)
+	add_child(_globe_page)
+	move_child(_intro, -1)
+
+
+func _close_globe() -> void:
+	remove_child(_globe_page)
+	_globe_page.queue_free()
+	_globe_page = null
 
 
 ## The tree opens over the map, not in its place, so the clock runs on while the player
@@ -589,9 +600,17 @@ func _show_game(animate: bool) -> void:
 ## The dot on Evolve while the species can unlock a trait, and the hints with their dot.
 func _show_hints() -> void:
 	%EvolveBadge.visible = TurnHint.can_evolve(_game)
-	var hints := TurnHint.all(_game)
-	_hints.show_hints(hints)
-	%HintDot.visible = not hints.is_empty()
+	_hints.show_game(_game)
+	%HintDot.visible = not TurnHint.all(_game).is_empty()
+
+
+## A line of "What's happening?" on a trait opens the tree on it. A line on a region opens
+## its answer inside the page, which shows it on the map through region_shown.
+func _on_hint_line_chosen(line: Dictionary) -> void:
+	var target: Dictionary = line["target"]
+	if target.has("trait"):
+		_hints.close()
+		_open_tree(target["trait"])
 
 
 ## The open tree shows the new EP, and which traits the species can afford now.
@@ -670,7 +689,7 @@ func _show_new_fights() -> void:
 	var regions: Array[int] = []
 	var fights: Array = _game.contact.fights
 	for fight: Dictionary in fights.slice(_fights_told):
-		lines.append(_fight_text(fight))
+		lines.append(FightNews.text(_game, fight))
 		regions.append(fight["region"])
 		_marked_fights[fight["region"]] = fight
 	_fights_told = fights.size()
@@ -678,27 +697,6 @@ func _show_new_fights() -> void:
 	news.text = "\n".join(lines)
 	news.visible = not lines.is_empty()
 	_board.show_fights(regions)
-
-
-## Such as "Lost the fight for Plains to the Velkari: 23 died", and under it the stats
-## that decided it, as FightRule.fight_text() gives them. Not the narrator's text.
-func _fight_text(fight: Dictionary) -> String:
-	return "%s\n%s" % [_fight_outcome(fight), fight["stats"]]
-
-
-func _fight_outcome(fight: Dictionary) -> String:
-	var region: String = _game.biome_name(_game.region_map.regions[fight["region"]]["biome"])
-	var rival: String = _game.rivals[fight["rival"]]["name"]
-	var count: int = fight["count"]
-	if fight["by_species"]:
-		if fight["won"]:
-			return "Won %s from the %s: %s moved in" % [region, rival, GameState.grouped(count)]
-		return (
-			"Lost the fight for %s to the %s: %s died" % [region, rival, GameState.grouped(count)]
-		)
-	if fight["won"]:
-		return "The %s attacked %s and lost" % [rival, region]
-	return "The %s took %s: %s died" % [rival, region, GameState.grouped(count)]
 
 
 ## The info box keeps INFO_HEIGHT, and gives up only what the rest of the column needs
@@ -729,12 +727,15 @@ func _show_story() -> void:
 
 ## The waiting choice in a card above the bottom bar, see choice_answers.gd, while the clock
 ## waits. The card holds only the choice, never the passage. The strip hides while the card
-## shows, so the board keeps room for hexes big enough to tap. A new choice closes the tree.
+## shows, so the board keeps room for hexes big enough to tap. A new choice closes the globe
+## and the tree.
 func _show_choice() -> void:
 	_show_mutation()
 	var answers := ChoiceAnswers.buttons(_game)
 	var opened := not _choice_waits and not answers.is_empty()
 	_choice_waits = not answers.is_empty()
+	if opened and _globe_page != null:
+		_close_globe()
 	if opened and _tree_screen != null:
 		_on_tree_closed()
 		return
@@ -922,39 +923,6 @@ func _is_neighbor_of_selected(region_id: int) -> bool:
 	return _game.region_map.regions[_selected]["neighbors"].has(region_id)
 
 
-## Such as "Rival: the Velkari, fit 66%. Seed of Life, Fin Tail".
-func _rival_text(rival: int, region_id: int) -> String:
-	var names: Array[String] = []
-	for entry: Dictionary in _game.rival_traits(rival):
-		names.append(entry["name"])
-	return (
-		"Rival: the %s, fit %d%%. %s"
-		% [_game.rivals[rival]["name"], _game.rival_fit(rival, region_id), ", ".join(names)]
-	)
-
-
-## Such as "The Velkari live differently: neighbours. SPD SEN CUN vs STR TGH FER. They
-## live about 240 years", the species' niche first.
-func _niche_text(rival: int) -> String:
-	var relation := (
-		"live differently: neighbours"
-		if Niche.is_neighbour(_game, rival)
-		else "live as you do: competitors"
-	)
-	var species := Niche.of(TraitStats.of(_game.species_traits()))
-	var theirs := Niche.of(TraitStats.of(_game.rival_traits(rival)))
-	return (
-		"The %s %s. %s vs %s. They live about %s years"
-		% [
-			_game.rivals[rival]["name"],
-			relation,
-			Niche.short_text(species),
-			Niche.short_text(theirs),
-			GameState.grouped(Lifespan.rounded(Lifespan.of_rival(_game, rival))),
-		]
-	)
-
-
 func _region_info(region_id: int) -> String:
 	var region: Dictionary = _game.region_map.regions[region_id]
 	var base_dials: Dictionary = region["dials"]
@@ -977,8 +945,8 @@ func _region_info(region_id: int) -> String:
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
 	var rival: int = _game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
-		lines.insert(1, _rival_text(rival, region_id))
-		lines.insert(2, _niche_text(rival))
+		lines.insert(1, RivalInfo.text(_game, rival, region_id))
+		lines.insert(2, RivalInfo.niche_text(_game, rival))
 	var shrink_text := ShrinkInfo.text(_game, region_id)
 	if not shrink_text.is_empty():
 		lines.insert(1, shrink_text)

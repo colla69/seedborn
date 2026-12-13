@@ -160,6 +160,7 @@ var tree: Array = []
 var tree_index: RefCounted = TreeIndex.new()
 ## Ids of the traits the species has: the starting ones first, then in unlock order.
 var unlocked: Array[String] = []
+var paid: Dictionary = {}
 var starting_count: int = 0
 var turn: int = 1
 var evolution_points: int = 0
@@ -672,6 +673,7 @@ func unlock(trait_id: String) -> bool:
 	var slots := {"trait": _tree_entry(trait_id)["name"], "lands": TraitLands.told(self, trait_id)}
 	evolution_points -= price
 	unlocked.append(trait_id)
+	paid[trait_id] = price
 	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
 	narration.note_choice(self, "unlock", slots, {"why": why, "id": trait_id})
 	story.after_action(self)

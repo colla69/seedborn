@@ -36,16 +36,14 @@ func test_time_runs_while_the_tree_is_open() -> void:
 	map.free()
 
 
-func test_a_panel_opened_from_the_tree_holds_the_clock() -> void:
+func test_the_clock_runs_while_a_panel_opened_from_the_tree_is_open() -> void:
 	var game := GameState.new_game(42, true)
 	var map := _open_answered(game)
 	var tree := _open_tree(map)
 	tree.get_node("%TopBar/%StatsButton").pressed.emit()
-	assert_true(not map.clock_runs(), "the Species sheet holds the clock")
-	map.pass_time(MapClock.step_seconds(map) * 3.0)
-	assert_eq(map.get("_clock").years_into_skip(), 0.0, "no years pass under it")
-	tree.get_node("%TopBar/%StatsButton").pressed.emit()
-	assert_true(map.clock_runs(), "closed, it lets the clock go")
+	assert_true(map.clock_runs(), "the Species sheet does not hold the clock")
+	map.pass_time(MapClock.step_seconds(map) * 1.5)
+	assert_true(map.get("_clock").years_into_skip() > 0.0, "years pass under it")
 	map.free()
 
 

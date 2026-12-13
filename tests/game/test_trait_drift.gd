@@ -27,6 +27,15 @@ func test_an_unneeded_trait_is_announced_at_three_skips_and_lost_at_five() -> vo
 	assert_eq(game.history.back()["text"], "Lost Basalt Shell to drift")
 
 
+func test_a_trait_lost_to_drift_gives_nothing_back_even_when_paid_for() -> void:
+	var game := _game_with_tree()
+	game.paid["shell"] = 8
+	_skips(game, TraitDrift.DRIFT_SKIPS)
+	assert_true(not game.unlocked.has("shell"), "lost")
+	assert_eq(game.evolution_points, 100)
+	assert_true(not game.paid.has("shell"), "the price is forgotten")
+
+
 func test_living_in_a_land_that_needs_it_stops_the_drift() -> void:
 	var game := _game_with_tree()
 	_skips(game, TraitDrift.DRIFT_WARN_SKIPS)

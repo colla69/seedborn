@@ -5,6 +5,7 @@ const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
+const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 
 
 func test_shedding_removes_the_trait_and_its_stats() -> void:
@@ -18,7 +19,55 @@ func test_shedding_removes_the_trait_and_its_stats() -> void:
 	assert_true(TraitShedding.shed(game, "shell"), "shed")
 	assert_true(not game.unlocked.has("shell"), "shell is gone")
 	assert_eq(TraitStats.of(game.species_traits())[stat], before)
+	# Shell cost 5 EP: 2 come back.
+	assert_eq(GameState.TIER_COSTS[1], 5)
+	assert_eq(game.evolution_points, points + 2)
+
+
+func test_shedding_gives_back_half_the_price_rounded_down() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	var price := 7
+	game.paid["shell"] = price
+	var points: int = game.evolution_points
+	assert_eq(TraitShedding.refund(game, "shell"), 3)
+	TraitShedding.shed(game, "shell")
+	assert_eq(game.evolution_points, points + 3)
+	assert_true(not game.paid.has("shell"), "the price is forgotten")
+
+
+func test_a_kept_mutation_gives_nothing_back() -> void:
+	var game := GameState.new_game(42, true)
+	game.stay()
+	OfferMutation.offer(game)
+	var id: String = game.mutation.pending
+	assert_true(game.mutation.keep(game), "kept")
+	var points: int = game.evolution_points
+	assert_true(TraitShedding.shed(game, id), "mutation shed")
 	assert_eq(game.evolution_points, points)
+	var trait_name: String = game.tree_index.entry(game.tree, id)["name"]
+	assert_eq(game.history.back()["text"], "Shed %s" % trait_name)
+
+
+## The starting traits are the seed of life, which cannot be shed, so the check is that
+## new_game() records no price for them.
+func test_a_starting_trait_would_give_nothing_back() -> void:
+	var game := GameState.new_game(42, true)
+	assert_true(game.starting_count > 0, "seed 42 starts with a trait")
+	assert_true(game.paid.is_empty(), "no price recorded: %s" % game.paid)
+	for id: String in game.unlocked.slice(0, game.starting_count):
+		assert_eq(TraitShedding.refund(game, id), 0, id)
+
+
+func test_a_trait_evolved_again_after_shedding_is_paid_at_its_new_price() -> void:
+	var game := _game_with_tree()
+	game.evolution_points = 100
+	game.unlock("shell")
+	game.paid["shell"] = 99
+	TraitShedding.shed(game, "shell")
+	game.unlock("shell")
+	assert_eq(game.paid["shell"], GameState.TIER_COSTS[1])
 
 
 func test_a_shed_trait_can_be_evolved_again_at_the_cost_of_the_traits_held_now() -> void:
@@ -78,7 +127,7 @@ func test_the_history_logs_the_shed() -> void:
 	TraitShedding.shed(game, "shell")
 	var last: Dictionary = game.history.back()
 	assert_eq(last["kind"], GameState.HISTORY_EVOLVE)
-	assert_eq(last["text"], "Shed Basalt Shell")
+	assert_eq(last["text"], "Shed Basalt Shell, +2 EP back")
 
 
 func test_the_shed_is_told_once_as_a_moment() -> void:
