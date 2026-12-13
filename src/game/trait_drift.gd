@@ -95,6 +95,7 @@ func _lose(game: RefCounted) -> void:
 	var trait_name: String = _name_of(game)
 	_note(game, Narration.DRIFT_THREAD)
 	game.unlocked.erase(trait_id)
+	game.paid.erase(trait_id)
 	game._log(game.HISTORY_EVOLVE, "Lost %s to drift" % trait_name)
 	trait_id = NONE
 	skips = 0
