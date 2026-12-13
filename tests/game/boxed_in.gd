@@ -12,6 +12,10 @@ const GameState := preload("res://src/game/game_state.gd")
 ## Far beyond the seeds needed.
 const SEARCH_SEEDS := 500
 
+## Kept across tests, since each new game costs time.
+static var _found: Array[int] = []
+static var _searched := 0
+
 
 ## The first neighbour of region_id of another biome than the start region's, or
 ## GameState.NO_REGION.
@@ -20,11 +24,6 @@ static func foreign_neighbor(game: RefCounted, region_id: int) -> int:
 		if _is_foreign(game, neighbor):
 			return neighbor
 	return GameState.NO_REGION
-
-
-## Kept across tests, since each new game costs time.
-static var _found: Array[int] = []
-static var _searched := 0
 
 
 ## The first count seeds whose start region has only neighbours of other biomes.
