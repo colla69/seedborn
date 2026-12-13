@@ -36,7 +36,9 @@ func test_zooming_out_into_the_globe_and_back_keeps_the_hex_in_the_middle() -> v
 	assert_true(globe.visible, "the globe is visible")
 	assert_eq(board.modulate.a, 0.0, "the board has faded out")
 	assert_eq(globe.get_global_rect(), board.get_global_rect(), "the globe takes the board's place")
-	assert_eq(MapPlane.hex_at(globe.facing_spot()), centered, "the hex in the middle faces the player")
+	assert_eq(
+		MapPlane.hex_at(globe.facing_spot()), centered, "the hex in the middle faces the player"
+	)
 
 	# Far enough to turn past a few hexes of the small test map.
 	_drag(phone, middle, middle + Vector2(200, 60))
@@ -53,7 +55,27 @@ func test_zooming_out_into_the_globe_and_back_keeps_the_hex_in_the_middle() -> v
 	assert_eq(board.modulate.a, 1.0, "the board has faded in")
 	assert_true(not board.is_flipped(), "north up")
 	assert_eq(board.zoom_radius, board.min_radius(), "at the farthest zoom")
-	assert_eq(board.region_at(board.size / 2.0), facing, "centered on the hex that faced the player")
+	assert_eq(
+		board.region_at(board.size / 2.0), facing, "centered on the hex that faced the player"
+	)
+	phone.free()
+
+
+## A region chosen in the history while the globe shows brings the board back, on it.
+func test_a_region_chosen_over_the_globe_shows_on_the_board() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
+	var screen := Phone.screen_of(phone)
+	await Phone.lay_out()
+	var board: Control = screen.get_node("%Board")
+	var globe: Control = screen.get_node("MapGlobe")
+	var chosen := RegionMap.columns + 5
+	globe.show_globe()
+	screen.get_node("HistoryPanel").region_chosen.emit(chosen)
+	assert_true(not globe.shown, "the board comes back")
+	assert_eq(board.region_at(board.size / 2.0), chosen, "centered on the chosen region")
+	await _wait(FADE_WAIT)
+	assert_true(not globe.visible, "the globe is hidden")
 	phone.free()
 
 

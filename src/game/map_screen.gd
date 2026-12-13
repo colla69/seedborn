@@ -110,6 +110,8 @@ var _globe_page: Control
 var _choice_waits := false
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
+## The globe the board turns into, zoomed out past its farthest zoom.
+var _map_globe: Control
 
 @onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
 @onready var _top_bar: Control = %TopBar
@@ -207,9 +209,9 @@ func _ready() -> void:
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
 	# Over the board, below the points flying, the menus and the covers.
-	var map_globe := MapGlobe.new(_board, _game)
-	$Margin.add_sibling(map_globe)
-	map_globe.opened.connect(_close_menu)
+	_map_globe = MapGlobe.new(_board, _game)
+	$Margin.add_sibling(_map_globe)
+	_map_globe.opened.connect(_close_menu)
 	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
@@ -484,8 +486,10 @@ func _home_region() -> int:
 
 ## Highlights a region chosen in the history and tells about it. A region with a
 ## population is selected, as a tap selects it. One without is only drawn as selected, so
-## the player sees where it lies, and the next tap on the board starts afresh.
+## the player sees where it lies, and the next tap on the board starts afresh. The globe
+## gives way to the board, which shows the region.
 func _show_region(region_id: int) -> void:
+	_map_globe.show_board()
 	_target = -1
 	_selected = region_id if _game.populations.has(region_id) else -1
 	_board.focus(region_id)

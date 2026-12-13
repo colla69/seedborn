@@ -72,9 +72,7 @@ func show_globe() -> void:
 		return
 	shown = true
 	_pinch = 1.0
-	_globe.show_planet(
-		_game.planet, _game.world_seed, _game.region_map, _game.populations.keys()
-	)
+	_globe.show_planet(_game.planet, _game.world_seed, _game.region_map, _game.populations.keys())
 	_face(GlobeFacing.turn_toward(MapPlane.map_spot(_board.view_center())))
 	modulate.a = 0.0
 	show()

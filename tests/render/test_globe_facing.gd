@@ -17,7 +17,9 @@ func test_the_turn_toward_a_hex_puts_its_point_in_front_of_the_camera() -> void:
 	for id: int in [0, 5, RegionMap.columns + 3, RegionMap.columns * RegionMap.rows - 1]:
 		var spot := MapPlane.hex_center(id)
 		var turned := GlobeFacing.basis(GlobeFacing.turn_toward(spot)) * _sphere_point(spot)
-		assert_true(turned.is_equal_approx(Vector3.BACK), "hex %d faces the player: %s" % [id, turned])
+		assert_true(
+			turned.is_equal_approx(Vector3.BACK), "hex %d faces the player: %s" % [id, turned]
+		)
 
 
 func test_every_hex_turned_toward_is_the_hex_facing_the_player() -> void:
