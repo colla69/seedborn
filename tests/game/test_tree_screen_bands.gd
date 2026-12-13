@@ -34,19 +34,56 @@ func test_the_sticky_heading_shows_the_band_scrolled_past() -> void:
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
-	var sticky: Label = screen.get_node(TreeScreen.STICKY_NAME)
+	var sticky := _sticky_of(screen)
 	assert_eq(screen.sticky_band(), "", "hidden at the top")
-	assert_true(not sticky.visible, "hidden at the top")
+	assert_true(not sticky.is_visible_in_tree(), "hidden at the top")
 	scroll.scroll_vertical = int(screen.band_heading("sense").position.y) + 1
 	assert_eq(screen.sticky_band(), "sense", "past the Senses banner")
-	assert_true(sticky.visible and sticky.text == "Senses", "shows Senses")
+	assert_true(sticky.is_visible_in_tree() and sticky.text == "Senses", "shows Senses")
 	assert_true(sticky.mouse_filter == Control.MOUSE_FILTER_IGNORE, "taps go through")
-	var scroll_rect := scroll.get_global_rect()
-	assert_eq(sticky.get_global_rect().position, scroll_rect.position, "at the top of the map")
-	assert_eq(sticky.size.x, scroll_rect.size.x, "across the map")
+	var clip: Control = screen.get_node(TreeScreen.STICKY_CLIP_NAME)
+	assert_true(clip.mouse_filter == Control.MOUSE_FILTER_IGNORE, "taps go through the frame")
+	var top := scroll.get_global_rect().position.y
+	assert_eq(sticky.get_global_rect().position.y, top, "at the top of the map")
 	scroll.scroll_vertical = 0
 	assert_eq(screen.sticky_band(), "", "hidden again")
-	assert_true(not sticky.visible, "hidden again")
+	assert_true(not sticky.is_visible_in_tree(), "hidden again")
+	phone.free()
+
+
+## The docked banner keeps the left edge, width and height of the banner it copies.
+func test_the_docked_banner_lines_up_with_the_banner_in_the_list() -> void:
+	var phone := _open_phone(GameState.new_game(42, true))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var heading: Label = screen.band_heading("sense")
+	scroll.scroll_vertical = int(heading.position.y) + 1
+	await Phone.lay_out()
+	var sticky := _sticky_of(screen)
+	assert_true(sticky.is_visible_in_tree(), "docked")
+	var docked := sticky.get_global_rect()
+	var listed := heading.get_global_rect()
+	assert_true(absf(docked.position.x - listed.position.x) <= 1.0, "same left edge")
+	assert_true(absf(docked.size.x - listed.size.x) <= 1.0, "same width")
+	assert_true(absf(docked.size.y - listed.size.y) <= 1.0, "same height")
+	phone.free()
+
+
+## Halfway through the hand-over, the next banner has pushed the docked one up, not under it.
+func test_the_next_banner_pushes_the_docked_one_out() -> void:
+	var phone := _open_phone(GameState.new_game(42, true))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var next := _second_banner(screen)
+	scroll.scroll_vertical = int(next.position.y - TreeScreen.HEADING_HEIGHT / 2)
+	await Phone.lay_out()
+	var sticky := _sticky_of(screen)
+	assert_true(sticky.is_visible_in_tree(), "the first band is docked")
+	var docked := sticky.get_global_rect()
+	assert_true(docked.position.y < scroll.get_global_rect().position.y, "pushed up")
+	assert_true(not docked.intersects(next.get_global_rect()), "no overlap")
 	phone.free()
 
 
@@ -70,8 +107,8 @@ func test_a_tapped_trait_under_the_sticky_heading_scrolls_below_it() -> void:
 	await Phone.lay_out()
 	button.pressed.emit()
 	await Phone.lay_out()
-	var sticky: Label = screen.get_node(TreeScreen.STICKY_NAME)
-	assert_true(sticky.visible, "the sticky banner shows")
+	var sticky := _sticky_of(screen)
+	assert_true(sticky.is_visible_in_tree(), "the sticky banner shows")
 	var sticky_bottom := sticky.get_global_rect().end.y
 	assert_true(button.get_global_rect().position.y >= sticky_bottom, "the trait clears the banner")
 	phone.free()
@@ -107,6 +144,19 @@ func _expect_banners(screen: Control, game: RefCounted) -> void:
 			var button: Button = canvas.get_node(NodePath(entry["id"]))
 			var label := "%s off the %s banner" % [entry["id"], kind]
 			assert_true(not button.get_rect().intersects(rect), label)
+
+
+func _sticky_of(screen: Control) -> Label:
+	return screen.find_child(TreeScreen.STICKY_NAME, true, false)
+
+
+## The banner of the band that comes second from the top.
+func _second_banner(screen: Control) -> Label:
+	var by_top: Array[Label] = []
+	for kind: String in KINDS:
+		by_top.append(screen.band_heading(kind))
+	by_top.sort_custom(func(a: Label, b: Label) -> bool: return a.position.y < b.position.y)
+	return by_top[1]
 
 
 func _open_phone(game: RefCounted) -> SubViewport:

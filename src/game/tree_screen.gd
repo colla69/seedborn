@@ -59,6 +59,8 @@ const BANNER_FONT_SIZE := 28
 const BANNER_CORNER := 6
 ## The banner over the top of the scroll area, for the band scrolled up past its own.
 const STICKY_NAME := "StickyHeading"
+## The frame over the scroll area that holds and clips the sticky banner.
+const STICKY_CLIP_NAME := "StickyClip"
 ## The heading of each band, by the kind of its traits.
 const BAND_HEADINGS := {"body": "Body", "sense": "Senses", "metabolism": "Metabolism"}
 ## The colour of each band: the fill of its banner and the stripe on its traits.
@@ -184,6 +186,7 @@ var _bands: Dictionary = {}
 ## Kind → the heading above its band.
 var _headings: Dictionary = {}
 var _sticky: Label
+var _sticky_clip: Control
 ## The kind the sticky banner shows, or "" while it is hidden.
 var _sticky_kind := ""
 ## The single root of the tree, such as the seed of life, or "".
@@ -481,34 +484,48 @@ func _color_banner(banner: Label, kind: String) -> void:
 
 
 ## Over the scroll area, not in it, so it stays at the top while the map moves under it,
-## and below the sheets, which slide over it.
+## and below the sheets, which slide over it. A frame over the scroll area clips it, so a
+## banner that reaches past the edge of the map, or is pushed up, is cut like the map.
 func _add_sticky_heading() -> void:
+	_sticky_clip = Control.new()
+	_sticky_clip.name = STICKY_CLIP_NAME
+	_sticky_clip.clip_contents = true
+	_sticky_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sticky_clip)
+	move_child(_sticky_clip, _margin.get_index() + 1)
 	_sticky = _new_banner()
 	_sticky.name = STICKY_NAME
-	_sticky.visible = false
-	add_child(_sticky)
-	move_child(_sticky, _margin.get_index() + 1)
+	_sticky_clip.add_child(_sticky)
 	_scroll.get_v_scroll_bar().value_changed.connect(_show_sticky_heading.unbind(1))
+	_scroll.get_h_scroll_bar().value_changed.connect(_show_sticky_heading.unbind(1))
 	_scroll.resized.connect(_show_sticky_heading)
 	_show_sticky_heading()
 
 
-## Shows the last band whose banner has scrolled up past the top of the scroll area.
+## Shows the last band whose banner has scrolled up past the top of the scroll area, in the
+## place and size of that banner, at the top. The next banner pushes it up and out.
 func _show_sticky_heading() -> void:
 	_sticky_kind = ""
 	var shown_top := -INF
+	var next_top := INF
 	for kind: String in _headings:
 		var top: float = (_headings[kind] as Label).position.y
 		if top < _scroll.scroll_vertical and top > shown_top:
 			shown_top = top
 			_sticky_kind = kind
-	_sticky.visible = _sticky_kind != ""
+		elif top >= _scroll.scroll_vertical:
+			next_top = minf(next_top, top)
+	_sticky_clip.visible = _sticky_kind != ""
 	if _sticky_kind == "":
 		return
-	_sticky.text = (_headings[_sticky_kind] as Label).text
+	var heading: Label = _headings[_sticky_kind]
+	_sticky.text = heading.text
 	_color_banner(_sticky, _sticky_kind)
-	_sticky.position = _scroll.get_global_rect().position - get_global_rect().position
-	_sticky.size = Vector2(_scroll.size.x, HEADING_HEIGHT - 2 * BANNER_MARGIN)
+	_sticky_clip.position = _scroll.get_global_rect().position - get_global_rect().position
+	_sticky_clip.size = _scroll.size
+	var pushed := minf(0.0, next_top - _scroll.scroll_vertical - HEADING_HEIGHT)
+	_sticky.position = Vector2(heading.position.x - _scroll.scroll_horizontal, pushed)
+	_sticky.size = heading.size
 
 
 ## Places the nodes again when the screen turns from narrow to wide or back.

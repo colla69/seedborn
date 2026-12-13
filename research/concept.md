@@ -294,6 +294,14 @@ map at all.
   towns. Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
   screen are drawn. Zoomed out all the way, the map turns into the 3D globe, which the
   player can spin; pinching in lands on the map where the globe was turned to.
+- **Zooming is continuous** (decided 13 Dec 2026, after the owner found it chunky and
+  the switch to the globe a jump with no reference). The map follows the fingers with no
+  steps, the detail level fades in, and the globe grows out of the map: it first shows
+  at the size and place where its face covers the board as the far map does, then
+  follows the pinch. Nothing in the zoom runs on a timer the fingers do not drive.
+- **A button finds the species** (decided 13 Dec 2026). Like a "my location" button, it
+  brings the map, from anywhere, back to the region where most of the player's species
+  lives, close enough to read the numbers. On the globe it turns the globe to face it.
 - Every seed gets a new map. The planet's dials stay the same (`test_output_is_pinned`
   pins the planet, not the map).
 - Spreading, events, rivals and EP are tuned again on the new map, measured over many
@@ -427,6 +435,8 @@ of this section, they win.
   colours that carry a meaning stay the same on every planet: warnings, fights, rivals
   and the red of too few points. Every tinted colour is darkened or lightened until text
   on it reads well.
+  Every screen, the skill tree included, sits on the same tinted background, with no box
+  of its own colour around its content (decided 13 Dec 2026).
 - **Hexes look like land** (decided 12 Dec 2026). Each biome is drawn with a texture
   from a shader (grass speckle, slow waves, ice cracks, glowing lava flow …), laid out by
   position on the map, so neighbouring hexes of one biome run into each other with no
@@ -443,6 +453,10 @@ of this section, they win.
     vivid line ("Grass to the horizon, and nowhere to hide").
   The writer agent writes the sentences into a data file and the seed picks them, so the
   same planet always reads the same.
+- **The planet hangs among the stars** (decided 13 Dec 2026). The globe page shows the
+  planet in front of a field of stars with depth: near stars move more than far ones
+  when the globe turns or the page scrolls. The seed lays out the stars. This view may
+  later grow into chapter 3's universe; that is not decided yet.
 - **A living population.** Numbers do not change in straight lines. Births grow with
   the population and with how well the region fits, so a small group grows slowly, then
   fast, then levels off near what the region can feed. Deaths have causes: age, hunger
