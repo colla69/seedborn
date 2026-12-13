@@ -139,11 +139,14 @@ static func _why_line(game: RefCounted, change: Dictionary, names: Dictionary) -
 	return _line("%s shrinks: %s." % [region, CAUSE_WORDS[cause]], why, kind, target)
 
 
-## The cause with the most deaths; of equal counts, the first in CAUSE_WORDS.
+## The cause other than age with the most deaths; of equal counts, the first in CAUSE_WORDS.
+## Age counts only when nothing else killed: births replace the old, as in ShrinkInfo.
 static func _main_cause(deaths: Dictionary) -> String:
-	var main := ""
+	var main := GameState.DEATH_AGE
 	for cause: String in CAUSE_WORDS:
-		if main == "" or deaths.get(cause, 0) > deaths.get(main, 0):
+		if cause == GameState.DEATH_AGE or deaths.get(cause, 0) <= 0:
+			continue
+		if main == GameState.DEATH_AGE or deaths.get(cause, 0) > deaths.get(main, 0):
 			main = cause
 	return main
 

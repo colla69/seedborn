@@ -52,6 +52,7 @@ func test_a_hungry_region_below_growth_fit_is_a_why_line_with_its_fit() -> void:
 	assert_true(line["text"].contains(_name(game, region)), line["text"])
 	assert_true(line["text"].contains("hunger"), line["text"])
 	assert_true(line["why"].contains("%d%%" % game.fit(region)), line["why"])
+	assert_eq(line["kind"], "urgent")
 	assert_eq(line["target"], {"region": region})
 
 
@@ -122,9 +123,11 @@ func _quake_on(region_id: int, start_turn: int) -> Dictionary:
 	}
 
 
+## As in a real step: old age kills many times more than hunger, and births replace the old.
 func _starve(game: RefCounted, region_id: int, deaths: int) -> void:
-	game.last_births = {region_id: 0}
-	game.last_deaths = {region_id: {GameState.DEATH_HUNGER: deaths, GameState.DEATH_AGE: 0}}
+	var old_age := deaths * 10
+	game.last_births = {region_id: old_age}
+	game.last_deaths = {region_id: {GameState.DEATH_HUNGER: deaths, GameState.DEATH_AGE: old_age}}
 	game.last_population_change = -deaths
 
 
