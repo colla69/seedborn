@@ -41,6 +41,7 @@ const TreeIndex := preload("res://src/evolution/tree_index.gd")
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
+const SpreadPatch := preload("res://src/game/spread_patch.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
@@ -524,10 +525,7 @@ func spread(from_id: int, to_id: int) -> bool:
 		return true
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving: int = PopulationScale.round_down(populations[from_id] / 2.0)
-	var died := SituationFit.travel(self, from_id, to_id, moving, StatScore.SPREAD)
-	_log(
-		HISTORY_ACTION, SituationFit.told(self, "Spread", _region_names[to_id], moving, died), to_id
-	)
+	SpreadPatch.settle(self, from_id, to_id, moving)
 	story.after_action(self)
 	return true
 

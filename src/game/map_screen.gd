@@ -17,6 +17,7 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
+const SpreadPatch := preload("res://src/game/spread_patch.gd")
 const Niche := preload("res://src/game/niche.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
@@ -863,14 +864,15 @@ func _spread_detail() -> String:
 	if not blocker.is_empty():
 		return blocker
 	var going := _spreading()
-	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.SPREAD)
+	var arrive := SpreadPatch.arriving(_game, _target, going)
 	var staying: int = _game.populations.get(_selected, 0) - going
 	return (
-		"%s go, %s arrive, %s stay\n%s"
+		"%s go, %s arrive, %s stay%s\n%s"
 		% [
 			GameState.grouped(going),
 			GameState.grouped(arrive),
 			GameState.grouped(staying),
+			SpreadPatch.into_text(_game, _target, going),
 			ShrinkInfo.heaviest(_game, StatScore.SPREAD, _target),
 		]
 	)

@@ -41,7 +41,10 @@ func test_the_species_spreads_into_a_neighbours_region_without_a_fight() -> void
 	var game := _game(["fits"], ["fits", APART])
 	assert_true(game.can_spread(SPECIES_REGION, RIVAL_REGION))
 	assert_true(game.spread(SPECIES_REGION, RIVAL_REGION))
-	assert_eq(game.populations, {SPECIES_REGION: 1000, RIVAL_REGION: 1000})
+	# The 1,000 who go settle the neighbour's region and the free hexes beside it.
+	assert_eq(game.populations[SPECIES_REGION], 1000)
+	assert_eq(game.total_population(), 2000)
+	assert_true(game.populations.has(RIVAL_REGION), "settled beside the neighbour")
 	assert_eq(game.rivals[0]["populations"], {RIVAL_REGION: 1000}, "the rival stays")
 	assert_eq(game.contact.fights.size(), 0)
 	assert_true(game.can_move(SPECIES_REGION, RIVAL_REGION), "a neighbour's region takes a move")
