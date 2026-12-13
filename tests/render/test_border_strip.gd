@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
 
+const BorderStrip := preload("res://src/render/border_strip.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
@@ -59,6 +60,43 @@ func test_a_side_at_the_maps_rim_draws_nothing() -> void:
 	assert_eq(MapPlane.neighbour_across(0, 0), -1, "side 0 of hex 0 is on the rim")
 	board._draw_border(0, 0, 0, MapPlane.corners(center, board.zoom_radius))
 	board.free()
+
+
+## The light comes from the top left: a highland casts a shadow onto low land to its
+## bottom right, and none onto low land to its top left.
+func test_a_cliff_casts_a_shadow_only_away_from_the_light() -> void:
+	var biomes := PackedStringArray(["highlands", "plains"])
+	var fills := PackedColorArray([Color("85745a"), Color("5f8f4c")])
+	var bottom_right := BorderStrip.cliff_bands(Vector2(1, 1), biomes, fills)
+	var top_left := BorderStrip.cliff_bands(Vector2(-1, -1), biomes, fills)
+	assert_eq(bottom_right.size(), 2, "the face and a shadow")
+	assert_true(bottom_right[1].width.dot(Vector2(1, 1)) > 0.0, "the shadow lies on the low side")
+	assert_true(bottom_right[1].from.a > 0.0, "the shadow is darkest at the line")
+	assert_eq(bottom_right[1].to.a, 0.0, "the shadow fades to nothing")
+	assert_eq(top_left.size(), 1, "only the face")
+
+
+## The face is lighter than the high land where it turns to the light, darker where it
+## turns away, and fades into the high land.
+func test_a_cliff_face_is_lit_toward_the_light() -> void:
+	var biomes := PackedStringArray(["highlands", "plains"])
+	var high := Color("85745a")
+	var fills := PackedColorArray([high, Color("5f8f4c")])
+	var lit: Dictionary = BorderStrip.cliff_bands(Vector2(-1, -1), biomes, fills)[0]
+	var dark: Dictionary = BorderStrip.cliff_bands(Vector2(1, 1), biomes, fills)[0]
+	assert_true(lit.from.get_luminance() > high.get_luminance(), "lit face is lighter")
+	assert_true(dark.from.get_luminance() < high.get_luminance(), "turned-away face is darker")
+	assert_eq(lit.to, high, "the face fades into the high land")
+	assert_true(lit.width.dot(Vector2(-1, -1)) < 0.0, "the face lies on the high side")
+
+
+## A cliff draws no line: no draw_polyline call in _draw_cliff().
+func test_a_cliff_draws_no_polyline() -> void:
+	var source: String = (BorderStrip as GDScript).source_code
+	var start: int = source.find("static func _draw_cliff(")
+	var end: int = source.find("\nstatic func ", start + 1)
+	assert_true(start >= 0, "_draw_cliff() found")
+	assert_true(not source.substr(start, end - start).contains("draw_polyline"), "no polyline")
 
 
 func _board(world_seed: int) -> HexBoard:
