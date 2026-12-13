@@ -2,8 +2,8 @@
 // by the position on the board, so neighbouring hexes of one biome run into each other with
 // no seam. The fill's vertex color is the biome's base tone; UV.x carries the biome's index
 // in HexBoard.BIOME_COLORS, and any other index gets a plain soft noise in greys.
-// A pattern's shade picks a tone in bands, with a soft edge of one pixel between them, and
-// fades into the base tone as the board zooms out.
+// A pattern's shade picks a tone in bands, blended softly over TONE_BLEND between them, and
+// fades into the base tone as the board zooms out. No pattern draws a line inside a biome.
 shader_type canvas_item;
 
 // BiomePalettes.MAX_TONES: the tones per biome in palettes.
@@ -11,6 +11,9 @@ const int TONES = 5;
 // Hex radii per pattern unit, so the texture sits on the land and grows with the hexes.
 // As big as 40 board pixels at HexBoard.DETAIL_RADIUS: 40.0 / 28.0.
 const float PATTERN_SIZE = 1.4285714;
+// Pattern units over which one tone blends into the next: 0.15 hex radii, 4 board pixels
+// at HexBoard.DETAIL_RADIUS. 0.15 / PATTERN_SIZE.
+const float TONE_BLEND = 0.105;
 
 // One offset per biome index, from the world seed, so two planets never look stamped
 // from one tile. Index 10 is for biomes not in HexBoard.BIOME_COLORS.
@@ -63,28 +66,24 @@ float calm(vec2 p) {
 	return noise(p) * 0.7 + noise(turned) * 0.3;
 }
 
-// x: distance to the nearest cell point, y: the gap to the second nearest,
-// zw: the nearest cell's id.
-vec4 cells(vec2 p) {
+// From 0 to 1: each cell of a Voronoi pattern has its own value, and the values blend into
+// each other towards the cells' rims, so plates show with no line between them. A higher
+// sharpness gives narrower blends.
+float soft_cells(vec2 p, float sharpness) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	float nearest = 8.0;
-	float second = 8.0;
-	vec2 nearest_id = vec2(0.0);
+	float total = 0.0;
+	float weights = 0.0;
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 step_to = vec2(float(x), float(y));
-			float d = length(step_to + hash2(i + step_to) - f);
-			if (d < nearest) {
-				second = nearest;
-				nearest = d;
-				nearest_id = i + step_to;
-			} else if (d < second) {
-				second = d;
-			}
+			vec2 to_point = step_to + hash2(i + step_to) - f;
+			float weight = exp(-sharpness * dot(to_point, to_point));
+			total += weight * hash(i + step_to);
+			weights += weight;
 		}
 	}
-	return vec4(nearest, second - nearest, nearest_id);
+	return total / max(weights, 0.0001);
 }
 
 // Each pattern returns a shade from -1 (darkest tone) to 1 (lightest tone).
@@ -108,9 +107,7 @@ float slow_waves(vec2 p, float t) {
 }
 
 float cracked_plates(vec2 p) {
-	vec4 cell = cells(p * 1.3);
-	float crack = 1.0 - smoothstep(0.0, 0.07, cell.y);
-	return 0.2 + (hash(cell.zw) - 0.5) * 0.8 - crack * 1.6;
+	return 0.2 + (soft_cells(p * 1.3, 8.0) - 0.5) * 1.2;
 }
 
 float glowing_flow(vec2 p, float t) {
@@ -120,9 +117,7 @@ float glowing_flow(vec2 p, float t) {
 }
 
 float sharp_facets(vec2 p) {
-	vec4 cell = cells(p * 1.1);
-	float edge = 1.0 - smoothstep(0.0, 0.05, cell.y);
-	return (hash(cell.zw) - 0.5) * 1.6 + edge * 0.6;
+	return (soft_cells(p * 1.1, 16.0) - 0.5) * 2.0;
 }
 
 float drifting_ripples(vec2 p, float t) {
@@ -155,12 +150,16 @@ float shade(int biome, vec2 p, float t) {
 	return soft_noise(p);
 }
 
-// The tone the shade falls in, blended with the next one only across the band's edge,
-// about one pixel wide.
-vec3 banded_tone(int biome, float shade_value) {
+// The tone the shade falls in, blended with the next one across TONE_BLEND on the board and
+// never less than a pixel. At most half a band, so one band's blend meets the next one's.
+// p is the point in pattern units: it measures the blend on the board, so a phone's pixel
+// density does not narrow it.
+vec3 banded_tone(int biome, float shade_value, vec2 p) {
 	float band = (clamp(shade_value, -1.0, 1.0) + 1.0) * 0.5 * float(TONES - 1);
 	float lower = min(floor(band), float(TONES - 2));
-	float edge = max(fwidth(band) * 0.5, 0.0001);
+	float band_per_pixel = length(vec2(dFdx(band), dFdy(band)));
+	float band_per_unit = band_per_pixel / max(length(dFdx(p)), 0.000001);
+	float edge = clamp(max(band_per_unit * TONE_BLEND, band_per_pixel) * 0.5, 0.0001, 0.5);
 	float upward = smoothstep(0.5 - edge, 0.5 + edge, band - lower);
 	int first = biome * TONES + int(lower);
 	return mix(palettes[first].rgb, palettes[first + 1].rgb, upward);
@@ -169,6 +168,6 @@ vec3 banded_tone(int biome, float shade_value) {
 void fragment() {
 	int biome = clamp(int(UV.x + 0.5), 0, 10);
 	vec2 p = board_position / PATTERN_SIZE + biome_offsets[biome];
-	vec3 tone = banded_tone(biome, shade(biome, p, flow_time));
+	vec3 tone = banded_tone(biome, shade(biome, p, flow_time), p);
 	COLOR = vec4(mix(COLOR.rgb, tone, detail), COLOR.a);
 }
