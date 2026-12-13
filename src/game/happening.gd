@@ -154,7 +154,7 @@ static func _rival_answer() -> String:
 	return (
 		(
 			"Rivals grew from the same seed as you, and they spread and fight for land too. "
-			+ "A rival that shares %d of its %d highest stats with yours fights you, and the "
+			+ "A rival that shares at least %d of its %d highest stats with yours fights you, and the "
 			+ "stats decide who wins; one that shares fewer lives beside you. "
 			+ "Every %s, each rival spreads into free land with a %d%% chance."
 		)
