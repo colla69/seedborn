@@ -63,6 +63,43 @@ func test_a_side_at_the_maps_rim_draws_nothing() -> void:
 	board.free()
 
 
+## The light comes from the top left: a highland casts a shadow onto low land to its
+## bottom right, and none onto low land to its top left.
+func test_a_cliff_casts_a_shadow_only_away_from_the_light() -> void:
+	var biomes := PackedStringArray(["highlands", "plains"])
+	var fills := PackedColorArray([Color("85745a"), Color("5f8f4c")])
+	var bottom_right := BorderStrip.cliff_bands(Vector2(1, 1), biomes, fills)
+	var top_left := BorderStrip.cliff_bands(Vector2(-1, -1), biomes, fills)
+	assert_eq(bottom_right.size(), 2, "the face and a shadow")
+	assert_true(bottom_right[1].width.dot(Vector2(1, 1)) > 0.0, "the shadow lies on the low side")
+	assert_true(bottom_right[1].from.a > 0.0, "the shadow is darkest at the line")
+	assert_eq(bottom_right[1].to.a, 0.0, "the shadow fades to nothing")
+	assert_eq(top_left.size(), 1, "only the face")
+
+
+## The face is lighter than the high land where it turns to the light, darker where it
+## turns away, and fades into the high land.
+func test_a_cliff_face_is_lit_toward_the_light() -> void:
+	var biomes := PackedStringArray(["highlands", "plains"])
+	var high := Color("85745a")
+	var fills := PackedColorArray([high, Color("5f8f4c")])
+	var lit: Dictionary = BorderStrip.cliff_bands(Vector2(-1, -1), biomes, fills)[0]
+	var dark: Dictionary = BorderStrip.cliff_bands(Vector2(1, 1), biomes, fills)[0]
+	assert_true(lit.from.get_luminance() > high.get_luminance(), "lit face is lighter")
+	assert_true(dark.from.get_luminance() < high.get_luminance(), "turned-away face is darker")
+	assert_eq(lit.to, high, "the face fades into the high land")
+	assert_true(lit.width.dot(Vector2(-1, -1)) < 0.0, "the face lies on the high side")
+
+
+## A cliff draws no line: no draw_polyline call in _draw_cliff().
+func test_a_cliff_draws_no_polyline() -> void:
+	var source: String = (BorderStrip as GDScript).source_code
+	var start: int = source.find("static func _draw_cliff(")
+	var end: int = source.find("\nstatic func ", start + 1)
+	assert_true(start >= 0, "_draw_cliff() found")
+	assert_true(not source.substr(start, end - start).contains("draw_polyline"), "no polyline")
+
+
 ## The sand fades from coast_color() at the waterline into the land's own fill, so it has
 ## no hard inner edge, whichever side of the border the land is on.
 func test_the_sand_fades_into_the_lands_fill() -> void:

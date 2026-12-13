@@ -30,10 +30,13 @@ const RIM_WIDTH := 0.12
 const RIM_COLOR := Color("221c1a")
 const GLOW_WIDTH := 0.03
 const GLOW_COLOR := Color("ff8c1a", 0.5)
+## A cliff's face: a band on the high side, lighter than the high land where it turns to
+## MapLight, darker where it turns away, by up to FACE_SHADE.
+const CLIFF_FACE_WIDTH := 0.08
+const FACE_SHADE := 0.3
+## A cliff's shadow on the low land at its foot, where the light falls from the high side.
 const SHADOW_WIDTH := 0.15
 const SHADOW_DARKEN := 0.3
-const LIGHT_WIDTH := 0.04
-const LIGHT_COLOR := Color("fff6e0")
 
 
 ## A band of a line's shape, from the line out by width, fading from colour from to to.
@@ -238,7 +241,8 @@ static func _draw_hot_rim(
 		canvas.draw_polyline(glow, GLOW_COLOR, out.length() * GLOW_WIDTH)
 
 
-## A cliff: a shadow on the low side, a line on the high side lit by MapLight.
+## A cliff: its face lit by MapLight on the high side, and a soft shadow on the low side
+## where the light falls from the high land onto the low. No line.
 static func _draw_cliff(
 	canvas: CanvasItem,
 	line: PackedVector2Array,
@@ -246,20 +250,36 @@ static func _draw_cliff(
 	biomes: PackedStringArray,
 	fills: PackedColorArray
 ) -> void:
+	for band: Dictionary in cliff_bands(out, biomes, fills):
+		_fading_band(canvas, line, band.width, band.from, band.to)
+
+
+## The bands a cliff draws from its line, each {width, from, to} for _fading_band(): the
+## face, then the shadow if the light falls from the high side onto the low side.
+static func cliff_bands(
+	out: Vector2, biomes: PackedStringArray, fills: PackedColorArray
+) -> Array[Dictionary]:
 	var high_is_here := BiomeBorders.high_side(biomes[0], biomes[1]) == biomes[0]
 	var to_high := -out if high_is_here else out
-	var low_fill := fills[1] if high_is_here else fills[0]
-	_band(canvas, line, -to_high * SHADOW_WIDTH, low_fill.darkened(SHADOW_DARKEN))
-	var light := Color(LIGHT_COLOR, 0.3 + 0.7 * MapLight.facing(to_high))
-	var lit := _shifted(line, to_high * LIGHT_WIDTH / 2.0)
-	canvas.draw_polyline(lit, light, out.length() * LIGHT_WIDTH)
+	var high_fill := fills[0] if high_is_here else fills[1]
+	var face_color := _face_color(high_fill, -to_high)
+	var bands: Array[Dictionary] = [
+		{"width": to_high * CLIFF_FACE_WIDTH, "from": face_color, "to": high_fill}
+	]
+	# Weighed by how straight the light falls, so the shadow fades out round a corner.
+	var fall := (-to_high).normalized().dot(MapLight.DIRECTION)
+	if fall > 0.0:
+		var shadow := Color(0, 0, 0, SHADOW_DARKEN * fall)
+		bands.append({"width": -to_high * SHADOW_WIDTH, "from": shadow, "to": Color(shadow, 0)})
+	return bands
 
 
-## A band of the line's shape, from the line out by width.
-static func _band(
-	canvas: CanvasItem, line: PackedVector2Array, width: Vector2, color: Color
-) -> void:
-	_fading_band(canvas, line, width, color, color)
+## The high land's colour on a face turned toward normal: lighter toward MapLight.
+static func _face_color(high_fill: Color, normal: Vector2) -> Color:
+	var turn := MapLight.facing(normal) * 2.0 - 1.0
+	if turn > 0.0:
+		return high_fill.lightened(turn * FACE_SHADE)
+	return high_fill.darkened(-turn * FACE_SHADE)
 
 
 ## A band of the line's shape, from the line in colour from out by width in colour to.
