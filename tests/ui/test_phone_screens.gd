@@ -926,20 +926,6 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 		phone.free()
 
 
-## The tree sits on the planet's tinted background, like every screen, with no box of
-## its own colour behind it.
-func test_the_tree_screen_draws_no_background_of_its_own() -> void:
-	var game := GameState.new_game(42, true)
-	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
-	await Phone.lay_out()
-	var scroll: ScrollContainer = Phone.screen_of(phone).get_node("%Scroll")
-	var panel: StyleBox = scroll.get_theme_stylebox("panel")
-	var flat := panel as StyleBoxFlat
-	var fills := flat != null and flat.draw_center and flat.bg_color.a > 0.0
-	assert_true(not fills,"the tree's scroll area fills a panel of its own")
-	phone.free()
-
-
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)

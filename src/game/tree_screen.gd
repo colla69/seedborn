@@ -70,8 +70,6 @@ const BANNER_TEXT_COLOR := Color("1c2129")
 ## Along the left edge of a trait of a band.
 const STRIPE_WIDTH := 6
 const NODE_CORNER := 10
-## Behind the map, darker than the screen, so the traits stand out.
-const CANVAS_BACKGROUND := Color("1c2129")
 ## Right of the last column: room for the "or" of a pair in that column.
 const RIGHT_MARGIN := 32.0
 ## The theme type variation of a trait node, which gives its font size.
@@ -240,9 +238,6 @@ func _ready() -> void:
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
 	_canvas.gui_input.connect(_on_canvas_input)
-	var backdrop := StyleBoxFlat.new()
-	backdrop.bg_color = CANVAS_BACKGROUND
-	_scroll.add_theme_stylebox_override("panel", backdrop)
 	var sheet_style := StyleBoxFlat.new()
 	# Opaque, so the map under the sheet does not show through.
 	sheet_style.bg_color = PlanetPalette.current()["background"]
