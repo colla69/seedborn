@@ -47,6 +47,7 @@ const MoveRange := preload("res://src/game/move_range.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
+const Instinct := preload("res://src/game/instinct.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -181,8 +182,11 @@ var records_passed: int = 0
 var last_step_points: Array[Dictionary] = []
 ## total_population() after the last end_turn() minus that before it.
 var last_population_change: int = 0
-## The region osmosis.gd claimed in the last skip, or NO_REGION.
-var last_osmosis_claim: int = NO_REGION
+## Every hex instinct.gd claimed in the last skip.
+var last_instinct_claims: Array[int] = []
+## How the instinct acts, one of Instinct.MOODS, and the hex it leans toward or NO_REGION.
+var mood: String = Instinct.SETTLE
+var heading: int = NO_REGION
 ## Region id → births in the last end_turn(), for each region that had a population.
 var last_births: Dictionary = {}
 ## Region id → {cause: deaths} in the last end_turn(), one entry for each DEATH_ cause,
@@ -321,7 +325,7 @@ func start_skip() -> void:
 		RivalTurn.play(self, index)
 	last_steps = []
 	SkipEnd.clear_points(self)
-	last_osmosis_claim = NO_REGION
+	last_instinct_claims = []
 
 
 func run_step(step: int) -> void:
@@ -343,7 +347,7 @@ func finish_skip() -> void:
 	bond.count_turn(self)
 	ties.check(self)
 	SkipEnd.feed_predators(self)
-	Osmosis.flow(self)
+	Instinct.act(self)
 	Osmosis.flow_rivals(self)
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
@@ -493,9 +497,7 @@ func flee() -> bool:
 ## A choice waits, some population is in the event's path, and the neighbors out of it
 ## have room for all of them, so a flight never leaves some behind.
 func can_flee() -> bool:
-	if pending_choice == NO_CHOICE:
-		return false
-	if not _someone_in_path():
+	if pending_choice == NO_CHOICE or not _someone_in_path():
 		return false
 	return not flight_refuges(events[pending_choice]).has(NO_REGION)
 
@@ -567,6 +569,16 @@ func move(from_id: int, to_id: int) -> bool:
 ## competitor's region, which is taken by a spread, not a move.
 func can_move(from_id: int, to_id: int) -> bool:
 	return populations.get(from_id, 0) > 0 and MoveRange.reachable(self, from_id).has(to_id)
+
+
+## The player's steer of the instinct; see instinct.gd.
+func set_mood(value: String) -> void:
+	assert(Instinct.MOODS.has(value), "no mood %s" % value)
+	mood = value
+
+
+func set_heading(region_id: int) -> void:
+	heading = region_id
 
 
 ## The species may enter the region: it is the region where life began, or the species has
@@ -698,12 +710,7 @@ func node_state(trait_id: String) -> NodeState:
 
 ## Names of the traits in this tree that unlocking trait_id would close for good.
 func closes(trait_id: String) -> Array[String]:
-	var names: Array[String] = []
-	for id: String in _tree_entry(trait_id).get("excludes", []):
-		var other := _tree_entry(id)
-		if not other.is_empty():
-			names.append(other["name"])
-	return names
+	return _names_in_tree(_tree_entry(trait_id).get("excludes", []))
 
 
 ## The unlocked traits as tree entries, in unlock order.
@@ -889,12 +896,17 @@ func _tree_entry(trait_id: String) -> Dictionary:
 
 ## Only the parents in this game's tree: the others can never be unlocked.
 func _trait_names(ids: Array) -> String:
+	return ", ".join(_names_in_tree(ids))
+
+
+## The names of the traits in this game's tree, in the order of ids; the others are left out.
+func _names_in_tree(ids: Array) -> Array[String]:
 	var names: Array[String] = []
 	for id: String in ids:
 		var entry := _tree_entry(id)
 		if not entry.is_empty():
 			names.append(entry["name"])
-	return ", ".join(names)
+	return names
 
 
 func _lives_in_any(biomes: Array) -> bool:
@@ -981,12 +993,7 @@ func predator_share(region_id: int) -> int:
 ## Names of the traits of this game's tree that protect against the region's predators,
 ## in the order of data/predators.json. Traits this planet cannot grow are left out.
 func protections_against(region_id: int) -> Array[String]:
-	var names: Array[String] = []
-	for trait_id: String in TraitEffects.protectors(tree, _predator_kind(region_id)):
-		var entry := _tree_entry(trait_id)
-		if not entry.is_empty():
-			names.append(entry["name"])
-	return names
+	return _names_in_tree(TraitEffects.protectors(tree, _predator_kind(region_id)))
 
 
 func _predator_kind(region_id: int) -> Dictionary:

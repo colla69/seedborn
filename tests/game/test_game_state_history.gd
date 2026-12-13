@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
+const Instinct := preload("res://src/game/instinct.gd")
 
 ## The choice seed announces an event over its start region before the first turn. The
 ## scripted game makes it end on the turn it strikes.
@@ -77,6 +78,8 @@ func test_a_refused_action_logs_nothing() -> void:
 ## End turns to turn 4, when the event hits; spread, move back, unlock; then on to turn 8.
 func _scripted_game() -> RefCounted:
 	var game := OpenMap.all_open(ChoiceGame.new_game())
+	# The taps are what this script checks, so the instinct must not claim or move first.
+	game.set_mood(Instinct.HOLD)
 	# The event lasts one turn: a longer one could leave no survivors of four.
 	game.events[game.pending_choice]["end_turn"] = EVENT_ENDS
 	for turn: int in 3:
