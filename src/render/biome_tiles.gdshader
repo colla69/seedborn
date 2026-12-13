@@ -152,11 +152,13 @@ float shade(int biome, vec2 p, float t) {
 
 // The tone the shade falls in, blended with the next one across TONE_BLEND on the board and
 // never less than a pixel. At most half a band, so one band's blend meets the next one's.
-vec3 banded_tone(int biome, float shade_value) {
+// p is the point in pattern units: it measures the blend on the board, so a phone's pixel
+// density does not narrow it.
+vec3 banded_tone(int biome, float shade_value, vec2 p) {
 	float band = (clamp(shade_value, -1.0, 1.0) + 1.0) * 0.5 * float(TONES - 1);
 	float lower = min(floor(band), float(TONES - 2));
 	float band_per_pixel = length(vec2(dFdx(band), dFdy(band)));
-	float band_per_unit = band_per_pixel * zoom_radius * PATTERN_SIZE;
+	float band_per_unit = band_per_pixel / max(length(dFdx(p)), 0.000001);
 	float edge = clamp(max(band_per_unit * TONE_BLEND, band_per_pixel) * 0.5, 0.0001, 0.5);
 	float upward = smoothstep(0.5 - edge, 0.5 + edge, band - lower);
 	int first = biome * TONES + int(lower);
@@ -166,6 +168,6 @@ vec3 banded_tone(int biome, float shade_value) {
 void fragment() {
 	int biome = clamp(int(UV.x + 0.5), 0, 10);
 	vec2 p = board_position / PATTERN_SIZE + biome_offsets[biome];
-	vec3 tone = banded_tone(biome, shade(biome, p, flow_time));
+	vec3 tone = banded_tone(biome, shade(biome, p, flow_time), p);
 	COLOR = vec4(mix(COLOR.rgb, tone, detail), COLOR.a);
 }
