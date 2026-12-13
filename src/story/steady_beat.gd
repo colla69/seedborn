@@ -46,6 +46,8 @@ static func filling(
 			continue
 		var slots: Dictionary = narration._slots(narration._kinds[NUMBERS_THREAD], region, game)
 		var thread := {"id": THREAD, "subject": region, "slots": slots}
+		if _name_taken_by_another(narration, region, slots):
+			continue
 		var beat: Dictionary = narration._beat(thread, _case(narration), narration.BUILD)
 		if narration._fits(told, beat):
 			beats.append(beat)
@@ -73,6 +75,20 @@ static func after_short(
 	if narration._sentences(told) > 1 or Passage.count(" ".join(texts)) != 1:
 		return [] as Array[Dictionary]
 	return filling(narration, game, told)
+
+
+## Whether the last thread the story opened on these names was about another region. Two
+## lands can share a name, and the reader takes the name for the land told last: seed 42
+## told the other Deep Caves shrink, and later that "the Deep Caves" held level.
+static func _name_taken_by_another(narration: RefCounted, region: int, slots: Dictionary) -> bool:
+	for index: int in range(narration.record.size() - 1, -1, -1):
+		var entry: Dictionary = narration.record[index]
+		if entry["kind"] != narration.RECORD_BEAT or entry["beat"] != "open":
+			continue
+		var opened_on: int = narration.region_of(entry)
+		if opened_on != narration.NO_REGION and entry["slots"] == slots:
+			return opened_on != region
+	return false
 
 
 ## The held regions, those the passage names first, then by their numbers, most first.

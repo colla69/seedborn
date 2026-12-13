@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
+const SteadyBeat := preload("res://src/story/steady_beat.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
@@ -280,6 +281,14 @@ func test_no_beat_is_told_on_names_a_newer_thread_took() -> void:
 				if beat["beat"] == "open":
 					owner[slots] = key
 				var label := "turn %d: %s" % [game.turn, beat]
+				# The steady line opens no thread: it may name a land whose own thread told it.
+				if beat["thread"] == SteadyBeat.THREAD:
+					var region_owner: String = owner.get(slots, "")
+					assert_true(
+						region_owner.is_empty() or region_owner.ends_with(":%d" % beat["subject"]),
+						label
+					)
+					continue
 				assert_eq(owner.get(slots, key), key, label)
 		if game.populations.is_empty():
 			break

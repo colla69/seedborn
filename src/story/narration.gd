@@ -1,16 +1,15 @@
 ## The narrator's story threads. A thread follows one subject, a planet event, a region or
 ## the species, through four beats: open, build, peak, close. Each stretch of time (a turn
-## in the code) tell() first moves the open threads on by one beat, oldest first, then
-## opens new ones, within MAX_LINES sentences and MAX_CHARS characters: a passage of
-## several sentences. A thread marked "repeat" in data/threads.json builds over several
-## stretches, up to that many times, until its peak holds. A stretch with no beat has no
-## filler line: an open repeat thread goes on instead. Every line has a written form,
-## "text", which names regions and events, and a spoken form, "spoken", for the voice,
-## which names none.
-## The threads and lines are in data/threads.json; the FACTS below are read from the game.
-## Plain data, no nodes: the lines are picked with the seed, so the same seed and the same
-## choices give the same story. The record keeps every beat told and every choice noted,
-## oldest first, for the book (src/story/book.gd).
+## in the code) tell() first moves the open threads on by one beat, the weightiest first,
+## then opens new ones, within MAX_LINES sentences and MAX_CHARS characters: one or two
+## short sentences, and a third for a new thread (MomentPassage). A thread marked "repeat"
+## in data/threads.json builds over several stretches, up to that many times, until its
+## peak holds. A stretch with no beat has no filler line: an open repeat thread goes on
+## instead. Every line has a written form, "text", which names regions and events, and a spoken
+## form, "spoken", for the voice, which names none. The threads and lines are in data/threads.json;
+## the FACTS below are read from the game. Plain data, no nodes: the lines are picked with the
+## seed, so the same seed and the same choices give the same story. The record keeps every beat
+## told and every choice noted, oldest first, for the book (src/story/book.gd).
 ##
 ##   var narration := Narration.create(game, GameState.GROWTH_FIT, GameState.ANNOUNCE_TURNS)
 ##   game.end_turn()
@@ -35,11 +34,11 @@ const OPEN := 0
 const BUILD := 1
 const PEAK := 2
 const CLOSE := 3
-## The limit of sentences in a stretch's passage. A line is one to three sentences.
-const MAX_LINES := 8
-const MAX_CHARS := 900
-## A passage shorter than this goes on with the open threads (issue #138).
-const MIN_SENTENCES := 3
+## The limit of sentences in a stretch's passage. A line is one short sentence.
+const MAX_LINES := 2
+const MAX_CHARS := 180
+## A passage shorter than this goes on with the open threads: only an empty one (12 Dec 2026).
+const MIN_SENTENCES := 1
 const EVENT := "event"
 const REGION := "region"
 const SPECIES := "species"
@@ -405,11 +404,11 @@ func _tell(game: RefCounted) -> Array[Dictionary]:
 	if not choice_thread.is_empty():
 		reserved.append(_choice_beat(choice_thread))
 		_silence_clashes(choice_thread)
-	for beat: Dictionary in returns:
+	for beat: Dictionary in MomentPassage.yielding_to_long_waits(self, game, returns, reserved):
 		if _fits(told + reserved, beat):
 			told.append(beat)
 	MomentBeats.put_back_untold(game, returns, told)
-	for thread: Dictionary in _open.duplicate():
+	for thread: Dictionary in MomentPassage.threads_by_weight(self, _open, game):
 		if _sentences(told + reserved) >= MAX_LINES:
 			break
 		if _names_a_return(thread, told):
@@ -467,6 +466,7 @@ func _is_told_gone(beat: Dictionary, told: Array[Dictionary]) -> bool:
 
 ## A thread marked "repeat" stays on its build beat while it builds, up to that many times.
 func _advance(thread: Dictionary, index: int) -> void:
+	thread["told_at"] = _passages
 	if index == BUILD and _kinds[thread["id"]].has("repeat"):
 		thread["builds"] = thread.get("builds", 0) + 1
 		return
@@ -522,7 +522,7 @@ func _choice_thread(game: RefCounted) -> Dictionary:
 		id = _choice_kinds.get(RIVAL, "")
 	if subject == game.NO_RIVAL or id.is_empty():
 		return {}
-	var thread := {"id": id, "subject": subject, "next": OPEN, "slots": {}}
+	var thread := {"id": id, "subject": subject, "next": OPEN, "slots": {}, "opened_at": _passages}
 	if _open.any(func(other: Dictionary) -> bool: return _key(other) == _key(thread)):
 		return {}
 	thread["slots"] = _slots(_kinds[id], subject, game)
@@ -588,10 +588,10 @@ static func _joined(beats: Array, form: String) -> String:
 ## data/threads.json opens on one subject at a time, so it does not crowd the story. One
 ## marked "once" opens on each subject once a game: a trait pays off in a region once.
 func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictionary]) -> void:
-	for id: String in _kind_order:
+	for id: String in MomentPassage.kinds_by_weight(_kind_order):
 		var kind: Dictionary = _kinds[id]
 		for subject: int in _subjects(kind, game):
-			if _sentences(told) >= MAX_LINES:
+			if _sentences(told) >= MomentPassage.OPENING_LINES:
 				return
 			if kind.get("single", false) and _open.any(_of_kind.bind(id)):
 				break
@@ -606,7 +606,7 @@ func _open_new(game: RefCounted, told: Array[Dictionary], closed: Array[Dictiona
 			if _clashes(thread, _open + closed) or _names_a_return(thread, told):
 				continue
 			var beat := _beat(thread, case, OPEN)
-			if not _fits(told, beat):
+			if not MomentPassage.fits_opening(self, told, beat):
 				continue
 			told.append(beat)
 			thread["next"] = BUILD

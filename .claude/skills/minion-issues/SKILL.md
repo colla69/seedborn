@@ -47,6 +47,14 @@ Write it in the order below, in plain English that a worker cannot misread.
   - A screen: it fits 720×1280 and scrolls only up and down, with a test in
     `tests/ui/test_phone_screens.gd`. No screenshots.
   - Story text: the narrator agent reviews it, and the PR quotes the seeds to read.
+  - Played-game tests: if the change alters what happens in a game, such as the map,
+    world generation, the clock, traits or the story, name the tests that play whole
+    games and will move: `tests/story/`, `tests/game/test_game_state_choice.gd` and
+    `tests/ui/test_phone_screens.gd`. Then tell the worker what to do when one fails:
+    find the cause; if it is a bug, fix it with a test on the cause; if the test only
+    assumed the old world, change its seeds or numbers and keep what it checks. The
+    worker stops only for a pinned number. Both #363 and #368 stalled on 13 Dec 2026
+    because their issues left this out.
   - Tests: the full suite stays at about 8 minutes at most on CI.
   - Pinned numbers: `test_output_is_pinned` stays unchanged. If a pinned number would
     change, the worker stops with `needs-input`; that is the owner's call.
