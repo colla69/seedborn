@@ -13,6 +13,10 @@ const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 
 const MIN_RIVALS := 1
 const MAX_RIVALS := 3
+## A bigger map gets more rivals: the count is drawn between one per HEXES_PER_MIN_RIVAL
+## regions and one per HEXES_PER_MAX_RIVAL, never below MIN_RIVALS and MAX_RIVALS.
+const HEXES_PER_MIN_RIVAL := 640
+const HEXES_PER_MAX_RIVAL := 320
 ## Traits a rival gets beyond the seed of life and the one that opens its home.
 const MIN_EXTRA_TRAITS := 1
 const MAX_EXTRA_TRAITS := 2
@@ -40,7 +44,10 @@ static func generate(
 	var rivals: Array[Dictionary] = []
 	var taken: Array[int] = []
 	var names: Array[String] = []
-	for _index: int in rng.next_range(MIN_RIVALS, MAX_RIVALS):
+	var regions: int = region_map.regions.size()
+	var fewest := maxi(MIN_RIVALS, floori(regions / float(HEXES_PER_MIN_RIVAL)))
+	var most := maxi(MAX_RIVALS, floori(regions / float(HEXES_PER_MAX_RIVAL)))
+	for _index: int in rng.next_range(fewest, most):
 		var candidates := _homes(tree, region_map, start_region, opened_by, taken)
 		if candidates.is_empty():
 			break

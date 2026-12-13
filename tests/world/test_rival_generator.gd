@@ -43,6 +43,17 @@ func test_rivals_start_at_least_min_home_steps_away_on_the_full_map() -> void:
 	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 
 
+func test_the_full_map_gets_four_to_eight_rivals_and_a_test_map_one_to_three() -> void:
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	for seed_value: int in [1, 2, 3]:
+		var count := _rivals(seed_value, _world(seed_value)).size()
+		assert_true(count >= 4 and count <= 8, "seed %d: %d rivals" % [seed_value, count])
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
+	for seed_value: int in [1, 2, 3]:
+		var count := _rivals(seed_value, _world(seed_value)).size()
+		assert_true(count >= 1 and count <= 3, "test map, seed %d: %d rivals" % [seed_value, count])
+
+
 func test_rivals_have_names_and_traits_from_the_tree() -> void:
 	for seed_value: int in range(1, 21):
 		var world := _world(seed_value)

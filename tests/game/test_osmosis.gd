@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
+const RivalTurn := preload("res://src/game/rival_turn.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 
@@ -146,6 +147,47 @@ func test_a_skip_runs_osmosis_and_a_later_skip_clears_the_claim() -> void:
 	assert_eq(game.last_osmosis_claim, GameState.NO_REGION, "a new skip clears the claim")
 
 
+func test_a_rivals_full_region_passes_population_to_its_emptier_neighbour() -> void:
+	var game := _game()
+	var middle := _busy_region(game)
+	var neighbour := _neighbours(game, middle)[0]
+	game.rivals[0]["populations"] = {middle: FULL, neighbour: 2000}
+	game.turn = NO_CLAIM_TURN
+	Osmosis.flow_rivals(game)
+	var held: Dictionary = game.rivals[0]["populations"]
+	assert_true(held[middle] < FULL, str(held))
+	assert_true(held[neighbour] > 2000, str(held))
+	assert_eq(held[middle] + held[neighbour], FULL + 2000, "osmosis only moves population")
+
+
+func test_a_skip_lets_a_rival_claim_a_free_region_open_to_it_and_not_the_species() -> void:
+	var game := _game()
+	var middle := _busy_region(game)
+	var neighbours := _neighbours(game, middle)
+	neighbours.erase(game.start_region)
+	neighbours.erase(game.rivals[0]["home"])
+	var species := neighbours[0]
+	var closed := neighbours[1]
+	game.opened_by[game.region_map.regions[closed]["biome"]] = []
+	game.start_skip()
+	game.populations = {species: 1000}
+	game.rivals[0]["populations"] = {middle: FULL}
+	var history_size: int = game.history.size()
+	game.finish_skip()
+	var held: Dictionary = game.rivals[0]["populations"]
+	assert_eq(held.size(), 2, str(held))
+	var claimed: int = held.keys().filter(func(id: int) -> bool: return id != middle)[0]
+	assert_true(neighbours.has(claimed), "a neighbour of the full region: %d" % claimed)
+	assert_true(claimed != species, "not the species' region")
+	assert_true(RivalTurn.is_open(game, 0, claimed), "open to the rival: %d" % claimed)
+	assert_true(not game.populations.has(claimed), "the species did not take it")
+	var seeped: Array = game.history.slice(history_size).filter(
+		func(entry: Dictionary) -> bool: return entry["text"].begins_with("Seeped into ")
+	)
+	assert_eq(seeped, [], "a rival's claim is not in the player's history")
+	assert_eq(game.last_osmosis_claim, GameState.NO_REGION)
+
+
 ## A game on a claim turn with one fitting trait, every biome open, no rivals, events or
 ## predators, so each test sets only what it looks at.
 func _game() -> RefCounted:
@@ -157,6 +199,7 @@ func _game() -> RefCounted:
 		game.opened_by[biome_id] = ["trait_0"]
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
+	game.rivals[0]["traits"] = ["trait_0"] as Array[String]
 	game.events = []
 	game.predators = {}
 	game.pending_choice = GameState.NO_CHOICE
