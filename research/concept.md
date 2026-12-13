@@ -553,6 +553,15 @@ with an older point of this section, they win.
   so every point is a step on the tree. Spreading is paced by population instead: a
   spread takes part of the source region's population, so a region must grow before it
   can send life on.
+- **Osmosis: the species spreads a little by itself** (decided 13 Dec 2026, because
+  growing took too much tapping and regions boxed in by the species' own land stayed
+  stuck at their cap). Every turn, population flows slowly from fuller regions of the
+  species into emptier neighbouring ones it holds, so a boxed-in region passes its
+  surplus on toward the edge. A full region at the edge also seeps a small group into
+  its best-fitting free neighbour (open to the species, no rival, no event announced or
+  running there) and so claims new land slowly, at most one region every few turns.
+  Osmosis costs nothing and needs no tap; a tapped Spread stays the quick way to take
+  land. Rivals keep their own spread rule.
 
 - **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
   lava), generated from the seed.
