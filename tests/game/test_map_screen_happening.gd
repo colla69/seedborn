@@ -92,6 +92,57 @@ func test_the_clock_runs_while_the_page_is_open() -> void:
 	screen.free()
 
 
+func test_how_it_works_opens_one_answer_at_a_time() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var page := _open_how_it_works(screen)
+	var questions := Happening.how_it_works(game)
+	assert_eq((page.find_child("HowTitle", true, false) as Label).text, "How it works")
+	assert_true(page.find_child("HowBackButton", true, false).is_visible_in_tree(), "‹ back")
+	assert_true(not page.find_child("HintScroll", true, false).visible, "the list hides")
+	assert_eq(page.open_answer(), "", "no answer is open at first")
+	_tap(page.find_child("Question0", true, false))
+	assert_eq(page.open_answer(), questions[0]["answer"])
+	assert_true(_answer_label(page, 0).visible, "the first answer shows")
+	_tap(page.find_child("Question1", true, false))
+	assert_eq(page.open_answer(), questions[1]["answer"])
+	assert_true(not _answer_label(page, 0).visible, "the first answer closed")
+	_tap(page.find_child("Question1", true, false))
+	assert_eq(page.open_answer(), "", "a second tap closes the answer")
+	screen.free()
+
+
+func test_the_map_marks_question_closes_the_page_and_opens_the_map_guide() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	var page := _open_how_it_works(screen)
+	var last: int = page.questions().size() - 1
+	assert_eq(page.questions()[last], Happening.MARKS_QUESTION)
+	_tap(page.find_child("Question%d" % last, true, false))
+	assert_true(not page.visible, "the page closed")
+	assert_true(screen.get_node("LegendPanel").visible, "the Map guide opened")
+	screen.free()
+
+
+func test_back_returns_to_the_lines() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	var page := _open_how_it_works(screen)
+	(page.find_child("HowBackButton", true, false) as Button).pressed.emit()
+	assert_true(not page.find_child("HowScroll", true, false).visible, "How it works hides")
+	assert_true(page.find_child("HintScroll", true, false).visible, "the lines show")
+	screen.free()
+
+
+func _open_how_it_works(screen: Control) -> Control:
+	var page := _open_page(screen)
+	_tap(page.find_child("HowItWorksRow", true, false))
+	assert_true(page.find_child("HowScroll", true, false).visible, "How it works opened")
+	return page
+
+
+func _answer_label(page: Control, index: int) -> Label:
+	return page.find_child("Question%d" % index, true, false).find_child("Answer", true, false)
+
+
 func _open_page(screen: Control) -> Control:
 	screen.get_node("%HintButton").pressed.emit()
 	var page: Control = screen.get_node("HintPanel")

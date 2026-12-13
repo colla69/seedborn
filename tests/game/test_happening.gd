@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Happening := preload("res://src/game/happening.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
 const Bond := preload("res://src/game/bond.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -101,6 +102,60 @@ func test_every_why_holds_a_number() -> void:
 			count += 1
 			assert_true(RegEx.create_from_string("\\d").search(line["why"]) != null, line["why"])
 	assert_true(count >= 3, "lines to check: %d" % count)
+
+
+func test_how_it_works_answers_seven_questions_with_the_game_numbers() -> void:
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var last_step := 0
+	for payment: Dictionary in game.last_step_points:
+		last_step += payment["amount"]
+	assert_true(last_step > 0, "seed 42 earns EP in its first step")
+	var questions := Happening.how_it_works(game)
+	var asked: Array[String] = []
+	for entry: Dictionary in questions:
+		asked.append(entry["question"])
+	assert_eq(
+		asked,
+		(
+			[
+				"What is EP and how do I get more?",
+				"What does fit mean?",
+				"Why do regions shrink?",
+				"What do rivals want?",
+				"What happens in an event?",
+				"How do I get off this planet?",
+				"What do the marks on the map mean?",
+			]
+			as Array[String]
+		)
+	)
+	var ep: String = questions[0]["answer"]
+	for number: int in [GameState.BASE_POINTS, GameState.EVENT_SURVIVAL_POINTS]:
+		assert_true(_has_number(ep, number), "%d in %s" % [number, ep])
+	assert_true(ep.ends_with("Last step you earned %d." % last_step), ep)
+	var shrink: String = questions[2]["answer"]
+	assert_true(_has_number(shrink, GameState.GROWTH_FIT), shrink)
+	var sentence_end := RegEx.create_from_string("[.!?](\\s|$)")
+	for entry: Dictionary in questions.slice(0, questions.size() - 1):
+		var answer: String = entry["answer"]
+		assert_true(not answer.is_empty(), entry["question"])
+		assert_true(sentence_end.search_all(answer).size() <= 3, answer)
+	assert_eq(questions[-1]["answer"], "")
+
+
+func test_the_fit_answer_names_the_stats_the_best_land_weighs_most() -> void:
+	var game := GameState.new_game(42, true)
+	var region := _held(game)
+	var answer: String = Happening.how_it_works(game)[1]["answer"]
+	assert_true(_has_number(answer, GameState.FIT_MAX), answer)
+	assert_true(answer.contains(_name(game, region)), answer)
+	for stat: Dictionary in StatScore.heaviest(StatScore.GROWTH, game.weights_of(region), 3):
+		assert_true(answer.contains(stat["name"]), "%s in %s" % [stat["name"], answer])
+
+
+func _has_number(text: String, number: int) -> bool:
+	return RegEx.create_from_string("\\b%d\\b" % number).search(text) != null
 
 
 func test_an_answer_tells_the_fit_the_heaviest_stats_and_the_causes() -> void:

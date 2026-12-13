@@ -192,6 +192,8 @@ func _ready() -> void:
 	_hints.line_chosen.connect(_on_hint_line_chosen)
 	_hints.region_shown.connect(_show_region)
 	_hints.tree_opened.connect(_open_tree.bind(""))
+	# _toggle_cover hides every cover, this page too, before the Map guide opens.
+	_hints.map_guide_chosen.connect(_toggle_cover.bind(_legend))
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
