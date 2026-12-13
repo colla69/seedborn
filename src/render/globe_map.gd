@@ -12,6 +12,8 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 
 ## How much a hex where the species lives is lightened, so its range shows on the globe.
 const LIVED_LIGHTEN := 0.45
+## The steps of the image's 8-bit alpha, which holds the height.
+const ALPHA_STEPS := 255.0
 
 
 ## The hexes in lived_ids are drawn lighter than their biome.
@@ -28,8 +30,10 @@ static func image(region_map: RefCounted, lived_ids: Array = []) -> Image:
 	return found
 
 
-## The height below which the globe lies flat as sea: the lowest land height, since the
-## map makes the lowest SEA_SHARE of hexes sea. 0 on a planet without liquid.
+## The height below which the globe lies flat as sea, since the map makes the lowest
+## SEA_SHARE of hexes sea. It sits half a step of the image's 8-bit alpha below the lowest
+## land hex, as the image stores it (Image cuts the decimals off), so the shader never draws
+## that hex as sea. 0 on a planet without liquid.
 static func sea_level(region_map: RefCounted, planet: RefCounted) -> float:
 	if planet.liquid == RegionMap.NO_LIQUID:
 		return 0.0
@@ -37,4 +41,7 @@ static func sea_level(region_map: RefCounted, planet: RefCounted) -> float:
 	for region: Dictionary in region_map.regions:
 		heights.append(region["height"])
 	heights.sort()
-	return heights[mini(ceili(heights.size() * RegionMap.SEA_SHARE), heights.size() - 1)]
+	var lowest_land := heights[mini(
+		ceili(heights.size() * RegionMap.SEA_SHARE), heights.size() - 1
+	)]
+	return (floorf(lowest_land * ALPHA_STEPS) - 0.5) / ALPHA_STEPS

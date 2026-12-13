@@ -41,13 +41,26 @@ func test_lived_hexes_are_lighter_than_their_biome() -> void:
 	assert_eq(lived.a, plain.a)
 
 
-func test_sea_level_lies_between_sea_and_land() -> void:
-	var planet := PlanetGenerator.generate(42, false)
-	planet.liquid = "water"
-	var map := RegionMap.generate(42, planet)
-	var level := GlobeMap.sea_level(map, planet)
-	var below: Array = map.regions.filter(func(r: Dictionary) -> bool: return r["height"] < level)
-	assert_eq(below.size(), ceili(map.regions.size() * RegionMap.SEA_SHARE))
+## The shader compares the image's rounded alpha with the level, so this test does too.
+func test_sea_level_lies_between_sea_and_land_in_the_image() -> void:
+	for world_seed: int in [42, 7]:
+		var planet := PlanetGenerator.generate(world_seed, false)
+		planet.liquid = "water"
+		var map := RegionMap.generate(world_seed, planet)
+		var level := GlobeMap.sea_level(map, planet)
+		var image := GlobeMap.image(map)
+		var heights: Array[float] = []
+		for region: Dictionary in map.regions:
+			heights.append(region["height"])
+		heights.sort()
+		var lowest_land: float = heights[ceili(heights.size() * RegionMap.SEA_SHARE)]
+		for region: Dictionary in map.regions:
+			var id: int = region["id"]
+			var alpha := (
+				image.get_pixel(id % RegionMap.COLUMNS, floori(id / float(RegionMap.COLUMNS))).a
+			)
+			if region["height"] >= lowest_land:
+				assert_true(alpha >= level, "land hex %d drawn as sea" % id)
 
 
 func test_no_sea_level_without_liquid() -> void:
