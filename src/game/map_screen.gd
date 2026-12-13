@@ -68,6 +68,7 @@ const FIRST_GAME_MILD := true
 const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const MapGlobe := preload("res://src/game/map_globe.gd")
 
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
@@ -205,6 +206,10 @@ func _ready() -> void:
 	FullScreenSheet.keep_below(_top_bar, _covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
+	# Over the board, below the points flying, the menus and the covers.
+	var map_globe := MapGlobe.new(_board, _game)
+	$Margin.add_sibling(map_globe)
+	map_globe.opened.connect(_close_menu)
 	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
@@ -547,6 +552,12 @@ func _on_debug_pressed() -> void:
 	screen.keep_game(_game)
 	screen.clock_settings_path = clock_settings_path
 	ScreenSwap.replace(self, screen)
+
+
+## The action menu points at a hex the globe does not show.
+func _close_menu() -> void:
+	_target = -1
+	_show_selection()
 
 
 ## The globe opens over the map, not in its place, so the clock runs on while it is open.
