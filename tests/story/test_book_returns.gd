@@ -265,14 +265,15 @@ static func _book_data() -> Dictionary:
 
 ## Rivals that osmose changed seed 275's play: it spread back into the Plains a fourth time
 ## and the book, with three return lines, told one of them twice. A return the book has told
-## in every line is left out.
-func test_a_return_told_in_every_line_is_left_out() -> void:
+## in every line is still told, with a plain spread line, so the book never jumps from "none
+## of them there" to "they were still there".
+func test_a_return_past_the_last_return_line_is_still_told() -> void:
 	var data := _book_data()
 	var lines := Book._Lines.new(SeedRng.new(1))
 	var entry := TestBookStory._spread_into_open_sea(3, true)
 	var count: int = data["returns"]["spread"].size()
-	for _return: int in count:
+	for _return: int in count + 1:
 		var text := Book._text_of(entry, data, lines, null)
-		assert_true(not text.is_empty() and not lines.told.has(text), text)
+		assert_true(not lines.told.has(text), "told twice: %s" % text)
+		assert_true(text.contains("Open Sea"), "a return that does not put them back: %s" % text)
 		lines.told[text] = true
-	assert_eq(Book._text_of(entry, data, lines, null), "", "a return past the last line")

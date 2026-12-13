@@ -719,10 +719,11 @@ static func _text_of(
 			if entry.get("returning", false):
 				var list_name := "%s_back" % choice
 				var returns: Array = data["returns"][choice]
-				# A return to a land the book told in every return line adds nothing new.
-				if lines.all_told(returns, entry["slots"]):
-					return ""
-				return lines.pick(list_name, returns, entry["slots"])
+				# A return is never left out, or the book jumps from "none of them there" to
+				# "they were still there". Once every return line for that land is told, a
+				# plain move line still puts them back in it without a repeat.
+				if not lines.all_told(returns, entry["slots"]):
+					return lines.pick(list_name, returns, entry["slots"])
 			return lines.pick(choice, data["choices"][choice], entry["slots"])
 		Narration.RECORD_BEAT:
 			return entry["text"] if _is_kept_beat(entry, game.narration) else ""
