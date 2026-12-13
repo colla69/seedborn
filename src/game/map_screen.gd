@@ -93,7 +93,8 @@ var _story_shown := 0
 var _selected := -1
 ## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
 var _target := -1
-var _biome_names: Dictionary = {}
+## Each biome of data/biomes.json by its id, for its name and its line in a tapped hex's info.
+var _biomes: Dictionary = {}
 var _history: Control
 var _species_sheet: Control
 var _voice_panel: Control
@@ -149,7 +150,7 @@ func _ready() -> void:
 	_clock.years_per_second = ClockSettings.pace(clock_settings_path)
 	_fights_told = _game.contact.fights.size()
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		_biome_names[biome["id"]] = biome["name"]
+		_biomes[biome["id"]] = biome
 	_board.setup(_game.region_map, _game.world_seed)
 	_board.focus(_home_region())
 	_board.region_tapped.connect(_on_region_tapped)
@@ -965,11 +966,9 @@ func _region_info(region_id: int) -> String:
 		if dials[dial] != base_dials[dial]:
 			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
 		dial_texts.append(text)
+	var biome: Dictionary = _biomes.get(region["biome"], {})
 	var lines: Array[String] = [
-		(
-			"%s — fit %d%%"
-			% [_biome_names.get(region["biome"], region["biome"]), _game.fit(region_id)]
-		),
+		"%s — fit %d%%" % [biome.get("name", region["biome"]), _game.fit(region_id)],
 		"Grows by: %s" % ShrinkInfo.heaviest(_game, StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
@@ -997,4 +996,5 @@ func _region_info(region_id: int) -> String:
 	if region_id == _selected and _board.lit.is_empty():
 		var least := GameState.grouped(GameState.SPREAD_MIN_POPULATION)
 		lines.append("To spread: a population of %s." % least)
+	lines.insert(1, biome.get("line", ""))  # last, so the lines inserted at 1 stay under it
 	return "\n".join(lines)
