@@ -4,6 +4,7 @@ const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const GlobeParams := preload("res://src/render/globe_params.gd")
 const GlobeMap := preload("res://src/render/globe_map.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 
@@ -111,6 +112,10 @@ func _expected_values(world_seed: int, mild: bool) -> Array:
 	var planet := PlanetGenerator.generate(world_seed, mild)
 	var values := GlobeParams.params(planet.to_dict(), world_seed)
 	return [
-		GlobeMap.image(RegionMap.generate(world_seed, planet)).get_data(),
+		(
+			GlobeMap
+			. image(RegionMap.generate(world_seed, planet), [], PlanetPalettes.base_colors(planet))
+			. get_data()
+		),
 		values["haze_strength"],
 	]

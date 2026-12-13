@@ -10,7 +10,7 @@
 ## board draws only biome colours, dots for the species and the rivals, and event marks.
 ## Only the hexes on the board, and a margin, are drawn.
 ##
-##   board.setup(game.region_map, game.world_seed)
+##   board.setup(game.region_map, game.world_seed, game.planet)
 ##   board.show_populations(game.populations, true)
 ##   board.focus(game.start_region)
 extends Control
@@ -27,6 +27,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const BIOME_TILES := preload("res://src/render/biome_tiles.gdshader")
 const BorderStrip := preload("res://src/render/border_strip.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 
 ## Each biome's base tone, the middle of its palette in BiomePalettes: the land zoomed out,
 ## the legend and the globe show it.
@@ -282,6 +283,8 @@ var _lift_tween: Tween
 var _flow_time: float = 0.0
 ## Region id → biome id.
 var _biomes: Dictionary = {}
+## Biome id → the flat fill the planet gives it, the middle tone of its palette.
+var _biome_colors: Dictionary = BIOME_COLORS
 ## The seed the borders wobble by.
 var _world_seed: int = 0
 ## The hex fills, drawn behind the board with the biome shader, so the board's overlays,
@@ -354,14 +357,22 @@ func _init() -> void:
 	resized.connect(_on_resized)
 
 
-func setup(region_map: RefCounted, world_seed: int) -> void:
+## Without a planet, the board shows the water planet's base colours.
+func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -> void:
 	_regions = region_map.regions
 	_world_seed = world_seed
 	_biomes = {}
 	for region: Dictionary in _regions:
 		_biomes[region["id"]] = region["biome"]
+	var palettes: Dictionary = BiomePalettes.PALETTES
+	_biome_colors = BIOME_COLORS
+	if planet != null:
+		palettes = PlanetPalettes.for_planet(planet)
+		_biome_colors = PlanetPalettes.base_colors(planet)
 	_tiles().set_shader_parameter("biome_offsets", biome_offsets(world_seed))
-	_tiles().set_shader_parameter("palettes", BiomePalettes.shader_tones(BIOME_COLORS.keys()))
+	_tiles().set_shader_parameter(
+		"palettes", BiomePalettes.shader_tones(BIOME_COLORS.keys(), palettes)
+	)
 	_redraw()
 
 
@@ -830,7 +841,7 @@ func _draw_border(id: int, side: int, drawn: int, outline: PackedVector2Array) -
 	var biomes := PackedStringArray([_biomes.get(id, ""), _biomes.get(across, "")])
 	var fills := PackedColorArray()
 	for biome: String in biomes:
-		fills.append(BIOME_COLORS.get(biome, UNKNOWN_BIOME_COLOR))
+		fills.append(_biome_colors.get(biome, UNKNOWN_BIOME_COLOR))
 	var ends := outline.slice(drawn, drawn + 2)
 	var center := (outline[0] + outline[3]) / 2.0
 	BorderStrip.draw(_detail, _world_seed, id, side, ends, center, biomes, fills)
@@ -979,15 +990,19 @@ func _draw_fills() -> void:
 		_draw_fill(_fills, shape, _biomes.get(hex["id"], ""))
 
 
-static func _draw_fill(canvas: CanvasItem, shape: PackedVector2Array, biome: String) -> void:
+func _draw_fill(canvas: CanvasItem, shape: PackedVector2Array, biome: String) -> void:
 	var index := BIOME_COLORS.keys().find(biome)
 	if index < 0:
 		index = UNKNOWN_BIOME_INDEX
 	var uv := PackedVector2Array()
 	uv.resize(shape.size())
 	uv.fill(Vector2(index, 0))
-	var color: Color = BIOME_COLORS.get(biome, UNKNOWN_BIOME_COLOR)
-	canvas.draw_polygon(shape, PackedColorArray([color]), uv)
+	canvas.draw_polygon(shape, PackedColorArray([fill_color(biome)]), uv)
+
+
+## The flat colour a hex of the biome has on this planet, as the far zoom shows it.
+func fill_color(biome: String) -> Color:
+	return _biome_colors.get(biome, UNKNOWN_BIOME_COLOR)
 
 
 ## The species' circle and number on the hex, those of the rival that holds it, or both
