@@ -22,7 +22,9 @@ func test_every_seed_opens_only_the_home_biome_with_tier_one_openers_for_its_map
 		var foreign := _nearest_foreign(game)
 		if foreign >= 0:
 			var opener := _tier_one_opener(game, foreign)
-			assert_true(opener != "", "seed %d: no tier 1 opener of region %d" % [seed_value, foreign])
+			assert_true(
+				opener != "", "seed %d: no tier 1 opener of region %d" % [seed_value, foreign]
+			)
 		var checked := {}
 		for region: Dictionary in game.region_map.regions:
 			var label := "seed %d, region %d" % [seed_value, region["id"]]
@@ -95,7 +97,9 @@ func test_opens_ground_never_names_the_home_biome() -> void:
 	var game := GameState.new_game(42, true)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
 	var opener := _tier_one_opener(game, game.start_region)
-	assert_true(not game.opens_ground(opener).has(game.biome_name(home)), str(game.opens_ground(opener)))
+	assert_true(
+		not game.opens_ground(opener).has(game.biome_name(home)), str(game.opens_ground(opener))
+	)
 
 
 func test_a_rival_may_enter_its_home_biome_without_a_trait() -> void:

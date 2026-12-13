@@ -4,21 +4,16 @@ const GameState := preload("res://src/game/game_state.gd")
 const TraitLands := preload("res://src/story/trait_lands.gd")
 
 
-## Seed 42 starts in the Plains: a trait that opens the other Plains regions opens no
-## new land for the story, which would tell them the land they already live in.
-func test_the_lands_leave_out_the_biomes_the_species_lives_in() -> void:
+## Seed 42 starts in the Plains, which are open from the start (issue #413): no trait
+## opens them as a new land for the story, even when none of them lives there any more.
+func test_the_lands_never_name_the_home_biome() -> void:
 	var game := GameState.new_game(42, true)
 	var home: String = game.biome_name(game.region_map.regions[game.start_region]["biome"])
-	var opener := ""
-	for entry: Dictionary in game.tree:
-		if opener.is_empty() and game.opens_ground(entry["id"]).has(home):
-			opener = entry["id"]
-	assert_true(not opener.is_empty(), "a trait opens the rest of the home biome")
-	assert_true(not TraitLands.names(game, opener).has(home), str(TraitLands.names(game, opener)))
-	assert_true(not TraitLands.told(game, opener).contains(home), TraitLands.told(game, opener))
-	game.populations = {}
-	assert_true(TraitLands.names(game, opener).has(home), "nobody lives there any more")
-	assert_true(TraitLands.told(game, opener).contains("the %s" % home))
+	for populations: Dictionary in [game.populations.duplicate(), {}]:
+		game.populations = populations
+		for entry: Dictionary in game.tree:
+			var label := "%s: %s" % [entry["id"], TraitLands.told(game, entry["id"])]
+			assert_true(not TraitLands.names(game, entry["id"]).has(home), label)
 
 
 ## Stubby Legs opens three lands: "and" goes only before the last one.

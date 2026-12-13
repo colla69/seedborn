@@ -193,11 +193,16 @@
     "spread": [
       "In time, some of them settled the {region} again.",
       "Part of them found their way back to the {region}.",
-      "A few groups returned to the {region}."
+      "A few groups returned to the {region}.",
+      "Once more, small groups of them drifted back into the {region}.",
+      "The {region} drew some of them home again.",
+      "Some of them crossed back into the {region}, where their kind had lived before."
     ],
     "move": [
       "A whole band of them went back to the {region}.",
-      "One band went back to the {region}, every one of them."
+      "One band went back to the {region}, every one of them.",
+      "Once again a band of them turned for the {region}, and all of it went.",
+      "A band of them left together and came home to the {region}."
     ]
   },
   "history": {
