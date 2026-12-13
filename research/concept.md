@@ -658,9 +658,11 @@ with an older point of this section, they win.
     it ("They remembered the last storm").
   - **The player steers.** The player points a direction or picks a mood (Expand,
     Settle or Hold), and the species follows in its own way.
+  - **The Move and Spread buttons go.** Instinct and steering replace them; there is
+    no tap to move or spread a single hex.
+  - **Rivals move by the same instinct,** shaped by their own evolution: their traits
+    and what they have lived through.
   - **Left out for now:** a large, dense population acting as a swarm.
-  - **Open:** whether the Move and Spread buttons stay as an override or go, and
-    whether rivals use the same instinct.
 - **More points, more often** (decided 12 Dec 2026, after the owner felt too few points
   came, above all at the start, and that they came in lumps every 1,000 years):
   - **Paid every step.** Points are paid at each 250-year step, not once per 1,000-year
