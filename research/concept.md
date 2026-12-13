@@ -445,6 +445,32 @@ of this section, they win.
   position on the map, so neighbouring hexes of one biome run into each other with no
   seam. Lines are drawn only between different biomes; how those borders look comes
   later. The seed shifts each texture, so two planets never look stamped from one tile.
+- **The map's look: painted land with real borders** (decided 13 Dec 2026, after the owner
+  found the hexes plain and saw their texture slide while zooming). Inspired by the calm,
+  painted look of tile games such as Dorfromantik, in principle only: no copied art,
+  shapes or palettes.
+  - The texture sits on the land: it grows and moves with the hexes when the player
+    zooms or pans, and never slides across them.
+  - Each biome has a small hand-picked palette of 3 to 5 tones in place of a noise
+    speckle. Palettes are checked in grey first: the biomes must tell apart by lightness,
+    and hue only adds mood.
+  - One light comes from the top left. It lights the high side of a cliff, shades the low
+    side and gives every prop a lit and a shaded face. Hexes of one biome stay seamless:
+    the light does not draw tile edges.
+  - Zoomed in, a few small simple props stand on the land, placed by the seed: trees,
+    rocks, ice shards, crystals. Zoomed out, the land shows only flat palette colours.
+  - Borders replace the straight edge lines. Each biome has a height (water, low or high)
+    and an edge material (sand, snow, ash, crystal grit, dust …). The border between two
+    biomes is the first rule that fits:
+    - water meets land: a coastline, a sand or shallow strip with a foam line;
+    - water meets water: a soft fade, no line;
+    - lava field or volcanic vents meet anything: a dark cooled-rock rim with a faint glow;
+    - different heights: a cliff, lit on the high side, a shadow on the low side;
+    - same height: a ragged blend, where the two fringes interlock with no line.
+  - A border never follows the straight hex side: it wobbles, from the seed, so the land
+    looks drawn, not tiled. It is worked out from the neighbours, so when an event changes
+    a hex (lava turning sea into land) the coast redraws itself. A new biome needs only a
+    height and a material, not a border for every pair.
 - **The globe page tells about the planet** (decided 12 Dec 2026). Under the turning
   globe, which is smaller to make room, the page scrolls down through:
   - the planet's five conditions (temperature, light, gravity, radiation, air), each as
