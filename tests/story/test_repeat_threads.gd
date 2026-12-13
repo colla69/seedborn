@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
-const PlayedGames := preload("res://tests/story/played_games.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 const SEEDS := 20

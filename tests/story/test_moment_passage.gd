@@ -6,7 +6,7 @@ const Narration := preload("res://src/story/narration.gd")
 const MomentPassage := preload("res://src/story/moment_passage.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
-const PlayedGames := preload("res://tests/story/played_games.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS: Array[int] = [5, 42, 175]
 const STRETCHES := 12

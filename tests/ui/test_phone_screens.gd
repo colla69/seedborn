@@ -22,6 +22,7 @@ const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -327,12 +328,11 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 ## The number of scripted turns after which the narrator's text is the longest, or 0
 ## when it tells nothing.
 func _longest_story_turn(seed_value: int) -> int:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+	var turns := PlayedGames.plain_turns(seed_value, seed_value % 2 == 0)
 	var best_turn := 0
 	var best_length := 0
 	for turn: int in range(1, STORY_TURNS + 1):
-		ScriptedPlay.play_turn(game)
-		var length := Narration.text_of(game.last_story).length()
+		var length := Narration.text_of(turns[turn]["last_story"]).length()
 		if length > best_length:
 			best_length = length
 			best_turn = turn
@@ -631,14 +631,10 @@ func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> 
 
 ## The History panel with the longest story of SEEDS seeds after BOOK_TURNS scripted turns.
 func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
-	var longest: RefCounted
+	var longest_seed := -1
 	var longest_length := -1
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		for turn: int in BOOK_TURNS:
-			if game.populations.is_empty():
-				break
-			ScriptedPlay.play_turn(game)
+		var game := PlayedGames.book_game(seed_value, seed_value % 2 == 0)
 		var beats: Array[Dictionary] = []
 		beats.assign(
 			game.narration.record.filter(
@@ -648,7 +644,13 @@ func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 		var length := Narration.text_of(beats).length()
 		if length > longest_length:
 			longest_length = length
-			longest = game
+			longest_seed = seed_value
+	# A map screen runs turns, so it gets a game of its own, played as the shared one.
+	var longest := GameState.new_game(longest_seed, longest_seed % 2 == 0)
+	for turn: int in BOOK_TURNS:
+		if longest.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(longest)
 	var phone := Phone.open(
 		MapScreenScene, func(screen: Control) -> void: screen.start_with(longest)
 	)
@@ -872,11 +874,7 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	var longest: RefCounted
 	var longest_words := -1
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		for turn: int in BOOK_TURNS:
-			if game.populations.is_empty():
-				break
-			ScriptedPlay.play_turn(game)
+		var game := PlayedGames.book_game(seed_value, seed_value % 2 == 0)
 		var words := Book.word_count(Book.chapter_one(game))
 		if words > longest_words:
 			longest_words = words

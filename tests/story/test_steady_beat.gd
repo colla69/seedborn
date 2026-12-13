@@ -1,8 +1,7 @@
 extends "res://tests/test_case.gd"
 
-const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
-const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
 const SENTENCE_END := "[.!?](\\s|$)"
@@ -14,14 +13,15 @@ const SENTENCE_END := "[.!?](\\s|$)"
 ## stretches in a row tell a single sentence.
 func test_no_two_stretches_in_a_row_tell_a_single_sentence() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
-	for game: RefCounted in _games():
+	for game: Array in _games():
+		var seed_value: int = game[0]
+		var turns: Array[Dictionary] = PlayedGames.plain_turns(seed_value, game[1])
 		var last := ""
 		for turn: int in PrintStories.STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+			for passage: Array[Dictionary] in turns[turn + 1]["passages"]:
 				var text := Narration.text_of(passage)
 				var short := sentence.search_all(text).size() == 1
-				var label := "seed %d, turn %d: %s / %s" % [game.world_seed, turn + 1, last, text]
+				var label := "seed %d, turn %d: %s / %s" % [seed_value, turn + 1, last, text]
 				assert_true(not (short and not last.is_empty()), label)
 				last = text if short else ""
 
@@ -31,11 +31,11 @@ func test_no_two_stretches_in_a_row_tell_a_single_sentence() -> void:
 ## numbers the passage already told.
 func test_a_steady_beat_does_not_say_twice_that_numbers_held() -> void:
 	var told_steady := 0
-	for game: RefCounted in _games():
+	for game: Array in _games():
+		var turns: Array[Dictionary] = PlayedGames.plain_turns(game[0], game[1])
 		for turn: int in PrintStories.STORY_TURNS:
-			ScriptedPlay.play_turn(game)
-			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
-				told_steady += _check_steady(passage, game.world_seed)
+			for passage: Array[Dictionary] in turns[turn + 1]["passages"]:
+				told_steady += _check_steady(passage, game[0])
 	assert_true(told_steady > 0, "no seed told a steady beat")
 
 
@@ -56,10 +56,11 @@ func _check_steady(passage: Array[Dictionary], seed_value: int) -> int:
 	return steady.size()
 
 
-func _games() -> Array[RefCounted]:
-	var games: Array[RefCounted] = []
+## The seed and mild of each game of tools/print_stories.gd, as [seed, mild].
+func _games() -> Array[Array]:
+	var games: Array[Array] = []
 	for seed_value: int in PrintStories.MILD_SEEDS:
-		games.append(GameState.new_game(seed_value, true))
+		games.append([seed_value, true])
 	for seed_value: int in PrintStories.WILD_SEEDS:
-		games.append(GameState.new_game(seed_value, false))
+		games.append([seed_value, false])
 	return games
