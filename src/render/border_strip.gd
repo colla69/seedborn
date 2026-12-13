@@ -282,13 +282,6 @@ static func _face_color(high_fill: Color, normal: Vector2) -> Color:
 	return high_fill.darkened(-turn * FACE_SHADE)
 
 
-## A band of the line's shape, from the line out by width.
-static func _band(
-	canvas: CanvasItem, line: PackedVector2Array, width: Vector2, color: Color
-) -> void:
-	_fading_band(canvas, line, width, color, color)
-
-
 ## A band of the line's shape, from the line in colour from out by width in colour to.
 static func _fading_band(
 	canvas: CanvasItem, line: PackedVector2Array, width: Vector2, from: Color, to: Color
