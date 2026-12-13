@@ -16,11 +16,23 @@ func test_shedding_from_the_screen_sheds_the_trait() -> void:
 	assert_true(not shed_button.visible, "the seed of life has no Shed")
 	_tap(screen, id)
 	assert_true(shed_button.visible and not shed_button.disabled, "held, nothing on it")
-	assert_eq(shed_button.text, "Shed")
+	assert_eq(shed_button.text, "Shed: +%d EP back" % floori(int(game.paid[id]) / 2.0))
 	shed_button.pressed.emit()
 	assert_true(not game.unlocked.has(id), id)
 	assert_true(not shed_button.visible, "shed once")
 	assert_true(screen.get_node("%UnlockButton").visible, "it can be evolved again")
+	screen.free()
+
+
+func test_the_shed_button_of_a_trait_not_paid_for_names_no_points() -> void:
+	var game := GameState.new_game(42, true)
+	var id := _first_tier_one(game)
+	game.unlocked.append(id)
+	var screen := _open_screen(game)
+	_tap(screen, id)
+	var shed_button: Button = screen.get_node("%ShedButton")
+	assert_true(shed_button.visible and not shed_button.disabled, "held, nothing on it")
+	assert_eq(shed_button.text, "Shed")
 	screen.free()
 
 

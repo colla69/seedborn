@@ -4,7 +4,6 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 
 const TreeScreen := preload("res://src/game/tree_screen.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -238,12 +237,13 @@ func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
 	assert_true(unlock_button.visible, "enough points")
 	var cost: int = game.cost(id)
 	var button: Button = screen.get_node("%Canvas").get_node(NodePath(id))
-	var locked_color := button.get_theme_color("font_color")
+	var locked_fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 	unlock_button.pressed.emit()
 	assert_true(game.unlocked.has(id), id)
 	assert_eq(game.evolution_points, 50 - cost)
 	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % (50 - cost))
-	assert_true(button.get_theme_color("font_color") != locked_color, "the node shows it")
+	var fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	assert_true(fill != locked_fill, "the node shows it")
 	assert_true(not unlock_button.visible, "unlocked once")
 	screen.free()
 
@@ -275,9 +275,7 @@ func test_card_of_a_locked_trait_on_seed_42_tells_what_it_does() -> void:
 	var note: Label = screen.get_node("%Body").get_child(0)
 	assert_eq(note.text, screen._entries[id]["description"], "the journal note first")
 	var details := _card_text(screen)
-	var opening: Array[String] = TraitWorth.opens(game, id)
-	if not opening.is_empty():
-		assert_true(details.contains("Leads to %s" % ", ".join(opening)), details)
+	assert_true(not details.contains("Leads to"), details)
 	var font := screen.get_theme_default_font()
 	for character: String in details.replace("\n", ""):
 		assert_true(font.has_char(character.unicode_at(0)), "the font draws %s" % character)
@@ -304,7 +302,7 @@ func test_card_names_the_lands_a_trait_thrives_in_without_numbers() -> void:
 	_tap(screen, "rival_a")
 	details = _card_text(screen)
 	assert_true(not details.contains("Thrives in"), "nothing changes: %s" % details)
-	assert_true(details.contains("Leads to Rival B"), details)
+	assert_true(not details.contains("Leads to"), details)
 	assert_true(details.contains("Closes for good: Rival B"), details)
 	screen.free()
 
@@ -367,7 +365,8 @@ func test_each_node_state_has_its_own_text_look() -> void:
 	for id: String in ["rival_a", "open_child", "far_child", "rival_b"]:
 		var button: Button = screen.get_node("%Canvas").get_node(id)
 		var struck: bool = button.get_node("Strike").visible
-		looks[[button.get_theme_color("font_color"), struck]] = id
+		var fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+		looks[[fill, struck]] = id
 	assert_eq(looks.size(), 4, "four looks: %s" % [looks])
 	assert_eq(game.node_state("rival_a"), GameState.NodeState.UNLOCKED)
 	assert_eq(game.node_state("open_child"), GameState.NodeState.CAN_UNLOCK)

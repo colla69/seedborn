@@ -83,7 +83,6 @@ func test_a_tap_on_the_dim_closes_the_panel() -> void:
 		var screen := Phone.screen_of(phone)
 		var panel: Control = screen.get_node(panel_name)
 		assert_true(panel.visible, "%s opens" % panel_name)
-		assert_true(not screen.clock_runs(), "%s pauses time" % panel_name)
 		var sheet := (panel.get_node("Sheet") as Control).get_global_rect()
 		var beside := Vector2(FullScreenSheet.GAP / 2.0, sheet.end.y + FullScreenSheet.GAP / 2.0)
 		phone.push_input(_click(beside, true))

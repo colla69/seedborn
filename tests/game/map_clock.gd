@@ -9,8 +9,8 @@ const SLACK := 1.0001
 
 
 ## Passes the real seconds of one whole skip at the clock's speed and pace. A choice that
-## waits is first settled, see settle_choices(). A panel that holds the clock stops it, as
-## on the phone.
+## waits is first settled, see settle_choices(). The intro, which holds the clock, stops it,
+## as on the phone.
 static func run_skip(screen: Control) -> void:
 	settle_choices(screen)
 	screen.pass_time(step_seconds(screen) * GameState.SKIP_STEPS * SLACK)
