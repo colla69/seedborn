@@ -55,7 +55,8 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 			+ game.last_trait_points
 		)
 	assert_eq(pressure, 0)
-	assert_eq(gained, 82)
-	assert_eq(game.evolution_points, 15)
-	assert_eq(game.total_population(), 68900)
-	assert_eq(game.populations.size(), 10)
+	# Osmosis (#405) claimed a region by itself, which pays one more point.
+	assert_eq(gained, 83)
+	assert_eq(game.evolution_points, 16)
+	assert_eq(game.total_population(), 68600)
+	assert_eq(game.populations.size(), 11)

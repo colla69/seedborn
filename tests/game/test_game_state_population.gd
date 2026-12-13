@@ -102,7 +102,9 @@ func test_each_cause_of_death_is_counted_on_its_own() -> void:
 	var lost: int = 0
 	for count: int in game.last_deaths[0].values():
 		lost += count
-	assert_eq(game.populations[0], 10000 + game.last_births[0] - lost, "the counts add up")
+	# After the last step, before osmosis moves some of region 0 into region 1.
+	var after_steps: Dictionary = game.last_steps.back()
+	assert_eq(after_steps[0], 10000 + game.last_births[0] - lost, "the counts add up")
 
 
 func test_seasons_swing_births_by_region_and_turn() -> void:
