@@ -216,8 +216,8 @@ func test_a_once_thread_opens_on_each_subject_once_a_game() -> void:
 				opened[key] = true
 
 
-## The threads of a population thriving, a trait paying off and the widest range each
-## open in some game of the scripted play, so none is dead text.
+## The threads of a population thriving and the widest range each open in some game of
+## the scripted play, so none is dead text. test_trait_payoff.gd checks a trait paying off.
 func test_the_threads_of_good_times_open_in_some_game() -> void:
 	var opened := {}
 	for seed_value: int in SEEDS:
@@ -225,7 +225,7 @@ func test_the_threads_of_good_times_open_in_some_game() -> void:
 			for beat: Dictionary in PlayedGames.stories(seed_value)[turn]:
 				if beat["beat"] == "open":
 					opened[beat["thread"]] = true
-	for id: String in ["thriving", "trait_payoff", "wide_range"]:
+	for id: String in ["thriving", "wide_range"]:
 		assert_true(opened.has(id), "%s never opened" % id)
 
 
