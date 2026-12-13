@@ -38,7 +38,8 @@ func test_rounding_keeps_whole_hundreds() -> void:
 ## The same scripted game as before the scale, on seed 42 (measured on dev on 12 Dec
 ## 2026): the same points, and every population 100 times as big. The path changed with
 ## the tier prices of #312, so the numbers are a snapshot of the new path. Measured again on
-## 13 Dec 2026 on the tests' 8 × 6 map of #348.
+## 13 Dec 2026 on the tests' 8 × 6 map of #348, and again on 13 Dec 2026 after a Spread
+## settles a patch of up to 3 hexes (#410): the group splits, so fewer individuals grow.
 func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	var game: RefCounted = GameState.new_game(42, true)
 	# Records came after the scale; with every record paid the game plays as it did then.
@@ -56,7 +57,7 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 		)
 	assert_eq(pressure, 0)
 	# Osmosis (#405) claimed a region by itself, which pays one more point.
-	assert_eq(gained, 83)
-	assert_eq(game.evolution_points, 16)
-	assert_eq(game.total_population(), 68600)
-	assert_eq(game.populations.size(), 11)
+	assert_eq(gained, 110)
+	assert_eq(game.evolution_points, 23)
+	assert_eq(game.total_population(), 13100)
+	assert_eq(game.populations.size(), 10)
