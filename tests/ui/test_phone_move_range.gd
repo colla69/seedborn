@@ -34,7 +34,7 @@ func test_a_hex_three_steps_away_is_lit_and_offers_only_move() -> void:
 	phone.free()
 
 
-func test_a_tap_on_a_held_hex_two_steps_away_selects_it() -> void:
+func test_a_tap_on_a_held_hex_three_steps_away_selects_it() -> void:
 	var game := OpenMap.all_open(GameState.new_game(42, true))
 	game.rivals = [] as Array[Dictionary]
 	var from: int = game.populations.keys()[0]
