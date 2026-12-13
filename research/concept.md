@@ -369,9 +369,12 @@ of this section, they win.
   so the first act is a choice and not a skip.
 - **Traits open the map.** Each kind of region is closed until the species has a trait
   that lets it get there and live there: fins for the seas, legs for land, and later
-  traits for ice, lava, vents and the rest. With only the seed of life the species
-  holds its first region and cannot spread; the first trait is what lets it move
-  (decided 2 Dec 2026). Every other region is closed, those of the home biome too, and
+  traits for ice, lava, vents and the rest. The whole home biome is open from the start:
+  the species can move, spread and osmose through every region of the biome where life
+  began, and the first trait opens a second biome. On the 30-hex map a region was one
+  biome area; on the big map that area is many hexes, and all of them are open (made
+  clear on 13 Dec 2026; the rule of 2 Dec 2026 meant the same). Rivals get the
+  same: their home biome is open to them. Every region of another biome is closed, and
   every biome has a tier 1 trait that opens it. The map shows each closed region with
   the trait that opens it, and the skill tree marks the traits that open new ground, so
   the tree has a visible goal. Expanding is hard on purpose.
