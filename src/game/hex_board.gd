@@ -1,5 +1,6 @@
-# gdlint: disable=max-public-methods
-# The map screen and its panels ask the board about every mark it draws.
+# gdlint: disable=max-public-methods,max-file-lines
+# The map screen and its panels ask the board about every mark it draws, and MARKS, which
+# the Map guide reads, lives here by the project's rule.
 ## Draws the region map as hexes in their biome colors, each population as a circle and a
 ## number, each rival's population the same way in the rival's color, and reports which hex
 ## the player taps. It only draws: the game state lives in the map screen.
@@ -115,6 +116,7 @@ const SHRINK_SIZE := 0.16
 const SPECIES_DOT_COLOR := Color("ffffff")
 const DOT_SIZE := 0.5
 const CompassButton := preload("res://src/game/compass_button.gd")
+const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const MapGestures := preload("res://src/game/map_gestures.gd")
 ## Every mark _draw puts on a hex, in the order the Map guide lists them. The Map guide
@@ -211,6 +213,12 @@ const MARKS: Array[Dictionary] = [
 		"line": "Points north. Past a pole the map turns upside down: tap it to turn north up.",
 		"swatch": {"compass": CompassButton.NORTH_COLOR},
 	},
+	{
+		"id": "FindSpecies",
+		"title": "Your species",
+		"line": "Brings the map back to where most of your species lives.",
+		"swatch": {"find_species": FindSpeciesButton.DOT_COLOR},
+	},
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
@@ -303,6 +311,9 @@ var _pending_focus: int = -1
 var _past_far := 1.0
 var _gestures := MapGestures.new()
 var _compass: Button = CompassButton.new()
+var _find_species: Button = FindSpeciesButton.new()
+## The glide find_species() starts. A drag or pinch stops it where it is.
+var _glide: Tween
 ## The biome shader of the fills and the lifted fill, so the seed's offsets and the flow
 ## time reach both.
 var _tile_material := ShaderMaterial.new()
@@ -336,6 +347,10 @@ func _init() -> void:
 	_gestures.zoomed.connect(zoom_by)
 	_gestures.tapped.connect(_tap)
 	add_child(_compass)
+	_find_species.place_under_compass(COMPASS_GAP)
+	_find_species.visible = false
+	_find_species.pressed.connect(find_species)
+	add_child(_find_species)
 	clip_contents = true
 	resized.connect(_on_resized)
 
@@ -363,6 +378,28 @@ func focus(region_id: int) -> void:
 func turn_north_up() -> void:
 	var middle := view_center()
 	_center_on(MapPlane.from_sheet(MapPlane.sheet_of(middle.y), middle))
+
+
+## Glides the view, north up, to the region where most of the species lives, close enough
+## to show the numbers. The selection stays.
+func find_species() -> void:
+	var home := FindSpeciesButton.home_of(_to)
+	if home < 0:
+		return
+	var middle := view_center()
+	var start := MapPlane.from_sheet(MapPlane.sheet_of(middle.y), middle)
+	# The copy on the map itself, north up, the nearest east or west.
+	var end := MapPlane.hex_center(home)
+	end.x += roundf((start.x - end.x) / MapPlane.map_width()) * MapPlane.map_width()
+	var radius := minf(maxf(zoom_radius, DETAIL_RADIUS * 1.5), ZOOM_MAX_RADIUS)
+	_stop_glide()
+	if not is_inside_tree():
+		_glide_step(1.0, start, end, zoom_radius, radius)
+		return
+	_glide = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_glide.tween_method(
+		_glide_step.bind(start, end, zoom_radius, radius), 0.0, 1.0, FindSpeciesButton.GLIDE_SECONDS
+	)
 
 
 ## Zooms out all the way, north up, with spot, a map point in hex radii, in the center.
@@ -398,6 +435,7 @@ func zoom_to(radius: float, at: Vector2) -> void:
 
 ## Moves the map by shift px on the board, as a finger drags it.
 func pan(shift: Vector2) -> void:
+	_stop_glide()
 	_view -= shift / zoom_radius
 	_view_changed()
 
@@ -482,6 +520,7 @@ func _process(delta: float) -> void:
 func show_populations(populations: Dictionary, animate: bool) -> void:
 	_from = drawn_populations()
 	_to = populations.duplicate()
+	_find_species.visible = FindSpeciesButton.home_of(_to) >= 0
 	if _tween != null:
 		_tween.kill()
 	if animate and is_inside_tree():
@@ -714,6 +753,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Zooms by factor around at. Past the farthest zoom a pinch out gathers to PINCH_TO_GLOBE.
 func zoom_by(factor: float, at: Vector2) -> void:
+	_stop_glide()
 	if factor < 1.0 and is_equal_approx(zoom_radius, min_radius()):
 		_past_far *= factor
 		if _past_far <= PINCH_TO_GLOBE:
@@ -722,6 +762,19 @@ func zoom_by(factor: float, at: Vector2) -> void:
 		return
 	_past_far = 1.0
 	zoom_to(zoom_radius * factor, at)
+
+
+## One step of find_species(): done, from 0 to 1, of the way from start at radius from to end
+## at radius to.
+func _glide_step(done: float, start: Vector2, end: Vector2, from: float, to: float) -> void:
+	zoom_radius = clampf(lerpf(from, to, done), min_radius(), ZOOM_MAX_RADIUS)
+	_center_on(start.lerp(end, done))
+
+
+func _stop_glide() -> void:
+	if _glide != null:
+		_glide.kill()
+		_glide = null
 
 
 func _tap(at: Vector2) -> void:
