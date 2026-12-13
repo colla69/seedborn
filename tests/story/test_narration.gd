@@ -637,6 +637,11 @@ static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictiona
 	return false
 
 
+static func _of_another_biome(region_id: int, game: RefCounted) -> bool:
+	var regions: Array = game.region_map.regions
+	return regions[region_id]["biome"] != regions[game.start_region]["biome"]
+
+
 ## seen is what _seen() gave after the turn before.
 static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) -> bool:
 	var subject: int = beat["subject"]
@@ -683,9 +688,9 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 		"species_aging_many":
 			return game.story.deaths_of(GameState.DEATH_AGE) >= Narration.AGE_MANY
 		"life_confined":
-			return held.keys() == [game.start_region]
+			return not held.is_empty() and not held.keys().any(_of_another_biome.bind(game))
 		"life_spread_out":
-			return held.keys().any(func(id: int) -> bool: return id != game.start_region)
+			return held.keys().any(_of_another_biome.bind(game))
 	if beat["thread"] == "planet_event":
 		var event: Dictionary = game.events[subject]
 		var hits_held: bool = event["regions"].any(func(id: int) -> bool: return held.has(id))
