@@ -108,7 +108,15 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 				continue
 			var region: String = entry["slots"]["region"]
 			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
-			if Narration.MOVE_CHOICES.has(entry["choice"]) and not held.has(region):
+			# Seed 12's spread on turn 15 spilled into a Highlands, which a flee left on that
+			# turn though it named only the Plains: the record names no such land, but the
+			# history's gains do.
+			var gained_before := _gained_before(game, entry["turn"])
+			if (
+				Narration.MOVE_CHOICES.has(entry["choice"])
+				and not held.has(region)
+				and not gained_before.has(region)
+			):
 				new_steps += 1
 				assert_true(not entry["returning"], "%s: %s is no return" % [label, region])
 				assert_true(not _return_told_in_turn(record, entry), "%s: return told" % label)
@@ -253,6 +261,17 @@ static func _return_told_in_turn(record: Array[Dictionary], choice: Dictionary) 
 				and e["slots"]["region"] == choice["slots"]["region"]
 			)
 	)
+
+
+## The names of the lands the history says they gained before the turn.
+static func _gained_before(game: RefCounted, turn: int) -> Array[String]:
+	var names: Array[String] = []
+	for line: Dictionary in game.history:
+		var text: String = line["text"]
+		if line["turn"] < turn and line["kind"] == GameState.HISTORY_REGION:
+			if text.begins_with("Gained "):
+				names.append(text.trim_prefix("Gained "))
+	return names
 
 
 static func _filled_lines(lines: Array, slots: Dictionary) -> Array[String]:
