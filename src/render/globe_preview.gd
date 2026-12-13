@@ -15,6 +15,7 @@ const PlanetDescription := preload("res://src/world/planet_description.gd")
 const Story := preload("res://src/evolution/story.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two
@@ -164,7 +165,9 @@ func _show_globe() -> void:
 	_stars.lay_out(_seed)
 	_show_conditions(planet)
 	%Ambient.text = PlanetDescription.ambient(_seed, planet)
-	_show_biomes(PlanetDescription.biome_rows(_seed, region_map))
+	_show_biomes(
+		PlanetDescription.biome_rows(_seed, region_map), PlanetPalettes.base_colors(planet)
+	)
 
 
 ## One cell per level dial: its tinted icon above its word, such as "heavy".
@@ -189,14 +192,14 @@ func _show_conditions(planet: Planet) -> void:
 		%Conditions.add_child(cell)
 
 
-## One row per biome: its map color, "Name · 32%", and its line under them.
-func _show_biomes(rows: Array[Dictionary]) -> void:
+## One row per biome: its map color from biome_colors, "Name · 32%", and its line under them.
+func _show_biomes(rows: Array[Dictionary], biome_colors: Dictionary) -> void:
 	_clear(%Biomes)
 	for row: Dictionary in rows:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 16)
 		var swatch := ColorRect.new()
-		swatch.color = HexBoard.BIOME_COLORS.get(row["id"], HexBoard.UNKNOWN_BIOME_COLOR)
+		swatch.color = biome_colors.get(row["id"], HexBoard.UNKNOWN_BIOME_COLOR)
 		swatch.custom_minimum_size = SWATCH_SIZE
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(swatch)

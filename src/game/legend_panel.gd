@@ -3,13 +3,14 @@
 ## Map guide button under it, but a drag only scrolls. The marks come from hex_board.gd, so the
 ## guide shows what the board draws. A tapped hex explains its own biome, not the guide.
 ##
-##   var panel: Control = LegendPanel.new()
+##   var panel: Control = LegendPanel.new(game.planet)
 ##   add_child(panel)
 ##   panel.show_rivals(["Threnkari", "Ossuvel"])
 ##   panel.open()
 extends Control
 
 const HexBoard := preload("res://src/game/hex_board.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
@@ -25,11 +26,17 @@ const TITLE := "Map guide"
 var _list: VBoxContainer
 ## The index in _list of the first rival row.
 var _rival_rows := 0
+## The colour of a plain hex of MARK_GROUND on the planet, under every mark.
+var _ground: Color
 ## Where the finger went down on the open panel, or NO_PRESS.
 var _press_at := NO_PRESS
 
 
-func _init() -> void:
+## The marks lie on the planet's own ground; without a planet, on the water planet's.
+func _init(planet: RefCounted = null) -> void:
+	_ground = HexBoard.BIOME_COLORS[MARK_GROUND]
+	if planet != null:
+		_ground = PlanetPalettes.base_colors(planet)[MARK_GROUND]
 	name = "LegendPanel"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -137,7 +144,7 @@ func _add_rival_rows(mark: Dictionary, names: Array[String]) -> void:
 ## swatch_fields sets the Swatch fields that differ from a plain hex of MARK_GROUND.
 func _add_mark(row_name: String, title: String, line: String, swatch_fields: Dictionary) -> void:
 	var swatch := Swatch.new()
-	swatch.ground = HexBoard.BIOME_COLORS[MARK_GROUND]
+	swatch.ground = _ground
 	for field: String in swatch_fields:
 		swatch.set(field, swatch_fields[field])
 	_add_row(row_name, swatch, title, line)
