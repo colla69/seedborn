@@ -707,6 +707,7 @@ func _view_changed() -> void:
 	_view.x = fposmod(_view.x, MapPlane.map_width())
 	_compass.north_up = not is_flipped()
 	_tiles().set_shader_parameter("view_offset", _view * zoom_radius - Vector2(size.x / 2.0, 0))
+	_tiles().set_shader_parameter("zoom_radius", zoom_radius)
 	var detail := detail_alpha()
 	_tiles().set_shader_parameter("detail", detail)
 	_detail.modulate.a = detail
