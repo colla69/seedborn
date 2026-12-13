@@ -26,7 +26,10 @@ const GameState := preload("res://src/game/game_state.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BIOME_TILES := preload("res://src/render/biome_tiles.gdshader")
 const BorderStrip := preload("res://src/render/border_strip.gd")
+const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 
+## Each biome's base tone, the middle of its palette in BiomePalettes: the land zoomed out,
+## the legend and the globe show it.
 const BIOME_COLORS := {
 	"plains": Color("7fb069"),
 	"highlands": Color("a39171"),
@@ -358,6 +361,7 @@ func setup(region_map: RefCounted, world_seed: int) -> void:
 	for region: Dictionary in _regions:
 		_biomes[region["id"]] = region["biome"]
 	_tiles().set_shader_parameter("biome_offsets", biome_offsets(world_seed))
+	_tiles().set_shader_parameter("palettes", BiomePalettes.shader_tones(BIOME_COLORS.keys()))
 	_redraw()
 
 
