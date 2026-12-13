@@ -33,8 +33,7 @@ func test_a_land_comes_to_fit_only_when_it_crosses_growth_fit() -> void:
 ## The review of PR 162 found the numbers thread closing straight from its builds with
 ## "Their numbers in the Plains began to rise anew." (seed 5, stretch 4), though nothing
 ## had fallen. A close that tells a change after a swing follows a peak; with no peak, only
-## the close that says the numbers held after their rise is told. The one peak that a
-## "kept" close may follow is a levelled one: the numbers held on after levelling off.
+## the close that says the numbers held after their rise is told.
 func test_the_numbers_thread_closes_after_a_peak_only_in_words_that_need_one() -> void:
 	for seed_value: int in SEEDS:
 		var stories := PlayedGames.stories(seed_value)
@@ -44,14 +43,10 @@ func test_the_numbers_thread_closes_after_a_peak_only_in_words_that_need_one() -
 				if beat["thread"] != "numbers":
 					continue
 				if beat["beat"] == "peak":
-					peaked[beat["subject"]] = beat["fact"]
+					peaked[beat["subject"]] = true
 				elif beat["beat"] == "close" and beat["fact"] != "region_lost":
 					var label := "seed %d, stretch %d: %s" % [seed_value, turn + 1, beat["text"]]
-					var peak: String = peaked.get(beat["subject"], "")
-					if peak.is_empty():
-						assert_eq(beat["fact"], "region_kept", label)
-					elif beat["fact"] == "region_kept":
-						assert_eq(peak, "region_levelled", label)
+					assert_eq(peaked.has(beat["subject"]), beat["fact"] != "region_kept", label)
 					peaked.erase(beat["subject"])
 
 
@@ -97,7 +92,7 @@ func test_a_levelled_numbers_thread_closes_while_the_number_stays() -> void:
 	narration._before[region] = game.populations[region]
 	var due: Dictionary = narration._due(levelled, game)
 	assert_eq(due.get("index", -1), Narration.CLOSE, "the number stayed")
-	assert_eq(due.get("case", {}).get("fact", ""), "region_kept")
+	assert_eq(due.get("case", {}).get("fact", ""), "region_held")
 
 
 ## The review of PR 363 found the levelled close saying the numbers "still held" after a
@@ -115,7 +110,7 @@ func test_a_levelled_numbers_thread_closes_on_a_small_fall_without_saying_it_hel
 	var due: Dictionary = narration._due(levelled, game)
 	var case: Dictionary = due.get("case", {})
 	assert_eq(due.get("index", -1), Narration.CLOSE, "a small fall still closes the thread")
-	assert_eq(case.get("fact", ""), "region_held")
+	assert_eq(case.get("fact", ""), "region_shrank")
 	for line: String in case.get("lines", []) + case.get("spoken", []):
 		assert_true(not "held" in line and not "packed" in line, line)
 

@@ -733,18 +733,7 @@
             "In the crowded land, another kind ate its share of the food.",
             "Others lived in the crowded land beside them, so it would never hold more of them."
           ]},
-          {"fact": "region_kept", "after": ["region_levelled"], "lines": [
-            "Years passed, and in the {region} the crowd was simply home to their young.",
-            "After the crowd levelled off, their numbers in the {region} still held.",
-            "The {region} stayed packed, and each generation only replaced the last.",
-            "In the {region}, the packed crowd was no longer a change, only their life."
-          ], "spoken": [
-            "Years passed, and in the crowded land the crowd was simply home to their young.",
-            "After the crowd levelled off, their numbers in the crowded land still held.",
-            "The crowded land stayed packed, and each generation only replaced the last.",
-            "In the crowded land, the packed crowd was no longer a change, only their life."
-          ]},
-          {"fact": "region_held", "after": ["region_levelled"], "lines": [
+          {"fact": "region_shrank", "after": ["region_levelled"], "lines": [
             "In the {region}, the crowd thinned a little, and the young had more room.",
             "Over those years, a few fewer of them lived in the {region} than before.",
             "The crowd in the {region} eased a little, though most of them were still there.",
@@ -754,6 +743,17 @@
             "Over those years, a few fewer of them lived in the crowded land than before.",
             "The crowd in the crowded land eased a little, though most of them were still there.",
             "In the crowded land, deaths ran just ahead of births, and the crowd grew thinner."
+          ]},
+          {"fact": "region_held", "after": ["region_levelled"], "lines": [
+            "Years passed, and in the {region} the crowd was simply home to their young.",
+            "After the crowd levelled off, their numbers in the {region} still held.",
+            "The {region} stayed packed, and each generation only replaced the last.",
+            "In the {region}, the packed crowd was no longer a change, only their life."
+          ], "spoken": [
+            "Years passed, and in the crowded land the crowd was simply home to their young.",
+            "After the crowd levelled off, their numbers in the crowded land still held.",
+            "The crowded land stayed packed, and each generation only replaced the last.",
+            "In the crowded land, the packed crowd was no longer a change, only their life."
           ]}
         ]
       }
