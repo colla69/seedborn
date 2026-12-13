@@ -185,6 +185,28 @@ func test_far_out_the_detail_is_off() -> void:
 	board.free()
 
 
+## The texture sits on the land: zooming moves its pattern with the hexes, never across them.
+func test_the_texture_pattern_stays_on_its_hex_when_zooming() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	board.zoom_to(HexBoard.DETAIL_RADIUS * 1.5, Vector2(336, 350))
+	var hex := 7
+	var before := _pattern_position(board, board.center_of(hex))
+	# East of the center, so the view moves east and does not cross the plane's wrap.
+	board.zoom_to(HexBoard.ZOOM_MAX_RADIUS, Vector2(500, 500))
+	var after := _pattern_position(board, board.center_of(hex))
+	assert_true(before.distance_to(after) < 0.001, "the pattern moved %s to %s" % [before, after])
+	board.free()
+
+
+## Where the biome shader lays out the pattern for a point on the board.
+func _pattern_position(board: Control, point: Vector2) -> Vector2:
+	var fills: Control = board.get_child(0)
+	var tiles: ShaderMaterial = fills.material
+	var offset: Vector2 = tiles.get_shader_parameter("view_offset")
+	var radius: float = tiles.get_shader_parameter("zoom_radius")
+	return (point + offset) / radius
+
+
 ## The detail fades in with the zoom, over the band around DETAIL_RADIUS, with no step.
 func test_the_detail_fades_in_over_a_band_of_zoom() -> void:
 	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
