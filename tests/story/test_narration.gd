@@ -75,6 +75,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 		assert_eq(open, {}, "seed %d: threads opened on these turns never closed" % seed_value)
 
 
+## A passage holds two sentences, or three when a new thread opens in it (13 Dec 2026).
 func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	for seed_value: int in SEEDS:
@@ -82,18 +83,22 @@ func test_no_turn_text_is_over_the_phone_limits_or_has_an_empty_slot() -> void:
 		for turn: int in STORY_TURNS:
 			for passage: Array[Dictionary] in turns[turn]:
 				var texts := [Narration.text_of(passage), Narration.spoken_of(passage)]
+				var opens := passage.any(
+					func(beat: Dictionary) -> bool: return beat["beat"] == "open"
+				)
+				var lines := MomentPassage.OPENING_LINES if opens else Narration.MAX_LINES
+				var chars := MomentPassage.OPENING_CHARS if opens else Narration.MAX_CHARS
 				for text: String in texts:
 					var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, text]
-					assert_true(sentence.search_all(text).size() <= Narration.MAX_LINES, label)
-					assert_true(text.length() <= Narration.MAX_CHARS, label)
+					assert_true(sentence.search_all(text).size() <= lines, label)
+					assert_true(text.length() <= chars, label)
 					assert_true(not text.contains("{") and not text.contains("}"), label)
 
 
 ## Issue #138: a stretch of time is told in a passage, not in a filler line such as
-## "Seasons passed, and little changed." On 12 Dec 2026 the owner dropped the length rule
-## (research/concept.md, "The story": "The old limit of three sentences and about 240
-## characters per turn is dropped"), so the first ten stretches of seeds 5, 42 and 175
-## each tell at least one sentence, written and spoken.
+## "Seasons passed, and little changed." Since 12 Dec 2026 (issue #338) a passage is one
+## or two sentences, so the first ten stretches of seeds 5, 42 and 175 each tell at least
+## one sentence, written and spoken.
 func test_the_first_stretches_tell_a_passage_not_a_filler_line() -> void:
 	var sentence := RegEx.create_from_string(SENTENCE_END)
 	assert_true(not _data().has("quiet"), "the data still has filler lines")
