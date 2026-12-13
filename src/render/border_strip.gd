@@ -21,7 +21,10 @@ const PIECES := 8
 
 const COAST_WIDTH := 0.18
 const FOAM_WIDTH := 0.04
-const FOAM_COLOR := Color(1, 1, 1, 0.8)
+const FOAM_COLOR := Color(1, 1, 1, 0.75)
+## The second, fainter foam line: its middle lies this many FOAM_WIDTHs from the shore.
+const FAR_FOAM_DISTANCE := 2.5
+const FAR_FOAM_ALPHA := 0.3
 const FADE_WIDTH := 0.25
 const RIM_WIDTH := 0.12
 const RIM_COLOR := Color("221c1a")
@@ -34,6 +37,20 @@ const FACE_SHADE := 0.3
 ## A cliff's shadow on the low land at its foot, where the light falls from the high side.
 const SHADOW_WIDTH := 0.15
 const SHADOW_DARKEN := 0.3
+
+
+## A band of a line's shape, from the line out by width, fading from colour from to to.
+class Band:
+	var line: PackedVector2Array
+	var width: Vector2
+	var from: Color
+	var to: Color
+
+	func _init(at: PackedVector2Array, across: Vector2, start: Color, end: Color) -> void:
+		line = at
+		width = across
+		from = start
+		to = end
 
 
 ## The border of one hex side along line, from smooth(). biomes and fills hold the hex at
@@ -51,7 +68,7 @@ static func draw(
 	_fill_bulges(canvas, line, ends, out, fills)
 	match BiomeBorders.kind(biomes[0], biomes[1]):
 		BiomeBorders.COAST:
-			_draw_coast(canvas, line, out * radius, biomes)
+			_draw_coast(canvas, line, out * radius, biomes, fills)
 		BiomeBorders.WATER_FADE, BiomeBorders.BLEND:
 			_draw_fade(canvas, line, out * radius, fills)
 		BiomeBorders.HOT_RIM:
@@ -157,16 +174,45 @@ static func _owner(push: float, fills: PackedColorArray) -> Color:
 	return fills[0] if push > 0.0 else fills[1]
 
 
-## A coast: a sand strip on the land, a foam line on the sea.
+## A coast: a sand strip that fades into the land, and two soft foam lines on the sea.
 static func _draw_coast(
-	canvas: CanvasItem, line: PackedVector2Array, out: Vector2, biomes: PackedStringArray
+	canvas: CanvasItem,
+	line: PackedVector2Array,
+	out: Vector2,
+	biomes: PackedStringArray,
+	fills: PackedColorArray
 ) -> void:
+	for band: Band in coast_bands(line, out, biomes, fills):
+		_fading_band(canvas, band.line, band.width, band.from, band.to)
+
+
+## The bands of a coast, each fading from its line outward: the sand from coast_color()
+## at the waterline to the land's fill, then each foam line as two halves that fade from
+## its middle to nothing at its edges.
+static func coast_bands(
+	line: PackedVector2Array, out: Vector2, biomes: PackedStringArray, fills: PackedColorArray
+) -> Array[Band]:
 	var land_is_here := BiomeBorders.height(biomes[0]) != BiomeBorders.WATER
 	var to_land := -out if land_is_here else out
-	var land := biomes[0] if land_is_here else biomes[1]
-	_band(canvas, line, to_land * COAST_WIDTH, BiomeBorders.coast_color(land))
-	var foam := _shifted(line, -to_land * FOAM_WIDTH / 2.0)
-	canvas.draw_polyline(foam, FOAM_COLOR, out.length() * FOAM_WIDTH)
+	var land := 0 if land_is_here else 1
+	var sand := BiomeBorders.coast_color(biomes[land])
+	var bands: Array[Band] = [Band.new(line, to_land * COAST_WIDTH, sand, fills[land])]
+	var to_sea := -to_land
+	bands.append_array(_soft_line(line, to_sea, FOAM_WIDTH / 2.0, FOAM_COLOR))
+	var far_color := Color(FOAM_COLOR, FAR_FOAM_ALPHA)
+	bands.append_array(_soft_line(line, to_sea, FOAM_WIDTH * FAR_FOAM_DISTANCE, far_color))
+	return bands
+
+
+## A FOAM_WIDTH wide line of colour, its middle at distance along to_sea, fading to
+## nothing at both edges.
+static func _soft_line(
+	line: PackedVector2Array, to_sea: Vector2, distance: float, color: Color
+) -> Array[Band]:
+	var middle := _shifted(line, to_sea * distance)
+	var half := to_sea * FOAM_WIDTH / 2.0
+	var clear := Color(color, 0.0)
+	return [Band.new(middle, half, color, clear), Band.new(middle, -half, color, clear)]
 
 
 ## Two waters, or two lands that blend: a band fading from one colour to the other, with

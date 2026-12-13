@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
 
+const BiomeBorders := preload("res://src/render/biome_borders.gd")
 const BorderStrip := preload("res://src/render/border_strip.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
@@ -97,6 +98,50 @@ func test_a_cliff_draws_no_polyline() -> void:
 	var end: int = source.find("\nstatic func ", start + 1)
 	assert_true(start >= 0, "_draw_cliff() found")
 	assert_true(not source.substr(start, end - start).contains("draw_polyline"), "no polyline")
+
+
+## The sand fades from coast_color() at the waterline into the land's own fill, so it has
+## no hard inner edge, whichever side of the border the land is on.
+func test_the_sand_fades_into_the_lands_fill() -> void:
+	var fills := PackedColorArray([Color("4a8f3c"), Color("1d5a8a")])
+	for flipped: bool in [false, true]:
+		var biomes := PackedStringArray(["plains", "open_sea"])
+		var land_fills := fills.duplicate()
+		if flipped:
+			biomes.reverse()
+			land_fills.reverse()
+		var bands := BorderStrip.coast_bands(_line(), Vector2(0, 10), biomes, land_fills)
+		var sand: BorderStrip.Band = bands[0]
+		assert_eq(sand.from, BiomeBorders.coast_color("plains"), "sand at the waterline")
+		assert_eq(sand.to, fills[0], "sand at its inner edge, flipped %s" % flipped)
+
+
+## Each foam line fades from its middle to nothing at both edges: the near one at
+## FOAM_COLOR, the far one at FAR_FOAM_ALPHA.
+func test_the_foam_lines_are_soft() -> void:
+	var biomes := PackedStringArray(["plains", "open_sea"])
+	var fills := PackedColorArray([Color.GREEN, Color.BLUE])
+	var bands := BorderStrip.coast_bands(_line(), Vector2(0, 10), biomes, fills)
+	assert_eq(bands.size(), 5, "sand and two halves of each foam line")
+	for i: int in range(1, 5):
+		var band: BorderStrip.Band = bands[i]
+		var alpha := BorderStrip.FOAM_COLOR.a if i < 3 else BorderStrip.FAR_FOAM_ALPHA
+		assert_true(is_equal_approx(band.from.a, alpha), "foam band %d in its middle" % i)
+		assert_eq(band.to.a, 0.0, "foam band %d at its edge" % i)
+
+
+## No hard stroke is left on a coast: _draw_coast() and the helpers it calls draw no
+## polyline. A canvas cannot record its draw calls, so the test reads the source.
+func test_the_coast_draws_no_polyline() -> void:
+	var source := (BorderStrip as Script).source_code
+	var start := source.find("static func _draw_coast(")
+	var end := source.find("## Two waters")
+	assert_true(start > 0 and end > start, "the coast's code is found")
+	assert_true(not source.substr(start, end - start).contains("draw_polyline"), "no polyline")
+
+
+func _line() -> PackedVector2Array:
+	return PackedVector2Array([Vector2(0, 0), Vector2(5, 1), Vector2(10, 0)])
 
 
 func _board(world_seed: int) -> HexBoard:
