@@ -454,6 +454,16 @@ of this section, they win.
   - Each biome has a small hand-picked palette of 3 to 5 tones in place of a noise
     speckle. Palettes are checked in grey first: the biomes must tell apart by lightness,
     and hue only adds mood.
+  - **Each planet colours its own land and sea** (decided 13 Dec 2026, after the owner
+    found every sea blue whatever the planet). The planet shifts the biome palettes, so
+    a sea still reads as a sea, but in that world's liquid:
+    - the sea by its liquid: water blue, ammonia a pale milky teal, methane a dark
+      amber-brown, molten rock a glowing orange-red under dark crust;
+    - the land by the planet's geology: iron rusty reds, sulfur yellows, copper
+      green-blue, crystal pale violet, carbon sooty greys, silicon pale sandy greys;
+    - a dim star darkens and cools every colour, and a thick atmosphere adds a haze.
+    The shift keeps each palette's order from dark to light, so the grey check still
+    holds.
   - One light comes from the top left. It lights the high side of a cliff, shades the low
     side and gives every prop a lit and a shaded face. Hexes of one biome stay seamless:
     the light does not draw tile edges.
