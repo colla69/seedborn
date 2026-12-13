@@ -10,6 +10,7 @@ const PrintStories := preload("res://tools/print_stories.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -184,11 +185,10 @@ func test_no_spoken_passage_of_the_printed_seeds_says_a_line_twice() -> void:
 	for mild: bool in [true, false]:
 		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
 		for seed_value: int in seeds:
-			var game := GameState.new_game(seed_value, mild)
+			var turns := PlayedGames.plain_turns(seed_value, mild)
 			for turn: int in range(1, PrintStories.STORY_TURNS + 1):
-				ScriptedPlay.play_turn(game)
 				var said: Dictionary = {}
-				for beat: Dictionary in game.last_story:
+				for beat: Dictionary in turns[turn]["last_story"]:
 					for sentence: String in Passage.sentences_of(beat["spoken"]):
 						var where := "seed %d, turn %d: %s" % [seed_value, turn, sentence]
 						assert_true(not said.has(sentence), where)
@@ -206,11 +206,10 @@ func test_no_printed_game_tells_a_fight_sentence_twice() -> void:
 	for mild: bool in [true, false]:
 		var seeds: Array[int] = PrintStories.MILD_SEEDS if mild else PrintStories.WILD_SEEDS
 		for seed_value: int in seeds:
-			var game := GameState.new_game(seed_value, mild)
+			var turns := PlayedGames.plain_turns(seed_value, mild)
 			var told: Dictionary = {}
 			for turn: int in range(1, PrintStories.STORY_TURNS + 1):
-				ScriptedPlay.play_turn(game)
-				for passage: Array[Dictionary] in game.story.last_turn_passages(game):
+				for passage: Array[Dictionary] in turns[turn]["passages"]:
 					for beat: Dictionary in passage:
 						if beat["thread"] != "rival" or not fights.has(beat["fact"]):
 							continue
@@ -276,18 +275,18 @@ static func _choice_facts(game: RefCounted) -> Array[String]:
 static func _seeds_where_thread_opens_and_closes(thread_id: String) -> int:
 	var found := 0
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var turns := PlayedGames.plain_turns(seed_value, seed_value % 2 == 0)
 		var opened := false
-		for turn: int in TURNS:
-			ScriptedPlay.play_turn(game)
-			for beat: Dictionary in game.last_story:
+		for turn: int in range(1, TURNS + 1):
+			var seen: Dictionary = turns[turn]
+			for beat: Dictionary in seen["last_story"]:
 				if beat["thread"] != thread_id:
 					continue
 				opened = opened or beat["beat"] == "open"
 				if opened and beat["beat"] == "close":
 					found += 1
 					break
-			if found > 0 or game.populations.is_empty():
+			if found > 0 or seen["populations"].is_empty():
 				break
 		if found > 0:
 			return found

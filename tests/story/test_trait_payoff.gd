@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
 
-const PlayedGames := preload("res://tests/story/played_games.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 

@@ -3,11 +3,10 @@
 ## the Deep Caves lay the Plains, and it was closed to them.", as if they could not go home.
 extends "res://tests/test_case.gd"
 
-const GameState := preload("res://src/game/game_state.gd")
 const Narration := preload("res://src/story/narration.gd")
 const HomeLands := preload("res://src/story/home_lands.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
-const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 
 func test_a_closed_home_biome_land_is_not_named_like_the_start_region() -> void:
@@ -51,10 +50,6 @@ static func _home_biome_elsewhere(game: RefCounted, region_id: int) -> bool:
 	)
 
 
+## The game of tools/print_stories.gd's book for the seed, shared: a test must only read it.
 static func _played(world_seed: int, mild: bool) -> RefCounted:
-	var game: RefCounted = GameState.new_game(world_seed, mild)
-	for turn: int in PrintStories.BOOK_TURNS:
-		if game.populations.is_empty():
-			break
-		ScriptedPlay.play_turn(game)
-	return game
+	return PlayedGames.book_game(world_seed, mild)
