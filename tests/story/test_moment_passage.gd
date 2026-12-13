@@ -9,6 +9,8 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS: Array[int] = [5, 42, 175]
+## Seeds whose played game tells a beat in a follows form.
+const FOLLOWS_SEEDS: Array[int] = [8, 9, 11, 13]
 const STRETCHES := 12
 
 
@@ -120,10 +122,12 @@ func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
 ## hold them now", and "The wait was over: the volcano had come. With that, the Braskvex
 ## grew to a great crowd in the Plains." A follows form opens with a cause, so it comes only
 ## after a trait evolved, on the want or the predators the trait answered, with nothing
-## unlinked between the two.
+## unlinked between the two. With passages of two sentences (issue #338) a follows form is
+## rare, and after the merge of dev on 12 Dec 2026 seeds 5, 42 and 175 tell none, so the
+## test also reads seeds that tell one.
 func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause() -> void:
 	var followed := 0
-	for seed_value: int in SEEDS:
+	for seed_value: int in SEEDS + FOLLOWS_SEEDS:
 		var game: RefCounted = PlayedGames.played(seed_value)
 		for passage: Array in _passages_of(game):
 			for index: int in range(1, passage.size()):
