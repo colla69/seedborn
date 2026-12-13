@@ -72,6 +72,10 @@ static func state_of(screen: Control) -> Dictionary:
 	var globe := screen.find_child("MapGlobe", false, false)
 	if globe != null:
 		state["globe"] = globe.get("shown")
+	# How many stars the globe page's sky holds, while the page is open.
+	var stars := screen.find_child("Starfield", true, false) as Control
+	if stars != null and stars.is_visible_in_tree():
+		state["stars"] = stars.call("star_count")
 	return state
 
 

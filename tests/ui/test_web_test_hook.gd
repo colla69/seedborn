@@ -23,6 +23,18 @@ func test_the_state_names_the_screen_and_its_visible_buttons() -> void:
 	phone.free()
 
 
+func test_the_state_counts_the_stars_of_the_open_globe_page() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var map := Phone.screen_of(phone)
+	assert_true(not WebTestHook.state_of(map).has("stars"), "no stars on the map")
+	map.get_node("%GlobeButton").pressed.emit()
+	await Phone.lay_out()
+	assert_true(WebTestHook.state_of(map).get("stars", 0) > 0, "the globe page shows stars")
+	phone.free()
+
+
 func test_a_seed_in_the_query_is_read() -> void:
 	assert_eq(WebTestHook.seed_in_query("?test=1&seed=42"), 42)
 	assert_eq(WebTestHook.seed_in_query("?seed=7&test=1"), 7)
