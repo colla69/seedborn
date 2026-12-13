@@ -120,6 +120,19 @@ func test_the_only_opener_of_a_lived_biome_cannot_be_shed() -> void:
 	assert_eq(TraitShedding.why_not(game, "fins"), "")
 
 
+func test_a_second_land_of_the_home_biome_holds_no_opener() -> void:
+	var game := _game_with_tree()
+	var same := _region_where(game, func(biome: String, home: String) -> bool: return biome == home)
+	assert_true(same >= 0, "seed 3 has a second region of the home biome")
+	var biome: String = game.region_map.regions[same]["biome"]
+	game.opened_by = {biome: ["fins"]}
+	game.evolution_points = 100
+	game.unlock("fins")
+	game.populations[same] = 10
+	# The home biome is open without the trait, so the trait may go.
+	assert_eq(TraitShedding.why_not(game, "fins"), "")
+
+
 func test_the_history_logs_the_shed() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 100
@@ -214,8 +227,14 @@ func _tier_one(game: RefCounted) -> String:
 
 
 func _region_away_from_start(game: RefCounted) -> int:
+	return _region_where(game, func(biome: String, home: String) -> bool: return biome != home)
+
+
+## A region other than the start region whose biome passes wanted(biome, home biome).
+func _region_where(game: RefCounted, wanted: Callable) -> int:
+	var home: String = game.region_map.regions[game.start_region]["biome"]
 	for region: Dictionary in game.region_map.regions:
-		if region["id"] != game.start_region:
+		if region["id"] != game.start_region and wanted.call(region["biome"], home):
 			return region["id"]
 	return -1
 

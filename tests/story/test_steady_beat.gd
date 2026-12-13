@@ -4,12 +4,8 @@ const Narration := preload("res://src/story/narration.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const SteadyBeat := preload("res://src/story/steady_beat.gd")
-const RegionMap := preload("res://src/world/region_map.gd")
+const GameState := preload("res://src/game/game_state.gd")
 const SENTENCE_END := "[.!?](\\s|$)"
-## On the 8 × 6 test map no seed of tools/print_stories.gd tells a steady beat, so the
-## steady beat test plays on a larger map.
-const STEADY_COLUMNS := 16
-const STEADY_ROWS := 12
 
 
 ## Issue #302: under the lifespan rule most regions reach their food within one skip and
@@ -32,15 +28,28 @@ func test_no_passage_is_empty() -> void:
 ## their numbers stayed as they were." A steady beat never tells of a region whose
 ## numbers the passage already told.
 func test_a_steady_beat_does_not_say_twice_that_numbers_held() -> void:
-	RegionMap.use_size(STEADY_COLUMNS, STEADY_ROWS)
-	var told_steady := 0
 	for game: Array in _games():
 		var turns: Array[Dictionary] = PlayedGames.plain_turns(game[0], game[1])
 		for turn: int in PrintStories.STORY_TURNS:
 			for passage: Array[Dictionary] in turns[turn + 1]["passages"]:
-				told_steady += _check_steady(passage, game[0])
-	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
-	assert_true(told_steady > 0, "no seed told a steady beat")
+				_check_steady(passage, game[0])
+
+
+## An empty passage gets the steady beat of a held region whose numbers stayed level, so
+## the thread is not dead text. Since the home biome is open from the start (issue #413),
+## no game of tools/print_stories.gd tells one, on the test map or on 16 × 12: their
+## passages are never empty, and many lands share the home biome's name.
+func test_an_empty_passage_gets_the_steady_beat_of_a_level_region() -> void:
+	var game := GameState.new_game(42, true)
+	var start: int = game.start_region
+	game.populations = {start: 1000}
+	var narration: RefCounted = game.narration
+	narration._before = {start: 1000}
+	var beats := SteadyBeat.filling(narration, game, [] as Array[Dictionary])
+	assert_eq(beats.size(), 1, "one steady beat")
+	if beats.size() == 1:
+		assert_eq(beats[0]["thread"], SteadyBeat.THREAD)
+		assert_eq(beats[0]["subject"], start)
 
 
 ## The steady beats of the passage, after checking that none repeats a numbers beat.
