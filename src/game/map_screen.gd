@@ -191,6 +191,8 @@ func _ready() -> void:
 	add_child(_hints)
 	%HintButton.pressed.connect(_toggle_cover.bind(_hints))
 	_hints.line_chosen.connect(_on_hint_line_chosen)
+	# _toggle_cover hides every cover, this page too, before the Map guide opens.
+	_hints.map_guide_chosen.connect(_toggle_cover.bind(_legend))
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
@@ -600,6 +602,7 @@ func _show_game(animate: bool) -> void:
 func _show_hints() -> void:
 	%EvolveBadge.visible = TurnHint.can_evolve(_game)
 	_hints.show_sections(Happening.sections(_game))
+	_hints.show_how_it_works(Happening.how_it_works(_game))
 	%HintDot.visible = not TurnHint.all(_game).is_empty()
 
 

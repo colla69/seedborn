@@ -94,6 +94,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"after": _press.bind("%HintButton", FullScreenSheet.FADE_SECONDS)
 		},
 		{
+			"name": "how it works",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _open_how_it_works
+		},
+		{
 			"name": "intro",
 			"scene": MapScreenScene,
 			"setup": on_game,
@@ -175,6 +181,14 @@ func _open_menu(screen: Control, game: RefCounted) -> void:
 func _press(screen: Control, button: String, slide_seconds: float) -> void:
 	screen.get_node(button).pressed.emit()
 	await screen.get_tree().create_timer(slide_seconds + 0.1).timeout
+
+
+## What's happening? on How it works, with the longest answer open.
+func _open_how_it_works(screen: Control) -> void:
+	await _press(screen, "%HintButton", FullScreenSheet.FADE_SECONDS)
+	var page: Control = screen.get_node("HintPanel")
+	page.show_how_it_works_page()
+	page.toggle_answer(page.questions()[0])
 
 
 func test_the_debug_screen_fits_a_phone() -> void:
