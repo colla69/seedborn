@@ -1,6 +1,6 @@
 ## The lands a trait opens, as the story tells them: the biomes of game.opens_ground()
-## that the species lives in nowhere yet. The start region's biome is open without a
-## trait, so a trait that opens the rest of it opens no new land to tell. Call it before
+## that the species lives in nowhere yet. The home biome is open without a trait, so no
+## trait opens it as a new land to tell. Call it before
 ## the trait is the species', since opens_ground() leaves out the biomes already open.
 ##
 ##   var lands := TraitLands.told(game, "burrow_claws")  # "the Deep Caves", or ""

@@ -289,6 +289,12 @@ map at all.
   ice; a frozen one has ice down to the equator. The player can read it and plan
   ("toward the equator for warmth"). Logic for the player, not realism for its own sake.
 - The globe draws the same layers, so the globe page shows the world the player plays on.
+- **Where life starts** (decided 13 Dec 2026, on PR #434): among the biomes whose
+  tier 1 traits fit best, the seed picks one, each with the same chance. Then it picks a
+  hex inside that biome, whose neighbours all share it, or any hex of it if none is
+  inside. So starts vary across biomes, and the species never starts squeezed against a
+  pole. Picking among inner hexes of all tied biomes at once made nearly every start
+  the Plains, the largest land biome.
 - The map zooms with a pinch. Far out it shows only biome colours and where the species
   lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
   towns. Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
@@ -497,6 +503,18 @@ of this section, they win.
     looks drawn, not tiled. It is worked out from the neighbours, so when an event changes
     a hex (lava turning sea into land) the coast redraws itself. A new biome needs only a
     height and a material, not a border for every pair.
+  - **The target picture** (approved 13 Dec 2026, after the first round of look issues
+    missed): `research/map-look-target.jpg`, one phone screen zoomed in. Every map-look
+    issue aims at it. What it shows: no hex grid inside the land, the grid only on the
+    tapped hex; smooth coasts with a sand strip and soft foam lines; a sea that fades
+    from shallow to deep with no seams; forests made of trees, not a fill; highland
+    cliffs lit from the top left with a soft shadow at the foot; props on every biome;
+    soft light and no dark outlines. Drawn outside the game; its colours are one water
+    and carbon planet.
+    Where it differs from the lines above, the picture wins: growth on the plains stands
+    in dense stands spanning several hexes, like the forests in the picture, not only a
+    few props per hex; lines between biomes are smooth curves with no sharp corners; and
+    nothing draws a dark line, not even at the map's rim.
 - **The globe page tells about the planet** (decided 12 Dec 2026). Under the turning
   globe, which is smaller to make room, the page scrolls down through:
   - the planet's five conditions (temperature, light, gravity, radiation, air), each as

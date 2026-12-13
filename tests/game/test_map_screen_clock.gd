@@ -23,7 +23,7 @@ func test_the_chosen_speed_is_marked_and_the_others_are_not() -> void:
 
 func test_the_clock_runs_while_history_is_open() -> void:
 	var game := GameState.new_game(42, true)
-	game.events[0]["regions"].erase(4)
+	game.events[0]["regions"].erase(game.start_region)
 	var screen := _open_answered(game)
 	_press(screen, GameClock.SPEED_10X)
 	screen.get_node("%HistoryButton").pressed.emit()
@@ -73,7 +73,7 @@ func test_the_intro_holds_the_clock() -> void:
 
 func test_the_globe_opens_over_the_map_and_the_clock_runs_on() -> void:
 	var game := GameState.new_game(42, true)
-	game.events[0]["regions"].erase(4)
+	game.events[0]["regions"].erase(game.start_region)
 	var screen := _open_answered(game)
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
@@ -93,7 +93,7 @@ func test_the_globe_opens_over_the_map_and_the_clock_runs_on() -> void:
 
 func test_the_globe_over_the_map_hides_it_behind_an_opaque_background() -> void:
 	var game := GameState.new_game(42, true)
-	game.events[0]["regions"].erase(4)
+	game.events[0]["regions"].erase(game.start_region)
 	var screen := _open_answered(game)
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
@@ -106,7 +106,7 @@ func test_the_globe_over_the_map_hides_it_behind_an_opaque_background() -> void:
 
 func test_a_choice_that_opens_closes_the_globe() -> void:
 	var game := GameState.new_game(42, true)
-	game.events[0]["regions"].erase(4)
+	game.events[0]["regions"].erase(game.start_region)
 	var screen := _open_answered(game)
 	_press(screen, GameClock.SPEED_10X)
 	screen.get_node("%GlobeButton").pressed.emit()
@@ -131,8 +131,8 @@ func test_a_long_frame_passes_no_more_than_a_short_one() -> void:
 func test_a_choice_that_opens_stops_the_rest_of_the_time() -> void:
 	var game := GameState.new_game(42, true)
 	# Seed 42's species cannot flee its first volcano, and would die under it before the
-	# next choice: the volcano misses its start region 4.
-	game.events[0]["regions"].erase(4)
+	# next choice: the volcano misses its start region.
+	game.events[0]["regions"].erase(game.start_region)
 	var screen := _open_answered(game)
 	_press(screen, GameClock.SPEED_10X)
 	var skips := 50

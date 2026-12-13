@@ -40,6 +40,7 @@ func test_rounding_keeps_whole_hundreds() -> void:
 ## the tier prices of #312, so the numbers are a snapshot of the new path. Measured again on
 ## 13 Dec 2026 on the tests' 8 × 6 map of #348, and again on 13 Dec 2026 after a Spread
 ## settles a patch of up to 3 hexes (#410): the group splits, so fewer individuals grow.
+## Measured again on 13 Dec 2026 after #413 opened the whole home biome.
 func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	var game: RefCounted = GameState.new_game(42, true)
 	# Records came after the scale; with every record paid the game plays as it did then.
@@ -57,8 +58,9 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 		)
 	assert_eq(pressure, 0)
 	# Measured again on 13 Dec 2026 after the start biome and region became seeded picks
-	# (#424). From that start the scripted species dies out before turn 10.
-	assert_eq(gained, 24)
-	assert_eq(game.evolution_points, 2)
-	assert_eq(game.total_population(), 0)
-	assert_eq(game.populations.size(), 0)
+	# (#424), and again after the merge of dev on 14 Dec 2026, with osmosis (#405) and the
+	# open home biome (#413): from that start the species now lives through turn 10.
+	assert_eq(gained, 145)
+	assert_eq(game.evolution_points, 38)
+	assert_eq(game.total_population(), 22400)
+	assert_eq(game.populations.size(), 19)

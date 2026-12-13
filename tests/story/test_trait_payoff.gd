@@ -2,27 +2,19 @@ extends "res://tests/test_case.gd"
 
 const PlayedGames := preload("res://tests/played_games.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
-const RegionMap := preload("res://src/world/region_map.gd")
 
-## On the 8 × 6 test map no game of the scripted play has a held land that a trait lifts
-## to growth fit, so this test plays on a larger map. 16 × 12 opens the thread in seed 4.
-const COLUMNS := 16
-const ROWS := 12
-const SEEDS := 20
+## Since the home biome is open from the start (issue #413), seed 18 opened the thread on
+## the 8 × 6 test map. Since the start biome and region are seeded picks (#424), no seed
+## from 0 to 177 opens it within TURNS turns, and seed 178 does, on turn 4. The test checks
+## that seed alone, so it does not play 178 games.
+const OPENING_SEED := 178
 const TURNS := 10
 
 
 ## The thread of a trait paying off opens in some game of the scripted play, so it is not
-## dead text. Plays its own games: the shared PlayedGames are on the test map.
+## dead text.
 func test_the_trait_payoff_thread_opens_in_some_game() -> void:
-	RegionMap.use_size(COLUMNS, ROWS)
-	var opened_in := -1
-	for seed_value: int in SEEDS:
-		if _opens_trait_payoff(seed_value):
-			opened_in = seed_value
-			break
-	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
-	assert_true(opened_in >= 0, "trait_payoff never opened")
+	assert_true(_opens_trait_payoff(OPENING_SEED), "trait_payoff never opened")
 
 
 static func _opens_trait_payoff(seed_value: int) -> bool:

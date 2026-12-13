@@ -7,6 +7,7 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
 const MADE_UP_ID := "test_fins_1"
 const MADE_UP_EP := 3
@@ -14,7 +15,7 @@ const MADE_UP_EP := 3
 
 func test_a_generated_trait_opens_its_biome() -> void:
 	var game := _game()
-	var neighbor: int = game.region_map.regions[game.start_region]["neighbors"][0]
+	var neighbor := BoxedIn.foreign_neighbor(game, game.start_region)
 	var biome: String = game.region_map.regions[neighbor]["biome"]
 	game.opened_by[biome] = []
 	game.tree.append(_made_up({"opens": [biome]}))
@@ -57,7 +58,8 @@ func test_a_generated_trait_gives_its_ep_each_turn() -> void:
 
 
 func test_the_way_out_hint_names_a_generated_opener() -> void:
-	var game := _game()
+	# The hint shows only while every neighbour is closed, so the home touches no home biome.
+	var game := _game(BoxedIn.seeds(1)[0])
 	var neighbor: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	game.opened_by = {}
 	game.tree.append(_made_up({"opens": [game.region_map.regions[neighbor]["biome"]]}))
@@ -67,7 +69,7 @@ func test_the_way_out_hint_names_a_generated_opener() -> void:
 func test_a_rival_with_a_generated_opener_may_enter_its_biome() -> void:
 	var game := _game()
 	var rival: Dictionary = game.rivals[0]
-	var region: int = game.region_map.regions[rival["home"]]["neighbors"][0]
+	var region := _neighbor_of_another_biome(game, rival["home"])
 	game.opened_by = {}
 	game.tree.append(_made_up({"opens": [game.region_map.regions[region]["biome"]]}))
 	assert_true(not RivalTurn.is_open(game, 0, region), "open before the trait")
@@ -100,13 +102,22 @@ func test_the_story_tells_a_predator_warded_off_by_a_generated_trait() -> void:
 	assert_true(EnemyFacts.holds("predator_warded", game, region, {}, {}), "after")
 
 
-func _game() -> RefCounted:
-	var game := GameState.new_game(42, true)
+func _game(seed_value: int = 42) -> RefCounted:
+	var game := GameState.new_game(seed_value, true)
 	game.pending_choice = GameState.NO_CHOICE
 	game.evolution_points = 100
 	# Only the made-up trait, so no generated trait of the game opens or protects too.
 	game.tree = game.tree.filter(func(entry: Dictionary) -> bool: return entry["tier"] == 0)
 	return game
+
+
+## A rival may always enter its home biome, so the test needs a neighbour of another one.
+static func _neighbor_of_another_biome(game: RefCounted, home: int) -> int:
+	var biome: String = game.region_map.regions[home]["biome"]
+	for neighbor: int in game.region_map.regions[home]["neighbors"]:
+		if game.region_map.regions[neighbor]["biome"] != biome:
+			return neighbor
+	return GameState.NO_REGION
 
 
 static func _made_up(effects: Dictionary) -> Dictionary:
