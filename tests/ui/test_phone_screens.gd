@@ -575,6 +575,8 @@ func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> v
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
 		var board: Control = screen.get_node("%Board")
+		# Zoomed out, the whole test map shows, so every badge does.
+		board.zoom_to(0.0, board.size / 2.0)
 		var label := "seed %d" % seed_value
 		var visible := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
 		assert_eq(board.predators.size(), game.predators.size(), label)

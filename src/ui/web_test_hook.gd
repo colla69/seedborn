@@ -63,7 +63,12 @@ static func state_of(screen: Control) -> Dictionary:
 	var scroll_node := screen.find_child("Scroll", true, false) as ScrollContainer
 	if scroll_node != null:
 		scroll = [scroll_node.scroll_horizontal, scroll_node.scroll_vertical]
-	return {"screen": String(screen.name), "scroll": scroll, "buttons": buttons}
+	var state := {"screen": String(screen.name), "scroll": scroll, "buttons": buttons}
+	# The map's zoom, as its hex radius in viewport pixels, so a test can see a pinch work.
+	var board := screen.find_child("Board", true, false)
+	if board != null and "zoom_radius" in board:
+		state["zoom"] = board.get("zoom_radius")
+	return state
 
 
 ## Viewport pixels to CSS pixels: the stretch to window pixels, then the device pixel ratio.

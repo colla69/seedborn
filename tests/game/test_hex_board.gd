@@ -155,3 +155,138 @@ func _board_with(biomes: Dictionary) -> Control:
 	var board: Control = HexBoard.new()
 	board.setup(map, 42)
 	return board
+
+
+func test_the_zoom_stays_within_its_range() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	board.zoom_to(1000.0, Vector2(336, 350))
+	assert_eq(board.zoom_radius, HexBoard.ZOOM_MAX_RADIUS)
+	board.zoom_to(0.01, Vector2(336, 350))
+	assert_eq(board.zoom_radius, board.min_radius())
+	var map_width: float = RegionMap.columns * sqrt(3.0) * board.zoom_radius
+	assert_true(is_equal_approx(map_width, 672.0), "the map is %d px wide" % map_width)
+	board.free()
+
+
+func test_far_out_the_detail_is_off() -> void:
+	# On the game's map: the small test map is too narrow to zoom out that far.
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	var board := _sized_board(Vector2(672, 700))
+	assert_true(board.detailed(), "close up the board draws every detail")
+	board.zoom_to(HexBoard.DETAIL_RADIUS - 1.0, Vector2(336, 350))
+	assert_true(not board.detailed(), "far out the board drops the detail")
+	var fills_material: Material = board.get_child(0).material
+	board.zoom_to(HexBoard.DETAIL_RADIUS, Vector2(336, 350))
+	assert_true(board.detailed(), "from DETAIL_RADIUS on the detail is back")
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
+	assert_eq(fills_material, null)
+	board.free()
+
+
+func test_panning_east_past_the_last_column_shows_column_zero() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	var middle := board.size / 2.0
+	var last := RegionMap.columns * 2 - 1
+	board.focus(last)
+	assert_eq(board.region_at(middle), last)
+	board.pan(Vector2(-sqrt(3.0) * board.zoom_radius, 0))
+	assert_eq(board.region_at(middle), RegionMap.columns * 2 - RegionMap.columns)
+	board.free()
+
+
+## Across the north pole, above column 1 lie row 0's hexes half way round the planet. The
+## extra half hex east puts the board's center on one of them, not between two.
+func test_panning_north_past_row_zero_shows_row_zero_half_round_then_flips() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	var middle := board.size / 2.0
+	board.focus(1)
+	assert_true(not board.is_flipped(), "the map itself is north up")
+	board.pan(Vector2(-sqrt(3.0) / 2.0, 1.5) * board.zoom_radius)
+	assert_eq(board.region_at(middle), 1 + floori(RegionMap.columns / 2.0))
+	assert_true(board.is_flipped(), "the view turned upside down")
+	board.pan(Vector2(0, 1.5 * board.zoom_radius))
+	var row := floori(board.region_at(middle) / float(RegionMap.columns))
+	assert_eq(row, 1)
+	board.free()
+
+
+func test_panning_south_past_the_last_row_flips_too() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	board.focus(RegionMap.columns * RegionMap.rows - 1)
+	assert_true(not board.is_flipped(), "the map itself is north up")
+	board.pan(Vector2(0, -1.5 * board.zoom_radius))
+	assert_true(board.is_flipped(), "past the south pole it turns")
+	board.free()
+
+
+func test_the_compass_turns_north_up_with_the_same_hex_in_the_center() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	var middle := board.size / 2.0
+	board.focus(2)
+	board.pan(Vector2(0, 3.0 * board.zoom_radius))
+	assert_true(board.is_flipped(), "flipped past the pole")
+	var shown: int = board.region_at(middle)
+	board.get_node("CompassButton").pressed.emit()
+	assert_true(not board.is_flipped(), "north up again")
+	assert_eq(board.region_at(middle), shown)
+	board.free()
+
+
+func test_a_hex_on_a_flipped_view_is_found_where_it_is_drawn() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	board.focus(3)
+	board.pan(Vector2(0, 3.0 * board.zoom_radius))
+	var id: int = board.region_at(board.size / 2.0)
+	assert_true(id >= 0, "a hex in the middle")
+	var center: Vector2 = board.center_of(id)
+	assert_true(Rect2(Vector2.ZERO, board.size).has_point(center), "drawn on the board")
+	assert_eq(board.region_at(center), id)
+	board.free()
+
+
+## Across each drawn side of a hex lies the hex the map puts across that side, also on a
+## flipped view, where the copies are upside down.
+func test_on_a_flipped_view_each_side_faces_its_map_neighbour() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	board.focus(3)
+	board.pan(Vector2(0, 3.0 * board.zoom_radius))
+	assert_true(board.is_flipped(), "flipped past the pole")
+	var on_board := Rect2(Vector2.ZERO, board.size)
+	var checked := 0
+	for hex: Dictionary in board.visible_hexes():
+		var id: int = hex["id"]
+		var center: Vector2 = hex["center"]
+		var outline := HexBoard.corners(center, board.zoom_radius)
+		for side: int in HexBoard.SIDE_NEIGHBOURS.size():
+			var neighbour := HexBoard.neighbour_across(id, side)
+			var drawn: int = board.drawn_side(side, center)
+			var middle := (outline[drawn] + outline[drawn + 1]) / 2.0
+			var across := center + (middle - center) * 2.0
+			if neighbour < 0 or not on_board.has_point(center) or not on_board.has_point(across):
+				continue
+			assert_eq(board.region_at(across), neighbour)
+			checked += 1
+	assert_true(checked > 0, "some sides were checked")
+	board.free()
+
+
+func test_close_up_fewer_than_sixty_hexes_are_drawn_on_a_phone() -> void:
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	# At most the board's size on a 720×1280 phone: the width less the margins, and the
+	# height under the top bar.
+	var board := _sized_board(Vector2(672, 900))
+	board.focus(RegionMap.columns * 20 + 30)
+	var drawn: int = board.visible_hexes().size()
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
+	assert_true(drawn < 60, "%d hexes drawn" % drawn)
+	board.free()
+
+
+func _sized_board(board_size: Vector2) -> Control:
+	var map := RegionMap.new()
+	for id: int in RegionMap.columns * RegionMap.rows:
+		map.regions.append({"id": id, "biome": "ocean"})
+	var board: Control = HexBoard.new()
+	board.setup(map, 42)
+	board.size = board_size
+	return board

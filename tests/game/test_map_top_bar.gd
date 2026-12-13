@@ -16,7 +16,7 @@ const SCRIPTED_TURNS := 20
 
 
 ## On seed 5 after SCRIPTED_TURNS turns, with the story strip and Info in their own rows,
-## the board is still tall enough that only its width limits the hexes.
+## the board still shows at least three rows of hexes at the opening zoom.
 func test_the_top_bar_leaves_the_board_room() -> void:
 	var game := GameState.new_game(5, true)
 	for turn: int in SCRIPTED_TURNS:
@@ -24,9 +24,8 @@ func test_the_top_bar_leaves_the_board_room() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var board: Control = Phone.screen_of(phone).get_node("%Board")
-	var hex_width: float = board.hex_rect(0).size.x
-	var full_width: float = board.size.x / board.width_in_hexes()
-	assert_true(is_equal_approx(hex_width, full_width), "hexes %d px wide" % hex_width)
+	var hex_height: float = board.hex_rect(0).size.y
+	assert_true(board.size.y >= hex_height * 3.0, "board %d px tall" % board.size.y)
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()
 

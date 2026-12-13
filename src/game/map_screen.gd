@@ -148,6 +148,7 @@ func _ready() -> void:
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biome_names[biome["id"]] = biome["name"]
 	_board.setup(_game.region_map, _game.world_seed)
+	_board.focus(_home_region())
 	_board.region_tapped.connect(_on_region_tapped)
 	DragScroll.attach(%InfoScroll)
 	%Column.minimum_size_changed.connect(_fit_info_box)
@@ -466,12 +467,23 @@ func _voice() -> Node:
 	return get_tree().root.get_node(VOICE_AUTOLOAD)
 
 
+## The region the map opens on: the start region while the species lives there, otherwise
+## the first region it lives in.
+func _home_region() -> int:
+	if _game.populations.is_empty() or _game.populations.has(_game.start_region):
+		return _game.start_region
+	var ids: Array = _game.populations.keys()
+	ids.sort()
+	return ids[0]
+
+
 ## Highlights a region chosen in the history and tells about it. A region with a
 ## population is selected, as a tap selects it. One without is only drawn as selected, so
 ## the player sees where it lies, and the next tap on the board starts afresh.
 func _show_region(region_id: int) -> void:
 	_target = -1
 	_selected = region_id if _game.populations.has(region_id) else -1
+	_board.focus(region_id)
 	_show_selection()
 	if _selected < 0:
 		_board.show_selection(region_id, [] as Array[int])

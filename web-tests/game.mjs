@@ -88,3 +88,57 @@ export async function drag(page, from, to, steps = 12) {
   }
   await fire("touchend", points[points.length - 1]);
 }
+
+// Two fingers around center, from apart px apart to together px apart, the way a phone
+// sends a pinch. As drag: Chromium through its debugging protocol, WebKit with
+// document.createTouch, or the mouse wheel where WebKit has no touches.
+export async function pinch(page, center, apart, together, steps = 12) {
+  const fingers = [];
+  for (let i = 0; i <= steps; i++) {
+    const half = (apart + ((together - apart) * i) / steps) / 2;
+    fingers.push([
+      { x: center.x - half, y: center.y, id: TOUCH_ID },
+      { x: center.x + half, y: center.y, id: TOUCH_ID + 1 },
+    ]);
+  }
+  if (page.context().browser().browserType().name() === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await send("touchStart", fingers[0]);
+    for (const step of fingers.slice(1)) {
+      await send("touchMove", step);
+      await page.waitForTimeout(16);
+    }
+    await send("touchEnd", []);
+    return;
+  }
+  const canTouch = await page.evaluate(() => typeof document.createTouch === "function");
+  if (!canTouch) {
+    await page.mouse.move(center.x, center.y);
+    for (let i = 0; i < steps; i++) {
+      await page.mouse.wheel(0, together < apart ? 100 : -100);
+      await page.waitForTimeout(16);
+    }
+    return;
+  }
+  const fire = (type, step) =>
+    page.evaluate(
+      ({ type, step }) => {
+        const canvas = document.querySelector("canvas");
+        const touches = step.map((p) => document.createTouch(window, canvas, p.id, p.x, p.y, p.x, p.y));
+        const list = type === "touchend" ? document.createTouchList() : document.createTouchList(...touches);
+        const event = new TouchEvent(type, {
+          touches: list, targetTouches: list, changedTouches: document.createTouchList(...touches),
+          bubbles: true, cancelable: true,
+        });
+        canvas.dispatchEvent(event);
+      },
+      { type, step },
+    );
+  await fire("touchstart", fingers[0]);
+  for (const step of fingers.slice(1)) {
+    await fire("touchmove", step);
+    await page.waitForTimeout(16);
+  }
+  await fire("touchend", fingers[fingers.length - 1]);
+}

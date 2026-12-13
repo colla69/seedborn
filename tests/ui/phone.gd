@@ -73,7 +73,13 @@ static func hexes_under_the_story(screen: Control, game: RefCounted) -> Array[in
 		for region_id: int in game.region_map.regions.size():
 			var hex: Rect2 = board.hex_rect(region_id)
 			hex.position += board.global_position
-			if hex.intersects(panel.get_global_rect()) and not covered.has(region_id):
+			# The board clips its hexes, so only the part on it shows.
+			hex = hex.intersection(board.get_global_rect())
+			if (
+				hex.has_area()
+				and hex.intersects(panel.get_global_rect())
+				and not covered.has(region_id)
+			):
 				covered.append(region_id)
 	return covered
 
