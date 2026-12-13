@@ -503,6 +503,14 @@ of this section, they win.
     looks drawn, not tiled. It is worked out from the neighbours, so when an event changes
     a hex (lava turning sea into land) the coast redraws itself. A new biome needs only a
     height and a material, not a border for every pair.
+  - **The target picture** (approved 13 Dec 2026, after the first round of look issues
+    missed): `research/map-look-target.jpg`, one phone screen zoomed in. Every map-look
+    issue aims at it. What it shows: no hex grid inside the land, the grid only on the
+    tapped hex; smooth coasts with a sand strip and soft foam lines; a sea that fades
+    from shallow to deep with no seams; forests made of trees, not a fill; highland
+    cliffs lit from the top left with a soft shadow at the foot; props on every biome;
+    soft light and no dark outlines. Drawn outside the game; its colours are one water
+    and carbon planet.
 - **The globe page tells about the planet** (decided 12 Dec 2026). Under the turning
   globe, which is smaller to make room, the page scrolls down through:
   - the planet's five conditions (temperature, light, gravity, radiation, air), each as
