@@ -7,12 +7,15 @@ const GameState := preload("res://src/game/game_state.gd")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
-const SEEDS: Array[int] = [1, 7, 42, 99]
+## Seeds whose home touches only other biomes: the hint shows only while every neighbour
+## is closed.
+const SEED_COUNT := 4
 
 
 func test_selecting_home_in_a_new_game_names_a_trait_to_evolve_now() -> void:
-	for seed_value: int in SEEDS:
+	for seed_value: int in BoxedIn.seeds(SEED_COUNT):
 		var game := GameState.new_game(seed_value, true)
 		var screen := _open_screen(game)
 		var label := "seed %d" % seed_value
@@ -27,7 +30,7 @@ func test_selecting_home_in_a_new_game_names_a_trait_to_evolve_now() -> void:
 
 
 func test_the_hint_is_gone_once_a_neighbour_is_open() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var screen := _open_screen(game)
 	var named: Dictionary = TurnHint.way_out(game, game.start_region)
 	assert_true(game.unlock(named["id"]), "the named trait unlocks")
@@ -37,7 +40,7 @@ func test_the_hint_is_gone_once_a_neighbour_is_open() -> void:
 
 
 func test_the_hint_shows_only_while_home_is_selected() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var screen := _open_screen(game)
 	var hint: Button = screen.get_node("%WayOutHint")
 	assert_true(not hint.visible, "nothing selected")
@@ -48,7 +51,7 @@ func test_the_hint_shows_only_while_home_is_selected() -> void:
 
 
 func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var map := Phone.screen_of(phone)
