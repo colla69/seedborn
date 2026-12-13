@@ -223,6 +223,10 @@ class Swatch:
 	## draws the selected hex.
 	var lift := false
 	var shadow := CLEAR
+	## The dot the board draws far out where the species lives.
+	var dot := CLEAR
+	## The compass needle over the hex, its north half in this color.
+	var compass := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -273,6 +277,10 @@ class Swatch:
 			var shrink_half := Vector2.ONE * radius * HexBoard.SHRINK_SIZE
 			var shrink_center := center + HexBoard.SHRINK_OFFSET * radius
 			HexBoard.draw_shrink(self, Rect2(shrink_center - shrink_half, shrink_half * 2.0))
+		if dot.a > 0.0:
+			draw_circle(center, radius * HexBoard.DOT_SIZE, dot)
+		if compass.a > 0.0:
+			HexBoard.CompassButton.draw_needle(self, center, radius * 0.8, true)
 
 	func _draw_shared(center: Vector2, radius: float) -> void:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)

@@ -14,11 +14,13 @@ const float PATTERN_SIZE = 40.0;
 uniform vec2 biome_offsets[11];
 // Seconds that waves and lava have moved. The board stops it while the game is paused.
 uniform float flow_time = 0.0;
+// The board's pan in board pixels, so the pattern moves with the hexes.
+uniform vec2 view_offset = vec2(0.0);
 
 varying vec2 board_position;
 
 void vertex() {
-	board_position = VERTEX;
+	board_position = VERTEX + view_offset;
 }
 
 float hash(vec2 p) {

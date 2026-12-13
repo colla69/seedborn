@@ -159,6 +159,7 @@ custom_minimum_size = Vector2(0, 255)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("2_board")
+metadata/pans_both_ways = true
 
 [node name="StoryStrip" type="PanelContainer" parent="Margin/Column"]
 unique_name_in_owner = true

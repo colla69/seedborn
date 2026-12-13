@@ -9,15 +9,14 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DebugScene := preload("res://src/main.tscn")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
-const GlobeParams := preload("res://src/render/globe_params.gd")
+const GlobeMap := preload("res://src/render/globe_map.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SCRIPTED_TURNS := 20
-## Values of the globe's shader that change with both the seed and Mild.
-const SHOWN_VALUES: Array[String] = ["noise_offset", "sea_color", "land_low_color", "haze_strength"]
 
 
 ## On seed 5 after SCRIPTED_TURNS turns, with the story strip and Info in their own rows,
-## the board is still tall enough that only its width limits the hexes.
+## the board still shows at least three rows of hexes at the opening zoom.
 func test_the_top_bar_leaves_the_board_room() -> void:
 	var game := GameState.new_game(5, true)
 	for turn: int in SCRIPTED_TURNS:
@@ -25,9 +24,8 @@ func test_the_top_bar_leaves_the_board_room() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var board: Control = Phone.screen_of(phone).get_node("%Board")
-	var hex_width: float = board.hex_rect(0).size.x
-	var full_width: float = board.size.x / board.width_in_hexes()
-	assert_true(is_equal_approx(hex_width, full_width), "hexes %d px wide" % hex_width)
+	var hex_height: float = board.hex_rect(0).size.y
+	assert_true(board.size.y >= hex_height * 3.0, "board %d px tall" % board.size.y)
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()
 
@@ -105,22 +103,19 @@ func test_the_globe_button_shows_the_games_own_planet_without_seed_controls() ->
 	root.add_child(screen)
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
-	assert_eq(_shown_values(globe), _expected_values(42, true))
-	assert_true(_shown_values(globe) != _expected_values(42, false), "the mild planet")
+	var shown := _shown_map(globe)
+	assert_eq(shown, GlobeMap.image(game.region_map, game.populations.keys()).get_data())
+	var harsh_planet := PlanetGenerator.generate(42, false)
+	var harsh_map := RegionMap.generate(42, harsh_planet)
+	assert_true(shown != GlobeMap.image(harsh_map).get_data(), "the mild planet")
 	for control: String in ["%SeedRow", "%NewSeedButton", "%MildToggle"]:
 		assert_true(not globe.get_node(control).is_visible_in_tree(), control)
 	screen.free()
 
 
-func _shown_values(globe: Control) -> Array:
+func _shown_map(globe: Control) -> PackedByteArray:
 	var material: ShaderMaterial = globe.get_node("%PlanetGlobe/Globe").material_override
-	return SHOWN_VALUES.map(func(key: String) -> Variant: return material.get_shader_parameter(key))
-
-
-func _expected_values(world_seed: int, mild: bool) -> Array:
-	var planet: Dictionary = PlanetGenerator.generate(world_seed, mild).to_dict()
-	var values := GlobeParams.params(planet, world_seed)
-	return SHOWN_VALUES.map(func(key: String) -> Variant: return values[key])
+	return (material.get_shader_parameter("biome_map") as ImageTexture).get_image().get_data()
 
 
 func test_the_seed_and_the_ep_breakdown_are_only_on_the_debug_screen() -> void:
