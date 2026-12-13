@@ -6,8 +6,9 @@
 shader_type canvas_item;
 
 const float PATTERN_STRENGTH = 0.15;
-// Board pixels per pattern unit.
-const float PATTERN_SIZE = 40.0;
+// Hex radii per pattern unit, so the texture sits on the land and grows with the hexes.
+// As big as 40 board pixels at HexBoard.DETAIL_RADIUS: 40.0 / 28.0.
+const float PATTERN_SIZE = 1.4285714;
 
 // One offset per biome index, from the world seed, so two planets never look stamped
 // from one tile. Index 10 is for biomes not in HexBoard.BIOME_COLORS.
@@ -16,13 +17,16 @@ uniform vec2 biome_offsets[11];
 uniform float flow_time = 0.0;
 // The board's pan in board pixels, so the pattern moves with the hexes.
 uniform vec2 view_offset = vec2(0.0);
+// The board's hex radius in pixels, so the pattern grows with the hexes when they zoom.
+uniform float zoom_radius = 1.0;
 // From 0 to 1, how strong the pattern shows: the board fades it in as it zooms closer.
 uniform float detail = 1.0;
 
+// The point on the map's plane, in hex radii.
 varying vec2 board_position;
 
 void vertex() {
-	board_position = VERTEX + view_offset;
+	board_position = (VERTEX + view_offset) / zoom_radius;
 }
 
 float hash(vec2 p) {
