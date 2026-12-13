@@ -11,6 +11,10 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
+const Records := preload("res://src/game/records.gd")
+const Sparks := preload("res://src/game/sparks.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 const URGENT := "urgent"
 const WARNING := "warning"
@@ -19,6 +23,11 @@ const INFO := "info"
 
 const MAX_WHY_LINES := 3
 const MAX_TRAIT_LINES := 2
+
+## The capstone trait of chapter 1 that opens chapter 2, in research/concept.md.
+const WAY_OUT_TRAIT := "Spark of Mind"
+## The question of How it works whose row opens the Map guide; its answer is empty.
+const MARKS_QUESTION := "What do the marks on the map mean?"
 
 ## Cause of death → the words a "why" line uses for it.
 const CAUSE_WORDS := {
@@ -47,6 +56,115 @@ static func sections(game: RefCounted) -> Array[Dictionary]:
 		_section("do", "What can I do?", _do_lines(game, names)),
 	]
 	return all.filter(func(section: Dictionary) -> bool: return not section["lines"].is_empty())
+
+
+## The questions of "How it works" in page order, as {"question", "answer"}: the rules in
+## 2 or 3 short sentences, with the numbers of the code and of this game. The last one,
+## MARKS_QUESTION, has no answer: its row opens the Map guide.
+static func how_it_works(game: RefCounted) -> Array[Dictionary]:
+	return [
+		_question("What is EP and how do I get more?", _ep_answer(game)),
+		_question("What does fit mean?", _fit_answer(game)),
+		_question(
+			"Why do regions shrink?",
+			(
+				(
+					"Below %d%% fit the land cannot feed everyone, and the hungry die. "
+					+ "Events, predators and rivals take their share too."
+				)
+				% GameState.GROWTH_FIT
+			)
+		),
+		_question("What do rivals want?", _rival_answer()),
+		_question(
+			"What happens in an event?",
+			(
+				(
+					"You learn of an event %s before it strikes, and where it hits it kills and "
+					+ "cuts births. Move away in time, or stay: each region that lives through it "
+					+ "pays %d EP."
+				)
+				% [GameState.years_text(GameState.ANNOUNCE_TURNS), GameState.EVENT_SURVIVAL_POINTS]
+			)
+		),
+		_question(
+			"How do I get off this planet?",
+			(
+				(
+					"Evolve the %s, the trait at the top of the tree, after brain and sense traits. "
+					+ "It opens chapter 2, where your people build camps and towns and, in the end, "
+					+ "leave the planet. It is not in the tree of this early build yet."
+				)
+				% WAY_OUT_TRAIT
+			)
+		),
+		_question(MARKS_QUESTION, ""),
+	]
+
+
+static func _question(question: String, answer: String) -> Dictionary:
+	return {"question": question, "answer": answer}
+
+
+static func _ep_answer(game: RefCounted) -> String:
+	var last_step := 0
+	for payment: Dictionary in game.last_step_points:
+		last_step += payment["amount"]
+	return (
+		(
+			"Every %s pays %d EP, 1 more for each region you hold, and more where the fit is "
+			+ "below %d%%. A region that lives through an event pays %d, a population record "
+			+ "%d, and a spark %d, or %d where you barely fit. Last step you earned %d."
+		)
+		% [
+			GameState.years_text(1),
+			GameState.BASE_POINTS,
+			GameState.GROWTH_FIT,
+			GameState.EVENT_SURVIVAL_POINTS,
+			Records.POINTS,
+			Sparks.POINTS,
+			Sparks.HARSH_POINTS,
+			last_step
+		]
+	)
+
+
+## The three stats the land of the best held region weighs most; the start region when the
+## species holds none.
+static func _fit_answer(game: RefCounted) -> String:
+	var best: int = game.start_region
+	for region_id: int in game.populations:
+		if not game.populations.has(best) or game.fit(region_id) > game.fit(best):
+			best = region_id
+	var values: Array = [
+		GameState.FIT_MAX, TurnHint.region_name(game, best, TurnHint.biome_names())
+	]
+	for stat: Dictionary in StatScore.heaviest(StatScore.GROWTH, game.weights_of(best), 3):
+		values.append(stat["name"])
+	return (
+		(
+			"Fit runs from 0 to %d: your species' stats, weighed by the land. "
+			+ "In %s, your best land, %s, %s and %s weigh most."
+		)
+		% values
+	)
+
+
+static func _rival_answer() -> String:
+	return (
+		(
+			"Rivals grew from the same seed as you, and they spread and fight for land too. "
+			+ "A rival that shares %d of its %d highest stats with yours fights you, and the "
+			+ "stats decide who wins; one that shares fewer lives beside you. "
+			+ "Every %s, each rival spreads into free land with a %d%% chance."
+		)
+		% [
+			Niche.NEIGHBOUR_MAX_SHARED + 1,
+			Niche.SIZE,
+			GameState.years_text(1),
+			GameState.RIVAL_SPREAD_PERCENT
+		]
+	)
 
 
 static func _section(id: String, title: String, lines: Array[Dictionary]) -> Dictionary:
