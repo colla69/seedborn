@@ -9,8 +9,7 @@
 extends RefCounted
 
 const PALETTES := {
-	"plains":
-	[Color("4f7a4a"), Color("648f55"), Color("7fb069"), Color("9cc77a"), Color("bbdb92")],
+	"plains": [Color("4f7a4a"), Color("648f55"), Color("7fb069"), Color("9cc77a"), Color("bbdb92")],
 	"highlands":
 	[Color("6e5f4c"), Color("887660"), Color("a39171"), Color("bcac8a"), Color("d4c7a8")],
 	"deep_caves":
@@ -31,7 +30,9 @@ const PALETTES := {
 	[Color("a6844a"), Color("c09e5a"), Color("d8b86a"), Color("e6cd8a"), Color("f1e0ae")],
 }
 ## For a biome with no palette: plain greys around HexBoard.UNKNOWN_BIOME_COLOR.
-const UNKNOWN := [Color("555555"), Color("6a6a6a"), Color("808080"), Color("989898"), Color("b0b0b0")]
+const UNKNOWN := [
+	Color("555555"), Color("6a6a6a"), Color("808080"), Color("989898"), Color("b0b0b0")
+]
 ## The most tones a palette has, and the shader's slots per biome.
 const MAX_TONES := 5
 
