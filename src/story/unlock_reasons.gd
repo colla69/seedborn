@@ -2,7 +2,7 @@
 ## as the answer to something that happened (issue #185). Each reason is a fact of the game,
 ## never a guess, so the book never claims a reason the game does not support:
 ## - "opens": the id of a region next to one they hold, closed to them, that the trait opens,
-##   and "opens_name", its name as HomeLands.wanted_name() tells it;
+##   and "opens_name", its name;
 ## - "hunters": the id of a region they hold whose predators the trait protects against.
 ## Regions are told by id, since two lands of one biome share a name (issue #185, seed 12).
 ## A reason that does not hold is left out. No event is a reason, since fit ignores events
@@ -12,7 +12,6 @@
 ##   var why := UnlockReasons.of(game, "squat_shell")   # {"hunters": 3}
 extends RefCounted
 
-const HomeLands := preload("res://src/story/home_lands.gd")
 const NONE := -1
 
 
@@ -21,7 +20,7 @@ static func of(game: RefCounted, trait_id: String) -> Dictionary:
 	var opens := _land_opened(game, trait_id)
 	if opens != NONE:
 		why["opens"] = opens
-		why["opens_name"] = HomeLands.wanted_name(game, opens)
+		why["opens_name"] = game._region_names[opens]
 	var hunters := _hunters_warded(game, trait_id)
 	if hunters != NONE:
 		why["hunters"] = hunters

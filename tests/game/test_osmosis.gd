@@ -6,6 +6,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 
 const FULL := GameState.MAX_POPULATION
@@ -86,14 +87,16 @@ func test_no_claim_into_closed_rival_or_event_regions() -> void:
 	var neighbours := _neighbours(game, middle)
 	neighbours.erase(game.start_region)
 	game.populations = {middle: FULL}
-	var closed := neighbours[0]
+	# The home biome is always open, so the closed one is of another biome.
+	var closed := BoxedIn.foreign_neighbor(game, middle)
+	neighbours.erase(closed)
 	var biome: String = game.region_map.regions[closed]["biome"]
 	game.opened_by[biome] = []
-	var rival := neighbours[1]
+	var rival := neighbours[0]
 	game.rivals[0]["populations"] = {rival: 1000}
 	var event_id: String = game.event_types.keys()[0]
-	var announced := neighbours[2]
-	var striking := neighbours[3]
+	var announced := neighbours[1]
+	var striking := neighbours[2]
 	game.events = [
 		_event(event_id, game.turn + 1, announced),
 		_event(event_id, game.turn, striking),

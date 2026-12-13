@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
 
 func test_an_announced_event_on_a_held_region_comes_first() -> void:
@@ -126,7 +127,7 @@ func _name(game: RefCounted, region_id: int) -> String:
 
 
 func test_way_out_names_no_trait_the_species_cannot_pay_for() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var start: int = game.start_region
 	assert_true(not TurnHint.way_out(game, start).is_empty(), "the start pays for an opener")
 	game.evolution_points = 0
