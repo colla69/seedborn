@@ -32,7 +32,9 @@ func test_flow_skips_a_region_at_its_cap_and_never_empties_a_source() -> void:
 	var middle := _busy_region(game)
 	var neighbours := _neighbours(game, middle)
 	var capped := neighbours[0]
-	var apart := neighbours.filter(func(id: int) -> bool: return not _neighbours(game, capped).has(id))
+	var apart := neighbours.filter(
+		func(id: int) -> bool: return not _neighbours(game, capped).has(id)
+	)
 	var emptier: int = apart[1]
 	game.populations = {middle: FULL, capped: FULL, emptier: PopulationScale.POPULATION_SCALE}
 	game.turn = NO_CLAIM_TURN
@@ -56,7 +58,9 @@ func test_a_full_edge_region_claims_its_best_fitting_free_neighbour() -> void:
 	Osmosis.flow(game)
 	assert_eq(game.last_osmosis_claim, expected)
 	assert_eq(game.populations.size(), 2, str(game.populations))
-	assert_eq(game.populations[expected], PopulationScale.round_down(FULL * Osmosis.SEEP_PERCENT / 100.0))
+	assert_eq(
+		game.populations[expected], PopulationScale.round_down(FULL * Osmosis.SEEP_PERCENT / 100.0)
+	)
 	assert_eq(game.populations[middle] + game.populations[expected], FULL)
 	var last: Dictionary = game.history.back()
 	assert_eq(last["kind"], GameState.HISTORY_ACTION)
@@ -166,7 +170,10 @@ func _busy_region(game: RefCounted) -> int:
 	for region: Dictionary in game.region_map.regions:
 		if region["id"] == game.start_region:
 			continue
-		if best == GameState.NO_REGION or region["neighbors"].size() > _neighbours(game, best).size():
+		if (
+			best == GameState.NO_REGION
+			or region["neighbors"].size() > _neighbours(game, best).size()
+		):
 			best = region["id"]
 	assert_true(_neighbours(game, best).size() >= 5, "a region with five neighbours")
 	return best
@@ -203,5 +210,8 @@ func _best_fitting(game: RefCounted, ids: Array[int]) -> int:
 
 func _event(event_id: String, start_turn: int, region_id: int) -> Dictionary:
 	return {
-		"event_id": event_id, "start_turn": start_turn, "end_turn": start_turn, "regions": [region_id]
+		"event_id": event_id,
+		"start_turn": start_turn,
+		"end_turn": start_turn,
+		"regions": [region_id]
 	}

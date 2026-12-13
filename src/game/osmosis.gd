@@ -17,6 +17,8 @@ const FULL_PERCENT := 90
 const SEEP_PERCENT := 5
 ## Free land is claimed only on a skip whose turn is a multiple of this.
 const CLAIM_SKIPS := 3
+## The history text of a claim, with the region's name. Not a choice of the player.
+const SEEPED := "Seeped into %s"
 
 
 static func flow(game: RefCounted) -> void:
@@ -79,7 +81,7 @@ static func _claim(game: RefCounted) -> void:
 		PopulationScale.round_down(game.populations[source] * SEEP_PERCENT / 100.0),
 		PopulationScale.POPULATION_SCALE
 	)
-	game._log(game.HISTORY_ACTION, "Seeped into %s" % game.biome_name(_biome(game, target)), target)
+	game._log(game.HISTORY_ACTION, SEEPED % game.biome_name(_biome(game, target)), target)
 	game.populations[source] -= moving
 	game.populations[target] = moving
 	game.last_osmosis_claim = target
