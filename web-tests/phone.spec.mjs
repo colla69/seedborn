@@ -1,6 +1,6 @@
 // The web build on a phone: it starts, the buttons work, and a finger drag scrolls.
 import { test, expect } from "@playwright/test";
-import { openGame, state, tapButton, buttonCenter, drag } from "./game.mjs";
+import { openGame, state, tapButton, buttonCenter, drag, pinch } from "./game.mjs";
 
 test("the game starts on the map", async ({ page }, info) => {
   await openGame(page);
@@ -26,6 +26,19 @@ test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
   const from = { x: viewport.width / 2, y: back.y + viewport.height * 0.3 };
   await drag(page, from, { x: from.x, y: from.y - viewport.height * 0.2 });
   await expect.poll(async () => (await state(page)).scroll[1]).toBeGreaterThan(0);
+});
+
+test("two fingers pinching together zoom the map out", async ({ page }, info) => {
+  await openGame(page);
+  const before = (await state(page)).zoom;
+  expect(before).toBeGreaterThan(0);
+  const viewport = page.viewportSize();
+  const compass = await buttonCenter(page, "CompassButton");
+  // On the board, below the compass in its top right corner.
+  const center = { x: viewport.width / 2, y: compass.y + viewport.height * 0.15 };
+  await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
+  await expect.poll(async () => (await state(page)).zoom).toBeLessThan(before);
+  await page.screenshot({ path: info.outputPath("map-far.png") });
 });
 
 test("History opens the history panel and Close shuts it", async ({ page }, info) => {
