@@ -17,6 +17,7 @@ const SEEDS := 20
 const FLEE_INTO_NEW_LAND_SEED := 48
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const Osmosis := preload("res://src/game/osmosis.gd")
 
 static var _printout_cache: Array[RefCounted] = []
 
@@ -31,10 +32,13 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		var choices := sentences.filter(
 			func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
 		)
+		# Osmosis claims land with no tap, so its history line is no choice of the player.
+		var seeped := Osmosis.SEEPED.trim_suffix("%s")
 		var made: Array = game.history.filter(
 			func(h: Dictionary) -> bool:
 				return (
-					h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE
+					(h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE)
+					and not (h["text"] as String).begins_with(seeped)
 				)
 		)
 		var noted: Array = game.narration.record.filter(
