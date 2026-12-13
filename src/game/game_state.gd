@@ -43,6 +43,7 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const SpreadPatch := preload("res://src/game/spread_patch.gd")
 const Niche := preload("res://src/game/niche.gd")
+const MoveRange := preload("res://src/game/move_range.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
 const POINTS_REQUIREMENT := "points"
@@ -544,9 +545,9 @@ func can_spread(from_id: int, to_id: int) -> bool:
 	)
 
 
-## Moves the whole population of from_id into the neighbor to_id, up to cap()
-## there, for no evolution points. What does not fit stays behind. Returns false and changes
-## nothing when can_move() says no.
+## Moves the whole population of from_id into to_id, up to MoveRange.MOVE_STEPS hexes
+## away, up to cap() there, for no evolution points. What does not fit stays behind.
+## Returns false and changes nothing when can_move() says no.
 func move(from_id: int, to_id: int) -> bool:
 	if not can_move(from_id, to_id):
 		return false
@@ -560,16 +561,10 @@ func move(from_id: int, to_id: int) -> bool:
 	return true
 
 
-## A move into a full region would move nobody, so it is refused. A competitor's region
-## is taken by a spread, not a move.
+## MoveRange.reachable() refuses a full region, which would take nobody, and a
+## competitor's region, which is taken by a spread, not a move.
 func can_move(from_id: int, to_id: int) -> bool:
-	return (
-		populations.get(from_id, 0) > 0
-		and _room_in(to_id) > 0
-		and not Niche.competitor_at(self, to_id)
-		and region_map.regions[from_id]["neighbors"].has(to_id)
-		and is_open(to_id)
-	)
+	return populations.get(from_id, 0) > 0 and MoveRange.reachable(self, from_id).has(to_id)
 
 
 ## The species may enter the region: it is the region where life began, or the species has
