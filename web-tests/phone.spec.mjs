@@ -85,3 +85,33 @@ test("a sideways finger drag does not move the skill tree", async ({ page }) => 
   await drag(page, from, { x: from.x - viewport.width * 0.4, y: from.y });
   expect((await state(page)).scroll[0]).toBe(0);
 });
+
+// Frames per second the game draws while two fingers pinch slowly, read from the
+// frame count the game writes. The numbers go to the report; CI has no graphics card,
+// so they say how the zoom compares before and after a change, not what a phone does.
+async function pinchFps(page, center, apart, together) {
+  const start = await state(page);
+  const startTime = Date.now();
+  await pinch(page, center, apart, together, 60);
+  const end = await state(page);
+  return ((end.frames - start.frames) * 1000) / (Date.now() - startTime);
+}
+
+test("frames per second during a steady pinch on the map and on the globe", async ({ page }, info) => {
+  await openGame(page);
+  const viewport = page.viewportSize();
+  const compass = await buttonCenter(page, "CompassButton");
+  const center = { x: viewport.width / 2, y: compass.y + viewport.height * 0.15 };
+  const map = await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.4);
+  for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
+    await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
+  }
+  await expect.poll(async () => (await state(page)).globe).toBe(true);
+  await page.waitForTimeout(500);
+  const globe = await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.5);
+  const fps = `map ${map.toFixed(1)} fps, globe ${globe.toFixed(1)} fps`;
+  info.annotations.push({ type: "fps", description: fps });
+  console.log(`${info.project.name}: ${fps}`);
+  expect(map).toBeGreaterThan(0);
+  expect(globe).toBeGreaterThan(0);
+});
