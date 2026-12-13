@@ -50,6 +50,9 @@ const SIDE_NEIGHBOURS: Array[Vector3i] = [
 	Vector3i(-1, 0, -1),
 	Vector3i(-1, -1, 0),
 ]
+## The side numbers of a hex mirrored top to bottom: north-east and south-east swap, and so
+## do south-west and north-west.
+const MIRRORED_SIDES: Array[int] = [2, 1, 0, 5, 4, 3]
 const LIT_COLOR := Color("ffe14d")
 ## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
 ## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
@@ -432,6 +435,15 @@ func border_sides(region_id: int) -> Array[int]:
 	return sides
 
 
+## The side of the hex's copy drawn at center on the board that faces the map's side. A
+## copy on a mirrored sheet is upside down, so its north-east side faces the map's
+## south-east neighbour.
+func drawn_side(side: int, center: Vector2) -> int:
+	if MapPlane.sheet_of(_to_plane(center).y) % 2 == 0:
+		return side
+	return MIRRORED_SIDES[side]
+
+
 ## The id of the hex across a side of the hex, or -1 at the map's rim.
 static func neighbour_across(region_id: int, side: int) -> int:
 	var row := floori(region_id / float(RegionMap.columns))
@@ -715,7 +727,8 @@ func _draw() -> void:
 		var outline := corners(home, radius)
 		_draw_tints(self, id, outline)
 		for side: int in border_sides(id):
-			draw_line(outline[side], outline[side + 1], EDGE_COLOR, EDGE_WIDTH)
+			var drawn := drawn_side(side, center)
+			draw_line(outline[drawn], outline[drawn + 1], EDGE_COLOR, EDGE_WIDTH)
 		_draw_outlines(self, id, radius)
 		_draw_marks(self, id, radius, font)
 	draw_set_transform(Vector2.ZERO)

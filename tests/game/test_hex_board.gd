@@ -244,6 +244,32 @@ func test_a_hex_on_a_flipped_view_is_found_where_it_is_drawn() -> void:
 	board.free()
 
 
+## Across each drawn side of a hex lies the hex the map puts across that side, also on a
+## flipped view, where the copies are upside down.
+func test_on_a_flipped_view_each_side_faces_its_map_neighbour() -> void:
+	var board := _sized_board(Vector2(672, 700))
+	board.focus(3)
+	board.pan(Vector2(0, 3.0 * board.zoom_radius))
+	assert_true(board.is_flipped(), "flipped past the pole")
+	var on_board := Rect2(Vector2.ZERO, board.size)
+	var checked := 0
+	for hex: Dictionary in board.visible_hexes():
+		var id: int = hex["id"]
+		var center: Vector2 = hex["center"]
+		var outline := HexBoard.corners(center, board.zoom_radius)
+		for side: int in HexBoard.SIDE_NEIGHBOURS.size():
+			var neighbour := HexBoard.neighbour_across(id, side)
+			var drawn: int = board.drawn_side(side, center)
+			var middle := (outline[drawn] + outline[drawn + 1]) / 2.0
+			var across := center + (middle - center) * 2.0
+			if neighbour < 0 or not on_board.has_point(center) or not on_board.has_point(across):
+				continue
+			assert_eq(board.region_at(across), neighbour)
+			checked += 1
+	assert_true(checked > 0, "some sides were checked")
+	board.free()
+
+
 func test_close_up_fewer_than_sixty_hexes_are_drawn_on_a_phone() -> void:
 	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
 	# At most the board's size on a 720×1280 phone: the width less the margins, and the
