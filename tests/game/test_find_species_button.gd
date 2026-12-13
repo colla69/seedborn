@@ -1,0 +1,117 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const MapPlane := preload("res://src/game/map_plane.gd")
+const HexBoard := preload("res://src/game/hex_board.gd")
+const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
+const Phone := preload("res://tests/ui/phone.gd")
+
+## Longer than the glide and the globe's fade, so both have ended.
+const GLIDE_WAIT := 0.6
+
+
+func test_home_is_the_region_with_the_most_and_the_lowest_id_on_a_tie() -> void:
+	assert_eq(FindSpeciesButton.home_of({7: 40, 3: 90, 9: 90, 1: 10}), 3)
+	assert_eq(FindSpeciesButton.home_of({5: 0}), -1, "nobody lives there")
+	assert_eq(FindSpeciesButton.home_of({}), -1, "died out")
+
+
+## Panned far away and zoomed out, a press glides the board back north up onto the home
+## region, close enough for the numbers, and leaves the selection alone.
+func test_a_press_glides_the_board_to_the_species() -> void:
+	var game := GameState.new_game(42, true)
+	var phone: SubViewport = await _open(game)
+	var board: Control = Phone.screen_of(phone).get_node("%Board")
+	var home := FindSpeciesButton.home_of(game.populations)
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	var far: float = board.zoom_radius
+	board.pan(Vector2(board.size.x * 0.4, -3.0 * board.size.y))
+	assert_true(board.region_at(board.size / 2.0) != home, "the home region is out of the middle")
+	var selected: int = board.selected
+	var button: Button = board.get_node("FindSpeciesButton")
+	assert_true(button.visible, "the button shows while the species lives")
+	button.pressed.emit()
+	await _wait(GLIDE_WAIT)
+	assert_eq(board.region_at(board.size / 2.0), home, "centered on the home region")
+	assert_true(not board.is_flipped(), "north up")
+	assert_eq(
+		board.zoom_radius,
+		minf(maxf(far, HexBoard.DETAIL_RADIUS * 1.5), HexBoard.ZOOM_MAX_RADIUS),
+		"close enough for the numbers"
+	)
+	assert_true(board.detailed(), "the numbers show")
+	assert_eq(board.selected, selected, "the selection stays")
+	phone.free()
+
+
+## Far out, the find zooms in to DETAIL_RADIUS * 1.5. Out of the tree it jumps at once.
+func test_from_far_out_the_find_zooms_in_until_the_numbers_show() -> void:
+	var map := RegionMap.new()
+	for id: int in RegionMap.columns * RegionMap.rows:
+		map.regions.append({"id": id, "biome": "ocean"})
+	var board: Control = HexBoard.new()
+	board.setup(map, 42)
+	board.size = Vector2(300, 700)
+	var home := RegionMap.columns + 4
+	board.show_populations({2: 5, home: 9}, false)
+	board.show_far(MapPlane.hex_center(RegionMap.columns * 3))
+	assert_true(board.zoom_radius < HexBoard.DETAIL_RADIUS, "far out")
+	board.find_species()
+	assert_eq(board.zoom_radius, HexBoard.DETAIL_RADIUS * 1.5)
+	assert_eq(board.region_at(board.size / 2.0), home)
+	board.free()
+
+
+func test_a_drag_during_the_glide_stops_it_where_it_is() -> void:
+	var phone: SubViewport = await _open(GameState.new_game(42, true))
+	var board: Control = Phone.screen_of(phone).get_node("%Board")
+	board.pan(Vector2(0, -3.0 * board.size.y))
+	board.get_node("FindSpeciesButton").pressed.emit()
+	await _wait(0.1)
+	board.pan(Vector2(5, 0))
+	var stopped: Vector2 = board.view_center()
+	await _wait(GLIDE_WAIT)
+	assert_eq(board.view_center(), stopped, "the view stays where the drag left it")
+	phone.free()
+
+
+func test_on_the_globe_a_press_turns_the_home_region_to_face_the_player() -> void:
+	var game := GameState.new_game(42, true)
+	var phone: SubViewport = await _open(game)
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	var globe: Control = screen.get_node("MapGlobe")
+	var home := FindSpeciesButton.home_of(game.populations)
+	board.pan(Vector2(board.size.x * 0.4, -3.0 * board.size.y))
+	globe.show_globe()
+	assert_true(MapPlane.hex_at(globe.facing_spot()) != home, "the home region faces away")
+	var button: Button = globe.get_node("FindSpeciesButton")
+	assert_true(button.visible, "the globe shows the button too")
+	button.pressed.emit()
+	await _wait(GLIDE_WAIT)
+	assert_true(globe.shown, "the globe stays a globe")
+	assert_eq(MapPlane.hex_at(globe.facing_spot()), home, "the home region faces the player")
+	phone.free()
+
+
+func test_the_button_hides_once_the_species_has_died_out() -> void:
+	var phone: SubViewport = await _open(GameState.new_game(42, true))
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	board.show_populations({}, false)
+	assert_true(not board.get_node("FindSpeciesButton").visible, "hidden on the board")
+	assert_true(not screen.get_node("MapGlobe/FindSpeciesButton").visible, "and on the globe")
+	phone.free()
+
+
+func _open(game: RefCounted) -> SubViewport:
+	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	return phone
+
+
+static func _wait(seconds: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.create_timer(seconds).timeout

@@ -70,11 +70,14 @@ func test_each_band_banner_has_its_colour_and_readable_text() -> void:
 	screen.free()
 
 
-func test_the_map_lies_on_a_dark_background() -> void:
+## The tree sits on the planet's tinted background, like every screen, with no box of
+## its own colour behind it.
+func test_the_tree_draws_no_background_of_its_own() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
-	var style := scroll.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_eq(style.bg_color, TreeScreen.CANVAS_BACKGROUND)
+	var flat := scroll.get_theme_stylebox("panel") as StyleBoxFlat
+	var fills := flat != null and flat.draw_center and flat.bg_color.a > 0.0
+	assert_true(not fills, "the tree's scroll area fills a panel of its own")
 	screen.free()
 
 

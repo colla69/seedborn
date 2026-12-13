@@ -227,6 +227,8 @@ class Swatch:
 	var dot := CLEAR
 	## The compass needle over the hex, its north half in this color.
 	var compass := CLEAR
+	## The find-species mark over the hex, a dot in a ring, its dot in this color.
+	var find_species := CLEAR
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -281,6 +283,8 @@ class Swatch:
 			draw_circle(center, radius * HexBoard.DOT_SIZE, dot)
 		if compass.a > 0.0:
 			HexBoard.CompassButton.draw_needle(self, center, radius * 0.8, true)
+		if find_species.a > 0.0:
+			HexBoard.FindSpeciesButton.draw_mark(self, center, radius * 0.6)
 
 	func _draw_shared(center: Vector2, radius: float) -> void:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
