@@ -57,5 +57,5 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	assert_eq(pressure, 0)
 	assert_eq(gained, 82)
 	assert_eq(game.evolution_points, 15)
-	assert_eq(game.total_population(), 66600)
+	assert_eq(game.total_population(), 68900)
 	assert_eq(game.populations.size(), 10)

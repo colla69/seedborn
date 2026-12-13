@@ -30,6 +30,19 @@ func test_every_seed_has_a_rival_away_from_the_first_region() -> void:
 			assert_eq(rival["populations"], {home: RivalGenerator.START_POPULATION}, label)
 
 
+func test_rivals_start_at_least_min_home_steps_away_on_the_full_map() -> void:
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	for seed_value: int in [16, 21, 42]:
+		var world := _world(seed_value)
+		for rival: Dictionary in _rivals(seed_value, world):
+			var steps := _steps(world["map"], world["start"], rival["home"])
+			assert_true(
+				steps >= RivalGenerator.MIN_HOME_STEPS,
+				"seed %d: home %d is %d steps away" % [seed_value, rival["home"], steps]
+			)
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
+
+
 func test_rivals_have_names_and_traits_from_the_tree() -> void:
 	for seed_value: int in range(1, 21):
 		var world := _world(seed_value)
@@ -55,6 +68,19 @@ func _rivals(seed_value: int, world: Dictionary) -> Array[Dictionary]:
 	return RivalGenerator.generate(
 		seed_value, world["tree"], world["map"], world["start"], world["opened_by"]
 	)
+
+
+func _steps(map: RefCounted, from: int, to: int) -> int:
+	var steps := {from: 0}
+	var queue: Array[int] = [from]
+	var index := 0
+	while not steps.has(to):
+		for other: int in map.regions[queue[index]]["neighbors"]:
+			if not steps.has(other):
+				steps[other] = steps[queue[index]] + 1
+				queue.append(other)
+		index += 1
+	return steps[to]
 
 
 func _world(seed_value: int) -> Dictionary:

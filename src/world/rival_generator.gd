@@ -1,7 +1,7 @@
 ## The native rival species of a planet, grown from the same seed as the player's species.
 ## Plain data, no nodes. Each rival is {"name", "traits", "home", "populations"}: traits are
 ## ids of the game's skill tree, the seed of life first; home is the region it starts in,
-## at least two steps from the species' first region; populations maps region id → size.
+## at least MIN_HOME_STEPS from the species' first region; populations maps region id → size.
 ##
 ##   var rivals := RivalGenerator.generate(world_seed, tree, region_map, start_region, opened_by)
 extends RefCounted
@@ -17,6 +17,12 @@ const MAX_RIVALS := 3
 const MIN_EXTRA_TRAITS := 1
 const MAX_EXTRA_TRAITS := 2
 const START_POPULATION := 10 * PopulationScale.POPULATION_SCALE
+## The fewest steps over neighbors from the species' first region to a rival's home, so a
+## rival does not start next door on the big map.
+const MIN_HOME_STEPS := 8
+## The fewest steps on a map too small for MIN_HOME_STEPS: not the first region, nor next
+## to it.
+const SMALL_MAP_HOME_STEPS := 2
 const NAME_STARTS: Array[String] = [
 	"Vel", "Ossa", "Kir", "Mau", "Thren", "Ula", "Zor", "Pell", "Quo", "Ny", "Brask", "Ilu"
 ]
@@ -58,20 +64,26 @@ static func generate(
 	return rivals
 
 
-## Regions far from the species' first region and not yet taken, where the tree has a trait
-## that opens the biome and a neighbor shares it, so the rival has room to spread. When no
-## region has both, any far one that is free.
+## Regions at least MIN_HOME_STEPS from the species' first region and not yet taken, where
+## the tree has a trait that opens the biome and a neighbor shares it, so the rival has room
+## to spread. When no region has both, any far one that is free. A map too small to have
+## a free region that far, as in the tests, takes SMALL_MAP_HOME_STEPS instead.
 static func _homes(
 	tree: Array, region_map: RefCounted, start_region: int, opened_by: Dictionary, taken: Array[int]
 ) -> Array[int]:
-	var near: Array = region_map.regions[start_region]["neighbors"]
+	var steps := _steps_from(start_region, region_map)
+	var min_steps := MIN_HOME_STEPS
+	if not steps.keys().any(
+		func(id: int) -> bool: return steps[id] >= MIN_HOME_STEPS and not taken.has(id)
+	):
+		min_steps = SMALL_MAP_HOME_STEPS
 	var far: Array[int] = []
 	var roomy: Array[int] = []
 	# Biome id → whether the tree has a trait that opens it, worked out once per biome.
 	var opens_biome := {}
 	for region: Dictionary in region_map.regions:
 		var id: int = region["id"]
-		if id == start_region or near.has(id) or taken.has(id):
+		if steps.get(id, 0) < min_steps or taken.has(id):
 			continue
 		far.append(id)
 		var biome: String = region["biome"]
@@ -84,6 +96,21 @@ static func _homes(
 		if same_biome_neighbor and opens_biome[biome]:
 			roomy.append(id)
 	return roomy if not roomy.is_empty() else far
+
+
+## Region id → its fewest steps over neighbors from start.
+static func _steps_from(start: int, region_map: RefCounted) -> Dictionary:
+	var steps := {start: 0}
+	var queue: Array[int] = [start]
+	var index := 0
+	while index < queue.size():
+		var id := queue[index]
+		index += 1
+		for other: int in region_map.regions[id]["neighbors"]:
+			if not steps.has(other):
+				steps[other] = steps[id] + 1
+				queue.append(other)
+	return steps
 
 
 ## The seed of life, an opener of the home biome when the tree has one, then a few traits

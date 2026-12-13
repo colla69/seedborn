@@ -151,7 +151,9 @@
     "event_survived": [
       "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",
       "The {event} fell on them where they had stayed. When it passed, their kind was still there.",
-      "The {event} struck {where} with them still in it. It faded at last, and some of them were left."
+      "The {event} struck {where} with them still in it. It faded at last, and some of them were left.",
+      "They did not leave {where} when the {event} came. It wore down in time, and part of them came through.",
+      "The {event} raged over {where} while they held on. By its end, fewer of them remained, but they remained."
     ],
     "event_over": [
       "The {event} came to {where}, and at last it wore itself out.",

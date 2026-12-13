@@ -33,6 +33,8 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	for biome: String in game.opened_by:
 		game.opened_by[biome] = ["fits"]
 	game.populations = {SPECIES_REGION: 2000}
+	# No planet event, so none hits the two regions and stops a fight.
+	game.events = []
 	game.rivals = (
 		[
 			{
