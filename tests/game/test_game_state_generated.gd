@@ -70,9 +70,9 @@ func test_a_rival_with_a_generated_opener_may_enter_its_biome() -> void:
 	var region: int = game.region_map.regions[rival["home"]]["neighbors"][0]
 	game.opened_by = {}
 	game.tree.append(_made_up({"opens": [game.region_map.regions[region]["biome"]]}))
-	assert_true(not RivalTurn._is_open(game, 0, region), "open before the trait")
+	assert_true(not RivalTurn.is_open(game, 0, region), "open before the trait")
 	rival["traits"].append(MADE_UP_ID)
-	assert_true(RivalTurn._is_open(game, 0, region), "closed after the trait")
+	assert_true(RivalTurn.is_open(game, 0, region), "closed after the trait")
 
 
 func test_rivals_get_a_generated_opener_of_their_home() -> void:
