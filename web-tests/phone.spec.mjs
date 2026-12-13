@@ -41,6 +41,27 @@ test("two fingers pinching together zoom the map out", async ({ page }, info) =>
   await page.screenshot({ path: info.outputPath("map-far.png") });
 });
 
+test("pinching out past the farthest zoom shows the globe, and pinching in the map", async ({ page }, info) => {
+  await openGame(page);
+  const viewport = page.viewportSize();
+  const compass = await buttonCenter(page, "CompassButton");
+  const center = { x: viewport.width / 2, y: compass.y + viewport.height * 0.15 };
+  // Each pinch zooms out three times; a few reach the farthest zoom and go past it.
+  for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
+    await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
+  }
+  await expect.poll(async () => (await state(page)).globe).toBe(true);
+  const far = (await state(page)).zoom;
+  // The cross-fade takes 0.3 s.
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath("map-globe.png") });
+  await pinch(page, center, viewport.width * 0.2, viewport.width * 0.6);
+  await expect.poll(async () => (await state(page)).globe).toBe(false);
+  expect((await state(page)).zoom).toBeCloseTo(far, 1);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath("map-back.png") });
+});
+
 test("History opens the history panel and Close shuts it", async ({ page }, info) => {
   await openGame(page);
   await tapButton(page, "HistoryButton");
