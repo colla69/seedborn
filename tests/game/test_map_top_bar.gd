@@ -9,11 +9,10 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DebugScene := preload("res://src/main.tscn")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
-const GlobeParams := preload("res://src/render/globe_params.gd")
+const GlobeMap := preload("res://src/render/globe_map.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 
 const SCRIPTED_TURNS := 20
-## Values of the globe's shader that change with both the seed and Mild.
-const SHOWN_VALUES: Array[String] = ["noise_offset", "sea_color", "land_low_color", "haze_strength"]
 
 
 ## On seed 5 after SCRIPTED_TURNS turns, with the story strip and Info in their own rows,
@@ -104,22 +103,19 @@ func test_the_globe_button_shows_the_games_own_planet_without_seed_controls() ->
 	root.add_child(screen)
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
-	assert_eq(_shown_values(globe), _expected_values(42, true))
-	assert_true(_shown_values(globe) != _expected_values(42, false), "the mild planet")
+	var shown := _shown_map(globe)
+	assert_eq(shown, GlobeMap.image(game.region_map, game.populations.keys()).get_data())
+	var harsh_planet := PlanetGenerator.generate(42, false)
+	var harsh_map := RegionMap.generate(42, harsh_planet)
+	assert_true(shown != GlobeMap.image(harsh_map).get_data(), "the mild planet")
 	for control: String in ["%SeedRow", "%NewSeedButton", "%MildToggle"]:
 		assert_true(not globe.get_node(control).is_visible_in_tree(), control)
 	screen.free()
 
 
-func _shown_values(globe: Control) -> Array:
+func _shown_map(globe: Control) -> PackedByteArray:
 	var material: ShaderMaterial = globe.get_node("%PlanetGlobe/Globe").material_override
-	return SHOWN_VALUES.map(func(key: String) -> Variant: return material.get_shader_parameter(key))
-
-
-func _expected_values(world_seed: int, mild: bool) -> Array:
-	var planet: Dictionary = PlanetGenerator.generate(world_seed, mild).to_dict()
-	var values := GlobeParams.params(planet, world_seed)
-	return SHOWN_VALUES.map(func(key: String) -> Variant: return values[key])
+	return (material.get_shader_parameter("biome_map") as ImageTexture).get_image().get_data()
 
 
 func test_the_seed_and_the_ep_breakdown_are_only_on_the_debug_screen() -> void:
