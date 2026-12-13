@@ -1,23 +1,36 @@
 ## The "What's happening?" page of the map screen: the sections of Happening.sections, each
 ## a heading over its lines. A line is a card with a stripe of its kind, its text and its
-## why; a tap on a line with a target sends line_chosen. It is a glass popup over the
-## screen, and closes on Close or a tap beside it.
+## why. A tap on a line about a region opens its answer, Happening.answer, in the same
+## popup, with ‹ back to the list; a tap on any other line with a target sends
+## line_chosen. It is a glass popup over the screen, and closes on Close or a tap beside it.
 ##
 ##   var panel: Control = HintPanel.new()
 ##   add_child(panel)
-##   panel.show_sections(Happening.sections(game))
+##   panel.show_game(game)
 ##   panel.line_chosen.connect(_go_to)
+##   panel.region_shown.connect(_show_region)
+##   panel.tree_opened.connect(_open_tree.bind(""))
 ##   panel.open()
 extends Control
 
 signal line_chosen(line: Dictionary)
+## "Show on map" on the answer of region_id, after the panel closed.
+signal region_shown(region_id: int)
+## "Open tree" on an answer, after the panel closed.
+signal tree_opened
 
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const Happening := preload("res://src/game/happening.gd")
+const GameState := preload("res://src/game/game_state.gd")
 
 const TITLE := "What's happening?"
-const SUBTITLE := "Tap a line to go there"
+const SUBTITLE := "Tap a line to see why"
 const NOTHING := "Nothing needs doing now."
+const BACK := "‹"
+const HELP_HEADING := "What would help"
+const FIT_HEADING := "How well you fit %s"
+const FIT_LINE := "Overall %d%%. Below %d%% a region shrinks."
 
 const HEADING_COLOR := Color("9be38a")
 const HEADING_FONT_SIZE := 24
@@ -34,8 +47,20 @@ const STRIPES := {
 const WHY_COLOR := Color("a7b0bd")
 const WHY_FONT_SIZE := 22
 const ARROW := "›"
+const BAR_HEIGHT := 16
+const BAR_RADIUS := 8
+const BAR_BACK := Color("1c222b")
+const STAT_LABEL_WIDTH := 96
 
+var _game: RefCounted
+var _subtitle: Label
+var _list_scroll: ScrollContainer
 var _list: VBoxContainer
+var _answer_scroll: ScrollContainer
+var _answer: VBoxContainer
+var _answer_buttons: HBoxContainer
+## The region whose answer shows, or -1 while the list shows.
+var _region := -1
 
 
 func _init() -> void:
@@ -44,31 +69,41 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var column := FullScreenSheet.build(self, TITLE, "CloseButton", close)
-	var subtitle := Label.new()
-	subtitle.name = "Subtitle"
-	subtitle.text = SUBTITLE
-	subtitle.add_theme_color_override("font_color", WHY_COLOR)
-	subtitle.add_theme_font_size_override("font_size", WHY_FONT_SIZE)
-	column.add_child(subtitle)
-	var scroll := ScrollContainer.new()
-	scroll.name = "HintScroll"
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	_list = VBoxContainer.new()
+	_subtitle = Label.new()
+	_subtitle.name = "Subtitle"
+	_subtitle.text = SUBTITLE
+	_subtitle.add_theme_color_override("font_color", WHY_COLOR)
+	_subtitle.add_theme_font_size_override("font_size", WHY_FONT_SIZE)
+	column.add_child(_subtitle)
+	_list_scroll = _scroll("HintScroll")
+	column.add_child(_list_scroll)
+	_list = _list_scroll.get_child(0) as VBoxContainer
 	_list.name = "HintList"
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", FullScreenSheet.SEPARATION)
-	scroll.add_child(_list)
-	DragScroll.attach(scroll)
+	_answer_scroll = _scroll("AnswerScroll")
+	column.add_child(_answer_scroll)
+	_answer = _answer_scroll.get_child(0) as VBoxContainer
+	_answer.name = "Answer"
+	_answer_buttons = HBoxContainer.new()
+	_answer_buttons.name = "AnswerButtons"
+	_answer_buttons.add_theme_constant_override("separation", FullScreenSheet.SEPARATION)
+	_answer_buttons.add_child(_button("ShowOnMapButton", "Show on map", _on_show_on_map))
+	_answer_buttons.add_child(_button("OpenTreeButton", "Open tree", _on_open_tree))
+	column.add_child(_answer_buttons)
 	show_sections([] as Array[Dictionary])
+	show_list()
+
+
+## The lines of the game now, and the answer shown, if one is, with its numbers now.
+func show_game(game: RefCounted) -> void:
+	_game = game
+	show_sections(Happening.sections(game))
+	if _region >= 0:
+		show_answer(_region)
 
 
 ## A heading and the line cards of each section, or NOTHING without lines.
 func show_sections(sections: Array[Dictionary]) -> void:
-	for old: Node in _list.get_children():
-		_list.remove_child(old)
-		old.free()
+	_clear(_list)
 	if sections.is_empty():
 		_list.add_child(_wrapped_label(NOTHING))
 		return
@@ -76,6 +111,38 @@ func show_sections(sections: Array[Dictionary]) -> void:
 		_list.add_child(_heading(section["title"]))
 		for line: Dictionary in section["lines"]:
 			_list.add_child(_card(line))
+
+
+## The answer page of the region in place of the list: why it fares as it does and what
+## would help. Needs show_game() first.
+func show_answer(region_id: int) -> void:
+	_region = region_id
+	var answer := Happening.answer(_game, region_id)
+	_clear(_answer)
+	_answer.add_child(_answer_title(answer["title"]))
+	_answer.add_child(_why_label(answer["summary"]))
+	_answer.add_child(_fit_card(answer))
+	for cause: Dictionary in answer["causes"]:
+		var words: String = Happening.CAUSE_WORDS[cause["cause"]]
+		var named := words.left(1).to_upper() + words.substr(1)
+		_answer.add_child(_wrapped_label("%s: %s" % [named, GameState.grouped(cause["count"])]))
+	if not answer["helps"].is_empty():
+		_answer.add_child(_heading(HELP_HEADING))
+		for line: Dictionary in answer["helps"]:
+			_answer.add_child(_card(line))
+	_set_answer_shown(true)
+	_answer_scroll.scroll_vertical = 0
+
+
+## The list of lines in place of an answer.
+func show_list() -> void:
+	_region = -1
+	_set_answer_shown(false)
+
+
+## The region whose answer shows, or -1 while the list shows.
+func answer_region() -> int:
+	return _region
 
 
 ## The text of every line shown now, in order, or NOTHING.
@@ -89,25 +156,139 @@ func lines() -> Array[String]:
 	return texts
 
 
+## Opens on the list, never on the last answer, however the panel was hidden.
 func open() -> void:
+	show_list()
 	show()
 	FullScreenSheet.fade_in(self)
 
 
 func close() -> void:
 	hide()
+	show_list()
+
+
+func _set_answer_shown(shown: bool) -> void:
+	_subtitle.visible = not shown
+	_list_scroll.visible = not shown
+	_answer_scroll.visible = shown
+	_answer_buttons.visible = shown
+
+
+func _on_show_on_map() -> void:
+	var region_id := _region
+	close()
+	region_shown.emit(region_id)
+
+
+func _on_open_tree() -> void:
+	close()
+	tree_opened.emit()
+
+
+## A line about a region opens its answer; any other goes out through line_chosen.
+func _on_line_tapped(line: Dictionary) -> void:
+	var target: Dictionary = line["target"]
+	if target.has("region") and _game != null:
+		show_answer(target["region"])
+	else:
+		line_chosen.emit(line)
+
+
+func _scroll(scroll_name: String) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = scroll_name
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", FullScreenSheet.SEPARATION)
+	scroll.add_child(content)
+	DragScroll.attach(scroll)
+	return scroll
+
+
+func _button(button_name: String, text: String, on_press: Callable) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	button.text = text
+	button.custom_minimum_size.y = FullScreenSheet.ROW_HEIGHT
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(on_press)
+	return button
+
+
+## ‹ and the title, side by side.
+func _answer_title(title: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var back := Button.new()
+	back.name = "BackButton"
+	back.text = BACK
+	back.tooltip_text = "Back to the list"
+	back.custom_minimum_size = Vector2(FullScreenSheet.ROW_HEIGHT, FullScreenSheet.ROW_HEIGHT)
+	back.pressed.connect(show_list)
+	row.add_child(back)
+	var label := _wrapped_label(title)
+	label.name = "AnswerTitle"
+	label.add_theme_font_size_override("font_size", HEADING_FONT_SIZE + 4)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_vertical = Control.SIZE_FILL
+	row.add_child(label)
+	return row
+
+
+## A bar per stat the land weighs most, the species' value against the most the tree
+## gives, then the overall fit and the fit below which a region shrinks.
+func _fit_card(answer: Dictionary) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "FitCard"
+	card.add_theme_stylebox_override("panel", _card_style(""))
+	var rows := VBoxContainer.new()
+	card.add_child(rows)
+	rows.add_child(_heading(FIT_HEADING % answer["land"]))
+	for stat: Dictionary in answer["stats"]:
+		rows.add_child(_stat_row(stat))
+	rows.add_child(_why_label(FIT_LINE % [answer["fit"], answer["growth_fit"]]))
+	return card
+
+
+func _stat_row(stat: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "Stat_%s" % stat["id"]
+	var label := Label.new()
+	label.text = "%s %d" % [stat["short"], stat["value"]]
+	label.tooltip_text = stat["name"]
+	label.custom_minimum_size.x = STAT_LABEL_WIDTH
+	row.add_child(label)
+	var bar := ProgressBar.new()
+	bar.max_value = stat["max"]
+	bar.value = stat["value"]
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = BAR_HEIGHT
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", _bar_style(BAR_BACK))
+	bar.add_theme_stylebox_override("fill", _bar_style(Color(stat["color"])))
+	row.add_child(bar)
+	return row
+
+
+func _bar_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(BAR_RADIUS)
+	return style
 
 
 func _heading(title: String) -> Label:
-	var heading := Label.new()
-	heading.text = title.to_upper()
+	var heading := _wrapped_label(title.to_upper())
 	heading.add_theme_color_override("font_color", HEADING_COLOR)
 	heading.add_theme_font_size_override("font_size", HEADING_FONT_SIZE)
 	return heading
 
 
 ## A rounded card with the line's stripe, text, why and, with a target, an arrow. A tap
-## that barely moves sends line_chosen; a longer one is a scroll.
+## that barely moves taps the line; a longer one is a scroll.
 func _card(line: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.set_meta("line", line)
@@ -117,10 +298,7 @@ func _card(line: Dictionary) -> PanelContainer:
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(_wrapped_label(line["text"]))
-	var why := _wrapped_label(line["why"])
-	why.add_theme_color_override("font_color", WHY_COLOR)
-	why.add_theme_font_size_override("font_size", WHY_FONT_SIZE)
-	words.add_child(why)
+	words.add_child(_why_label(line["why"]))
 	row.add_child(words)
 	if line["target"].is_empty():
 		return card
@@ -139,7 +317,7 @@ func _card(line: Dictionary) -> PanelContainer:
 				press_at[0] = button.global_position
 			elif button.global_position.distance_to(press_at[0]) <= DragScroll.DRAG_THRESHOLD:
 				press_at[0] = Vector2.INF
-				line_chosen.emit(line)
+				_on_line_tapped(line)
 	)
 	return card
 
@@ -155,9 +333,23 @@ func _card_style(kind: String) -> StyleBoxFlat:
 	return style
 
 
+func _why_label(text: String) -> Label:
+	var why := _wrapped_label(text)
+	why.add_theme_color_override("font_color", WHY_COLOR)
+	why.add_theme_font_size_override("font_size", WHY_FONT_SIZE)
+	return why
+
+
 func _wrapped_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return label
+
+
+## Queued, not freed now: a tap on a help line clears the page it lies on.
+static func _clear(box: Container) -> void:
+	for old: Node in box.get_children():
+		box.remove_child(old)
+		old.queue_free()

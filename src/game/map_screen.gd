@@ -28,7 +28,6 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const HintPanel := preload("res://src/game/hint_panel.gd")
-const Happening := preload("res://src/game/happening.gd")
 const FightNews := preload("res://src/game/fight_news.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
@@ -191,6 +190,8 @@ func _ready() -> void:
 	add_child(_hints)
 	%HintButton.pressed.connect(_toggle_cover.bind(_hints))
 	_hints.line_chosen.connect(_on_hint_line_chosen)
+	_hints.region_shown.connect(_show_region)
+	_hints.tree_opened.connect(_open_tree.bind(""))
 	_intro = IntroPanel.new()
 	_intro.settings_path = intro_settings_path
 	add_child(_intro)
@@ -599,18 +600,16 @@ func _show_game(animate: bool) -> void:
 ## The dot on Evolve while the species can unlock a trait, and the hints with their dot.
 func _show_hints() -> void:
 	%EvolveBadge.visible = TurnHint.can_evolve(_game)
-	_hints.show_sections(Happening.sections(_game))
+	_hints.show_game(_game)
 	%HintDot.visible = not TurnHint.all(_game).is_empty()
 
 
-## A line of "What's happening?" goes where it points: its region on the map, or its trait
-## on the tree.
+## A line of "What's happening?" on a trait opens the tree on it. A line on a region opens
+## its answer inside the page, which shows it on the map through region_shown.
 func _on_hint_line_chosen(line: Dictionary) -> void:
 	var target: Dictionary = line["target"]
-	_hints.close()
-	if target.has("region"):
-		_show_region(target["region"])
-	elif target.has("trait"):
+	if target.has("trait"):
+		_hints.close()
 		_open_tree(target["trait"])
 
 
