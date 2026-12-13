@@ -145,6 +145,14 @@ func test_how_it_works_answers_seven_questions_with_the_game_numbers() -> void:
 	assert_eq(questions[-1]["answer"], "")
 
 
+func test_the_ep_answer_ranks_pressure_hexes_by_what_they_earn_not_by_fit() -> void:
+	var game := GameState.new_game(42, true)
+	var ep: String = Happening.how_it_works(game)[0]["answer"]
+	var hexes := "in the %d hexes that earn the most" % GameState.SkipEnd.PRESSURE_HEXES
+	assert_true(ep.contains(hexes), ep)
+	assert_true(not ep.contains("lowest"), ep)
+
+
 func test_the_fit_answer_names_the_stats_the_best_land_weighs_most() -> void:
 	var game := GameState.new_game(42, true)
 	var region := _held(game)

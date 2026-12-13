@@ -62,7 +62,7 @@ const PAGES: Array[Dictionary] = [
 		"title": "Evolving",
 		"text":
 		(
-			"Every hex you hold earns EP each turn. A hard place earns more: "
+			"You earn EP each turn, a little more as your land grows. A hard place earns more: "
 			+ "life that struggles learns.\n\n"
 			+ "Tap Evolve to spend EP in the skill tree. Each trait helps your species "
 			+ "live in some places, and some traits open closed hexes."
