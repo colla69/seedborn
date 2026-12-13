@@ -8,25 +8,12 @@ const DragInput := preload("res://tests/ui/drag_input.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 
-## A biome added to the board later fails here until the Map guide names and explains it.
-func test_every_biome_on_the_board_has_a_named_and_explained_row_in_its_color() -> void:
+## Each planet colours its biomes its own way, so a tapped hex explains its biome, not the guide.
+func test_the_map_guide_has_no_biome_rows() -> void:
 	var panel: Control = LegendPanel.new()
-	for biome_id: String in HexBoard.BIOME_COLORS:
-		var row := panel.find_child("Biome_" + biome_id, true, false)
-		assert_true(row != null, "no row for %s" % biome_id)
-		if row == null:
-			continue
-		assert_true(not _text(row, "Title").is_empty(), "%s has no name" % biome_id)
-		assert_true(not _text(row, "Line").is_empty(), "%s has no line" % biome_id)
-		assert_eq(row.get_child(0).ground, HexBoard.BIOME_COLORS[biome_id], biome_id)
-	panel.free()
-
-
-func test_the_shallows_are_called_shallows() -> void:
-	var panel: Control = LegendPanel.new()
-	var row := panel.find_child("Biome_shallows", true, false)
-	assert_eq(_text(row, "Title"), "Shallows")
-	assert_eq(_text(row, "Line"), "Shallow water along the coast.")
+	var list := panel.find_child("LegendList", true, false)
+	for row: Node in list.get_children():
+		assert_true(not row.name.begins_with("Biome_"), "biome row %s" % row.name)
 	panel.free()
 
 
