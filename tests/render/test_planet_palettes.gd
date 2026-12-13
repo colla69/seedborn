@@ -25,7 +25,7 @@ func test_other_liquids_paint_their_own_seas() -> void:
 	for liquid: String in SHIFTED_LIQUIDS:
 		var palettes := PlanetPalettes.for_planet(_planet(liquid, ["iron", "sulfur"]))
 		var open_sea: Array = palettes["open_sea"]
-		assert_true(not seen.has(open_sea),"%s has its own open sea" % liquid)
+		assert_true(not seen.has(open_sea), "%s has its own open sea" % liquid)
 		assert_true(palettes["shallows"] != BiomePalettes.PALETTES["shallows"], liquid)
 		seen.append(open_sea)
 
@@ -114,7 +114,9 @@ func test_the_globe_paints_the_planets_sea() -> void:
 	for region: Dictionary in map.regions:
 		if region["biome"] == "open_sea":
 			var id: int = region["id"]
-			var pixel := image.get_pixel(id % RegionMap.columns, floori(id / float(RegionMap.columns)))
+			var pixel := image.get_pixel(
+				id % RegionMap.columns, floori(id / float(RegionMap.columns))
+			)
 			# The image keeps 8 bits a channel, cut, not rounded.
 			var off := Vector3(pixel.r - sea.r, pixel.g - sea.g, pixel.b - sea.b).length()
 			assert_true(off < 2.0 / 255.0, "%s against %s" % [pixel, sea])

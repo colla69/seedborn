@@ -12,7 +12,6 @@ extends RefCounted
 
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 
-const SEA_BIOMES: Array[String] = ["open_sea", "shallows"]
 ## A liquid missing here, water or none, keeps the base sea palettes.
 const LIQUID_PALETTES := {
 	"ammonia":
