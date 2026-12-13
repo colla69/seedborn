@@ -2,16 +2,69 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const Happening := preload("res://src/game/happening.gd")
 
 
-func test_a_line_on_a_region_closes_the_page_and_selects_the_region() -> void:
+func test_a_tap_on_a_region_line_opens_its_answer_and_back_goes_to_the_list() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
-	var region: int = game.populations.keys()[0]
 	var page := _open_page(screen)
-	page.line_chosen.emit(_line({"region": region}))
+	var card := _region_card(page)
+	var region: int = card.get_meta("line")["target"]["region"]
+	_tap(card)
+	assert_true(page.visible, "the page stays open")
+	assert_eq(page.answer_region(), region)
+	var answer: Control = page.find_child("AnswerScroll", true, false)
+	assert_true(answer.visible, "the answer shows")
+	assert_true(not page.find_child("HintScroll", true, false).visible, "the list hides")
+	var title: Label = page.find_child("AnswerTitle", true, false)
+	assert_eq(title.text, Happening.answer(game, region)["title"])
+	assert_eq(screen.get_node("%Board").selected, -1, "nothing selected on the map yet")
+	(page.find_child("BackButton", true, false) as Button).pressed.emit()
+	assert_eq(page.answer_region(), -1)
+	assert_true(page.find_child("HintScroll", true, false).visible, "back on the list")
+	screen.free()
+
+
+func test_show_on_map_closes_the_page_and_selects_the_region() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var page := _open_page(screen)
+	var region: int = game.populations.keys()[0]
+	var shown: Array[int] = []
+	page.region_shown.connect(func(region_id: int) -> void: shown.append(region_id))
+	page.show_answer(region)
+	(page.find_child("ShowOnMapButton", true, false) as Button).pressed.emit()
+	assert_eq(shown, [region] as Array[int], "the region goes out")
 	assert_true(not page.visible, "the page closed")
 	assert_eq(screen.get_node("%Board").selected, region)
+	screen.free()
+
+
+func test_open_tree_closes_the_page_and_opens_the_tree() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var page := _open_page(screen)
+	page.show_answer(game.populations.keys()[0])
+	(page.find_child("OpenTreeButton", true, false) as Button).pressed.emit()
+	assert_true(not page.visible, "the page closed")
+	var tree: Control = screen.shown_screen()
+	assert_true(tree != screen, "the tree opened")
+	assert_eq(tree.get("_focus"), "", "on no trait")
+	screen.free()
+
+
+func test_the_page_opens_again_on_the_list() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var page := _open_page(screen)
+	page.show_answer(game.populations.keys()[0])
+	screen.get_node("%HintButton").pressed.emit()
+	assert_true(not page.visible, "closed")
+	_open_page(screen)
+	assert_eq(page.answer_region(), -1)
+	assert_true(page.find_child("HintScroll", true, false).visible, "the list")
+	assert_true(not page.find_child("AnswerScroll", true, false).visible, "no answer")
 	screen.free()
 
 
@@ -44,6 +97,26 @@ func _open_page(screen: Control) -> Control:
 	var page: Control = screen.get_node("HintPanel")
 	assert_true(page.visible, "the page opened")
 	return page
+
+
+## The first card on the list whose line points at a region. Seed 42 has the better
+## neighbour among its lines at the start.
+func _region_card(page: Control) -> Control:
+	for card: Node in page.find_child("HintList", true, false).get_children():
+		if card.has_meta("line") and card.get_meta("line")["target"].has("region"):
+			return card as Control
+	assert_true(false, "a line on a region: %s" % [page.lines()])
+	return null
+
+
+## A press and a lift on the same spot, as a finger taps.
+func _tap(card: Control) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.global_position = card.get_global_rect().get_center()
+		card.gui_input.emit(event)
 
 
 func _line(target: Dictionary) -> Dictionary:

@@ -6,11 +6,15 @@
 ##       print(section["title"])  # "Right now"
 ##       for line: Dictionary in section["lines"]:
 ##           print(line["text"], " / ", line["why"], " ", line["target"])  # {"region": 3}
+##   Happening.answer(game, 3)["title"]  # "Tundra: hunger", the page behind a region line
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
+const StatScore := preload("res://src/game/stat_score.gd")
+const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Bond := preload("res://src/game/bond.gd")
 
 const URGENT := "urgent"
 const WARNING := "warning"
@@ -19,6 +23,7 @@ const INFO := "info"
 
 const MAX_WHY_LINES := 3
 const MAX_TRAIT_LINES := 2
+const ANSWER_STATS := 3
 
 ## Cause of death → the words a "why" line uses for it.
 const CAUSE_WORDS := {
@@ -47,6 +52,156 @@ static func sections(game: RefCounted) -> Array[Dictionary]:
 		_section("do", "What can I do?", _do_lines(game, names)),
 	]
 	return all.filter(func(section: Dictionary) -> bool: return not section["lines"].is_empty())
+
+
+## The page behind a region line: what goes on there and why, as {"title", "summary",
+## "fit", "growth_fit", "stats", "causes", "helps"}. "stats" holds the ANSWER_STATS stats
+## the land weighs most for growth, each {"id", "name", "short", "color", "value", "max"}:
+## "value" is the species' own, "max" the highest of the species and the rivals in this
+## game, at least TraitStats.BASE. "causes" holds the deaths of the last step, as
+## {"cause", "count"}, biggest first. "helps" holds lines as sections() has.
+static func answer(game: RefCounted, region_id: int) -> Dictionary:
+	var names := TurnHint.biome_names()
+	var deaths: Dictionary = game.last_deaths.get(region_id, {})
+	var died := 0
+	for count: int in deaths.values():
+		died += count
+	var change: int = game.last_births.get(region_id, 0) - died
+	var helps := _trait_helps(game, region_id)
+	if game.populations.has(region_id):
+		helps.append_array(_neighbor_helps(game, region_id, names))
+	var land := TurnHint.region_name(game, region_id, names)
+	return {
+		"title": "%s: %s" % [land, _state(game, region_id, change)],
+		"land": land,
+		"summary": _summary(game, region_id, change),
+		"fit": game.fit(region_id),
+		"growth_fit": GameState.GROWTH_FIT,
+		"stats": _answer_stats(game, region_id),
+		"causes": _causes(deaths),
+		"helps": helps,
+	}
+
+
+## A few words on the region, as a line names it: its main cause of death while it
+## shrinks, else whether it grows, or who lives there when the species does not.
+static func _state(game: RefCounted, region_id: int, change: int) -> String:
+	if not game.populations.has(region_id):
+		var rival: int = game.rival_at(region_id)
+		return "free" if rival < 0 else "the %s live here" % game.rivals[rival]["name"]
+	if change < 0:
+		return CAUSE_WORDS[_main_cause(game.last_deaths.get(region_id, {}))]
+	return "growing" if change > 0 else "steady"
+
+
+static func _summary(game: RefCounted, region_id: int, change: int) -> String:
+	if not game.populations.has(region_id):
+		return "You do not live there yet."
+	var how := "no change since the last step"
+	if change != 0:
+		how = (
+			"%s %s since the last step"
+			% ["up" if change > 0 else "down", GameState.grouped(absi(change))]
+		)
+	return "Your life there: %s, %s." % [GameState.grouped(game.populations[region_id]), how]
+
+
+static func _answer_stats(game: RefCounted, region_id: int) -> Array[Dictionary]:
+	var values := Bond.species_stats(game)
+	var all_stats := _stats_of_all(game, values)
+	var stats: Array[Dictionary] = []
+	for stat: Dictionary in StatScore.heaviest(
+		StatScore.GROWTH, game.weights_of(region_id), ANSWER_STATS
+	):
+		var id: String = stat["id"]
+		var most := TraitStats.BASE
+		for of_one: Dictionary in all_stats:
+			most = maxi(most, int(of_one.get(id, 0)))
+		var entry := {"id": id, "name": stat["name"], "short": stat["short"]}
+		entry.merge({"color": stat["color"], "value": int(values.get(id, 0)), "max": most})
+		stats.append(entry)
+	return stats
+
+
+## The stats of the species, then of each rival, each with its bonds.
+static func _stats_of_all(game: RefCounted, species: Dictionary) -> Array[Dictionary]:
+	var all: Array[Dictionary] = [species]
+	for index: int in game.rivals.size():
+		all.append(Bond.rival_stats(game, index))
+	return all
+
+
+static func _causes(deaths: Dictionary) -> Array[Dictionary]:
+	var causes: Array[Dictionary] = []
+	for cause: String in CAUSE_WORDS:
+		if deaths.get(cause, 0) > 0:
+			causes.append({"cause": cause, "count": deaths[cause], "order": causes.size()})
+	causes.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if a["count"] != b["count"]:
+				return a["count"] > b["count"]
+			return a["order"] < b["order"]
+	)
+	return causes
+
+
+## Up to MAX_TRAIT_LINES traits to unlock now that lift the region's fit, the biggest
+## lift first, then tree order.
+static func _trait_helps(game: RefCounted, region_id: int) -> Array[Dictionary]:
+	var now: int = game.fit(region_id)
+	var found: Array[Dictionary] = []
+	for entry: Dictionary in game.tree:
+		if game.node_state(entry["id"]) != GameState.NodeState.CAN_UNLOCK:
+			continue
+		var with_trait := TraitWorth.fit_with_trait(game, region_id, entry["id"])
+		if with_trait > now:
+			found.append({"entry": entry, "with": with_trait, "order": found.size()})
+	found.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if a["with"] != b["with"]:
+				return a["with"] > b["with"]
+			return a["order"] < b["order"]
+	)
+	var helps: Array[Dictionary] = []
+	for help: Dictionary in found.slice(0, MAX_TRAIT_LINES):
+		var entry: Dictionary = help["entry"]
+		helps.append(
+			_line(
+				"Evolve %s." % entry["name"],
+				"fit %d%% → %d%%, %d EP" % [now, help["with"], game.cost(entry["id"])],
+				GOOD,
+				{"trait": entry["id"]}
+			)
+		)
+	return helps
+
+
+## The free neighbour that fits best, if it fits the species better than the region.
+static func _neighbor_helps(
+	game: RefCounted, region_id: int, names: Dictionary
+) -> Array[Dictionary]:
+	var helps: Array[Dictionary] = []
+	var best := -1
+	var best_fit: int = game.fit(region_id)
+	for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+		var there: int = game.fit(neighbor)
+		if _is_free(game, neighbor) and there > best_fit:
+			best = neighbor
+			best_fit = there
+	if best >= 0:
+		helps.append(
+			_line(
+				"Spread to %s." % TurnHint.region_name(game, best, names),
+				"fit %d%% there" % best_fit,
+				GOOD,
+				{"region": best}
+			)
+		)
+	return helps
+
+
+static func _is_free(game: RefCounted, region_id: int) -> bool:
+	return not game.populations.has(region_id) and game.rival_at(region_id) < 0
 
 
 static func _section(id: String, title: String, lines: Array[Dictionary]) -> Dictionary:
