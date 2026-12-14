@@ -15,6 +15,8 @@ const SPECIES_REGION := 0
 const RIVAL_REGION := 1
 ## Weighs 3 in defence and 1 in attack, the other way round from FitTraits.CARRIER.
 const GUARD := "toughness"
+## A biome no trait opens, for box_in().
+const CLOSED := "test_closed"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
@@ -46,4 +48,14 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 		]
 		as Array[Dictionary]
 	)
+	return game
+
+
+## Closes every region but SPECIES_REGION and RIVAL_REGION to both kinds, so a rival's
+## instinct has no free land and its only way out is the species' region.
+static func box_in(game: RefCounted) -> RefCounted:
+	game.opened_by[CLOSED] = []
+	for region: Dictionary in game.region_map.regions:
+		if not [SPECIES_REGION, RIVAL_REGION].has(region["id"]):
+			region["biome"] = CLOSED
 	return game

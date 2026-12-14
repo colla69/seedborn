@@ -49,6 +49,7 @@ const RivalTies := preload("res://src/game/rival_ties.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
+const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const Flight := preload("res://src/game/flight.gd")
 const POINTS_REQUIREMENT := "points"
 
@@ -98,8 +99,6 @@ const DEATH_EVENTS := "events"
 const DEATH_PREDATORS := "predators"
 const DEATH_RIVALS := "rivals"
 const DEATH_TRAVEL := "travel"
-## The chance, in percent, that a rival spreads on a turn.
-const RIVAL_SPREAD_PERCENT := 50
 ## rival_at() of a region no rival holds.
 const NO_RIVAL := -1
 ## Each predator in a region eats this percent of the species there a turn.
@@ -327,7 +326,7 @@ func start_skip() -> void:
 	ties.check(self)
 	# Before the species' own births and deaths, so a region lost in a fight has none.
 	for index: int in rivals.size():
-		RivalTurn.play(self, index)
+		RivalInstinct.play(self, index)
 	last_steps = []
 	SkipEnd.clear_points(self)
 	last_instinct_claims = []
@@ -358,11 +357,13 @@ func finish_skip() -> void:
 	last_regions_held = populations.size()
 	SkipEnd.log_points(self)
 	memory.note_skip_end(self)
+	RivalInstinct.note_skip_end(self)
 	turn += 1
 	_log_turn_start()
 	var announced := events.filter(
 		func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
 	)
+	RivalInstinct.flee(self, announced)
 	_open_choice(announced)
 	contact.open(self)
 	mutation.open(self)

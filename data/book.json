@@ -183,9 +183,13 @@
       "The {event} came down on {where} after they had gone. The land they left took the blow, and they did not."
     ],
     "event_over_returned": [
-      "The {event} struck, and wore down at last. Those who had gone back lived through its end.",
+      "The {event} struck, and then it was over. Its end found them back in its path, and alive.",
       "The {event} broke and spent itself, and those who had returned outlasted it.",
-      "They had gone back into the path of the {event}. It ran its course, and they were still there."
+      "They had gone back into the path of the {event}. It ran its course, and they were still there.",
+      "The {event} over {where} lost its strength, and those who had gone back outlived it.",
+      "In the end the {event} left {where} quiet. The ones who had stepped back into its path were alive.",
+      "Over {where}, the {event} grew weaker and stopped. Those who had come back were there when it ended.",
+      "The {event} that lay over {where} thinned and was gone. The ones back in its path had held out."
     ],
     "event_survived": [
       "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",

@@ -35,13 +35,16 @@ func test_a_spread_into_a_rival_region_loses_when_the_rival_is_stronger() -> voi
 	assert_eq(game.populations.keys(), [SPECIES_REGION])
 	assert_eq(game.populations[SPECIES_REGION], 1000)
 	assert_eq(game.rival_at(RIVAL_REGION), 0)
+	# Too few to send a group, so the rival's instinct does not attack back this skip.
+	game.rivals[0]["populations"][RIVAL_REGION] = GameState.SPREAD_MIN_POPULATION - 1
 	game.end_turn()
 	assert_eq(game.last_deaths[RIVAL_REGION][GameState.DEATH_RIVALS], 1000, "the attackers died")
 	assert_eq(game.last_deaths[SPECIES_REGION][GameState.DEATH_RIVALS], 0)
 
 
 func test_a_stronger_rival_takes_a_species_region_and_the_deaths_are_its_own() -> void:
-	var game := _game_with_fight(["fits", "never"], ["fits"])
+	# With free land about, the rival's instinct takes that first.
+	var game := FightGame.box_in(_game_with_fight(["fits", "never"], ["fits"]))
 	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	var taken := false
 	for _turn: int in 40:

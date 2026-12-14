@@ -13,7 +13,7 @@ const MapClock := preload("res://tests/game/map_clock.gd")
 
 const SPECIES_REGION := FightGame.SPECIES_REGION
 const RIVAL_REGION := FightGame.RIVAL_REGION
-## Turns a rival gets to attack the species' region: it spreads on about half of them.
+## Turns a boxed-in rival gets to attack the species' region.
 const ATTACK_TURNS := 40
 ## The last region of the 6-wide map's first row, three hexes from the rival.
 const FAR_REGION := 5
@@ -103,8 +103,12 @@ func _move_off(game: RefCounted) -> void:
 
 func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
+	var far_biome: String = game.region_map.regions[FAR_REGION]["biome"]
+	# Boxed in, so the rival's instinct has only the species' land to take.
+	FightGame.box_in(game)
 	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	# Far from the rival, so the game goes on, and the map stays, when the rival takes 0.
+	game.region_map.regions[FAR_REGION]["biome"] = far_biome
 	game.populations[FAR_REGION] = 4000
 	var stats := FightRule.rival_attack_text(game, 0, SPECIES_REGION)
 	var screen := _open(game)
@@ -131,7 +135,8 @@ func test_a_rival_that_took_a_region_is_named_with_the_dead_after_the_turn() -> 
 
 
 func test_a_rival_attack_the_species_held_says_the_rival_lost() -> void:
-	var game := FightGame.make(["fits"], ["fits", "never"])
+	# Boxed in, so the rival's instinct has only the species' land to take.
+	var game := FightGame.box_in(FightGame.make(["fits"], ["fits", "never"]))
 	game.rivals[0]["populations"][RIVAL_REGION] = 6000
 	var stats := FightRule.rival_attack_text(game, 0, SPECIES_REGION)
 	var screen := _open(game)

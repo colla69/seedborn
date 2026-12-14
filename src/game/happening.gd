@@ -163,14 +163,10 @@ static func _rival_answer() -> String:
 			"Rivals grew from the same seed as you, and they spread and fight for land too. "
 			+ "A rival that shares at least %d of its %d highest stats with yours fights you, and the "
 			+ "stats decide who wins; one that shares fewer lives beside you. "
-			+ "Every %s, each rival spreads into free land with a %d%% chance."
+			+ "Each rival spreads by an instinct like yours, shaped by its own traits, "
+			+ "and keeps away from what beat it."
 		)
-		% [
-			Niche.NEIGHBOUR_MAX_SHARED + 1,
-			Niche.SIZE,
-			GameState.years_text(1),
-			GameState.RIVAL_SPREAD_PERCENT
-		]
+		% [Niche.NEIGHBOUR_MAX_SHARED + 1, Niche.SIZE]
 	)
 
 

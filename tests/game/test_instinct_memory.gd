@@ -156,7 +156,7 @@ func test_a_lost_attack_is_remembered_for_that_rival_only() -> void:
 
 func test_a_lost_defence_is_remembered_for_that_rival_only() -> void:
 	var game := _two_rival_fight()
-	RivalTurn._fight(game, 0, FightGame.SPECIES_REGION, 1000)
+	RivalTurn.fight(game, 0, FightGame.SPECIES_REGION, 1000)
 	assert_true(not game.populations.has(FightGame.SPECIES_REGION), "the rival won")
 	assert_eq(game.memory.rivals, {0: true})
 
