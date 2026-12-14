@@ -43,7 +43,9 @@ func test_every_tree_ends_with_the_spark_of_mind_after_each_of_its_tier_five_tra
 			assert_eq(spark["name"], TraitCatalog.SPARK_NAME, label)
 			assert_eq(spark["tier"], TraitCatalog.SPARK_TIER, label)
 			assert_eq(spark["kind"], "sense", label)
-			assert_eq(spark["after"], top.map(func(entry: Dictionary) -> String: return entry["id"]))
+			assert_eq(
+				spark["after"], top.map(func(entry: Dictionary) -> String: return entry["id"])
+			)
 			assert_true(not spark.get(TraitCatalog.FUSION, false), label)
 			assert_eq(spark[TraitCatalog.NEEDS_KIND], {"sense": 2}, label)
 			for field: String in ["stats", "effects", TraitCatalog.UPKEEP]:

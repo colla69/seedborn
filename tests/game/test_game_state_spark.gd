@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const Forms := preload("res://src/game/forms.gd")
 
 const SPARK := TraitCatalog.SPARK_ID
 const SPARK_COST := 100
@@ -31,7 +32,7 @@ func test_a_body_trait_does_not_count_for_the_spark() -> void:
 	var game := GameState.new_game(42, true)
 	var bodies := _ids(game, func(entry: Dictionary) -> bool: return _counts(entry, "body"))
 	game.unlocked.append_array(bodies.slice(0, 2))
-	assert_eq(game.held_of_kind("sense"), 0)
+	assert_eq(Forms.held_of_kind(game, "sense"), 0)
 
 
 func test_the_spark_unlocks_after_one_tier_five_trait_and_two_sense_traits() -> void:

@@ -624,27 +624,12 @@ func requirements(trait_id: String) -> Array:
 	if not biomes.is_empty():
 		var region_text := "Live in a region of: %s" % _biome_names(biomes)
 		lines.append(_requirement(region_text, _lives_in_any(biomes)))
-	var needs_kind: Dictionary = entry.get(TraitCatalog.NEEDS_KIND, {})
-	for kind: String in needs_kind:
-		var needed := int(needs_kind[kind])
-		var held := held_of_kind(kind)
-		var kind_text := (
-			"Hold %d %s traits of tier %d or higher (you hold %d)"
-			% [needed, kind, TraitCatalog.NEEDS_KIND_TIER, held]
-		)
-		lines.append(_requirement(kind_text, held >= needed))
+	lines.append_array(Forms.kind_needs(self, entry))
 	var price := cost(trait_id)
 	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
 	var points_line := _requirement(points_text, evolution_points >= price)
 	lines.append(points_line.merged({POINTS_REQUIREMENT: true}))
 	return lines
-
-
-## The active traits of the kind at TraitCatalog.NEEDS_KIND_TIER or higher.
-func held_of_kind(kind: String) -> int:
-	var counted := func(entry: Dictionary) -> bool:
-		return entry["kind"] == kind and int(entry["tier"]) >= TraitCatalog.NEEDS_KIND_TIER
-	return species_traits().filter(counted).size()
 
 
 ## True once the species holds the Spark of Mind, which ends chapter 1.

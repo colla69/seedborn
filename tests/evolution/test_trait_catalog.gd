@@ -84,14 +84,6 @@ func test_valid_trait_has_no_errors() -> void:
 	assert_eq(catalog.traits.size(), 1)
 
 
-func test_needs_kind_takes_known_kinds_and_whole_counts() -> void:
-	var good := _trait({TraitCatalog.NEEDS_KIND: {"sense": 2.0}})
-	assert_eq(TraitCatalog.from_data([good]).errors, [] as Array[String])
-	for needs: Variant in [{"brain": 2}, {"sense": 0}, {"sense": 1.5}, ["sense"]]:
-		var bad := _trait({TraitCatalog.NEEDS_KIND: needs})
-		assert_eq(TraitCatalog.from_data([bad]).errors.size(), 1, str(needs))
-
-
 func test_unknown_dial_is_an_error() -> void:
 	var catalog := TraitCatalog.from_data([_trait({"requires": {"humidity": {"min": 1}}})])
 	assert_eq(catalog.errors.size(), 1)

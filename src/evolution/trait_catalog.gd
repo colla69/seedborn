@@ -222,7 +222,9 @@ static func _check_needs_kind(label: String, needs: Variant) -> Array[String]:
 		if not KINDS.has(kind):
 			found.append("%s: %s has an unknown kind %s" % [label, NEEDS_KIND, kind])
 		elif not ((count is int or count is float) and int(count) == count and count >= 1):
-			found.append("%s: %s %s must be a whole number of at least 1" % [label, NEEDS_KIND, kind])
+			found.append(
+				"%s: %s %s must be a whole number of at least 1" % [label, NEEDS_KIND, kind]
+			)
 	return found
 
 

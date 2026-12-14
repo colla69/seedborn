@@ -101,7 +101,9 @@ func test_a_species_that_evolves_the_spark_of_mind_opens_the_book_at_the_end_of_
 	var screen := _open_screen(game)
 	var root := (Engine.get_main_loop() as SceneTree).root
 	game.unlocked.append(TraitCatalog.SPARK_ID)
-	assert_eq(root.get_child(root.get_child_count() - 1), screen, "the map stays until the turn ends")
+	assert_eq(
+		root.get_child(root.get_child_count() - 1), screen, "the map stays until the turn ends"
+	)
 	_end_turn(screen)
 	assert_true(not game.populations.is_empty(), "the species lives")
 	var book: Control = root.get_child(root.get_child_count() - 1)

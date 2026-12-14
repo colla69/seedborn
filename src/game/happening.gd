@@ -96,9 +96,9 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 			"How do I get off this planet?",
 			(
 				(
-					"Evolve the %s, the trait at the top of the tree, after brain and sense traits. "
-					+ "It opens chapter 2, where your people build camps and towns and, in the end, "
-					+ "leave the planet."
+					"Evolve the %s at the top of the tree. It needs a tier 5 trait and 2 sense "
+					+ "traits of tier 3 or higher. For now it ends chapter 1 and opens your book: "
+					+ "chapter 2, where your people build towns and leave the planet, comes later."
 				)
 				% WAY_OUT_TRAIT
 			)

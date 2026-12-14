@@ -32,7 +32,7 @@ const RARE := "rare"
 ## The Spark's need besides a tier 5 trait. It stands for "brain and sense traits" of
 ## research/concept.md, since the generator makes no brain kind.
 const SPARK_NEEDS := {"sense": 2}
-const SPARK_DESCRIPTION := "A flicker behind the eyes: the first thought that knows it is a thought."
+const SPARK_DESCRIPTION := "A quiet flicker inside: the first thought that knows it is thinking."
 
 
 ## The root first, then the generated traits tier by tier, then the rarities, then the

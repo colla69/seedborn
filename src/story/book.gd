@@ -39,6 +39,7 @@ const Story := preload("res://src/evolution/story.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const Split := preload("res://src/game/split.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
@@ -151,7 +152,15 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			continue
 		var entry: Dictionary = narration.record[index]
 		if plan["plain"].has(index):
-			writer.hold(entry["slots"]["trait"], entry["turn"])
+			var trait_name: String = entry["slots"]["trait"]
+			if trait_name == TraitCatalog.SPARK_NAME:
+				# The chapter's last step gets a sentence of its own: in a list, "Mist Fronds
+				# and Spark of Mind took shape" (seed 27), it read as one more trait.
+				writer.flush()
+				writer.hold(trait_name, entry["turn"])
+				writer.flush()
+			else:
+				writer.hold(trait_name, entry["turn"])
 			continue
 		var told_entry: Dictionary = (
 			narration.record[told_for_choice[index]] if told_for_choice.has(index) else entry
