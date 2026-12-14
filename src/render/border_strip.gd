@@ -1,6 +1,7 @@
-## Draws the border along one side of a hex: a wobbly line from the seed, the land moved
-## up to it, and the look BiomeBorders.kind() picks for the two biomes.
-##   BorderStrip.draw(canvas, seed, id, side, [corner_a, corner_b], center, biomes, fills)
+## Draws the border along one side of a hex: a smooth wobbly line from the seed, the land
+## moved up to it, and the look BiomeBorders.kind() picks for the two biomes.
+##   var line := BorderStrip.smooth(seed, id, side, [corner_a, corner_b], leaves)
+##   BorderStrip.draw(canvas, line, [corner_a, corner_b], center, biomes, fills)
 ## All widths are in hex radii; the side's length is one radius.
 extends RefCounted
 
@@ -8,15 +9,22 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const BiomeBorders := preload("res://src/render/biome_borders.gd")
 const MapLight := preload("res://src/render/map_light.gd")
 
-## The points between the corners, each pushed sideways by at most WOBBLE.
-const INNER_POINTS := 6
-const WOBBLE := 0.12
+## The points between the corners, each pushed sideways by at most WOBBLE. Few and
+## gentle, so the curve through them never turns sharply: with 6 points of 0.12 it turned
+## by up to 70° from one drawn piece to the next.
+const INNER_POINTS := 2
+const WOBBLE := 0.08
 ## The draws' resolution: an offset is one of 2 × STEPS + 1 values from -WOBBLE to WOBBLE.
 const STEPS := 1000
+## The drawn pieces of the curve from one offset to the next.
+const PIECES := 8
 
 const COAST_WIDTH := 0.18
 const FOAM_WIDTH := 0.04
-const FOAM_COLOR := Color(1, 1, 1, 0.8)
+const FOAM_COLOR := Color(1, 1, 1, 0.75)
+## The second, fainter foam line: its middle lies this many FOAM_WIDTHs from the shore.
+const FAR_FOAM_DISTANCE := 2.5
+const FAR_FOAM_ALPHA := 0.3
 const FADE_WIDTH := 0.25
 const RIM_WIDTH := 0.12
 const RIM_COLOR := Color("221c1a")
@@ -26,45 +34,68 @@ const SHADOW_WIDTH := 0.15
 const SHADOW_DARKEN := 0.3
 const LIGHT_WIDTH := 0.04
 const LIGHT_COLOR := Color("fff6e0")
-const TOOTH_DEPTH := 0.1
-const TOOTH_BASE := 0.09
-const MIN_TEETH := 4
-const MAX_TEETH := 6
 
 
-## The border of one hex side. biomes and fills hold the hex at center first and the hex
-## across second: their biome ids and their base colours.
+## A band of a line's shape, from the line out by width, fading from colour from to to.
+class Band:
+	var line: PackedVector2Array
+	var width: Vector2
+	var from: Color
+	var to: Color
+
+	func _init(at: PackedVector2Array, across: Vector2, start: Color, end: Color) -> void:
+		line = at
+		width = across
+		from = start
+		to = end
+
+
+## The border of one hex side along line, from smooth(). biomes and fills hold the hex at
+## center first and the hex across second: their biome ids and their base colours.
 static func draw(
 	canvas: CanvasItem,
-	world_seed: int,
-	region_id: int,
-	side: int,
+	line: PackedVector2Array,
 	ends: PackedVector2Array,
 	center: Vector2,
 	biomes: PackedStringArray,
 	fills: PackedColorArray
 ) -> void:
-	var line := wobble(world_seed, region_id, side, ends[0], ends[1])
 	var out := ((ends[0] + ends[1]) / 2.0 - center).normalized()
 	var radius := ends[0].distance_to(ends[1])
 	_fill_bulges(canvas, line, ends, out, fills)
-	var a := biomes[0]
-	var b := biomes[1]
-	match BiomeBorders.kind(a, b):
+	match BiomeBorders.kind(biomes[0], biomes[1]):
 		BiomeBorders.COAST:
-			_draw_coast(canvas, line, out * radius, biomes)
-		BiomeBorders.WATER_FADE:
+			_draw_coast(canvas, line, out * radius, biomes, fills)
+		BiomeBorders.WATER_FADE, BiomeBorders.BLEND:
 			_draw_fade(canvas, line, out * radius, fills)
 		BiomeBorders.HOT_RIM:
-			_draw_hot_rim(canvas, line, out * radius, biomes)
+			_draw_hot_rim(canvas, line, out * radius, biomes, fills)
 		BiomeBorders.CLIFF:
 			_draw_cliff(canvas, line, out * radius, biomes, fills)
-		BiomeBorders.BLEND:
-			var counts := teeth_counts(world_seed, region_id, side)
-			var here := BiomeBorders.material_color(a)
-			var across := BiomeBorders.material_color(b)
-			_draw_teeth(canvas, line, out * radius, here, 0.25, counts[0])
-			_draw_teeth(canvas, line, -out * radius, across, 0.75, counts[1])
+
+
+## The side's wobble drawn as a curve through its offsets, PIECES points to each step, with
+## its ends on the corners. leaves holds, for each end, the direction the curve leaves that
+## corner along the side, or Vector2.ZERO to let it head for its first offset. Two sides
+## that leave a corner in opposite directions meet there without a bend.
+static func smooth(
+	world_seed: int, region_id: int, side: int, ends: PackedVector2Array, leaves: PackedVector2Array
+) -> PackedVector2Array:
+	var points := wobble(world_seed, region_id, side, ends[0], ends[1])
+	var last := points.size() - 1
+	# Catmull-Rom: the slope at an offset points from the one before to the one after.
+	var slopes := PackedVector2Array()
+	for i: int in points.size():
+		slopes.append((points[mini(i + 1, last)] - points[maxi(i - 1, 0)]) / 2.0)
+	slopes[0] = _end_slope(points[1] - points[0], leaves[0])
+	slopes[last] = -_end_slope(points[last - 1] - points[last], leaves[1])
+	var curve := PackedVector2Array()
+	for i: int in last:
+		for piece: int in PIECES:
+			var t := float(piece) / PIECES
+			curve.append(_hermite(points[i], slopes[i], points[i + 1], slopes[i + 1], t))
+	curve.append(points[last])
+	return curve
 
 
 ## The side from corner from to corner to, with INNER_POINTS points between, each pushed
@@ -83,21 +114,28 @@ static func wobble(
 	return points
 
 
-## The number of teeth on each side of a blend. The teeth have their own stream, so
-## their count does not follow from the wobble's draws.
-static func teeth_counts(world_seed: int, region_id: int, side: int) -> Array[int]:
-	var rng := SeedRng.new(SeedRng.derive(_side_seed(world_seed, region_id, side), "teeth"))
-	return [rng.next_range(MIN_TEETH, MAX_TEETH), rng.next_range(MIN_TEETH, MAX_TEETH)]
+## The slope at a corner leaving along leave, as long as the step to the first offset.
+static func _end_slope(step: Vector2, leave: Vector2) -> Vector2:
+	if leave == Vector2.ZERO:
+		return step
+	return leave.normalized() * step.length() * 1.5
+
+
+static func _hermite(p: Vector2, m: Vector2, q: Vector2, n: Vector2, t: float) -> Vector2:
+	var t2 := t * t
+	var t3 := t2 * t
+	return (
+		p * (2.0 * t3 - 3.0 * t2 + 1.0)
+		+ m * (t3 - 2.0 * t2 + t)
+		+ q * (-2.0 * t3 + 3.0 * t2)
+		+ n * (t3 - t2)
+	)
 
 
 ## One stream per hex side, labelled by the lower region id and its side.
 static func _stream(world_seed: int, region_id: int, side: int) -> SeedRng:
-	return SeedRng.new(_side_seed(world_seed, region_id, side))
-
-
-static func _side_seed(world_seed: int, region_id: int, side: int) -> int:
 	var border := SeedRng.derive(world_seed, "border")
-	return SeedRng.derive(border, "%d:%d" % [region_id, side])
+	return SeedRng.new(SeedRng.derive(border, "%d:%d" % [region_id, side]))
 
 
 ## Paints the area between the straight side and the wobbly line in the base colour of
@@ -133,40 +171,69 @@ static func _owner(push: float, fills: PackedColorArray) -> Color:
 	return fills[0] if push > 0.0 else fills[1]
 
 
-## A coast: a sand strip on the land, a foam line on the sea.
+## A coast: a sand strip that fades into the land, and two soft foam lines on the sea.
 static func _draw_coast(
-	canvas: CanvasItem, line: PackedVector2Array, out: Vector2, biomes: PackedStringArray
+	canvas: CanvasItem,
+	line: PackedVector2Array,
+	out: Vector2,
+	biomes: PackedStringArray,
+	fills: PackedColorArray
 ) -> void:
+	for band: Band in coast_bands(line, out, biomes, fills):
+		_fading_band(canvas, band.line, band.width, band.from, band.to)
+
+
+## The bands of a coast, each fading from its line outward: the sand from coast_color()
+## at the waterline to the land's fill, then each foam line as two halves that fade from
+## its middle to nothing at its edges.
+static func coast_bands(
+	line: PackedVector2Array, out: Vector2, biomes: PackedStringArray, fills: PackedColorArray
+) -> Array[Band]:
 	var land_is_here := BiomeBorders.height(biomes[0]) != BiomeBorders.WATER
 	var to_land := -out if land_is_here else out
-	var land := biomes[0] if land_is_here else biomes[1]
-	_band(canvas, line, to_land * COAST_WIDTH, BiomeBorders.coast_color(land))
-	var foam := _shifted(line, -to_land * FOAM_WIDTH / 2.0)
-	canvas.draw_polyline(foam, FOAM_COLOR, out.length() * FOAM_WIDTH)
+	var land := 0 if land_is_here else 1
+	var sand := BiomeBorders.coast_color(biomes[land])
+	var bands: Array[Band] = [Band.new(line, to_land * COAST_WIDTH, sand, fills[land])]
+	var to_sea := -to_land
+	bands.append_array(_soft_line(line, to_sea, FOAM_WIDTH / 2.0, FOAM_COLOR))
+	var far_color := Color(FOAM_COLOR, FAR_FOAM_ALPHA)
+	bands.append_array(_soft_line(line, to_sea, FOAM_WIDTH * FAR_FOAM_DISTANCE, far_color))
+	return bands
 
 
-## Two waters: a band fading from one colour to the other, with no line.
+## A FOAM_WIDTH wide line of colour, its middle at distance along to_sea, fading to
+## nothing at both edges.
+static func _soft_line(
+	line: PackedVector2Array, to_sea: Vector2, distance: float, color: Color
+) -> Array[Band]:
+	var middle := _shifted(line, to_sea * distance)
+	var half := to_sea * FOAM_WIDTH / 2.0
+	var clear := Color(color, 0.0)
+	return [Band.new(middle, half, color, clear), Band.new(middle, -half, color, clear)]
+
+
+## Two waters, or two lands that blend: a band fading from one colour to the other, with
+## no line.
 static func _draw_fade(
 	canvas: CanvasItem, line: PackedVector2Array, out: Vector2, fills: PackedColorArray
 ) -> void:
 	var half := out * FADE_WIDTH / 2.0
-	var colors := PackedColorArray([fills[0], fills[0], fills[1], fills[1]])
-	for i: int in line.size() - 1:
-		var quad := PackedVector2Array(
-			[line[i] - half, line[i + 1] - half, line[i + 1] + half, line[i] + half]
-		)
-		canvas.draw_primitive(quad, colors, PackedVector2Array())
+	_fading_band(canvas, _shifted(line, -half), out * FADE_WIDTH, fills[0], fills[1])
 
 
-## A hot biome: a dark rim on its side with a faint glow line inside.
+## A hot biome: a dark rim on its side that fades into its land, with a faint glow line.
 static func _draw_hot_rim(
-	canvas: CanvasItem, line: PackedVector2Array, out: Vector2, biomes: PackedStringArray
+	canvas: CanvasItem,
+	line: PackedVector2Array,
+	out: Vector2,
+	biomes: PackedStringArray,
+	fills: PackedColorArray
 ) -> void:
 	for here: int in 2:
 		if not BiomeBorders.is_hot(biomes[here]):
 			continue
 		var inward := -out if here == 0 else out
-		_band(canvas, line, inward * RIM_WIDTH, RIM_COLOR)
+		_fading_band(canvas, line, inward * RIM_WIDTH, RIM_COLOR, fills[here])
 		var glow := _shifted(line, inward * RIM_WIDTH / 2.0)
 		canvas.draw_polyline(glow, GLOW_COLOR, out.length() * GLOW_WIDTH)
 
@@ -188,41 +255,32 @@ static func _draw_cliff(
 	canvas.draw_polyline(lit, light, out.length() * LIGHT_WIDTH)
 
 
-## MIN_TEETH to MAX_TEETH small triangles standing on the line and pointing along into,
-## so the two fringes interlock. One side's teeth sit at the gaps of the other's.
-static func _draw_teeth(
-	canvas: CanvasItem,
-	line: PackedVector2Array,
-	into: Vector2,
-	color: Color,
-	stagger: float,
-	count: int
-) -> void:
-	var tangent := (line[line.size() - 1] - line[0]) * TOOTH_BASE
-	for tooth: int in count:
-		var along := (tooth + stagger) / count
-		var base := _point_along(line, 0.1 + 0.8 * along)
-		_triangles(canvas, [base - tangent, base + tangent, base + into * TOOTH_DEPTH], color)
-
-
-static func _point_along(line: PackedVector2Array, along: float) -> Vector2:
-	var at := along * (line.size() - 1)
-	var i := mini(floori(at), line.size() - 2)
-	return line[i].lerp(line[i + 1], at - i)
-
-
 ## A band of the line's shape, from the line out by width.
 static func _band(
 	canvas: CanvasItem, line: PackedVector2Array, width: Vector2, color: Color
 ) -> void:
+	_fading_band(canvas, line, width, color, color)
+
+
+## A band of the line's shape, from the line in colour from out by width in colour to.
+static func _fading_band(
+	canvas: CanvasItem, line: PackedVector2Array, width: Vector2, from: Color, to: Color
+) -> void:
+	var colors := PackedColorArray([from, from, to, to])
+	var edge := _shifted(line, width)
 	for i: int in line.size() - 1:
-		_triangles(canvas, [line[i], line[i + 1], line[i + 1] + width, line[i] + width], color)
+		var quad := PackedVector2Array([line[i], line[i + 1], edge[i + 1], edge[i]])
+		canvas.draw_primitive(quad, colors, PackedVector2Array())
 
 
+## The line moved by the length of by, square to the line at each point, to by's side.
+## Two sides that join round a corner have the same normal there, so their bands join.
 static func _shifted(line: PackedVector2Array, by: Vector2) -> PackedVector2Array:
+	var last := line.size() - 1
 	var points := PackedVector2Array()
-	for point: Vector2 in line:
-		points.append(point + by)
+	for i: int in line.size():
+		var normal := (line[mini(i + 1, last)] - line[maxi(i - 1, 0)]).orthogonal().normalized()
+		points.append(line[i] + normal * by.length() * signf(normal.dot(by)))
 	return points
 
 

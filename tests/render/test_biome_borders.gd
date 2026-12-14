@@ -3,7 +3,6 @@ extends "res://tests/test_case.gd"
 const BiomeBorders := preload("res://src/render/biome_borders.gd")
 const BorderStrip := preload("res://src/render/border_strip.gd")
 const MapLight := preload("res://src/render/map_light.gd")
-const SeedRng := preload("res://src/core/seed_rng.gd")
 
 const BIOMES: Array[String] = [
 	"open_sea",
@@ -98,14 +97,3 @@ func test_the_wobble_follows_the_seed() -> void:
 	assert_eq(BorderStrip.wobble(42, 7, 2, FROM, TO), line)
 	assert_true(BorderStrip.wobble(43, 7, 2, FROM, TO) != line, "another seed")
 	assert_true(BorderStrip.wobble(42, 7, 3, FROM, TO) != line, "another side")
-
-
-## The teeth draw from a child of the wobble's seed, not from the wobble's own stream:
-## on one stream the tooth count followed from the first wobble offset.
-func test_the_teeth_have_their_own_stream() -> void:
-	for world_seed: int in 20:
-		var side_seed := SeedRng.derive(SeedRng.derive(world_seed, "border"), "7:2")
-		var rng := SeedRng.new(SeedRng.derive(side_seed, "teeth"))
-		var first := rng.next_range(BorderStrip.MIN_TEETH, BorderStrip.MAX_TEETH)
-		var second := rng.next_range(BorderStrip.MIN_TEETH, BorderStrip.MAX_TEETH)
-		assert_eq(BorderStrip.teeth_counts(world_seed, 7, 2), [first, second])

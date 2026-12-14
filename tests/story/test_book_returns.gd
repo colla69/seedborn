@@ -95,6 +95,12 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
 		for entry: Dictionary in record:
+			# A spread patch (#410) or osmosis takes land with no choice in the record. A
+			# land the story told them gone from or lost was held.
+			if Narration.GONE_FACTS.has(entry.get("fact", "")):
+				held.append((entry["slots"]["where"] as String).trim_prefix("the "))
+			if Narration.REGION_GONE_FACTS.has(entry.get("fact", "")):
+				held.append(entry["slots"]["region"])
 			# A species can settle a land with no choice of its own, such as with the patch
 			# of a spread or by seeping in, flee it and come back: that is a return.
 			if entry["kind"] == Narration.RECORD_BEAT and entry["fact"] == SETTLED_NEW_LAND:
