@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const FiveTierTree := preload("res://tests/game/five_tier_tree.gd")
 const Bond := preload("res://src/game/bond.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
@@ -885,6 +886,16 @@ func test_the_tree_screen_fits_a_phone() -> void:
 			func(screen: Control) -> void: screen.start_with(game),
 			"seed %d" % seed_value
 		)
+
+
+func test_the_tree_screen_with_five_tiers_and_90_traits_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	game.tree = FiveTierTree.make()
+	game.unlocked = [game.tree[0]["id"]] as Array[String]
+	game.starting_count = 1
+	await _expect_fit(
+		TreeScreenScene, func(screen: Control) -> void: screen.start_with(game), "five tiers"
+	)
 
 
 ## The globe of the player's own planet, opened from the map's top bar. It scrolls only up

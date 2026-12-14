@@ -1,6 +1,7 @@
-## The cells of a skill tree's traits on a grid that reads left to right: each trait one
-## column right of its first parent, so the seed of life (tier 0) stands in column 0 and a
-## path reads like a sentence. A branch is a trait without a parent in the tree with
+## The cells of a skill tree's traits on a grid that reads left to right: a column for each
+## tier of TIERS that has traits, in order, so the seed of life (tier 0) stands in column 0,
+## a tier 5 trait in column 5 of a tree with every tier, and a path reads like a sentence.
+## A tier without traits takes no column. A branch is a trait without a parent in the tree with
 ## everything after it, and the branches stand under each other. A trait
 ## with parents in two branches goes in the branch of its first parent, and stands in the
 ## row of that parent or below it: its first child shares its row, each further child takes
@@ -29,23 +30,34 @@ const KINDS: Array[String] = ["body", "sense", "metabolism"]
 ## Trait id → Vector2i(column, row) for every entry of the tree. The rows of each band come
 ## after the rows of the band above it, and so do the rows of each branch in a band.
 static func arrange(tree: Array) -> Dictionary:
-	var lowest_tier: int = TIERS[-1]
-	var tiers := {}
-	for entry: Dictionary in tree:
-		tiers[entry["id"]] = int(entry["tier"])
-		lowest_tier = mini(lowest_tier, int(entry["tier"]))
+	var columns := columns_of(tree)
 	var cells := {}
 	var first_row := 0
 	for band: Array in _band_trees(tree):
 		var parents := parents_in_tree(band)
 		var band_cells := {}
 		for levels: Array in branches(band):
-			var root: String = levels[0][0]
-			var start := Vector2i(int(tiers[root]) - lowest_tier, first_row)
-			first_row = _arrange_branch(levels, _in_branch(parents, levels), start, band_cells)
+			first_row = _arrange_branch(
+				levels, _in_branch(parents, levels), columns, first_row, band_cells
+			)
 		# Without overwrite: a trait outside the bands keeps its cell in the first band.
 		cells.merge(band_cells)
 	return cells
+
+
+## Trait id → its column: the place of its tier among the tiers of TIERS that have traits.
+static func columns_of(tree: Array) -> Dictionary:
+	var used := {}
+	for entry: Dictionary in tree:
+		used[int(entry["tier"])] = true
+	var column_of_tier := {}
+	for tier: int in TIERS:
+		if used.has(tier):
+			column_of_tier[tier] = column_of_tier.size()
+	var found := {}
+	for entry: Dictionary in tree:
+		found[entry["id"]] = column_of_tier[int(entry["tier"])]
+	return found
 
 
 ## Kind → Vector2i(first row, last row) of its band, from the top down, for each kind with
@@ -232,10 +244,10 @@ static func _in_branch(parents: Dictionary, levels: Array) -> Dictionary:
 	return found
 
 
-## Puts the cells of one branch into cells, its first trait in the start cell, and returns
-## the row after the branch. Sorts the levels in place.
+## Puts the cells of one branch into cells, its first trait in the first row, each trait in
+## the column of its tier, and returns the row after the branch. Sorts the levels in place.
 static func _arrange_branch(
-	levels: Array, parents: Dictionary, start: Vector2i, cells: Dictionary
+	levels: Array, parents: Dictionary, columns: Dictionary, first_row: int, cells: Dictionary
 ) -> int:
 	_order_levels(levels, parents, _children(parents))
 	# Each trait hangs under its first parent, which is in the branch by the rule of
@@ -248,21 +260,21 @@ static func _arrange_branch(
 			if not parent_ids.is_empty():
 				hanging[parent_ids[0]].append(id)
 	var root: String = levels[0][0]
-	return _place(root, start.x, start.y, hanging, cells)
+	return _place(root, first_row, hanging, columns, cells)
 
 
 ## Places the trait in the row and its children from that row down, and returns the first
 ## row below them all.
 static func _place(
-	id: String, column: int, row: int, hanging: Dictionary, cells: Dictionary
+	id: String, row: int, hanging: Dictionary, columns: Dictionary, cells: Dictionary
 ) -> int:
-	cells[id] = Vector2i(column, row)
+	cells[id] = Vector2i(columns[id], row)
 	var child_ids: Array[String] = hanging[id]
 	if child_ids.is_empty():
 		return row + 1
 	var next_row := row
 	for child_id: String in child_ids:
-		next_row = _place(child_id, column + 1, next_row, hanging, cells)
+		next_row = _place(child_id, next_row, hanging, columns, cells)
 	return next_row
 
 
