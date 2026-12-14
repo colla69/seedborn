@@ -4,16 +4,14 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const WideWindow := preload("res://tests/game/wide_window.gd")
 
 const KINDS: Array[String] = ["body", "sense", "metabolism"]
 
 
 func test_on_a_wide_screen_each_band_heading_is_a_banner_across_the_band() -> void:
-	# The headless test window is 1280 px wide, room for every column.
 	var game := GameState.new_game(42, true)
-	var screen: Control = TreeScreenScene.instantiate()
-	screen.start_with(game)
-	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	var screen := WideWindow.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
 	assert_true(not screen.is_narrow(), "wide")
 	_expect_banners(screen, game)
 	screen.free()
@@ -51,7 +49,8 @@ func test_the_sticky_heading_shows_the_band_scrolled_past() -> void:
 	phone.free()
 
 
-## The docked banner keeps the left edge, width and height of the banner it copies.
+## The docked banner keeps the left edge, width and height of the part of the banner it
+## copies that is in the scroll area. On a phone the map is wider than the screen.
 func test_the_docked_banner_lines_up_with_the_banner_in_the_list() -> void:
 	var phone := _open_phone(GameState.new_game(42, true))
 	await Phone.lay_out()
@@ -64,6 +63,9 @@ func test_the_docked_banner_lines_up_with_the_banner_in_the_list() -> void:
 	assert_true(sticky.is_visible_in_tree(), "docked")
 	var docked := sticky.get_global_rect()
 	var listed := heading.get_global_rect()
+	var area := scroll.get_global_rect()
+	listed.position.x = maxf(listed.position.x, area.position.x)
+	listed.end.x = minf(listed.end.x, area.end.x)
 	assert_true(absf(docked.position.x - listed.position.x) <= 1.0, "same left edge")
 	assert_true(absf(docked.size.x - listed.size.x) <= 1.0, "same width")
 	assert_true(absf(docked.size.y - listed.size.y) <= 1.0, "same height")
