@@ -825,6 +825,20 @@ with an older point of this section, they win.
       as a start), with the step cost per extra trait of a tier as before. These are
       measured over many seeds and tuned so that a good game reaches tier 5 late and
       the Spark of Mind near its end.
+    - **How the rules settle it** (14 Dec 2026, technical choices made for issues
+      #473–#481; the owner may overturn any):
+      - A reshaped part loses its stats, its guard against predators and its points,
+        but the lands it opened stay open: the body changed, the species already lives
+        there.
+      - Only a reshape can split the species: right after it, the held regions whose
+        fit falls by a quarter or more are the old line. At most two kin lines per game.
+        Following the old line takes the step back, and its points stay with the kin.
+      - Kin draw a mark in a lighter tint of the species' colour, act as rivals in every
+        rule (meeting, fights, bonds) and evolve one trait every six turns.
+      - Upkeep slows growth: each point of it takes about 5% off.
+      - The Spark of Mind needs one tier 5 trait and two sense traits of tier 3 or
+        higher, since the tree has no brain kind. Until chapter 2 is built, evolving it
+        ends chapter 1 with the book.
 
   Each game shows only the part its planet and chemistry allow. The player sees the whole tree from the
   start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
