@@ -19,7 +19,8 @@ if [[ ! -x "$VENV/bin/gdlint" ]]; then
   ) 9>"$VENV.lock"
 fi
 
-mapfile -t files < <(git ls-files '*.gd')
+files=()
+while IFS= read -r file; do files+=("$file"); done < <(git ls-files '*.gd')
 if [[ "${1:-}" == "--fix" ]]; then
   "$VENV/bin/gdformat" "${files[@]}"
 fi

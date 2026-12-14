@@ -8,7 +8,9 @@ builds it, with agents through minion-army (issues → pull requests into `dev`)
 ## Stack
 
 - Godot 4.7.2 with GDScript, pinned in `scripts/godot.sh`, which downloads it into
-  `~/.cache/seedborn/godot/` on first use. Never call a system `godot`.
+  `~/.cache/seedborn/godot/` on first use: the Linux build (x86_64 or arm64) or the
+  macOS universal build. Never call a system `godot`. On macOS, the scripts need
+  `brew install bash flock`.
 - Mobile renderer, portrait. Gameplay is 2D. 3D only for showpieces, such as the
   planet globe.
 

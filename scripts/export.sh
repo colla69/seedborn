@@ -8,7 +8,15 @@ cd "$(dirname "$0")/.."
 
 platform="${1:?Usage: ./scripts/export.sh web|android}"
 version="$(sed -n 's/^GODOT_VERSION="\(.*\)"$/\1/p' scripts/godot.sh)"
-templates="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${version/-/.}"
+# Godot keeps its data and its editor settings in one folder on macOS, and in the XDG folders on Linux.
+if [[ "$(uname -s)" == Darwin ]]; then
+  godot_data="$HOME/Library/Application Support/Godot"
+  godot_config="$godot_data"
+else
+  godot_data="${XDG_DATA_HOME:-$HOME/.local/share}/godot"
+  godot_config="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+fi
+templates="$godot_data/export_templates/${version/-/.}"
 
 need=(version.txt)
 case "$platform" in
@@ -29,7 +37,7 @@ if [[ "$platform" == android ]]; then
   : "${JAVA_HOME:?JAVA_HOME must point to JDK 17}"
   : "${SEEDBORN_KEYSTORE:?SEEDBORN_KEYSTORE must point to the signing keystore}"
   # Godot reads the SDK and JDK from its editor settings, not from the environment.
-  settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+  settings_dir="$godot_config"
   mkdir -p "$settings_dir"
   # The file name has changed between Godot versions, so write both names.
   minor="$(cut -d. -f1,2 <<<"$version")"
