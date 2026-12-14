@@ -20,6 +20,18 @@ func test_kin_evolve_every_kin_evolve_turns_from_the_split() -> void:
 		assert_eq(grown, floori(since / float(KinEvolution.KIN_EVOLVE_TURNS)), "turn %d" % turn)
 
 
+func test_kin_evolve_when_the_turns_end() -> void:
+	var game := _world()
+	var home: int = game.rivals[0]["home"]
+	game.populations = {game.region_map.regions[home]["neighbors"][0]: 100}
+	for turn: int in 2 * KinEvolution.KIN_EVOLVE_TURNS:
+		game.end_turn()
+		game.rivals[0]["populations"] = {home: 300}
+		var grown: Array = game.rivals[0].get(KinEvolution.GROWN, [])
+		var label := "turn %d" % game.turn
+		assert_eq(grown.size(), floori((turn + 1) / float(KinEvolution.KIN_EVOLVE_TURNS)), label)
+
+
 func test_a_dead_kin_and_a_plain_rival_do_not_evolve() -> void:
 	var game := _world()
 	game.rivals[0]["populations"] = {}
