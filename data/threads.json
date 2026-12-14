@@ -1476,6 +1476,19 @@
       "One kind became two: they kept their line, and their kin went off."
     ]}
   ],
+  "kin": [
+    {"fact": "kin_changed", "lines": [
+      "Since the parting, their kin, the {rival}, had taken on {trait}.",
+      "The {rival} had changed since the parting, and had taken on {trait}.",
+      "Their kin had not stood still: the {rival} had taken on {trait}.",
+      "No longer quite like them, the {rival} had taken on {trait}."
+    ], "spoken": [
+      "Since the parting, their kin had taken on something new.",
+      "Their kin had changed since the parting, and had taken on something new.",
+      "Their kin had not stood still, and had taken on something new.",
+      "No longer quite like them, their kin had taken on something new."
+    ]}
+  ],
   "evolved": [
     {"fact": "opens", "lines": [
       "The {species} grew {trait}, and the {region} lay open.",

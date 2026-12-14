@@ -277,6 +277,12 @@
     "One season, none of them woke. Their kind had died out.",
     "The last of them died, and the planet did not notice."
   ],
+  "kin_lived_on": [
+    "The {kin} lived on in the {land}.",
+    "In the {land}, the {kin} went on.",
+    "Their kin, the {kin}, still held the {land}.",
+    "The {kin} were still there, in the {land}."
+  ],
   "closing_by_end": {
     "rival_took_land": [
       "In the end, another kind held all the land that had been theirs.",

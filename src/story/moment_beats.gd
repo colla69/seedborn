@@ -15,12 +15,15 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 ## book keeps the bond's and the turn to competitors, and leaves out the neighbour's.
 const NEIGHBOUR_THREAD := "neighbour"
 const TIES_THREAD := "ties"
-const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD]
+## The thread of kin met again after they evolved, src/game/kin_evolution.gd: one beat per
+## kin. Its slots are {rival} and {trait}, the last trait the kin took.
+const KIN_THREAD := "kin"
+const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, KIN_THREAD]
 ## The thread of the species split in two, src/game/split.gd: one beat when the player
 ## picks the line to follow. Its slots are {followed}, {parted} and {kin}.
 const SPLIT_THREAD := "split"
 ## The threads narration.gd loads into its _ties, each a list of cases by fact.
-const LOADED_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, SPLIT_THREAD]
+const LOADED_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, KIN_THREAD, SPLIT_THREAD]
 const OPENS := "opens"
 const HUNTERS := "hunters"
 const ANY := "any"

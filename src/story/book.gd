@@ -37,6 +37,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const Story := preload("res://src/evolution/story.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
+const Split := preload("res://src/game/split.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
@@ -50,6 +51,7 @@ const DROPPED_THREADS: Array[String] = [
 	Narration.RETURN_THREAD,
 	Narration.SHED_THREAD,
 	MomentBeats.SPLIT_THREAD,
+	MomentBeats.KIN_THREAD,
 	Narration.DRIFT_WARN_THREAD,
 	Narration.DRIFT_THREAD,
 	Narration.DRIFT_HELD_THREAD,
@@ -78,6 +80,8 @@ const LAND_LISTS: Array[String] = ["unlocks_for_wanted", "unlocks_for_land"]
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
+## The list of data/book.json for the line that names the kin that outlived the species.
+const KIN_LIVED_ON := "kin_lived_on"
 const TRAITS := "traits"
 ## The first words of a sentence that a lead may put in lower case: "Over the Plains, ..."
 ## becomes "Years after the volcano, over the Plains, ...". A name, such as a trait's,
@@ -183,7 +187,33 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 	if narration.has_ended():
 		var closings: Array = data["closing_by_end"].get(_end_fact(narration), data["closing"])
 		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(CLOSING, closings, {})))
+		var kin_text := _kin_lived_on(game, data, lines)
+		if not kin_text.is_empty():
+			writer.add(_sentence(CLOSING, writer.last_turn, kin_text))
 	return writer.told
+
+
+## The book's last line when the species died out and kin live: one sentence from
+## KIN_LIVED_ON for each living kin, in rival order, with {kin}, its name, and {land}, the
+## land of its largest region, the lowest id on a tie. Empty when the species lives or no
+## kin does.
+static func _kin_lived_on(game: RefCounted, data: Dictionary, lines: _Lines) -> String:
+	if not game.populations.is_empty():
+		return ""
+	var texts: Array[String] = []
+	for rival: Dictionary in game.rivals:
+		var held: Dictionary = rival["populations"]
+		if not Split.is_kin(rival) or held.is_empty():
+			continue
+		var ids: Array = held.keys()
+		ids.sort()
+		var largest: int = ids[0]
+		for region_id: int in ids:
+			if held[region_id] > held[largest]:
+				largest = region_id
+		var slots := {"kin": rival["name"], "land": game._region_names[largest]}
+		texts.append(lines.pick(KIN_LIVED_ON, data[KIN_LIVED_ON], slots))
+	return " ".join(texts)
 
 
 ## What the book does with each record entry, by record index:

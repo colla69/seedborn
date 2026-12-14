@@ -364,6 +364,7 @@ func finish_skip() -> void:
 	memory.note_skip_end(self)
 	RivalInstinct.note_skip_end(self)
 	turn += 1
+	preload("res://src/game/kin_evolution.gd").evolve_all(self)
 	_log_turn_start()
 	var announced := events.filter(
 		func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
