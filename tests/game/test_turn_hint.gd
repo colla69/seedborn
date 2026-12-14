@@ -13,7 +13,7 @@ func test_an_announced_event_on_a_held_region_comes_first() -> void:
 	assert_eq(
 		TurnHint.text(game),
 		(
-			"Quake hits %s in about %s. Move away, or stay for survival points."
+			"Quake hits %s in about %s. Head for another hex, or stay for survival points."
 			% [_name(game, 0), GameState.years_text(2)]
 		)
 	)
@@ -26,7 +26,7 @@ func test_an_announced_event_beats_a_shrinking_region() -> void:
 	assert_eq(
 		TurnHint.text(game),
 		(
-			"Quake hits %s in about %s. Move away, or stay for survival points."
+			"Quake hits %s in about %s. Head for another hex, or stay for survival points."
 			% [_name(game, 0), GameState.years_text(1)]
 		)
 	)
@@ -51,7 +51,7 @@ func test_a_shrinking_region_names_its_fit() -> void:
 	assert_eq(
 		TurnHint.text(game),
 		(
-			"%s shrinks: your species fits it 33%%. Move to a better neighbour or evolve."
+			"%s shrinks: your species fits it 33%%. Head for a better neighbour, or evolve."
 			% _name(game, 0)
 		)
 	)
@@ -72,7 +72,8 @@ func test_a_neighbor_that_fits_better_comes_last() -> void:
 	game.land_weights["rich_test_land"] = {FitTraits.CARRIER: 2}
 	assert_eq(game.fit(0), 50, "region 0 holds, it does not shrink")
 	assert_eq(
-		TurnHint.text(game), "%s next to you would fit 100%%. Spread there." % _name(game, better)
+		TurnHint.text(game),
+		"%s next to you would fit 100%%. Tap it, then press Head here." % _name(game, better)
 	)
 
 

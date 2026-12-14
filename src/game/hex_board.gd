@@ -50,7 +50,8 @@ const UNKNOWN_BIOME_INDEX := 10
 ## How far the seed may shift each biome's texture, in pattern units. Small, since the
 ## shader's sin-based hash loses precision on phone GPUs for large positions.
 const TILE_SHIFT_RANGE := 64
-const LIT_COLOR := Color("ffe14d")
+## Outlines the hex the species heads for.
+const HEADING_COLOR := Color("ffe14d")
 ## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
 ## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
 const LIFT_SCALE := 1.2
@@ -119,10 +120,10 @@ const MapGestures := preload("res://src/game/map_gestures.gd")
 ## plain hex. A mark with per_rival gets one row per rival, in that rival's color.
 const MARKS: Array[Dictionary] = [
 	{
-		"id": "Lit",
-		"title": "Reachable",
-		"line": "Your species can spread or move here.",
-		"swatch": {"outline": LIT_COLOR},
+		"id": "Heading",
+		"title": "Heading",
+		"line": "Your species leans toward this hex as it spreads. Tap a free hex, then Head here.",
+		"swatch": {"outline": HEADING_COLOR},
 	},
 	{
 		"id": "Selected",
@@ -239,7 +240,8 @@ var blend: float = 1.0:
 		blend = value
 		_redraw()
 var selected: int = -1
-var lit: Array[int] = []
+## The hex the species heads for, or GameState.NO_REGION.
+var heading: int = GameState.NO_REGION
 ## Hexes an upcoming event will hit.
 var warned: Array[int] = []
 ## Hexes an active event hits.
@@ -548,10 +550,9 @@ func show_populations(populations: Dictionary, animate: bool) -> void:
 
 
 ## A newly selected hex lifts with a short spring.
-func show_selection(selected_id: int, lit_ids: Array[int]) -> void:
+func show_selection(selected_id: int) -> void:
 	var newly := selected_id >= 0 and selected_id != selected
 	selected = selected_id
-	lit = lit_ids
 	_redraw()
 	if not newly:
 		return
@@ -563,6 +564,11 @@ func show_selection(selected_id: int, lit_ids: Array[int]) -> void:
 	lift = 0.0
 	_lift_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_lift_tween.tween_property(self, "lift", 1.0, LIFT_SECONDS)
+
+
+func show_heading(region_id: int) -> void:
+	heading = region_id
+	_redraw()
 
 
 ## The hex the lifted layer draws, or -1 when nothing is selected.
@@ -918,13 +924,13 @@ func _draw_far(
 
 func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
 	var center := center_of(id)
-	# Inside the lit outline, so a warned hex can still show as lit.
+	# Inside the heading outline, so a warned hex can still show as the heading.
 	if warned.has(id):
 		var inset := radius - OUTLINE_WIDTH * 2.0
 		canvas.draw_polyline(MapPlane.corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
-	if lit.has(id):
+	if id == heading:
 		canvas.draw_polyline(
-			MapPlane.corners(center, radius - OUTLINE_WIDTH), LIT_COLOR, OUTLINE_WIDTH
+			MapPlane.corners(center, radius - OUTLINE_WIDTH), HEADING_COLOR, OUTLINE_WIDTH
 		)
 	if _flashed.has(id) and fight_glow > 0.0:
 		var glow := Color(FIGHT_COLOR, fight_glow)

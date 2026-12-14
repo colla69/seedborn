@@ -112,7 +112,7 @@ static func _event_hint(game: RefCounted, names: Dictionary) -> String:
 	var event: Dictionary = found["event"]
 	var wait: int = event["start_turn"] - game.turn
 	return (
-		"%s hits %s in about %s. Move away, or stay for survival points."
+		"%s hits %s in about %s. Head for another hex, or stay for survival points."
 		% [
 			game.event_types[event["event_id"]]["name"],
 			_region_name(game, found["region_id"], names),
@@ -130,7 +130,7 @@ static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
 	if worst < 0 or game.fit(worst) >= GameState.GROWTH_FIT:
 		return ""
 	return (
-		"%s shrinks: your species fits it %d%%. Move to a better neighbour or evolve."
+		"%s shrinks: your species fits it %d%%. Head for a better neighbour, or evolve."
 		% [_region_name(game, worst, names), game.fit(worst)]
 	)
 
@@ -147,7 +147,7 @@ static func _neighbor_hint(game: RefCounted, names: Dictionary) -> String:
 		return ""
 	var best: int = found["region_id"]
 	return (
-		"%s next to you would fit %d%%. Spread there."
+		"%s next to you would fit %d%%. Tap it, then press Head here."
 		% [_region_name(game, best, names), game.fit(best)]
 	)
 
