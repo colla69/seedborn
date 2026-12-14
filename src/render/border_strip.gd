@@ -1,10 +1,11 @@
 ## Draws the border along one side of a hex: a smooth wobbly line from the seed, the land
 ## moved up to it, and the look BiomeBorders.kind() picks for the two biomes.
 ##   var line := BorderStrip.smooth(seed, id, side, [corner_a, corner_b], leaves)
-##   BorderStrip.draw(canvas, line, [corner_a, corner_b], center, biomes, fills)
+##   BorderStrip.draw(art, line, [corner_a, corner_b], center, biomes, fills)
 ## All widths are in hex radii; the side's length is one radius.
 extends RefCounted
 
+const HexArt := preload("res://src/render/hex_art.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BiomeBorders := preload("res://src/render/biome_borders.gd")
 const MapLight := preload("res://src/render/map_light.gd")
@@ -56,7 +57,7 @@ class Band:
 ## The border of one hex side along line, from smooth(). biomes and fills hold the hex at
 ## center first and the hex across second: their biome ids and their base colours.
 static func draw(
-	canvas: CanvasItem,
+	canvas: HexArt,
 	line: PackedVector2Array,
 	ends: PackedVector2Array,
 	center: Vector2,
@@ -144,7 +145,7 @@ static func _stream(world_seed: int, region_id: int, side: int) -> SeedRng:
 ## Paints the area between the straight side and the wobbly line in the base colour of
 ## the hex whose land the line pushes out, so the border really moves.
 static func _fill_bulges(
-	canvas: CanvasItem,
+	canvas: HexArt,
 	line: PackedVector2Array,
 	ends: PackedVector2Array,
 	out: Vector2,
@@ -176,7 +177,7 @@ static func _owner(push: float, fills: PackedColorArray) -> Color:
 
 ## A coast: a sand strip that fades into the land, and two soft foam lines on the sea.
 static func _draw_coast(
-	canvas: CanvasItem,
+	canvas: HexArt,
 	line: PackedVector2Array,
 	out: Vector2,
 	biomes: PackedStringArray,
@@ -218,7 +219,7 @@ static func _soft_line(
 ## Two waters, or two lands that blend: a band fading from one colour to the other, with
 ## no line.
 static func _draw_fade(
-	canvas: CanvasItem, line: PackedVector2Array, out: Vector2, fills: PackedColorArray
+	canvas: HexArt, line: PackedVector2Array, out: Vector2, fills: PackedColorArray
 ) -> void:
 	var half := out * FADE_WIDTH / 2.0
 	_fading_band(canvas, _shifted(line, -half), out * FADE_WIDTH, fills[0], fills[1])
@@ -226,7 +227,7 @@ static func _draw_fade(
 
 ## A hot biome: a dark rim on its side that fades into its land, with a faint glow line.
 static func _draw_hot_rim(
-	canvas: CanvasItem,
+	canvas: HexArt,
 	line: PackedVector2Array,
 	out: Vector2,
 	biomes: PackedStringArray,
@@ -244,7 +245,7 @@ static func _draw_hot_rim(
 ## A cliff: its face lit by MapLight on the high side, and a soft shadow on the low side
 ## where the light falls from the high land onto the low. No line.
 static func _draw_cliff(
-	canvas: CanvasItem,
+	canvas: HexArt,
 	line: PackedVector2Array,
 	out: Vector2,
 	biomes: PackedStringArray,
@@ -284,7 +285,7 @@ static func _face_color(high_fill: Color, normal: Vector2) -> Color:
 
 ## A band of the line's shape, from the line in colour from out by width in colour to.
 static func _fading_band(
-	canvas: CanvasItem, line: PackedVector2Array, width: Vector2, from: Color, to: Color
+	canvas: HexArt, line: PackedVector2Array, width: Vector2, from: Color, to: Color
 ) -> void:
 	var colors := PackedColorArray([from, from, to, to])
 	var edge := _shifted(line, width)
@@ -306,7 +307,7 @@ static func _shifted(line: PackedVector2Array, by: Vector2) -> PackedVector2Arra
 
 ## A triangle or quad, drawn as is: draw_primitive needs no triangulation, so a thin or
 ## flat one draws nothing instead of failing.
-static func _triangles(canvas: CanvasItem, points: Array[Vector2], color: Color) -> void:
+static func _triangles(canvas: HexArt, points: Array[Vector2], color: Color) -> void:
 	var colors := PackedColorArray()
 	colors.resize(points.size())
 	colors.fill(color)

@@ -8,9 +8,10 @@
 ## the bottom right, which sea props do not cast. A sea rock stands in foam instead.
 ##
 ##   for prop: Dictionary in HexProps.props(world_seed, id, biome, planet):
-##       HexProps.draw(canvas, center, radius, prop, biome, PlanetPalettes.for_planet(planet))
+##       HexProps.draw(art, center, radius, prop, biome, PlanetPalettes.for_planet(planet))
 extends RefCounted
 
+const HexArt := preload("res://src/render/hex_art.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const MapLight := preload("res://src/render/map_light.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
@@ -350,7 +351,7 @@ static func _inside_hex(prop: Dictionary) -> bool:
 ## Draws one prop of a hex at center with the given radius. palettes is
 ## PlanetPalettes.for_planet(planet), which gives every colour.
 static func draw(
-	canvas: CanvasItem,
+	canvas: HexArt,
 	center: Vector2,
 	radius: float,
 	prop: Dictionary,
@@ -402,7 +403,7 @@ static func _apart(prop: Dictionary, others: Array[Dictionary], gap: float) -> b
 	return true
 
 
-static func _draw_shadow(canvas: CanvasItem, middle: Vector2, scale: float, tone: Color) -> void:
+static func _draw_shadow(canvas: HexArt, middle: Vector2, scale: float, tone: Color) -> void:
 	var dark := tone.darkened(0.5)
 	canvas.draw_colored_polygon(_oval(middle, scale * SHADOW_SOFT), Color(dark, SHADOW_ALPHA / 2.0))
 	canvas.draw_colored_polygon(_oval(middle, scale), Color(dark, SHADOW_ALPHA))
