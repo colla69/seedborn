@@ -440,10 +440,10 @@ func rival_at(region_id: int) -> int:
 	return NO_RIVAL
 
 
-## The rival's traits as tree entries, in its order. Only those in this game's tree count,
-## as in _names_in_tree().
+## The rival's active traits as tree entries, in its order, see forms.gd. Only those in
+## this game's tree count, as in _names_in_tree().
 func rival_traits(index: int) -> Array:
-	var entries: Array = rivals[index]["traits"].map(
+	var entries: Array = Forms.active_ids(self, rivals[index]["traits"]).map(
 		func(id: String) -> Dictionary: return _tree_entry(id)
 	)
 	return entries.filter(func(entry: Dictionary) -> bool: return not entry.is_empty())

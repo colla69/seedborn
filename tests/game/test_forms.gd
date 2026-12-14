@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Forms := preload("res://src/game/forms.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
+const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -21,11 +22,15 @@ func test_a_fusion_needs_both_parents_and_says_after_both() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 100
 	assert_true(game.unlock("shell"), "shell")
-	assert_eq(game.requirements("armored_eye")[0], {"text": "After both: Shell and Eye", "met": false})
+	assert_eq(
+		game.requirements("armored_eye")[0], {"text": "After both: Shell and Eye", "met": false}
+	)
 	assert_true(game.can_unlock("armored_eye") != "", "one parent is not enough")
 	assert_true(not GameState.Mutation.candidates_of(game).has("armored_eye"), "no mutation yet")
 	assert_true(game.unlock("eye"), "eye")
-	assert_eq(game.requirements("armored_eye")[0], {"text": "After both: Shell and Eye", "met": true})
+	assert_eq(
+		game.requirements("armored_eye")[0], {"text": "After both: Shell and Eye", "met": true}
+	)
 	assert_true(GameState.Mutation.candidates_of(game).has("armored_eye"), "a mutation now")
 	assert_true(game.unlock("armored_eye"), "both parents held")
 
@@ -41,7 +46,7 @@ func test_a_reshape_drops_the_old_traits_stats_protection_and_points() -> void:
 	game.predators = {game.start_region: {"kind": PREDATOR, "count": 3}}
 	game.predator_kinds = {PREDATOR: {"id": PREDATOR, "protected_by": []}}
 	var stat: String = TraitStats.ids()[0]
-	var bare_share: int =game.predator_share(game.start_region)
+	var bare_share: int = game.predator_share(game.start_region)
 	var bare_stat: int = TraitStats.of(game.species_traits())[stat]
 	game.evolution_points = 100
 	assert_true(game.unlock("shell"), "shell")
@@ -120,6 +125,23 @@ func test_a_population_and_a_rival_with_upkeep_grow_less() -> void:
 	assert_true(heavy["births"] < light["births"], "%s < %s" % [heavy, light])
 
 
+func test_a_rival_takes_a_fusion_only_after_both_parents() -> void:
+	var game := _game_with_tree()
+	var one: Array[String] = ["seed", "shell"]
+	assert_true(not RivalGenerator._next_traits(game.tree, one).has("armored_eye"), "one parent")
+	var both: Array[String] = ["seed", "shell", "eye"]
+	assert_true(RivalGenerator._next_traits(game.tree, both).has("armored_eye"), "both parents")
+
+
+func test_a_rivals_reshaped_away_trait_does_not_act() -> void:
+	var game := _game_with_tree()
+	var rival := {"name": "Test", "traits": ["seed", "shell", "plates"], "home": 0}
+	rival["populations"] = {}
+	game.rivals = [rival] as Array[Dictionary]
+	var ids: Array = game.rival_traits(0).map(func(entry: Dictionary) -> String: return entry["id"])
+	assert_eq(ids, ["seed", "plates"])
+
+
 func test_the_tier_four_five_and_six_costs_and_steps() -> void:
 	assert_eq(GameState.TIER_COSTS, {1: 5, 2: 10, 3: 20, 4: 35, 5: 60, 6: 100})
 	assert_eq(GameState.TIER_STEP_COSTS, {1: 2, 2: 4, 3: 8, 4: 14, 5: 24, 6: 0})
@@ -139,36 +161,41 @@ func test_the_tier_four_five_and_six_costs_and_steps() -> void:
 
 
 func test_the_catalog_takes_a_fusion_and_a_reshape() -> void:
-	assert_eq(TraitCatalog.from_data(_catalog_tree({}, {})).errors, [] as Array[String])
+	assert_eq(_catalog_errors({}, {}), [] as Array[String])
 
 
 func test_the_catalog_rejects_a_fusion_with_one_parent() -> void:
-	var errors: Array[String] =TraitCatalog.from_data(_catalog_tree({"after": ["shell"]}, {})).errors
+	var errors := _catalog_errors({"after": ["shell"]}, {})
 	assert_eq(errors, ["armored_eye: a fusion needs exactly 2 parents"] as Array[String])
 
 
 func test_the_catalog_rejects_a_fusion_of_two_parents_of_one_kind() -> void:
-	var errors: Array[String] =TraitCatalog.from_data(_catalog_tree({"after": ["shell", "plates"]}, {})).errors
+	var errors := _catalog_errors({"after": ["shell", "plates"]}, {})
 	assert_eq(errors, ["armored_eye: a fusion needs parents of different kinds"] as Array[String])
 
 
 func test_the_catalog_rejects_a_fusion_of_another_kind_than_its_first_parent() -> void:
-	var errors: Array[String] =TraitCatalog.from_data(_catalog_tree({"kind": "sense"}, {})).errors
-	assert_eq(errors, ["armored_eye: a fusion has the kind of its first parent, body"] as Array[String])
+	var errors := _catalog_errors({"kind": "sense"}, {})
+	var expected: Array[String] = ["armored_eye: a fusion has the kind of its first parent, body"]
+	assert_eq(errors, expected)
 
 
 func test_the_catalog_rejects_a_reshape_of_a_trait_that_is_not_a_parent() -> void:
-	var errors: Array[String] =TraitCatalog.from_data(_catalog_tree({}, {"reshapes": "eye"})).errors
+	var errors := _catalog_errors({}, {"reshapes": "eye"})
 	assert_eq(errors, ["plates: a reshape step must reshape one of its parents"] as Array[String])
 
 
 func test_the_catalog_rejects_reshapes_on_a_grow_step_and_a_bad_step_or_upkeep() -> void:
-	var grow: Array[String] =TraitCatalog.from_data(_catalog_tree({}, {"step": "grow"})).errors
+	var grow := _catalog_errors({}, {"step": "grow"})
 	assert_eq(grow, ["plates: only a reshape step reshapes a trait"] as Array[String])
-	var bad: Array[String] =TraitCatalog.from_data(_catalog_tree({}, {"step": "melt", "upkeep": -1})).errors
+	var bad := _catalog_errors({}, {"step": "melt", "upkeep": -1})
 	assert_eq(bad.size(), 3, str(bad))
 	assert_true(bad[0].contains("step must be one of"), bad[0])
 	assert_true(bad[2].contains("upkeep must be a whole number"), bad[2])
+
+
+func _catalog_errors(fusion_fields: Dictionary, reshape_fields: Dictionary) -> Array[String]:
+	return TraitCatalog.from_data(_catalog_tree(fusion_fields, reshape_fields)).errors
 
 
 ## A catalog with a fusion of a body and a sense trait, and a reshape of the shell, each
@@ -230,8 +257,22 @@ func _game_with_tree() -> RefCounted:
 			"upkeep": 1,
 		},
 		{"id": "eye", "name": "Eye", "kind": "sense", "tier": 1, "after": ["seed"], "requires": {}},
-		{"id": "fins", "name": "Fins", "kind": "body", "tier": 1, "after": ["seed"], "requires": {}},
-		{"id": "gills", "name": "Gills", "kind": "body", "tier": 1, "after": ["seed"], "requires": {}},
+		{
+			"id": "fins",
+			"name": "Fins",
+			"kind": "body",
+			"tier": 1,
+			"after": ["seed"],
+			"requires": {}
+		},
+		{
+			"id": "gills",
+			"name": "Gills",
+			"kind": "body",
+			"tier": 1,
+			"after": ["seed"],
+			"requires": {}
+		},
 		{
 			"id": "plates",
 			"name": "Plates",
