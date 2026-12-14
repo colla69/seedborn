@@ -159,6 +159,8 @@ func test_each_biome_lists_known_parts_and_one_that_grows_on_any_planet() -> voi
 		var unconditional := 0
 		for id: String in biome["parts"]:
 			assert_true(parts.has(id), "%s lists unknown part %s" % [biome["id"], id])
+			var is_draft: bool = parts.has(id) and parts[id].get(TraitGenerator.DRAFT, false)
+			assert_true(not is_draft, "%s lists draft part %s" % [biome["id"], id])
 			if parts.has(id) and not parts[id].has("when"):
 				unconditional += 1
 		assert_true(unconditional > 0, "%s has no part for every planet" % biome["id"])
