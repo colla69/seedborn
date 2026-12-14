@@ -7,6 +7,7 @@ const TraitCard := preload("res://src/game/trait_card.gd")
 const Story := preload("res://src/evolution/story.gd")
 
 const PREDATOR := "test_stalker"
+const LOST_GUARD := "No longer sends the Test Stalker fleeing"
 
 
 func test_chips_show_the_species_value_now_and_after_a_trait_with_a_downside() -> void:
@@ -135,18 +136,30 @@ func test_a_reshape_lists_the_stats_and_guards_it_loses_in_red() -> void:
 		func(line: Dictionary) -> bool: return line["warning"]
 	)
 	var texts: Array = losses.map(func(line: Dictionary) -> String: return line["text"])
-	assert_eq(texts, ["−3 toughness", "−2 speed", "No longer sends the Test Stalker fleeing"])
+	# The shell's toughness 3 against the plates' 1, and all of the shell's speed.
+	assert_eq(texts, ["−2 toughness", "−2 speed", LOST_GUARD])
 	assert_true(TraitCard.losses(game, game.tree[1]).is_empty(), "a grow step loses nothing")
-	# The chip's after leaves the shell out: 5 + 4, not 5 + 3 + 4.
+	# The chip agrees: its after leaves the shell out, 5 + 1, not 5 + 3 + 1.
 	var toughness: Dictionary = TraitCard.chips(game, game.tree[2])[0]
-	assert_eq(toughness, {"id": "toughness", "name": "Toughness", "now": 8, "after": 9})
+	assert_eq(toughness, {"id": "toughness", "name": "Toughness", "now": 8, "after": 6})
 
 
-func test_a_reshape_keeps_a_guard_the_new_trait_also_gives() -> void:
+func test_a_reshape_loses_no_stat_the_new_trait_gives_as_much_of() -> void:
 	var game := _game_with_forms()
-	game.tree[2]["protects"] = [PREDATOR]
+	game.tree[2]["stats"] = {"toughness": 4, "speed": 2}
 	game.unlocked.append("shell")
-	assert_eq(TraitCard.losses(game, game.tree[2]), ["−3 toughness", "−2 speed"] as Array[String])
+	assert_eq(TraitCard.losses(game, game.tree[2]), [LOST_GUARD] as Array[String])
+
+
+func test_a_reshape_keeps_a_guard_that_an_active_trait_still_gives() -> void:
+	var game := _game_with_forms()
+	game.unlocked.append("shell")
+	game.tree[2]["protects"] = [PREDATOR]
+	assert_true(not TraitCard.losses(game, game.tree[2]).has(LOST_GUARD), "the new trait")
+	game.tree[2]["protects"] = []
+	game.tree[3]["protects"] = [PREDATOR]
+	game.unlocked.append("eye")
+	assert_true(not TraitCard.losses(game, game.tree[2]).has(LOST_GUARD), "the eye")
 
 
 func test_a_reshaped_away_trait_says_what_it_became_and_cannot_be_evolved() -> void:
@@ -199,7 +212,7 @@ func _game_with_forms() -> RefCounted:
 	shell["stats"] = {"toughness": 3, "speed": 2}
 	shell["protects"] = [PREDATOR]
 	var plates := _entry("plates", 3, ["shell"])
-	plates["stats"] = {"toughness": 4}
+	plates["stats"] = {"toughness": 1}
 	plates["step"] = "reshape"
 	plates["reshapes"] = "shell"
 	plates["upkeep"] = 2

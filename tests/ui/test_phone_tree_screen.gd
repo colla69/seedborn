@@ -75,16 +75,20 @@ static func _longest_named_child(game: RefCounted) -> Dictionary:
 
 
 ## The card at its tallest: a rare reshape step with upkeep that changes every stat, with
-## the longest description, conditions, and every line on what it does, the red losses of
-## every stat and every predator guard among them. Its body scrolls inside the sheet.
+## the longest description, conditions, its step, the land it opens, the trait it closes,
+## and a red loss for every stat and every predator guard. Its body scrolls inside the
+## sheet.
 func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var id := _make_tallest_card(game)
 	var lines := TraitCard.does(game, id).map(func(line: Dictionary) -> String: return line["text"])
-	# The step, thrives, opens and closes, then a loss per stat and per predator.
-	var expected: int = 4 + TraitStats.ids().size() + game.predator_kinds.size()
-	assert_eq(lines.size(), expected, "every line on what it does: %s" % [lines])
 	assert_true(String(lines[0]).begins_with("Reshapes: "), lines[0])
+	var stat_losses := lines.filter(
+		func(line: String) -> bool: return line.begins_with(TraitStats.MINUS)
+	)
+	var guard_losses := lines.filter(func(line: String) -> bool: return line.ends_with("fleeing"))
+	assert_eq(stat_losses.size(), TraitStats.ids().size(), "a loss per stat: %s" % [lines])
+	assert_eq(guard_losses.size(), game.predator_kinds.size(), "a loss per predator")
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -132,8 +136,8 @@ static func _make_tallest_card(game: RefCounted) -> String:
 	var root: Dictionary = game.tree_index.entry(game.tree, chosen["after"][0])
 	var root_stats := {}
 	for stat_id: String in TraitStats.ids():
-		root_stats[stat_id] = 1
-	# Below the chosen trait's 3, so it still thrives somewhere.
+		root_stats[stat_id] = 4
+	# Above the chosen trait's 3, so the reshape loses some of every stat.
 	root[TraitStats.FIELD] = root_stats
 	root["protects"] = game.predator_kinds.keys()
 	chosen[TraitCatalog.STEP] = TraitCatalog.RESHAPE

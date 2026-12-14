@@ -310,22 +310,26 @@ static func step_text(game: RefCounted, entry: Dictionary) -> String:
 
 
 ## What a reshape step takes from the species, in the order of the stats and then of the
-## predators: each stat the reshaped trait raised, and each predator it guarded against
-## that the new trait does not. Empty for any other step. The lands it opened stay open.
+## predators: each stat the reshaped trait raised by more than the new trait does, by the
+## difference, and each predator it guarded against that no trait active after the step
+## guards against. Empty for any other step. The lands it opened stay open.
 static func losses(game: RefCounted, entry: Dictionary) -> Array[String]:
 	var found: Array[String] = []
 	var reshaped_id: String = entry.get(TraitCatalog.RESHAPES, "")
 	if reshaped_id == "":
 		return found
 	var reshaped: Dictionary = game.tree_index.entry(game.tree, reshaped_id)
-	var own: Dictionary = reshaped.get(TraitStats.FIELD, {})
+	var old_stats: Dictionary = reshaped.get(TraitStats.FIELD, {})
+	var new_stats: Dictionary = entry.get(TraitStats.FIELD, {})
 	for stat: Dictionary in TraitStats.all():
-		var value := int(own.get(stat["id"], 0))
-		if value > 0:
-			found.append(LOSES_STAT_TEXT % [value, str(stat["name"]).to_lower()])
+		var lost := int(old_stats.get(stat["id"], 0)) - maxi(0, int(new_stats.get(stat["id"], 0)))
+		if lost > 0:
+			found.append(LOSES_STAT_TEXT % [lost, str(stat["name"]).to_lower()])
+	var after_ids := Forms.active_ids(game, game.unlocked + [entry["id"]])
 	for kind: Dictionary in game.predator_kinds.values():
 		var guards: Array = TraitEffects.protectors(game.tree, kind)
-		if guards.has(reshaped_id) and not guards.has(entry["id"]):
+		var still_guarded := after_ids.any(func(id: String) -> bool: return guards.has(id))
+		if guards.has(reshaped_id) and not still_guarded:
 			found.append(LOSES_GUARD_TEXT % kind["name"])
 	return found
 
