@@ -57,7 +57,7 @@ func test_points_fly_from_their_regions_and_the_bar_counts_them_in() -> void:
 	var board: Control = screen.get_node("%Board")
 	var points: Label = screen.get_node("%TopBar/%Points")
 	# Regions at the start, which the board shows when it opens.
-	var first := game.start_region
+	var first: int = game.start_region
 	var second: int = game.region_map.regions[first]["neighbors"][0]
 	game.last_step_points = (
 		[
