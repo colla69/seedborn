@@ -263,17 +263,22 @@ func test_no_name_or_description_repeats_a_word() -> void:
 	var words := _words()
 	var all_effects := _all_effects_without_names(words["effects"])
 	var named := _words_of_lands_and_hunters()
+	# Every tier a part can reach, and every fusion, not only those in play today.
+	var pictures: Array[Array] = []
 	for part: Dictionary in _parts_by_id().values():
-		for tier: int in range(1, TraitGenerator.TOP_TIER + 1):
-			for material: Dictionary in words["materials"]:
-				var picture := {"look": part["looks"][tier - 1], "touch": material["touch"]}
-				for pattern: String in words["descriptions"][tier - 1]:
-					var text := pattern.format(picture.merged({"effects": all_effects}))
-					assert_eq(_repeated_word(text), "", text)
-				for word: String in _plain_words("%s %s" % [picture["look"], picture["touch"]]):
-					assert_true(
-						not named.has(word), "%s names a land or hunter: %s" % [word, picture]
-					)
+		for tier: int in range(1, words["descriptions"].size() + 1):
+			pictures.append([part["looks"][tier - 1], words["descriptions"][tier - 1]])
+	for fusion: Dictionary in words["fusions"]:
+		for look: String in fusion["looks"]:
+			pictures.append([look, words["fusion_descriptions"]])
+	for look_and_patterns: Array in pictures:
+		for material: Dictionary in words["materials"]:
+			var picture := {"look": look_and_patterns[0], "touch": material["touch"]}
+			for pattern: String in look_and_patterns[1]:
+				var text := pattern.format(picture.merged({"effects": all_effects}))
+				assert_eq(_repeated_word(text), "", text)
+			for word: String in _plain_words("%s %s" % [picture["look"], picture["touch"]]):
+				assert_true(not named.has(word), "%s names a land or hunter: %s" % [word, picture])
 
 
 func test_every_pattern_fills_without_a_missing_word() -> void:

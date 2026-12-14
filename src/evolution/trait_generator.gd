@@ -41,8 +41,12 @@ const EFFECT_ORDER := {
 const EP_PER_STEP := 1
 ## How many branches fork at the top when the count allows it. Each fork is one "or" pair.
 const FORKS := 4
-## The index in a part's "names" of the second tier 3 trait of a fork.
-const FORK_FORM := TOP_TIER
+## The index in a part's "names" of the second tier 3 trait of a fork: after the names of
+## the five tiers that a part can reach.
+const FORK_FORM := 5
+## A part marked so in data/trait_words.json is written but not yet in play: the tree never
+## draws it, so adding words does not change the games that a seed gives.
+const DRAFT := "draft"
 const FORK_SUFFIX := "fork"
 
 ## The shipped data, loaded once: a tree is built for every new game and every rival check.
@@ -128,6 +132,9 @@ static func _load_data() -> void:
 		_biome_names[biome["id"]] = str(biome["name"]).to_lower()
 		_biome_parts[biome["id"]] = biome["parts"]
 	for kind: String in _words["parts"]:
+		_words["parts"][kind] = _words["parts"][kind].filter(
+			func(part: Dictionary) -> bool: return not part.get(DRAFT, false)
+		)
 		for part: Dictionary in _words["parts"][kind]:
 			part["kind"] = kind
 			_parts_by_id[part["id"]] = part

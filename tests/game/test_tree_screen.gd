@@ -174,25 +174,25 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 	var font := ThemeDB.fallback_font
 	var font_size := button.get_theme_font_size("font_size")
 	var room := button.size.x - 2 * button.get_theme_stylebox("normal").content_margin_left
+	var forms: Array = words["fusions"].duplicate()
+	for kind: String in words["parts"]:
+		forms.append_array(words["parts"][kind])
 	for material: Dictionary in words["materials"]:
-		for kind: String in words["parts"]:
-			for part: Dictionary in words["parts"][kind]:
-				for material_name: String in material["names"]:
-					for part_name: String in part["names"]:
-						var text := "%s %s" % [material_name, part_name]
-						for word: String in text.split(" "):
-							assert_true(
-								font.get_string_size(word, 0, -1, font_size).x <= room, text
-							)
-						var height := (
-							font
-							. get_multiline_string_size(
-								text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
-							)
-							. y
+		for form: Dictionary in forms:
+			for material_name: String in material["names"]:
+				for part_name: String in form["names"]:
+					var text := "%s %s" % [material_name, part_name]
+					for word: String in text.split(" "):
+						assert_true(font.get_string_size(word, 0, -1, font_size).x <= room, text)
+					var height := (
+						font
+						. get_multiline_string_size(
+							text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
 						)
-						var name_room := button.size.y - TreeScreen.STATS_ROOM
-						assert_true(height <= name_room, "%s: %d px high" % [text, height])
+						. y
+					)
+					var name_room := button.size.y - TreeScreen.STATS_ROOM
+					assert_true(height <= name_room, "%s: %d px high" % [text, height])
 	screen.free()
 
 
