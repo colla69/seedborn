@@ -6,13 +6,16 @@ extends "res://tests/test_case.gd"
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const Planet := preload("res://src/world/planet.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 
 func test_every_tier_one_and_tier_two_trait_has_a_child_as_permissive_as_itself() -> void:
 	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	assert_eq(catalog.errors, [] as Array[String])
+	# The top traits of the catalog, where the rarities start, need no child.
+	var top_tier := SkillTree.top_tier_of(catalog.traits)
 	for parent: Dictionary in catalog.traits:
-		if int(parent["tier"]) == TraitCatalog.TIERS[-1]:
+		if int(parent["tier"]) == top_tier:
 			continue
 		var children: Array = catalog.traits.filter(
 			func(child: Dictionary) -> bool: return child.get("after", []).has(parent["id"])

@@ -5,9 +5,10 @@
 ## 3 traits exclude each other.
 ##
 ## A rarity is a handwritten trait of data/traits.json, marked with RARE. The seed picks up
-## to RARE_BRANCHES of its tier 3 traits that fit the planet, the chemistry and the map,
-## each with one line of parents down to tier 1. So a new rarity needs only its entry in
-## data/traits.json: a tier 3 trait, or a tier 1 or 2 trait that a tier 3 trait follows.
+## to RARE_BRANCHES of its top traits that fit the planet, the chemistry and the map, each
+## with one line of parents down to tier 1. Its top traits are those of its highest tier
+## up to TraitGenerator.TOP_TIER, tier 3 while no handwritten trait is higher. So a new
+## rarity needs only its entry in data/traits.json: a top trait, or a trait one follows.
 ##
 ##   var tree := SkillTree.build(world_seed, planet, region_map)
 ##   var tier_one := tree.filter(func(entry: Dictionary) -> bool: return entry["tier"] == 1)
@@ -48,8 +49,9 @@ static func rarities(world_seed: int, pool: Array, map_biomes: Array) -> Array[D
 	var by_id := {}
 	for entry: Dictionary in pool:
 		by_id[entry["id"]] = entry
+	var top_tier := top_tier_of(pool)
 	var tops: Array = pool.filter(
-		func(entry: Dictionary) -> bool: return int(entry["tier"]) == TraitGenerator.TOP_TIER
+		func(entry: Dictionary) -> bool: return int(entry["tier"]) == top_tier
 	)
 	var picked := {}
 	var lines := 0
@@ -67,6 +69,17 @@ static func rarities(world_seed: int, pool: Array, map_biomes: Array) -> Array[D
 			return int(first["tier"]) < int(second["tier"])
 	)
 	return rare
+
+
+## The highest tier of the pool's traits, at most TraitGenerator.TOP_TIER, so the Spark of
+## Mind is never a rarity; 0 for a pool without such traits.
+static func top_tier_of(pool: Array) -> int:
+	var top := 0
+	for entry: Dictionary in pool:
+		var tier := int(entry["tier"])
+		if tier <= TraitGenerator.TOP_TIER:
+			top = maxi(top, tier)
+	return top
 
 
 ## The biome ids of the map's regions, each once, in region order.

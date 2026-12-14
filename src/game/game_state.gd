@@ -51,6 +51,7 @@ const Instinct := preload("res://src/game/instinct.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const Flight := preload("res://src/game/flight.gd")
+const Forms := preload("res://src/game/forms.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -123,9 +124,10 @@ const PRESSURE_DIVISOR := 3
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4 * PopulationScale.POPULATION_SCALE
 ## Tier → price of its first TIER_FREE_COUNT traits; each next one costs TIER_STEP_COSTS more.
-const TIER_COSTS := {1: 5, 2: 10, 3: 20}
+const TIER_COSTS := {1: 5, 2: 10, 3: 20, 4: 35, 5: 60, 6: 100}
 const TIER_FREE_COUNT := 3
-const TIER_STEP_COSTS := {1: 2, 2: 4, 3: 8}
+## The Spark of Mind (tier 6) is one trait, so it has no step.
+const TIER_STEP_COSTS := {1: 2, 2: 4, 3: 8, 4: 14, 5: 24, 6: 0}
 ## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
 const START_POINTS: int = TIER_COSTS[1]
 ## Turns of planet events new_game() schedules.
@@ -376,10 +378,11 @@ func finish_skip() -> void:
 ## The births and deaths add up in last_births and last_deaths.
 func _live_step(step: int) -> void:
 	var stats := Bond.species_stats(self)
+	var active := active_ids()
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
-		var change := _next_size(region_id, size, region_fit, unlocked, stats, step, cap(region_id))
+		var change := _next_size(region_id, size, region_fit, active, stats, step, cap(region_id))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
 		var deaths: Dictionary = change["deaths"]
@@ -399,7 +402,7 @@ func _live_step(step: int) -> void:
 ## A region's population after one inner step by the species' rules, as
 ## {"births": int, "deaths": {cause: int}, "next": int}, next at most most. Rivals live by
 ## the same rules, each with its own trait ids and their stats with bonds, which also give
-## its lifespan in years.
+## its lifespan in years. The upkeep of the active traits among them slows growth.
 func _next_size(
 	region_id: int,
 	size: int,
@@ -412,7 +415,7 @@ func _next_size(
 	var years := Lifespan.years(stats)
 	var cut := SituationFit.birth_cut(self, region_id)
 	var season := SituationFit.season_percent(self, region_id, step)
-	var renewal := _renewal(size, region_fit, season, years, step, cut)
+	var renewal := _renewal(size, region_fit, season, years, step, cut, Forms.upkeep(self, traits))
 	var births: int = renewal["births"]
 	var deaths := _deaths(region_id, size, region_fit, traits, stats, step)
 	deaths[DEATH_AGE] = renewal["age"]
@@ -438,7 +441,7 @@ func rival_at(region_id: int) -> int:
 
 
 ## The rival's traits as tree entries, in its order. Only those in this game's tree count,
-## as in _trait_names().
+## as in _names_in_tree().
 func rival_traits(index: int) -> Array:
 	var entries: Array = rivals[index]["traits"].map(
 		func(id: String) -> Dictionary: return _tree_entry(id)
@@ -607,8 +610,8 @@ func requirements(trait_id: String) -> Array:
 	var lines: Array = []
 	var parents: Array = entry.get("after", [])
 	if not parents.is_empty():
-		var has_parent := parents.any(func(id: String) -> bool: return unlocked.has(id))
-		lines.append(_requirement("After one of: %s" % _trait_names(parents), has_parent))
+		var parents_text := Forms.parent_line(entry, _names_in_tree(parents))
+		lines.append(_requirement(parents_text, Forms.parents_met(entry, unlocked)))
 	var biomes: Array = entry.get("needs_region", [])
 	if not biomes.is_empty():
 		var region_text := "Live in a region of: %s" % _biome_names(biomes)
@@ -677,9 +680,24 @@ func closes(trait_id: String) -> Array[String]:
 	return _names_in_tree(_tree_entry(trait_id).get("excludes", []))
 
 
-## The unlocked traits as tree entries, in unlock order.
+## The active traits as tree entries, in unlock order: see Forms.
 func species_traits() -> Array:
-	return unlocked.map(func(id: String) -> Dictionary: return _tree_entry(id))
+	return active_ids().map(func(id: String) -> Dictionary: return _tree_entry(id))
+
+
+## The unlocked traits that act, not reshaped away: see Forms.
+func active_ids() -> Array[String]:
+	return Forms.active_ids(self, unlocked)
+
+
+## The id of the unlocked trait that reshaped trait_id away, or "".
+func reshaped_by(trait_id: String) -> String:
+	return Forms.reshaped_by(self, unlocked, trait_id)
+
+
+## The weight of the species' form, which slows its growth: see Forms.
+func upkeep() -> int:
+	return Forms.upkeep(self, unlocked)
 
 
 ## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
@@ -858,12 +876,8 @@ func _tree_entry(trait_id: String) -> Dictionary:
 	return tree_index.entry(tree, trait_id)
 
 
-## Only the parents in this game's tree: the others can never be unlocked.
-func _trait_names(ids: Array) -> String:
-	return ", ".join(_names_in_tree(ids))
-
-
-## The names of the traits in this game's tree, in the order of ids; the others are left out.
+## The names of the traits in this game's tree, in the order of ids; the others are left
+## out, as a parent outside the tree can never be unlocked.
 func _names_in_tree(ids: Array) -> Array[String]:
 	var names: Array[String] = []
 	for id: String in ids:
@@ -914,11 +928,13 @@ static func food(region_fit: int) -> int:
 	return PopulationScale.round_down(FOOD_AT_FULL_FIT * region_fit / float(FIT_MAX))
 
 
-## Births and deaths of age of one step, cut percent off growth. Near food(), it slows.
+## Births and deaths of age of one step, cut percent off growth. Near food(), it slows, and
+## upkeep slows it by Forms.growth_factor(); loss stays.
 static func _renewal(
-	size: int, region_fit: int, season: int, years: int, step: int, cut: int
+	size: int, region_fit: int, season: int, years: int, step: int, cut: int, upkeep_points := 0
 ) -> Dictionary:
 	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season / 100.0
+	growth *= Forms.growth_factor(upkeep_points)
 	var room := PopulationScale.round_down((food(region_fit) - size) * season / 100.0)
 	var generations := Lifespan.generations(SKIP_YEARS / float(SKIP_STEPS), years)
 	var least := Lifespan.MIN_BIRTHS if step == 0 else 0
@@ -951,7 +967,7 @@ func _deaths(
 ## The percent of the species in the region its predators eat a turn: count × PREDATOR_EAT_PERCENT,
 ## less PROTECTION_PERCENT a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
 func predator_share(region_id: int) -> int:
-	return SituationFit.eaten(self, region_id, unlocked, Bond.species_stats(self))
+	return SituationFit.eaten(self, region_id, active_ids(), Bond.species_stats(self))
 
 
 ## Names of the traits of this game's tree that protect against the region's predators,

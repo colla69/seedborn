@@ -1,0 +1,74 @@
+## How evolution changes form, "Evolution changes form" in research/concept.md (Skill
+## tree). A step either grows a part, so the parent's ability stays beside the new one and
+## upkeep rises, or reshapes a part, so the reshaped parent's ability goes. A fusion needs
+## both of its parents. Upkeep, the weight of a form, slows growth.
+##
+## Only the active traits act: held, and not reshaped away by a later held trait. A
+## reshaped-away trait still counts as held for its children's "after" and for costs, and
+## the lands it opened stay open. The keys are those of TraitCatalog. No random draw. It
+## lives beside GameState and not in it, since GameState is at its limit of lines.
+##
+##   var ids := Forms.active_ids(game, game.unlocked)  # the held traits that still act
+##   var factor := Forms.growth_factor(Forms.upkeep(game, ids))
+extends RefCounted
+
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+
+## Each point of upkeep adds this percent to what growth costs.
+const UPKEEP_GROWTH_PERCENT := 5
+
+
+static func is_fusion(entry: Dictionary) -> bool:
+	return entry.get(TraitCatalog.FUSION, false) == true
+
+
+## Whether the held traits meet the entry's parents: all of them for a fusion, else one.
+## An entry without parents has them met.
+static func parents_met(entry: Dictionary, held: Array) -> bool:
+	var parents: Array = entry.get("after", [])
+	var is_held := func(id: String) -> bool: return held.has(id)
+	if parents.is_empty():
+		return true
+	return parents.all(is_held) if is_fusion(entry) else parents.any(is_held)
+
+
+## The requirement line for the entry's parents, with their names in the tree.
+static func parent_line(entry: Dictionary, names: Array[String]) -> String:
+	if is_fusion(entry):
+		return "After both: %s" % " and ".join(names)
+	return "After one of: %s" % ", ".join(names)
+
+
+## The id of the held trait that reshapes trait_id away, or "".
+static func reshaped_by(game: RefCounted, held: Array, trait_id: String) -> String:
+	for id: String in held:
+		if game.tree_index.entry(game.tree, id).get(TraitCatalog.RESHAPES, "") == trait_id:
+			return id
+	return ""
+
+
+## The ids of held that act, in their order: those no trait of held reshapes away.
+static func active_ids(game: RefCounted, held: Array) -> Array[String]:
+	var gone := {}
+	for id: String in held:
+		var reshapes: String = game.tree_index.entry(game.tree, id).get(TraitCatalog.RESHAPES, "")
+		if reshapes != "":
+			gone[reshapes] = true
+	var active: Array[String] = []
+	for id: String in held:
+		if not gone.has(id):
+			active.append(id)
+	return active
+
+
+## The sum of the upkeep of the active traits of held.
+static func upkeep(game: RefCounted, held: Array) -> int:
+	var total := 0
+	for id: String in active_ids(game, held):
+		total += int(game.tree_index.entry(game.tree, id).get(TraitCatalog.UPKEEP, 0))
+	return total
+
+
+## What growth is multiplied by under this much upkeep: 1.0 without upkeep.
+static func growth_factor(upkeep_points: int) -> float:
+	return 100.0 / (100 + UPKEEP_GROWTH_PERCENT * upkeep_points)

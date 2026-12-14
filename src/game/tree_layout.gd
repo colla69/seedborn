@@ -19,7 +19,7 @@
 ##   var rows: Vector2i = TreeLayout.bands(game.tree, cells)["body"]  # first and last row
 extends RefCounted
 
-const TIERS := [0, 1, 2, 3]
+const TIERS := [0, 1, 2, 3, 4, 5, 6]
 ## Down and up passes of the barycenter method.
 const PASSES := 3
 ## The kinds of traits that get a band, from the top down.
