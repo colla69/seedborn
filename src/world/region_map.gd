@@ -14,6 +14,7 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const MapLayers := preload("res://src/world/map_layers.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
 
 ## The globe unrolled: the only place the map's size is set. Both stay even, so the hex
 ## across a pole is half the row away and odd rows line up when the map wraps.
@@ -25,6 +26,8 @@ const ROWS := 40
 const TEST_COLUMNS := 8
 const TEST_ROWS := 6
 const FIRST_UNLOCK_TIER := 1
+const START_REGION_LABEL := "start_region"
+const START_BIOME_LABEL := "start_biome"
 
 ## The biome rules' thresholds. A share is a share of all hexes, ranked by height.
 const SEA_SHARE := 0.4
@@ -82,8 +85,12 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 	return map
 
 
-## The region where most tier 1 traits of the skill tree fit, the first traits the species
-## can unlock. The seed of life fits everywhere, so it cannot choose. On a tie, the lowest id.
+## A region where most tier 1 traits of the skill tree fit, the first traits the species
+## can unlock. The seed of life fits everywhere, so it cannot choose. The best count often
+## ties across several biomes, so the seed first picks one of them, each with the same
+## chance: picking among all tied hexes would favour the largest biome. Within that biome
+## it prefers an inner hex, one whose neighbours all share its biome, since ids run row by
+## row from the north pole and the lowest one lies near it.
 static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> int:
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	var tree := SkillTree.build(world_seed, planet, map)
@@ -92,11 +99,31 @@ static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> in
 	)
 	# A region's dials follow from its biome alone.
 	var fits: Dictionary = map.by_biome(_fit_count.bind(map, starting, chemistry_id))
-	var best_id := 0
+	var best: int = fits.values().max()
+	var tied_biomes: Array[String] = []
 	for region: Dictionary in map.regions:
-		if fits[region["id"]] > fits[best_id]:
-			best_id = region["id"]
-	return best_id
+		if fits[region["id"]] == best and not tied_biomes.has(region["biome"]):
+			tied_biomes.append(region["biome"])
+	tied_biomes.sort()
+	var biome: String = SeedRng.new(SeedRng.derive(world_seed, START_BIOME_LABEL)).pick(tied_biomes)
+	var candidates: Array[int] = []
+	var inner: Array[int] = []
+	for region: Dictionary in map.regions:
+		if region["biome"] == biome:
+			candidates.append(region["id"])
+			if map.is_inner(region["id"]):
+				inner.append(region["id"])
+	if not inner.is_empty():
+		candidates = inner
+	return SeedRng.new(SeedRng.derive(world_seed, START_REGION_LABEL)).pick(candidates)
+
+
+## True when every neighbour of the region has its biome.
+func is_inner(region_id: int) -> bool:
+	var biome: String = regions[region_id]["biome"]
+	return regions[region_id]["neighbors"].all(
+		func(other: int) -> bool: return regions[other]["biome"] == biome
+	)
 
 
 static func _fit_count(id: int, map: RefCounted, traits: Array, chemistry_id: String) -> int:

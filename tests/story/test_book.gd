@@ -13,8 +13,9 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const SEEDS := 20
 ## Since the trees grow their chemistry's traits, none of the printout games flees into a
 ## land it opens; this scripted game does. Seed 262 did until fit came from stats (issue
-## #238); seeds 48, 75 and 163 do now.
-const FLEE_INTO_NEW_LAND_SEED := 48
+## #238), and seeds 48, 75 and 163 until the start biome became a seeded pick (#424).
+## Seed 30 does now.
+const FLEE_INTO_NEW_LAND_SEED := 30
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
@@ -498,10 +499,12 @@ func test_a_flee_into_land_of_the_same_name_does_not_name_it() -> void:
 	assert_true(not last.contains("{"), last)
 
 
-## The first new game, of seeds 0 to 199, that can flee at once and whose every refuge has
+## The first new game, of seeds 0 to 299, that can flee at once and whose every refuge has
 ## the name of the land it is fled from (same_name) or a name of its own (not same_name).
+## The species starts inside its land when it can (#424), so a refuge of another name is
+## rare: seed 222 is the first.
 static func _fleeing_at_once(same_name: bool) -> RefCounted:
-	for seed_value: int in 200:
+	for seed_value: int in 300:
 		var game := OpenMap.all_open(GameState.new_game(seed_value, seed_value % 2 == 0))
 		if not game.can_flee():
 			continue

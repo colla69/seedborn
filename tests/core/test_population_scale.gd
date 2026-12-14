@@ -58,9 +58,9 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 			+ game.last_trait_points
 		)
 	assert_eq(pressure, 0)
-	# Measured with the slower points of #408, osmosis (#405), spread patches (#410) and
-	# the whole home biome (#413).
-	assert_eq(gained, 37)
-	assert_eq(game.evolution_points, 11)
-	assert_eq(game.total_population(), 98800)
-	assert_eq(game.populations.size(), 20)
+	# Measured with the slower points of #408, osmosis (#405), spread patches (#410), the
+	# whole home biome (#413) and the seeded start biome and region of #424.
+	assert_eq(gained, 40)
+	assert_eq(game.evolution_points, 13)
+	assert_eq(game.total_population(), 102300)
+	assert_eq(game.populations.size(), 22)

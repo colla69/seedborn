@@ -90,11 +90,11 @@ func _scripted_game() -> RefCounted:
 	return game
 
 
-## The start region's first neighbor out of the event's path.
+## The start region's first neighbor out of the event's path that no rival holds.
 static func _neighbor(game: RefCounted) -> int:
 	var hit: Array = game.events[0]["regions"]
 	for neighbor: int in game.region_map.regions[game.start_region]["neighbors"]:
-		if not hit.has(neighbor):
+		if not hit.has(neighbor) and game.rival_at(neighbor) == GameState.NO_RIVAL:
 			return neighbor
 	return GameState.NO_REGION
 

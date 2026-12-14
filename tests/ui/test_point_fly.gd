@@ -56,11 +56,14 @@ func test_points_fly_from_their_regions_and_the_bar_counts_them_in() -> void:
 	var screen := Phone.screen_of(phone)
 	var board: Control = screen.get_node("%Board")
 	var points: Label = screen.get_node("%TopBar/%Points")
+	# Regions at the start, which the board shows when it opens.
+	var first: int = game.start_region
+	var second: int = game.region_map.regions[first]["neighbors"][0]
 	game.last_step_points = (
 		[
-			{"region": 2, "amount": 3, "source": GameState.POINTS_PRESSURE},
-			{"region": 2, "amount": 1, "source": GameState.POINTS_BASE},
-			{"region": 9, "amount": 1, "source": GameState.POINTS_BASE},
+			{"region": first, "amount": 3, "source": GameState.POINTS_PRESSURE},
+			{"region": first, "amount": 1, "source": GameState.POINTS_BASE},
+			{"region": second, "amount": 1, "source": GameState.POINTS_BASE},
 		]
 		as Array[Dictionary]
 	)
@@ -70,8 +73,8 @@ func test_points_fly_from_their_regions_and_the_bar_counts_them_in() -> void:
 	var labels: Array[Label] = fly.labels()
 	assert_eq(labels.size(), 2, "one label for each region with points")
 	var expected := {
-		2: ["+4", PointFly.color_of(GameState.POINTS_PRESSURE)],
-		9: ["+1", PointFly.color_of(GameState.POINTS_BASE)],
+		first: ["+4", PointFly.color_of(GameState.POINTS_PRESSURE)],
+		second: ["+1", PointFly.color_of(GameState.POINTS_BASE)],
 	}
 	for index: int in labels.size():
 		var region_id: int = expected.keys()[index]
