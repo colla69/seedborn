@@ -127,7 +127,8 @@
     ],
     "flee_nearby": [
       "Once more a great {event} gathered over {where}, and once more they stepped out of its path.",
-      "Again the signs of a coming {event} showed over {where}. They knew them now, and moved to the land next door."
+      "Again the signs of a coming {event} showed over {where}. They knew them now, and moved to the land next door.",
+      "The {event} came back to {where}, and they crossed to the neighbouring land before it broke."
     ],
     "stay": [
       "Once more a great {event} gathered over {where}, and once more they stayed.",
