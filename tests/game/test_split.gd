@@ -4,6 +4,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const Split := preload("res://src/game/split.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const TraitShedding := preload("res://src/game/trait_shedding.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
+const Book := preload("res://src/story/book.gd")
 
 ## Of the regions held: the steady region's land does not weigh the carrier stat, so its fit
 ## stays 0 through every step, and it goes with the new line. The two regions of level land
@@ -95,6 +97,28 @@ func test_following_the_old_line_makes_the_new_line_kin_and_keeps_the_points_spe
 	assert_true(Split.is_kin(kin), "kin")
 
 
+func test_a_kin_takes_the_plural_noun_of_the_part_it_kept() -> void:
+	var game: RefCounted = _world()["game"]
+	game.tree[1]["part"] = "fins"
+	game.unlock("plates")
+	game.split.follow_new(game)
+	assert_eq(game.rivals[0]["name"], "%s Swimmers" % game.species_name)
+
+
+func test_following_the_new_line_is_told_in_the_passage_and_the_book() -> void:
+	var game: RefCounted = _world()["game"]
+	game.unlock("plates")
+	game.split.follow_new(game)
+	_assert_split_told(game)
+
+
+func test_following_the_old_line_is_told_in_the_passage_and_the_book() -> void:
+	var game: RefCounted = _world()["game"]
+	game.unlock("plates")
+	game.split.follow_old(game)
+	_assert_split_told(game)
+
+
 func test_the_turn_cannot_end_while_the_split_waits() -> void:
 	var game: RefCounted = _world()["game"]
 	game.unlock("plates")
@@ -176,6 +200,30 @@ func _world() -> Dictionary:
 	var small := _region_away_from(game, steady_biome, large)
 	game.populations = {steady: STEADY_POP, large: LARGE_POP, small: SMALL_POP}
 	return {"game": game, "steady": steady, "large": large, "small": small}
+
+
+## The passage after the answer holds one split beat with the kin's name, and the book one
+## of the split choice lines.
+func _assert_split_told(game: RefCounted) -> void:
+	var kin: String = game.rivals[0]["name"]
+	# Told directly: in this world the species dies at the next turn, and its end would take
+	# the passage.
+	var passage: Array[Dictionary] = game.narration.tell_moment(game, game.turn)
+	var beats: Array = passage.filter(
+		func(beat: Dictionary) -> bool: return beat["thread"] == MomentBeats.SPLIT_THREAD
+	)
+	assert_eq(beats.size(), 1, str(passage))
+	assert_true(String(beats[0]["text"]).contains(kin), str(beats[0]))
+	var book := "\n".join(Book.chapter_one(game))
+	var lines: Array = (
+		JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))["choices"][Split.CHOICE]
+	)
+	var slots: Dictionary = beats[0]["slots"]
+	var told := lines.filter(
+		func(line: String) -> bool: return book.contains(line.format(slots, "{_}"))
+	)
+	assert_eq(told.size(), 1, book)
+	assert_true(book.contains(kin), book)
 
 
 func _entry(id: String, name: String, tier: int, after: String, stats: Dictionary) -> Dictionary:

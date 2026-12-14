@@ -14,6 +14,7 @@ const Bond := preload("res://src/game/bond.gd")
 const Forms := preload("res://src/game/forms.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 ## The fall in growth fit, of FIT_MAX, that puts a region in the old line.
@@ -116,8 +117,8 @@ static func kin_count(game: RefCounted) -> int:
 
 
 ## Makes the kin of the regions, which leave the species with their populations unchanged.
-## Its name is the species' name and the last word of the trait it kept, the part's noun,
-## such as "Vorrin Rudder". Its home is its largest region, the lowest id on a tie.
+## Its name is the species' name and the noun of the kept trait's part, in plural, such as
+## "Vorrin Swimmers". Its home is its largest region, the lowest id on a tie.
 func _kin(game: RefCounted, regions: Array, traits: Array[String], kept: String) -> Dictionary:
 	var held := {}
 	var home: int = regions[0]
@@ -126,9 +127,8 @@ func _kin(game: RefCounted, regions: Array, traits: Array[String], kept: String)
 		game.populations.erase(region_id)
 		if held[region_id] > held[home]:
 			home = region_id
-	var noun: String = Array(_name(game, kept).split(" ")).back()
 	return {
-		"name": "%s %s" % [game.species_name, noun],
+		"name": "%s %s" % [game.species_name, _kin_noun(game, kept)],
 		"traits": traits,
 		"home": home,
 		"populations": held,
@@ -155,6 +155,16 @@ static func _fit(game: RefCounted, ids: Array, region_id: int) -> int:
 	for bonus: Dictionary in Bond.species_bonuses(game):
 		stats[bonus["stat"]] += Bond.BONUS
 	return SituationFit.growth(game, entries, stats, region_id)
+
+
+## The plural of the noun of the trait's part, such as "Swimmers". An entry with no part,
+## such as a handmade one, gives the last word of its name.
+static func _kin_noun(game: RefCounted, trait_id: String) -> String:
+	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
+	var noun := TraitGenerator.part_noun(entry.get("part", ""))
+	if noun.is_empty():
+		return Array(String(entry["name"]).split(" ")).back()
+	return noun.capitalize() + "s"
 
 
 static func _name(game: RefCounted, trait_id: String) -> String:

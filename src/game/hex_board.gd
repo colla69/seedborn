@@ -640,7 +640,7 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 ## The circles' color of the rival at index of game_rivals: KIN_COLOR for kin, else its
 ## color of RIVAL_COLORS.
 static func rival_color(game_rivals: Array[Dictionary], index: int) -> Color:
-	if game_rivals[index].get(Split.KIN, false):
+	if Split.is_kin(game_rivals[index]):
 		return KIN_COLOR
 	return RIVAL_COLORS[index % RIVAL_COLORS.size()]
 
