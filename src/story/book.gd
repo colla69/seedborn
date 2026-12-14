@@ -63,7 +63,7 @@ const WANT_THREAD := "want"
 ## strand of the story stops halfway: "They braced for the drought." as the last line.
 const UNFINISHED_DROPPED: Array[String] = [EVENT_THREAD, PREDATOR_THREAD, WANT_THREAD]
 ## The answers to an event, as "event_opens" of data/book.json names them.
-const ANSWERS: Array[String] = ["flee", "flee_nearby", "stay"]
+const ANSWERS: Array[String] = ["flee", "flee_nearby", "flee_memory", "flee_memory_nearby", "stay"]
 const NO_ANSWER := "none"
 ## The choices that take a trait away: the player's shed and the land's drift.
 const LOSS_CHOICES: Array[String] = ["shed", Narration.DRIFT_THREAD]
