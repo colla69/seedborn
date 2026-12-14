@@ -53,6 +53,7 @@ const THRIVES_TEXT := "Thrives in %s"
 const OPENS_TEXT := "Opens %s"
 const CLOSES_TEXT := "Closes for good: %s"
 const GROWS_TEXT := "Grows: adds %s to the body"
+const SPARK_TEXT := "Wakes the mind: ends chapter 1"
 const RESHAPES_TEXT := "Reshapes: %s becomes %s"
 const FUSES_TEXT := "Fuses: %s and %s"
 const LOSES_STAT_TEXT := TraitStats.MINUS + "%d %s"
@@ -299,8 +300,11 @@ static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 
 
 ## Which kind of step the trait is: a fusion of its two parents, a reshape of one parent,
-## or a grow step that adds it beside them.
+## or a grow step that adds it beside them. The Spark of Mind adds nothing to the body: it
+## ends the chapter.
 static func step_text(game: RefCounted, entry: Dictionary) -> String:
+	if entry["id"] == TraitCatalog.SPARK_ID:
+		return SPARK_TEXT
 	if Forms.is_fusion(entry):
 		var parents: Array = entry["after"]
 		return FUSES_TEXT % [_name_of(game, parents[0]), _name_of(game, parents[1])]

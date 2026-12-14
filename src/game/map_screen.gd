@@ -377,12 +377,13 @@ func _on_step_ran() -> void:
 	_point_fly.fly_step()
 
 
-## When the species dies out, the book of the game opens in place of the map.
+## When the species dies out, or wakes with the Spark of Mind, the book of the game opens in
+## place of the map.
 func _on_skip_ended() -> void:
 	var new_story := _has_new_story()
 	if new_story:
 		_say(_game.last_story)
-	if _game.populations.is_empty():
+	if _game.populations.is_empty() or _game.chapter_done():
 		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
 		book.start_with(_game)
 		ScreenSwap.replace(self, book)

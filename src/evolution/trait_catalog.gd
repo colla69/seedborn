@@ -8,7 +8,9 @@
 ## (one of them unlocks it, or all of them for a "fusion"), "excludes" the traits it
 ## closes for good, and "needs_region" the biomes from data/biomes.json of which the
 ## population must live in one. Tier 0 is the root without parents, the seed of life that
-## every game starts with; SPARK_TIER holds only the Spark of Mind.
+## every game starts with; SPARK_TIER holds only the Spark of Mind. "needs_kind" maps a
+## kind to the number of active traits of that kind, of NEEDS_KIND_TIER or higher, that the
+## species must hold.
 ##
 ## How evolution changes form, see src/game/forms.gd: a "fusion" has two parents of
 ## different kinds and takes the kind of its first. "step" is GROW (the default) or
@@ -30,6 +32,12 @@ const ROOT_TIER := 0
 ## The tier of the Spark of Mind alone, above the five tiers of evolution.
 const SPARK_TIER := 6
 const TIERS: Array[int] = [ROOT_TIER, 1, 2, 3, 4, 5, SPARK_TIER]
+## The capstone of chapter 1, which every tree holds at SPARK_TIER: research/concept.md.
+const SPARK_ID := "spark_of_mind"
+const SPARK_NAME := "Spark of Mind"
+const NEEDS_KIND := "needs_kind"
+## The lowest tier of a trait that counts for "needs_kind".
+const NEEDS_KIND_TIER := 3
 const FUSION := "fusion"
 const FUSION_PARENTS := 2
 const STEP := "step"
@@ -200,6 +208,21 @@ static func _check_form(label: String, entry: Dictionary) -> Array[String]:
 	var upkeep: Variant = entry.get(UPKEEP, 0)
 	if not ((upkeep is int or upkeep is float) and int(upkeep) == upkeep and upkeep >= 0):
 		found.append("%s: upkeep must be a whole number of at least 0" % label)
+	found.append_array(_check_needs_kind(label, entry.get(NEEDS_KIND, {})))
+	return found
+
+
+## needs_kind maps kinds of KINDS to whole numbers of at least 1.
+static func _check_needs_kind(label: String, needs: Variant) -> Array[String]:
+	if not needs is Dictionary:
+		return ["%s: %s must be an object" % [label, NEEDS_KIND]]
+	var found: Array[String] = []
+	for kind: Variant in needs:
+		var count: Variant = needs[kind]
+		if not KINDS.has(kind):
+			found.append("%s: %s has an unknown kind %s" % [label, NEEDS_KIND, kind])
+		elif not ((count is int or count is float) and int(count) == count and count >= 1):
+			found.append("%s: %s %s must be a whole number of at least 1" % [label, NEEDS_KIND, kind])
 	return found
 
 

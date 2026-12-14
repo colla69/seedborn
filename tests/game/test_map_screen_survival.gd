@@ -8,6 +8,8 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
+const Book := preload("res://src/story/book.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
@@ -88,6 +90,26 @@ func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() ->
 	assert_eq(fresh._game.turn, 1)
 	assert_eq(fresh._game.total_population(), GameState.START_POPULATION)
 	fresh.free()
+	book.free()
+	screen.free()
+
+
+## The Spark of Mind ends chapter 1: the turn ends as usual, then the book opens and closes
+## on a species that woke.
+func test_a_species_that_evolves_the_spark_of_mind_opens_the_book_at_the_end_of_the_turn() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var root := (Engine.get_main_loop() as SceneTree).root
+	game.unlocked.append(TraitCatalog.SPARK_ID)
+	assert_eq(root.get_child(root.get_child_count() - 1), screen, "the map stays until the turn ends")
+	_end_turn(screen)
+	assert_true(not game.populations.is_empty(), "the species lives")
+	var book: Control = root.get_child(root.get_child_count() - 1)
+	assert_eq(book.scene_file_path, BOOK_SCREEN_PATH)
+	var pages: Array[Node] = book.get_node("%Pages").get_children()
+	var woke: Array = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))[Book.WOKE]
+	var last_text: String = (pages[-1] as Label).text
+	assert_true(woke.any(func(line: String) -> bool: return last_text.ends_with(line)), last_text)
 	book.free()
 	screen.free()
 

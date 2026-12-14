@@ -22,6 +22,25 @@ func test_a_tier_5_trait_stands_in_column_5() -> void:
 	assert_eq((cells["tier_6"] as Vector2i).x, TraitCatalog.SPARK_TIER)
 
 
+## The lines from every tier 5 trait of a real tree to the Spark of Mind, alone in its
+## column, meet in one line along its lane.
+func test_the_lines_into_the_spark_of_mind_run_as_one() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var spark: Dictionary = game.tree[-1]
+	assert_eq(spark["id"], TraitCatalog.SPARK_ID)
+	assert_eq((screen._cells[spark["id"]] as Vector2i).x, TraitCatalog.SPARK_TIER)
+	var spark_column: Array = screen._cells.values().filter(
+		func(cell: Vector2i) -> bool: return cell.x == TraitCatalog.SPARK_TIER
+	)
+	assert_eq(spark_column.size(), 1, "the Spark stands alone in its column")
+	var lane: float = screen.lane_x(spark["id"])
+	for parent_id: String in spark["after"]:
+		var points: PackedVector2Array = screen.parent_line(parent_id, spark["id"])
+		assert_true(points.size() == 2 or is_equal_approx(points[1].x, lane), parent_id)
+	screen.free()
+
+
 func test_a_tier_without_traits_takes_no_column() -> void:
 	var tree: Array = [_entry("root", 0, []), _entry("low", 1, ["root"])]
 	tree.append(_entry("high", 3, ["low"]))

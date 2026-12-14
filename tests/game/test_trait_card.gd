@@ -5,6 +5,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const TraitCard := preload("res://src/game/trait_card.gd")
 const Story := preload("res://src/evolution/story.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const PREDATOR := "test_stalker"
 const LOST_GUARD := "No longer sends the Test Stalker fleeing"
@@ -38,6 +39,11 @@ func test_the_card_has_no_tier_no_percent_and_no_cause_line() -> void:
 	for entry: Dictionary in game.tree:
 		_tap(screen, entry["id"])
 		var text: String = card.all_text()
+		# The Spark's need names the tier of the traits it counts, as issue #480 words it.
+		if entry["id"] == TraitCatalog.SPARK_ID:
+			for requirement: Dictionary in game.requirements(entry["id"]):
+				if (requirement["text"] as String).begins_with("Hold "):
+					text = text.replace(requirement["text"], "")
 		var cause := Story.trait_cause(entry, game.planet, game.chemistry["id"])
 		assert_true(not text.to_lower().contains("tier"), text)
 		assert_true(not text.contains("%"), text)

@@ -6,6 +6,7 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 
 
@@ -38,8 +39,9 @@ func test_each_node_shows_its_stat_changes_under_its_name() -> void:
 	for entry: Dictionary in game.tree:
 		var stats: RichTextLabel = canvas.get_node(NodePath(entry["id"])).get_node("Stats")
 		assert_eq(stats.text, _line(entry.get(TraitStats.FIELD, {})), entry["id"])
-		var is_root: bool = entry["id"] == TraitGenerator.ROOT_ID
-		assert_eq(stats.text.is_empty(), is_root, entry["id"])
+		# The seed of life and the Spark of Mind change no stat.
+		var no_stats: bool = [TraitGenerator.ROOT_ID, TraitCatalog.SPARK_ID].has(entry["id"])
+		assert_eq(stats.text.is_empty(), no_stats, entry["id"])
 		_expect_fits(stats, entry["id"])
 	screen.free()
 

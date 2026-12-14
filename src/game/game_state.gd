@@ -52,6 +52,7 @@ const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const Flight := preload("res://src/game/flight.gd")
 const Forms := preload("res://src/game/forms.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -607,7 +608,8 @@ func can_unlock(trait_id: String) -> String:
 
 
 ## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
-## region, points (marked POINTS_REQUIREMENT); a trait closed for good has only that line.
+## region, kinds held ("needs_kind"), points (marked POINTS_REQUIREMENT); a trait closed for
+## good has only that line.
 func requirements(trait_id: String) -> Array:
 	var entry := _tree_entry(trait_id)
 	for other: String in entry.get("excludes", []):
@@ -622,11 +624,32 @@ func requirements(trait_id: String) -> Array:
 	if not biomes.is_empty():
 		var region_text := "Live in a region of: %s" % _biome_names(biomes)
 		lines.append(_requirement(region_text, _lives_in_any(biomes)))
+	var needs_kind: Dictionary = entry.get(TraitCatalog.NEEDS_KIND, {})
+	for kind: String in needs_kind:
+		var needed := int(needs_kind[kind])
+		var held := held_of_kind(kind)
+		var kind_text := (
+			"Hold %d %s traits of tier %d or higher (you hold %d)"
+			% [needed, kind, TraitCatalog.NEEDS_KIND_TIER, held]
+		)
+		lines.append(_requirement(kind_text, held >= needed))
 	var price := cost(trait_id)
 	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
 	var points_line := _requirement(points_text, evolution_points >= price)
 	lines.append(points_line.merged({POINTS_REQUIREMENT: true}))
 	return lines
+
+
+## The active traits of the kind at TraitCatalog.NEEDS_KIND_TIER or higher.
+func held_of_kind(kind: String) -> int:
+	var counted := func(entry: Dictionary) -> bool:
+		return entry["kind"] == kind and int(entry["tier"]) >= TraitCatalog.NEEDS_KIND_TIER
+	return species_traits().filter(counted).size()
+
+
+## True once the species holds the Spark of Mind, which ends chapter 1.
+func chapter_done() -> bool:
+	return unlocked.has(TraitCatalog.SPARK_ID)
 
 
 ## Names of the traits, neither unlocked nor closed, whose region requirement a region of

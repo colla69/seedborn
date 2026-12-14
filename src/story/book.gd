@@ -1,6 +1,7 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out, from
-## "closing_by_end" of data/book.json when it has lines for the end fact that held. It
+## "closing_by_end" of data/book.json when it has lines for the end fact that held, or from
+## WOKE when it evolved the Spark of Mind. It
 ## keeps every thread's open, peak and close, every flee, stay, spread and move, and every
 ## unlock, and drops the builds and the end thread, whose place the closing line takes. A
 ## spread or move that opens a region thread on its region is told by that thread's open
@@ -82,6 +83,9 @@ const JOIN := "join"
 const CLOSING := "closing"
 ## The list of data/book.json for the line that names the kin that outlived the species.
 const KIN_LIVED_ON := "kin_lived_on"
+## The list of data/book.json for the closing line of a species that evolved the Spark of
+## Mind: it woke, and its story goes on.
+const WOKE := "closing_woke"
 const TRAITS := "traits"
 ## The first words of a sentence that a lead may put in lower case: "Over the Plains, ..."
 ## becomes "Years after the volcano, over the Plains, ...". A name, such as a trait's,
@@ -190,6 +194,8 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		var kin_text := _kin_lived_on(game, data, lines)
 		if not kin_text.is_empty():
 			writer.add(_sentence(CLOSING, writer.last_turn, kin_text))
+	elif game.chapter_done():
+		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(WOKE, data[WOKE], {})))
 	return writer.told
 
 
