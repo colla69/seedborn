@@ -292,11 +292,17 @@ func _add_child(parent: Dictionary, tier: int) -> bool:
 
 
 ## Each trait of the tier below without a child gets one more, and then traits with one
-## child get a second, until at least half have two. A child of tier gets the parent added
-## to its "after" when the parent's lines hold neither its part nor an opposite of it.
+## child get a second, until at least half have two. A grow child of tier gets the parent
+## added to its "after" when the parent's lines hold neither its part nor an opposite of it.
+## A reshape keeps its one parent: a second would let a species that never held the
+## reshaped trait take the reshape as a grow without upkeep.
 func _link_parents(tier: int, parents: Array) -> void:
 	var children: Array = _tier(tier).filter(
-		func(child: Dictionary) -> bool: return not child.has(TraitCatalog.FUSION)
+		func(child: Dictionary) -> bool:
+			return (
+				not child.has(TraitCatalog.FUSION)
+				and child.get(TraitCatalog.STEP, "") != TraitCatalog.RESHAPE
+			)
 	)
 	var order: Array = parents.duplicate()
 	_shuffle(order, _spread)

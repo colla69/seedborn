@@ -246,6 +246,15 @@ func test_a_reshape_reshapes_its_parent_into_a_part_it_becomes() -> void:
 	assert_true(reshapes >= SHAPE_SEEDS, "only %d reshapes" % reshapes)
 
 
+## A second parent of a reshape would let a species that never held the reshaped trait
+## take the reshape as a grow without upkeep.
+func test_a_reshape_has_only_the_parent_it_reshapes() -> void:
+	for seed_value: int in SHAPE_SEEDS:
+		for entry: Dictionary in _shape_tree(seed_value):
+			if entry.get(TraitCatalog.STEP, "") == TraitCatalog.RESHAPE:
+				assert_eq(entry["after"], [entry[TraitCatalog.RESHAPES]], entry["id"])
+
+
 func test_a_grow_costs_upkeep_by_its_tier() -> void:
 	for seed_value: int in SHAPE_SEEDS:
 		for entry: Dictionary in _shape_tree(seed_value):
