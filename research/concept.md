@@ -768,6 +768,63 @@ with an older point of this section, they win.
     or gills for water, not for dry plains (decided 7 Dec 2026, issue #225).
   - **Chemistry belongs in the generated traits** (decided 7 Dec 2026, issue #226).
     The first generated trees ignore it; that was a gap, not a choice.
+  - **Evolution changes form** (decided 14 Dec 2026, after the owner found that a
+    branch is only a stronger version of the same thing, which is not how evolution
+    works, and that the tree has too few tiers and too few choices). This replaces
+    "branches of three tiers", "a higher tier makes its parent's effect stronger" and
+    "a few branches fork at tier 3" above:
+    - **Five tiers**, with the Spark of Mind on top as the capstone that opens
+      chapter 2.
+    - **A choice at every step.** Every branch forks at each tier into several forms,
+      and each form says why the player would want it: the lands it fits and the stats
+      it pushes. Metabolism, for example, asks at tier 1 how the species eats (vent
+      chemistry, light, eating others, scavenging), and the answer shapes which forms
+      come next.
+    - **Many forms, and not human ones** (owner, 14 Dec 2026, after the first examples
+      read like the road from fish to people). A step offers more than two or three
+      forms, and the forms are made up: the arcade rule holds, so the tree does not
+      retrace one real lineage such as fins to legs to hands.
+    - **Forms combine; every choice weighs** (owner, 14 Dec 2026). Forms do not close
+      each other just because two of them would be odd together: legs and wings can
+      grow on one body, like a pegasus. But every choice must carry weight and
+      consequences. How the weight works is still open.
+    - **A part changes into another part.** A step gives the part a new form with its
+      own name, look and ability, such as fins into flippers, legs or wings, or gills
+      into lungs, not a bigger number for the same part.
+    - **Fusion traits.** Some nodes need two parents of different kinds and grow into
+      something new, such as hooks and heat sense into an ambush hunter, or light-eating
+      and a shell into a crystal shell that stores sunlight. The tree becomes a web,
+      not separate columns.
+    - **A split species: the player leads one line** (decided 14 Dec 2026, from an
+      example game the owner compared). When part of the species can no longer live
+      the way the rest evolves, such as the ones in the water when the rest grows legs,
+      it splits off as a sub-species. A card asks whom the player follows. The other
+      line becomes kin, run by the game's instinct and its own tree choices, like the
+      rivals but related, as chapter 2 runs the other kin peoples. The controls stay one
+      line deep. The player's line must fight for its own survival: kin are no free
+      safety net. **When the player's line dies, the game ends** (decided 14 Dec 2026),
+      even while kin live. The book closes, and the kin live on only in its last line,
+      such as "The Drifters lived on in the deep."
+    - **The body pays for every form** (decided 14 Dec 2026). Each form raises the
+      body's upkeep: a richer body needs more food, has fewer young and grows slower.
+      Only true opposites close each other, such as a gas bladder and a heavy shell.
+      A body is also only as able as its parts: a pegasus of legs and wings goes almost
+      anywhere, but it is fragile, costly to keep, hard put to hunt, and in chapter 2
+      it struggles with tools, since hooves and wings cannot hold one (see "Tech from
+      biology"). So every form has a price beyond its points: in food, in young, and in
+      what the body can never do.
+    - **Grow or reshape** (decided 14 Dec 2026). A step is one of two kinds. *Grow*
+      adds a new part on top (legs, then wings as well): both abilities stay, and the
+      upkeep rises. *Reshape* turns a part into another (fins into a jet sac): the old
+      ability goes, and the upkeep stays as it was. The trait card says which kind a
+      step is and shows what is lost in red.
+    - **About 90 traits** (decided 14 Dec 2026, replacing 50): about 12 at tier 1, 24
+      at tier 2, 24 at tier 3, 18 at tier 4 (most fusions sit here) and 10 at tier 5,
+      plus the Spark of Mind. The tree screen already pans both ways.
+    - **Tier costs 5, 10, 20, 35 and 60, the Spark of Mind 100** (decided 14 Dec 2026,
+      as a start), with the step cost per extra trait of a tier as before. These are
+      measured over many seeds and tuned so that a good game reaches tier 5 late and
+      the Spark of Mind near its end.
 
   Each game shows only the part its planet and chemistry allow. The player sees the whole tree from the
   start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
