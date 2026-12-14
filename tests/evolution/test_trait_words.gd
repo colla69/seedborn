@@ -110,7 +110,9 @@ func test_ids_and_names_are_unique() -> void:
 		assert_true(not ids.has(entry["id"]), "id %s twice" % entry["id"])
 		ids[entry["id"]] = true
 		for name: String in entry["names"]:
-			assert_true(not names.has(name), "name %s in %s and %s" % [name, names.get(name), entry["id"]])
+			assert_true(
+				not names.has(name), "name %s in %s and %s" % [name, names.get(name), entry["id"]]
+			)
 			names[name] = entry["id"]
 
 
