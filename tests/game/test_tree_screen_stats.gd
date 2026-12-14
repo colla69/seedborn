@@ -9,20 +9,25 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 
 
-## Every stat line a part and a material can give, at every tier, fits the stat line of a
-## node, measured in the node's own font.
+## Every stat line a part or a fusion and a material can give, at every tier it grows at,
+## fits the stat line of a node, measured in the node's own font.
 func test_every_stat_line_the_trait_words_can_make_fits_a_node() -> void:
 	var words: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
 	)
 	var screen := _open_screen(GameState.new_game(1, false))
 	var stats: RichTextLabel = screen.get_node("%Canvas").get_child(1).get_node("Stats")
+	var grown: Array = []
+	for kind: String in words["parts"]:
+		for part: Dictionary in words["parts"][kind]:
+			grown.append([part, range(1, TraitGenerator.TOP_TIER + 1)])
+	for fusion: Dictionary in words["fusions"]:
+		grown.append([fusion, range(TraitGenerator.FUSION_TIER, TraitGenerator.TOP_TIER + 1)])
 	for material: Dictionary in words["materials"]:
-		for kind: String in words["parts"]:
-			for part: Dictionary in words["parts"][kind]:
-				for tier: int in range(1, TraitGenerator.BRANCH_TOP + 1):
-					stats.text = _line(TraitStats.changes(part, material, tier))
-					_expect_fits(stats, stats.text)
+		for part_and_tiers: Array in grown:
+			for tier: int in part_and_tiers[1]:
+				stats.text = _line(TraitStats.changes(part_and_tiers[0], material, tier))
+				_expect_fits(stats, stats.text)
 	screen.free()
 
 

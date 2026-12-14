@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const TraitDrift := preload("res://src/game/trait_drift.gd")
 const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 
 func test_the_main_stat_is_the_parts_up_stat_or_the_first_rise() -> void:
@@ -79,6 +80,17 @@ func test_a_drift_that_stops_before_its_announcement_tells_nothing() -> void:
 	assert_eq(_choices(game, Narration.DRIFT_HELD_THREAD), [])
 
 
+## Seed 1 read "Brine Fronds did not fade after all" after a reshape had made the fronds
+## into another part: a trait reshaped away is not held.
+func test_a_drifting_trait_reshaped_away_is_not_told_as_held() -> void:
+	var game := _game_with_tree()
+	game.tree[3][TraitCatalog.RESHAPES] = "shell"
+	_skips(game, TraitDrift.DRIFT_WARN_SKIPS)
+	assert_true(game.unlock("spikes"), "unlock the reshape")
+	_skips(game, 1)
+	assert_eq(_choices(game, Narration.DRIFT_HELD_THREAD), [])
+
+
 ## Seed 5 read "Their shell was gone" for Basalt Dome while it still held Basalt Shell.
 func test_a_trait_whose_part_another_holds_is_told_as_any_trait() -> void:
 	var game := _game_with_tree()
@@ -141,8 +153,8 @@ func test_a_trait_that_cannot_be_shed_does_not_drift() -> void:
 func test_the_announcement_and_the_loss_are_each_told_once_as_a_moment() -> void:
 	var game := GameState.new_game(42, true)
 	# Seed 42's species cannot flee its first volcano, and would die under it before it
-	# loses the trait: the volcano misses its start region 4.
-	game.events[0]["regions"].erase(4)
+	# loses the trait: the volcano misses its start region.
+	game.events[0]["regions"].erase(game.start_region)
 	# No land weighs any stat twice: every trait the species can lose drifts.
 	for biome: String in game.land_weights:
 		game.land_weights[biome] = {}

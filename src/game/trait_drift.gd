@@ -33,10 +33,11 @@ var skips: int = 0
 ## Counts the skip: the first trait that can drift goes on drifting, or starts at one.
 ## At DRIFT_WARN_SKIPS the story announces it, and at DRIFT_SKIPS it is lost. An announced
 ## drift that stops while the trait is held is told too, so the story closes what it opened.
+## A trait reshaped away is not held: its part became another.
 func count_skip(game: RefCounted) -> void:
 	var drifting := _first_drifting(game)
 	if drifting != trait_id:
-		if skips >= DRIFT_WARN_SKIPS and game.unlocked.has(trait_id):
+		if skips >= DRIFT_WARN_SKIPS and game.active_ids().has(trait_id):
 			_note(game, Narration.DRIFT_HELD_THREAD)
 		trait_id = drifting
 		skips = 0
@@ -131,4 +132,7 @@ static func _part_ups() -> Dictionary:
 		for kind: String in words["parts"]:
 			for part: Dictionary in words["parts"][kind]:
 				_part_up[part["id"]] = part["up"]
+		# A fusion trait names its fusion as its part.
+		for fusion: Dictionary in words["fusions"]:
+			_part_up[fusion["id"]] = fusion["up"]
 	return _part_up

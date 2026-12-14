@@ -7,7 +7,9 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const WideWindow := preload("res://tests/game/wide_window.gd")
 
 ## About 48 dp on a typical phone.
 const TOUCH_MIN := 88.0
@@ -22,6 +24,9 @@ const OLD_HEIGHT_SEED_42 := 3936.0
 ## The node height then. Nodes grew to the 88 px a thumb needs on 2 Dec 2026, so the old
 ## height is scaled by the same share before the two are compared.
 const OLD_NODE_HEIGHT := 64.0
+## The traits of a tree then. Trees grew to SkillTree.TRAIT_COUNT on 14 Dec 2026, and a
+## stacked tree grows with its traits, so the old height is scaled by that share too.
+const OLD_TRAIT_COUNT := 50
 
 
 func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
@@ -76,6 +81,7 @@ func test_the_tree_on_seed_42_takes_at_most_half_the_old_height() -> void:
 	for button: Button in screen.get_node("%Canvas").get_children():
 		lowest = maxf(lowest, button.get_rect().end.y)
 	var old_height := OLD_HEIGHT_SEED_42 * TreeScreen.NODE_SIZE.y / OLD_NODE_HEIGHT
+	old_height *= float(SkillTree.TRAIT_COUNT) / OLD_TRAIT_COUNT
 	assert_true(lowest <= old_height / 2, "%d px" % lowest)
 	screen.free()
 
@@ -106,7 +112,7 @@ func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
 			var left: float = (canvas.get_node(NodePath(id)) as Button).position.x
 			var x: float = screen.lane_x(id)
 			# The "or" marks of the column to the left reach into this gap too.
-			var or_mark := left - TreeScreen.COLUMN_GAP + 2 * TreeScreen.OR_REACH
+			var or_mark: float = left - screen.column_gap() + 2 * TreeScreen.OR_REACH
 			if left > 0:
 				assert_true(x < left and x > or_mark, "seed %d: %s at %f" % [seed_value, id, x])
 			xs[id] = x
@@ -156,6 +162,8 @@ func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
 			var font_size := button.get_theme_font_size("font_size")
 			var label := "seed %d: %s" % [seed_value, button.name]
 			assert_true(font_size >= MIN_FONT_SIZE, label)
+			var width := button.size.x
+			assert_true(width <= TreeScreen.NODE_SIZE.x, "%s: %d px wide" % [label, width])
 			var padding := button.get_theme_stylebox("normal").content_margin_left
 			var room := button.size.x - 2 * padding
 			for word: String in button.text.split(" "):
@@ -180,9 +188,10 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 	)
 	var screen := _open_screen(GameState.new_game(1, false))
 	var button: Button = screen.get_node("%Canvas").get_child(0)
-	var font := ThemeDB.fallback_font
+	# The button's own font and the node's width, not the button's, which a long word widens.
+	var font := button.get_theme_font("font")
 	var font_size := button.get_theme_font_size("font_size")
-	var room := button.size.x - 2 * button.get_theme_stylebox("normal").content_margin_left
+	var room := TreeScreen.NODE_SIZE.x - 2 * button.get_theme_stylebox("normal").content_margin_left
 	var forms: Array = words["fusions"].duplicate()
 	for kind: String in words["parts"]:
 		forms.append_array(words["parts"][kind])
@@ -337,7 +346,10 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 	game.end_turn()
 	var id := _first_locked_tier_one(game)
 	game.evolution_points = 50
-	var screen := _open_screen(game)
+	# In the root window, since the map takes the place of the tree in its parent.
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	root.add_child(screen)
 	_tap(screen, id)
 	screen.get_node("%UnlockButton").pressed.emit()
 	screen.get_node("%BackButton").pressed.emit()
@@ -440,7 +452,4 @@ func _tap(screen: Control, trait_id: String) -> void:
 
 
 func _open_screen(game: RefCounted) -> Control:
-	var screen: Control = TreeScreenScene.instantiate()
-	screen.start_with(game)
-	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
-	return screen
+	return WideWindow.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))

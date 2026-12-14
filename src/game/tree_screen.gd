@@ -48,7 +48,8 @@ const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
 ## Room for a name of two lines in the theme's small size, and the 88 px a thumb needs.
 const NODE_SIZE := Vector2(153, 88)
-## Between columns: room for the lanes of the lines and for an "or" beside a column.
+## Between columns at least: room for the lanes of the lines and for an "or" beside a
+## column. A tree with more lanes in a gap than fit at LANE_MIN_GAP gets wider gaps.
 const COLUMN_GAP := 80.0
 const ROW_GAP := 16.0
 ## Extra space above each branch but the first, so the branches read apart.
@@ -102,9 +103,11 @@ const DIM_LINE := {"color": Color(1, 1, 1, 0.12), "width": 3.0}
 ## A trait off the path of the tapped trait.
 const DIM_MODULATE := Color(1, 1, 1, 0.3)
 ## How far left of a column the lane 0 runs, and how far apart the lanes are at most.
-## Lanes move closer when more of them have to fit into a gap.
+## Lanes move closer when more of them have to fit into a gap, but never closer than
+## LANE_MIN_GAP, so two lanes still read as two lines.
 const LANE_START := 8.0
 const LANE_GAP := 12.0
+const LANE_MIN_GAP := 6.0
 ## The "or" mark of a trait with an opposite: a circle just right of the node, below the
 ## lines that leave it, so it reads however far apart the two traits stand. Inside the node
 ## it would cover the stat line or the ground mark.
@@ -181,6 +184,7 @@ var _children: Dictionary = {}
 ## Child id → its lane left of its column, from TreeLayout.lanes.
 var _lanes: Dictionary = {}
 var _lane_step := LANE_GAP
+var _column_gap := COLUMN_GAP
 ## Trait id → Vector2i(column, row), from TreeLayout.arrange.
 var _cells: Dictionary = {}
 ## Kind → Vector2i(first row, last row) of its band, from TreeLayout.bands.
@@ -418,6 +422,7 @@ func _build_nodes() -> void:
 	_parents = TreeLayout.parents_in_tree(_game.tree)
 	_children = TreeLayout.children_in_tree(_game.tree)
 	_lanes = TreeLayout.lanes(_game.tree, _cells)
+	_column_gap = _fit_column_gap()
 	_lane_step = _fit_lanes()
 	var roots: Array = _cells.keys().filter(
 		func(id: String) -> bool: return (_cells[id] as Vector2i).x == 0
@@ -506,7 +511,8 @@ func _add_sticky_heading() -> void:
 
 
 ## Shows the last band whose banner has scrolled up past the top of the scroll area, in the
-## place and size of that banner, at the top. The next banner pushes it up and out.
+## place and size of the part of that banner in the scroll area, at the top. The next
+## banner pushes it up and out.
 func _show_sticky_heading() -> void:
 	_sticky_kind = ""
 	var shown_top := -INF
@@ -527,8 +533,11 @@ func _show_sticky_heading() -> void:
 	_sticky_clip.position = _scroll.get_global_rect().position - get_global_rect().position
 	_sticky_clip.size = _scroll.size
 	var pushed := minf(0.0, next_top - _scroll.scroll_vertical - HEADING_HEIGHT)
-	_sticky.position = Vector2(heading.position.x - _scroll.scroll_horizontal, pushed)
-	_sticky.size = heading.size
+	# Only the part over the scroll area, so on a map panned sideways the name stays in sight.
+	var left := heading.position.x - _scroll.scroll_horizontal
+	var right := minf(left + heading.size.x, _scroll.size.x)
+	_sticky.position = Vector2(maxf(left, 0.0), pushed)
+	_sticky.size = Vector2(maxf(right - _sticky.position.x, 0.0), heading.size.y)
 
 
 ## Places the nodes again when the screen turns from narrow to wide or back.
@@ -546,7 +555,7 @@ func _wants_narrow() -> bool:
 	var columns := 0
 	for cell: Vector2i in _cells.values():
 		columns = maxi(columns, cell.x + 1)
-	var wide_width := columns * NODE_SIZE.x + (columns - 1) * COLUMN_GAP + RIGHT_MARGIN
+	var wide_width := columns * NODE_SIZE.x + (columns - 1) * _column_gap + RIGHT_MARGIN
 	return _room_x() < wide_width
 
 
@@ -565,15 +574,19 @@ func _place_nodes() -> void:
 	var far_corner := Vector2.ZERO
 	for id: String in _cells:
 		var cell: Vector2i = _cells[id]
-		var at := Vector2(cell.x * (NODE_SIZE.x + COLUMN_GAP), tops[cell.y])
+		var at := Vector2(cell.x * (NODE_SIZE.x + _column_gap), tops[cell.y])
 		if _narrow:
 			var column := maxi(cell.x - 1, 0)
 			var top: float = 0.0 if id == _root_id else tops[cell.y] + root_room
-			at = Vector2(TRUNK_MARGIN + column * (NODE_SIZE.x + COLUMN_GAP), top)
-		(_buttons[id] as Button).position = at
+			at = Vector2(TRUNK_MARGIN + column * (NODE_SIZE.x + _column_gap), top)
+		var button: Button = _buttons[id]
+		button.position = at
+		# A long name can widen a button before its style sets the padding, and a control
+		# never shrinks back on its own.
+		button.size = NODE_SIZE
 		far_corner = far_corner.max(at + NODE_SIZE)
 	# From the first column of the bands, which is clear of lines, to the right edge.
-	var heading_x := TRUNK_MARGIN if _narrow else NODE_SIZE.x + COLUMN_GAP
+	var heading_x := TRUNK_MARGIN if _narrow else NODE_SIZE.x + _column_gap
 	if _root_id == "":
 		heading_x = 0.0
 	for kind: String in _headings:
@@ -597,14 +610,33 @@ func lane_x(child_id: String) -> float:
 	return left - LANE_START - _lane_step * int(_lanes.get(child_id, 0))
 
 
-## The lane step at which the most lanes of any gap fit beside the "or" marks of the column
-## left of the gap.
+## The space between two columns.
+func column_gap() -> float:
+	return _column_gap
+
+
+## The lane step at which the most lanes of any gap fit beside the "or" marks left of it.
 func _fit_lanes() -> float:
+	return minf(LANE_GAP, _lane_room(_column_gap) / maxi(_lane_count() - 1, 1))
+
+
+## COLUMN_GAP, or wider when the most lanes of any gap need it to keep LANE_MIN_GAP apart.
+func _fit_column_gap() -> float:
+	var needed := COLUMN_GAP - _lane_room(COLUMN_GAP) + (_lane_count() - 1) * LANE_MIN_GAP
+	return maxf(COLUMN_GAP, needed)
+
+
+## The room in a gap for the lanes after lane 0, beside the "or" marks.
+static func _lane_room(gap: float) -> float:
+	return gap - LANE_START - 2 * OR_REACH - EXCLUSIVE_WIDTH
+
+
+## The most lanes of any gap.
+func _lane_count() -> int:
 	var count := 1
 	for child_id: String in _lanes:
 		count = maxi(count, int(_lanes[child_id]) + 1)
-	var room := COLUMN_GAP - LANE_START - 2 * OR_REACH - EXCLUSIVE_WIDTH
-	return minf(LANE_GAP, room / maxi(count - 1, 1))
+	return count
 
 
 ## Row → its top on the canvas. A row that starts a band is HEADING_HEIGHT lower, and any

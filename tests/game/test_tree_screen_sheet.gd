@@ -98,11 +98,10 @@ func test_close_and_a_tap_on_empty_tree_space_hide_the_sheet() -> void:
 	screen.get_node("%CloseButton").pressed.emit()
 	assert_true(not sheet.visible, "Close closes it")
 	_tap(screen, id)
-	# Right of the first trait: the gap there holds only lines.
-	var empty := (
-		(screen.get_node("%Canvas") as Control).get_global_rect().position
-		+ Vector2(TreeScreen.NODE_SIZE.x + 4, 4)
-	)
+	# Right of the first trait: the gap there holds only lines, and on a narrow screen,
+	# where the first trait stands above the others, nothing at all.
+	var first := (screen.get_node("%Canvas").get_node(id) as Button).get_global_rect()
+	var empty := Vector2(first.end.x + 4, first.position.y + 4)
 	DragInput.tap(empty)
 	assert_true(not sheet.visible, "a tap on empty space closes it")
 	screen.free()
