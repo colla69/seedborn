@@ -15,7 +15,7 @@ extends RefCounted
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 ## Each point of upkeep adds this percent to what growth costs.
-const UPKEEP_GROWTH_PERCENT := 5
+const UPKEEP_GROWTH_PERCENT := 1
 
 
 static func is_fusion(entry: Dictionary) -> bool:

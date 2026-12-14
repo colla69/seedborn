@@ -464,7 +464,7 @@ static func _add_step(entry: Dictionary, step: String, is_fusion: bool, parent_i
 		entry[TraitCatalog.RESHAPES] = parent_id
 		entry[TraitCatalog.UPKEEP] = 0
 	else:
-		entry[TraitCatalog.UPKEEP] = 1 + floori(int(entry["tier"]) / 2.0)
+		entry[TraitCatalog.UPKEEP] = floori(int(entry["tier"]) / 2.0)
 
 
 func _register(entry: Dictionary, part: Dictionary, material: Dictionary, parents: Array) -> void:
