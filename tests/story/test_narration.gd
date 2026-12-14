@@ -53,7 +53,6 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
 		var slots_of := {}
-		var held := PlayedGames.held(seed_value)
 		for turn: int in TURNS + CLOSING_TURNS:
 			for beat: Dictionary in stories[turn]:
 				var key := "%s:%d" % [beat["thread"], beat["subject"]]
@@ -63,7 +62,7 @@ func test_every_thread_that_opens_closes_or_the_game_ends() -> void:
 							open.erase(other)
 				if beat["beat"] == "open" and turn >= TURNS:
 					continue
-				_follow(beat, open, held[turn], turn + 1)
+				_follow(beat, open, turn + 1)
 				if beat["beat"] == "open":
 					slots_of[key] = beat["slots"]
 			if turn == PlayedGames.died_on(seed_value):
@@ -190,10 +189,9 @@ func test_a_single_thread_is_open_on_one_subject_at_most() -> void:
 	for seed_value: int in SEEDS:
 		var stories := PlayedGames.stories(seed_value)
 		var open := {}
-		var held := PlayedGames.held(seed_value)
 		for turn: int in STORY_TURNS:
 			for beat: Dictionary in stories[turn]:
-				_follow(beat, open, held[turn], beat["thread"])
+				_follow(beat, open, beat["thread"])
 			for kind: Dictionary in singles:
 				var label := "seed %d, turn %d: %s" % [seed_value, turn + 1, open]
 				assert_true(open.values().count(kind["id"]) <= 1, label)
@@ -268,7 +266,6 @@ func test_a_passage_tells_its_beats_by_the_weight_of_their_moment() -> void:
 func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 	for seed_value: int in range(SEEDS) + [42]:
 		var turns := PlayedGames.passages_of(seed_value)
-		var held := PlayedGames.held(seed_value)
 		var open := {}
 		for turn: int in TURNS:
 			# Each passage is judged on its own, since it is told at its own moment: a
@@ -297,7 +294,7 @@ func test_no_thread_opens_on_the_names_or_subject_of_another() -> void:
 					else:
 						# Seed 5: leaving one Plains closed its numbers thread untold, and a
 						# boom in the other Plains was then taken for a clash with it.
-						_follow(beat, open, held[turn], {})
+						_follow(beat, open, {})
 
 
 ## Each beat's fact, checked here against the game state on its own.
@@ -513,17 +510,19 @@ func _texts(seed_value: int, turns: int) -> Array[String]:
 
 
 ## Updates open, thread key → value, by the beat: an open adds the key, a close drops it.
-## A beat that tells them gone from a region they no longer hold, by held, also drops the
-## other threads on that region that close early on a gone fact (region_lost, or the
-## predator's predator_left): their close is due and tells them gone again, so
-## Narration._is_told_gone() closes them without their line.
-static func _follow(beat: Dictionary, open: Dictionary, held: Array, value: Variant) -> void:
+## A beat that tells them gone from a region also drops the other threads on that region
+## that close early on a gone fact (region_lost, or the predator's predator_left): their
+## close is due and tells them gone again, so Narration._is_told_gone() closes them
+## without their line. A gone fact holds only while the region is not held, so the beat
+## alone decides: the instinct can take the region back later in the same turn, as on
+## seed 14.
+static func _follow(beat: Dictionary, open: Dictionary, value: Variant) -> void:
 	var key := "%s:%d" % [beat["thread"], beat["subject"]]
 	if beat["beat"] == "open":
 		open[key] = value
 	elif beat["beat"] == "close":
 		open.erase(key)
-	if not Narration.REGION_GONE_FACTS.has(beat["fact"]) or held.has(beat["subject"]):
+	if not Narration.REGION_GONE_FACTS.has(beat["fact"]):
 		return
 	var kinds := _kinds()
 	if kinds.get(beat["thread"], {}).get("subject", "") != Narration.REGION:

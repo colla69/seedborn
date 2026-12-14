@@ -15,10 +15,13 @@ const PATCH_MIN_SHARE := 2 * PopulationScale.POPULATION_SCALE
 
 
 ## Sends moving from from_id into the patch of to_id, each hex its share, and writes one
-## History line for to_id with the totals. Returns the number who died on the way.
-static func settle(game: RefCounted, from_id: int, to_id: int, moving: int) -> int:
+## History line for to_id with the totals. Returns the number who died on the way. No
+## hex of blocked joins the patch.
+static func settle(
+	game: RefCounted, from_id: int, to_id: int, moving: int, blocked: Dictionary = {}
+) -> int:
 	var died := 0
-	var shares := shares_of(game, to_id, moving)
+	var shares := shares_of(game, to_id, moving, blocked)
 	for id: int in shares:
 		died += SituationFit.travel(game, from_id, id, shares[id], StatScore.SPREAD)
 	var region_name: String = game._region_names[to_id]
@@ -43,10 +46,12 @@ static func into_text(game: RefCounted, to_id: int, moving: int) -> String:
 
 
 ## The hexes a spread of moving into to_id settles: to_id first, then the free extras.
-static func patch(game: RefCounted, to_id: int, moving: int) -> Array[int]:
+static func patch(
+	game: RefCounted, to_id: int, moving: int, blocked: Dictionary = {}
+) -> Array[int]:
 	var extras: Array[int] = []
 	for id: int in game.region_map.regions[to_id]["neighbors"]:
-		if _is_free(game, id, to_id):
+		if _is_free(game, id, to_id) and not blocked.has(id):
 			extras.append(id)
 	var fits := {}
 	for id: int in extras:
@@ -62,8 +67,10 @@ static func patch(game: RefCounted, to_id: int, moving: int) -> Array[int]:
 
 
 ## Each hex of the patch with its share of moving; the remainder goes to to_id.
-static func shares_of(game: RefCounted, to_id: int, moving: int) -> Dictionary:
-	var hexes := patch(game, to_id, moving)
+static func shares_of(
+	game: RefCounted, to_id: int, moving: int, blocked: Dictionary = {}
+) -> Dictionary:
+	var hexes := patch(game, to_id, moving, blocked)
 	var share := _share(moving, hexes.size())
 	var shares := {}
 	for id: int in hexes:

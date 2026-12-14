@@ -117,8 +117,9 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 				continue
 			var region: String = entry["slots"]["region"]
 			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
-			# Seeping in is told by no beat either: seed 3 seeped into a Plains and fled
-			# it, and seed 275 a Highlands. The history logs every land gained.
+			# Seeping in and spilling are told by no beat: seed 3 seeped into a Plains and
+			# fled it, and seed 12's spread spilled into a Highlands. The history logs every
+			# land gained.
 			var never_held := not held.has(region) and not _gained_before(game, entry).has(region)
 			if Narration.MOVE_CHOICES.has(entry["choice"]) and never_held:
 				new_steps += 1

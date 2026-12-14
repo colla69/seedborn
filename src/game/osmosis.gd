@@ -1,12 +1,14 @@
 ## The species and the rivals spread a little by themselves at the end of each skip, with
 ## no tap and no cost: population flows from fuller held regions into emptier held
 ## neighbours, and every CLAIM_SKIPS skips a full region at the edge seeps a small group
-## into its best-fitting free neighbour. See research/concept.md, "Osmosis: the species
-## spreads a little by itself" and "The rules on the big map". Fully determined by the
-## state, so it draws nothing.
+## into its best-fitting free neighbour. For the species, that seep is the SETTLE mood of
+## its instinct, see instinct.gd. See research/concept.md, "Osmosis: the species spreads a
+## little by itself" and "The rules on the big map". Fully determined by the state, so it
+## draws nothing.
 ##
-##   Osmosis.flow(game)  # in GameState.finish_skip(), before turn goes up
-##   Osmosis.flow_rivals(game)  # right after, one rival at a time in index order
+##   Osmosis.flow(game)  # in Instinct.act(), before the instinct claims
+##   Osmosis.claim(game)  # the species' seep, in the SETTLE mood
+##   Osmosis.flow_rivals(game)  # after the instinct, one rival at a time in index order
 extends RefCounted
 
 const PopulationScale := preload("res://src/core/population_scale.gd")
@@ -24,15 +26,16 @@ const CLAIM_SKIPS := 3
 const SEEPED := "Seeped into %s"
 
 
-## The species' osmosis. Its claim goes into the history and into last_osmosis_claim.
+## The species' even flow between the hexes it holds. It claims no land: its instinct does.
 static func flow(game: RefCounted) -> void:
-	var owner := Owner.new()
-	owner.populations = game.populations
-	owner.is_open = func(region_id: int) -> bool: return game.is_open(region_id)
-	owner.cap = func(region_id: int) -> int: return game.cap(region_id)
-	owner.fit = func(region_id: int) -> int: return game.fit(region_id)
-	owner.claimed = func(region_id: int) -> void: _note_claim(game, region_id)
-	_flow(game, owner)
+	_even_out(game, _species(game))
+
+
+## The species' seep, on a skip whose turn is a multiple of CLAIM_SKIPS. Its claim goes
+## into the history and into last_instinct_claims.
+static func claim(game: RefCounted) -> void:
+	if game.turn % CLAIM_SKIPS == 0:
+		_claim(game, _species(game))
 
 
 ## Each rival's osmosis, in index order. A rival's claims are not in the player's history.
@@ -66,6 +69,26 @@ class Owner:
 	var claimed: Callable
 
 
+## The regions of every active and announced event, as the map marks them.
+static func event_regions(game: RefCounted) -> Dictionary:
+	var regions := {}
+	var events: Array = game.active_at(game.turn) + game.upcoming(game.ANNOUNCE_TURNS)
+	for event: Dictionary in events:
+		for region_id: int in event["regions"]:
+			regions[region_id] = true
+	return regions
+
+
+static func _species(game: RefCounted) -> Owner:
+	var owner := Owner.new()
+	owner.populations = game.populations
+	owner.is_open = func(region_id: int) -> bool: return game.is_open(region_id)
+	owner.cap = func(region_id: int) -> int: return game.cap(region_id)
+	owner.fit = func(region_id: int) -> int: return game.fit(region_id)
+	owner.claimed = func(region_id: int) -> void: _note_claim(game, region_id)
+	return owner
+
+
 static func _flow(game: RefCounted, owner: Owner) -> void:
 	_even_out(game, owner)
 	if game.turn % CLAIM_SKIPS == 0:
@@ -81,7 +104,7 @@ static func _rival_cap(game: RefCounted, region_id: int) -> int:
 
 static func _note_claim(game: RefCounted, region_id: int) -> void:
 	game._log(game.HISTORY_ACTION, SEEPED % game.biome_name(_biome(game, region_id)), region_id)
-	game.last_osmosis_claim = region_id
+	game.last_instinct_claims.append(region_id)
 
 
 static func _even_out(game: RefCounted, owner: Owner) -> void:
@@ -119,7 +142,7 @@ static func _held_neighbours(game: RefCounted, held: Dictionary, region_id: int)
 ## Moves SEEP_PERCENT of the fullest-by-size full edge region into its best free neighbour.
 static func _claim(game: RefCounted, owner: Owner) -> void:
 	var sizes := owner.populations
-	var blocked := _event_regions(game)
+	var blocked := event_regions(game)
 	var source: int = game.NO_REGION
 	for region_id: int in sizes:
 		if fullness(owner, sizes, region_id) < FULL_PERCENT:
@@ -178,16 +201,6 @@ static func _is_free(game: RefCounted, owner: Owner, region_id: int, blocked: Di
 		and not game.populations.has(region_id)
 		and not blocked.has(region_id)
 	)
-
-
-## The regions of every active and announced event, as the map marks them.
-static func _event_regions(game: RefCounted) -> Dictionary:
-	var regions := {}
-	var events: Array = game.active_at(game.turn) + game.upcoming(game.ANNOUNCE_TURNS)
-	for event: Dictionary in events:
-		for region_id: int in event["regions"]:
-			regions[region_id] = true
-	return regions
 
 
 static func _biome(game: RefCounted, region_id: int) -> String:

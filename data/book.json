@@ -143,7 +143,8 @@
   "event_ends": {
     "event_over_fled": [
       "The {event} struck {where} and found none of them there. They had lived through it by giving up their old home.",
-      "Behind them, the {event} fell on {where} and wore itself out. They had been spared, at the price of that land."
+      "Behind them, the {event} fell on {where} and wore itself out. They had been spared, at the price of that land.",
+      "The {event} came down on {where} after they had gone. The land they left took the blow, and they did not."
     ],
     "event_over_returned": [
       "The {event} struck, and wore down at last. Those who had gone back lived through its end.",

@@ -11,14 +11,9 @@ const PlayedGames := preload("res://tests/played_games.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 const SEEDS := 20
-## Since the trees grow their chemistry's traits, none of the printout games flees into a
-## land it opens; this scripted game does. Seed 262 did until fit came from stats (issue
-## #238), and seeds 48, 75 and 163 until the start biome became a seeded pick (#424).
-## Seed 30 does now.
-const FLEE_INTO_NEW_LAND_SEED := 30
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
-const Osmosis := preload("res://src/game/osmosis.gd")
+const Instinct := preload("res://src/game/instinct.gd")
 
 static var _printout_cache: Array[RefCounted] = []
 
@@ -33,13 +28,12 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		var choices := sentences.filter(
 			func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
 		)
-		# Osmosis claims land with no tap, so its history line is no choice of the player.
-		var seeped := Osmosis.SEEPED.trim_suffix("%s")
+		# The instinct claims and moves with no tap, so its history lines are no choice of the player.
 		var made: Array = game.history.filter(
 			func(h: Dictionary) -> bool:
 				return (
 					(h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE)
-					and not (h["text"] as String).begins_with(seeped)
+					and not h.get(Instinct.BY_INSTINCT, false)
 				)
 		)
 		var noted: Array = game.narration.record.filter(
@@ -414,7 +408,7 @@ func test_the_book_tells_an_answer_to_an_event_once() -> void:
 	var flee_opens := 0
 	var stays_told_by_strike := 0
 	var games := _printout_games()
-	games.append(_played(FLEE_INTO_NEW_LAND_SEED))
+	games.append(_fled_into_new_land())
 	for game: RefCounted in games:
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
@@ -600,6 +594,16 @@ static func _book_data() -> Dictionary:
 ## with the other story tests: a test must only read it.
 static func _played(seed_value: int) -> RefCounted:
 	return PlayedGames.played(seed_value)
+
+
+## A game that fled at once into land of another name, and ended its turn. The scripted
+## play of seeds 1 to 100 never flees into new land since the instinct claims land by
+## itself (issue #427): it holds that land before an event comes.
+static func _fled_into_new_land() -> RefCounted:
+	var game := _fleeing_at_once(false)
+	game.flee()
+	game.end_turn()
+	return game
 
 
 ## The record indices of the choices and beats the book leaves out as told already.
