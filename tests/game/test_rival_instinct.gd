@@ -118,6 +118,7 @@ func test_a_rival_keeps_away_from_another_rival_it_lost_to() -> void:
 	RivalTurn.memory_of(game, 0).note_loss(1)
 	_held(game)[middle] = FULL
 	RivalInstinct.act(game, 0)
+	assert_eq(_held(game).size(), 2, "claims other land")
 	for id: int in _held(game):
 		if id != middle:
 			assert_true(_steps(game, id, other) > InstinctMemory.AVOID_REACH, "%d" % id)
