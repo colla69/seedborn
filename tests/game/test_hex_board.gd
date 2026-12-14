@@ -94,7 +94,7 @@ func test_the_selected_hex_lifts_and_has_no_outline() -> void:
 	var board: Control = HexBoard.new()
 	var constants: Dictionary = (HexBoard as GDScript).get_script_constant_map()
 	assert_true(not constants.has("SELECTED_COLOR"), "no selection outline color")
-	board.show_selection(7, [] as Array[int])
+	board.show_selection(7)
 	assert_eq(board.lift, 1.0, "outside the tree the lift is done at once")
 	assert_eq(board.lifted_region(), 7)
 	assert_eq(board.lifted_scale(), HexBoard.LIFT_SCALE)
@@ -104,8 +104,8 @@ func test_the_selected_hex_lifts_and_has_no_outline() -> void:
 func test_with_no_selection_nothing_lifts() -> void:
 	var board: Control = HexBoard.new()
 	assert_eq(board.lifted_region(), -1, "nothing selected at the start")
-	board.show_selection(7, [] as Array[int])
-	board.show_selection(-1, [] as Array[int])
+	board.show_selection(7)
+	board.show_selection(-1)
 	assert_eq(board.lifted_region(), -1, "nothing selected after a clear")
 	board.free()
 
@@ -116,7 +116,7 @@ func test_the_shadow_is_layered_hexes_only_under_a_lifted_hex() -> void:
 	var board: Control = HexBoard.new()
 	board.size = Vector2(720, 1000)
 	assert_eq(board.lift_shadow_shapes().size(), 0, "no shadow with nothing selected")
-	board.show_selection(7, [] as Array[int])
+	board.show_selection(7)
 	var shapes: Array[PackedVector2Array] = board.lift_shadow_shapes()
 	assert_eq(shapes.size(), HexBoard.LIFT_SHADOW_LAYERS)
 	var center: Vector2 = board.center_of(7) + HexBoard.LIFT_SHADOW_OFFSET
@@ -130,7 +130,7 @@ func test_the_shadow_is_layered_hexes_only_under_a_lifted_hex() -> void:
 	assert_true(is_equal_approx(last_reach, radius * HexBoard.LIFT_SCALE), "the last fits the hex")
 	var alpha := HexBoard.LIFT_SHADOW_COLOR.a / HexBoard.LIFT_SHADOW_LAYERS
 	assert_true(is_equal_approx(board.lift_shadow_color().a, alpha), "an equal share")
-	board.show_selection(-1, [] as Array[int])
+	board.show_selection(-1)
 	assert_eq(board.lift_shadow_shapes().size(), 0, "no shadow after a clear")
 	board.free()
 
@@ -139,7 +139,7 @@ func test_the_shadow_is_layered_hexes_only_under_a_lifted_hex() -> void:
 func test_the_lift_scales_around_the_hex_center() -> void:
 	var board: Control = HexBoard.new()
 	board.size = Vector2(720, 1000)
-	board.show_selection(7, [] as Array[int])
+	board.show_selection(7)
 	var lifted: Transform2D = board.lift_transform()
 	var center: Vector2 = board.center_of(7)
 	assert_true((lifted * center).is_equal_approx(center), "the center stays")

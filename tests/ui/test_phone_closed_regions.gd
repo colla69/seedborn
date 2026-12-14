@@ -11,8 +11,7 @@ const SEEDS := 6
 
 
 ## A new game shows every region of another biome than the first as closed; a tap on a
-## closed neighbor names the traits that open it, in Info and in the action menu, and the
-## screen still fits.
+## closed neighbor names the traits that open it in Info, and the screen still fits.
 func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> void:
 	# Seeds whose home touches only other biomes, so every neighbour is closed.
 	for seed_value: int in BoxedIn.seeds(SEEDS):
@@ -38,12 +37,6 @@ func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> 
 		await Phone.lay_out()
 		var info: String = screen.get_node("%Info").text
 		assert_true(info.contains("Opened by: %s" % openers), "%s: %s" % [label, info])
-		var spread: Button = screen.get_node("%SpreadChoice")
-		var move: Button = screen.get_node("%MoveChoice")
-		assert_true(spread.disabled and move.disabled, label)
-		var needs: String = "needs %s" % game.openers_of(neighbor)[0]
-		assert_true(spread.text.contains(needs), "%s: %s" % [label, spread.text])
-		assert_true(move.text.contains(needs), "%s: %s" % [label, move.text])
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		phone.free()

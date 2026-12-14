@@ -35,7 +35,8 @@ const PAGES: Array[Dictionary] = [
 		(
 			"Each turn is {years}. At first your species cannot leave home: every land "
 			+ "around it is closed. So your first act is to evolve a trait that opens one. "
-			+ "After that you spread, move or evolve while time runs on its own. "
+			+ "After that, time runs on its own: your species spreads by itself, "
+			+ "and you steer it and evolve. "
 			+ "The buttons at the bottom pause it or run it 5× or 10× as fast.\n\n"
 			+ "While the years pass, your species is born, eats and dies. "
 			+ "Then you earn evolution points, EP."
@@ -46,15 +47,16 @@ const PAGES: Array[Dictionary] = [
 		"title": "Spreading",
 		"text":
 		(
-			"Tap a hex where your species lives, then a lit hex next to it. "
-			+ "Spread sends half of them there. Move sends them all. Both are free.\n\n"
+			"Your species spreads by itself. Pick its mood under the map: Expand "
+			+ "claims land fast, Settle spreads slowly, Hold stays put, even on bad land.\n\n"
+			+ "Tap a free hex, then press Head here: it leans that way.\n\n"
 			+ "A dark hex is closed: your species cannot live there yet. "
 			+ "Tap it to see which trait opens it."
 		),
 		"hexes":
 		[
 			{"caption": "Your species", "mark": {"circle": HexBoard.POPULATION_COLOR}},
-			{"caption": "Can reach", "mark": {"outline": HexBoard.LIT_COLOR}},
+			{"caption": "Heading", "mark": {"outline": HexBoard.HEADING_COLOR}},
 			{"caption": "Closed", "mark": {"tint": HexBoard.CLOSED_COLOR}},
 		],
 	},

@@ -88,11 +88,11 @@ func test_the_info_on_a_competitors_region_says_competitors_with_both_niches() -
 	screen.free()
 
 
-func test_the_menu_spreads_into_a_neighbours_region() -> void:
+## A neighbour does not compete, so its region is free to head for.
+func test_the_menu_heads_for_a_neighbours_region() -> void:
 	var screen := _open_on(_neighbour_game(), RIVAL_REGION)
-	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_true(spread.visible and not spread.disabled, "Spread")
-	assert_true(spread.text.begins_with("Spread"), spread.text)
+	var head: Button = screen.get_node("%HeadChoice")
+	assert_true(head.visible, "Head here")
 	assert_true(not screen.get_node("%FightChoice").visible, "no Fight")
 	screen.free()
 
@@ -102,7 +102,22 @@ func test_the_menu_fights_for_a_competitors_region() -> void:
 	var fight: Button = screen.get_node("%FightChoice")
 	assert_true(fight.visible and not fight.disabled, "Fight")
 	assert_true(fight.text.begins_with("Fight"), fight.text)
-	assert_true(not screen.get_node("%SpreadChoice").visible, "no Spread")
+	assert_true(not screen.get_node("%HeadChoice").visible, "no Head here")
+	screen.free()
+
+
+## A heading on a hex a competitor holds can still be stopped, beside the Fight, so it never
+## pulls for good.
+func test_a_heading_a_competitor_holds_can_still_be_stopped() -> void:
+	var game := _competitor_game()
+	game.set_heading(RIVAL_REGION)
+	var screen := _open_on(game, RIVAL_REGION)
+	var head: Button = screen.get_node("%HeadChoice")
+	assert_true(screen.get_node("%FightChoice").visible, "Fight")
+	assert_true(head.visible, "and a way to stop")
+	assert_eq(head.text, "Stop heading")
+	head.pressed.emit()
+	assert_eq(game.heading, GameState.NO_REGION)
 	screen.free()
 
 

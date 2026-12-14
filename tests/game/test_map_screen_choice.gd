@@ -41,8 +41,8 @@ func test_a_docked_choice_leaves_the_map_usable_until_it_is_answered() -> void:
 	var card: Control = screen.get_node("%ChoiceCard")
 	assert_true(card.visible, "the choice shows as a card")
 	assert_eq(card.get_parent(), screen.get_node("%Column"), "docked in the column")
-	var bar: Control = screen.get_node("%Column/BottomBar")
-	assert_eq(card.get_index() + 1, bar.get_index(), "right above the bottom bar")
+	var moods: Control = screen.get_node("%MoodButtons")
+	assert_eq(card.get_index() + 1, moods.get_index(), "right above the mood row and bottom bar")
 	var card_text := ChoiceAnswers.card(game)
 	assert_eq((screen.get_node("%ChoiceTitle") as Label).text, card_text["title"])
 	assert_eq((screen.get_node("%ChoiceText") as Label).text, card_text["line"])
@@ -84,28 +84,6 @@ func test_the_speed_buttons_work_while_a_choice_waits() -> void:
 	screen.free()
 
 
-## A move made while the choice waits refreshes the answers: once the whole species sits
-## where the event will strike, Flee has nowhere to go.
-func test_a_move_while_the_choice_waits_refreshes_the_answers() -> void:
-	var game := OpenMap.all_open(ChoiceGame.new_game())
-	var screen := _open_screen(game)
-	var flee: Button = screen.get_node("%FleeButton")
-	assert_true(not flee.disabled, "the species can flee its first event")
-	var from: int = game.populations.keys()[0]
-	var neighbors: Array = game.region_map.regions[from]["neighbors"]
-	var to: int = neighbors.filter(func(id: int) -> bool: return game.can_move(from, id))[0]
-	game.events[game.pending_choice]["regions"] = range(game.region_map.regions.size())
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(from)
-	board.region_tapped.emit(to)
-	screen.get_node("%MoveChoice").pressed.emit()
-	assert_true(game.populations.has(to), "the move happened")
-	assert_true(flee.disabled, "nowhere to flee now")
-	assert_eq(flee.text, ChoiceAnswers.choice_beat(game)["no_flee"])
-	assert_true(screen.get_node("%ChoiceCard").visible, "the choice still waits")
-	screen.free()
-
-
 func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
 	var game := OpenMap.all_open(ChoiceGame.new_game())
 	var screen := _open_screen(game)
@@ -114,30 +92,6 @@ func test_flee_on_the_screen_moves_the_population_off_the_hit_regions() -> void:
 	var hit: Array = game.events[0]["regions"]
 	assert_true(game.populations.keys().all(func(id: int) -> bool: return not hit.has(id)))
 	assert_eq(screen.get_node("%TopBar/%Survival").text, "Life: 1,000 in 1 region")
-	screen.free()
-
-
-## The event grows over the whole planet behind the screen's back; the spread that
-## follows must show that Flee no longer has anywhere to go.
-func test_a_spread_while_the_choice_waits_updates_the_flee_button() -> void:
-	var game := OpenMap.all_open(ChoiceGame.new_game())
-	var screen := _open_screen(game)
-	var flee: Button = screen.get_node("%FleeButton")
-	assert_true(not flee.disabled, "the species can flee its first event")
-	var open_text := flee.text
-	game.events[game.pending_choice]["regions"] = range(game.region_map.regions.size())
-	var from: int = game.populations.keys()[0]
-	var neighbors: Array = game.region_map.regions[from]["neighbors"]
-	var to: int = neighbors.filter(func(id: int) -> bool: return game.can_spread(from, id))[0]
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(from)
-	board.region_tapped.emit(to)
-	screen.get_node("%SpreadChoice").pressed.emit()
-	assert_true(game.populations.has(to), "the spread happened")
-	assert_true(flee.disabled, "nowhere to flee now")
-	var choice: Dictionary = ChoiceAnswers.choice_beat(game)
-	assert_eq(flee.text, choice["no_flee"])
-	assert_true(flee.text != open_text, "the label says there is nowhere to go")
 	screen.free()
 
 

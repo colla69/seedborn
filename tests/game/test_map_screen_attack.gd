@@ -1,6 +1,6 @@
-## On a rival's region the menu holds one Fight button, in place of Spread and Move. Fight
-## is a spread into the region: it names the outcome, a losing fight looks like a warning
-## and asks before it attacks. On empty land the menu keeps Spread and Move.
+## On a rival's region the menu holds one Fight button, in place of Head here. Fight is a
+## spread into the region: it names the outcome, a losing fight looks like a warning and
+## asks before it attacks. On empty land the menu holds only Head here.
 extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
@@ -17,16 +17,14 @@ func test_a_rivals_region_shows_only_fight() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
 	var screen := _open_on(game, RIVAL_REGION)
 	assert_true(screen.get_node("%FightChoice").visible, "Fight shows")
-	assert_true(not screen.get_node("%SpreadChoice").visible, "no Spread")
-	assert_true(not screen.get_node("%MoveChoice").visible, "no Move")
+	assert_true(not screen.get_node("%HeadChoice").visible, "no Head here")
 	screen.free()
 
 
-func test_an_empty_open_region_shows_spread_and_move_but_not_fight() -> void:
+func test_an_empty_open_region_shows_head_here_but_not_fight() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
 	var screen := _open_on(game, _empty_neighbor(game))
-	assert_true(screen.get_node("%SpreadChoice").visible, "Spread shows")
-	assert_true(screen.get_node("%MoveChoice").visible, "Move shows")
+	assert_true(screen.get_node("%HeadChoice").visible, "Head here shows")
 	assert_true(not screen.get_node("%FightChoice").visible, "no Fight")
 	screen.free()
 

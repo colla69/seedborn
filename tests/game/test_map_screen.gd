@@ -9,10 +9,8 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const DebugScene := preload("res://src/main.tscn")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
-
-## The land of the target in the travel tests: its weights give the numbers and stats in
-## their menu texts, wherever the target lies on the map.
-const TRAVEL_LAND := "deep_caves"
+const Instinct := preload("res://src/game/instinct.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
 
@@ -100,136 +98,85 @@ func _last_points_on_debug(game: RefCounted) -> String:
 	return text
 
 
-func test_tap_a_population_then_a_neighbor_then_spread_spreads() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	var target: int = RegionMap.neighbors_of(7)[0]
-	game.region_map.regions[target]["biome"] = TRAVEL_LAND
-	game.populations = {7: 2400}
-	game.evolution_points = 3
+## A tap on a free hex opens a menu with one button, Head here, which makes it the heading
+## and marks it. A second tap on it offers Stop heading, which clears it.
+func test_head_here_on_a_free_hex_sets_the_heading_and_stop_heading_clears_it() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {7: 1000}
+	var target := _free_hex(game)
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
 	var menu: Control = screen.get_node("%ActionMenu")
-	board.region_tapped.emit(7)
-	assert_eq(board.selected, 7)
-	for neighbor: int in RegionMap.neighbors_of(7):
-		assert_true(board.lit.has(neighbor), "every neighbour is lit, and the hexes a move reaches")
-	assert_true(not menu.visible, "no menu before a target")
+	var head: Button = screen.get_node("%HeadChoice")
 	board.region_tapped.emit(target)
-	assert_eq(game.populations, {7: 2400}, "tapping a neighbor only opens the menu")
-	assert_true(menu.visible, "menu on the target")
-	# Of those who go, those whose travel fit fails them die on the way; the second line names
-	# the stats that weigh most for the trip.
-	assert_eq(
-		screen.get_node("%SpreadChoice").text,
-		"Spread\n1,200 go, 900 arrive, 1,200 stay · into 3 hexes\nSEN 5 · FER 5 · SPD 5"
-	)
-	assert_eq(
-		screen.get_node("%MoveChoice").text,
-		"Move\nall 2,400 go, 1,900 arrive\nSEN 5 · STL 5 · SPD 5"
-	)
-	screen.get_node("%SpreadChoice").pressed.emit()
-	assert_eq(game.populations, {7: 1200, target: 300, 1: 300, 15: 300}, "as the menu said")
-	assert_eq(game.evolution_points, 3, "a spread costs no points")
-	assert_eq(board.selected, -1)
-	assert_true(not menu.visible, "the menu closes after acting")
+	assert_true(menu.visible, "a menu on the free hex")
+	var shown: Array[String] = []
+	for choice: Button in screen.get_node("%ActionMenu/Choices").get_children():
+		if choice.visible:
+			shown.append(choice.text)
+	assert_eq(shown, ["Head here"] as Array[String], "only Head here, no Spread or Move")
+	head.pressed.emit()
+	assert_eq(game.heading, target)
+	assert_eq(board.heading, target, "the board marks the heading")
+	assert_true(not menu.visible, "the menu closes")
+	board.region_tapped.emit(target)
+	assert_eq(head.text, "Stop heading")
+	head.pressed.emit()
+	assert_eq(game.heading, GameState.NO_REGION)
+	assert_eq(board.heading, GameState.NO_REGION, "the mark is gone")
+	assert_eq(game.populations, {7: 1000}, "steering moves nobody")
 	screen.free()
 
 
-func test_move_in_the_menu_moves_the_whole_population() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	var target: int = RegionMap.neighbors_of(7)[0]
-	game.region_map.regions[target]["biome"] = TRAVEL_LAND
+func test_each_mood_button_sets_the_mood_and_one_is_pressed_at_a_time() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open_screen(game)
+	var moods: Control = screen.get_node("%MoodButtons")
+	var names := {
+		Instinct.EXPAND: "ExpandButton",
+		Instinct.SETTLE: "SettleButton",
+		Instinct.HOLD: "HoldButton"
+	}
+	assert_true((moods.get_node(names[game.mood]) as Button).button_pressed, "the game's mood")
+	for mood: String in Instinct.MOODS:
+		var button: Button = moods.get_node(names[mood])
+		button.button_pressed = true
+		assert_eq(game.mood, mood)
+		for other: Button in moods.get_children():
+			assert_eq(other.button_pressed, other == button, other.name)
+	screen.free()
+
+
+## A hex none of the species lives on and no rival competes for.
+## A closed hex offers no Head here: the species could never get there.
+func test_a_closed_hex_offers_no_head_here() -> void:
+	var game := GameState.new_game(42, true)
 	game.populations = {7: 1000}
-	game.evolution_points = 0
+	var closed := _first_hex(game, func(id: int) -> bool: return not game.is_open(id))
+	assert_true(closed >= 0, "seed 42 has a closed hex")
 	var screen := _open_screen(game)
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(7)
-	board.region_tapped.emit(target)
-	screen.get_node("%MoveChoice").pressed.emit()
-	assert_eq(game.populations, {target: 800}, "all go, and a travel fit below 100 loses some")
-	assert_eq(game.evolution_points, 0)
+	screen.get_node("%Board").region_tapped.emit(closed)
+	assert_true(not screen.get_node("%ActionMenu").visible, "no menu, so no Head here")
 	screen.free()
 
 
-func test_move_says_how_many_stay_when_the_target_is_nearly_full() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	game.region_map.regions[1]["biome"] = TRAVEL_LAND
-	game.populations = {0: 3000, 1: GameState.MAX_POPULATION - 2000}
-	var screen := _open_screen(game)
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	board.region_tapped.emit(1)
-	assert_eq(
-		screen.get_node("%MoveChoice").text,
-		"Move\n2,000 go, 1,600 arrive, 1,000 stay\nSEN 5 · STL 5 · SPD 5"
+func _free_hex(game: RefCounted) -> int:
+	return _first_hex(
+		game,
+		func(id: int) -> bool:
+			return (
+				game.is_open(id)
+				and not game.populations.has(id)
+				and not Niche.competitor_at(game, id)
+			)
 	)
-	screen.get_node("%MoveChoice").pressed.emit()
-	assert_eq(game.populations, {0: 1000, 1: GameState.MAX_POPULATION - 400}, "as the menu said")
-	game.populations[1] = GameState.MAX_POPULATION
-	board.region_tapped.emit(0)
-	board.region_tapped.emit(1)
-	assert_eq(screen.get_node("%MoveChoice").text, "Move\nno room there")
-	assert_true(screen.get_node("%MoveChoice").disabled, "a full target")
-	screen.free()
 
 
-func test_spread_and_move_without_points_are_open() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	game.region_map.regions[1]["biome"] = TRAVEL_LAND
-	game.populations = {0: 1000}
-	game.evolution_points = 0
-	var screen := _open_screen(game)
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	board.region_tapped.emit(1)
-	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_true(not spread.disabled, "0 EP can spread")
-	assert_eq(
-		spread.text, "Spread\n500 go, 300 arrive, 500 stay · into 2 hexes\nSEN 5 · FER 5 · SPD 5"
-	)
-	assert_true(not screen.get_node("%MoveChoice").disabled, "0 EP can move")
-	spread.pressed.emit()
-	assert_eq(game.populations, {0: 500, 1: 200, 2: 100})
-	assert_eq(game.evolution_points, 0)
-	screen.free()
-
-
-func test_a_small_population_cannot_spread_and_says_why() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	game.populations = {0: GameState.SPREAD_MIN_POPULATION - 1}
-	game.evolution_points = 5
-	var screen := _open_screen(game)
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	board.region_tapped.emit(1)
-	var spread: Button = screen.get_node("%SpreadChoice")
-	assert_true(spread.disabled, "too few to spread")
-	assert_eq(spread.text, "Spread\nneeds 400 here")
-	screen.free()
-
-
-func test_tap_where_nothing_can_go_lights_nothing_and_says_why() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
-	# Every other hex is full, so a move, which reaches past the neighbours, has nowhere to end.
-	var populations := {0: GameState.SPREAD_MIN_POPULATION - 1}
-	for id: int in range(1, game.region_map.regions.size()):
-		populations[id] = GameState.MAX_POPULATION
-	game.populations = populations.duplicate()
-	var screen := _open_screen(game)
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	assert_eq(board.lit, [] as Array[int])
-	var info: String = screen.get_node("%Info").text
-	assert_true(info.contains("To spread: a population of 400."), info)
-	assert_true(not info.contains("EP"), info)
-	board.region_tapped.emit(1)
-	var move: Button = screen.get_node("%MoveChoice")
-	assert_true(screen.get_node("%SpreadChoice").disabled, "spread disabled")
-	assert_true(move.disabled, "move disabled")
-	assert_eq(move.text, "Move\nno room there")
-	move.pressed.emit()
-	assert_eq(game.populations, populations)
-	screen.free()
+func _first_hex(game: RefCounted, wanted: Callable) -> int:
+	for id: int in game.region_map.regions.size():
+		if wanted.call(id):
+			return id
+	return -1
 
 
 func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> void:
@@ -237,6 +184,10 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	var neighbors: Array[int] = RegionMap.neighbors_of(7)
 	game.populations = {7: 1000}
 	game.evolution_points = 3
+	# The menu opens only on open hexes: give the neighbors the home biome.
+	var home_biome: String = game.region_map.regions[game.start_region]["biome"]
+	for id: int in neighbors:
+		game.region_map.regions[id]["biome"] = home_biome
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
 	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.

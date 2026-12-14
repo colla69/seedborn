@@ -390,6 +390,8 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 		)
 		var screen := Phone.screen_of(phone)
 		var board: Control = screen.get_node("%Board")
+		# The story strip fades after seconds of real time, not after a tap: hold it.
+		screen.get_node("StoryFade").set_process(false)
 		MapClock.run_skip(screen)
 		if game == games[0]:
 			assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
@@ -428,6 +430,9 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		var menu: Control = screen.get_node("%ActionMenu")
 		var top_bar: Control = screen.get_node("%TopBar")
 		for target: int in game.region_map.regions.size():
+			# A closed hex opens no menu: the species could never head there.
+			if not game.is_open(target):
+				continue
 			var source: int = game.region_map.regions[target]["neighbors"][0]
 			game.populations = {source: 10}
 			# A finger taps only a field it sees. The view opens on the start region, and
@@ -462,7 +467,7 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 ## read as the Info text on the screen.
 func _assert_the_action_menu_is_readable(screen: Control) -> void:
 	var menu: Control = screen.get_node("%ActionMenu")
-	var choice: Button = screen.get_node("%SpreadChoice")
+	var choice: Button = screen.get_node("%FightChoice")
 	var info: RichTextLabel = screen.get_node("%Info")
 	var panel := menu.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_true(panel != null, "the menu has a flat panel")
@@ -820,19 +825,22 @@ func _expect_fit_scrolled_to_both_ends(phone: SubViewport, scroll: ScrollContain
 	)
 
 
-## The clock replaced the skip: no skip button, and the four speed buttons lie on the
-## screen in one row beside Evolve, each tall enough to tap.
-func test_the_map_screens_speed_buttons_fit_a_phone_and_the_skip_is_gone() -> void:
+## The clock replaced the skip, and the instinct Spread and Move: none of their buttons is
+## left. The four speed buttons lie on the screen in one row beside Evolve, and the three
+## mood buttons in a row above it, each tall enough to tap.
+func test_the_map_screens_speed_and_mood_buttons_fit_a_phone_and_the_old_ones_are_gone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
 	await Phone.lay_out()
-	for gone: String in ["EndTurnButton", "SkipVoiceButton"]:
+	for gone: String in ["EndTurnButton", "SkipVoiceButton", "SpreadChoice", "MoveChoice"]:
 		assert_eq(screen.find_child(gone, true, false), null, "%s is gone" % gone)
 	var visible_area := Rect2(0, 0, 720, 1280)
 	var bar: Control = screen.get_node("%SpeedBar")
+	var moods: Control = screen.get_node("%MoodButtons")
 	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 5× and 10×")
-	for node: Node in bar.get_children():
+	assert_eq(moods.get_child_count(), 3, "Expand, Settle and Hold")
+	for node: Node in bar.get_children() + moods.get_children():
 		var button := node as Button
 		assert_true(button.is_visible_in_tree(), button.name)
 		assert_true(visible_area.encloses(button.get_global_rect()), button.name)

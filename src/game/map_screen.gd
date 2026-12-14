@@ -1,8 +1,9 @@
-## The main screen of chapter 1: the region map, where the player spreads or moves the
-## species from hex to hex while time runs on the game clock. The speed buttons pause time
-## or run it at 1×, 5× or 10×. Tap a populated hex to select it, then a
-## neighbor to open a menu on it with Spread and Move, or with only Fight on a rival's hex.
-## Tapping any hex tells why it is good or bad for the species.
+## The main screen of chapter 1: the region map, where the species' instinct spreads it
+## from hex to hex while time runs on the game clock. The player steers it with a mood,
+## Expand, Settle or Hold, and a heading: tap a free hex for a menu with Head here. The
+## speed buttons pause time or run it at 1×, 5× or 10×. Tap a populated hex to select it,
+## then a rival's hex next to it for a menu with Fight. Tapping any hex tells why it is
+## good or bad for the species.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -15,7 +16,6 @@ const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
-const SituationFit := preload("res://src/game/situation_fit.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
@@ -69,6 +69,15 @@ const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const MapGlobe := preload("res://src/game/map_globe.gd")
+const Instinct := preload("res://src/game/instinct.gd")
+## Each mood button's node name and text, in the order they stand.
+const MOOD_BUTTONS := {
+	Instinct.EXPAND: {"name": "ExpandButton", "text": "Expand"},
+	Instinct.SETTLE: {"name": "SettleButton", "text": "Settle"},
+	Instinct.HOLD: {"name": "HoldButton", "text": "Hold"},
+}
+const HEAD_TEXT := "Head here"
+const STOP_HEADING_TEXT := "Stop heading"
 
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
@@ -91,7 +100,8 @@ var _marked_fights: Dictionary = {}
 ## The game.story.count of the passage the story strip shows.
 var _story_shown := 0
 var _selected := -1
-## The neighbor of _selected the action menu acts on, or -1 when the menu is closed.
+## The hex the action menu acts on, or -1 when the menu is closed: a rival's neighbor of
+## _selected to fight, or a free hex to head for.
 var _target := -1
 ## Each biome of data/biomes.json by its id, for its name and its line in a tapped hex's info.
 var _biomes: Dictionary = {}
@@ -120,8 +130,7 @@ var _map_globe: Control
 @onready var _info: RichTextLabel = %Info
 @onready var _menu: PanelContainer = %ActionMenu
 @onready var _burger_menu: PanelContainer = %BurgerMenu
-@onready var _spread_choice: Button = %SpreadChoice
-@onready var _move_choice: Button = %MoveChoice
+@onready var _head_choice: Button = %HeadChoice
 @onready var _fight_choice: Button = %FightChoice
 
 
@@ -161,8 +170,9 @@ func _ready() -> void:
 	# away from under the menu.
 	_board.resized.connect(_place_menu)
 	_add_speed_buttons()
+	_add_mood_buttons()
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_spread_choice.pressed.connect(_on_action_pressed.bind(_game.spread))
+	_head_choice.pressed.connect(_on_head_pressed)
 	_fight_choice.pressed.connect(_on_fight_pressed)
 	for panel: Control in [%AttackConfirm.get_node("Center/Panel"), %ChoiceCard]:
 		var glass := FullScreenSheet.glass()
@@ -170,7 +180,6 @@ func _ready() -> void:
 		panel.add_theme_stylebox_override("panel", glass)
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
-	_move_choice.pressed.connect(_on_action_pressed.bind(_game.move))
 	%EvolveButton.pressed.connect(_open_tree.bind(""))
 	%WayOutHint.pressed.connect(func() -> void: _open_tree(_way_out_trait))
 	%HistoryButton.pressed.connect(_on_history_pressed)
@@ -297,6 +306,27 @@ func _add_speed_buttons() -> void:
 		_speed_buttons[speed] = button
 
 
+## The game's mood is marked; the others are not.
+func _add_mood_buttons() -> void:
+	var group := ButtonGroup.new()
+	for mood: String in MOOD_BUTTONS:
+		var button := Button.new()
+		button.name = MOOD_BUTTONS[mood]["name"]
+		button.text = MOOD_BUTTONS[mood]["text"]
+		button.toggle_mode = true
+		button.button_group = group
+		button.custom_minimum_size = Vector2(0, TAP_SIZE)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.button_pressed = mood == _game.mood
+		button.toggled.connect(_on_mood_toggled.bind(mood))
+		%MoodButtons.add_child(button)
+
+
+func _on_mood_toggled(on: bool, mood: String) -> void:
+	if on:
+		_game.set_mood(mood)
+
+
 ## Faster than 1×, the voice fades out; it speaks again from the next story at 1×.
 func _on_speed_pressed(speed: int) -> void:
 	_clock.speed = speed
@@ -409,10 +439,13 @@ func _on_region_tapped(region_id: int) -> void:
 		_info.text = "Spark collected: +%d evolution points." % spark_points
 		return
 	_target = -1
-	if _selected >= 0 and _is_target_of_selected(region_id):
+	if _selected >= 0 and _is_fight_target(region_id):
 		_target = region_id
 	elif _game.populations.has(region_id) and region_id != _selected:
 		_selected = region_id
+	elif _is_free(region_id) or region_id == _game.heading:
+		# The heading can always be stopped, even once a rival holds its hex.
+		_target = region_id
 	else:
 		_selected = -1
 	_show_selection()
@@ -496,18 +529,25 @@ func _show_region(region_id: int) -> void:
 	_board.focus(region_id)
 	_show_selection()
 	if _selected < 0:
-		_board.show_selection(region_id, [] as Array[int])
+		_board.show_selection(region_id)
 	_info.text = _region_info(region_id)
 
 
-## action is the game's spread or move.
-func _on_action_pressed(action: Callable) -> void:
-	if action.call(_selected, _target):
+## The tapped free hex becomes the heading, or the heading stops when it was one already.
+func _on_head_pressed() -> void:
+	_game.set_heading(GameState.NO_REGION if _target == _game.heading else _target)
+	_target = -1
+	_show_selection()
+
+
+## A fight is the game's spread into the rival's hex.
+func _on_spread_pressed() -> void:
+	if _game.spread(_selected, _target):
 		_selected = -1
 		_target = -1
 		_show_game(true)
 		_show_new_fights()
-		# A move or spread can open or close the way out of the event's regions.
+		# A fight can open or close the way out of the event's regions.
 		_show_choice()
 		# An action can tell a passage that opens a choice; the clock waits on it, so no
 		# inner step comes to show it.
@@ -518,7 +558,7 @@ func _on_action_pressed(action: Callable) -> void:
 ## since all its attackers would die.
 func _on_fight_pressed() -> void:
 	if not _losing_attack():
-		_on_action_pressed(_game.spread)
+		_on_spread_pressed()
 		return
 	%AttackQuestion.text = (
 		"Attack the %s? All %s attackers will die."
@@ -530,7 +570,7 @@ func _on_fight_pressed() -> void:
 
 func _on_attack_confirmed() -> void:
 	%AttackConfirm.hide()
-	_on_action_pressed(_game.spread)
+	_on_spread_pressed()
 
 
 ## Back to the menu on the same target, so the player can pick another.
@@ -806,27 +846,19 @@ func _event_name(event: Dictionary) -> String:
 
 
 func _show_selection() -> void:
-	var lit: Array[int] = []
-	if _selected >= 0:
-		lit = GameState.MoveRange.lit(_game, _selected)
-	_board.show_selection(_selected, lit)
+	_board.show_selection(_selected)
+	_board.show_heading(_game.heading)
 	_show_way_out()
 	if _target < 0:
 		_menu.hide()
 		return
-	# A neighbour's region is spread into or moved to like a free one.
-	var rival_holds: bool = Niche.competitor_at(_game, _target)
-	_spread_choice.visible = not rival_holds
-	_move_choice.visible = not rival_holds
-	_fight_choice.visible = rival_holds
-	if rival_holds:
+	var fight: bool = _selected >= 0 and _is_fight_target(_target)
+	_head_choice.visible = not Niche.competitor_at(_game, _target) or _target == _game.heading
+	_head_choice.text = STOP_HEADING_TEXT if _target == _game.heading else HEAD_TEXT
+	_fight_choice.visible = fight
+	if fight:
 		_fight_choice.disabled = not _game.can_spread(_selected, _target)
 		_fight_choice.text = "Fight\n%s" % _fight_detail()
-	else:
-		_spread_choice.disabled = not _game.can_spread(_selected, _target)
-		_spread_choice.text = "Spread\n%s" % _spread_detail()
-		_move_choice.disabled = not _game.can_move(_selected, _target)
-		_move_choice.text = "Move\n%s" % _move_detail()
 	_show_warning_on_fight()
 	_menu.show()
 	_place_menu()
@@ -854,26 +886,6 @@ func _place_menu() -> void:
 	field.position += offset
 	var areas: Array[Rect2] = [Rect2(offset, _board.size), Rect2(Vector2.ZERO, size)]
 	_menu.open_at(field, areas)
-
-
-## What a spread to _target does, or why it cannot.
-func _spread_detail() -> String:
-	var blocker := _spread_blocker()
-	if not blocker.is_empty():
-		return blocker
-	var going := _spreading()
-	var arrive := GameState.SpreadPatch.arriving(_game, _target, going)
-	var staying: int = _game.populations.get(_selected, 0) - going
-	return (
-		"%s go, %s arrive, %s stay%s\n%s"
-		% [
-			GameState.grouped(going),
-			GameState.grouped(arrive),
-			GameState.grouped(staying),
-			GameState.SpreadPatch.into_text(_game, _target, going),
-			ShrinkInfo.heaviest(_game, StatScore.SPREAD, _target),
-		]
-	)
 
 
 ## What a fight for the rival's _target does, or why it cannot. A fight is a spread, so
@@ -923,37 +935,25 @@ func _show_warning_on_fight() -> void:
 			_fight_choice.remove_theme_stylebox_override(state)
 
 
-## What a move to _target does, or why it cannot.
-func _move_detail() -> String:
-	if not _game.is_open(_target):
-		return _closed_detail()
-	var population: int = _game.populations.get(_selected, 0)
-	# As GameState.move() counts: all that fit into the target.
-	var room: int = _game.cap(_target) - _game.populations.get(_target, 0)
-	var going := mini(population, room)
-	if going <= 0:
-		return "no room there"
-	var arrive := SituationFit.species_arriving(_game, _target, going, StatScore.MOVE)
-	var gone := GameState.grouped(going) + " go"
-	if going == population:
-		gone = "all " + gone
-	var staying := (
-		"" if going == population else ", %s stay" % GameState.grouped(population - going)
-	)
-	var helps := ShrinkInfo.heaviest(_game, StatScore.MOVE, _target)
-	return "%s, %s arrive%s\n%s" % [gone, GameState.grouped(arrive), staying, helps]
-
-
 ## Why the species may not enter _target: the first trait of the tree that opens it. Info
 ## names them all; the menu has room for one.
 func _closed_detail() -> String:
 	return "needs %s" % _game.openers_of(_target)[0]
 
 
-func _is_target_of_selected(region_id: int) -> bool:
+## A rival's hex next to the selected one, which a Fight spreads into.
+func _is_fight_target(region_id: int) -> bool:
 	var neighbors: Array = _game.region_map.regions[_selected]["neighbors"]
-	var far_free: bool = _board.lit.has(region_id) and not _game.populations.has(region_id)
-	return neighbors.has(region_id) or far_free
+	return neighbors.has(region_id) and Niche.competitor_at(_game, region_id)
+
+
+## A hex the species could head for: none of it lives there and no rival competes for it.
+func _is_free(region_id: int) -> bool:
+	return (
+		_game.is_open(region_id)
+		and not _game.populations.has(region_id)
+		and not Niche.competitor_at(_game, region_id)
+	)
 
 
 func _region_info(region_id: int) -> String:
@@ -993,8 +993,5 @@ func _region_info(region_id: int) -> String:
 	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
-	if region_id == _selected and _board.lit.is_empty():
-		var least := GameState.grouped(GameState.SPREAD_MIN_POPULATION)
-		lines.append("To spread: a population of %s." % least)
 	lines.insert(1, biome.get("line", ""))  # last, so the lines inserted at 1 stay under it
 	return "\n".join(lines)

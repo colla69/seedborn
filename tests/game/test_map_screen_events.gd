@@ -120,23 +120,6 @@ func test_tapping_a_warned_hex_shows_what_the_event_will_change() -> void:
 	screen.free()
 
 
-func test_a_spread_does_not_replay_the_news() -> void:
-	var game := _game_with_quake_on_region_0(2, 2)
-	var screen := _open_screen(game)
-	_end_turns(screen, 1)
-	# A spark would take the tap on region 0.
-	game.sparks.clear()
-	var news: Label = screen.get_node("%EventNews")
-	news.text = "seen"
-	var board: Control = screen.get_node("%Board")
-	board.region_tapped.emit(0)
-	board.region_tapped.emit(1)
-	screen.get_node("%SpreadChoice").pressed.emit()
-	assert_true(game.populations.has(1), "the spread happened")
-	assert_eq(news.text, "seen")
-	screen.free()
-
-
 func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	var game := _game_with_quake_on_region_0(2, 2)
 	var screen := _open_screen(game)
