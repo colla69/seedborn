@@ -1,6 +1,7 @@
 ## The moments of the species' ties with its rivals, "Rivals that live differently share
 ## the land" in research/concept.md, which the narrator tells: a neighbour met, a region
-## first shared, a bond that forms or ends, and neighbours that turn competitors. check()
+## first shared, a bond that forms or ends, neighbours that turn competitors, and kin met
+## again after they took a trait of their own. check()
 ## runs before the rivals' turns, so a turn to competitors is told before the fight it
 ## starts, and at the end of a turn, after the bond's count. Each moment is noted at most
 ## once per rival, on the
@@ -11,6 +12,7 @@
 ##   for moment: Dictionary in game.ties.take_untold(): print(moment["fact"])
 extends RefCounted
 
+const KinEvolution := preload("res://src/game/kin_evolution.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
@@ -24,8 +26,11 @@ const BOND_ENDED_APART := "bond_ended_apart"
 const BOND_ENDED_RIVALS := "bond_ended_rivals"
 ## A neighbour met turns competitor: their niches overlap now.
 const TURNED_COMPETITOR := "turned_competitor"
+## Kin met, sharing land or bordering, after they took a trait of their own. Once per kin.
+const KIN_CHANGED := "kin_changed"
 ## Each fact's history text, with the rival's name.
 const HISTORY := {
+	KIN_CHANGED: "Saw the %s change",
 	NEIGHBOUR_MET: "Met the %s as neighbours",
 	SHARED: "Shared land with the %s",
 	BOND_FORMED: "Bonded with the %s",
@@ -50,6 +55,8 @@ var _bond_told: Dictionary = {}
 ## Rival index → whether it was a neighbour, and whether the bond held, at the last check.
 var _was_neighbour: Dictionary = {}
 var _was_bonded: Dictionary = {}
+## Kin index → true once its change is told.
+var _kin_told: Dictionary = {}
 
 
 func check(game: RefCounted) -> void:
@@ -109,6 +116,10 @@ func _check_rival(game: RefCounted, index: int) -> void:
 			_log(game, index, ended)
 	_was_neighbour[index] = neighbour
 	_was_bonded[index] = bonded
+	var grown: Array = game.rivals[index].get(KinEvolution.GROWN, [])
+	if near and not grown.is_empty() and not _kin_told.has(index):
+		_kin_told[index] = true
+		_note(game, index, KIN_CHANGED)
 
 
 func _note(game: RefCounted, index: int, fact: String) -> void:
@@ -117,6 +128,8 @@ func _note(game: RefCounted, index: int, fact: String) -> void:
 	if fact == BOND_FORMED:
 		slots["gain"] = _stat_name(Niche.of(TraitStats.of(game.rival_traits(index)))[0])
 		slots["give"] = _stat_name(Niche.of(TraitStats.of(game.species_traits()))[0])
+	if fact == KIN_CHANGED:
+		slots["trait"] = game.rivals[index][KinEvolution.GROWN].back()
 	var moment := {"turn": game.turn, "fact": fact, "rival": index, "slots": slots}
 	moments.append(moment)
 	_untold.append(moment)
