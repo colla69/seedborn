@@ -25,7 +25,6 @@ func test_every_part_has_five_tier_names_a_fork_name_and_five_looks() -> void:
 	for part: Dictionary in _parts().values():
 		assert_eq(part["names"].size(), TIERS + 1, "names of %s" % part["id"])
 		assert_eq(part["looks"].size(), TIERS, "looks of %s" % part["id"])
-		assert_eq(TraitGenerator.FORK_FORM, TIERS, "the fork name follows the tier names")
 		for field: String in ["up", "does", "noun"]:
 			assert_true(str(part.get(field, "")) != "", "%s has no %s" % [part["id"], field])
 
@@ -116,13 +115,12 @@ func test_ids_and_names_are_unique() -> void:
 			names[name] = entry["id"]
 
 
-## Draft parts are written but kept out of play, so the words of #474 do not move any game.
-func test_the_tree_never_draws_a_draft_part() -> void:
+## The five-tier tree needs every part: each appears at most twice in a tree.
+func test_the_tree_can_draw_every_part() -> void:
 	TraitGenerator._load_data()
-	for kind: String in TraitGenerator._words["parts"]:
-		for part: Dictionary in TraitGenerator._words["parts"][kind]:
-			assert_true(not part.get(TraitGenerator.DRAFT, false), "%s is in play" % part["id"])
-	assert_true(not TraitGenerator._parts_by_id.has("wings"), "a draft part is in play")
+	for part: Dictionary in _parts().values():
+		assert_true(TraitGenerator._parts_by_id.has(part["id"]), "%s is out of play" % part["id"])
+		assert_true(not part.has("draft"), "%s is still a draft" % part["id"])
 
 
 ## Each part by id, with its "kind" added.

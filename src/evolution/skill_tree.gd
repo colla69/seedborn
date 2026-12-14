@@ -1,8 +1,8 @@
 ## Seed, planet and region map → this game's skill tree of TRAIT_COUNT traits: the seed of
 ## life as the root, a few rarities, and the traits that trait_generator.gd makes for the
-## planet, its life chemistry and the biomes on the map. Every biome on the map has a tier
-## 1 trait that opens it, every tier 1 and tier 2 trait leads on to tier 3, and a few tier
-## 3 traits exclude each other.
+## planet, its life chemistry and the biomes on the map: TIER_SIZES traits at each of five
+## tiers. Every biome on the map has a tier 1 trait that opens it, every trait below tier 5
+## leads on, and traits of opposite parts exclude each other.
 ##
 ## A rarity is a handwritten trait of data/traits.json, marked with RARE. The seed picks up
 ## to RARE_BRANCHES of its top traits that fit the planet, the chemistry and the map, each
@@ -20,23 +20,25 @@ const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 
-const TRAIT_COUNT := 50
+## The traits at each tier, the rarities at their tiers included.
+const TIER_SIZES := {1: 12, 2: 24, 3: 24, 4: 18, 5: 10}
+## The seed of life and the traits of TIER_SIZES.
+const TRAIT_COUNT := 89
 const RARE_BRANCHES := 2
 ## The field that marks a rarity in the tree.
 const RARE := "rare"
 
 
-## The root first, then the generated traits branch by branch, then the rarities.
+## The root first, then the generated traits tier by tier, then the rarities.
 static func build(world_seed: int, planet: Planet, region_map: RefCounted) -> Array:
 	var biomes := biomes_on(region_map)
 	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
 	var rare := rarities(world_seed, TraitPicker.possible_traits(planet, chemistry_id), biomes)
+	var sizes := TIER_SIZES.duplicate()
+	for entry: Dictionary in rare:
+		sizes[int(entry["tier"])] -= 1
 	var tree: Array = [TraitPicker.seed_of_life()]
-	tree.append_array(
-		TraitGenerator.generate(
-			world_seed, planet, chemistry_id, biomes, TRAIT_COUNT - 1 - rare.size()
-		)
-	)
+	tree.append_array(TraitGenerator.generate(world_seed, planet, chemistry_id, biomes, sizes))
 	tree.append_array(rare)
 	return tree
 

@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
@@ -12,10 +13,12 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
-## Six branches of three and the four forks of TraitGenerator.FORKS.
-const COUNT := 22
+## The tree of SkillTree.TIER_SIZES without the root.
+const COUNT := SkillTree.TRAIT_COUNT - 1
 ## Each seed makes a 2,560-hex map, so the seeds are few.
 const SEEDS := 10
+## The seeds of the checks on the shape of the tree.
+const SHAPE_SEEDS := 20
 ## Words a sentence may repeat without reading badly.
 const JOINING_WORDS: Array[String] = [
 	"a",
@@ -35,6 +38,9 @@ const JOINING_WORDS: Array[String] = [
 	"as",
 	"than"
 ]
+
+## Each seed's biomes on its map, made once.
+static var _map_biomes := {}
 
 
 func test_the_same_seed_and_planet_give_the_same_traits() -> void:
@@ -84,16 +90,14 @@ func test_a_child_keeps_its_parents_material_and_has_a_stronger_effect() -> void
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		var traits := _generate(seed_value, planet)
-		var by_id := {}
-		for entry: Dictionary in traits:
-			by_id[entry["id"]] = entry
+		var by_id := _by_id(traits)
 		for child: Dictionary in traits:
 			if int(child["tier"]) == 1:
 				continue
 			var parent: Dictionary = by_id[child["after"][0]]
 			var label := "seed %d, %s after %s" % [seed_value, child["id"], parent["id"]]
 			assert_eq(child["material"], parent["material"], label)
-			assert_eq(child["requires"], parent["requires"], label)
+			assert_true(child["part"] != parent["part"], label + ": the same part")
 			assert_true(_power(child) > _power(parent), label + ": not stronger")
 			assert_true(int(child["ep"]) >= int(parent["ep"]), label + ": less EP")
 			for biome: String in parent["opens"]:
@@ -113,22 +117,36 @@ func test_tier_one_follows_the_planet() -> void:
 		assert_true(not lava_materials.has(material), "both planets grow %s" % material)
 
 
-func test_a_third_tier_needs_the_land_its_parent_opened() -> void:
+func test_from_tier_three_a_trait_needs_a_land_its_parents_opened() -> void:
 	var traits := _generate(1, _lava_planet())
 	var by_id := _by_id(traits)
 	var checked := 0
-	for top: Dictionary in traits:
-		var parent: Dictionary = by_id.get(top["after"][0], {})
-		if int(top["tier"]) == TraitGenerator.BRANCH_TOP and not parent["opens"].is_empty():
-			assert_eq(top["needs_region"], parent["opens"], top["id"])
+	for entry: Dictionary in traits:
+		if int(entry["tier"]) < TraitGenerator.NEEDS_REGION_FROM:
+			continue
+		var opened: Array = []
+		for parent_id: String in entry["after"]:
+			opened.append_array(by_id[parent_id]["opens"])
+		for land: String in entry.get("needs_region", []):
+			assert_true(opened.has(land), "%s needs %s" % [entry["id"], land])
+		if entry.has("needs_region"):
+			for parent_id: String in entry["after"]:
+				for land: String in by_id[parent_id]["opens"]:
+					assert_true(
+						entry["needs_region"].has(land), "%s lacks %s" % [entry["id"], land]
+					)
+		if not by_id[entry["after"][0]]["opens"].is_empty():
+			assert_true(entry.has("needs_region"), entry["id"])
 			checked += 1
-	assert_true(checked > 0, "no branch opened a land")
+	assert_true(checked > 0, "no parent opened a land")
 
 
 func test_each_given_biome_has_a_tier_one_opener_and_no_other_biome_opens() -> void:
 	var biomes := ["plains", "deep_caves", "ice_sheet"]
 	for seed_value: int in SEEDS:
-		var traits := TraitGenerator.generate(seed_value, _ice_planet(), "carbon", biomes, COUNT)
+		var traits := TraitGenerator.generate(
+			seed_value, _ice_planet(), "carbon", biomes, SkillTree.TIER_SIZES
+		)
 		for biome: String in biomes:
 			var openers := traits.filter(
 				func(entry: Dictionary) -> bool:
@@ -147,8 +165,13 @@ func test_every_trait_that_opens_a_land_has_a_part_the_land_lists() -> void:
 		listed[biome["id"]] = biome["parts"]
 	for seed_value: int in SEEDS * 4:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		for entry: Dictionary in _generate(seed_value, planet):
+		var traits := _generate(seed_value, planet)
+		var by_id := _by_id(traits)
+		for entry: Dictionary in traits:
+			var parent: Dictionary = by_id.get(entry["after"][0], {"opens": []})
 			for biome: String in entry["opens"]:
+				if parent["opens"].has(biome):
+					continue
 				var label := "seed %d: %s opens %s" % [seed_value, entry["id"], biome]
 				assert_true(listed[biome].has(entry["part"]), label)
 
@@ -159,42 +182,145 @@ func test_each_biome_lists_known_parts_and_one_that_grows_on_any_planet() -> voi
 		var unconditional := 0
 		for id: String in biome["parts"]:
 			assert_true(parts.has(id), "%s lists unknown part %s" % [biome["id"], id])
-			var is_draft: bool = parts.has(id) and parts[id].get(TraitGenerator.DRAFT, false)
-			assert_true(not is_draft, "%s lists draft part %s" % [biome["id"], id])
 			if parts.has(id) and not parts[id].has("when"):
 				unconditional += 1
 		assert_true(unconditional > 0, "%s has no part for every planet" % biome["id"])
 
 
-## A branch whose last two effects were both +1 EP forked into two tier 3 traits that
-## differed only in name: an "or" pair with nothing to choose. Such twins fork last.
-func test_forks_go_first_to_branches_whose_two_choices_differ() -> void:
-	var twins: Array = [{"opens": "plains"}, {"ep": 1}, {"ep": 1}, {"ep": 1}]
-	var differ: Array = [{"opens": "plains"}, {"ep": 1}, {"ep": 1}, {"protects": "snapper"}]
-	var all_steps: Array = [twins, differ, twins, differ]
-	assert_eq(TraitGenerator._fork_picks(all_steps, 2), [1, 3] as Array[int])
-	assert_eq(TraitGenerator._fork_picks(all_steps, 3), [1, 3, 0] as Array[int])
+func test_each_tier_has_its_size() -> void:
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		for tier: int in SkillTree.TIER_SIZES:
+			assert_eq(
+				_at_tier(traits, tier).size(), SkillTree.TIER_SIZES[tier], "seed %d" % seed_value
+			)
 
 
-func test_a_fork_is_two_tier_three_traits_of_one_parent_that_exclude_each_other() -> void:
-	for seed_value: int in SEEDS:
-		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		var traits := _generate(seed_value, planet)
-		var by_id := _by_id(traits)
-		var forks := 0
+func test_every_trait_below_the_top_leads_on_and_half_offer_a_choice() -> void:
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		var children := {}
 		for entry: Dictionary in traits:
+			for parent_id: String in entry["after"]:
+				children[parent_id] = int(children.get(parent_id, 0)) + 1
+		for tier: int in range(1, TraitGenerator.TOP_TIER):
+			var at_tier := _at_tier(traits, tier)
+			var choices := 0
+			for entry: Dictionary in at_tier:
+				var count: int = children.get(entry["id"], 0)
+				assert_true(count > 0, "seed %d: %s leads nowhere" % [seed_value, entry["id"]])
+				choices += 1 if count > 1 else 0
+			assert_true(choices * 2 >= at_tier.size(), "seed %d, tier %d" % [seed_value, tier])
+
+
+func test_every_biome_of_the_map_has_a_tier_one_opener_and_tier_one_has_every_kind() -> void:
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		var tier_one := _at_tier(traits, 1)
+		for biome: String in _map_biomes[seed_value]:
+			var openers := tier_one.filter(
+				func(entry: Dictionary) -> bool: return entry["opens"].has(biome)
+			)
+			assert_true(not openers.is_empty(), "seed %d: nothing opens %s" % [seed_value, biome])
+		for kind: String in TraitGenerator.KINDS:
+			var of_kind := tier_one.filter(
+				func(entry: Dictionary) -> bool: return entry["kind"] == kind
+			)
+			assert_true(not of_kind.is_empty(), "seed %d: no %s at tier 1" % [seed_value, kind])
+
+
+func test_a_reshape_reshapes_its_parent_into_a_part_it_becomes() -> void:
+	var parts := _parts_by_id()
+	var reshapes := 0
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		var by_id := _by_id(traits)
+		for entry: Dictionary in traits:
+			if entry.get(TraitCatalog.STEP, "") != TraitCatalog.RESHAPE:
+				continue
+			var parent: Dictionary = by_id[entry["after"][0]]
+			assert_eq(entry[TraitCatalog.RESHAPES], parent["id"], entry["id"])
+			assert_true(parts[parent["part"]]["becomes"].has(entry["part"]), entry["id"])
+			assert_eq(int(entry[TraitCatalog.UPKEEP]), 0, entry["id"])
+			reshapes += 1
+	assert_true(reshapes >= SHAPE_SEEDS, "only %d reshapes" % reshapes)
+
+
+func test_a_grow_costs_upkeep_by_its_tier() -> void:
+	for seed_value: int in SHAPE_SEEDS:
+		for entry: Dictionary in _shape_tree(seed_value):
+			var tier := int(entry["tier"])
+			if tier == 1 or entry.get(TraitCatalog.STEP, "") != TraitCatalog.GROW:
+				continue
+			var upkeep := 1 + floori(tier / 2.0)
+			if entry.get(TraitCatalog.FUSION, false):
+				upkeep = TraitGenerator.FUSION_UPKEEP
+			assert_eq(int(entry[TraitCatalog.UPKEEP]), upkeep, entry["id"])
+
+
+func test_opposite_parts_exclude_each_other_except_on_one_line() -> void:
+	var parts := _parts_by_id()
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		var by_id := _by_id(traits)
+		var pairs := 0
+		for entry: Dictionary in traits:
+			var below := _ancestors(entry, by_id)
+			var opposites: Array = parts.get(entry["part"], {}).get("opposite", [])
 			for other_id: String in entry.get("excludes", []):
 				var other: Dictionary = by_id[other_id]
 				var label := "seed %d, %s or %s" % [seed_value, entry["id"], other_id]
-				assert_eq(int(entry["tier"]), TraitGenerator.BRANCH_TOP, label)
-				assert_eq(entry["after"], other["after"], label)
-				assert_true(entry["name"] != other["name"], label + ": one name")
-				forks += 1
-		assert_eq(forks, 2 * TraitGenerator.FORKS, "seed %d" % seed_value)
+				assert_true(opposites.has(other["part"]), label)
+				assert_true(other.get("excludes", []).has(entry["id"]), label + ": one way")
+				assert_true(not below.has(other_id), label + ": on one line")
+				pairs += 1
+			for other: Dictionary in traits:
+				var opposite: bool = opposites.has(other["part"])
+				var related := below.has(other["id"]) or _ancestors(other, by_id).has(entry["id"])
+				if opposite and not related:
+					assert_true(entry.get("excludes", []).has(other["id"]), entry["id"])
+		assert_true(pairs >= 2 * TraitGenerator.OPPOSITES, "seed %d: %d" % [seed_value, pairs])
+
+
+func test_a_fusion_joins_two_parents_of_different_kinds_that_match_its_recipe() -> void:
+	var fusions := {}
+	for fusion: Dictionary in _words()["fusions"]:
+		fusions[fusion["id"]] = fusion
+	var count := 0
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		var by_id := _by_id(traits)
+		for entry: Dictionary in traits:
+			if not entry.get(TraitCatalog.FUSION, false):
+				continue
+			var label := "seed %d, %s" % [seed_value, entry["id"]]
+			var first: Dictionary = by_id[entry["after"][0]]
+			var second: Dictionary = by_id[entry["after"][1]]
+			assert_eq(entry["after"].size(), 2, label)
+			assert_true(first["kind"] != second["kind"], label)
+			assert_true(fusions[entry["part"]]["from"][0].has(first["part"]), label)
+			assert_true(fusions[entry["part"]]["from"][1].has(second["part"]), label)
+			assert_true(int(entry["tier"]) >= TraitGenerator.FUSION_TIER, label)
+			count += 1
+	assert_true(count >= SHAPE_SEEDS, "only %d fusions" % count)
+
+
+func test_no_part_appears_twice_on_a_line_or_more_than_twice_in_a_tree() -> void:
+	for seed_value: int in SHAPE_SEEDS:
+		var traits := _shape_tree(seed_value)
+		var by_id := _by_id(traits)
+		var uses := {}
+		for entry: Dictionary in traits:
+			uses[entry["part"]] = int(uses.get(entry["part"], 0)) + 1
+			for ancestor: String in _ancestors(entry, by_id):
+				var label := "seed %d: %s over %s" % [seed_value, entry["id"], ancestor]
+				assert_true(by_id[ancestor]["part"] != entry["part"], label)
+		for part: String in uses:
+			assert_true(uses[part] <= TraitGenerator.MOST_USES, "seed %d: %s" % [seed_value, part])
 
 
 func test_a_part_grows_only_where_the_planet_meets_its_needs() -> void:
-	var parts := _parts_by_id()
+	var parts := _parts_and_fusions()
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		var dials := planet.to_dict()
@@ -235,7 +361,7 @@ func test_flaps_never_grow_where_gravity_is_above_two() -> void:
 
 
 func test_each_description_shows_its_part_at_its_tier_and_its_material() -> void:
-	var parts := _parts_by_id()
+	var parts := _parts_and_fusions()
 	var touches := {}
 	for material: Dictionary in _words()["materials"]:
 		touches[material["id"]] = material["touch"]
@@ -243,7 +369,8 @@ func test_each_description_shows_its_part_at_its_tier_and_its_material() -> void
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		for entry: Dictionary in _generate(seed_value, planet):
 			var text: String = entry["description"]
-			var look: String = parts[entry["part"]]["looks"][int(entry["tier"]) - 1]
+			var first_tier := TraitGenerator.FUSION_TIER if entry.has(TraitCatalog.FUSION) else 1
+			var look: String = parts[entry["part"]]["looks"][int(entry["tier"]) - first_tier]
 			assert_true(text.begins_with(look + ", "), "seed %d: %s" % [seed_value, text])
 			assert_true(
 				text.contains(touches[entry["material"]]), "seed %d: %s" % [seed_value, text]
@@ -331,8 +458,37 @@ static func _generate(seed_value: int, planet: Planet) -> Array[Dictionary]:
 static func _generate_for(
 	seed_value: int, planet: Planet, chemistry_id: String
 ) -> Array[Dictionary]:
-	var biomes := SkillTree.biomes_on(RegionMap.generate(seed_value, planet))
-	return TraitGenerator.generate(seed_value, planet, chemistry_id, biomes, COUNT)
+	var key := "%d %s" % [seed_value, planet.to_dict()]
+	if not _map_biomes.has(key):
+		_map_biomes[key] = SkillTree.biomes_on(RegionMap.generate(seed_value, planet))
+	return TraitGenerator.generate(
+		seed_value, planet, chemistry_id, _map_biomes[key], SkillTree.TIER_SIZES
+	)
+
+
+## The tree of seed_value's planet, whose map biomes are then in _map_biomes[seed_value].
+static func _shape_tree(seed_value: int) -> Array[Dictionary]:
+	var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
+	var traits := _generate(seed_value, planet)
+	_map_biomes[seed_value] = _map_biomes["%d %s" % [seed_value, planet.to_dict()]]
+	return traits
+
+
+static func _at_tier(traits: Array[Dictionary], tier: int) -> Array[Dictionary]:
+	return traits.filter(func(entry: Dictionary) -> bool: return int(entry["tier"]) == tier)
+
+
+## The ids of every trait entry grows from, all the way down to tier 1.
+static func _ancestors(entry: Dictionary, by_id: Dictionary) -> Dictionary:
+	var found := {}
+	var open: Array = entry["after"].duplicate()
+	while not open.is_empty():
+		var id: String = open.pop_back()
+		if found.has(id) or not by_id.has(id):
+			continue
+		found[id] = true
+		open.append_array(by_id[id]["after"])
+	return found
 
 
 static func _by_id(traits: Array[Dictionary]) -> Dictionary:
@@ -352,6 +508,14 @@ static func _parts_by_id() -> Dictionary:
 	for kind: String in words["parts"]:
 		for part: Dictionary in words["parts"][kind]:
 			found[part["id"]] = part
+	return found
+
+
+## The parts by id and the fusions by id, as a trait's "part" names them.
+static func _parts_and_fusions() -> Dictionary:
+	var found := _parts_by_id()
+	for fusion: Dictionary in _words()["fusions"]:
+		found[fusion["id"]] = fusion
 	return found
 
 

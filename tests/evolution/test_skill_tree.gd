@@ -6,18 +6,31 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
-## Each seed makes a 2,560-hex map, so the seeds are few.
-const SEED_COUNT := 15
-const TRAIT_COUNT := 50
+## Each seed makes a 2,560-hex map, so the seeds are few: ten seeds, mild and not, make 20
+## trees.
+const SEED_COUNT := 10
+const TRAIT_COUNT := SkillTree.TRAIT_COUNT
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
-## The tier generated branches end at, while the generator makes three of the five tiers.
-const BRANCH_TOP := TraitGenerator.BRANCH_TOP
+const TOP_TIER := TraitGenerator.TOP_TIER
+## The highest tier of a handwritten rarity line.
+const RARE_TOP := 3
 const KINDS: Array[String] = ["body", "sense", "metabolism"]
 const VARIETY_SEEDS := 40
 const MAX_SHARED := 0.1
 
+## Each seed's tree, mild and not, made once.
+static var _trees := {}
 
-func test_every_game_has_a_tree_of_fifty_traits_that_passes_the_catalog_checks() -> void:
+
+func test_the_trait_count_is_the_root_and_the_tier_sizes() -> void:
+	var sizes := 0
+	for tier: int in SkillTree.TIER_SIZES:
+		sizes += SkillTree.TIER_SIZES[tier]
+	assert_eq(TRAIT_COUNT, 1 + sizes)
+	assert_eq(SkillTree.TIER_SIZES.keys(), range(1, TOP_TIER + 1))
+
+
+func test_every_game_has_a_tree_of_its_tier_sizes_that_passes_the_catalog_checks() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
 			var tree := _game_tree(world_seed, mild)
@@ -26,6 +39,11 @@ func test_every_game_has_a_tree_of_fifty_traits_that_passes_the_catalog_checks()
 			assert_eq(TraitCatalog.from_data(tree).errors, [] as Array[String], label)
 			for entry: Dictionary in tree.slice(1):
 				assert_true(KINDS.has(entry["kind"]), "%s: %s" % [label, entry["id"]])
+			for tier: int in SkillTree.TIER_SIZES:
+				var at_tier := tree.filter(
+					func(entry: Dictionary) -> bool: return int(entry["tier"]) == tier
+				)
+				assert_eq(at_tier.size(), SkillTree.TIER_SIZES[tier], "%s, tier %d" % [label, tier])
 
 
 func test_every_game_has_an_exclusive_pair() -> void:
@@ -58,7 +76,7 @@ func test_every_game_has_a_tier_one_sense_with_a_chain_to_the_top_tier() -> void
 			)
 			assert_true(
 				senses.any(func(entry: Dictionary) -> bool: return _reaches_top_tier(entry, tree)),
-				"seed %d mild %s: no tier 1 sense leads to tier %d" % [world_seed, mild, BRANCH_TOP]
+				"seed %d mild %s: no tier 1 sense leads to tier %d" % [world_seed, mild, TOP_TIER]
 			)
 
 
@@ -98,21 +116,31 @@ func test_the_seed_of_life_is_the_root_of_every_tree() -> void:
 					assert_eq(entry["after"], ["seed_of_life"], "%s: %s" % [label, entry["id"]])
 
 
-func test_every_tier_one_and_tier_two_trait_of_a_game_tree_has_a_child() -> void:
+## A rarity line ends at its own top, so only generated traits must lead on.
+func test_every_generated_trait_below_the_top_has_a_child_and_half_have_two() -> void:
 	for world_seed: int in SEED_COUNT:
 		for mild: bool in [true, false]:
 			var tree := _game_tree(world_seed, mild)
-			for entry: Dictionary in tree:
-				if int(entry["tier"]) < BRANCH_TOP:
-					assert_true(
-						_has_child(entry, tree),
-						"seed %d mild %s: %s has no child" % [world_seed, mild, entry["id"]]
-					)
+			var label := "seed %d mild %s" % [world_seed, mild]
+			for tier: int in range(1, TOP_TIER):
+				var choices := 0
+				var generated := 0
+				for entry: Dictionary in tree:
+					if int(entry["tier"]) != tier or entry.get(SkillTree.RARE, false):
+						continue
+					var children := _children(entry, tree)
+					assert_true(children > 0, "%s: %s has no child" % [label, entry["id"]])
+					choices += 1 if children > 1 else 0
+					generated += 1
+				assert_true(choices * 2 >= generated, "%s, tier %d: %d" % [label, tier, choices])
 
 
 func test_the_same_seed_gives_the_same_tree() -> void:
 	for world_seed: int in [0, 7, 42]:
-		assert_eq(_game_tree(world_seed, false), _game_tree(world_seed, false), str(world_seed))
+		var planet := PlanetGenerator.generate(world_seed, false)
+		var map := RegionMap.generate(world_seed, planet)
+		var tree := SkillTree.build(world_seed, planet, map)
+		assert_eq(SkillTree.build(world_seed, planet, map), tree, str(world_seed))
 	assert_true(_game_tree(7, false) != _game_tree(8, false), "seeds 7 and 8 gave one tree")
 
 
@@ -152,9 +180,7 @@ func test_some_games_mix_in_handwritten_rarities_that_are_marked() -> void:
 			assert_eq(entry.get(SkillTree.RARE, false), is_handwritten, entry["id"])
 			if is_handwritten:
 				seen[entry["id"]] = true
-	assert_true(
-		seen.size() > SkillTree.RARE_BRANCHES * BRANCH_TOP, "rarities: %s" % str(seen.keys())
-	)
+	assert_true(seen.size() > SkillTree.RARE_BRANCHES * RARE_TOP, "rarities: %s" % str(seen.keys()))
 
 
 func test_a_rarity_added_only_in_data_shows_up_in_some_games() -> void:
@@ -199,12 +225,15 @@ func _made_up_trait(id: String, tier: int, after: Array) -> Dictionary:
 
 
 func _game_tree(world_seed: int, mild: bool) -> Array:
-	var planet := PlanetGenerator.generate(world_seed, mild)
-	return SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))
+	var key := "%d %s" % [world_seed, mild]
+	if not _trees.has(key):
+		var planet := PlanetGenerator.generate(world_seed, mild)
+		_trees[key] = SkillTree.build(world_seed, planet, RegionMap.generate(world_seed, planet))
+	return _trees[key].duplicate(true)
 
 
 func _reaches_top_tier(entry: Dictionary, tree: Array) -> bool:
-	if int(entry["tier"]) == BRANCH_TOP:
+	if int(entry["tier"]) == TOP_TIER:
 		return true
 	return tree.any(
 		func(child: Dictionary) -> bool:
@@ -219,8 +248,12 @@ func _tier_one_opens(tree: Array, biome: String) -> bool:
 	)
 
 
-func _has_child(entry: Dictionary, tree: Array) -> bool:
-	return tree.any(func(child: Dictionary) -> bool: return child.get("after", []).has(entry["id"]))
+func _children(entry: Dictionary, tree: Array) -> int:
+	return (
+		tree
+		. filter(func(child: Dictionary) -> bool: return child.get("after", []).has(entry["id"]))
+		. size()
+	)
 
 
 func _has_exclusive_pair(tree: Array) -> bool:
