@@ -26,6 +26,9 @@ const CHOICE := "split"
 const KIN := "kin"
 ## The card's one line, the narrator's.
 const CARD_TITLE := "Their kind is parting in two."
+## Why no trait can be evolved or shed while the split waits: the answer must find the
+## traits as they were when the split opened.
+const WAITS_REASON := "First choose the line to follow."
 
 ## The split that waits for the player, or empty: {"trait": the id of the reshape step,
 ## "old": the id of the trait it reshaped away, "before": the unlocked ids before the step,

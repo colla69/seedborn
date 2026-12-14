@@ -595,6 +595,8 @@ func can_unlock(trait_id: String) -> String:
 	var entry := _tree_entry(trait_id)
 	if entry.is_empty():
 		return "This trait is not in this world's skill tree."
+	if split.waits():
+		return split.WAITS_REASON
 	if unlocked.has(trait_id):
 		return "%s is already unlocked." % entry["name"]
 	for requirement: Dictionary in requirements(trait_id):

@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const Split := preload("res://src/game/split.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const TraitShedding := preload("res://src/game/trait_shedding.gd")
 
 ## Of the regions held: the steady region's land does not weigh the carrier stat, so its fit
 ## stays 0 through every step, and it goes with the new line. The two regions of level land
@@ -104,6 +105,19 @@ func test_the_turn_cannot_end_while_the_split_waits() -> void:
 	game.split.follow_new(game)
 	game.end_turn()
 	assert_eq(game.turn, turn + 1)
+
+
+func test_no_trait_is_evolved_or_shed_while_the_split_waits() -> void:
+	var game: RefCounted = _world()["game"]
+	game.unlock("plates")
+	var held: Array = game.unlocked.duplicate()
+	assert_eq(game.can_unlock("spikes"), Split.WAITS_REASON)
+	assert_true(not game.unlock("spikes"), "no unlock")
+	assert_eq(TraitShedding.why_not(game, "plates"), Split.WAITS_REASON)
+	assert_true(not TraitShedding.shed(game, "plates"), "no shed")
+	assert_eq(game.unlocked, held)
+	game.split.follow_new(game)
+	assert_true(game.unlock("spikes"), "unlocks after the answer")
 
 
 func test_the_game_ends_when_the_species_dies_while_kin_live() -> void:
