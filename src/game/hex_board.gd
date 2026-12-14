@@ -23,6 +23,7 @@ signal released
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const Split := preload("res://src/game/split.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BIOME_TILES := preload("res://src/render/biome_tiles.gdshader")
 const BorderStrip := preload("res://src/render/border_strip.gd")
@@ -82,6 +83,9 @@ const NUMBER_COLOR := Color.WHITE
 ## Each rival's circles, by its index in the game's rivals. Bright, so none hides on a biome.
 const RIVAL_COLORS: Array[Color] = [Color("ff4fa3"), Color("9b5cff"), Color("00e5ff")]
 const RIVAL_EDGE_COLOR := Color(0, 0, 0, 0.8)
+## Kin's circles, every kin alike: a lighter tint of the species' own dark circle, since
+## kin are a line of the species that went its own way.
+const KIN_COLOR := Color("a3a9b3")
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
@@ -165,6 +169,13 @@ const MARKS: Array[Dictionary] = [
 		"line": "A rival species, and how many of them live here.",
 		"swatch": {"circle": RIVAL_COLORS[0], "circle_edge": RIVAL_EDGE_COLOR},
 		"per_rival": true,
+	},
+	{
+		"id": "Kin",
+		"title": "Kin",
+		"line":
+		"A line of your species that split off, now a rival, and how many of them live here.",
+		"swatch": {"circle": KIN_COLOR, "circle_edge": RIVAL_EDGE_COLOR},
 	},
 	{
 		"id": "Shared",
@@ -252,7 +263,8 @@ var warned: Array[int] = []
 var struck: Array[int] = []
 ## Hexes no unlocked trait opens yet.
 var closed: Array[int] = []
-## Region id → {"rival": index in the game's rivals, "size": int}, for each region a rival holds.
+## Region id → {"rival": index in the game's rivals, "size": int, "color": rival_color()},
+## for each region a rival holds.
 var rivals: Dictionary = {}
 ## Region id → the number of predators there.
 var predators: Dictionary = {}
@@ -619,9 +631,18 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	rivals = {}
 	for index: int in game_rivals.size():
 		var held: Dictionary = game_rivals[index]["populations"]
+		var color := rival_color(game_rivals, index)
 		for region_id: int in held:
-			rivals[region_id] = {"rival": index, "size": held[region_id]}
+			rivals[region_id] = {"rival": index, "size": held[region_id], "color": color}
 	_redraw()
+
+
+## The circles' color of the rival at index of game_rivals: KIN_COLOR for kin, else its
+## color of RIVAL_COLORS.
+static func rival_color(game_rivals: Array[Dictionary], index: int) -> Color:
+	if Split.is_kin(game_rivals[index]):
+		return KIN_COLOR
+	return RIVAL_COLORS[index % RIVAL_COLORS.size()]
 
 
 ## Marks the hexes of new fights with the fight icon, beside the marks already there, and
@@ -986,8 +1007,7 @@ func _draw_far(
 	var shift := Vector2(radius * SHARED_SHIFT, 0) if shared else Vector2.ZERO
 	var dot := radius * DOT_SIZE * (SHARED_SCALE * 1.4 if shared else 1.0)
 	if rivals.has(id):
-		var rival: int = rivals[id]["rival"]
-		var color: Color = RIVAL_COLORS[rival % RIVAL_COLORS.size()]
+		var color: Color = rivals[id]["color"]
 		canvas.draw_circle(center + shift, dot, color * fade)
 	if species:
 		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR * fade)
@@ -1149,7 +1169,7 @@ func _draw_population(canvas: CanvasItem, region_id: int, radius: float, font: F
 		var rival: Dictionary = rivals[region_id]
 		var rival_at := rival_center(region_id)
 		var circle := _circle_radius(radius, rival["size"]) * shrink
-		canvas.draw_circle(rival_at, circle, RIVAL_COLORS[rival["rival"] % RIVAL_COLORS.size()])
+		canvas.draw_circle(rival_at, circle, rival["color"])
 		canvas.draw_arc(rival_at, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
 		_draw_number(canvas, font, rival_at, rival["size"])
 	if has_species:

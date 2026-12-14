@@ -16,6 +16,11 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const NEIGHBOUR_THREAD := "neighbour"
 const TIES_THREAD := "ties"
 const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD]
+## The thread of the species split in two, src/game/split.gd: one beat when the player
+## picks the line to follow. Its slots are {followed}, {parted} and {kin}.
+const SPLIT_THREAD := "split"
+## The threads narration.gd loads into its _ties, each a list of cases by fact.
+const LOADED_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, SPLIT_THREAD]
 const OPENS := "opens"
 const HUNTERS := "hunters"
 const ANY := "any"
@@ -36,6 +41,10 @@ static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
 			thread["id"] = narration.SHED_THREAD
 			thread["slots"] = entry["slots"]
 			beats.append(narration._beat(thread, narration._shed[0]))
+		elif entry["choice"] == SPLIT_THREAD:
+			thread["id"] = SPLIT_THREAD
+			thread["slots"] = entry["slots"]
+			beats.append(narration._beat(thread, narration._ties[SPLIT_THREAD][0]))
 		elif narration.DRIFT_THREADS.has(entry["choice"]):
 			thread["id"] = entry["choice"]
 			thread["slots"] = entry["slots"]

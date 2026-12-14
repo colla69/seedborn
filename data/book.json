@@ -72,6 +72,11 @@
       "{trait} spread through their kind.",
       "Among them, {trait} took hold."
     ],
+    "split": [
+      "Then their kind parted, and the {kin} went their own way.",
+      "Then they kept the {followed}, and the {kin} broke away.",
+      "Then one kind became two: they, and the {kin}."
+    ],
     "shed": [
       "Then {trait} faded from their young.",
       "Over many lives, they lost {trait}.",

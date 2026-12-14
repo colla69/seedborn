@@ -247,6 +247,7 @@ var mutation: RefCounted = Mutation.new()
 var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
+var split: RefCounted = preload("res://src/game/split.gd").new()
 ## The kinds of event the species lived through and the rivals it lost to.
 var memory: RefCounted = InstinctMemory.new()
 ## Region id → the steps left before its spark fades, see sparks.gd.
@@ -306,9 +307,11 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 
 ## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
-## with stay(). The map screen holds the clock until the player picks.
-## game_clock.gd runs the same parts one at a time, on real time.
+## with stay(). The map screen holds the clock until the player picks. A split waits for
+## its answer: no skip runs. game_clock.gd runs the same parts one at a time, on real time.
 func end_turn() -> void:
+	if split.waits():
+		return
 	start_skip()
 	for step: int in SKIP_STEPS:
 		run_step(step)
@@ -592,6 +595,8 @@ func can_unlock(trait_id: String) -> String:
 	var entry := _tree_entry(trait_id)
 	if entry.is_empty():
 		return "This trait is not in this world's skill tree."
+	if split.waits():
+		return split.WAITS_REASON
 	if unlocked.has(trait_id):
 		return "%s is already unlocked." % entry["name"]
 	for requirement: Dictionary in requirements(trait_id):
@@ -657,6 +662,7 @@ func unlock(trait_id: String) -> bool:
 	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
 	narration.note_choice(self, "unlock", slots, {"why": why, "id": trait_id})
 	story.after_action(self)
+	split.open(self, trait_id)
 	return true
 
 

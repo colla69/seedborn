@@ -211,7 +211,7 @@ var _shed: Array = []
 var _evolved: Array = []
 ## Each of DRIFT_THREADS → its cases.
 var _drift: Dictionary = {}
-## Each of MomentBeats.TIE_THREADS → its cases.
+## Each of MomentBeats.LOADED_THREADS → its cases.
 var _ties: Dictionary = {}
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
 var _left: Dictionary = {}
@@ -996,5 +996,5 @@ func _load(path: String) -> void:
 	_evolved = data[EVOLVED_THREAD]
 	for id: String in DRIFT_THREADS:
 		_drift[id] = data[id]
-	for id: String in MomentBeats.TIE_THREADS:
+	for id: String in MomentBeats.LOADED_THREADS:
 		_ties[id] = data[id]

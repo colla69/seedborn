@@ -16,6 +16,8 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 static func why_not(game: RefCounted, trait_id: String) -> String:
 	if not game.unlocked.has(trait_id):
 		return "They do not have it."
+	if game.split.waits():
+		return game.split.WAITS_REASON
 	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
 	if int(entry["tier"]) == TraitCatalog.ROOT_TIER:
 		return "The seed of life stays."

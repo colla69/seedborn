@@ -49,6 +49,7 @@ const DROPPED_THREADS: Array[String] = [
 	Narration.END_THREAD,
 	Narration.RETURN_THREAD,
 	Narration.SHED_THREAD,
+	MomentBeats.SPLIT_THREAD,
 	Narration.DRIFT_WARN_THREAD,
 	Narration.DRIFT_THREAD,
 	Narration.DRIFT_HELD_THREAD,
