@@ -3,6 +3,8 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
+const MapScreen := preload("res://src/game/map_screen.gd")
+const HexBoard := preload("res://src/game/hex_board.gd")
 
 const SETTINGS_PATH := "user://test_intro_settings.cfg"
 
@@ -79,10 +81,48 @@ func test_the_first_page_tells_that_time_runs_and_speaks_of_no_skip() -> void:
 	intro.settings_path = SETTINGS_PATH
 	intro.open()
 	var text: String = (intro.find_child("IntroText", true, false) as Label).text
-	assert_true(text.contains("time runs on its own"), text)
+	assert_true(text.to_lower().contains("time runs on its own"), text)
 	assert_true(not text.to_lower().contains("skip"), text)
 	assert_true(not text.contains("{"), text)
 	intro.free()
+
+
+## The tutorial names the buttons the map screen shows, so a renamed button shows here.
+func test_the_intro_names_every_mood_and_speed_button_of_the_map() -> void:
+	var text := _all_text()
+	for mood: Dictionary in MapScreen.MOOD_BUTTONS.values():
+		assert_true(text.contains(mood["text"]), "names the mood %s" % mood["text"])
+	for speed: Dictionary in MapScreen.SPEED_BUTTONS.values():
+		if speed["text"] != "Pause":
+			assert_true(text.contains(speed["text"]), "names the speed %s" % speed["text"])
+
+
+## The start biome is open and time runs on a clock: no page may say otherwise again.
+func test_the_intro_speaks_of_no_turns_and_no_closed_home() -> void:
+	var turn := RegEx.create_from_string("(?i)\\bturns?\\b")
+	for page: Dictionary in IntroPanel.PAGES:
+		var text: String = page["text"]
+		assert_true(turn.search(text) == null, "%s speaks of turns" % page["title"])
+		var closed_home: bool = (
+			text.to_lower().contains("closed") and text.contains("every land around it")
+		)
+		assert_true(not closed_home, "%s says home is closed in" % page["title"])
+
+
+func test_every_hex_of_the_intro_shows_a_mark_of_the_map_guide() -> void:
+	var ids: Array[String] = []
+	for mark: Dictionary in HexBoard.MARKS:
+		ids.append(mark["id"])
+	for page: Dictionary in IntroPanel.PAGES:
+		for hex: Dictionary in page["hexes"]:
+			assert_true(ids.has(hex["mark"]), "%s is in HexBoard.MARKS" % hex["mark"])
+
+
+static func _all_text() -> String:
+	var text := ""
+	for page: Dictionary in IntroPanel.PAGES:
+		text += page["text"] + "\n"
+	return text
 
 
 ## The map screen as the app starts it, with no game handed in.

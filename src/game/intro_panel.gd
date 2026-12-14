@@ -11,7 +11,6 @@
 ##       intro.open()
 extends Control
 
-const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
@@ -25,68 +24,89 @@ const SEEN_KEY := "seen"
 const NEXT_TEXT := "Next"
 const LAST_NEXT_TEXT := "Play"
 
-## One idea a page. In the text, {years} is the length of a turn. The hexes are drawn as
-## the board draws them: each has a caption and the
-## LegendPanel.Swatch fields that differ from a plain hex of the plains.
+## One idea a page. Each hex has a caption and the id of the HexBoard.MARKS entry it
+## shows, and is drawn from that entry, so the intro and the Map guide draw it alike.
 const PAGES: Array[Dictionary] = [
 	{
-		"title": "A turn",
+		"title": "Time runs",
 		"text":
 		(
-			"Each turn is {years}. At first your species cannot leave home: every land "
-			+ "around it is closed. So your first act is to evolve a trait that opens one. "
-			+ "After that, time runs on its own: your species spreads by itself, "
-			+ "and you steer it and evolve. "
-			+ "The buttons at the bottom pause it or run it 5× or 10× as fast.\n\n"
-			+ "While the years pass, your species is born, eats and dies. "
-			+ "Then you earn evolution points, EP."
+			"Time runs on its own. While the years pass, your species is born, eats and "
+			+ "dies, and spreads by itself from hex to hex.\n\n"
+			+ "The buttons at the bottom pause time or run it at 1×, 5× or 10×. "
+			+ "When the game asks you to choose, time stops until you answer."
 		),
 		"hexes": [],
 	},
 	{
-		"title": "Spreading",
+		"title": "Home",
 		"text":
 		(
-			"Your species spreads by itself. Pick its mood under the map: Expand "
-			+ "claims land fast, Settle spreads slowly, Hold stays put, even on bad land.\n\n"
-			+ "Tap a free hex, then press Head here: it leans that way.\n\n"
-			+ "A dark hex is closed: your species cannot live there yet. "
-			+ "Tap it to see which trait opens it."
+			"Your species starts on land that suits it, and every hex of that land is open "
+			+ "to it.\n\n"
+			+ "A dark hex is closed: a land your species cannot live in yet. "
+			+ "Tap it to see which trait opens it.\n\n"
+			+ "You start with enough EP for a first trait."
 		),
 		"hexes":
 		[
-			{"caption": "Your species", "mark": {"circle": HexBoard.POPULATION_COLOR}},
-			{"caption": "Heading", "mark": {"outline": HexBoard.HEADING_COLOR}},
-			{"caption": "Closed", "mark": {"tint": HexBoard.CLOSED_COLOR}},
+			{"caption": "Your species", "mark": "Population"},
+			{"caption": "Closed", "mark": "Closed"},
 		],
+	},
+	{
+		"title": "Steering",
+		"text":
+		(
+			"Pick a mood under the map: Expand claims land fast, Settle spreads slowly, "
+			+ "Hold stays put, even on bad land.\n\n"
+			+ "Tap a free hex, then press Head here: your species leans that way."
+		),
+		"hexes": [{"caption": "Heading", "mark": "Heading"}],
 	},
 	{
 		"title": "Evolving",
 		"text":
 		(
-			"You earn EP each turn, a little more as your land grows. A hard place earns more: "
-			+ "life that struggles learns.\n\n"
-			+ "Tap Evolve to spend EP in the skill tree. Each trait helps your species "
-			+ "live in some places, and some traits open closed hexes."
+			"You earn evolution points, EP, as time runs: a little from your land, more "
+			+ "where life is hard, more for each event you live through, and a few each "
+			+ "time your numbers reach a new record.\n\n"
+			+ "Now and then a spark shines on your land. Tap it for EP.\n\n"
+			+ "Tap Evolve to spend EP in the skill tree. Each trait helps your species in "
+			+ "some lands, and some open closed ones."
 		),
-		"hexes": [],
+		"hexes": [{"caption": "Spark", "mark": "Spark"}],
 	},
 	{
 		"title": "Danger",
 		"text":
 		(
-			"Events strike the land. A banner warns of each one a few turns ahead.\n\n"
+			"Events strike the land. A banner warns of each one before it comes. When one "
+			+ "is about to hit your species, a card asks: flee, or stay and hold the "
+			+ "ground.\n\n"
 			+ "Predators eat part of your population in their hex. "
-			+ "Rivals, other life of this world, fight you for land. "
-			+ "Your numbers rise and fall with food and seasons.\n\n"
+			+ "Rivals, other life of this world, take land too. To fight one, tap your hex "
+			+ "next to it, then its hex, then Fight.\n\n"
 			+ "When the last of your species dies, the story ends."
 		),
 		"hexes":
 		[
-			{"caption": "Event soon", "mark": {"inset": HexBoard.WARNING_COLOR}},
-			{"caption": "Event", "mark": {"tint": HexBoard.STRUCK_COLOR}},
-			{"caption": "Predators", "mark": {"badge": HexBoard.PREDATOR_COLOR}},
+			{"caption": "Event soon", "mark": "Warning"},
+			{"caption": "Event", "mark": "Struck"},
+			{"caption": "Predators", "mark": "Predators"},
+			{"caption": "Rival", "mark": "Rival"},
 		],
+	},
+	{
+		"title": "Finding your way",
+		"text":
+		(
+			"The lightbulb at the top answers what is happening and why. The Map guide "
+			+ "explains every mark on the map.\n\n"
+			+ "Pinch out to see the whole planet. The find button brings the map back to "
+			+ "your species."
+		),
+		"hexes": [],
 	},
 ]
 
@@ -123,6 +143,15 @@ static func mark_seen(path: String) -> void:
 	file.load(path)
 	file.set_value(SECTION, SEEN_KEY, true)
 	file.save(path)
+
+
+## The LegendPanel.Swatch fields of the HexBoard.MARKS entry with this id.
+static func mark_swatch(id: String) -> Dictionary:
+	for mark: Dictionary in HexBoard.MARKS:
+		if mark["id"] == id:
+			return mark["swatch"]
+	push_error("No mark %s in HexBoard.MARKS" % id)
+	return {}
 
 
 ## The hexes lie on the planet's own ground; without a planet, on the water planet's.
@@ -179,12 +208,12 @@ func _show_page(index: int) -> void:
 	page = index
 	var shown: Dictionary = PAGES[index]
 	_title.text = shown["title"]
-	_text.text = shown["text"].format({"years": GameState.years_text(1)})
+	_text.text = shown["text"]
 	for old: Node in _hexes.get_children():
 		_hexes.remove_child(old)
 		old.free()
 	for hex: Dictionary in shown["hexes"]:
-		_hexes.add_child(_hex(hex["caption"], hex["mark"]))
+		_hexes.add_child(_hex(hex["caption"], mark_swatch(hex["mark"])))
 	_hexes.visible = _hexes.get_child_count() > 0
 	_page_number.text = "%d / %d" % [index + 1, PAGES.size()]
 	_next.text = LAST_NEXT_TEXT if index + 1 == PAGES.size() else NEXT_TEXT
