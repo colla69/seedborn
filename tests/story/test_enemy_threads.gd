@@ -83,7 +83,7 @@ func test_moving_away_takes_the_border_away_from_the_rival() -> void:
 	assert_true(game.contact.move_away(game))
 	assert_true(game.contact.borders(game, 0).is_empty(), "%s" % [game.populations])
 	assert_true(not game.populations.is_empty())
-	assert_eq(game.rivals[0]["populations"].keys(), [RIVAL_REGION])
+	assert_true(game.rivals[0]["populations"].has(RIVAL_REGION), "the rival stays")
 	assert_eq(game.contact.answers[0], game.contact.MOVED_AWAY)
 
 
@@ -149,6 +149,10 @@ func _lost_to_rival() -> RefCounted:
 	game.end_turn()
 	# The species meets the rival and fights, and loses: the book has a fight to tell.
 	assert_true(game.contact.fight(game), "the species fights the rival it met")
+	# One skip with free land about lets the story tell the fight. Boxed in from then on, the
+	# rival's instinct has only the species' land to take.
+	game.end_turn()
+	FightGame.box_in(game)
 	for turn: int in TURNS:
 		game.end_turn()
 		if game.populations.is_empty():

@@ -159,6 +159,7 @@ static func _seen(game: RefCounted) -> Dictionary:
 		"pending_choice": game.pending_choice,
 		"events": game.events.duplicate(true),
 		"populations": game.populations.duplicate(),
+		"last_steps": game.last_steps.duplicate(true),
 		"choices": game.choices.duplicate(),
 		"evolution_points": game.evolution_points,
 		"last_story": game.last_story.duplicate(true),

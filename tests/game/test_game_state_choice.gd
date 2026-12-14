@@ -221,7 +221,15 @@ func test_the_beats_after_the_choice_follow_the_answer() -> void:
 					continue
 				var label := "seed %d, turn %d: %s" % [seed_value, seen["turn"], beat]
 				# A species that fled and went back, or stayed and left, gets the plain lines.
-				var in_path := _hits_held(seen["populations"], seen["events"][beat["subject"]])
+				var event: Dictionary = seen["events"][beat["subject"]]
+				var in_path := _hits_held(seen["populations"], event)
+				# A beat told in the skip saw the step it was told after. Once the species
+				# went into the path or out of it in the skip, this test cannot tell which.
+				var steps: Array = seen["last_steps"]
+				if steps.any(
+					func(step: Dictionary) -> bool: return _hits_held(step, event) != in_path
+				):
+					continue
 				var holds := in_path == (answer == GameState.STAYED)
 				if beat["beat"] == "build" or beat["beat"] == "peak":
 					assert_eq(beat["fact"].ends_with(answer), holds, label)

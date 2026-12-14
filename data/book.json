@@ -185,7 +185,11 @@
     "event_over_returned": [
       "The {event} struck, and wore down at last. Those who had gone back lived through its end.",
       "The {event} broke and spent itself, and those who had returned outlasted it.",
-      "They had gone back into the path of the {event}. It ran its course, and they were still there."
+      "They had gone back into the path of the {event}. It ran its course, and they were still there.",
+      "They had gone back to {where}, into the way of the {event}. It wore itself out over them, and they lived on.",
+      "The {event} struck {where} after they had returned to it. It faded at last, and they lived through its end.",
+      "Those who had gone back to {where} met the {event} there. When it spent itself, they were still alive.",
+      "They had returned to {where} before the {event} was done. It broke over them and passed, and they came through."
     ],
     "event_survived": [
       "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",

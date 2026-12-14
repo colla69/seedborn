@@ -70,20 +70,27 @@ static func _act(game: RefCounted) -> void:
 ## How many steps over passable land, from any held hex, the instinct
 ## looks for free land.
 static func sense_reach(game: RefCounted) -> int:
-	return mini(SENSE_REACH_BASE + _count_kind(game, KIND_SENSE), SENSE_REACH_MAX)
+	return reach_of(game.species_traits())
 
 
 ## How many hexes the EXPAND mood claims each skip.
 static func claims_per_skip(game: RefCounted) -> int:
-	return 1 + floori(_count_kind(game, KIND_BODY) / float(BODY_TRAITS_PER_CLAIM))
+	return claims_of(game.species_traits())
 
 
-static func _count_kind(game: RefCounted, kind: String) -> int:
+## sense_reach() of any owner with these traits, as tree entries, such as a rival.
+static func reach_of(entries: Array) -> int:
+	return mini(SENSE_REACH_BASE + _count_kind(entries, KIND_SENSE), SENSE_REACH_MAX)
+
+
+## claims_per_skip() of any owner with these traits, as tree entries, such as a rival.
+static func claims_of(entries: Array) -> int:
+	return 1 + floori(_count_kind(entries, KIND_BODY) / float(BODY_TRAITS_PER_CLAIM))
+
+
+static func _count_kind(entries: Array, kind: String) -> int:
 	return (
-		game
-		. species_traits()
-		. filter(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind)
-		. size()
+		entries.filter(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind).size()
 	)
 
 
@@ -99,8 +106,9 @@ static func _claim_one(game: RefCounted, fits: Dictionary, kept_away: Dictionary
 	held.sort()
 	sources.sort()
 	# Reach counts from all held land; the group leaves from the nearest hex that can send one.
-	var in_reach := _walk(game, held, sense_reach(game))
-	var near := _walk(game, sources, game.region_map.regions.size())
+	var passable := func(id: int) -> bool: return _passable(game, id)
+	var in_reach := walk(game, held, sense_reach(game), passable)
+	var near := walk(game, sources, game.region_map.regions.size(), passable)
 	var blocked := _blocked(game, kept_away)
 	var heading_steps := _heading_steps(game)
 	var target: int = game.NO_REGION
@@ -224,8 +232,11 @@ static func _heading_steps(game: RefCounted) -> Dictionary:
 
 
 ## Hex id → Vector2i(steps, nearest start) for every hex within steps of the starts over
-## passable land, as MoveRange walks it. Of starts equally near, the lowest id.
-static func _walk(game: RefCounted, starts: Array[int], steps: int) -> Dictionary:
+## the land that passable, called with a hex id, lets through. Of starts equally near,
+## the lowest id.
+static func walk(
+	game: RefCounted, starts: Array[int], steps: int, passable: Callable
+) -> Dictionary:
 	var found := {}
 	for id: int in starts:
 		found[id] = Vector2i(0, id)
@@ -236,7 +247,7 @@ static func _walk(game: RefCounted, starts: Array[int], steps: int) -> Dictionar
 			var origin: int = found[id].y
 			for neighbour: int in game.region_map.regions[id]["neighbors"]:
 				if not found.has(neighbour):
-					if _passable(game, neighbour):
+					if passable.call(neighbour):
 						found[neighbour] = Vector2i(step, origin)
 						next.append(neighbour)
 				elif found[neighbour].x == step and origin < found[neighbour].y:
