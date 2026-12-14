@@ -12,7 +12,6 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
-
 const FULL := GameState.MAX_POPULATION
 const POOR_FIT := 20
 const RICH := "test_rich"
@@ -97,6 +96,29 @@ func test_a_remembered_kind_is_fled_when_announced_with_no_choice() -> void:
 	assert_eq(told[0]["slots"]["event"], event_name.to_lower())
 
 
+func test_a_rival_met_on_the_turn_of_a_remembered_flight_opens_its_choice() -> void:
+	var game := _announcing_game()
+	var event: Dictionary = game.events[0]
+	game.memory.events[event["event_id"]] = true
+	var held: int = event["regions"].filter(func(id: int) -> bool: return game.populations.has(id))[0]
+	var refuge: int = game._refuge(held, event)
+	var beside: int = GameState.NO_REGION
+	for neighbour: int in _neighbours(game, refuge):
+		if not game.populations.has(neighbour) and not event["regions"].has(neighbour):
+			beside = neighbour
+	game.rivals = game.rivals.slice(0, 1)
+	game.rivals[0]["populations"] = {}
+	game.start_skip()
+	# A competitor, with the same traits as the species, comes beside the refuge only after
+	# the rivals' turn, so it fights no one before the meeting.
+	game.rivals[0]["traits"] = game.unlocked.duplicate()
+	game.rivals[0]["populations"] = {beside: 1000}
+	game.finish_skip()
+	assert_eq(game.pending_choice, GameState.NO_CHOICE, "the instinct fled")
+	assert_true(not game.contact.borders(game, 0).is_empty(), "the rival borders the refuge")
+	assert_eq(game.contact.pending, 0, "the meeting is not held back by the fled choice")
+
+
 func test_an_unremembered_kind_opens_the_choice() -> void:
 	var game := _announcing_game()
 	game.memory.events[_other_event_id(game, game.events[0]["event_id"])] = true
@@ -161,7 +183,8 @@ func test_the_instinct_claims_nothing_near_a_rival_that_beat_them() -> void:
 		var before: Dictionary = game.populations.duplicate()
 		Instinct.act(game)
 		var claimed: Array = game.last_instinct_claims.duplicate()
-		assert_true(not claimed.is_empty() and near.has(claimed[0]), "%s: without the memory, the rich land" % mood)
+		var label := "%s: without the memory, the rich land" % mood
+		assert_true(not claimed.is_empty() and near.has(claimed[0]), label)
 		game.populations = before
 		game.last_instinct_claims.clear()
 		game.memory.note_loss(0)
@@ -256,7 +279,10 @@ func _busy_region(game: RefCounted) -> int:
 	for region: Dictionary in game.region_map.regions:
 		if region["id"] == game.start_region:
 			continue
-		if best == GameState.NO_REGION or region["neighbors"].size() > _neighbours(game, best).size():
+		if (
+			best == GameState.NO_REGION
+			or region["neighbors"].size() > _neighbours(game, best).size()
+		):
 			best = region["id"]
 	return best
 

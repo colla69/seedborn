@@ -52,13 +52,20 @@ func note_loss(rival_index: int) -> void:
 ## Answers the waiting choice with Flight.flee_by_instinct() while its event is of a kind
 ## the species remembers and the flight leaves nobody behind, and opens the choice of the
 ## next of the announced events after each. A choice it cannot flee stays for the player.
+## When no choice waits after a flight, a rival's meeting, which the event's choice held
+## back, opens and is told at once.
 static func answer(game: RefCounted, announced: Array) -> void:
+	var fled := false
 	while game.pending_choice != game.NO_CHOICE and game.can_flee():
 		var event: Dictionary = game.events[game.pending_choice]
 		if not game.memory.events.has(event["event_id"]):
-			return
+			break
 		Flight.flee_by_instinct(game)
+		fled = true
 		game._open_choice(announced.slice(announced.find(event) + 1))
+	if fled and game.pending_choice == game.NO_CHOICE:
+		game.contact.open(game)
+		game.story.after_action(game)
 
 
 ## Hex id → true for each hex within AVOID_REACH hex steps of a hex held by a rival the

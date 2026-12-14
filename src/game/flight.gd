@@ -52,7 +52,8 @@ static func flee_by_instinct(game: RefCounted) -> bool:
 	var flight := _move_out(game, event, func(_refuge: int, _moved: int) -> void: pass)
 	var refuge: int = flight["refuge"]
 	var text := (
-		"Fled the %s by instinct: %s went" % [game._event_name(event), game.grouped(flight["moved"])]
+		"Fled the %s by instinct: %s went"
+		% [game._event_name(event), game.grouped(flight["moved"])]
 	)
 	game._log(game.HISTORY_ACTION, text, refuge)
 	var slots := _slots(game, event, flight)
