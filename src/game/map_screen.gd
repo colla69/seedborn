@@ -436,6 +436,7 @@ func _on_region_tapped(region_id: int) -> void:
 	var spark_points: int = _game.collect_spark(region_id)
 	if spark_points > 0:
 		_show_game(false)
+		_point_fly.fly_points(region_id, spark_points, PointFly.POINTS_SPARK)
 		_info.text = "Spark collected: +%d evolution points." % spark_points
 		return
 	_target = -1

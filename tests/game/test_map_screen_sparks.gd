@@ -7,6 +7,7 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
+const PointFly := preload("res://src/ui/point_fly.gd")
 
 const REGION := 7
 
@@ -21,10 +22,26 @@ func test_a_tap_on_a_spark_collects_it_and_does_not_open_the_region() -> void:
 	assert_true(game.evolution_points > before, "the spark pays")
 	assert_eq(board.selected, -1, "the tap only collects")
 	assert_eq(board.sparks, [] as Array[int])
-	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % game.evolution_points)
+	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % before, "waits for the label")
 	board.region_tapped.emit(REGION)
 	assert_eq(board.selected, REGION, "the next tap opens the region")
 	assert_eq(game.evolution_points - before, game.last_step_points[0]["amount"], "paid once")
+	screen.free()
+
+
+## A spark's points fly to the bar like every other source, in the spark's colour.
+func test_a_collected_spark_flies_its_points_to_the_bar() -> void:
+	var game := _game_with_spark()
+	var screen := _open_screen(game)
+	var before: int = game.evolution_points
+	screen.get_node("%Board").region_tapped.emit(REGION)
+	var fly: Control = screen.get("_point_fly")
+	var labels: Array[Label] = fly.labels()
+	assert_eq(labels.size(), 1, "one label flies")
+	assert_eq(labels[0].text, "+%d" % (game.evolution_points - before))
+	assert_eq(
+		labels[0].get_theme_color("font_color"), PointFly.SOURCE_COLORS[PointFly.POINTS_SPARK]
+	)
 	screen.free()
 
 
