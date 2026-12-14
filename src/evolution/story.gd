@@ -12,6 +12,7 @@ const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
@@ -83,7 +84,8 @@ static func _tree_line(
 	)
 	var parents := _names_in(entry.get("after", []), names)
 	if not parents.is_empty():
-		parts.append("after %s" % " or ".join(parents))
+		var joiner := " and " if entry.get(TraitCatalog.FUSION, false) == true else " or "
+		parts.append("after %s" % joiner.join(parents))
 	var closed := _names_in(entry.get("excludes", []), names)
 	if not closed.is_empty():
 		parts.append("closes %s" % ", ".join(closed))

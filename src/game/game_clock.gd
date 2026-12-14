@@ -110,7 +110,7 @@ func shown_population(region_id: int) -> int:
 		region_id,
 		size,
 		_game.fit(region_id),
-		_game.unlocked,
+		_game.active_ids(),
 		stats,
 		_next_step,
 		_game.cap(region_id)

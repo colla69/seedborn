@@ -10,6 +10,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const Forms := preload("res://src/game/forms.gd")
 
 const MIN_RIVALS := 1
 const MAX_RIVALS := 3
@@ -142,8 +143,8 @@ static func _next_traits(tree: Array, traits: Array[String]) -> Array[String]:
 		var id: String = entry["id"]
 		if traits.has(id):
 			continue
-		var has_parent: bool = entry.get("after", []).any(
-			func(parent: String) -> bool: return traits.has(parent)
+		var has_parent: bool = (
+			not entry.get("after", []).is_empty() and Forms.parents_met(entry, traits)
 		)
 		var closed := _closes(tree, traits, entry)
 		if has_parent and not closed:
