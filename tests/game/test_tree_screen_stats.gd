@@ -20,7 +20,7 @@ func test_every_stat_line_the_trait_words_can_make_fits_a_node() -> void:
 	for material: Dictionary in words["materials"]:
 		for kind: String in words["parts"]:
 			for part: Dictionary in words["parts"][kind]:
-				for tier: int in range(1, TraitGenerator.TOP_TIER + 1):
+				for tier: int in range(1, TraitGenerator.BRANCH_TOP + 1):
 					stats.text = _line(TraitStats.changes(part, material, tier))
 					_expect_fits(stats, stats.text)
 	screen.free()

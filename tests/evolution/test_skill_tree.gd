@@ -9,7 +9,9 @@ const RegionMap := preload("res://src/world/region_map.gd")
 ## Each seed makes a 2,560-hex map, so the seeds are few.
 const SEED_COUNT := 15
 const TRAIT_COUNT := 50
-const TOP_TIER := 3
+const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
+## The tier generated branches end at, while the generator makes three of the five tiers.
+const BRANCH_TOP := TraitGenerator.BRANCH_TOP
 const KINDS: Array[String] = ["body", "sense", "metabolism"]
 const VARIETY_SEEDS := 40
 const MAX_SHARED := 0.1
@@ -56,7 +58,7 @@ func test_every_game_has_a_tier_one_sense_with_a_chain_to_the_top_tier() -> void
 			)
 			assert_true(
 				senses.any(func(entry: Dictionary) -> bool: return _reaches_top_tier(entry, tree)),
-				"seed %d mild %s: no tier 1 sense leads to tier %d" % [world_seed, mild, TOP_TIER]
+				"seed %d mild %s: no tier 1 sense leads to tier %d" % [world_seed, mild, BRANCH_TOP]
 			)
 
 
@@ -101,7 +103,7 @@ func test_every_tier_one_and_tier_two_trait_of_a_game_tree_has_a_child() -> void
 		for mild: bool in [true, false]:
 			var tree := _game_tree(world_seed, mild)
 			for entry: Dictionary in tree:
-				if int(entry["tier"]) < TOP_TIER:
+				if int(entry["tier"]) < BRANCH_TOP:
 					assert_true(
 						_has_child(entry, tree),
 						"seed %d mild %s: %s has no child" % [world_seed, mild, entry["id"]]
@@ -150,7 +152,9 @@ func test_some_games_mix_in_handwritten_rarities_that_are_marked() -> void:
 			assert_eq(entry.get(SkillTree.RARE, false), is_handwritten, entry["id"])
 			if is_handwritten:
 				seen[entry["id"]] = true
-	assert_true(seen.size() > SkillTree.RARE_BRANCHES * TOP_TIER, "rarities: %s" % str(seen.keys()))
+	assert_true(
+		seen.size() > SkillTree.RARE_BRANCHES * BRANCH_TOP, "rarities: %s" % str(seen.keys())
+	)
 
 
 func test_a_rarity_added_only_in_data_shows_up_in_some_games() -> void:
@@ -171,6 +175,17 @@ func test_a_rarity_added_only_in_data_shows_up_in_some_games() -> void:
 	assert_true(games > 0, "the made-up rarity is in no game")
 
 
+func test_the_rarities_start_at_the_highest_tier_of_evolution_in_the_pool() -> void:
+	var pool: Array = [
+		_made_up_trait("test_low", 3, []),
+		_made_up_trait("test_high", TraitGenerator.TOP_TIER, []),
+		_made_up_trait("test_spark", TraitCatalog.SPARK_TIER, []),
+	]
+	assert_eq(TraitGenerator.TOP_TIER, 5)
+	assert_eq(SkillTree.top_tier_of(pool), TraitGenerator.TOP_TIER)
+	assert_eq(SkillTree.top_tier_of(pool.slice(0, 1)), 3)
+
+
 func _made_up_trait(id: String, tier: int, after: Array) -> Dictionary:
 	return {
 		"id": id,
@@ -189,7 +204,7 @@ func _game_tree(world_seed: int, mild: bool) -> Array:
 
 
 func _reaches_top_tier(entry: Dictionary, tree: Array) -> bool:
-	if int(entry["tier"]) == TOP_TIER:
+	if int(entry["tier"]) == BRANCH_TOP:
 		return true
 	return tree.any(
 		func(child: Dictionary) -> bool:

@@ -27,7 +27,10 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 const WORDS_PATH := "res://data/trait_words.json"
 const ROOT_ID := "seed_of_life"
-const TOP_TIER := 3
+## The highest tier of evolution; above it stands only the Spark of Mind.
+const TOP_TIER := 5
+## The tier a generated branch ends at, below TOP_TIER until the generator makes all five.
+const BRANCH_TOP := 3
 const KINDS: Array[String] = ["body", "sense", "metabolism"]
 const OPENS := "opens"
 const PROTECTS := "protects"
@@ -42,7 +45,7 @@ const EP_PER_STEP := 1
 ## How many branches fork at the top when the count allows it. Each fork is one "or" pair.
 const FORKS := 4
 ## The index in a part's "names" of the second tier 3 trait of a fork.
-const FORK_FORM := TOP_TIER
+const FORK_FORM := BRANCH_TOP
 const FORK_SUFFIX := "fork"
 
 ## The shipped data, loaded once: a tree is built for every new game and every rival check.
@@ -70,8 +73,8 @@ static func generate(
 ) -> Array[Dictionary]:
 	var maker := new()
 	maker._start(world_seed, planet, chemistry_id, map_biomes)
-	var plans := maker._plans(floori((trait_count - FORKS) / float(TOP_TIER)))
-	var forks := mini(trait_count - plans.size() * TOP_TIER, plans.size())
+	var plans := maker._plans(floori((trait_count - FORKS) / float(BRANCH_TOP)))
+	var forks := mini(trait_count - plans.size() * BRANCH_TOP, plans.size())
 	var all_steps: Array = plans.map(
 		func(plan: Dictionary) -> Array: return maker._effect_steps(plan)
 	)
@@ -89,7 +92,7 @@ static func _fork_picks(all_steps: Array, count: int) -> Array[int]:
 	for twins: bool in [false, true]:
 		for index: int in all_steps.size():
 			var steps: Array = all_steps[index]
-			var same: bool = steps[TOP_TIER - 1] == steps[TOP_TIER]
+			var same: bool = steps[BRANCH_TOP - 1] == steps[BRANCH_TOP]
 			if picks.size() < count and same == twins:
 				picks.append(index)
 	return picks
@@ -207,25 +210,25 @@ func _claim(parts: Array, material: Dictionary) -> Dictionary:
 	return {}
 
 
-## The TOP_TIER traits of the plan, and with forked a second tier 3 trait that takes the
+## The BRANCH_TOP traits of the plan, and with forked a second tier 3 trait that takes the
 ## next effect of steps in place of the last one. The two tier 3 traits exclude each other.
 func _branch(plan: Dictionary, steps: Array[Dictionary], forked: bool) -> Array[Dictionary]:
 	var traits: Array[Dictionary] = []
 	var parent := {"id": ROOT_ID}
-	for tier: int in range(1, TOP_TIER + 1):
+	for tier: int in range(1, BRANCH_TOP + 1):
 		traits.append(_make_trait(plan, tier, tier - 1, steps.slice(0, tier), parent))
 		parent = traits[-1]
 	if forked:
-		var fork_steps := steps.slice(0, TOP_TIER - 1)
-		fork_steps.append(steps[TOP_TIER])
-		var fork := _make_trait(plan, TOP_TIER, FORK_FORM, fork_steps, traits[-2])
+		var fork_steps := steps.slice(0, BRANCH_TOP - 1)
+		fork_steps.append(steps[BRANCH_TOP])
+		var fork := _make_trait(plan, BRANCH_TOP, FORK_FORM, fork_steps, traits[-2])
 		traits[-1]["excludes"] = [fork["id"]]
 		fork["excludes"] = [traits[-1]["id"]]
 		traits.append(fork)
 	return traits
 
 
-## TOP_TIER + 1 effects, each {"opens": id}, {"protects": id} or {"ep": n}: the plan's
+## BRANCH_TOP + 1 effects, each {"opens": id}, {"protects": id} or {"ep": n}: the plan's
 ## opened biomes first, then the kind's effect types in turn. A branch opens only lands of
 ## its material that list its part. A type with nothing left on this map is skipped; EP
 ## never runs out.
@@ -252,9 +255,9 @@ func _effect_steps(plan: Dictionary) -> Array[Dictionary]:
 	var steps: Array[Dictionary] = []
 	for biome: String in opened:
 		steps.append({OPENS: biome})
-	while steps.size() <= TOP_TIER:
+	while steps.size() <= BRANCH_TOP:
 		for effect: String in EFFECT_ORDER[plan["kind"]]:
-			if steps.size() > TOP_TIER:
+			if steps.size() > BRANCH_TOP:
 				break
 			if effect == EP:
 				steps.append({EP: EP_PER_STEP})
@@ -295,8 +298,8 @@ func _make_trait(
 		else:
 			var effect: String = step.keys()[0]
 			entry[effect].append(step[effect])
-	if tier == TOP_TIER:
-		_add_needed_region(entry, steps.slice(0, TOP_TIER - 1))
+	if tier == BRANCH_TOP:
+		_add_needed_region(entry, steps.slice(0, BRANCH_TOP - 1))
 	entry["description"] = _description(entry, part, material)
 	return entry
 

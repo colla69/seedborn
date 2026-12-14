@@ -4,10 +4,16 @@
 ## "any" with materials, of which the planet must be rich in at least one. The chemistry
 ## condition takes "any" with ids from data/chemistries.json, one of which life must be.
 ## "any_of" takes a non-empty list of such "requires" objects, of which one must be met.
-## A trait is a node of the skill tree: "tier" is 0, 1, 2 or 3, "after" lists the parents
-## (one of them unlocks it), "excludes" the traits it closes for good, and "needs_region"
-## the biomes from data/biomes.json of which the population must live in one. Tier 0 is
-## the root without parents, the seed of life that every game starts with.
+## A trait is a node of the skill tree: "tier" is one of TIERS, "after" lists the parents
+## (one of them unlocks it, or all of them for a "fusion"), "excludes" the traits it
+## closes for good, and "needs_region" the biomes from data/biomes.json of which the
+## population must live in one. Tier 0 is the root without parents, the seed of life that
+## every game starts with; SPARK_TIER holds only the Spark of Mind.
+##
+## How evolution changes form, see src/game/forms.gd: a "fusion" has two parents of
+## different kinds and takes the kind of its first. "step" is GROW (the default) or
+## RESHAPE, and a reshape step names in "reshapes" the parent whose ability it replaces.
+## "upkeep" is a whole number of at least 0, and 0 when missing.
 ##
 ##   var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 ##   if not catalog.errors.is_empty(): push_error(catalog.errors[0])
@@ -21,8 +27,20 @@ const BIOMES_PATH := "res://data/biomes.json"
 const KINDS: Array[String] = ["origin", "sense", "body", "metabolism"]
 ## Tier 0 holds only the root of the tree, the seed of life.
 const ROOT_TIER := 0
-const TIERS: Array[int] = [ROOT_TIER, 1, 2, 3]
-const LINK_FIELDS: Array[String] = ["after", "excludes", "needs_region"]
+## The tier of the Spark of Mind alone, above the five tiers of evolution.
+const SPARK_TIER := 6
+const TIERS: Array[int] = [ROOT_TIER, 1, 2, 3, 4, 5, SPARK_TIER]
+const FUSION := "fusion"
+const FUSION_PARENTS := 2
+const STEP := "step"
+const GROW := "grow"
+const RESHAPE := "reshape"
+const STEPS: Array[String] = [GROW, RESHAPE]
+const RESHAPES := "reshapes"
+const UPKEEP := "upkeep"
+const LINK_FIELDS: Array[String] = ["after", "excludes", "needs_region", RESHAPES]
+## The link fields that hold one id, not a list of ids.
+const SINGLE_LINKS: Array[String] = [RESHAPES]
 
 var traits: Array[Dictionary] = []
 var errors: Array[String] = []
@@ -79,6 +97,8 @@ static func _check_links(entries: Array[Dictionary]) -> Array[String]:
 				found.append("%s: unknown parent %s" % [id, parent])
 			elif int(by_id[parent]["tier"]) >= tier:
 				found.append("%s: parent %s is not of a lower tier" % [id, parent])
+		if entry.get(FUSION, false) == true:
+			found.append_array(_check_fusion(entry, by_id))
 		for other: String in entry.get("excludes", []):
 			if not by_id.has(other):
 				found.append("%s: excludes unknown trait %s" % [id, other])
@@ -88,6 +108,22 @@ static func _check_links(entries: Array[Dictionary]) -> Array[String]:
 			if not regions.has(region):
 				found.append("%s: unknown region %s" % [id, region])
 	return found
+
+
+## A fusion needs exactly two parents of different kinds, and has the kind of the first.
+static func _check_fusion(entry: Dictionary, by_id: Dictionary) -> Array[String]:
+	var id: String = entry["id"]
+	var parents: Array = entry.get("after", [])
+	if parents.size() != FUSION_PARENTS:
+		return ["%s: a fusion needs exactly %d parents" % [id, FUSION_PARENTS]]
+	if not parents.all(func(parent: String) -> bool: return by_id.has(parent)):
+		return []
+	var first: String = by_id[parents[0]]["kind"]
+	if first == by_id[parents[1]]["kind"]:
+		return ["%s: a fusion needs parents of different kinds" % id]
+	if entry["kind"] != first:
+		return ["%s: a fusion has the kind of its first parent, %s" % [id, first]]
+	return []
 
 
 ## Read from the file, because preloading biome_catalog.gd here would be circular.
@@ -141,8 +177,29 @@ static func _check_trait(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 	if not _is_tier(entry.get("tier")):
 		found.append("%s: tier must be one of %s" % [label, TIERS])
 	for field: String in LINK_FIELDS:
-		if not _is_id_list(entry.get(field, [])):
+		if SINGLE_LINKS.has(field):
+			if not entry.get(field, "") is String:
+				found.append("%s: %s must be an id" % [label, field])
+		elif not _is_id_list(entry.get(field, [])):
 			found.append("%s: %s must be a list of ids" % [label, field])
+	found.append_array(_check_form(label, entry))
+	return found
+
+
+## step is GROW or RESHAPE; a reshape step, and only a reshape step, names in RESHAPES one
+## of its parents. upkeep is a whole number of at least 0.
+static func _check_form(label: String, entry: Dictionary) -> Array[String]:
+	var found: Array[String] = []
+	var step := str(entry.get(STEP, GROW))
+	if not STEPS.has(step):
+		found.append("%s: step must be one of %s" % [label, STEPS])
+	if step == RESHAPE and not entry.get("after", []).has(entry.get(RESHAPES, "")):
+		found.append("%s: a reshape step must reshape one of its parents" % label)
+	elif step != RESHAPE and entry.has(RESHAPES):
+		found.append("%s: only a reshape step reshapes a trait" % label)
+	var upkeep: Variant = entry.get(UPKEEP, 0)
+	if not ((upkeep is int or upkeep is float) and int(upkeep) == upkeep and upkeep >= 0):
+		found.append("%s: upkeep must be a whole number of at least 0" % label)
 	return found
 
 
