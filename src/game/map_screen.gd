@@ -198,7 +198,7 @@ func _ready() -> void:
 	%VoiceButton.pressed.connect(_on_voice_pressed)
 	_legend = LegendPanel.new(_game.planet)
 	add_child(_legend)
-	_legend.show_rivals(_rival_names())
+	_legend.show_rivals(_game.rivals)
 	%LegendButton.pressed.connect(_toggle_cover.bind(_legend))
 	_hints = HintPanel.new()
 	add_child(_hints)
@@ -263,14 +263,15 @@ func pass_time(delta: float) -> void:
 	_show_time()
 
 
-## False while the player paused time, a choice waits for an answer (an event, a meeting
-## or the attack confirmation), or the first-time intro is open. No other panel or page
-## holds it, such as the history, the globe or the tree. A held clock goes on at its old
-## speed once the choice is answered or the intro closes.
+## False while the player paused time, a choice waits for an answer (an event, a meeting,
+## a split or the attack confirmation), or the first-time intro is open. No other panel or
+## page holds it, such as the history, the globe or the tree; but a split, made on the
+## tree, holds it at once. A held clock goes on at its old speed once the choice is
+## answered or the intro closes.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED:
 		return false
-	if _choice_waits or %AttackConfirm.visible:
+	if _choice_waits or _game.split.waits() or %AttackConfirm.visible:
 		return false
 	return not _intro.visible
 
@@ -497,13 +498,6 @@ func _toggle_cover(cover: Control) -> void:
 	cover.open()
 
 
-func _rival_names() -> Array[String]:
-	var names: Array[String] = []
-	for rival: Dictionary in _game.rivals:
-		names.append(rival["name"])
-	return names
-
-
 ## The game's voice player, the autoload "Voice".
 func _voice() -> Node:
 	return get_tree().root.get_node(VOICE_AUTOLOAD)
@@ -586,6 +580,8 @@ func _on_choice_pressed(answer: Callable) -> void:
 	if answer.call():
 		_selected = -1
 		_target = -1
+		# A split adds kin, who get their row.
+		_legend.show_rivals(_game.rivals)
 		_show_game(true)
 		_show_new_fights()
 		_show_choice()

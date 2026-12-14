@@ -124,6 +124,13 @@ static func is_of_chemistry(material: Dictionary) -> bool:
 	return material["when"].has(Conditions.CHEMISTRY_DIAL)
 
 
+## The noun of the part in data/trait_words.json, such as "swimmer", or "" for an id that
+## names no part in play.
+static func part_noun(part_id: String) -> String:
+	_load_data()
+	return _parts_by_id.get(part_id, {}).get("noun", "")
+
+
 static func _load_data() -> void:
 	if not _words.is_empty():
 		return
