@@ -323,19 +323,10 @@ func _description(entry: Dictionary, part: Dictionary, material: Dictionary) -> 
 		phrases.append(effects[PROTECTS].format({"hunters": _join(hunters)}))
 	if entry[EP] > 0:
 		phrases.append(effects[EP])
-	var adjective: String = material["adjective"]
-	var pattern: String = _rng.pick(_words["descriptions"][int(entry["tier"]) - 1])
-	return (
-		pattern
-		. format(
-			{
-				"Adjective": adjective.left(1).to_upper() + adjective.substr(1),
-				"adjective": adjective,
-				"noun": part["noun"],
-				"material": material["id"],
-				"effects": _join(phrases),
-			}
-		)
+	var tier := int(entry["tier"])
+	var pattern: String = _rng.pick(_words["descriptions"][tier - 1])
+	return pattern.format(
+		{"look": part["looks"][tier - 1], "touch": material["touch"], "effects": _join(phrases)}
 	)
 
 

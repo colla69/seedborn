@@ -18,7 +18,22 @@ const COUNT := 22
 const SEEDS := 10
 ## Words a sentence may repeat without reading badly.
 const JOINING_WORDS: Array[String] = [
-	"a", "an", "the", "and", "or", "of", "to", "into", "in", "on", "at", "it", "its", "with"
+	"a",
+	"an",
+	"the",
+	"and",
+	"or",
+	"of",
+	"to",
+	"into",
+	"in",
+	"on",
+	"at",
+	"it",
+	"its",
+	"with",
+	"as",
+	"than"
 ]
 
 
@@ -217,15 +232,26 @@ func test_flaps_never_grow_where_gravity_is_above_two() -> void:
 					assert_true(planet.gravity <= 2, label)
 
 
-func test_tier_one_descriptions_put_no_article_before_a_plural() -> void:
+func test_each_description_shows_its_part_at_its_tier_and_its_material() -> void:
+	var parts := _parts_by_id()
+	var touches := {}
+	for material: Dictionary in _words()["materials"]:
+		touches[material["id"]] = material["touch"]
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 		for entry: Dictionary in _generate(seed_value, planet):
-			assert_true(not str(entry["description"]).begins_with("A first"), entry["description"])
+			var text: String = entry["description"]
+			var look: String = parts[entry["part"]]["looks"][int(entry["tier"]) - 1]
+			assert_true(text.begins_with(look + ", "), "seed %d: %s" % [seed_value, text])
+			assert_true(
+				text.contains(touches[entry["material"]]), "seed %d: %s" % [seed_value, text]
+			)
 
 
 ## "Frost Frost Fins" or "carry life into the caves and carry life into the plains" reads
-## as a bug. Small joining words may repeat.
+## as a bug. Small joining words may repeat. The seeds miss many part and material pairs,
+## so every look, touch and pattern is also filled with all three effects, and none of
+## their words may sound like a land or a hunter the effects name.
 func test_no_name_or_description_repeats_a_word() -> void:
 	for chemistry: Dictionary in ChemistryPicker.all_chemistries():
 		for seed_value: int in SEEDS:
@@ -234,6 +260,20 @@ func test_no_name_or_description_repeats_a_word() -> void:
 				for text: String in [entry["name"], entry["description"]]:
 					var repeated := _repeated_word(text)
 					assert_eq(repeated, "", "seed %d, %s: %s" % [seed_value, entry["id"], text])
+	var words := _words()
+	var all_effects := _all_effects_without_names(words["effects"])
+	var named := _words_of_lands_and_hunters()
+	for part: Dictionary in _parts_by_id().values():
+		for tier: int in range(1, TraitGenerator.TOP_TIER + 1):
+			for material: Dictionary in words["materials"]:
+				var picture := {"look": part["looks"][tier - 1], "touch": material["touch"]}
+				for pattern: String in words["descriptions"][tier - 1]:
+					var text := pattern.format(picture.merged({"effects": all_effects}))
+					assert_eq(_repeated_word(text), "", text)
+				for word: String in _plain_words("%s %s" % [picture["look"], picture["touch"]]):
+					assert_true(
+						not named.has(word), "%s names a land or hunter: %s" % [word, picture]
+					)
 
 
 func test_every_pattern_fills_without_a_missing_word() -> void:
@@ -266,9 +306,7 @@ func test_each_chemistry_grows_its_own_traits_and_never_those_of_another() -> vo
 
 
 func test_a_chemistry_material_also_needs_a_planet_dial_or_a_liquid() -> void:
-	var words: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
-	)
+	var words := _words()
 	var chemistries := {}
 	for material: Dictionary in words["materials"]:
 		if TraitGenerator.is_of_chemistry(material):
@@ -297,10 +335,12 @@ static func _by_id(traits: Array[Dictionary]) -> Dictionary:
 	return found
 
 
+static func _words() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH))
+
+
 static func _parts_by_id() -> Dictionary:
-	var words: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
-	)
+	var words := _words()
 	var found := {}
 	for kind: String in words["parts"]:
 		for part: Dictionary in words["parts"][kind]:
@@ -308,17 +348,47 @@ static func _parts_by_id() -> Dictionary:
 	return found
 
 
+## The three effect phrases joined as the generator joins them, with the land and the
+## hunter left blank: their names are checked on their own.
+static func _all_effects_without_names(effects: Dictionary) -> String:
+	var lands: String = effects["opens"].format({"lands": effects["land"].format({"biome": ""})})
+	var hunter: String = effects["hunter"].format({"predator": ""})
+	var hunters: String = effects["protects"].format({"hunters": hunter})
+	var phrases: Array[String] = [lands, hunters, effects["ep"]]
+	return TraitGenerator._join(phrases)
+
+
+## Every word of a biome or predator name, as a set.
+static func _words_of_lands_and_hunters() -> Dictionary:
+	var names: Array = []
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		names.append(biome["name"])
+	for kind: Dictionary in PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH):
+		names.append(kind["name"])
+	var found := {}
+	for word: String in _plain_words(" ".join(names)):
+		found[word] = true
+	return found
+
+
 ## The first word of text, ignoring case and punctuation, that comes twice, or "".
 static func _repeated_word(text: String) -> String:
 	var seen := {}
-	for raw: String in text.to_lower().split(" ", false):
-		var word := raw.strip_edges().trim_suffix(",").trim_suffix(".")
-		if JOINING_WORDS.has(word):
-			continue
+	for word: String in _plain_words(text):
 		if seen.has(word):
 			return word
 		seen[word] = true
 	return ""
+
+
+## The words of text in lower case, without punctuation and joining words.
+static func _plain_words(text: String) -> Array[String]:
+	var found: Array[String] = []
+	for raw: String in text.to_lower().split(" ", false):
+		var word := raw.strip_edges().trim_suffix(",").trim_suffix(".")
+		if not JOINING_WORDS.has(word):
+			found.append(word)
+	return found
 
 
 static func _power(entry: Dictionary) -> int:
