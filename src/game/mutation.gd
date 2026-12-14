@@ -9,6 +9,7 @@
 extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const Forms := preload("res://src/game/forms.gd")
 
 ## The chance, in percent, that a skip ends with a mutation.
 const MUTATION_PERCENT := 10
@@ -77,8 +78,8 @@ func waits(game: RefCounted) -> bool:
 
 
 ## The traits of the tree the species could unlock next, in tree order: not unlocked, not
-## closed by an "or" choice, and with no parent or a parent unlocked. Points and regions do
-## not count: a mutation needs neither.
+## closed by an "or" choice, and with its parents met, as Forms.parents_met() says. Points
+## and regions do not count: a mutation needs neither.
 static func candidates_of(game: RefCounted) -> Array[String]:
 	var ids: Array[String] = []
 	for entry: Dictionary in game.tree:
@@ -86,11 +87,7 @@ static func candidates_of(game: RefCounted) -> Array[String]:
 			continue
 		if entry.get("excludes", []).any(func(id: String) -> bool: return game.unlocked.has(id)):
 			continue
-		var parents: Array = entry.get("after", [])
-		if (
-			parents.is_empty()
-			or parents.any(func(id: String) -> bool: return game.unlocked.has(id))
-		):
+		if Forms.parents_met(entry, game.unlocked):
 			ids.append(entry["id"])
 	return ids
 

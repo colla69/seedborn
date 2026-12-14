@@ -19,7 +19,9 @@ static func why_not(game: RefCounted, trait_id: String) -> String:
 	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
 	if int(entry["tier"]) == TraitCatalog.ROOT_TIER:
 		return "The seed of life stays."
-	for other: Dictionary in game.species_traits():
+	# Every held trait, also one reshaped away: it still needs its parents.
+	for held_id: String in game.unlocked:
+		var other: Dictionary = game.tree_index.entry(game.tree, held_id)
 		if other.get("after", []).has(trait_id):
 			return "%s builds on it" % other["name"]
 	var biome := _lived_biome_it_alone_opens(game, trait_id)

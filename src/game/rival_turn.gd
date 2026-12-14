@@ -12,12 +12,14 @@ const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
+const Forms := preload("res://src/game/forms.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
 	_fight_shared(game, index)
 	var held: Dictionary = game.rivals[index]["populations"]
-	var traits: Array = game.rivals[index]["traits"]
+	# Only the active traits act, as for the species: see forms.gd.
+	var traits := Forms.active_ids(game, game.rivals[index]["traits"])
 	var stats := Bond.rival_stats(game, index)
 	for step: int in game.SKIP_STEPS:
 		for region_id: int in held.keys():

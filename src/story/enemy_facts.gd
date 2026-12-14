@@ -82,8 +82,9 @@ static func _holds_predator_fact(
 			return was > 0 and eaten * 100 >= was * FEAST_PERCENT
 		"predator_warded":
 			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
+			var active: Array[String] = game.active_ids()
 			return TraitEffects.protectors(game.tree, kind).any(
-				func(id: String) -> bool: return game.unlocked.has(id)
+				func(id: String) -> bool: return active.has(id)
 			)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"]

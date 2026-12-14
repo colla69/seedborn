@@ -119,7 +119,7 @@ func test_a_third_tier_needs_the_land_its_parent_opened() -> void:
 	var checked := 0
 	for top: Dictionary in traits:
 		var parent: Dictionary = by_id.get(top["after"][0], {})
-		if int(top["tier"]) == TraitGenerator.TOP_TIER and not parent["opens"].is_empty():
+		if int(top["tier"]) == TraitGenerator.BRANCH_TOP and not parent["opens"].is_empty():
 			assert_eq(top["needs_region"], parent["opens"], top["id"])
 			checked += 1
 	assert_true(checked > 0, "no branch opened a land")
@@ -184,7 +184,7 @@ func test_a_fork_is_two_tier_three_traits_of_one_parent_that_exclude_each_other(
 			for other_id: String in entry.get("excludes", []):
 				var other: Dictionary = by_id[other_id]
 				var label := "seed %d, %s or %s" % [seed_value, entry["id"], other_id]
-				assert_eq(int(entry["tier"]), TraitGenerator.TOP_TIER, label)
+				assert_eq(int(entry["tier"]), TraitGenerator.BRANCH_TOP, label)
 				assert_eq(entry["after"], other["after"], label)
 				assert_true(entry["name"] != other["name"], label + ": one name")
 				forks += 1
