@@ -48,6 +48,9 @@ const Lifespan := preload("res://src/game/lifespan.gd")
 const RivalTies := preload("res://src/game/rival_ties.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const Instinct := preload("res://src/game/instinct.gd")
+const InstinctMemory := preload("res://src/game/instinct_memory.gd")
+const RivalInstinct := preload("res://src/game/rival_instinct.gd")
+const Flight := preload("res://src/game/flight.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -96,8 +99,6 @@ const DEATH_EVENTS := "events"
 const DEATH_PREDATORS := "predators"
 const DEATH_RIVALS := "rivals"
 const DEATH_TRAVEL := "travel"
-## The chance, in percent, that a rival spreads on a turn.
-const RIVAL_SPREAD_PERCENT := 50
 ## rival_at() of a region no rival holds.
 const NO_RIVAL := -1
 ## Each predator in a region eats this percent of the species there a turn.
@@ -244,6 +245,8 @@ var mutation: RefCounted = Mutation.new()
 var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
+## The kinds of event the species lived through and the rivals it lost to.
+var memory: RefCounted = InstinctMemory.new()
 ## Region id → the steps left before its spark fades, see sparks.gd.
 var sparks: Dictionary = {}
 ## Region id → the name of its biome, for the history texts.
@@ -315,6 +318,7 @@ func start_skip() -> void:
 		stay()
 	# Before the steps, so the skip's passages tell a drift before it can be evolved back.
 	drift.count_skip(self)
+	memory.note_skip_start(self)
 	_total_before_skip = total_population()
 	last_births = {}
 	last_deaths = {}
@@ -322,7 +326,7 @@ func start_skip() -> void:
 	ties.check(self)
 	# Before the species' own births and deaths, so a region lost in a fight has none.
 	for index: int in rivals.size():
-		RivalTurn.play(self, index)
+		RivalInstinct.play(self, index)
 	last_steps = []
 	SkipEnd.clear_points(self)
 	last_instinct_claims = []
@@ -352,16 +356,20 @@ func finish_skip() -> void:
 	last_population_change = total_population() - _total_before_skip
 	last_regions_held = populations.size()
 	SkipEnd.log_points(self)
+	memory.note_skip_end(self)
+	RivalInstinct.note_skip_end(self)
 	turn += 1
 	_log_turn_start()
-	_open_choice(
-		events.filter(
-			func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
-		)
+	var announced := events.filter(
+		func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
 	)
+	RivalInstinct.flee(self, announced)
+	_open_choice(announced)
 	contact.open(self)
 	mutation.open(self)
 	story.check(self, turn - 1)
+	# After the story has told the event's open, so the book pairs the flight with it.
+	InstinctMemory.answer(self, announced)
 
 
 ## One inner step of a skip: each population is born and dies once by the rules above.
@@ -444,54 +452,10 @@ func rival_fit(index: int, region_id: int) -> int:
 	return SituationFit.growth(self, rival_traits(index), stats, region_id)
 
 
-## Answers the waiting choice with flight: each population in a region the event hits
-## moves, as move() does but at no cost, into its neighbor with the best fit that the
-## event does not hit, as _refuge() picks it, and what does not fit there into the next
-## one. Returns false and changes nothing when can_flee() says no.
+## Answers the waiting choice with flight, as Flight.flee() moves them. Returns false and
+## changes nothing when can_flee() says no.
 func flee() -> bool:
-	if not can_flee():
-		return false
-	var event: Dictionary = events[pending_choice]
-	var main_refuge := NO_REGION
-	var main_source := NO_REGION
-	var most_moved := -1
-	var left: Array[String] = []
-	for region_id: int in event["regions"]:
-		if populations.has(region_id):
-			left.append("the %s" % _region_names[region_id])
-		# A refuge that fills up sends the rest on to the next one, so only those for whom
-		# no neighbor has room stay in the path.
-		while populations.has(region_id) and _refuge(region_id, event) != NO_REGION:
-			var refuge := _refuge(region_id, event)
-			var moved := _relocate(region_id, refuge)
-			var text := (
-				"Fled the %s to %s: %s went"
-				% [_event_name(event), _region_names[refuge], grouped(moved)]
-			)
-			_log(HISTORY_ACTION, text, refuge)
-			if moved > most_moved:
-				main_refuge = refuge
-				main_source = region_id
-				most_moved = moved
-	# The book names the refuge most of them reached: without it, a flight followed by a
-	# line on the region they left reads as a walk back into danger. A refuge with the name
-	# of the land they left would read as a flight into the event, so that one goes unnamed.
-	# "where" is the land they left, which the book counts as left, as after a gone beat.
-	var slots := {
-		"event": _event_name(event).to_lower(), "where": "the %s" % _region_names[main_source]
-	}
-	if _region_names[main_refuge] == _region_names[main_source]:
-		narration.note_choice(self, "flee_nearby", slots)
-	else:
-		slots["region"] = _region_names[main_refuge]
-		narration.note_choice(self, "flee", slots, {"to": main_refuge})
-	# Every land they fled counts as left, though "where" names only one.
-	for where: String in left:
-		narration.note_left(where)
-	choices[pending_choice] = FLED
-	pending_choice = NO_CHOICE
-	story.after_action(self)
-	return true
+	return Flight.flee(self)
 
 
 ## A choice waits, some population is in the event's path, and the neighbors out of it

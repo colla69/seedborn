@@ -66,7 +66,7 @@ const FORMS: Array[String] = ["text", "spoken"]
 ## The choices that take the species into a region, noted with {"region"} and "held".
 const MOVE_CHOICES: Array[String] = ["spread", "move"]
 ## The choices that leave the event's land, noted with {"where"}, such as "the Plains".
-const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby"]
+const FLEE_CHOICES: Array[String] = ["flee", "flee_nearby", "flee_memory", "flee_memory_nearby"]
 ## The facts of the kept beats that tell the species gone from the event's land {where}.
 ## The build beat event_fled says it too, but only after a flee, which counts already.
 const GONE_FACTS: Array[String] = ["event_struck_fled"]
@@ -333,13 +333,13 @@ func tell_moment(game: RefCounted, turn: int) -> Array[Dictionary]:
 	return told
 
 
-## Adds the player's choice on this turn to the record: choice is "spread", "move",
-## "unlock", "shed", "flee", "flee_nearby" (a flee into land of the name they left) or "stay",
-## slots the names its line may use, {"region"}, {"trait"} or {"event"}, and for a flee
-## also {"where"}, the land they left; extra goes into the entry: an unlock's "why", or "to",
-## the region id a spread, move or flee went into. Call it for a spread or a move before
-## the choice changes game.populations: those note "held", whether they held a region of
-## that name already, and "returning", whether the story told them gone from such a land.
+## Adds the player's choice on this turn to the record: choice is "spread", "move", "unlock",
+## "shed", a flee of FLEE_CHOICES ("_nearby" into land of the name they left, "flee_memory"
+## by instinct) or "stay", slots the names its line may use, {"region"}, {"trait"} or
+## {"event"}, and for a flee also {"where"}, the land they left; extra goes into the entry:
+## an unlock's "why", or "to", the region id a spread, move or flee went into. Call it for a
+## move before it changes game.populations: those note "held", whether they held a region of
+## that name, and "returning", whether the story told them gone from such a land.
 func note_choice(game: RefCounted, choice: String, slots: Dictionary, extra := {}) -> void:
 	var entry := {"kind": RECORD_CHOICE, "turn": game.turn, "choice": choice, "slots": slots}
 	entry.merge(extra)

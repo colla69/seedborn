@@ -184,8 +184,11 @@ func test_the_choice_beat_hands_two_short_answers() -> void:
 					assert_true(not choice[answer].contains("{"), label)
 				shown += 1
 			else:
+				# The instinct flees a kind of event it remembers right after the story told
+				# the choice, so that choice is told but already answered.
+				var told := _choice_beat(seen["last_story"])
 				assert_true(
-					_choice_beat(seen["last_story"]).is_empty(),
+					told.is_empty() or seen["choices"].get(told["subject"]) == GameState.FLED,
 					"seed %d, turn %d" % [seed_value, seen["turn"]]
 				)
 			if turns[turn + 1]["populations"].is_empty():
@@ -218,7 +221,15 @@ func test_the_beats_after_the_choice_follow_the_answer() -> void:
 					continue
 				var label := "seed %d, turn %d: %s" % [seed_value, seen["turn"], beat]
 				# A species that fled and went back, or stayed and left, gets the plain lines.
-				var in_path := _hits_held(seen["populations"], seen["events"][beat["subject"]])
+				var event: Dictionary = seen["events"][beat["subject"]]
+				var in_path := _hits_held(seen["populations"], event)
+				# A beat told in the skip saw the step it was told after. Once the species
+				# went into the path or out of it in the skip, this test cannot tell which.
+				var steps: Array = seen["last_steps"]
+				if steps.any(
+					func(step: Dictionary) -> bool: return _hits_held(step, event) != in_path
+				):
+					continue
 				var holds := in_path == (answer == GameState.STAYED)
 				if beat["beat"] == "build" or beat["beat"] == "peak":
 					assert_eq(beat["fact"].ends_with(answer), holds, label)

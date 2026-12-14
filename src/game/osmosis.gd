@@ -7,7 +7,7 @@
 ## draws nothing.
 ##
 ##   Osmosis.flow(game)  # in Instinct.act(), before the instinct claims
-##   Osmosis.claim(game)  # the species' seep, in the SETTLE mood
+##   Osmosis.claim(game, kept_away)  # the species' seep, in the SETTLE mood
 ##   Osmosis.flow_rivals(game)  # after the instinct, one rival at a time in index order
 extends RefCounted
 
@@ -31,11 +31,14 @@ static func flow(game: RefCounted) -> void:
 	_even_out(game, _species(game))
 
 
-## The species' seep, on a skip whose turn is a multiple of CLAIM_SKIPS. Its claim goes
-## into the history and into last_instinct_claims.
-static func claim(game: RefCounted) -> void:
+## The species' seep, on a skip whose turn is a multiple of CLAIM_SKIPS, never into a hex
+## of kept_away, hex id → true. Its claim goes into the history and into
+## last_instinct_claims.
+static func claim(game: RefCounted, kept_away: Dictionary) -> void:
 	if game.turn % CLAIM_SKIPS == 0:
-		_claim(game, _species(game))
+		var owner := _species(game)
+		owner.kept_away = kept_away
+		_claim(game, owner)
 
 
 ## Each rival's osmosis, in index order. A rival's claims are not in the player's history.
@@ -67,6 +70,8 @@ class Owner:
 	## Called with the claimed region before the population moves; an empty Callable for
 	## an owner whose claims are not noted.
 	var claimed: Callable
+	## Hex id → true for each hex the owner never claims, besides the events' hexes.
+	var kept_away: Dictionary = {}
 
 
 ## The regions of every active and announced event, as the map marks them.
@@ -143,6 +148,7 @@ static func _held_neighbours(game: RefCounted, held: Dictionary, region_id: int)
 static func _claim(game: RefCounted, owner: Owner) -> void:
 	var sizes := owner.populations
 	var blocked := event_regions(game)
+	blocked.merge(owner.kept_away)
 	var source: int = game.NO_REGION
 	for region_id: int in sizes:
 		if fullness(owner, sizes, region_id) < FULL_PERCENT:

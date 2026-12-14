@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
+const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
 
@@ -23,15 +24,10 @@ func test_the_rival_of_apart_is_a_neighbour_and_one_of_fits_a_competitor() -> vo
 
 
 func test_a_neighbours_spread_settles_beside_the_species_with_no_fight() -> void:
-	var game := _game(["fits"], ["fits", APART])
+	var game := FightGame.box_in(_game(["fits"], ["fits", APART]))
 	var held: Dictionary = game.rivals[0]["populations"]
-	for turn: int in range(1, 200):
-		game.turn = turn
-		held.clear()
-		held[RIVAL_REGION] = 6000
-		RivalTurn._spread(game, 0)
-		if held.has(SPECIES_REGION):
-			break
+	held[RIVAL_REGION] = 6000
+	RivalInstinct.act(game, 0)
 	assert_eq(held.get(SPECIES_REGION, 0), 3000, "half of the 6,000 settled in the species' region")
 	assert_eq(game.populations[SPECIES_REGION], 2000, "the species lost nobody")
 	assert_eq(game.contact.fights.size(), 0, "no fight was noted")

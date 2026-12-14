@@ -16,6 +16,7 @@ const SpreadPatch := preload("res://src/game/spread_patch.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
+const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 
 ## Claims claims_per_skip() hexes each skip.
 const EXPAND := "expand"
@@ -54,13 +55,14 @@ static func _act(game: RefCounted) -> void:
 	# game.fit() works out the species' traits and stats on each call, and none of what it
 	# reads changes during the act, so each hex's fit is worked out once.
 	var fits := {}
-	_leave_bad_land(game, fits)
+	var kept_away := InstinctMemory.kept_away(game)
+	_leave_bad_land(game, fits, kept_away)
 	if game.mood == EXPAND:
 		for _claim: int in claims_per_skip(game):
-			if not _claim_one(game, fits):
+			if not _claim_one(game, fits, kept_away):
 				break
 	else:
-		Osmosis.claim(game)
+		Osmosis.claim(game, kept_away)
 	if game.heading != game.NO_REGION and game.populations.has(game.heading):
 		game.heading = game.NO_REGION
 
@@ -68,26 +70,33 @@ static func _act(game: RefCounted) -> void:
 ## How many steps over passable land, from any held hex, the instinct
 ## looks for free land.
 static func sense_reach(game: RefCounted) -> int:
-	return mini(SENSE_REACH_BASE + _count_kind(game, KIND_SENSE), SENSE_REACH_MAX)
+	return reach_of(game.species_traits())
 
 
 ## How many hexes the EXPAND mood claims each skip.
 static func claims_per_skip(game: RefCounted) -> int:
-	return 1 + floori(_count_kind(game, KIND_BODY) / float(BODY_TRAITS_PER_CLAIM))
+	return claims_of(game.species_traits())
 
 
-static func _count_kind(game: RefCounted, kind: String) -> int:
+## sense_reach() of any owner with these traits, as tree entries, such as a rival.
+static func reach_of(entries: Array) -> int:
+	return mini(SENSE_REACH_BASE + _count_kind(entries, KIND_SENSE), SENSE_REACH_MAX)
+
+
+## claims_per_skip() of any owner with these traits, as tree entries, such as a rival.
+static func claims_of(entries: Array) -> int:
+	return 1 + floori(_count_kind(entries, KIND_BODY) / float(BODY_TRAITS_PER_CLAIM))
+
+
+static func _count_kind(entries: Array, kind: String) -> int:
 	return (
-		game
-		. species_traits()
-		. filter(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind)
-		. size()
+		entries.filter(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind).size()
 	)
 
 
 ## Sends half of the nearest source's population into the best free hex in reach, as a
 ## spread settles it. Returns false when there is no such hex.
-static func _claim_one(game: RefCounted, fits: Dictionary) -> bool:
+static func _claim_one(game: RefCounted, fits: Dictionary, kept_away: Dictionary) -> bool:
 	var held: Array[int] = []
 	var sources: Array[int] = []
 	for region_id: int in game.populations:
@@ -97,9 +106,10 @@ static func _claim_one(game: RefCounted, fits: Dictionary) -> bool:
 	held.sort()
 	sources.sort()
 	# Reach counts from all held land; the group leaves from the nearest hex that can send one.
-	var in_reach := _walk(game, held, sense_reach(game))
-	var near := _walk(game, sources, game.region_map.regions.size())
-	var blocked := Osmosis.event_regions(game)
+	var passable := func(id: int) -> bool: return _passable(game, id)
+	var in_reach := walk(game, held, sense_reach(game), passable)
+	var near := walk(game, sources, game.region_map.regions.size(), passable)
+	var blocked := _blocked(game, kept_away)
 	var heading_steps := _heading_steps(game)
 	var target: int = game.NO_REGION
 	var best_score := 0
@@ -129,7 +139,7 @@ static func _claim_one(game: RefCounted, fits: Dictionary) -> bool:
 ## better. A hex shrinks when its loss is above SHRINK_SHARE of its population; a hex at
 ## its cap never moves out. The next shrinking hex tries when that one has nowhere better
 ## to go. At most one move.
-static func _leave_bad_land(game: RefCounted, fits: Dictionary) -> void:
+static func _leave_bad_land(game: RefCounted, fits: Dictionary, kept_away: Dictionary) -> void:
 	var losses := {}
 	for region_id: int in game.populations:
 		var population: int = game.populations[region_id]
@@ -143,7 +153,7 @@ static func _leave_bad_land(game: RefCounted, fits: Dictionary) -> void:
 		func(a: int, b: int) -> bool:
 			return losses[a] > losses[b] or (losses[a] == losses[b] and a < b)
 	)
-	var blocked := Osmosis.event_regions(game)
+	var blocked := _blocked(game, kept_away)
 	var heading_steps := _heading_steps(game)
 	for from_id: int in shrinking:
 		var to_id := _best_move(game, fits, from_id, blocked, heading_steps)
@@ -222,8 +232,11 @@ static func _heading_steps(game: RefCounted) -> Dictionary:
 
 
 ## Hex id → Vector2i(steps, nearest start) for every hex within steps of the starts over
-## passable land, as MoveRange walks it. Of starts equally near, the lowest id.
-static func _walk(game: RefCounted, starts: Array[int], steps: int) -> Dictionary:
+## the land that passable, called with a hex id, lets through. Of starts equally near,
+## the lowest id.
+static func walk(
+	game: RefCounted, starts: Array[int], steps: int, passable: Callable
+) -> Dictionary:
 	var found := {}
 	for id: int in starts:
 		found[id] = Vector2i(0, id)
@@ -234,7 +247,7 @@ static func _walk(game: RefCounted, starts: Array[int], steps: int) -> Dictionar
 			var origin: int = found[id].y
 			for neighbour: int in game.region_map.regions[id]["neighbors"]:
 				if not found.has(neighbour):
-					if _passable(game, neighbour):
+					if passable.call(neighbour):
 						found[neighbour] = Vector2i(step, origin)
 						next.append(neighbour)
 				elif found[neighbour].x == step and origin < found[neighbour].y:
@@ -247,8 +260,15 @@ static func _passable(game: RefCounted, region_id: int) -> bool:
 	return game.is_open(region_id) and not Niche.competitor_at(game, region_id)
 
 
-## Open to the species, held by neither it nor any rival, and no event's, as osmosis
-## counts free land.
+## The hexes of every active and announced event, as Osmosis.event_regions() has them, and
+## the hexes InstinctMemory keeps the species away from. A heading does not open them.
+static func _blocked(game: RefCounted, kept_away: Dictionary) -> Dictionary:
+	var blocked := Osmosis.event_regions(game)
+	blocked.merge(kept_away)
+	return blocked
+
+
+## Open to the species, held by neither it nor any rival, and not blocked.
 static func _is_free(game: RefCounted, region_id: int, blocked: Dictionary) -> bool:
 	return (
 		game.is_open(region_id)

@@ -28,6 +28,18 @@
       "They fled the {event} to the land next door.",
       "The {event} drove them onto the land next to it."
     ],
+    "flee_memory": [
+      "They remembered the last {event}, and left for the {region} before it came.",
+      "No one chose to go. They remembered the last {event}, and were in the {region} before it broke.",
+      "The last {event} was not forgotten. They went into the {region} without waiting.",
+      "They knew the {event} from before, and were in the {region} before it came."
+    ],
+    "flee_memory_nearby": [
+      "They remembered the last {event}, and left its path for the land next to it.",
+      "No one chose to go. They remembered the last {event}, and were on the land next door before it broke.",
+      "The last {event} was not forgotten. They stepped out of its way without waiting.",
+      "They knew the {event} from before, and crossed to the land next to it before it came."
+    ],
     "stay": [
       "They stayed to face the {event}.",
       "They braced for the {event}.",
@@ -109,6 +121,16 @@
       "Over {where}, a great {event} began to stir, and they moved to the land next door.",
       "When the signs over {where} warned of a looming {event}, they stepped out of its way."
     ],
+    "flee_memory": [
+      "Signs of a coming {event} showed over {where}. They remembered the last one, and were in the {region} before it came.",
+      "Over {where}, a great {event} began to stir. The memory of the last one was enough, and they left for the {region}.",
+      "When the signs over {where} warned of a looming {event}, they did not stop to weigh it. They remembered, and went into the {region}."
+    ],
+    "flee_memory_nearby": [
+      "Signs of a coming {event} showed over {where}. They remembered the last one, and were on the land next to it before it came.",
+      "Over {where}, a great {event} began to stir. The memory of the last one was enough, and they moved to the land next door.",
+      "When the signs over {where} warned of a looming {event}, they did not stop to weigh it. They remembered, and stepped out of its path."
+    ],
     "stay": [
       "Signs of a coming {event} showed over {where}, but they stayed to face it.",
       "Over {where}, a great {event} began to stir. They did not run, and braced for it.",
@@ -130,6 +152,20 @@
       "Again the signs of a coming {event} showed over {where}. They knew them now, and moved to the land next door.",
       "The {event} came back to {where}, and they crossed to the neighbouring land before it broke."
     ],
+    "flee_memory": [
+      "Once more a great {event} gathered over {where}. They had not forgotten the last one, and left for the {region} at the first sign.",
+      "The {event} came back to {where}. By now the leaving was in them, and they were in the {region} before it broke.",
+      "Again the signs of a coming {event} showed over {where}. They had seen them before, and went into the {region} at once.",
+      "The {event} gathered over {where} as it had before. They did not wait to learn what it would do, and left for the {region}.",
+      "Over {where}, another {event} began to stir. The old memory moved them, and they were in the {region} before it came."
+    ],
+    "flee_memory_nearby": [
+      "Once more a great {event} gathered over {where}. They had not forgotten the last one, and left its path at the first sign.",
+      "The {event} came back to {where}. By now the leaving was in them, and they were on the land next door before it broke.",
+      "Again the signs of a coming {event} showed over {where}. They had seen them before, and crossed to the land next to it at once.",
+      "The {event} gathered over {where} as it had before. They did not wait to learn what it would do, and stepped out of its way.",
+      "Over {where}, another {event} began to stir. The old memory moved them, and they were on the neighbouring land before it came."
+    ],
     "stay": [
       "Once more a great {event} gathered over {where}, and once more they stayed.",
       "Again the signs of a coming {event} showed over {where}. They knew them now, and did not run.",
@@ -147,9 +183,13 @@
       "The {event} came down on {where} after they had gone. The land they left took the blow, and they did not."
     ],
     "event_over_returned": [
-      "The {event} struck, and wore down at last. Those who had gone back lived through its end.",
+      "The {event} struck, and then it was over. Its end found them back in its path, and alive.",
       "The {event} broke and spent itself, and those who had returned outlasted it.",
-      "They had gone back into the path of the {event}. It ran its course, and they were still there."
+      "They had gone back into the path of the {event}. It ran its course, and they were still there.",
+      "The {event} over {where} lost its strength, and those who had gone back outlived it.",
+      "In the end the {event} left {where} quiet. The ones who had stepped back into its path were alive.",
+      "Over {where}, the {event} grew weaker and stopped. Those who had come back were there when it ended.",
+      "The {event} that lay over {where} thinned and was gone. The ones back in its path had held out."
     ],
     "event_survived": [
       "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",

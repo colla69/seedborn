@@ -1,16 +1,17 @@
-## One turn of a rival in a GameState: its populations live by the species' rules, then it
-## may spread and fight the species. The species' attacks on rivals are here too. It lives
-## beside GameState and not in it, since GameState is at its limit of lines.
+## One turn of a rival in a GameState: its populations live by the species' rules, and a
+## competitor fights the species where they share land. Its spread is its instinct, see
+## rival_instinct.gd. The species' attacks on rivals are here too. It lives beside
+## GameState and not in it, since GameState is at its limit of lines.
 ##
-##   RivalTurn.play(game, 0)  # rival 0 grows, shrinks, and may take a region
+##   RivalTurn.play(game, 0)  # rival 0 grows and shrinks
 extends RefCounted
 
 const FightRule := preload("res://src/game/fight_rule.gd")
-const SeedRng := preload("res://src/core/seed_rng.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
+const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
@@ -35,7 +36,6 @@ static func play(game: RefCounted, index: int) -> void:
 				held.erase(region_id)
 			else:
 				held[region_id] = next
-	_spread(game, index)
 
 
 ## A rival that shares regions with the species but has become its competitor, see
@@ -50,40 +50,15 @@ static func _fight_shared(game: RefCounted, index: int) -> void:
 	for region_id: int in shared:
 		var attackers: int = held[region_id]
 		held.erase(region_id)
-		_fight(game, index, region_id, attackers)
+		fight(game, index, region_id, attackers)
 
 
-## The simple seeded rule of a rival's spread: on RIVAL_SPREAD_PERCENT of turns, half of
-## its largest population, if it has SPREAD_MIN_POPULATION, goes to a neighbor that is open
-## to it and no rival holds, picked at random. A neighbor the species holds means a fight
-## for a competitor; a neighbour, see niche.gd, settles there beside the species.
-static func _spread(game: RefCounted, index: int) -> void:
-	var held: Dictionary = game.rivals[index]["populations"]
-	var source: int = game.NO_REGION
-	for region_id: int in held:
-		if source == game.NO_REGION or held[region_id] > held[source]:
-			source = region_id
-		elif held[region_id] == held[source] and region_id < source:
-			source = region_id
-	if source == game.NO_REGION or held[source] < game.SPREAD_MIN_POPULATION:
-		return
-	var spread_seed := SeedRng.derive(game.world_seed, "rivals")
-	var rng := SeedRng.new(SeedRng.derive(spread_seed, "spread:%d:%d" % [index, game.turn]))
-	if rng.next_range(1, 100) > game.RIVAL_SPREAD_PERCENT:
-		return
-	var targets: Array[int] = []
-	for neighbor: int in game.region_map.regions[source]["neighbors"]:
-		if is_open(game, index, neighbor) and game.rival_at(neighbor) == game.NO_RIVAL:
-			targets.append(neighbor)
-	if targets.is_empty():
-		return
-	var target: int = targets[rng.next_int(targets.size())]
-	var moving: int = PopulationScale.round_down(held[source] / 2.0)
-	held[source] -= moving
-	if not game.populations.has(target) or Niche.is_neighbour(game, index):
-		held[target] = moving
-		return
-	_fight(game, index, target, moving)
+## The rival's memory, an InstinctMemory kept in game.rivals[index]["memory"].
+static func memory_of(game: RefCounted, index: int) -> RefCounted:
+	var memory := InstinctMemory.new()
+	memory.owner = index
+	memory.keep_in(game.rivals[index].get_or_add("memory", {}))
+	return memory
 
 
 ## The species' spread from from_id into a rival's region to_id, for no evolution
@@ -111,6 +86,7 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 	outcome["stats"] = FightRule.species_attack_text(game, to_id)
 	game.contact.note_fight(game, outcome)
 	if won:
+		memory_of(game, index).note_loss(InstinctMemory.SPECIES)
 		game.rivals[index]["populations"].erase(to_id)
 		# In a shared land the species was there already, and those who came join them.
 		var there: int = game.populations.get(to_id, 0)
@@ -120,6 +96,7 @@ static func attack(game: RefCounted, from_id: int, to_id: int) -> bool:
 		var text := "Won %s from the %s: %s went" % [where, rival_name, game.grouped(moving)]
 		game._log(game.HISTORY_ACTION, text, to_id)
 		return true
+	game.memory.note_loss(index)
 	game.contact.fight_deaths[to_id] = game.contact.fight_deaths.get(to_id, 0) + moving
 	game.story.count_deaths(to_id, game.DEATH_RIVALS, moving)
 	# Not an action entry: the book tells each action as a step they took, and none did.
@@ -157,7 +134,7 @@ static func is_open(game: RefCounted, index: int, region_id: int) -> bool:
 
 
 ## The rival's attack with the moving population on the species' region, by FightRule.
-static func _fight(game: RefCounted, index: int, target: int, moving: int) -> void:
+static func fight(game: RefCounted, index: int, target: int, moving: int) -> void:
 	var rival_name: String = game.rivals[index]["name"]
 	var where: String = game._region_names[target]
 	var lost := FightRule.rival_wins(game, index, target)
@@ -166,8 +143,10 @@ static func _fight(game: RefCounted, index: int, target: int, moving: int) -> vo
 	outcome["stats"] = FightRule.rival_attack_text(game, index, target)
 	game.contact.note_fight(game, outcome)
 	if not lost:
+		memory_of(game, index).note_loss(InstinctMemory.SPECIES)
 		game._log(game.HISTORY_REGION, "Held %s against the %s" % [where, rival_name], target)
 		return
+	game.memory.note_loss(index)
 	var fight_deaths: Dictionary = game.contact.fight_deaths
 	fight_deaths[target] = fight_deaths.get(target, 0) + game.populations[target]
 	game.story.count_deaths(target, game.DEATH_RIVALS, game.populations[target])
