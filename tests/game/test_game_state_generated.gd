@@ -69,7 +69,7 @@ func test_the_way_out_hint_names_a_generated_opener() -> void:
 func test_a_rival_with_a_generated_opener_may_enter_its_biome() -> void:
 	var game := _game()
 	var rival: Dictionary = game.rivals[0]
-	var region: int = game.region_map.regions[rival["home"]]["neighbors"][0]
+	var region := _neighbor_of_another_biome(game, rival["home"])
 	game.opened_by = {}
 	game.tree.append(_made_up({"opens": [game.region_map.regions[region]["biome"]]}))
 	assert_true(not RivalTurn.is_open(game, 0, region), "open before the trait")
@@ -109,6 +109,15 @@ func _game(seed_value: int = 42) -> RefCounted:
 	# Only the made-up trait, so no generated trait of the game opens or protects too.
 	game.tree = game.tree.filter(func(entry: Dictionary) -> bool: return entry["tier"] == 0)
 	return game
+
+
+## A rival may always enter its home biome, so the test needs a neighbour of another one.
+static func _neighbor_of_another_biome(game: RefCounted, home: int) -> int:
+	var biome: String = game.region_map.regions[home]["biome"]
+	for neighbor: int in game.region_map.regions[home]["neighbors"]:
+		if game.region_map.regions[neighbor]["biome"] != biome:
+			return neighbor
+	return GameState.NO_REGION
 
 
 static func _made_up(effects: Dictionary) -> Dictionary:

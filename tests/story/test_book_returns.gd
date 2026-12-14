@@ -9,6 +9,9 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const TestBookStory := preload("res://tests/story/test_book_story.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
+## The beat of a land they first lived in, which a spread's patch can reach with no choice.
+const SETTLED_NEW_LAND := "region_new_kind"
+
 
 ## Seed 42 told "The volcano drove them onto the land next to it. Some of them went on into
 ## the Plains." though they woke in the Plains, and seed 36 "A few groups set out for the
@@ -92,16 +95,15 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
 		for entry: Dictionary in record:
-			# A spread patch (#410) or osmosis takes land with no choice in the record: seed
-			# 14 held a Plains that way, fled a drought there, and spread back into it on
-			# turn 35. A land the story told them gone from or lost was held.
+			# A spread patch (#410) or osmosis takes land with no choice in the record. A
+			# land the story told them gone from or lost was held.
 			if Narration.GONE_FACTS.has(entry.get("fact", "")):
 				held.append((entry["slots"]["where"] as String).trim_prefix("the "))
 			if Narration.REGION_GONE_FACTS.has(entry.get("fact", "")):
 				held.append(entry["slots"]["region"])
-			# Seed 11 seeped into the Shallows on turn 14 with no choice, as the new ground
-			# it reached told, fled it with the Plains on turn 15 and spread back on turn 17.
-			if entry["kind"] == Narration.RECORD_BEAT and entry["fact"] == "region_new_kind":
+			# A species can settle a land with no choice of its own, such as with the patch
+			# of a spread or by seeping in, flee it and come back: that is a return.
+			if entry["kind"] == Narration.RECORD_BEAT and entry["fact"] == SETTLED_NEW_LAND:
 				held.append(entry["slots"]["region"])
 			if entry["kind"] != Narration.RECORD_CHOICE:
 				continue
@@ -115,15 +117,11 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 				continue
 			var region: String = entry["slots"]["region"]
 			var label := "seed %d, turn %d" % [game.world_seed, entry["turn"]]
-			# Seed 12's spread on turn 15 spilled into a Highlands, which a flee left on that
-			# turn though it named only the Plains: the record names no such land, but the
-			# history's gains do.
-			var gained_before := _gained_before(game, entry["turn"])
-			if (
-				Narration.MOVE_CHOICES.has(entry["choice"])
-				and not held.has(region)
-				and not gained_before.has(region)
-			):
+			# Seeping in and spilling are told by no beat: seed 3 seeped into a Plains and
+			# fled it, and seed 12's spread spilled into a Highlands. The history logs every
+			# land gained.
+			var never_held := not held.has(region) and not _gained_before(game, entry).has(region)
+			if Narration.MOVE_CHOICES.has(entry["choice"]) and never_held:
 				new_steps += 1
 				assert_true(not entry["returning"], "%s: %s is no return" % [label, region])
 				assert_true(not _return_told_in_turn(record, entry), "%s: return told" % label)
@@ -135,6 +133,15 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 					assert_true(not back, "%s: %s" % [label, sentence["text"]])
 			held.append(region)
 	assert_true(new_steps > 0, "no step went into a new land")
+
+
+## The names of the lands the history logs as gained before the turn of the choice.
+static func _gained_before(game: RefCounted, choice: Dictionary) -> Array[String]:
+	var names: Array[String] = []
+	for line: Dictionary in game.history:
+		if line["kind"] == GameState.HISTORY_REGION and line["turn"] < choice["turn"]:
+			names.append((line["text"] as String).trim_prefix("Gained "))
+	return names
 
 
 ## Seed 175 has two Plains, the one it woke in and one the volcano found empty, so its
@@ -268,17 +275,6 @@ static func _return_told_in_turn(record: Array[Dictionary], choice: Dictionary) 
 				and e["slots"]["region"] == choice["slots"]["region"]
 			)
 	)
-
-
-## The names of the lands the history says they gained before the turn.
-static func _gained_before(game: RefCounted, turn: int) -> Array[String]:
-	var names: Array[String] = []
-	for line: Dictionary in game.history:
-		var text: String = line["text"]
-		if line["turn"] < turn and line["kind"] == GameState.HISTORY_REGION:
-			if text.begins_with("Gained "):
-				names.append(text.trim_prefix("Gained "))
-	return names
 
 
 static func _filled_lines(lines: Array, slots: Dictionary) -> Array[String]:

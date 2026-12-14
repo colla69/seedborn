@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 
 // The seed every test plays. A random planet can have a tree too short to scroll, and the
 // drag tests then fail at random. tests/ui/test_web_test_hook.gd checks this seed's tree.
-export const TEST_SEED = 42;
+export const TEST_SEED = 43;
 
 export async function openGame(page) {
   await page.goto(`index.html?test=1&seed=${TEST_SEED}`);
@@ -12,7 +12,7 @@ export async function openGame(page) {
   await expect.poll(async () => "IntroSkipButton" in (await state(page)).buttons).toBe(true);
   await tapButton(page, "IntroSkipButton");
   await expect.poll(async () => "IntroSkipButton" in (await state(page)).buttons).toBe(false);
-  // On the 64 × 40 map, seed 42 opens with no event choice, so no popup covers the map.
+  // On the 64 × 40 map, TEST_SEED opens with no event choice, so no popup covers the map.
   expect("StayButton" in (await state(page)).buttons).toBe(false);
 }
 

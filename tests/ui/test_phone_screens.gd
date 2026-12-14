@@ -430,6 +430,9 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		for target: int in game.region_map.regions.size():
 			var source: int = game.region_map.regions[target]["neighbors"][0]
 			game.populations = {source: 10}
+			# A finger taps only a field it sees. The view opens on the start region, and
+			# a field far from it can lie off the board.
+			board.focus(target)
 			board.region_tapped.emit(source)
 			board.region_tapped.emit(target)
 			var label := "seed %d, region %d" % [seed_value, target]
