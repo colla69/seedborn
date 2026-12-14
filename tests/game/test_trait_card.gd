@@ -6,6 +6,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const TraitCard := preload("res://src/game/trait_card.gd")
 const Story := preload("res://src/evolution/story.gd")
 
+const PREDATOR := "test_stalker"
+
 
 func test_chips_show_the_species_value_now_and_after_a_trait_with_a_downside() -> void:
 	var game := _game_with_tusks()
@@ -100,6 +102,74 @@ func test_the_lifespan_of_a_held_trait_shows_the_change_it_made() -> void:
 	assert_eq(TraitCard.lifespans(game, game.tree[1]), {"now": 190, "after": 190})
 
 
+func test_the_first_line_of_what_a_trait_does_names_its_kind_of_step() -> void:
+	var game := _game_with_forms()
+	var expected := {
+		"shell": "Grows: adds Shell to the body",
+		"plates": "Reshapes: Shell becomes Plates",
+		"armored_eye": "Fuses: Shell and Eye",
+	}
+	for id: String in expected:
+		var first: Dictionary = TraitCard.does(game, id)[0]
+		assert_eq(first["text"], expected[id], id)
+		assert_eq(first["glyph"], TraitCard.Glyph.LEADS, id)
+		assert_true(not first["warning"], id)
+
+
+func test_a_trait_with_upkeep_shows_an_upkeep_chip_in_the_warning_colour() -> void:
+	var game := _game_with_forms()
+	var screen := _open_screen(game)
+	_tap(screen, "plates")
+	var label: Label = screen.get_node("%Body/Chips/Upkeep").find_child("*", true, false)
+	assert_eq(label.text, "Upkeep +2")
+	assert_eq(label.get_theme_color("font_color"), TraitCard.WARNING_COLOR)
+	_tap(screen, "shell")
+	assert_true(not screen.get_node("%Body/Chips").has_node("Upkeep"), "no upkeep, no chip")
+	screen.free()
+
+
+func test_a_reshape_lists_the_stats_and_guards_it_loses_in_red() -> void:
+	var game := _game_with_forms()
+	game.unlocked.append("shell")
+	var losses := TraitCard.does(game, "plates").filter(
+		func(line: Dictionary) -> bool: return line["warning"]
+	)
+	var texts: Array = losses.map(func(line: Dictionary) -> String: return line["text"])
+	assert_eq(texts, ["−3 toughness", "−2 speed", "No longer sends the Test Stalker fleeing"])
+	assert_true(TraitCard.losses(game, game.tree[1]).is_empty(), "a grow step loses nothing")
+	# The chip's after leaves the shell out: 5 + 4, not 5 + 3 + 4.
+	var toughness: Dictionary = TraitCard.chips(game, game.tree[2])[0]
+	assert_eq(toughness, {"id": "toughness", "name": "Toughness", "now": 8, "after": 9})
+
+
+func test_a_reshape_keeps_a_guard_the_new_trait_also_gives() -> void:
+	var game := _game_with_forms()
+	game.tree[2]["protects"] = [PREDATOR]
+	game.unlocked.append("shell")
+	assert_eq(TraitCard.losses(game, game.tree[2]), ["−3 toughness", "−2 speed"] as Array[String])
+
+
+func test_a_reshaped_away_trait_says_what_it_became_and_cannot_be_evolved() -> void:
+	var game := _game_with_forms()
+	game.unlocked.append_array(["shell", "plates"])
+	var screen := _open_screen(game)
+	_tap(screen, "shell")
+	var text: String = screen.get_node("%SheetColumn").all_text()
+	assert_true(text.contains("Reshaped into Plates"), text)
+	assert_true(not text.contains(game.can_unlock("shell")), text)
+	assert_true(not screen.get_node("%UnlockButton").visible, "no Evolve")
+	screen.free()
+
+
+func test_a_fusion_needs_both_parents() -> void:
+	var game := _game_with_forms()
+	var screen := _open_screen(game)
+	_tap(screen, "armored_eye")
+	var text: String = screen.get_node("%SheetColumn").all_text()
+	assert_true(text.contains("After both: Shell and Eye"), text)
+	screen.free()
+
+
 func _expect_chip(chip: Control, now: String, after: String, color: Color) -> void:
 	var now_label: Label = chip.find_child("Now", true, false)
 	var after_label: Label = chip.find_child("After", true, false)
@@ -117,6 +187,32 @@ func _game_with_tusks() -> RefCounted:
 	game.tree = [root, tusks]
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1
+	return game
+
+
+## Root; shell grows from it and guards against PREDATOR; plates reshape the shell with
+## upkeep 2; eye grows from root; the armored eye fuses shell and eye.
+func _game_with_forms() -> RefCounted:
+	var game := GameState.new_game(42, true)
+	var root := _entry("root", 1, [])
+	var shell := _entry("shell", 2, ["root"])
+	shell["stats"] = {"toughness": 3, "speed": 2}
+	shell["protects"] = [PREDATOR]
+	var plates := _entry("plates", 3, ["shell"])
+	plates["stats"] = {"toughness": 4}
+	plates["step"] = "reshape"
+	plates["reshapes"] = "shell"
+	plates["upkeep"] = 2
+	var eye := _entry("eye", 2, ["root"])
+	eye["kind"] = "sense"
+	var armored_eye := _entry("armored_eye", 3, ["shell", "eye"])
+	armored_eye["fusion"] = true
+	game.tree = [root, shell, plates, eye, armored_eye]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	game.predator_kinds = {
+		PREDATOR: {"id": PREDATOR, "name": "Test Stalker", "protected_by": []},
+	}
 	return game
 
 

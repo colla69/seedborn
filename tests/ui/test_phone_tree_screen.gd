@@ -10,6 +10,7 @@ const TraitCard := preload("res://src/game/trait_card.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const SEEDS := 6
 
@@ -73,19 +74,24 @@ static func _longest_named_child(game: RefCounted) -> Dictionary:
 	return longest
 
 
-## The card at its tallest: a rare trait that changes every stat, with the longest
-## description, conditions, and all three lines on what it does. Its body scrolls
-## inside the sheet.
+## The card at its tallest: a rare reshape step with upkeep that changes every stat, with
+## the longest description, conditions, and every line on what it does, the red losses of
+## every stat and every predator guard among them. Its body scrolls inside the sheet.
 func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	var id := _make_tallest_card(game)
-	assert_eq(TraitCard.does(game, id).size(), 3, "every line on what it does")
+	var lines := TraitCard.does(game, id).map(func(line: Dictionary) -> String: return line["text"])
+	# The step, thrives, opens and closes, then a loss per stat and per predator.
+	var expected: int = 4 + TraitStats.ids().size() + game.predator_kinds.size()
+	assert_eq(lines.size(), expected, "every line on what it does: %s" % [lines])
+	assert_true(String(lines[0]).begins_with("Reshapes: "), lines[0])
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
 	await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
 	await Phone.lay_out()
+	assert_true(screen.get_node("%Body/Chips").has_node("Upkeep"), "the upkeep chip")
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	var sheet: Control = screen.get_node("%Sheet")
@@ -96,7 +102,8 @@ func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	phone.free()
 
 
-## Turns a tier 1 trait of game into the tallest card, and returns its id.
+## Turns a tier 1 trait of game into the tallest card, a reshape of the root, which gets
+## every stat and guards against every predator, and returns its id.
 static func _make_tallest_card(game: RefCounted) -> String:
 	var longest := ""
 	var chosen: Dictionary = {}
@@ -122,4 +129,14 @@ static func _make_tallest_card(game: RefCounted) -> String:
 	for stat_id: String in TraitStats.ids():
 		stats[stat_id] = 3
 	chosen[TraitStats.FIELD] = stats
+	var root: Dictionary = game.tree_index.entry(game.tree, chosen["after"][0])
+	var root_stats := {}
+	for stat_id: String in TraitStats.ids():
+		root_stats[stat_id] = 1
+	# Below the chosen trait's 3, so it still thrives somewhere.
+	root[TraitStats.FIELD] = root_stats
+	root["protects"] = game.predator_kinds.keys()
+	chosen[TraitCatalog.STEP] = TraitCatalog.RESHAPE
+	chosen[TraitCatalog.RESHAPES] = root["id"]
+	chosen[TraitCatalog.UPKEEP] = 3
 	return chosen["id"]
