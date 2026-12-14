@@ -5,6 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 
 const SEED := 42
+const GROWING_SEED := 7
 const SKIPS := 3
 
 
@@ -88,8 +89,10 @@ func test_last_skip_numbers_hold_until_the_skip_ends() -> void:
 	assert_eq(game.last_population_change, change, "mid-skip, the last skip's change shows")
 
 
+## Since the five-tier tree (#475), seed 42's start region stays at 1,300 in the first
+## step, so this test plays a seed whose start region grows.
 func test_shown_population_moves_from_this_step_to_the_next() -> void:
-	var game: RefCounted = GameState.new_game(SEED, false)
+	var game: RefCounted = GameState.new_game(GROWING_SEED, false)
 	var region_id: int = game.start_region
 	var clock: RefCounted = GameClock.new(game)
 	clock.advance(_step_seconds())

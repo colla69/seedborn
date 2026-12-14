@@ -91,7 +91,9 @@ func test_a_remembered_kind_is_fled_when_announced_with_no_choice() -> void:
 	assert_true(went != flights[0]["text"], flights[0]["text"])
 	assert_true(went.ends_with(" went"), went)
 	assert_true(total > 0)
+	# The refuge may have the name of the land they left, or another name.
 	var told := _choices_told(game, Flight.REMEMBERED)
+	told.append_array(_choices_told(game, Flight.REMEMBERED_NEARBY))
 	assert_eq(told.size(), 1, "the book tells the flight once")
 	assert_eq(told[0]["slots"]["event"], event_name.to_lower())
 

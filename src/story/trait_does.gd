@@ -32,6 +32,9 @@ static func _loaded() -> Dictionary:
 		for group: String in data["parts"]:
 			for part: Dictionary in data["parts"][group]:
 				_words["part:" + part["id"]] = part.get("does", "")
+		# A fusion trait names its fusion as its part.
+		for fusion: Dictionary in data["fusions"]:
+			_words["part:" + fusion["id"]] = fusion.get("does", "")
 		for material: Dictionary in data["materials"]:
 			_words["material:" + material["id"]] = material.get("does", "")
 	return _words

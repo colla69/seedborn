@@ -10,12 +10,13 @@ const BoxedIn := preload("res://tests/game/boxed_in.gd")
 ## The choice seed announces an event over its start region before the first turn. The
 ## scripted game makes it end on the turn it strikes.
 const EVENT_ENDS := 4
+const NEIGHBOR := "spread_neighbor"
 
 
 func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 	var game := _scripted_game()
 	var start: int = game.start_region
-	var neighbor := _neighbor(game)
+	var neighbor: int = game.get_meta(NEIGHBOR)
 	var event := ChoiceGame.event_name(ChoiceGame.new_game())
 	var history: Array[Dictionary] = game.history
 	for entry: Dictionary in [
@@ -28,7 +29,7 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(
 			4,
 			"action",
-			"Spread to %s: 2,000 went, 600 died on the way" % _name(game, neighbor),
+			"Spread to %s: 2,200 went, 600 died on the way" % _name(game, neighbor),
 			neighbor
 		),
 		_entry(4, "region", "Left %s" % _name(game, neighbor), neighbor),
@@ -38,7 +39,7 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(4, "evolve", "Unlocked %s for 5 EP" % _first_trait(game)["name"], -1),
 		_entry(EVENT_ENDS, "event", "%s ends" % event, -1),
 		_entry(EVENT_ENDS, "event", "Survivors: +4 EP", -1),
-		_entry(EVENT_ENDS, "points", "+6 EP: 2 base, 0 pressure, 4 survivors", -1),
+		_entry(EVENT_ENDS, "points", "+9 EP: 2 base, 0 pressure, 4 survivors, 3 records", -1),
 	]:
 		assert_true(history.has(entry), "missing %s" % entry)
 
@@ -85,8 +86,11 @@ func _scripted_game() -> RefCounted:
 	game.events[game.pending_choice]["end_turn"] = EVENT_ENDS
 	for turn: int in 3:
 		game.end_turn()
-	assert_true(game.spread(game.start_region, _neighbor(game)), "spread")
-	assert_true(game.move(_neighbor(game), game.start_region), "move")
+	# Rivals move later in the game, so the test reads the neighbor of the spread from here.
+	var neighbor := _neighbor(game)
+	game.set_meta(NEIGHBOR, neighbor)
+	assert_true(game.spread(game.start_region, neighbor), "spread")
+	assert_true(game.move(neighbor, game.start_region), "move")
 	assert_true(game.unlock(_first_trait(game)["id"]), "unlock")
 	for turn: int in 4:
 		game.end_turn()
