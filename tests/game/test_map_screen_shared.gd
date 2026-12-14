@@ -106,6 +106,21 @@ func test_the_menu_fights_for_a_competitors_region() -> void:
 	screen.free()
 
 
+## A heading on a hex a competitor holds can still be stopped, beside the Fight, so it never
+## pulls for good.
+func test_a_heading_a_competitor_holds_can_still_be_stopped() -> void:
+	var game := _competitor_game()
+	game.set_heading(RIVAL_REGION)
+	var screen := _open_on(game, RIVAL_REGION)
+	var head: Button = screen.get_node("%HeadChoice")
+	assert_true(screen.get_node("%FightChoice").visible, "Fight")
+	assert_true(head.visible, "and a way to stop")
+	assert_eq(head.text, "Stop heading")
+	head.pressed.emit()
+	assert_eq(game.heading, GameState.NO_REGION)
+	screen.free()
+
+
 ## The species' niche, then the rival's, as short names: "… vs …".
 func _niches(game: RefCounted) -> String:
 	var species := Niche.of(TraitStats.of(game.species_traits()))

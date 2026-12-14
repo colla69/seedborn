@@ -443,7 +443,8 @@ func _on_region_tapped(region_id: int) -> void:
 		_target = region_id
 	elif _game.populations.has(region_id) and region_id != _selected:
 		_selected = region_id
-	elif _is_free(region_id):
+	elif _is_free(region_id) or region_id == _game.heading:
+		# The heading can always be stopped, even once a rival holds its hex.
 		_target = region_id
 	else:
 		_selected = -1
@@ -851,14 +852,13 @@ func _show_selection() -> void:
 	if _target < 0:
 		_menu.hide()
 		return
-	var fight: bool = Niche.competitor_at(_game, _target)
-	_head_choice.visible = not fight
+	var fight: bool = _selected >= 0 and _is_fight_target(_target)
+	_head_choice.visible = not Niche.competitor_at(_game, _target) or _target == _game.heading
+	_head_choice.text = STOP_HEADING_TEXT if _target == _game.heading else HEAD_TEXT
 	_fight_choice.visible = fight
 	if fight:
 		_fight_choice.disabled = not _game.can_spread(_selected, _target)
 		_fight_choice.text = "Fight\n%s" % _fight_detail()
-	else:
-		_head_choice.text = STOP_HEADING_TEXT if _target == _game.heading else HEAD_TEXT
 	_show_warning_on_fight()
 	_menu.show()
 	_place_menu()
@@ -949,7 +949,11 @@ func _is_fight_target(region_id: int) -> bool:
 
 ## A hex the species could head for: none of it lives there and no rival competes for it.
 func _is_free(region_id: int) -> bool:
-	return not _game.populations.has(region_id) and not Niche.competitor_at(_game, region_id)
+	return (
+		_game.is_open(region_id)
+		and not _game.populations.has(region_id)
+		and not Niche.competitor_at(_game, region_id)
+	)
 
 
 func _region_info(region_id: int) -> String:

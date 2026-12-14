@@ -430,6 +430,9 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		var menu: Control = screen.get_node("%ActionMenu")
 		var top_bar: Control = screen.get_node("%TopBar")
 		for target: int in game.region_map.regions.size():
+			# A closed hex opens no menu: the species could never head there.
+			if not game.is_open(target):
+				continue
 			var source: int = game.region_map.regions[target]["neighbors"][0]
 			game.populations = {source: 10}
 			# A finger taps only a field it sees. The view opens on the start region, and

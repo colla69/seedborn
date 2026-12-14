@@ -148,9 +148,33 @@ func test_each_mood_button_sets_the_mood_and_one_is_pressed_at_a_time() -> void:
 
 
 ## A hex none of the species lives on and no rival competes for.
+## A closed hex offers no Head here: the species could never get there.
+func test_a_closed_hex_offers_no_head_here() -> void:
+	var game := GameState.new_game(42, true)
+	game.populations = {7: 1000}
+	var closed := _first_hex(game, func(id: int) -> bool: return not game.is_open(id))
+	assert_true(closed >= 0, "seed 42 has a closed hex")
+	var screen := _open_screen(game)
+	screen.get_node("%Board").region_tapped.emit(closed)
+	assert_true(not screen.get_node("%ActionMenu").visible, "no menu, so no Head here")
+	screen.free()
+
+
 func _free_hex(game: RefCounted) -> int:
+	return _first_hex(
+		game,
+		func(id: int) -> bool:
+			return (
+				game.is_open(id)
+				and not game.populations.has(id)
+				and not Niche.competitor_at(game, id)
+			)
+	)
+
+
+func _first_hex(game: RefCounted, wanted: Callable) -> int:
 	for id: int in game.region_map.regions.size():
-		if not game.populations.has(id) and not Niche.competitor_at(game, id):
+		if wanted.call(id):
 			return id
 	return -1
 
@@ -160,6 +184,10 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	var neighbors: Array[int] = RegionMap.neighbors_of(7)
 	game.populations = {7: 1000}
 	game.evolution_points = 3
+	# The menu opens only on open hexes: give the neighbors the home biome.
+	var home_biome: String = game.region_map.regions[game.start_region]["biome"]
+	for id: int in neighbors:
+		game.region_map.regions[id]["biome"] = home_biome
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
 	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
