@@ -2,7 +2,8 @@
 ## decides where props stand and what role they play; the planet decides what they are and
 ## their colours. Growth on plains and dust desert comes from the planet's geology, the
 ## sea's props from its liquid, and the other biomes keep their shapes on every planet.
-## The props of one hex stand as one group on a ring around its centre. Each prop is a few
+## The props of one hex stand as one group on a ring around its centre, except on a grown
+## plains hex, where a dense stand covers the whole hex. Each prop is a few
 ## flat polygons: a lit face and a shaded face split by MapLight, and a soft shadow toward
 ## the bottom right, which sea props do not cast. A sea rock stands in foam instead.
 ##
@@ -14,6 +15,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const MapLight := preload("res://src/render/map_light.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const Planet := preload("res://src/world/planet.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
 
 const MAX_PROPS := 3
 ## Props stand in this ring, in hex radii from the centre, so they never cover the
@@ -29,6 +31,24 @@ const MIN_GAP := 0.3
 ## A prop's size, in hex radii: the height of a tall prop.
 const SIZE_MIN := 0.32
 const SIZE_MAX := 0.5
+
+## A plains hex is grown when the mean of its stand value and its neighbours' values, each
+## from 0 to STAND_VALUES - 1, is at least STAND_THRESHOLD. The mean makes grown hexes
+## come in stands that span several hexes.
+const STAND_VALUES := 1000
+const STAND_THRESHOLD := 520
+## A grown hex holds this many growth props, spread over the whole hex.
+## Their sizes run from SIZE_MIN to SIZE_MAX, as on any other hex.
+const GROWN_MIN := 6
+const GROWN_MAX := 9
+## The closest two props of a grown hex may stand, in hex radii.
+const GROWN_GAP := 0.3
+## Places a grown hex tries before it settles for fewer props than it drew.
+const GROWN_TRIES := 400
+## A grown prop's base is drawn on a grid of this many steps across the hex.
+const GROWN_GRID := 101
+## Half a hex's width, from its centre to a side, in hex radii.
+const HALF_WIDTH := MapPlane.SQRT3 / 2.0
 
 const GROWTH := "growth"
 ## Biome → its prop role: GROWTH, "sea", or the one kind it always shows.
@@ -244,6 +264,8 @@ static func props(
 	var role: String = ROLES.get(biome, "")
 	if role == "" or (role == "sea" and not SEA_KINDS.has(planet.liquid)):
 		return found
+	if biome == "plains" and grown(world_seed, region_id):
+		return _grown_props(world_seed, region_id, planet)
 	var rng := SeedRng.new(SeedRng.derive(SeedRng.derive(world_seed, "props"), str(region_id)))
 	var count := mini(rng.next_int(MAX_PROPS + 1), MAX_BY_BIOME.get(biome, MAX_PROPS))
 	var group := rng.next_int(360)
@@ -263,9 +285,66 @@ static func props(
 			prop["kind"] = SEA_KINDS[planet.liquid][step % 2]
 		else:
 			prop["kind"] = role
-		if _fits(prop, found):
+		if _apart(prop, found, MIN_GAP):
 			found.append(prop)
 	return found
+
+
+## Whether a plains hex stands in a stand of growth: the mean of its own stand value and
+## its neighbours' is at least STAND_THRESHOLD. Only plains use it.
+static func grown(world_seed: int, region_id: int) -> bool:
+	var stands := SeedRng.derive(world_seed, "stands")
+	var total := _stand_value(stands, region_id)
+	var count := 1
+	for side: int in 6:
+		var across := MapPlane.neighbour_across(region_id, side)
+		if across >= 0:
+			total += _stand_value(stands, across)
+			count += 1
+	return total >= STAND_THRESHOLD * count
+
+
+static func _stand_value(stands: int, region_id: int) -> int:
+	return SeedRng.new(SeedRng.derive(stands, str(region_id))).next_int(STAND_VALUES)
+
+
+## GROWN_MIN to GROWN_MAX growth props over the whole hex, apart and inside its edge, in
+## the order to draw them: from the top of the screen down, so lower ones stand in front.
+static func _grown_props(world_seed: int, region_id: int, planet: Planet) -> Array[Dictionary]:
+	var label := SeedRng.derive(world_seed, "stand_props")
+	var rng := SeedRng.new(SeedRng.derive(label, str(region_id)))
+	var wanted := rng.next_range(GROWN_MIN, GROWN_MAX)
+	var found: Array[Dictionary] = []
+	for _try: int in GROWN_TRIES:
+		if found.size() >= wanted:
+			break
+		var grid := Vector2(rng.next_int(GROWN_GRID), rng.next_int(GROWN_GRID))
+		var step := rng.next_int(STEPS)
+		var material: String = rng.pick(planet.geology)
+		var prop := {
+			"at": grid / float(GROWN_GRID - 1) * 2.0 - Vector2.ONE,
+			"size": lerpf(SIZE_MIN, SIZE_MAX, step / float(STEPS - 1)),
+			"material": material,
+			"kind": GROWTH_KINDS[material][step % 2],
+		}
+		if _inside_hex(prop) and _apart(prop, found, GROWN_GAP):
+			found.append(prop)
+	found.sort_custom(_higher_first)
+	return found
+
+
+static func _higher_first(a: Dictionary, b: Dictionary) -> bool:
+	return (a["at"] as Vector2).y < (b["at"] as Vector2).y
+
+
+## Whether every point of a prop's outline lies inside a pointy-top hex of radius 1.
+static func _inside_hex(prop: Dictionary) -> bool:
+	for point: Vector2 in SHAPES[prop["kind"]]:
+		var spot: Vector2 = prop["at"] + point * prop["size"]
+		var across := absf(spot.x)
+		if across > HALF_WIDTH or across / MapPlane.SQRT3 + absf(spot.y) > 1.0:
+			return false
+	return true
 
 
 ## Draws one prop of a hex at center with the given radius. palettes is
@@ -316,9 +395,9 @@ static func lit_color(color: Color) -> Color:
 	return color.lightened(LIT)
 
 
-static func _fits(prop: Dictionary, others: Array[Dictionary]) -> bool:
+static func _apart(prop: Dictionary, others: Array[Dictionary], gap: float) -> bool:
 	for other: Dictionary in others:
-		if (prop["at"] as Vector2).distance_to(other["at"]) < MIN_GAP:
+		if (prop["at"] as Vector2).distance_to(other["at"]) < gap:
 			return false
 	return true
 
