@@ -30,7 +30,7 @@ const TURNED_COMPETITOR := "turned_competitor"
 const KIN_CHANGED := "kin_changed"
 ## Each fact's history text, with the rival's name.
 const HISTORY := {
-	KIN_CHANGED: "Met the %s again, changed",
+	KIN_CHANGED: "Saw the %s change",
 	NEIGHBOUR_MET: "Met the %s as neighbours",
 	SHARED: "Shared land with the %s",
 	BOND_FORMED: "Bonded with the %s",

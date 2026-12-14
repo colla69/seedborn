@@ -122,6 +122,7 @@ func test_kin_met_after_they_evolved_are_told_once() -> void:
 	)
 	assert_eq(moments.size(), 1)
 	assert_eq(moments[0]["slots"], {"rival": "Test Shells", "trait": "Bone Plates"})
+	assert_eq(game.history.back()["text"], "Saw the Test Shells change", "tells no new meeting")
 	game.ties.check(game)
 	assert_true(not _facts(game).has(RivalTies.KIN_CHANGED), "told once")
 	game.ties.put_back(0, RivalTies.KIN_CHANGED)
