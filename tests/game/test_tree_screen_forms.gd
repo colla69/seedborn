@@ -30,12 +30,14 @@ func test_a_tier_without_traits_takes_no_column() -> void:
 
 
 func test_a_fusion_gets_a_line_from_each_parent_in_its_colour() -> void:
-	var game := _game_with([
-		_entry("root", 0, []),
-		_entry("fin", 1, ["root"]),
-		_entry("eye", 1, ["root"], "sense"),
-		_fusion("seeing_fin", 2, ["fin", "eye"]),
-	])
+	var game := _game_with(
+		[
+			_entry("root", 0, []),
+			_entry("fin", 1, ["root"]),
+			_entry("eye", 1, ["root"], "sense"),
+			_fusion("seeing_fin", 2, ["fin", "eye"]),
+		]
+	)
 	var screen := _open_screen(game)
 	assert_eq(screen._parents["seeing_fin"], ["fin", "eye"] as Array[String])
 	var band: Color = TreeScreen.BAND_COLORS["body"]

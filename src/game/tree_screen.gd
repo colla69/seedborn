@@ -75,7 +75,7 @@ const BANNER_TEXT_COLOR := Color("1c2129")
 const STRIPE_WIDTH := 6
 const NODE_CORNER := 10
 ## Right of the last column: room for the "or" of a pair in that column.
-const RIGHT_MARGIN := 32.0
+const RIGHT_MARGIN := 2 * OR_REACH + 1
 ## The theme type variation of a trait node, which gives its font size.
 const NODE_THEME_TYPE := &"SmallButton"
 const SIDE_PADDING := 8
@@ -105,12 +105,15 @@ const DIM_MODULATE := Color(1, 1, 1, 0.3)
 ## Lanes move closer when more of them have to fit into a gap.
 const LANE_START := 8.0
 const LANE_GAP := 12.0
-## The "or" mark of a trait with an opposite: a circle on its top right corner, half out of
-## the node, so it reads however far apart the two traits stand.
+## The "or" mark of a trait with an opposite: a circle just right of the node, below the
+## lines that leave it, so it reads however far apart the two traits stand. Inside the node
+## it would cover the stat line or the ground mark.
 const EXCLUSIVE_COLOR := Color("ff9f43")
 const EXCLUSIVE_WIDTH := TraitMarks.BADGE_RING_WIDTH
-const OR_RADIUS := 16.0
+const OR_RADIUS := 15.0
 const OR_FONT_SIZE := 15
+## How far the "or" mark reaches from its center, its ring included.
+const OR_REACH := OR_RADIUS + EXCLUSIVE_WIDTH / 2
 ## A reshape line is dashed: the parent turns into the child.
 const RESHAPE_DASH := 12.0
 ## The "+" where the two lines of a fusion meet it, on its left side.
@@ -599,7 +602,7 @@ func _fit_lanes() -> float:
 	var count := 1
 	for child_id: String in _lanes:
 		count = maxi(count, int(_lanes[child_id]) + 1)
-	var room := COLUMN_GAP - LANE_START - OR_RADIUS - 2 * EXCLUSIVE_WIDTH
+	var room := COLUMN_GAP - LANE_START - 2 * OR_REACH - EXCLUSIVE_WIDTH
 	return minf(LANE_GAP, room / maxi(count - 1, 1))
 
 
@@ -902,14 +905,14 @@ func _draw_marks(layer: Control) -> void:
 			_draw_fusion_mark(layer, id)
 
 
-## The center of the trait's "or" mark, on its top right corner, or Vector2.INF for a trait
-## without an opposite in the tree.
+## The center of the trait's "or" mark, just right of its lower half, or Vector2.INF for a
+## trait without an opposite in the tree.
 func or_mark_center(trait_id: String) -> Vector2:
 	var opposites: Array = _entries[trait_id].get("excludes", [])
 	if not opposites.any(func(other_id: String) -> bool: return _buttons.has(other_id)):
 		return Vector2.INF
 	var rect := (_buttons[trait_id] as Button).get_rect()
-	return Vector2(rect.end.x, rect.position.y)
+	return Vector2(rect.end.x + OR_REACH, rect.end.y - OR_REACH)
 
 
 ## The center of the "+" where the two lines of a fusion meet it, on its left side, or

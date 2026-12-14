@@ -106,9 +106,7 @@ func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
 			var left: float = (canvas.get_node(NodePath(id)) as Button).position.x
 			var x: float = screen.lane_x(id)
 			# The "or" marks of the column to the left reach into this gap too.
-			var or_mark := (
-				left - TreeScreen.COLUMN_GAP + TreeScreen.OR_RADIUS + TreeScreen.EXCLUSIVE_WIDTH
-			)
+			var or_mark := left - TreeScreen.COLUMN_GAP + 2 * TreeScreen.OR_REACH
 			if left > 0:
 				assert_true(x < left and x > or_mark, "seed %d: %s at %f" % [seed_value, id, x])
 			xs[id] = x
@@ -133,9 +131,20 @@ func test_both_traits_of_a_pair_get_an_or_mark_for_20_seeds() -> void:
 			var center: Vector2 = screen.or_mark_center(id)
 			assert_eq(center != Vector2.INF, paired, "seed %d: %s" % [seed_value, id])
 			if paired:
-				var corner := (canvas.get_node(NodePath(id)) as Button).get_rect()
-				assert_eq(center, Vector2(corner.end.x, corner.position.y), id)
+				var rect := (canvas.get_node(NodePath(id)) as Button).get_rect()
+				_expect_or_mark_clear(canvas, rect, center, "seed %d: %s" % [seed_value, id])
 		screen.free()
+
+
+## The "or" mark lies outside the node, so it covers neither its stat line nor its marks,
+## below the lines that leave the node's right side, and on the canvas.
+func _expect_or_mark_clear(canvas: Control, node: Rect2, center: Vector2, label: String) -> void:
+	var reach := Vector2(TreeScreen.OR_REACH, TreeScreen.OR_REACH)
+	var mark := Rect2(center - reach, reach * 2)
+	assert_true(mark.position.x >= node.end.x, "%s: over the node" % label)
+	var line_bottom := node.get_center().y + TreeScreen.OPEN_LINE["width"] / 2
+	assert_true(mark.position.y > line_bottom, "%s: over the lines" % label)
+	assert_true(mark.end.x <= canvas.custom_minimum_size.x, "%s: off the canvas" % label)
 
 
 func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
