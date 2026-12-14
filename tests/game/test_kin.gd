@@ -4,6 +4,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const KinEvolution := preload("res://src/game/kin_evolution.gd")
 const Split := preload("res://src/game/split.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const RivalTies := preload("res://src/game/rival_ties.gd")
+const MomentBeats := preload("res://src/story/moment_beats.gd")
 
 const SPLIT_TURN := 4
 
@@ -90,6 +92,42 @@ func test_a_kin_evolving_never_splits() -> void:
 	KinEvolution.evolve(game, 0)
 	assert_true(not game.split.waits(), "no split")
 	assert_eq(game.rivals.size(), 1)
+
+
+func test_kin_met_after_they_evolved_are_told_once() -> void:
+	var game := _world()
+	var home: int = game.rivals[0]["home"]
+	game.populations = {game.region_map.regions[home]["neighbors"][0]: 100}
+	game.ties.check(game)
+	assert_true(not _facts(game).has(RivalTies.KIN_CHANGED), "not before they evolve")
+	game.tree = game.tree.filter(
+		func(entry: Dictionary) -> bool: return entry["id"] in ["seed", "shell", "plates"]
+	)
+	KinEvolution.evolve(game, 0)
+	game.ties.check(game)
+	var moments: Array = game.ties.take_untold().filter(
+		func(m: Dictionary) -> bool: return m["fact"] == RivalTies.KIN_CHANGED
+	)
+	assert_eq(moments.size(), 1)
+	assert_eq(moments[0]["slots"], {"rival": "Test Shells", "trait": "Bone Plates"})
+	game.ties.check(game)
+	assert_true(not _facts(game).has(RivalTies.KIN_CHANGED), "told once")
+	game.ties.put_back(0, RivalTies.KIN_CHANGED)
+	var beats: Array[Dictionary] = MomentBeats.of(game.narration, game)
+	var kin_beats := beats.filter(
+		func(b: Dictionary) -> bool: return b["thread"] == MomentBeats.KIN_THREAD
+	)
+	assert_eq(kin_beats.size(), 1, str(beats))
+	assert_true(String(kin_beats[0]["text"]).contains("Test Shells"), str(kin_beats[0]))
+	assert_true(_names_no_slot(kin_beats[0]), str(kin_beats[0]))
+
+
+func _facts(game: RefCounted) -> Array:
+	return game.ties.take_untold().map(func(m: Dictionary) -> String: return m["fact"])
+
+
+func _names_no_slot(beat: Dictionary) -> bool:
+	return not String(beat["text"]).contains("{")
 
 
 ## A game with a handmade tree and one kin, split off at SPLIT_TURN, holding Chalk Shell
