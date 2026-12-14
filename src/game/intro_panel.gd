@@ -31,9 +31,9 @@ const PAGES: Array[Dictionary] = [
 		"title": "Time runs",
 		"text":
 		(
-			"Time runs on its own. While the years pass, your species is born, eats and "
-			+ "dies, and spreads by itself from hex to hex.\n\n"
-			+ "The buttons at the bottom pause time or run it at 1×, 5× or 10×. "
+			"Time runs on its own. Your species is born, eats, dies and spreads from hex "
+			+ "to hex by itself.\n\n"
+			+ "The buttons at the bottom set the speed: Pause, 1×, 5× or 10×. "
 			+ "When the game asks you to choose, time stops until you answer."
 		),
 		"hexes": [],
@@ -42,9 +42,9 @@ const PAGES: Array[Dictionary] = [
 		"title": "Home",
 		"text":
 		(
-			"Your species starts on land that suits it, and every hex of that land is open "
+			"Your species starts on land that suits it. Every hex of that land is open "
 			+ "to it.\n\n"
-			+ "A dark hex is closed: a land your species cannot live in yet. "
+			+ "A dark hex is closed: your species cannot live there yet. "
 			+ "Tap it to see which trait opens it.\n\n"
 			+ "You start with enough EP for a first trait."
 		),
@@ -58,7 +58,7 @@ const PAGES: Array[Dictionary] = [
 		"title": "Steering",
 		"text":
 		(
-			"Pick a mood under the map: Expand claims land fast, Settle spreads slowly, "
+			"Pick a mood under the map. Expand claims land fast. Settle spreads slowly. "
 			+ "Hold stays put, even on bad land.\n\n"
 			+ "Tap a free hex, then press Head here: your species leans that way."
 		),
@@ -68,12 +68,12 @@ const PAGES: Array[Dictionary] = [
 		"title": "Evolving",
 		"text":
 		(
-			"You earn evolution points, EP, as time runs: a little from your land, more "
-			+ "where life is hard, more for each event you live through, and a few each "
-			+ "time your numbers reach a new record.\n\n"
+			"You earn evolution points, EP, as time runs. A little comes from your land, "
+			+ "more from hard places. Each event you live through adds more, and each new "
+			+ "record in your numbers adds a few.\n\n"
 			+ "Now and then a spark shines on your land. Tap it for EP.\n\n"
-			+ "Tap Evolve to spend EP in the skill tree. Each trait helps your species in "
-			+ "some lands, and some open closed ones."
+			+ "Tap Evolve to spend EP in the skill tree. Each trait helps in some lands, "
+			+ "and some traits open closed ones."
 		),
 		"hexes": [{"caption": "Spark", "mark": "Spark"}],
 	},
@@ -82,11 +82,10 @@ const PAGES: Array[Dictionary] = [
 		"text":
 		(
 			"Events strike the land. A banner warns of each one before it comes. When one "
-			+ "is about to hit your species, a card asks: flee, or stay and hold the "
-			+ "ground.\n\n"
+			+ "is about to hit your species, a card asks: flee, or stay?\n\n"
 			+ "Predators eat part of your population in their hex. "
-			+ "Rivals, other life of this world, take land too. To fight one, tap your hex "
-			+ "next to it, then its hex, then Fight.\n\n"
+			+ "Rivals are other life on this world, and they take land too. "
+			+ "To fight one, tap your hex next to it, then its hex, then Fight.\n\n"
 			+ "When the last of your species dies, the story ends."
 		),
 		"hexes":
@@ -101,7 +100,7 @@ const PAGES: Array[Dictionary] = [
 		"title": "Finding your way",
 		"text":
 		(
-			"The lightbulb at the top answers what is happening and why. The Map guide "
+			"The lightbulb at the top tells you what is happening and why. The Map guide "
 			+ "explains every mark on the map.\n\n"
 			+ "Pinch out to see the whole planet. The find button brings the map back to "
 			+ "your species."
