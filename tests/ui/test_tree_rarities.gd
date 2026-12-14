@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const TraitMarks := preload("res://src/game/trait_marks.gd")
 
 const SEEDS := 6
 
@@ -32,8 +33,8 @@ func test_the_tree_screen_marks_rarities_on_a_phone() -> void:
 				rare_id = entry["id"]
 		if rare_id != "":
 			marked += 1
-			var corner := TreeScreen.RARE_MARK_RADIUS * 2.8
-			var ground_left := TreeScreen.NODE_SIZE.x - TreeScreen.GROUND_MARK_RADIUS * 2.6
+			var corner := TraitMarks.RARE_RADIUS * 2.8
+			var ground_left := TreeScreen.NODE_SIZE.x - TraitMarks.GROUND_RADIUS * 2.6
 			assert_true(corner < ground_left, "the rarity and ground marks overlap")
 			assert_true(corner < TreeScreen.NODE_SIZE.y, "the rarity mark leaves the node")
 			await _open_sheet(screen, rare_id)

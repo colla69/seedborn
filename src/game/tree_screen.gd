@@ -3,8 +3,8 @@
 ## branches under each other. The traits stand in bands by kind, Body, Senses and
 ## Metabolism, each under a heading. The map pans both ways. On a screen too narrow for all
 ## columns, such as a phone, the seed of life stands in a row of its own above the tier 1
-## traits instead, its lines run down a trunk left of them, and the map fits the width and
-## scrolls only up and down. Tap a trait and it lights up with every trait that leads to it
+## traits instead, its lines run down a trunk left of them, and a map that then fits the
+## width scrolls only up and down. Tap a trait and it lights up with every trait that leads to it
 ## and every trait it opens, while the rest dims, and a sheet slides up over the bottom of
 ## the map: the trait's card, src/game/trait_card.gd, which shows what the trait does and
 ## evolves it. Close,
@@ -34,6 +34,8 @@ const TraitCard := preload("res://src/game/trait_card.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const Forms := preload("res://src/game/forms.gd")
+const TraitMarks := preload("res://src/game/trait_marks.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
@@ -73,7 +75,7 @@ const BANNER_TEXT_COLOR := Color("1c2129")
 const STRIPE_WIDTH := 6
 const NODE_CORNER := 10
 ## Right of the last column: room for the "or" of a pair in that column.
-const RIGHT_MARGIN := 32.0
+const RIGHT_MARGIN := 2 * OR_REACH + 1
 ## The theme type variation of a trait node, which gives its font size.
 const NODE_THEME_TYPE := &"SmallButton"
 const SIDE_PADDING := 8
@@ -103,13 +105,22 @@ const DIM_MODULATE := Color(1, 1, 1, 0.3)
 ## Lanes move closer when more of them have to fit into a gap.
 const LANE_START := 8.0
 const LANE_GAP := 12.0
+## The "or" mark of a trait with an opposite: a circle just right of the node, below the
+## lines that leave it, so it reads however far apart the two traits stand. Inside the node
+## it would cover the stat line or the ground mark.
 const EXCLUSIVE_COLOR := Color("ff9f43")
-const EXCLUSIVE_WIDTH := 3.0
-const EXCLUSIVE_DASH := 12.0
-## How far right of a column the line between two exclusive traits in it runs down.
-const PAIR_SIDE_OFFSET := 8.0
-const OR_RADIUS := 20.0
-const OR_FONT_SIZE := 17
+const EXCLUSIVE_WIDTH := TraitMarks.BADGE_RING_WIDTH
+const OR_RADIUS := 15.0
+const OR_FONT_SIZE := 15
+## How far the "or" mark reaches from its center, its ring included.
+const OR_REACH := OR_RADIUS + EXCLUSIVE_WIDTH / 2
+## A reshape line is dashed: the parent turns into the child.
+const RESHAPE_DASH := 12.0
+## The "+" where the two lines of a fusion meet it, on its left side.
+const FUSION_MARK_RADIUS := 11.0
+const FUSION_MARK_FONT_SIZE := 18
+## A trait reshaped away by a held trait: its unlocked look, faded, as the part is gone.
+const RESHAPED_MODULATE := Color(1, 1, 1, 0.5)
 ## The details sheet is as tall as its content, up to 60% of the 1280 px screen. Longer
 ## text scrolls inside it. The map has this much room below its last row, so that any
 ## trait can scroll up above the open sheet.
@@ -157,15 +168,6 @@ const LOOKS := {
 }
 const SELECTED_BORDER := 4
 const STRIKE_WIDTH := 3.0
-## A small hex in the top right corner of a trait that opens closed ground on the map.
-const GROUND_MARK_COLOR := Color("ffe14d")
-const GROUND_MARK_RADIUS := 9.0
-## A small diamond in the top left corner of a rarity, a handwritten trait.
-const RARE_MARK_COLOR := Color("c9a2ff")
-const RARE_MARK_RADIUS := 8.0
-## A small triangle pointing down in the top middle of a trait the story said is fading.
-const DRIFT_MARK_COLOR := Color("ff9a5c")
-const DRIFT_MARK_RADIUS := 8.0
 
 var _game: RefCounted
 var _selected := ""
@@ -252,7 +254,7 @@ func _ready() -> void:
 	pairs.name = "Pairs"
 	pairs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pairs.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pairs.draw.connect(_draw_exclusive_pairs.bind(pairs))
+	pairs.draw.connect(_draw_marks.bind(pairs))
 	# An internal child at the back is drawn after, so above, every button.
 	_canvas.add_child(pairs, false, Node.INTERNAL_MODE_BACK)
 	var tree_drag: Node = DragScroll.attach(_scroll)
@@ -545,16 +547,19 @@ func _wants_narrow() -> bool:
 	for cell: Vector2i in _cells.values():
 		columns = maxi(columns, cell.x + 1)
 	var wide_width := columns * NODE_SIZE.x + (columns - 1) * COLUMN_GAP + RIGHT_MARGIN
+	return _room_x() < wide_width
+
+
+## The width the map has on the screen.
+func _room_x() -> float:
 	var sides := (
 		_margin.get_theme_constant("margin_left") + _margin.get_theme_constant("margin_right")
 	)
-	return get_viewport_rect().size.x - sides < wide_width
+	return get_viewport_rect().size.x - sides
 
 
 func _place_nodes() -> void:
 	_narrow = _wants_narrow()
-	# A narrow map fits the width of the screen, so it scrolls only up and down.
-	_scroll.set_meta(PAN_META, not _narrow)
 	var tops := _row_tops(_cells)
 	var root_room := NODE_SIZE.y + ROW_GAP if _narrow else 0.0
 	var far_corner := Vector2.ZERO
@@ -578,6 +583,10 @@ func _place_nodes() -> void:
 		heading.position = Vector2(heading_x, top + BANNER_MARGIN)
 		heading.size = Vector2(far_corner.x - heading_x, HEADING_HEIGHT - 2 * BANNER_MARGIN)
 	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, MAX_SHEET_HEIGHT)
+	# A narrow map that fits the width of the screen scrolls only up and down. One of more
+	# tiers than fit, even with the root above them, still pans.
+	var pans := not _narrow or _canvas.custom_minimum_size.x > _room_x()
+	_scroll.set_meta(PAN_META, pans)
 	if _sticky != null:
 		_show_sticky_heading()
 
@@ -588,13 +597,13 @@ func lane_x(child_id: String) -> float:
 	return left - LANE_START - _lane_step * int(_lanes.get(child_id, 0))
 
 
-## The lane step at which the most lanes of any gap fit beside the "or" line of the column
+## The lane step at which the most lanes of any gap fit beside the "or" marks of the column
 ## left of the gap.
 func _fit_lanes() -> float:
 	var count := 1
 	for child_id: String in _lanes:
 		count = maxi(count, int(_lanes[child_id]) + 1)
-	var room := COLUMN_GAP - LANE_START - PAIR_SIDE_OFFSET - 2 * EXCLUSIVE_WIDTH
+	var room := COLUMN_GAP - LANE_START - 2 * OR_REACH - EXCLUSIVE_WIDTH
 	return minf(LANE_GAP, room / maxi(count - 1, 1))
 
 
@@ -649,20 +658,20 @@ func _add_node(entry: Dictionary) -> void:
 	ground.name = "Ground"
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ground.draw.connect(_draw_ground_mark.bind(ground))
+	ground.draw.connect(TraitMarks.draw_ground.bind(ground, NODE_SIZE.x))
 	button.add_child(ground)
 	var rare := Control.new()
 	rare.name = "Rare"
 	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rare.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rare.visible = entry.get(SkillTree.RARE, false)
-	rare.draw.connect(_draw_rare_mark.bind(rare))
+	rare.draw.connect(TraitMarks.draw_rare.bind(rare))
 	button.add_child(rare)
 	var drift := Control.new()
 	drift.name = "Drift"
 	drift.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	drift.set_anchors_preset(Control.PRESET_FULL_RECT)
-	drift.draw.connect(_draw_drift_mark.bind(drift))
+	drift.draw.connect(TraitMarks.draw_drift.bind(drift, NODE_SIZE.x))
 	button.add_child(drift)
 	var stats := RichTextLabel.new()
 	stats.name = "Stats"
@@ -732,7 +741,11 @@ func _show_node(entry: Dictionary) -> void:
 	button.get_node("Ground").visible = (
 		state != GameState.NodeState.CLOSED and not _game.opens_ground(id).is_empty()
 	)
-	button.modulate = Color.WHITE if is_lit(id) else DIM_MODULATE
+	button.modulate = Color.WHITE
+	if not is_lit(id):
+		button.modulate = DIM_MODULATE
+	elif _game.reshaped_by(id) != "":
+		button.modulate = RESHAPED_MODULATE
 	var style := StyleBoxFlat.new()
 	style.bg_color = look["fill"] if look["fill"] != null else _chemistry_color()
 	style.set_corner_radius_all(NODE_CORNER)
@@ -823,20 +836,41 @@ func _draw_lines(layer: Control) -> void:
 	for on_top: bool in [false, true]:
 		for child_id: String in _parents:
 			for parent_id: String in _parents[child_id]:
-				var line := _line_look(parent_id, child_id)
-				if (line == OPEN_LINE or line == PATH_LINE) == on_top:
+				var base := _base_line_look(parent_id, child_id)
+				if (base == OPEN_LINE or base == PATH_LINE) == on_top:
+					var line := line_look(parent_id, child_id)
 					_draw_round_polyline(layer, parent_line(parent_id, child_id), line)
 
 
-## A smooth line with round corners: a dot as wide as the line on each corner.
+## A smooth line with round corners: a dot as wide as the line on each corner. A dashed
+## line gets dashes along each segment.
 func _draw_round_polyline(layer: Control, points: PackedVector2Array, line: Dictionary) -> void:
 	var width: float = line["width"]
-	layer.draw_polyline(points, line["color"], width, true)
+	var color: Color = line["color"]
+	if line["dashed"]:
+		for index: int in points.size() - 1:
+			layer.draw_dashed_line(points[index], points[index + 1], color, width, RESHAPE_DASH)
+	else:
+		layer.draw_polyline(points, color, width, true)
 	for index: int in range(1, points.size() - 1):
-		layer.draw_circle(points[index], width / 2, line["color"], true, -1.0, true)
+		layer.draw_circle(points[index], width / 2, color, true, -1.0, true)
 
 
-func _line_look(parent_id: String, child_id: String) -> Dictionary:
+## The look of the line from the parent to the child: "color", "width" and "dashed". A
+## fusion's lines take the colour of its band, at the brightness of any other line. The line
+## from a reshape step to the parent it reshapes is dashed.
+func line_look(parent_id: String, child_id: String) -> Dictionary:
+	var base := _base_line_look(parent_id, child_id)
+	var entry: Dictionary = _entries[child_id]
+	var color: Color = base["color"]
+	if Forms.is_fusion(entry):
+		var band: Color = BAND_COLORS.get(entry.get("kind", ""), OPEN_LINE["color"])
+		color = Color(band, color.a)
+	var dashed: bool = entry.get(TraitCatalog.RESHAPES, "") == parent_id
+	return {"color": color, "width": base["width"], "dashed": dashed}
+
+
+func _base_line_look(parent_id: String, child_id: String) -> Dictionary:
 	if _selected != "":
 		return PATH_LINE if is_lit_line(parent_id, child_id) else DIM_LINE
 	return OPEN_LINE if _game.unlocked.has(parent_id) else SHUT_LINE
@@ -861,84 +895,54 @@ func parent_line(parent_id: String, child_id: String) -> PackedVector2Array:
 	return PackedVector2Array([from, Vector2(x, from.y), Vector2(x, to.y), to])
 
 
-## Drawn on a layer above the buttons, so that no trait hides an "or".
-func _draw_exclusive_pairs(layer: Control) -> void:
+## The marks on the traits, drawn on a layer above the buttons so that no trait hides one:
+## an "or" on each trait with an opposite, and a "+" where the lines of a fusion meet it.
+func _draw_marks(layer: Control) -> void:
 	for entry: Dictionary in _game.tree:
-		for other_id: String in entry.get("excludes", []):
-			# Each pair once, though both traits list it.
-			if _buttons.has(other_id) and String(entry["id"]) < other_id:
-				_draw_exclusive_pair(layer, entry["id"], other_id)
+		var id: String = entry["id"]
+		if or_mark_center(id) != Vector2.INF:
+			_draw_or_mark(layer, id)
+		if fusion_mark_center(id) != Vector2.INF:
+			_draw_fusion_mark(layer, id)
 
 
-func _draw_exclusive_pair(layer: Control, first_id: String, second_id: String) -> void:
+## The center of the trait's "or" mark, just right of its lower half, or Vector2.INF for a
+## trait without an opposite in the tree.
+func or_mark_center(trait_id: String) -> Vector2:
+	var opposites: Array = _entries[trait_id].get("excludes", [])
+	if not opposites.any(func(other_id: String) -> bool: return _buttons.has(other_id)):
+		return Vector2.INF
+	var rect := (_buttons[trait_id] as Button).get_rect()
+	return Vector2(rect.end.x + OR_REACH, rect.end.y - OR_REACH)
+
+
+## The center of the "+" where the two lines of a fusion meet it, on its left side, or
+## Vector2.INF for a trait that is not a fusion of two parents in the tree.
+func fusion_mark_center(trait_id: String) -> Vector2:
+	if not Forms.is_fusion(_entries[trait_id]) or (_parents[trait_id] as Array).size() < 2:
+		return Vector2.INF
+	var rect := (_buttons[trait_id] as Button).get_rect()
+	return Vector2(rect.position.x, rect.get_center().y)
+
+
+func _draw_or_mark(layer: Control, trait_id: String) -> void:
 	var color := EXCLUSIVE_COLOR
-	if not (is_lit(first_id) or is_lit(second_id)):
+	if not is_lit(trait_id):
 		color.a = DIM_MODULATE.a
-	var points := exclusive_pair_line(first_id, second_id)
-	for index: int in points.size() - 1:
-		layer.draw_dashed_line(
-			points[index], points[index + 1], color, EXCLUSIVE_WIDTH, EXCLUSIVE_DASH
-		)
-	var middle := (points[0] + points[-1]) / 2
-	middle.x = (points[1].x + points[-2].x) / 2
-	layer.draw_circle(middle, OR_RADIUS, PlanetPalette.current()["background"])
-	layer.draw_circle(middle, OR_RADIUS, color, false, EXCLUSIVE_WIDTH)
-	var font := layer.get_theme_default_font()
-	var baseline := middle + Vector2(-OR_RADIUS, font.get_ascent(OR_FONT_SIZE) / 2 - 2)
-	layer.draw_string(
-		font, baseline, "or", HORIZONTAL_ALIGNMENT_CENTER, OR_RADIUS * 2, OR_FONT_SIZE, color
+	var center := or_mark_center(trait_id)
+	var background: Color = PlanetPalette.current()["background"]
+	TraitMarks.draw_badge(layer, center, OR_RADIUS, color, "or", OR_FONT_SIZE, background)
+
+
+func _draw_fusion_mark(layer: Control, trait_id: String) -> void:
+	var line := line_look((_parents[trait_id] as Array)[0], trait_id)
+	var color: Color = line["color"]
+	color.a = 1.0 if is_lit(trait_id) else DIM_MODULATE.a
+	var center := fusion_mark_center(trait_id)
+	var background: Color = PlanetPalette.current()["background"]
+	TraitMarks.draw_badge(
+		layer, center, FUSION_MARK_RADIUS, color, "+", FUSION_MARK_FONT_SIZE, background
 	)
-
-
-## The corners of the dashed line between two exclusive traits. Two side by side in one
-## row get a straight line between the sides that face each other. Any other two get a
-## line down the right side of the left one, or of both when they share a column, so that
-## it does not run over the traits between them.
-func exclusive_pair_line(first_id: String, second_id: String) -> Array[Vector2]:
-	var first := (_buttons[first_id] as Button).get_rect()
-	var second := (_buttons[second_id] as Button).get_rect()
-	if second.position.x < first.position.x:
-		var swap := first
-		first = second
-		second = swap
-	var first_side := Vector2(first.end.x, first.get_center().y)
-	var second_side := Vector2(second.position.x, second.get_center().y)
-	if is_equal_approx(first.position.x, second.position.x):
-		second_side.x = second.end.x
-	elif is_equal_approx(first.position.y, second.position.y):
-		return [first_side, second_side]
-	var side_x := first.end.x + PAIR_SIDE_OFFSET
-	return [first_side, Vector2(side_x, first_side.y), Vector2(side_x, second_side.y), second_side]
-
-
-## A small hex in the top right corner: the trait opens closed ground on the map.
-func _draw_ground_mark(mark: Control) -> void:
-	var center := Vector2(NODE_SIZE.x - GROUND_MARK_RADIUS * 1.6, GROUND_MARK_RADIUS * 1.6)
-	var corners := PackedVector2Array()
-	for corner: int in 6:
-		var angle := deg_to_rad(60.0 * corner - 90.0)
-		corners.append(center + Vector2(cos(angle), sin(angle)) * GROUND_MARK_RADIUS)
-	mark.draw_colored_polygon(corners, GROUND_MARK_COLOR)
-
-
-## A small diamond in the top left corner: the trait is a rarity.
-func _draw_rare_mark(mark: Control) -> void:
-	var center := Vector2(RARE_MARK_RADIUS * 1.8, RARE_MARK_RADIUS * 1.8)
-	var corners := PackedVector2Array()
-	for corner: int in 4:
-		var angle := deg_to_rad(90.0 * corner)
-		corners.append(center + Vector2(cos(angle), sin(angle)) * RARE_MARK_RADIUS)
-	mark.draw_colored_polygon(corners, RARE_MARK_COLOR)
-
-
-## A small triangle pointing down in the top middle: the trait is fading by drift.
-func _draw_drift_mark(mark: Control) -> void:
-	var center := Vector2(NODE_SIZE.x / 2, DRIFT_MARK_RADIUS * 1.6)
-	var corners := PackedVector2Array()
-	for corner: int in 3:
-		var angle := deg_to_rad(120.0 * corner + 90.0)
-		corners.append(center + Vector2(cos(angle), sin(angle)) * DRIFT_MARK_RADIUS)
-	mark.draw_colored_polygon(corners, DRIFT_MARK_COLOR)
 
 
 ## A line through each line of the name.

@@ -95,7 +95,7 @@ func test_lines_run_over_no_other_trait_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_lanes_stay_apart_and_clear_of_the_or_line_for_20_seeds() -> void:
+func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
@@ -105,15 +105,10 @@ func test_lanes_stay_apart_and_clear_of_the_or_line_for_20_seeds() -> void:
 			var id: String = entry["id"]
 			var left: float = (canvas.get_node(NodePath(id)) as Button).position.x
 			var x: float = screen.lane_x(id)
-			# The dashed line of a pair in the column to the left runs down this gap too.
-			var pair_line := (
-				left
-				- TreeScreen.COLUMN_GAP
-				+ TreeScreen.PAIR_SIDE_OFFSET
-				+ TreeScreen.EXCLUSIVE_WIDTH
-			)
+			# The "or" marks of the column to the left reach into this gap too.
+			var or_mark := left - TreeScreen.COLUMN_GAP + 2 * TreeScreen.OR_REACH
 			if left > 0:
-				assert_true(x < left and x > pair_line, "seed %d: %s at %f" % [seed_value, id, x])
+				assert_true(x < left and x > or_mark, "seed %d: %s at %f" % [seed_value, id, x])
 			xs[id] = x
 		for a: String in xs:
 			for b: String in xs:
@@ -123,19 +118,33 @@ func test_lanes_stay_apart_and_clear_of_the_or_line_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_or_lines_run_over_no_other_trait_for_20_seeds() -> void:
+func test_both_traits_of_a_pair_get_an_or_mark_for_20_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		for entry: Dictionary in game.tree:
-			for other_id: String in entry.get("excludes", []):
-				if not canvas.has_node(other_id):
-					continue
-				var points: Array = screen.exclusive_pair_line(entry["id"], other_id)
-				var label := "seed %d: %s or %s" % [seed_value, entry["id"], other_id]
-				_expect_clear_of_traits(canvas, points, [entry["id"], other_id], label)
+			var id: String = entry["id"]
+			var paired := (entry.get("excludes", []) as Array).any(
+				func(other_id: String) -> bool: return canvas.has_node(other_id)
+			)
+			var center: Vector2 = screen.or_mark_center(id)
+			assert_eq(center != Vector2.INF, paired, "seed %d: %s" % [seed_value, id])
+			if paired:
+				var rect := (canvas.get_node(NodePath(id)) as Button).get_rect()
+				_expect_or_mark_clear(canvas, rect, center, "seed %d: %s" % [seed_value, id])
 		screen.free()
+
+
+## The "or" mark lies outside the node, so it covers neither its stat line nor its marks,
+## below the lines that leave the node's right side, and on the canvas.
+func _expect_or_mark_clear(canvas: Control, node: Rect2, center: Vector2, label: String) -> void:
+	var reach := Vector2(TreeScreen.OR_REACH, TreeScreen.OR_REACH)
+	var mark := Rect2(center - reach, reach * 2)
+	assert_true(mark.position.x >= node.end.x, "%s: over the node" % label)
+	var line_bottom := node.get_center().y + TreeScreen.OPEN_LINE["width"] / 2
+	assert_true(mark.position.y > line_bottom, "%s: over the lines" % label)
+	assert_true(mark.end.x <= canvas.custom_minimum_size.x, "%s: off the canvas" % label)
 
 
 func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
@@ -174,25 +183,25 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 	var font := ThemeDB.fallback_font
 	var font_size := button.get_theme_font_size("font_size")
 	var room := button.size.x - 2 * button.get_theme_stylebox("normal").content_margin_left
+	var forms: Array = words["fusions"].duplicate()
+	for kind: String in words["parts"]:
+		forms.append_array(words["parts"][kind])
 	for material: Dictionary in words["materials"]:
-		for kind: String in words["parts"]:
-			for part: Dictionary in words["parts"][kind]:
-				for material_name: String in material["names"]:
-					for part_name: String in part["names"]:
-						var text := "%s %s" % [material_name, part_name]
-						for word: String in text.split(" "):
-							assert_true(
-								font.get_string_size(word, 0, -1, font_size).x <= room, text
-							)
-						var height := (
-							font
-							. get_multiline_string_size(
-								text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
-							)
-							. y
+		for form: Dictionary in forms:
+			for material_name: String in material["names"]:
+				for part_name: String in form["names"]:
+					var text := "%s %s" % [material_name, part_name]
+					for word: String in text.split(" "):
+						assert_true(font.get_string_size(word, 0, -1, font_size).x <= room, text)
+					var height := (
+						font
+						. get_multiline_string_size(
+							text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
 						)
-						var name_room := button.size.y - TreeScreen.STATS_ROOM
-						assert_true(height <= name_room, "%s: %d px high" % [text, height])
+						. y
+					)
+					var name_room := button.size.y - TreeScreen.STATS_ROOM
+					assert_true(height <= name_room, "%s: %d px high" % [text, height])
 	screen.free()
 
 
