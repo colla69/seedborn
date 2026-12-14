@@ -740,6 +740,14 @@ with an older point of this section, they win.
     material, so a branch reads as one line of growth (Basalt Fins → Basalt Rudder →
     Magma Diver). Tier 1 follows the planet, so an ice planet's tree looks unlike a
     lava planet's.
+  - **A generated description pictures the trait** (decided 14 Dec 2026, after the
+    owner found them plain and alike). Each part has its own image for each tier, and
+    every tier is written as boldly as the last, with only the size growing: "Thin fins
+    that flutter like torn leaves" → "Wide fins that slice the water like blades" →
+    "Great fins that ring like bells at each stroke". Each material adds its own touch
+    ("rimed white with frozen dew"), and the effect closes the sentence. One long
+    sentence is fine: the trait card has room for it. This replaces "shorter" from
+    12 Dec 2026 for generated traits; vivid still holds.
   - **Handwritten traits are rarities.** The seed mixes a few into each game, and none
     is in every game. The pool of rarities keeps growing: new handwritten traits are
     added over time.
