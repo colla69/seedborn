@@ -214,7 +214,10 @@ func _species_hex_near(game: RefCounted, middle: int, rich: int) -> int:
 func _busy_region(game: RefCounted) -> int:
 	var best := GameState.NO_REGION
 	for region: Dictionary in game.region_map.regions:
-		if best == GameState.NO_REGION or region["neighbors"].size() > _neighbours(game, best).size():
+		if (
+			best == GameState.NO_REGION
+			or region["neighbors"].size() > _neighbours(game, best).size()
+		):
 			best = region["id"]
 	assert_true(_neighbours(game, best).size() >= 5, "a region with five neighbours")
 	return best
