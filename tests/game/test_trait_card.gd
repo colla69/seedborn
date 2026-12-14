@@ -144,6 +144,18 @@ func test_a_reshape_lists_the_stats_and_guards_it_loses_in_red() -> void:
 	assert_eq(toughness, {"id": "toughness", "name": "Toughness", "now": 8, "after": 6})
 
 
+func test_a_reshape_of_a_trait_the_species_does_not_hold_loses_nothing() -> void:
+	var game := _game_with_forms()
+	assert_true(TraitCard.losses(game, game.tree[2]).is_empty(), "shell not held")
+	var red := TraitCard.does(game, "plates").filter(
+		func(line: Dictionary) -> bool: return line["warning"]
+	)
+	assert_true(red.is_empty(), str(red))
+	# The chip and the lines agree: a gain, and no loss of the same stat.
+	var toughness: Dictionary = TraitCard.chips(game, game.tree[2])[0]
+	assert_eq(toughness["after"] - toughness["now"], 1)
+
+
 func test_a_reshape_loses_no_stat_the_new_trait_gives_as_much_of() -> void:
 	var game := _game_with_forms()
 	game.tree[2]["stats"] = {"toughness": 4, "speed": 2}

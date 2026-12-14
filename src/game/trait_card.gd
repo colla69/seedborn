@@ -312,11 +312,12 @@ static func step_text(game: RefCounted, entry: Dictionary) -> String:
 ## What a reshape step takes from the species, in the order of the stats and then of the
 ## predators: each stat the reshaped trait raised by more than the new trait does, by the
 ## difference, and each predator it guarded against that no trait active after the step
-## guards against. Empty for any other step. The lands it opened stay open.
+## guards against. Empty for any other step, and when the species does not hold the
+## reshaped trait active: then the step takes nothing it has. The lands it opened stay open.
 static func losses(game: RefCounted, entry: Dictionary) -> Array[String]:
 	var found: Array[String] = []
 	var reshaped_id: String = entry.get(TraitCatalog.RESHAPES, "")
-	if reshaped_id == "":
+	if reshaped_id == "" or not game.active_ids().has(reshaped_id):
 		return found
 	var reshaped: Dictionary = game.tree_index.entry(game.tree, reshaped_id)
 	var old_stats: Dictionary = reshaped.get(TraitStats.FIELD, {})

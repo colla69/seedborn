@@ -89,6 +89,12 @@ func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	var guard_losses := lines.filter(func(line: String) -> bool: return line.ends_with("fleeing"))
 	assert_eq(stat_losses.size(), TraitStats.ids().size(), "a loss per stat: %s" % [lines])
 	assert_eq(guard_losses.size(), game.predator_kinds.size(), "a loss per predator")
+	# The step line, the opens and closes lines, and the losses. No thrives line: the
+	# reshape loses some of every stat, so it fits no land better.
+	assert_true(String(lines[1]).begins_with("Opens "), lines[1])
+	assert_true(String(lines[2]).begins_with("Closes for good: "), lines[2])
+	var expected := 1 + 2 + stat_losses.size() + guard_losses.size()
+	assert_eq(lines.size(), expected, "%s" % [lines])
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
