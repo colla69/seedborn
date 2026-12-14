@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const BiomeBorders := preload("res://src/render/biome_borders.gd")
 const BorderStrip := preload("res://src/render/border_strip.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const HexArt := preload("res://src/render/hex_art.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
@@ -29,7 +30,7 @@ func _assert_smooth_sheet(board: HexBoard, sheet: int) -> void:
 		for side: int in board.border_sides(id):
 			if MapPlane.neighbour_across(id, side) < 0:
 				continue
-			var line := board.border_line(id, side, board.drawn_side(side, center), outline)
+			var line := board.border_line(id, side, board.side_turn(center), outline)
 			lines += 1
 			_assert_smooth(line, "hex %d side %d" % [id, side])
 			for end: Vector2 in [line[0], line[line.size() - 1]]:
@@ -53,13 +54,13 @@ func _assert_smooth_sheet(board: HexBoard, sheet: int) -> void:
 	assert_true(rounded > 20, "%d rounded corners walked on sheet %d" % [rounded, sheet])
 
 
-## The map's rim gets no line: drawing a rim side outside a draw call would log an error,
-## and test.sh fails on any error logged.
+## The map's rim gets no line.
 func test_a_side_at_the_maps_rim_draws_nothing() -> void:
 	var board := _board(42)
-	var center := board._to_board(MapPlane.hex_center(0))
+	var art := HexArt.new()
 	assert_eq(MapPlane.neighbour_across(0, 0), -1, "side 0 of hex 0 is on the rim")
-	board._draw_border(0, 0, 0, MapPlane.corners(center, board.zoom_radius))
+	board._draw_border(art, 0, 0, HexBoard.SIDE_TURNS[0], MapPlane.corners(Vector2.ZERO, 1.0))
+	assert_true(art.is_empty(), "nothing drawn")
 	board.free()
 
 

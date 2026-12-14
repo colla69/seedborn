@@ -29,6 +29,7 @@ const BorderStrip := preload("res://src/render/border_strip.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const HexProps := preload("res://src/render/hex_props.gd")
+const HexArt := preload("res://src/render/hex_art.gd")
 
 ## Each biome's base tone, the middle of its palette in BiomePalettes: the land zoomed out,
 ## the legend and the globe show it.
@@ -114,6 +115,9 @@ const CompassButton := preload("res://src/game/compass_button.gd")
 const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const MapGestures := preload("res://src/game/map_gestures.gd")
+## Map side → the side it is drawn as: on a copy of the map the right way up, and on one
+## upside down past a pole. See drawn_side().
+const SIDE_TURNS: Array[Array] = [[0, 1, 2, 3, 4, 5], MapPlane.MIRRORED_SIDES]
 ## Every mark _draw puts on a hex, in the order the Map guide lists them. The Map guide
 ## builds one row from each, so a mark added to _draw belongs here too, or the guide
 ## cannot explain it. swatch holds the LegendPanel.Swatch fields that draw the mark on a
@@ -274,6 +278,9 @@ var time_flows: bool = true
 var zoom_radius: float = ZOOM_MAX_RADIUS
 ## True while the globe shows: the board passes the pinch still on it to the globe.
 var globe_shown := false
+## Region id → how often its art was built (see _art_of()). Only a change of biome builds
+## it again.
+var art_builds: Dictionary = {}
 
 var _fight_tween: Tween
 ## The hexes of the newest fights, outlined while fight_glow fades.
@@ -293,8 +300,8 @@ var _world_seed: int = 0
 ## The planet and its palettes, which pick and colour the props. No props without a planet.
 var _planet: RefCounted = null
 var _palettes: Dictionary = {}
-## Region id → {"biome", "props"}: the props HexProps placed for that biome.
-var _props: Dictionary = {}
+## Region id → its HexArt, built in hex radii so a zoom or a pan only draws it: see _art_of().
+var _art: Dictionary = {}
 ## The hex fills, drawn behind the board with the biome shader, so the board's overlays,
 ## lines and marks stay above the texture.
 var _fills := Control.new()
@@ -370,7 +377,8 @@ func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -
 	_regions = region_map.regions
 	_world_seed = world_seed
 	_planet = planet
-	_props = {}
+	_art = {}
+	art_builds = {}
 	_biomes = {}
 	for region: Dictionary in _regions:
 		_biomes[region["id"]] = region["biome"]
@@ -518,9 +526,16 @@ func border_sides(region_id: int) -> Array[int]:
 ## copy on a mirrored sheet is upside down, so its north-east side faces the map's
 ## south-east neighbour.
 func drawn_side(side: int, center: Vector2) -> int:
-	if MapPlane.sheet_of(_to_plane(center).y) % 2 == 0:
-		return side
-	return MapPlane.MIRRORED_SIDES[side]
+	return side_turn(center)[side]
+
+
+## The SIDE_TURNS of the hex's copy drawn at center on the board.
+func side_turn(center: Vector2) -> Array:
+	return SIDE_TURNS[_turn_index(center)]
+
+
+func _turn_index(center: Vector2) -> int:
+	return posmod(MapPlane.sheet_of(_to_plane(center).y), 2)
 
 
 func _process(delta: float) -> void:
@@ -828,28 +843,79 @@ func _draw_detail() -> void:
 	# Every border first: a border reaches into the hex across, and at the map's seam that
 	# hex comes earlier in the list, so its marks would end up under the border.
 	for hex: Dictionary in hexes:
-		var id: int = hex["id"]
 		var center: Vector2 = hex["center"]
-		var outline := MapPlane.corners(center, radius)
-		for side: int in border_sides(id):
-			_draw_border(id, side, drawn_side(side, center), outline)
+		_detail.draw_set_transform(center, 0.0, Vector2.ONE * radius)
+		_border_art(hex["id"], _turn_index(center)).draw_on(_detail)
 	for hex: Dictionary in hexes:
 		var id: int = hex["id"]
 		var center: Vector2 = hex["center"]
+		_detail.draw_set_transform(center, 0.0, Vector2.ONE * radius)
+		_props_art(id).draw_on(_detail)
 		# The marks place themselves around center_of(id), the copy nearest the board's
 		# center; the shift moves them onto this copy.
 		var home := center_of(id)
 		_detail.draw_set_transform(center - home)
-		_draw_props(_detail, id, radius)
 		_draw_tints(_detail, id, MapPlane.corners(home, radius))
 		_draw_outlines(_detail, id, radius)
 		_draw_marks(_detail, id, radius, font)
 	_detail.draw_set_transform(Vector2.ZERO)
 
 
-## The smooth border to the hex across the side. At the map's rim it draws nothing. It
-## reads both biomes now, so a hex an event changed redraws its borders.
-func _draw_border(id: int, side: int, drawn: int, outline: PackedVector2Array) -> void:
+## The art of the hex: its props, and its borders for each SIDE_TURNS index once a copy
+## turned that way shows. Built again when the hex's biome or a neighbour's changed since,
+## as an event may change them, never by a zoom or a pan.
+func _art_of(id: int) -> Dictionary:
+	var art: Dictionary = _art.get(id, {})
+	if art.is_empty() or _biomes_around(art["around"]) != art["biomes"]:
+		var around := PackedInt32Array([id])
+		for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+			around.append(MapPlane.neighbour_across(id, side))
+		art = {"around": around, "biomes": _biomes_around(around), "borders": {}}
+		art["props"] = _build_props_art(id)
+		_art[id] = art
+		art_builds[id] = art_builds.get(id, 0) + 1
+	return art
+
+
+## The biomes of the regions, "" for one off the map.
+func _biomes_around(regions: PackedInt32Array) -> PackedStringArray:
+	var biomes := PackedStringArray()
+	for region: int in regions:
+		biomes.append(_biomes.get(region, ""))
+	return biomes
+
+
+func _props_art(id: int) -> HexArt:
+	return _art_of(id)["props"]
+
+
+## The hex's borders around its center at radius 1, drawn as SIDE_TURNS[turn] turns them.
+func _border_art(id: int, turn: int) -> HexArt:
+	var borders: Dictionary = _art_of(id)["borders"]
+	if not borders.has(turn):
+		var art := HexArt.new()
+		var outline := MapPlane.corners(Vector2.ZERO, 1.0)
+		for side: int in border_sides(id):
+			_draw_border(art, id, side, SIDE_TURNS[turn], outline)
+		borders[turn] = art
+	return borders[turn]
+
+
+## The hex's props around its center at radius 1. None without a planet.
+func _build_props_art(id: int) -> HexArt:
+	var art := HexArt.new()
+	if _planet == null:
+		return art
+	var biome: String = _biomes.get(id, "")
+	for prop: Dictionary in hex_props(id):
+		HexProps.draw(art, Vector2.ZERO, 1.0, prop, biome, _palettes)
+	return art
+
+
+## The smooth border to the hex across the side. At the map's rim it draws nothing.
+func _draw_border(
+	art: HexArt, id: int, side: int, turn: Array, outline: PackedVector2Array
+) -> void:
 	var across := MapPlane.neighbour_across(id, side)
 	if across < 0:
 		return
@@ -857,16 +923,20 @@ func _draw_border(id: int, side: int, drawn: int, outline: PackedVector2Array) -
 	var fills := PackedColorArray()
 	for biome: String in biomes:
 		fills.append(_biome_colors.get(biome, UNKNOWN_BIOME_COLOR))
+	var drawn: int = turn[side]
 	var ends := outline.slice(drawn, drawn + 2)
 	var center := (outline[0] + outline[3]) / 2.0
-	var line := border_line(id, side, drawn, outline)
-	BorderStrip.draw(_detail, line, ends, center, biomes, fills)
+	var line := border_line(id, side, turn, outline)
+	BorderStrip.draw(art, line, ends, center, biomes, fills)
 
 
-## The drawn line of the hex's side, drawn on the outline as side drawn. Where it is one
-## of two borders at a corner, it leaves the corner in the mean of the two borders'
-## directions, so the two curves join without a bend.
-func border_line(id: int, side: int, drawn: int, outline: PackedVector2Array) -> PackedVector2Array:
+## The drawn line of the hex's side on the outline, the side turned as turn says, one of
+## SIDE_TURNS. Where it is one of two borders at a corner, it leaves the corner in the mean
+## of the two borders' directions, so the two curves join without a bend.
+func border_line(
+	id: int, side: int, turn: Array, outline: PackedVector2Array
+) -> PackedVector2Array:
+	var drawn: int = turn[side]
 	var center := (outline[0] + outline[3]) / 2.0
 	var start := outline[drawn]
 	var end := outline[drawn + 1]
@@ -874,8 +944,8 @@ func border_line(id: int, side: int, drawn: int, outline: PackedVector2Array) ->
 	var after := posmod(drawn + 1, 6)
 	var leaves := PackedVector2Array(
 		[
-			_leave(id, side, center, [start, end, outline[before]], before),
-			_leave(id, side, center, [end, start, outline[posmod(drawn + 2, 6)]], after),
+			_leave(id, side, center, [start, end, outline[before]], turn[before]),
+			_leave(id, side, center, [end, start, outline[posmod(drawn + 2, 6)]], turn[after]),
 		]
 	)
 	return BorderStrip.smooth(_world_seed, id, side, PackedVector2Array([start, end]), leaves)
@@ -883,11 +953,12 @@ func border_line(id: int, side: int, drawn: int, outline: PackedVector2Array) ->
 
 ## The direction the border on the hex's side leaves a corner, or Vector2.ZERO where the
 ## corner is not one of exactly two borders. points holds the corner, the side's other
-## end and the far end of the hex's drawn side other, which meets the side there. The
-## corner's third line runs straight out from center, between the hexes across the two.
+## end and the far end of the hex's other side, the map's side other, which meets the side
+## there. The corner's third line runs straight out from center, between the hexes across
+## the two.
 func _leave(id: int, side: int, center: Vector2, points: Array[Vector2], other: int) -> Vector2:
 	var near := MapPlane.neighbour_across(id, side)
-	var far := MapPlane.neighbour_across(id, drawn_side(other, center))
+	var far := MapPlane.neighbour_across(id, other)
 	var other_border: bool = far >= 0 and _biomes.get(far) != _biomes.get(id)
 	var outward_border: bool = far >= 0 and near >= 0 and _biomes.get(far) != _biomes.get(near)
 	if other_border == outward_border:
@@ -937,22 +1008,9 @@ func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
 		canvas.draw_polyline(MapPlane.corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
 
 
-func _draw_props(canvas: CanvasItem, id: int, radius: float) -> void:
-	if _planet == null:
-		return
-	var biome: String = _biomes.get(id, "")
-	for prop: Dictionary in hex_props(id):
-		HexProps.draw(canvas, center_of(id), radius, prop, biome, _palettes)
-
-
-## The props a hex shows now, placed again when its biome changed since the last time.
+## The props a hex shows for its biome now. _art_of() keeps them drawn.
 func hex_props(id: int) -> Array[Dictionary]:
-	var biome: String = _biomes.get(id, "")
-	var cached: Dictionary = _props.get(id, {})
-	if cached.get("biome") != biome:
-		cached = {"biome": biome, "props": HexProps.props(_world_seed, id, biome, _planet)}
-		_props[id] = cached
-	return cached["props"]
+	return HexProps.props(_world_seed, id, _biomes.get(id, ""), _planet)
 
 
 func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
@@ -1030,7 +1088,10 @@ func _draw_lifted_marks() -> void:
 		_draw_far(_lifted_marks, id, center_of(id), radius)
 		_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 		return
-	_draw_props(_lifted_marks, id, radius)
+	var at_radius := Transform2D(0.0, Vector2.ONE * radius, 0.0, center_of(id))
+	_lifted_marks.draw_set_transform_matrix(lift_transform() * at_radius)
+	_props_art(id).draw_on(_lifted_marks)
+	_lifted_marks.draw_set_transform_matrix(lift_transform())
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 	_draw_outlines(_lifted_marks, id, radius)
