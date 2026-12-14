@@ -1478,15 +1478,15 @@
   ],
   "kin": [
     {"fact": "kin_changed", "lines": [
-      "When they met the {rival} again, their kin had grown {trait}.",
-      "The {rival} had changed since the parting, and bore {trait}.",
-      "Their kin, the {rival}, crossed their path again, and carried {trait}.",
-      "Up close, they saw that the {rival} now carried {trait}."
+      "Since the parting, their kin, the {rival}, had taken on {trait}.",
+      "The {rival} had changed since the parting, and had taken on {trait}.",
+      "Their kin had not stood still: the {rival} had taken on {trait}.",
+      "No longer quite like them, the {rival} had taken on {trait}."
     ], "spoken": [
-      "When they met their kin again, the kin had grown something new.",
-      "Their kin had changed since the parting, and bore something new.",
-      "Their kin crossed their path again, and carried something new.",
-      "Up close, they saw that their kin now carried something new."
+      "Since the parting, their kin had taken on something new.",
+      "Their kin had changed since the parting, and had taken on something new.",
+      "Their kin had not stood still, and had taken on something new.",
+      "No longer quite like them, their kin had taken on something new."
     ]}
   ],
   "evolved": [
