@@ -95,7 +95,7 @@ func test_lines_run_over_no_other_trait_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_lanes_stay_apart_and_clear_of_the_or_line_for_20_seeds() -> void:
+func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
@@ -105,15 +105,12 @@ func test_lanes_stay_apart_and_clear_of_the_or_line_for_20_seeds() -> void:
 			var id: String = entry["id"]
 			var left: float = (canvas.get_node(NodePath(id)) as Button).position.x
 			var x: float = screen.lane_x(id)
-			# The dashed line of a pair in the column to the left runs down this gap too.
-			var pair_line := (
-				left
-				- TreeScreen.COLUMN_GAP
-				+ TreeScreen.PAIR_SIDE_OFFSET
-				+ TreeScreen.EXCLUSIVE_WIDTH
+			# The "or" marks of the column to the left reach into this gap too.
+			var or_mark := (
+				left - TreeScreen.COLUMN_GAP + TreeScreen.OR_RADIUS + TreeScreen.EXCLUSIVE_WIDTH
 			)
 			if left > 0:
-				assert_true(x < left and x > pair_line, "seed %d: %s at %f" % [seed_value, id, x])
+				assert_true(x < left and x > or_mark, "seed %d: %s at %f" % [seed_value, id, x])
 			xs[id] = x
 		for a: String in xs:
 			for b: String in xs:
@@ -123,18 +120,21 @@ func test_lanes_stay_apart_and_clear_of_the_or_line_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_or_lines_run_over_no_other_trait_for_20_seeds() -> void:
+func test_both_traits_of_a_pair_get_an_or_mark_for_20_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		for entry: Dictionary in game.tree:
-			for other_id: String in entry.get("excludes", []):
-				if not canvas.has_node(other_id):
-					continue
-				var points: Array = screen.exclusive_pair_line(entry["id"], other_id)
-				var label := "seed %d: %s or %s" % [seed_value, entry["id"], other_id]
-				_expect_clear_of_traits(canvas, points, [entry["id"], other_id], label)
+			var id: String = entry["id"]
+			var paired := (entry.get("excludes", []) as Array).any(
+				func(other_id: String) -> bool: return canvas.has_node(other_id)
+			)
+			var center: Vector2 = screen.or_mark_center(id)
+			assert_eq(center != Vector2.INF, paired, "seed %d: %s" % [seed_value, id])
+			if paired:
+				var corner := (canvas.get_node(NodePath(id)) as Button).get_rect()
+				assert_eq(center, Vector2(corner.end.x, corner.position.y), id)
 		screen.free()
 
 

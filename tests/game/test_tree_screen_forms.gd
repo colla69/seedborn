@@ -1,0 +1,121 @@
+extends "res://tests/test_case.gd"
+
+## How the tree draws the forms of evolution: the five tiers and the Spark of Mind in
+## columns, the two lines of a fusion, and reshaped parts.
+
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TreeScreen := preload("res://src/game/tree_screen.gd")
+const TreeLayout := preload("res://src/game/tree_layout.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+
+
+func test_a_tier_5_trait_stands_in_column_5() -> void:
+	var tree: Array = [_entry("root", 0, [])]
+	var parent := "root"
+	for tier: int in range(1, TraitCatalog.SPARK_TIER + 1):
+		var id := "tier_%d" % tier
+		tree.append(_entry(id, tier, [parent]))
+		parent = id
+	var cells := TreeLayout.arrange(tree)
+	assert_eq((cells["tier_5"] as Vector2i).x, 5)
+	assert_eq((cells["tier_6"] as Vector2i).x, TraitCatalog.SPARK_TIER)
+
+
+func test_a_tier_without_traits_takes_no_column() -> void:
+	var tree: Array = [_entry("root", 0, []), _entry("low", 1, ["root"])]
+	tree.append(_entry("high", 3, ["low"]))
+	var cells := TreeLayout.arrange(tree)
+	assert_eq((cells["high"] as Vector2i).x, 2)
+
+
+func test_a_fusion_gets_a_line_from_each_parent_in_its_colour() -> void:
+	var game := _game_with([
+		_entry("root", 0, []),
+		_entry("fin", 1, ["root"]),
+		_entry("eye", 1, ["root"], "sense"),
+		_fusion("seeing_fin", 2, ["fin", "eye"]),
+	])
+	var screen := _open_screen(game)
+	assert_eq(screen._parents["seeing_fin"], ["fin", "eye"] as Array[String])
+	var band: Color = TreeScreen.BAND_COLORS["body"]
+	for parent_id: String in ["fin", "eye"]:
+		var line: Dictionary = screen.line_look(parent_id, "seeing_fin")
+		var color: Color = line["color"]
+		assert_eq(Color(color, 1.0), band, parent_id)
+		var plain: Dictionary = (
+			TreeScreen.OPEN_LINE if game.unlocked.has(parent_id) else TreeScreen.SHUT_LINE
+		)
+		assert_eq(line["width"], plain["width"], "as wide as other lines")
+		assert_eq(color.a, (plain["color"] as Color).a, "as bright as other lines")
+		var points: PackedVector2Array = screen.parent_line(parent_id, "seeing_fin")
+		assert_eq(points[-1], screen.fusion_mark_center("seeing_fin"), "the + where it meets")
+	assert_eq(screen.fusion_mark_center("fin"), Vector2.INF, "no + on a plain trait")
+	screen.free()
+
+
+func test_a_reshape_line_is_dashed() -> void:
+	var game := _game_with(_reshape_tree())
+	var screen := _open_screen(game)
+	assert_true(screen.line_look("fin", "wing")["dashed"], "the fin turns into the wing")
+	assert_true(not screen.line_look("root", "fin")["dashed"], "a plain line")
+	assert_true(not screen.line_look("fin", "big_fin")["dashed"], "a grow step")
+	screen.free()
+
+
+func test_a_reshaped_away_trait_draws_at_half_alpha() -> void:
+	var game := _game_with(_reshape_tree())
+	var screen := _open_screen(game)
+	var fin: Button = screen.get_node("%Canvas/fin")
+	assert_eq(fin.modulate, Color.WHITE, "held and still acting")
+	game.unlocked.append("wing")
+	screen.show_changes(0.0)
+	assert_eq(fin.modulate.a, 0.5)
+	assert_eq(game.node_state("fin"), GameState.NodeState.UNLOCKED, "its unlocked look")
+	assert_eq(game.node_state("big_fin"), GameState.NodeState.CAN_UNLOCK, "its child is open")
+	assert_eq(screen.line_look("fin", "big_fin")["color"], TreeScreen.OPEN_LINE["color"])
+	screen.free()
+
+
+func _reshape_tree() -> Array:
+	var wing := _entry("wing", 2, ["fin"])
+	wing[TraitCatalog.STEP] = TraitCatalog.RESHAPE
+	wing[TraitCatalog.RESHAPES] = "fin"
+	var big_fin := _entry("big_fin", 2, ["fin"])
+	big_fin[TraitCatalog.STEP] = TraitCatalog.GROW
+	return [_entry("root", 0, []), _entry("fin", 1, ["root"]), wing, big_fin]
+
+
+func _game_with(tree: Array) -> RefCounted:
+	var game := GameState.new_game(42, true)
+	game.tree = tree
+	game.unlocked = ["root", "fin"] as Array[String]
+	game.starting_count = 2
+	game.evolution_points = 50
+	return game
+
+
+func _fusion(id: String, tier: int, after: Array) -> Dictionary:
+	var entry := _entry(id, tier, after)
+	entry[TraitCatalog.FUSION] = true
+	return entry
+
+
+func _entry(id: String, tier: int, after: Array, kind: String = "body") -> Dictionary:
+	return {
+		"id": id,
+		"name": id.capitalize(),
+		"description": "A made-up trait.",
+		"kind": kind if tier > 0 else "origin",
+		"tier": tier,
+		"after": after,
+		"excludes": [],
+		"requires": {},
+	}
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
