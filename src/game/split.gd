@@ -25,6 +25,8 @@ const MAX_KIN := 2
 const CHOICE := "split"
 ## The key that marks a rival as kin.
 const KIN := "kin"
+## The key of the turn a kin split off.
+const SINCE := "since"
 ## The card's one line, the narrator's.
 const CARD_TITLE := "Their kind is parting in two."
 ## Why no trait can be evolved or shed while the split waits: the answer must find the
@@ -133,6 +135,7 @@ func _kin(game: RefCounted, regions: Array, traits: Array[String], kept: String)
 		"home": home,
 		"populations": held,
 		KIN: true,
+		SINCE: game.turn,
 	}
 
 
