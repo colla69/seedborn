@@ -127,7 +127,8 @@
     ],
     "flee_nearby": [
       "Once more a great {event} gathered over {where}, and once more they stepped out of its path.",
-      "Again the signs of a coming {event} showed over {where}. They knew them now, and moved to the land next door."
+      "Again the signs of a coming {event} showed over {where}. They knew them now, and moved to the land next door.",
+      "The {event} came back to {where}, and they crossed to the neighbouring land before it broke."
     ],
     "stay": [
       "Once more a great {event} gathered over {where}, and once more they stayed.",
@@ -146,7 +147,8 @@
     ],
     "event_over_returned": [
       "The {event} struck, and wore down at last. Those who had gone back lived through its end.",
-      "The {event} broke and spent itself, and those who had returned outlasted it."
+      "The {event} broke and spent itself, and those who had returned outlasted it.",
+      "They had gone back into the path of the {event}. It ran its course, and they were still there."
     ],
     "event_survived": [
       "The {event} broke over {where}, and they took it where they stood. When it ended, some of them still lived.",
