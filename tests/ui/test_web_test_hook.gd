@@ -6,7 +6,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 ## TEST_SEED in web-tests/game.mjs.
-const WEB_TEST_SEED := 42
+const WEB_TEST_SEED := 43
 ## The browser plays the game's own map, so these tests do too.
 const FULL_MAP := true
 
@@ -59,7 +59,8 @@ func test_the_web_test_seed_has_a_tree_that_scrolls_only_up_and_down() -> void:
 
 
 ## openGame in web-tests/game.mjs expects no event choice over the map at the start. When
-## seed 42 still opened with a volcano choice from the 30-hex map, every browser test broke.
+## seed 42 opened with a volcano choice, every browser test broke: first from the 30-hex
+## map, then from the inner starts of #424, which moved the seed to 43.
 func test_the_web_test_seed_opens_with_no_choice() -> void:
 	var game := GameState.new_game(WEB_TEST_SEED, true)
 	assert_eq(game.pending_choice, -1)
