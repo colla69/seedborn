@@ -1463,6 +1463,19 @@
       "They lost something they had carried, and their young grew without it."
     ]}
   ],
+  "split": [
+    {"fact": "split", "lines": [
+      "They kept the {followed}, and the rest of their kind became the {kin}.",
+      "From then on, those with the {followed} went one way, the {kin} another.",
+      "Those with the {followed} held together, and the rest left as the {kin}.",
+      "One kind became two: they kept the {followed}, and the {kin} went off."
+    ], "spoken": [
+      "They kept their line, and the rest of their kind became kin.",
+      "From then on, they went one way, and their kin another.",
+      "Those like them held together, and the rest left as kin.",
+      "One kind became two: they kept their line, and their kin went off."
+    ]}
+  ],
   "evolved": [
     {"fact": "opens", "lines": [
       "The {species} grew {trait}, and the {region} lay open.",

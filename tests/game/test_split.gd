@@ -142,7 +142,13 @@ func _world() -> Dictionary:
 		{"id": "seed", "name": "Seed of Life", "tier": 0, "requires": {}},
 		_entry("shell", "Chalk Shell", 1, "seed", high),
 		_entry("plates", "Bone Plates", 2, "shell", low),
-		_entry("spikes", "Thorn Spikes", 2, "shell", {FitTraits.CARRIER: low[FitTraits.CARRIER] - high[FitTraits.CARRIER]}),
+		_entry(
+			"spikes",
+			"Thorn Spikes",
+			2,
+			"shell",
+			{FitTraits.CARRIER: low[FitTraits.CARRIER] - high[FitTraits.CARRIER]}
+		),
 	]
 	game.tree[2]["step"] = "reshape"
 	game.tree[2]["reshapes"] = "shell"

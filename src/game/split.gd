@@ -24,9 +24,8 @@ const MAX_KIN := 2
 const CHOICE := "split"
 ## The key that marks a rival as kin.
 const KIN := "kin"
-## The card's text, the narrator's line.
-const CARD_TITLE := "Your kind is parting ways"
-const CARD_LINE := "Part of them can no longer live as the rest now do. Choose whom to follow."
+## The card's one line, the narrator's.
+const CARD_TITLE := "Their kind is parting in two."
 
 ## The split that waits for the player, or empty: {"trait": the id of the reshape step,
 ## "old": the id of the trait it reshaped away, "before": the unlocked ids before the step,

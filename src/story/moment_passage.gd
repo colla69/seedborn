@@ -23,11 +23,13 @@ const CAUSES := {
 	"predators": {"thread": "predator", "facts": ["predator_warded"]},
 }
 ## The weight of a beat's moment, by "<thread>/<beat>" or else by "<thread>": the lowest
-## leads. A trait evolved or drifting, an event that arrives or ends, a fight that ends, new
-## land reached, a rival or a predator met, numbers that rose or fell. Any other is QUIET.
+## leads. A trait evolved or drifting, the species split in two, an event that arrives or
+## ends, a fight that ends, new land reached, a rival or a predator met, numbers that rose
+## or fell. Any other is QUIET.
 const WEIGHTS := {
 	"evolved": 0,
 	"shed": 0,
+	"split": 0,
 	"drift_warn": 0,
 	"drift": 0,
 	"drift_held": 0,

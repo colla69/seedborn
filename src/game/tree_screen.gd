@@ -395,13 +395,14 @@ func _on_canvas_input(event: InputEvent) -> void:
 
 
 ## Evolves the trait and shows it held on the tree at once. The card plays its burst and
-## shows the trait as held when the burst ends.
+## shows the trait as held when the burst ends. A step that splits the species goes back
+## to the map after the burst, where the split's card waits.
 func _on_unlock_pressed() -> void:
 	if not _game.unlock(_selected):
 		return
 	_show_nodes()
 	_unlock_button.visible = false
-	_card.burst().finished.connect(_show_tree)
+	_card.burst().finished.connect(_on_back_pressed if _game.split.waits() else _show_tree)
 
 
 func _on_shed_pressed() -> void:
