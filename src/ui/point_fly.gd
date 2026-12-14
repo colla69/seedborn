@@ -7,6 +7,7 @@
 ##   var fly := PointFly.new(game, board, top_bar, covers)
 ##   screen.add_child(fly)
 ##   fly.fly_step()      # after each inner step
+##   fly.fly_points(region_id, 5, PointFly.POINTS_SPARK)   # points earned outside a step
 ##   fly.show_points()   # in place of the bar's own count
 extends Control
 
@@ -51,18 +52,27 @@ func _init(game: RefCounted, board: Control, bar: Control, covers: Array[Control
 ## The game's last_step_points fly to the bar, unless a panel covers the map: then the bar
 ## just shows them.
 func fly_step() -> void:
-	_covers = _covers.filter(is_instance_valid)
-	if _covers.any(func(cover: Control) -> bool: return cover.is_visible_in_tree()):
+	if _is_covered():
 		land_all()
 		return
-	var target: Control = _bar.get_node("%Points")
-	var to := target.get_global_rect().get_center()
+	var to := _bar_points_center()
 	for group: Dictionary in groups(_game.last_step_points):
 		var region_id: int = group["region"]
 		var from := to + Vector2(0, NO_REGION_DROP)
 		if region_id != NO_REGION:
-			from = _board.get_global_transform() * _board.center_of(region_id)
+			from = _region_center(region_id)
 		_launch(group, from, to)
+	show_points()
+
+
+## Points the game already counted fly as one label from the region to the bar, in the
+## colour of their source, unless a panel covers the map: then the bar just shows them.
+func fly_points(region_id: int, amount: int, source: String) -> void:
+	if _is_covered():
+		land_all()
+		return
+	var group := {"region": region_id, "amount": amount, "color": color_of(source)}
+	_launch(group, _region_center(region_id), _bar_points_center())
 	show_points()
 
 
@@ -124,6 +134,20 @@ static func groups(payments: Array[Dictionary]) -> Array[Dictionary]:
 
 static func color_of(source: String) -> Color:
 	return SOURCE_COLORS.get(source, UNKNOWN_SOURCE_COLOR)
+
+
+func _is_covered() -> bool:
+	_covers = _covers.filter(is_instance_valid)
+	return _covers.any(func(cover: Control) -> bool: return cover.is_visible_in_tree())
+
+
+func _bar_points_center() -> Vector2:
+	var target: Control = _bar.get_node("%Points")
+	return target.get_global_rect().get_center()
+
+
+func _region_center(region_id: int) -> Vector2:
+	return _board.get_global_transform() * _board.center_of(region_id)
 
 
 ## Labels that fly close together, as at 10×, just stack.

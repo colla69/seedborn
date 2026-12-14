@@ -152,6 +152,49 @@ func test_no_label_flies_while_the_tree_lies_over_the_map() -> void:
 	phone.free()
 
 
+## Points earned outside a step, such as a spark's, fly as one label from their region.
+func test_points_of_a_region_fly_in_the_colour_of_their_source() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	var points: Label = screen.get_node("%TopBar/%Points")
+	var region_id: int = game.start_region
+	game.evolution_points += 6
+	var fly: Control = screen.get("_point_fly")
+	fly.fly_points(region_id, 6, PointFly.POINTS_SPARK)
+	var labels: Array[Label] = fly.labels()
+	assert_eq(labels.size(), 1, "one label")
+	var hex: Vector2 = board.get_global_transform() * board.center_of(region_id)
+	assert_true(labels[0].get_global_rect().has_point(hex), "on its hex")
+	assert_eq(labels[0].text, "+6")
+	assert_eq(labels[0].get_theme_color("font_color"), PointFly.color_of(PointFly.POINTS_SPARK))
+	assert_eq(fly.in_flight(), 6)
+	assert_eq(points.text, "%d EP" % (game.evolution_points - 6), "the bar waits for it")
+	await screen.get_tree().create_timer(ARRIVAL_SECONDS).timeout
+	assert_eq(points.text, "%d EP" % game.evolution_points, "the bar counted it in")
+	phone.free()
+
+
+func test_points_of_a_region_do_not_fly_while_a_panel_covers_the_map() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%LegendButton").pressed.emit()
+	game.evolution_points += 6
+	var fly: Control = screen.get("_point_fly")
+	fly.fly_points(game.start_region, 6, PointFly.POINTS_SPARK)
+	assert_true(fly.labels().is_empty(), "no label under the guide")
+	assert_eq(
+		screen.get_node("%TopBar/%Points").text,
+		"%d EP" % game.evolution_points,
+		"the bar shows all"
+	)
+	phone.free()
+
+
 ## A real inner step flies its own payments.
 func test_an_inner_step_flies_its_points() -> void:
 	var game := GameState.new_game(42, true)
