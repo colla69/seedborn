@@ -30,6 +30,9 @@ const SENSE_REACH_MAX := 8
 const BODY_TRAITS_PER_CLAIM := 3
 ## Added to a hex's fit when it lies closer to the heading than the hex the group leaves.
 const HEADING_BONUS := 3
+## A hex shrinks only when its loss over the skip is above this share of its population,
+## so a full hex that dips a little over a season stays (the owner's call, 14 Dec 2026).
+const SHRINK_SHARE := 0.1
 const KIND_SENSE := "sense"
 const KIND_BODY := "body"
 ## Set to true on each history entry the instinct wrote: no tap of the player made it, so
@@ -62,7 +65,7 @@ static func _act(game: RefCounted) -> void:
 		game.heading = game.NO_REGION
 
 
-## How many steps over passable land, from a hex that can send a group, the instinct
+## How many steps over passable land, from any held hex, the instinct
 ## looks for free land.
 static func sense_reach(game: RefCounted) -> int:
 	return mini(SENSE_REACH_BASE + _count_kind(game, KIND_SENSE), SENSE_REACH_MAX)
@@ -123,13 +126,15 @@ static func _claim_one(game: RefCounted, fits: Dictionary) -> bool:
 
 ## Moves the whole population of the hex that shrank most over the skip, the lower id on a
 ## tie, as GameState.move() does, into the best free hex a move reaches, when that hex fits
-## better. The next shrinking hex tries when that one has nowhere better to go. At most
-## one move.
+## better. A hex shrinks when its loss is above SHRINK_SHARE of its population; a hex at
+## its cap never moves out. The next shrinking hex tries when that one has nowhere better
+## to go. At most one move.
 static func _leave_bad_land(game: RefCounted, fits: Dictionary) -> void:
 	var losses := {}
 	for region_id: int in game.populations:
+		var population: int = game.populations[region_id]
 		var loss := _loss(game, region_id)
-		if loss > 0:
+		if population < game.cap(region_id) and loss > population * SHRINK_SHARE:
 			losses[region_id] = loss
 	if losses.is_empty():
 		return

@@ -174,7 +174,7 @@ func test_a_shrinking_hex_moves_to_better_land_except_in_hold() -> void:
 		_make_rich(game, good)
 		game.populations = {bad: 5000}
 		game.last_births = {bad: 100}
-		game.last_deaths = {bad: {GameState.DEATH_HUNGER: 600}}
+		game.last_deaths = {bad: {GameState.DEATH_HUNGER: 700}}
 		game.turn = NO_CLAIM_TURN
 		game.set_mood(mood)
 		Instinct.act(game)
@@ -200,7 +200,7 @@ func test_the_next_shrinking_hex_moves_when_the_worst_has_nowhere_better() -> vo
 	_make_rich(game, rich)
 	game.populations = {poor: 5000, rich: 5000}
 	game.last_births = {poor: 100, rich: 100}
-	game.last_deaths = {poor: {GameState.DEATH_HUNGER: 300}, rich: {GameState.DEATH_HUNGER: 900}}
+	game.last_deaths = {poor: {GameState.DEATH_HUNGER: 700}, rich: {GameState.DEATH_HUNGER: 900}}
 	game.turn = NO_CLAIM_TURN
 	Instinct.act(game)
 	assert_true(not game.populations.has(poor), "the poor hex left: %s" % game.populations)
@@ -218,6 +218,36 @@ func test_a_hex_that_grew_stays() -> void:
 	game.turn = NO_CLAIM_TURN
 	Instinct.act(game)
 	assert_eq(game.populations, {middle: 5000})
+
+
+## Seed 117 emptied a full Plains on turn 15 because a seasonal dip counted as shrinking.
+func test_a_full_hex_that_dips_a_little_stays() -> void:
+	var game := _game()
+	var home := _busy_region(game)
+	_make_rich(game, _at_steps(game, home, 2))
+	var full: int = game.cap(home)
+	game.populations = {home: full}
+	game.last_births = {home: 100}
+	game.last_deaths = {home: {GameState.DEATH_HUNGER: 100 + int(full * 0.05)}}
+	game.turn = NO_CLAIM_TURN
+	Instinct.act(game)
+	assert_eq(game.populations, {home: full})
+
+
+## A loss of no more than SHRINK_SHARE of the hex, or any loss in a hex at its cap, stays.
+func test_a_small_loss_or_a_full_hex_stays() -> void:
+	var cases: Array[Array] = [[5000, 500], [0, 3000]]
+	for case: Array in cases:
+		var game := _game()
+		var home := _busy_region(game)
+		_make_rich(game, _at_steps(game, home, 2))
+		var population: int = case[0] if case[0] > 0 else game.cap(home)
+		game.populations = {home: population}
+		game.last_births = {home: 100}
+		game.last_deaths = {home: {GameState.DEATH_HUNGER: 100 + int(case[1])}}
+		game.turn = NO_CLAIM_TURN
+		Instinct.act(game)
+		assert_eq(game.populations, {home: population}, "loss %d of %d" % [case[1], population])
 
 
 func test_no_claim_into_closed_rival_or_event_land() -> void:
