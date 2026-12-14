@@ -184,8 +184,11 @@ func test_the_choice_beat_hands_two_short_answers() -> void:
 					assert_true(not choice[answer].contains("{"), label)
 				shown += 1
 			else:
+				# The instinct flees a kind of event it remembers right after the story told
+				# the choice, so that choice is told but already answered.
+				var told := _choice_beat(seen["last_story"])
 				assert_true(
-					_choice_beat(seen["last_story"]).is_empty(),
+					told.is_empty() or seen["choices"].get(told["subject"]) == GameState.FLED,
 					"seed %d, turn %d" % [seed_value, seen["turn"]]
 				)
 			if turns[turn + 1]["populations"].is_empty():

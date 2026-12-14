@@ -8,6 +8,7 @@ const TestBook := preload("res://tests/story/test_book.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const TestBookStory := preload("res://tests/story/test_book_story.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const Flight := preload("res://src/game/flight.gd")
 
 ## The beat of a land they first lived in, which a spread's patch can reach with no choice.
 const SETTLED_NEW_LAND := "region_new_kind"
@@ -313,3 +314,26 @@ func test_a_return_past_the_last_return_line_is_still_told() -> void:
 		assert_true(not lines.told.has(text), "told twice: %s" % text)
 		assert_true(text.contains("Open Sea"), "a return that does not put them back: %s" % text)
 		lines.told[text] = true
+
+
+## A flight by instinct names its refuge as the player's flee does: "They remembered the
+## last storm, and left for the Highlands before it came." The open beat of the Highlands
+## on the same turn says it a second time, so the book leaves it out.
+func test_the_book_tells_the_refuge_of_a_remembered_flight_once() -> void:
+	var game := TestBook._fleeing_at_once(false)
+	assert_true(Flight.flee_by_instinct(game), "the instinct could not flee")
+	game.end_turn()
+	var record: Array[Dictionary] = game.narration.record
+	var index := -1
+	for i: int in record.size():
+		if (
+			record[i]["kind"] == Narration.RECORD_CHOICE
+			and record[i]["choice"] == Flight.REMEMBERED
+		):
+			index = i
+	assert_true(index >= 0, "no remembered flight was noted")
+	var open := TestBook._open_on(game.narration, index)
+	assert_true(not open.is_empty(), "the refuge opened no region thread on the turn")
+	assert_true(Book._answers_told_twice(game.narration).has(record.find(open)))
+	var texts: Array = Book.sentences(game).map(func(s: Dictionary) -> String: return s["text"])
+	assert_true(not texts.has(open["text"]), open["text"])
