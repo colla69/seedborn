@@ -26,8 +26,30 @@ func test_the_trait_count_is_the_root_and_the_tier_sizes() -> void:
 	var sizes := 0
 	for tier: int in SkillTree.TIER_SIZES:
 		sizes += SkillTree.TIER_SIZES[tier]
-	assert_eq(TRAIT_COUNT, 1 + sizes)
+	assert_eq(TRAIT_COUNT, 1 + sizes + 1, "the root, the tiers and the Spark of Mind")
 	assert_eq(SkillTree.TIER_SIZES.keys(), range(1, TOP_TIER + 1))
+
+
+func test_every_tree_ends_with_the_spark_of_mind_after_each_of_its_tier_five_traits() -> void:
+	for world_seed: int in SEED_COUNT:
+		for mild: bool in [true, false]:
+			var tree := _game_tree(world_seed, mild)
+			var label := "seed %d mild %s" % [world_seed, mild]
+			var spark: Dictionary = tree[-1]
+			var top: Array = tree.filter(
+				func(entry: Dictionary) -> bool: return int(entry["tier"]) == TOP_TIER
+			)
+			assert_eq(spark["id"], TraitCatalog.SPARK_ID, label)
+			assert_eq(spark["name"], TraitCatalog.SPARK_NAME, label)
+			assert_eq(spark["tier"], TraitCatalog.SPARK_TIER, label)
+			assert_eq(spark["kind"], "sense", label)
+			assert_eq(
+				spark["after"], top.map(func(entry: Dictionary) -> String: return entry["id"])
+			)
+			assert_true(not spark.get(TraitCatalog.FUSION, false), label)
+			assert_eq(spark[TraitCatalog.NEEDS_KIND], {"sense": 2}, label)
+			for field: String in ["stats", "effects", TraitCatalog.UPKEEP]:
+				assert_true(not spark.has(field), "%s: %s" % [label, field])
 
 
 func test_every_game_has_a_tree_of_its_tier_sizes_that_passes_the_catalog_checks() -> void:
@@ -145,14 +167,15 @@ func test_the_same_seed_gives_the_same_tree() -> void:
 
 
 ## Over every pair of VARIETY_SEEDS games, two share less than MAX_SHARED of their traits
-## on average, and no trait but the seed of life is in every game. Single pairs share more
-## (up to a third on 6 Dec 2026): the word lists give only so many part and material pairs.
+## on average, and no trait but the seed of life and the Spark of Mind is in every game.
+## Single pairs share more (up to a third on 6 Dec 2026): the word lists give only so many
+## part and material pairs.
 func test_two_games_share_few_traits() -> void:
 	var trees: Array[Dictionary] = []
 	var counts := {}
 	for world_seed: int in VARIETY_SEEDS:
 		var ids := {}
-		for entry: Dictionary in _game_tree(world_seed, world_seed % 2 == 0).slice(1):
+		for entry: Dictionary in _game_tree(world_seed, world_seed % 2 == 0).slice(1, -1):
 			ids[entry["id"]] = true
 			counts[entry["id"]] = counts.get(entry["id"], 0) + 1
 		trees.append(ids)
@@ -163,7 +186,7 @@ func test_two_games_share_few_traits() -> void:
 			pairs += 1
 			for id: String in trees[first]:
 				shared += 1 if trees[second].has(id) else 0
-	var share := shared / float(pairs * (TRAIT_COUNT - 1))
+	var share := shared / float(pairs * (TRAIT_COUNT - 2))
 	assert_true(share < MAX_SHARED, "two games share %.1f%% of their traits" % (share * 100))
 	for id: String in counts:
 		assert_true(counts[id] < VARIETY_SEEDS, "%s is in every game" % id)

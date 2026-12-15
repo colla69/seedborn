@@ -39,6 +39,30 @@ static func parent_line(entry: Dictionary, names: Array[String]) -> String:
 	return "After one of: %s" % ", ".join(names)
 
 
+## The requirement lines of the entry's "needs_kind", each {"text", "met"}: the species
+## must hold that many active traits of the kind at TraitCatalog.NEEDS_KIND_TIER or higher.
+static func kind_needs(game: RefCounted, entry: Dictionary) -> Array[Dictionary]:
+	var lines: Array[Dictionary] = []
+	var needs: Dictionary = entry.get(TraitCatalog.NEEDS_KIND, {})
+	for kind: String in needs:
+		var held := held_of_kind(game, kind)
+		var text := (
+			"Hold %d %s traits of tier %d or higher (you hold %d)"
+			% [int(needs[kind]), kind, TraitCatalog.NEEDS_KIND_TIER, held]
+		)
+		lines.append({"text": text, "met": held >= int(needs[kind])})
+	return lines
+
+
+## The number of active traits of the kind at TraitCatalog.NEEDS_KIND_TIER or higher.
+static func held_of_kind(game: RefCounted, kind: String) -> int:
+	var counted := func(entry: Dictionary) -> bool:
+		# An id outside the tree has an empty entry, and counts for no kind.
+		var tier := int(entry.get("tier", 0))
+		return entry.get("kind", "") == kind and tier >= TraitCatalog.NEEDS_KIND_TIER
+	return game.species_traits().filter(counted).size()
+
+
 ## The id of the held trait that reshapes trait_id away, or "".
 static func reshaped_by(game: RefCounted, held: Array, trait_id: String) -> String:
 	for id: String in held:

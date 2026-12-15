@@ -17,6 +17,7 @@ const Sparks := preload("res://src/game/sparks.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Bond := preload("res://src/game/bond.gd")
 
 const URGENT := "urgent"
@@ -29,7 +30,7 @@ const MAX_TRAIT_LINES := 2
 const ANSWER_STATS := 3
 
 ## The capstone trait of chapter 1 that opens chapter 2, in research/concept.md.
-const WAY_OUT_TRAIT := "Spark of Mind"
+const WAY_OUT_TRAIT := TraitCatalog.SPARK_NAME
 ## The question of How it works whose row opens the Map guide; its answer is empty.
 const MARKS_QUESTION := "What do the marks on the map mean?"
 
@@ -95,9 +96,9 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 			"How do I get off this planet?",
 			(
 				(
-					"Evolve the %s, the trait at the top of the tree, after brain and sense traits. "
-					+ "It opens chapter 2, where your people build camps and towns and, in the end, "
-					+ "leave the planet. It is not in the tree of this early build yet."
+					"Evolve the %s at the top of the tree. It needs a tier 5 trait and 2 sense "
+					+ "traits of tier 3 or higher. For now it ends chapter 1 and opens your book: "
+					+ "chapter 2, where your people build towns and leave the planet, comes later."
 				)
 				% WAY_OUT_TRAIT
 			)

@@ -52,6 +52,7 @@ const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const Flight := preload("res://src/game/flight.gd")
 const Forms := preload("res://src/game/forms.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -607,7 +608,8 @@ func can_unlock(trait_id: String) -> String:
 
 
 ## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
-## region, points (marked POINTS_REQUIREMENT); a trait closed for good has only that line.
+## region, kinds held ("needs_kind"), points (marked POINTS_REQUIREMENT); a trait closed for
+## good has only that line.
 func requirements(trait_id: String) -> Array:
 	var entry := _tree_entry(trait_id)
 	for other: String in entry.get("excludes", []):
@@ -622,11 +624,17 @@ func requirements(trait_id: String) -> Array:
 	if not biomes.is_empty():
 		var region_text := "Live in a region of: %s" % _biome_names(biomes)
 		lines.append(_requirement(region_text, _lives_in_any(biomes)))
+	lines.append_array(Forms.kind_needs(self, entry))
 	var price := cost(trait_id)
 	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
 	var points_line := _requirement(points_text, evolution_points >= price)
 	lines.append(points_line.merged({POINTS_REQUIREMENT: true}))
 	return lines
+
+
+## True once the species holds the Spark of Mind, which ends chapter 1.
+func chapter_done() -> bool:
+	return unlocked.has(TraitCatalog.SPARK_ID)
 
 
 ## Names of the traits, neither unlocked nor closed, whose region requirement a region of

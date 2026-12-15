@@ -6,6 +6,8 @@ const Mutation := preload("res://src/game/mutation.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 
 const SKIPS := 100
 
@@ -43,6 +45,17 @@ func test_candidates_leave_out_closed_traits_and_those_without_a_parent() -> voi
 			not game.unlocked.has(id) and game.node_state(id) != GameState.NodeState.CLOSED
 		)
 		assert_eq(candidates.has(id), parent_held and open, id)
+
+
+## The Spark of Mind ends chapter 1, so only the player chooses it: a mutation never offers
+## it, not even once a tier 5 parent is held.
+func test_a_mutation_never_offers_the_spark_of_mind() -> void:
+	var game := GameState.new_game(42, true)
+	for entry: Dictionary in game.tree:
+		if entry["tier"] == TraitGenerator.TOP_TIER:
+			game.unlocked.append(entry["id"])
+			break
+	assert_true(not Mutation.candidates_of(game).has(TraitCatalog.SPARK_ID))
 
 
 func test_keep_unlocks_the_trait_at_no_cost_and_it_counts_for_the_next() -> void:

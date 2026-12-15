@@ -10,6 +10,7 @@ extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const Forms := preload("res://src/game/forms.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 ## The chance, in percent, that a skip ends with a mutation.
 const MUTATION_PERCENT := 10
@@ -79,11 +80,12 @@ func waits(game: RefCounted) -> bool:
 
 ## The traits of the tree the species could unlock next, in tree order: not unlocked, not
 ## closed by an "or" choice, and with its parents met, as Forms.parents_met() says. Points
-## and regions do not count: a mutation needs neither.
+## and regions do not count: a mutation needs neither. Never the Spark of Mind: it ends
+## chapter 1, so the player alone chooses it.
 static func candidates_of(game: RefCounted) -> Array[String]:
 	var ids: Array[String] = []
 	for entry: Dictionary in game.tree:
-		if game.unlocked.has(entry["id"]):
+		if game.unlocked.has(entry["id"]) or entry["id"] == TraitCatalog.SPARK_ID:
 			continue
 		if entry.get("excludes", []).any(func(id: String) -> bool: return game.unlocked.has(id)):
 			continue

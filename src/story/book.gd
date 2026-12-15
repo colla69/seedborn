@@ -1,6 +1,7 @@
 ## Chapter 1 of the player's book, built from the narration's record: the seed's arrival,
 ## then the beats that mattered, and one closing line when the species has died out, from
-## "closing_by_end" of data/book.json when it has lines for the end fact that held. It
+## "closing_by_end" of data/book.json when it has lines for the end fact that held, or from
+## WOKE when it evolved the Spark of Mind. It
 ## keeps every thread's open, peak and close, every flee, stay, spread and move, and every
 ## unlock, and drops the builds and the end thread, whose place the closing line takes. A
 ## spread or move that opens a region thread on its region is told by that thread's open
@@ -38,6 +39,7 @@ const Story := preload("res://src/evolution/story.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const Split := preload("res://src/game/split.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
@@ -82,6 +84,9 @@ const JOIN := "join"
 const CLOSING := "closing"
 ## The list of data/book.json for the line that names the kin that outlived the species.
 const KIN_LIVED_ON := "kin_lived_on"
+## The list of data/book.json for the closing line of a species that evolved the Spark of
+## Mind: it woke, and its story goes on.
+const WOKE := "closing_woke"
 const TRAITS := "traits"
 ## The first words of a sentence that a lead may put in lower case: "Over the Plains, ..."
 ## becomes "Years after the volcano, over the Plains, ...". A name, such as a trait's,
@@ -147,7 +152,15 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			continue
 		var entry: Dictionary = narration.record[index]
 		if plan["plain"].has(index):
-			writer.hold(entry["slots"]["trait"], entry["turn"])
+			var trait_name: String = entry["slots"]["trait"]
+			if trait_name == TraitCatalog.SPARK_NAME:
+				# The chapter's last step gets a sentence of its own: in a list, "Mist Fronds
+				# and Spark of Mind took shape" (seed 27), it read as one more trait.
+				writer.flush()
+				writer.hold(trait_name, entry["turn"])
+				writer.flush()
+			else:
+				writer.hold(trait_name, entry["turn"])
 			continue
 		var told_entry: Dictionary = (
 			narration.record[told_for_choice[index]] if told_for_choice.has(index) else entry
@@ -190,6 +203,8 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 		var kin_text := _kin_lived_on(game, data, lines)
 		if not kin_text.is_empty():
 			writer.add(_sentence(CLOSING, writer.last_turn, kin_text))
+	elif game.chapter_done():
+		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(WOKE, data[WOKE], {})))
 	return writer.told
 
 

@@ -13,8 +13,8 @@ const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
-## The tree of SkillTree.TIER_SIZES without the root.
-const COUNT := SkillTree.TRAIT_COUNT - 1
+## The tree of SkillTree.TIER_SIZES without the root and the Spark of Mind.
+const COUNT := SkillTree.TRAIT_COUNT - 2
 ## Each seed makes a 2,560-hex map, so the seeds are few.
 const SEEDS := 10
 ## The seeds of the checks on the shape of the tree.
