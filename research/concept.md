@@ -835,7 +835,10 @@ with an older point of this section, they win.
         Following the old line takes the step back, and its points stay with the kin.
       - Kin draw a mark in a lighter tint of the species' colour, act as rivals in every
         rule (meeting, fights, bonds) and evolve one trait every six turns.
-      - Upkeep slows growth: each point of it takes about 5% off.
+      - Upkeep slows growth: each point of it takes about 1% off (15 Dec 2026,
+        lowered from 5% after measuring 30 seeds for #481). A grow step adds
+        `floor(tier / 2)` upkeep, so 1, 1, 2 and 2 for tiers 2 to 5; a fusion adds 2
+        and a reshape 0.
       - The Spark of Mind needs one tier 5 trait and two sense traits of tier 3 or
         higher, since the tree has no brain kind. Until chapter 2 is built, evolving it
         ends chapter 1 with the book.
