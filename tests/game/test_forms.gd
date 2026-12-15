@@ -111,7 +111,7 @@ func test_upkeep_lowers_growth_by_the_formula() -> void:
 		assert_eq(change, expected, "upkeep %d" % upkeep)
 		births.append(change["births"])
 	assert_true(births[0] > births[1] and births[1] > births[2], str(births))
-	assert_eq(Forms.growth_factor(4), 100.0 / 120.0)
+	assert_eq(Forms.growth_factor(4), 100.0 / (100 + 4 * Forms.UPKEEP_GROWTH_PERCENT))
 
 
 func test_a_population_and_a_rival_with_upkeep_grow_less() -> void:

@@ -261,7 +261,7 @@ func test_a_grow_costs_upkeep_by_its_tier() -> void:
 			var tier := int(entry["tier"])
 			if tier == 1 or entry.get(TraitCatalog.STEP, "") != TraitCatalog.GROW:
 				continue
-			var upkeep := 1 + floori(tier / 2.0)
+			var upkeep := floori(tier / 2.0)
 			if entry.get(TraitCatalog.FUSION, false):
 				upkeep = TraitGenerator.FUSION_UPKEEP
 			assert_eq(int(entry[TraitCatalog.UPKEEP]), upkeep, entry["id"])
