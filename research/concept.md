@@ -951,7 +951,8 @@ with an older point of this section, they win.
 
 Decided on 22 Dec 2026: the game draws the species. The picture shows a typical member, since
 the player still guides a population. The sketch the owner approved:
-https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU
+https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
+`research/creature-sketch.html`.
 
 - **The traits build it.** Code puts the creature together from the traits the species
   holds, with no image files. The same seed and the same traits give the same creature on
@@ -981,7 +982,30 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU
     belly. A species with no Senses trait stays without eyes.
   - The core stays as a faint glow in the chest up to tier 5.
 
-Where the game shows the creature is still open: see "Open questions".
+- **The starting drop decides the body plan,** so two species with the same traits still look
+  like different animals. Until its first Body trait the species stays a drop; that trait
+  turns it into its plan.
+
+  | Drop | Body plan |
+  |---|---|
+  | Round | Walker: head, trunk and tail in a line, on legs or with fins |
+  | Long | Coil: a long body that lifts its front |
+  | Lobed | Star: arms around a middle, with no front or back |
+  | Round, and it floats | Bell: a dome that hovers, with limbs trailing below |
+
+  - These four come first. Later ones: the Stalk from an upright long drop, the Glider from
+    a flat drop, and the Colony from many beads. Until then the seed picks no such drop.
+  - The same trait lands differently on each plan. Legs are four strong legs on a walker, a
+    row of little feet on a coil, the arms of a star and the trailing limbs of a bell. A
+    shell is a dome, a chain of plates or a cap. Eyes sit on a head, or look out all around
+    a star and a bell.
+  - The seed also varies the proportions: thick or thin, long or short, one big eye or
+    several small ones.
+  - A reshape can bend the plan: a coil that gets wings lifts its front half off the ground.
+- **The game shows it in two places, both as wide as the phone,** so that it never gets too
+  small: a picture at the top of the species sheet, and a full-screen moment after each
+  evolution, where the old form changes into the new one and a tap continues. It is not on
+  the map and not on the trait cards. The last page of the book may follow later.
 
 ## Chapter 2: civilization
 
@@ -1081,10 +1105,6 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
-- Where does the game show the creature? The owner fears that it gets too small (22 Dec 2026).
-  Suggested, not decided: only where it can fill the width of the phone, which is at the top
-  of the species sheet and in a full-screen moment after each evolution. Not on the map and
-  not on the trait cards.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
 - How do war, rivals and the endgame work in chapter 3?
