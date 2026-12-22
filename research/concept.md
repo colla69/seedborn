@@ -831,6 +831,9 @@ with an older point of this section, they win.
       traits of a pair often stand on different tiers and far apart, so each card names
       its opposite, and a fusion names both parents. A card with several opposites says
       "Either this or 2 others", and the tapped card names them.
+      A closed trait says "Closed by" and the other's name, never "for good", since
+      shedding opens it again. Hovering over it on a computer, or pressing and holding it
+      on a phone, shows a bubble that explains this.
     - **The trait cards get a richer look** (decided 22 Dec 2026), since the plain boxes
       looked cheap: a round medallion with the trait's strongest stat and one dot per
       tier, and the cost on the card's top edge.
