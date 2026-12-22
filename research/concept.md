@@ -820,16 +820,27 @@ with an older point of this section, they win.
       step is and shows what is lost in red.
     - **About 90 traits** (decided 14 Dec 2026, replacing 50): about 12 at tier 1, 24
       at tier 2, 24 at tier 3, 18 at tier 4 (most fusions sit here) and 10 at tier 5,
-      plus the Spark of Mind. The tree screen shows them one tier at a time (below).
-    - **The tree reads one tier at a time** (decided 22 Dec 2026, issue #493). The
-      tree screen has one layout for every window: a page per tier, with the seed on
-      the tier 1 page and the Spark of Mind on the last. A page centers its column, and
-      a strip of the next one shows at the edge. The player scrolls a page up and down,
-      and a swipe left or right moves one page; a short, slow swipe slides back. Tabs
-      "1" to "5" and "Mind" between the top bar and the map open a page, and a gold dot
-      marks a tier with a trait to evolve now. The tree opens on the lowest such tier.
-      A phone is too narrow for five tiers side by side, and free panning both ways
-      lost the player's place.
+      plus the Spark of Mind.
+    - **The tree reads one tier at a time** (decided 22 Dec 2026, replacing the map that
+      pans freely both ways). The owner could not read the big tree on a phone. Each tier
+      is a page: a swipe left or right moves to the next tier, and up and down scrolls
+      inside it. A card is narrower than the screen, so the lines and the edges of the
+      neighbouring tiers stay in view. Every window has this one layout: the seed stands
+      on the tier 1 page and the Spark of Mind on the last. Tabs "1" to "5" and "Mind"
+      between the top bar and the map open a page, and a gold dot marks a tier with a
+      trait to evolve now. The tree opens on the lowest such tier (issue #493).
+    - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
+      and "+" marks go, since nobody could tell what they were an alternative to. The two
+      traits of a pair often stand on different tiers and far apart, so each card names
+      its opposite, and a fusion names both parents. A card with several opposites says
+      "Either this or 2 others", and the tapped card names them.
+      A closed trait says "Closed by" and the other's name, never "for good", since
+      shedding opens it again. Hovering over a card with an opposite on a computer, or
+      pressing and holding it on a phone, shows a bubble that names every opposite and,
+      on a closed trait, says which one to shed.
+    - **The trait cards get a richer look** (decided 22 Dec 2026), since the plain boxes
+      looked cheap: a round medallion with the trait's strongest stat and one dot per
+      tier, and the cost on the card's top edge.
     - **Tier costs 5, 10, 20, 35 and 60, the Spark of Mind 100** (decided 14 Dec 2026,
       as a start), with the step cost per extra trait of a tier as before. These are
       measured over many seeds and tuned so that a good game reaches tier 5 late and
@@ -857,7 +868,7 @@ with an older point of this section, they win.
   at least one tier 2 trait, and each tier 2 trait to at least one tier 3 trait, so no
   branch stops before tier 3 (decided 29 Nov 2026). Points unlock a node once its parent is unlocked. Some
   nodes also need the population to live in a kind of region, such as Lava Lungs on a
-  lava field. Some choices close other branches for good (armoured or fast, never
+  lava field. Some choices close other branches while the species holds them (armoured or fast, never
   both), so no game gets everything, and every game ends up specialized. Costs grow per
   tier (decided 12 Dec 2026, replacing +1 on every later trait): the first 3 traits of a
   tier cost its base price (5, 10, 20), and every further trait of that tier costs 2, 4
@@ -874,7 +885,7 @@ with an older point of this section, they win.
   - Each stat it changes as a chip with the species' value now and after, such as
     "💪 Strength 4 → 6", green when it rises and red when it falls.
   - Up to three lines with icons: the lands it thrives in, the land it opens, and, as a
-    warning, the traits it closes for good. Changed on 12 Dec 2026: no "Leads to" line,
+    warning, the traits it closes while held. Changed on 12 Dec 2026: no "Leads to" line,
     since the tree already shows what a trait leads to.
   - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
     cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
