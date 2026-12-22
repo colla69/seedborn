@@ -5,24 +5,65 @@ on:
   push:
     branches: [main, dev]
 
+# A new push to a pull request cancels its older run. A run on main or dev always finishes.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
-          path: |
-            ~/.cache/seedborn/godot
-            ~/.cache/seedborn/gdtoolkit
-          key: tools-${{ hashFiles('scripts/godot.sh', 'scripts/lint.sh') }}
+          path: ~/.cache/seedborn/gdtoolkit
+          key: lint-${{ hashFiles('scripts/lint.sh') }}
       - run: ./scripts/lint.sh
-      - run: ./scripts/test.sh
+
+  # The full suite, split over three machines. Each one takes every third test file,
+  # from the largest to the smallest, because larger files tend to run longer. A new test file is
+  # picked up by itself.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/seedborn/godot
+          key: godot-${{ hashFiles('scripts/godot.sh') }}
+      - run: |
+          mapfile -t files < <(find tests -name 'test_*.gd' -printf '%s %p\n' | LC_ALL=C sort -k1,1nr -k2 | awk 'NR % 3 == ${{ matrix.part }} { print $2 }')
+          # With no file given, test.sh would run the whole suite.
+          (( ${#files[@]} > 0 ))
+          ./scripts/test.sh "${files[@]}"
+
+  # The branch protection of dev requires a check named "test". Without always(), GitHub would
+  # skip this job when a part fails, and count a skipped check as passed.
+  test:
+    needs: [lint, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: '[[ "${{ needs.lint.result }}" == success && "${{ needs.tests.result }}" == success ]]'
+        shell: bash
 
   # The web build in real browsers: Safari's engine as on an iPhone, and Chromium as on
   # Android, both with touch. Screenshots and the report are kept as an artifact.
+  # The image brings the browsers and their system packages. Installing those packages from
+  # Ubuntu's mirror took over 24 minutes on some days. Its version must match @playwright/test in
+  # package-lock.json.
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -30,13 +71,12 @@ jobs:
           path: |
             ~/.cache/seedborn/godot
             ~/.local/share/godot/export_templates
-          key: export-web-${{ hashFiles('scripts/godot.sh', 'scripts/export.sh') }}
+          key: export-web-container-${{ hashFiles('scripts/godot.sh', 'scripts/export.sh') }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
       - run: ./scripts/web_test.sh
       - if: always()
         uses: actions/upload-artifact@v4
