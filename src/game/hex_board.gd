@@ -253,7 +253,9 @@ const COMPASS_GAP := 8.0
 var blend: float = 1.0:
 	set(value):
 		blend = value
-		_redraw()
+		_redraw_marks()
+		if detail_alpha() < 1.0:
+			queue_redraw()
 var selected: int = -1
 ## The hex the species heads for, or GameState.NO_REGION.
 var heading: int = GameState.NO_REGION
@@ -278,7 +280,7 @@ var shrinking: Array[int] = []
 var fight_glow: float = 0.0:
 	set(value):
 		fight_glow = value
-		_redraw()
+		_redraw_marks()
 ## From 0 to 1, how far the selected hex has lifted. The spring overshoots 1 for a moment.
 var lift: float = 1.0:
 	set(value):
@@ -324,6 +326,15 @@ var _fills := Control.new()
 var _lifted := Control.new()
 var _lifted_fill := Control.new()
 var _lifted_marks := Control.new()
+## The lifted hex's spark, above _lifted_marks, so the pulse redraws only the spark.
+var _lifted_sparks := Control.new()
+## warned, struck and closed as sets, region id → true, for the look-ups while drawing.
+var _warned_set: Dictionary = {}
+var _struck_set: Dictionary = {}
+var _closed_set: Dictionary = {}
+## visible_hexes() and the view, zoom and size it was worked out for. setup() clears it.
+var _visible: Array[Dictionary] = []
+var _visible_for: Array = []
 ## Seconds the sparks have pulsed.
 var _pulse_time: float = 0.0
 ## The point of the plane, in hex radii, at the middle of the board's top edge. Anchored
@@ -333,8 +344,12 @@ var _pulse_time: float = 0.0
 var _view := Vector2.ZERO
 ## A hex focus() could not center yet, since the board had no size: it does on resize.
 var _pending_focus: int = -1
-## Edges, tints, outlines and marks, over the far map's dots, at detail_alpha().
+## Edges, props, tints, and the warning and heading outlines, over the far map's dots, at
+## detail_alpha(). Its children draw what changes often: _marks the fight outlines,
+## predators, populations, fight icons and shrink marks, and above it _sparks the sparks.
 var _detail := Control.new()
+var _marks := Control.new()
+var _sparks := Control.new()
 var _gestures := MapGestures.new()
 var _compass: Button = CompassButton.new()
 var _find_species: Button = FindSpeciesButton.new()
@@ -354,15 +369,24 @@ func _init() -> void:
 	_fills.draw.connect(_draw_fills)
 	add_child(_fills)
 	_detail.draw.connect(_draw_detail)
-	for layer: Control in [_detail, _lifted, _lifted_fill, _lifted_marks]:
+	_marks.draw.connect(_draw_marks_layer)
+	_sparks.draw.connect(_draw_sparks)
+	_detail.add_child(_marks)
+	_detail.add_child(_sparks)
+	var layers: Array[Control] = [
+		_detail, _marks, _sparks, _lifted, _lifted_fill, _lifted_marks, _lifted_sparks
+	]
+	for layer: Control in layers:
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_lifted_fill.material = _tile_material
 	_lifted.draw.connect(_draw_lift_shadow)
 	_lifted_fill.draw.connect(_draw_lifted_fill)
 	_lifted_marks.draw.connect(_draw_lifted_marks)
+	_lifted_sparks.draw.connect(_draw_lifted_spark)
 	_lifted.add_child(_lifted_fill)
 	_lifted.add_child(_lifted_marks)
+	_lifted.add_child(_lifted_sparks)
 	add_child(_detail)
 	add_child(_lifted)
 	_compass.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -387,6 +411,7 @@ func _init() -> void:
 ## Without a planet, the board shows the water planet's base colours.
 func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -> void:
 	_regions = region_map.regions
+	_visible_for = []
 	_world_seed = world_seed
 	_planet = planet
 	_art = {}
@@ -495,8 +520,17 @@ func view_center() -> Vector2:
 
 
 ## Each hex drawn now: {"id": region id, "center": its center on the board}. A hex shows
-## once for each copy of the map on the board, which only happens far out.
+## once for each copy of the map on the board, which only happens far out. Kept until the
+## view, the zoom, the size or the map changes: callers must not change it.
 func visible_hexes() -> Array[Dictionary]:
+	var view := [_view, zoom_radius, size]
+	if view != _visible_for:
+		_visible = _hexes_on_board()
+		_visible_for = view
+	return _visible
+
+
+func _hexes_on_board() -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []
 	if _regions.is_empty() or size.x <= 0.0 or size.y <= 0.0:
 		return shown
@@ -558,7 +592,8 @@ func _process(delta: float) -> void:
 	if sparks.is_empty():
 		return
 	_pulse_time += delta
-	_redraw()
+	if is_visible_in_tree() and detail_alpha() > 0.0:
+		_redraw_sparks()
 
 
 ## With animate, the circles and numbers move from what is drawn now to the new values.
@@ -594,8 +629,10 @@ func show_selection(selected_id: int) -> void:
 
 
 func show_heading(region_id: int) -> void:
+	if region_id == heading:
+		return
 	heading = region_id
-	_redraw()
+	_redraw_detail()
 
 
 ## The hex the lifted layer draws, or -1 when nothing is selected.
@@ -615,26 +652,46 @@ func lift_transform() -> Transform2D:
 	return Transform2D(0.0, Vector2(grow, grow), 0.0, center * (1.0 - grow))
 
 
+## The board keeps copies, so a caller may change its arrays afterwards.
 func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
-	warned = warned_ids
-	struck = struck_ids
-	_redraw()
+	if warned_ids == warned and struck_ids == struck:
+		return
+	warned = warned_ids.duplicate()
+	struck = struck_ids.duplicate()
+	_warned_set = _as_set(warned)
+	_struck_set = _as_set(struck)
+	queue_redraw()
+	_redraw_detail()
 
 
 func show_closed(closed_ids: Array[int]) -> void:
-	closed = closed_ids
-	_redraw()
+	if closed_ids == closed:
+		return
+	closed = closed_ids.duplicate()
+	_closed_set = _as_set(closed)
+	_redraw_detail()
+
+
+static func _as_set(ids: Array[int]) -> Dictionary:
+	var ids_set := {}
+	for id: int in ids:
+		ids_set[id] = true
+	return ids_set
 
 
 ## game_rivals as GameState.rivals holds them.
 func show_rivals(game_rivals: Array[Dictionary]) -> void:
-	rivals = {}
+	var shown := {}
 	for index: int in game_rivals.size():
 		var held: Dictionary = game_rivals[index]["populations"]
 		var color := rival_color(game_rivals, index)
 		for region_id: int in held:
-			rivals[region_id] = {"rival": index, "size": held[region_id], "color": color}
-	_redraw()
+			shown[region_id] = {"rival": index, "size": held[region_id], "color": color}
+	if shown == rivals:
+		return
+	rivals = shown
+	queue_redraw()
+	_redraw_marks()
 
 
 ## The circles' color of the rival at index of game_rivals: KIN_COLOR for kin, else its
@@ -674,8 +731,10 @@ func clear_fights() -> void:
 
 
 func show_sparks(region_ids: Array[int]) -> void:
-	sparks = region_ids
-	_redraw()
+	if region_ids == sparks:
+		return
+	sparks = region_ids.duplicate()
+	_redraw_sparks()
 
 
 ## The box around the spark on the hex, on the board.
@@ -700,8 +759,10 @@ static func draw_spark(canvas: CanvasItem, box: Rect2, glow: float) -> void:
 
 
 func show_shrinking(region_ids: Array[int]) -> void:
-	shrinking = region_ids
-	_redraw()
+	if region_ids == shrinking:
+		return
+	shrinking = region_ids.duplicate()
+	_redraw_marks()
 
 
 ## The box around the shrink mark on the hex, on the board.
@@ -720,8 +781,10 @@ static func draw_shrink(canvas: CanvasItem, box: Rect2) -> void:
 
 
 func show_predators(counts: Dictionary) -> void:
-	predators = counts
-	_redraw()
+	if counts == predators:
+		return
+	predators = counts.duplicate()
+	_redraw_marks()
 
 
 ## The box of the predator badge on the hex, on the board.
@@ -859,7 +922,6 @@ func _draw_detail() -> void:
 	if detail_alpha() <= 0.0:
 		return
 	var radius := _radius()
-	var font := get_theme_default_font()
 	var hexes := visible_hexes()
 	# Every border first: a border reaches into the hex across, and at the map's seam that
 	# hex comes earlier in the list, so its marks would end up under the border.
@@ -878,8 +940,37 @@ func _draw_detail() -> void:
 		_detail.draw_set_transform(center - home)
 		_draw_tints(_detail, id, MapPlane.corners(home, radius))
 		_draw_outlines(_detail, id, radius)
-		_draw_marks(_detail, id, radius, font)
 	_detail.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_marks_layer() -> void:
+	if detail_alpha() <= 0.0:
+		return
+	var radius := _radius()
+	var font := get_theme_default_font()
+	for hex: Dictionary in visible_hexes():
+		var id: int = hex["id"]
+		_marks.draw_set_transform(hex["center"] - center_of(id))
+		_draw_fight_glow(_marks, id, radius)
+		_draw_marks(_marks, id, radius, font)
+	_marks.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_sparks() -> void:
+	if detail_alpha() <= 0.0 or sparks.is_empty():
+		return
+	var glow := _spark_glow()
+	for hex: Dictionary in visible_hexes():
+		var id: int = hex["id"]
+		if sparks.has(id):
+			_sparks.draw_set_transform(hex["center"] - center_of(id))
+			draw_spark(_sparks, spark_rect(id), glow)
+	_sparks.draw_set_transform(Vector2.ZERO)
+
+
+## From 0 to 1, how bright the sparks pulse now.
+func _spark_glow() -> float:
+	return (1.0 - cos(TAU * _pulse_time / SPARK_PULSE_SECONDS)) / 2.0
 
 
 ## The art of the hex: its props, and its borders for each SIDE_TURNS index once a copy
@@ -995,11 +1086,11 @@ func _draw_far(
 	canvas: CanvasItem, id: int, center: Vector2, radius: float, alpha: float = 1.0
 ) -> void:
 	var fade := Color(1, 1, 1, alpha)
-	if struck.has(id):
+	if _struck_set.has(id):
 		canvas.draw_colored_polygon(
 			MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR * fade
 		)
-	if warned.has(id):
+	if _warned_set.has(id):
 		var width := maxf(radius * 0.2, 1.0)
 		canvas.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR * fade, width)
 	var species := _drawn_population(id) >= 0.5
@@ -1016,16 +1107,21 @@ func _draw_far(
 func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
 	var center := center_of(id)
 	# Inside the heading outline, so a warned hex can still show as the heading.
-	if warned.has(id):
+	if _warned_set.has(id):
 		var inset := radius - OUTLINE_WIDTH * 2.0
 		canvas.draw_polyline(MapPlane.corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
 	if id == heading:
 		canvas.draw_polyline(
 			MapPlane.corners(center, radius - OUTLINE_WIDTH), HEADING_COLOR, OUTLINE_WIDTH
 		)
-	if _flashed.has(id) and fight_glow > 0.0:
+
+
+## The fading outline of a hex of the newest fights.
+func _draw_fight_glow(canvas: CanvasItem, id: int, radius: float) -> void:
+	if fight_glow > 0.0 and _flashed.has(id):
 		var glow := Color(FIGHT_COLOR, fight_glow)
-		canvas.draw_polyline(MapPlane.corners(center, radius - OUTLINE_WIDTH), glow, OUTLINE_WIDTH)
+		var outline := MapPlane.corners(center_of(id), radius - OUTLINE_WIDTH)
+		canvas.draw_polyline(outline, glow, OUTLINE_WIDTH)
 
 
 ## The props a hex shows for its biome now. _art_of() keeps them drawn.
@@ -1034,9 +1130,9 @@ func hex_props(id: int) -> Array[Dictionary]:
 
 
 func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
-	if closed.has(id):
+	if _closed_set.has(id):
 		canvas.draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
-	if struck.has(id):
+	if _struck_set.has(id):
 		canvas.draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
 
 
@@ -1047,9 +1143,6 @@ func _draw_marks(canvas: CanvasItem, id: int, radius: float, font: Font) -> void
 	# Over the circle, so a full population cannot hide where a fight happened.
 	if fought.has(id):
 		canvas.draw_texture_rect(FIGHT_ICON, fight_rect(id), false, FIGHT_COLOR)
-	if sparks.has(id):
-		var pulse := (1.0 - cos(TAU * _pulse_time / SPARK_PULSE_SECONDS)) / 2.0
-		draw_spark(canvas, spark_rect(id), pulse)
 	if shrinking.has(id):
 		draw_shrink(canvas, shrink_rect(id))
 
@@ -1115,20 +1208,49 @@ func _draw_lifted_marks() -> void:
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 	_draw_outlines(_lifted_marks, id, radius)
+	_draw_fight_glow(_lifted_marks, id, radius)
 	_draw_marks(_lifted_marks, id, radius, get_theme_default_font())
 
 
-## Redraws the board and the lifted hex, which shows the board's marks too.
+## The lifted hex's spark, grown with it. Far out it shows none, as the board's marks.
+func _draw_lifted_spark() -> void:
+	var id := lifted_region()
+	if id < 0 or not detailed() or not sparks.has(id):
+		return
+	_lifted_sparks.draw_set_transform_matrix(lift_transform())
+	draw_spark(_lifted_sparks, spark_rect(id), _spark_glow())
+
+
+## Redraws every layer of the board and the lifted hex, which shows the board's marks too.
 func _redraw() -> void:
 	queue_redraw()
-	_detail.queue_redraw()
+	_redraw_detail()
+	_redraw_marks()
+	_redraw_sparks()
 	_redraw_lifted()
+
+
+## The layers that show the tints and outlines: the detail and the lifted hex's marks.
+func _redraw_detail() -> void:
+	_detail.queue_redraw()
+	_lifted_marks.queue_redraw()
+
+
+func _redraw_marks() -> void:
+	_marks.queue_redraw()
+	_lifted_marks.queue_redraw()
+
+
+func _redraw_sparks() -> void:
+	_sparks.queue_redraw()
+	_lifted_sparks.queue_redraw()
 
 
 func _redraw_lifted() -> void:
 	_lifted.queue_redraw()
 	_lifted_fill.queue_redraw()
 	_lifted_marks.queue_redraw()
+	_lifted_sparks.queue_redraw()
 
 
 ## Each fill carries its biome's index in BIOME_COLORS as UV.x, which picks its pattern
