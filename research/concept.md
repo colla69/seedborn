@@ -864,7 +864,7 @@ with an older point of this section, they win.
   at least one tier 2 trait, and each tier 2 trait to at least one tier 3 trait, so no
   branch stops before tier 3 (decided 29 Nov 2026). Points unlock a node once its parent is unlocked. Some
   nodes also need the population to live in a kind of region, such as Lava Lungs on a
-  lava field. Some choices close other branches for good (armoured or fast, never
+  lava field. Some choices close other branches while the species holds them (armoured or fast, never
   both), so no game gets everything, and every game ends up specialized. Costs grow per
   tier (decided 12 Dec 2026, replacing +1 on every later trait): the first 3 traits of a
   tier cost its base price (5, 10, 20), and every further trait of that tier costs 2, 4
@@ -881,7 +881,7 @@ with an older point of this section, they win.
   - Each stat it changes as a chip with the species' value now and after, such as
     "💪 Strength 4 → 6", green when it rises and red when it falls.
   - Up to three lines with icons: the lands it thrives in, the land it opens, and, as a
-    warning, the traits it closes for good. Changed on 12 Dec 2026: no "Leads to" line,
+    warning, the traits it closes while held. Changed on 12 Dec 2026: no "Leads to" line,
     since the tree already shows what a trait leads to.
   - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
     cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
