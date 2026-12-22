@@ -7,6 +7,7 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const GlobeParams := preload("res://src/render/globe_params.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 const TINTED: Array[String] = ["background", "glass", "button", "bar"]
 
@@ -45,7 +46,7 @@ func test_the_background_stays_very_dark() -> void:
 		assert_true(palette["background"].v <= 0.14 + 0.001, "seed %d" % world_seed)
 		assert_true(palette["button"].v <= 0.35 + 0.001, "seed %d" % world_seed)
 		assert_true(
-			is_equal_approx(palette["glass"].a, 0.92),
+			is_equal_approx(palette["glass"].a, 0.9),
 			"seed %d: glass shows a little through" % world_seed
 		)
 
@@ -72,10 +73,92 @@ func test_starting_a_game_tints_the_theme_panels() -> void:
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
 	var palette := PlanetPalette.of(game.planet.to_dict(), game.world_seed)
-	var panel := PlanetPalette.THEME.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
-	assert_eq(panel.bg_color, palette["glass"])
+	var panel := PlanetPalette.THEME.get_stylebox("panel", "PanelContainer") as TideBox
+	assert_eq(panel.fill, palette["glass"])
+	assert_eq(panel.line, palette["foam"])
 	assert_eq(PlanetPalette.current(), palette, "code reads the same colours")
 	screen.free()
+
+
+func test_the_theme_font_is_outfit_at_weight_500_with_a_fallback() -> void:
+	var font := PlanetPalette.THEME.default_font as FontVariation
+	assert_true(font != null, "a FontVariation")
+	assert_eq(font.base_font.resource_path, "res://assets/fonts/outfit.ttf")
+	var weight := TextServerManager.get_primary_interface().name_to_tag("wght")
+	assert_eq(font.variation_opentype.get(weight), 500)
+	assert_true(font.fallbacks.has(ThemeDB.fallback_font), "signs Outfit lacks still show")
+
+
+func test_a_pressed_button_is_filled_with_foam_and_its_text_is_dark() -> void:
+	for world_seed: int in [3, 42, 77]:
+		var palette := _applied(world_seed)
+		for state: String in ["pressed", "hover_pressed"]:
+			var box := PlanetPalette.THEME.get_stylebox(state, "Button") as TideBox
+			assert_eq(box.fill, palette["foam"], "seed %d %s" % [world_seed, state])
+		var text := PlanetPalette.THEME.get_color("font_pressed_color", "Button")
+		assert_eq(text, palette["background"], "seed %d" % world_seed)
+	_reset()
+
+
+func test_the_action_button_is_yellow_on_every_planet() -> void:
+	for world_seed: int in [3, 42, 77]:
+		var palette := _applied(world_seed)
+		var box := PlanetPalette.THEME.get_stylebox("normal", "ActionButton") as TideBox
+		assert_eq(box.fill, Color("ffd34d"), "seed %d" % world_seed)
+		var text := PlanetPalette.THEME.get_color("font_color", "ActionButton")
+		assert_eq(text, palette["background"], "seed %d: dark text" % world_seed)
+	_reset()
+
+
+func test_the_default_theme_has_the_tide_glass_look() -> void:
+	var theme: Theme = load("res://src/ui/theme.tres").duplicate(true)
+	var panel := theme.get_stylebox("panel", "PanelContainer") as TideBox
+	assert_eq(panel.fill, PlanetPalette.DEFAULT["glass"])
+	assert_eq(panel.line, PlanetPalette.DEFAULT["foam"])
+	var action := theme.get_stylebox("normal", "ActionButton") as TideBox
+	assert_eq(action.fill, PlanetPalette.DEFAULT["action"])
+	var foam := PlanetPalette.foam_of(PlanetPalette.DEFAULT["background"])
+	assert_eq(foam.to_html(), PlanetPalette.DEFAULT["foam"].to_html(), "the default foam")
+
+
+func test_text_on_every_fill_reads_well_for_50_seeds() -> void:
+	for world_seed: int in 50:
+		var palette := PlanetPalette.of(
+			PlanetGenerator.generate(world_seed, false).to_dict(), world_seed
+		)
+		var background: Color = palette["background"]
+		var fills := {
+			"glass": [_opaque(palette["glass"]), PlanetPalette.TEXT_COLOR],
+			"menu": [background, PlanetPalette.TEXT_COLOR],
+			"foam": [palette["foam"], background],
+			"action": [palette["action"], background],
+		}
+		for fill: String in fills:
+			var pair: Array = fills[fill]
+			var ratio := PlanetPalette.contrast(pair[0], pair[1])
+			assert_true(ratio >= 4.5, "seed %d: text on %s %.2f" % [world_seed, fill, ratio])
+
+
+func test_a_tide_box_draws_beyond_its_rect_and_keeps_its_fill() -> void:
+	var box := TideBox.new()
+	box.setup(Color(0.1, 0.2, 0.3, 0.9), Color.WHITE, 20)
+	assert_eq(box.fill, Color(0.1, 0.2, 0.3, 0.9))
+	var rect := Rect2(0, 0, 100, 50)
+	assert_eq(box._get_draw_rect(rect), rect.grow(TideBox.GAP), "the outer line lies outside")
+	box.outset = 6
+	assert_eq(box._get_draw_rect(rect), rect.grow(6 + TideBox.GAP), "a focus ring lies further")
+
+
+func _applied(world_seed: int) -> Dictionary:
+	var palette := PlanetPalette.of(
+		PlanetGenerator.generate(world_seed, false).to_dict(), world_seed
+	)
+	PlanetPalette.apply(PlanetPalette.THEME, palette)
+	return palette
+
+
+func _reset() -> void:
+	PlanetPalette.apply(PlanetPalette.THEME, PlanetPalette.DEFAULT)
 
 
 func _with_liquid(liquid: String) -> Dictionary:

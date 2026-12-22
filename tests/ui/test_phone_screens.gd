@@ -14,6 +14,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 const Narration := preload("res://src/story/narration.gd")
@@ -470,14 +471,14 @@ func _assert_the_action_menu_is_readable(screen: Control) -> void:
 	var menu: Control = screen.get_node("%ActionMenu")
 	var choice: Button = screen.get_node("%FightChoice")
 	var info: RichTextLabel = screen.get_node("%Info")
-	var panel := menu.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_true(panel != null, "the menu has a flat panel")
-	assert_eq(panel.bg_color.a, 1.0, "the menu background is opaque")
+	var panel := menu.get_theme_stylebox("panel") as TideBox
+	assert_true(panel != null, "the menu has a Tide glass panel")
+	assert_eq(panel.fill.a, 1.0, "the menu background is opaque")
 	var screen_color: Color = ProjectSettings.get_setting(
 		"rendering/environment/defaults/default_clear_color"
 	)
 	var info_contrast := _contrast(info.get_theme_color("default_color"), screen_color)
-	var behind := _behind_disabled(choice, panel.bg_color)
+	var behind := _behind_disabled(choice, panel.fill)
 	var disabled_contrast := _contrast(
 		behind.blend(choice.get_theme_color("font_disabled_color")), behind
 	)
@@ -496,10 +497,10 @@ static func _gap_between(a: Rect2, b: Rect2) -> float:
 
 ## The color behind a disabled button's text: its own box drawn over the panel.
 static func _behind_disabled(button: Button, panel_color: Color) -> Color:
-	var box := button.get_theme_stylebox("disabled") as StyleBoxFlat
+	var box := button.get_theme_stylebox("disabled") as TideBox
 	if box == null:
 		return panel_color
-	return panel_color.blend(box.bg_color)
+	return panel_color.blend(box.fill)
 
 
 ## The WCAG contrast ratio of two colors, from 1 to 21.

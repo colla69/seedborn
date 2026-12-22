@@ -152,7 +152,10 @@ func _ready() -> void:
 			start_seed = randi()
 		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
 	PlanetPalette.apply_game(_game)
-	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["accent"]
+	# A dark dot, since the Evolve button under it is the yellow action fill.
+	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]
+	# The Hint button is glass, so its dot keeps the accent, as before.
+	%HintDot.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["accent"]
 	_clock = GameClock.new(_game)
 	add_child(_story_fade)
 	if _game.has_meta(CLOCK_META):
@@ -179,6 +182,7 @@ func _ready() -> void:
 		var glass := FullScreenSheet.glass()
 		glass.set_content_margin_all(FullScreenSheet.GAP)
 		panel.add_theme_stylebox_override("panel", glass)
+	%StoryStrip.add_theme_stylebox_override("panel", FullScreenSheet.strip_glass())
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	%EvolveButton.pressed.connect(_open_tree.bind(""))
@@ -814,6 +818,9 @@ func _show_choice() -> void:
 	%ChoiceTitle.text = card["title"]
 	%ChoiceText.text = card["line"]
 	%ChoiceText.visible = not card["line"].is_empty()
+	%FleeButton.theme_type_variation = (
+		&"SmallActionButton" if answers["first_is_action"] else &"SmallButton"
+	)
 	%FleeButton.text = answers["first"]
 	%FleeButton.disabled = not answers["first_on"]
 	%StayButton.text = answers["second"]
