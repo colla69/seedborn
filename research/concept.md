@@ -947,6 +947,33 @@ with an older point of this section, they win.
   each with its own body and so its own tech. Two peoples from one seed may work
   together or fight.
 
+## The creature
+
+Decided on 22 Dec 2026: the game draws the species. The picture shows a typical member, since
+the player still guides a population. The sketch the owner approved:
+https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU
+
+- **The traits build it.** Code puts the creature together from the traits the species
+  holds, with no image files. The same seed and the same traits give the same creature on
+  every device. The player never builds or shapes it by hand; they only choose traits.
+- **Style: Painted.** Soft light from the top left, brush marks and no outlines, like the
+  land on the map. The traits' material gives the colours and the texture.
+- **Each trait kind has its own job in the drawing:**
+  - Body changes the limbs, the shell and the tail.
+  - Senses change the eyes, the ears and the feelers.
+  - Metabolism changes the belly, the glow, the skin pattern and the build: a hunter is
+    lean and striped, an ore gut hangs heavy with metal flecks, hot blood shows as bright
+    veins. Metabolism parts that sit on the outside, such as gills, roots or a fat hump,
+    are drawn as parts.
+- **A step changes the form, not only the size.** *Grow* makes a part more elaborate, such
+  as stub fins into frilled fans. *Reshape* turns a part into another, and the old one is
+  gone. A *fusion* draws two parts as one that shows both parents, such as a shell full of
+  eyes. A part gets bigger only when the trait is about size.
+- **One metabolism leads.** With several metabolism traits, the strongest shows in full and
+  the others only as a small hint, such as a faint glow, so that they do not pile up.
+
+Where the game shows the creature is still open: see "Open questions".
+
 ## Chapter 2: civilization
 
 Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
@@ -1045,6 +1072,10 @@ Based on the market research in [market-research.md](market-research.md):
 
 ## Open questions
 
+- Where does the game show the creature? The owner fears that it gets too small (22 Dec 2026).
+  Suggested, not decided: only where it can fill the width of the phone, which is at the top
+  of the species sheet and in a full-screen moment after each evolution. Not on the map and
+  not on the trait cards.
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
   is decided, and how long apart a population must live before it splits.
 - How do war, rivals and the endgame work in chapter 3?
