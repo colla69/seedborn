@@ -869,12 +869,21 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	var screen := Phone.screen_of(phone)
 	var scroll: ScrollContainer = screen.get_node("%BookScroll")
 	assert_true(scroll.get_v_scroll_bar().max_value > scroll.size.y, "the book scrolls")
+	var new_game: Control = screen.get_node("%NewGameButton")
+	assert_true(
+		new_game.get_global_rect().position.y >= scroll.get_global_rect().end.y,
+		"New game lies below the visible part as the book opens"
+	)
 	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
 	await Phone.lay_out()
 	var label := "seed %d, %d words" % [longest.world_seed, longest_words]
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-	assert_true(screen.get_node("%NewGameButton").is_visible_in_tree(), label)
+	assert_true(new_game.is_visible_in_tree(), label)
+	assert_true(
+		scroll.get_global_rect().encloses(new_game.get_global_rect()),
+		"%s: New game shows at the end" % label
+	)
 	phone.free()
 
 
