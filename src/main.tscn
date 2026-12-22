@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/ui/close_button.gd" id="3_close"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -35,16 +36,20 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 24
 
-[node name="BackButton" type="Button" parent="Margin/Scroll/Column"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+[node name="TitleRow" type="HBoxContainer" parent="Margin/Scroll/Column"]
 layout_mode = 2
-text = "Back"
+theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Margin/Scroll/Column"]
+[node name="Title" type="Label" parent="Margin/Scroll/Column/TitleRow"]
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Planet debug"
 horizontal_alignment = 1
+
+[node name="BackButton" type="Button" parent="Margin/Scroll/Column/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("3_close")
 
 [node name="SeedRow" type="HBoxContainer" parent="Margin/Scroll/Column"]
 layout_mode = 2

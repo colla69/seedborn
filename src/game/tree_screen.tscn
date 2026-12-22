@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://src/game/trait_card.gd" id="3_card"]
 [ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="3_top_bar"]
 [ext_resource type="Script" path="res://src/game/tier_tabs.gd" id="4_tabs"]
+[ext_resource type="Script" path="res://src/ui/close_button.gd" id="5_close"]
 
 [node name="TreeScreen" type="Control"]
 layout_mode = 3
@@ -38,9 +39,8 @@ layout_mode = 2
 
 [node name="BackButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 88)
 layout_mode = 2
-text = "Back"
+script = ExtResource("5_close")
 
 [node name="Pages" type="VBoxContainer" parent="Margin/Column"]
 unique_name_in_owner = true
@@ -115,10 +115,9 @@ stretch_mode = 5
 
 [node name="CloseButton" type="Button" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 88)
 layout_mode = 2
 size_flags_vertical = 0
-text = "Close"
+script = ExtResource("5_close")
 
 [node name="Title" type="Label" parent="Sheet/SheetMargin/SheetColumn"]
 unique_name_in_owner = true
