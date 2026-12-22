@@ -276,8 +276,8 @@ func _ready() -> void:
 	_show_tree()
 	if _focus != "":
 		_drag.show_page(page_of(_focus), 0, false)
-		# Deferred: the sheet slides up from the screen's height, known after layout.
-		_on_node_pressed.call_deferred(_focus)
+		# The sheet and the scroll to the card need the sizes known after layout.
+		get_tree().process_frame.connect(_on_node_pressed.bind(_focus), CONNECT_ONE_SHOT)
 	else:
 		_drag.show_page(_opening_page(), 0, false)
 	_tier_tabs.show_page(_drag.page())
