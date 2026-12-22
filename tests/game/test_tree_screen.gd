@@ -55,6 +55,10 @@ func test_every_child_stands_right_of_its_parents_for_20_seeds() -> void:
 					continue
 				var parent := (canvas.get_node(parent_id) as Button).get_rect()
 				var label := "seed %d: %s after %s" % [seed_value, entry["id"], parent_id]
+				# The seed of life stands in a row above the tier 1 traits.
+				if int(entry["tier"]) == 1:
+					assert_true(child.position.y >= parent.end.y, label)
+					continue
 				assert_true(child.position.x > parent.end.x, label)
 				# The next column, not one farther.
 				assert_true(child.position.x < parent.end.x + parent.size.x, label)

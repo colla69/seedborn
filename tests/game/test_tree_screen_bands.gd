@@ -12,7 +12,6 @@ const KINDS: Array[String] = ["body", "sense", "metabolism"]
 func test_on_a_wide_screen_each_band_heading_is_a_banner_across_the_band() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := WideWindow.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
-	assert_true(not screen.is_narrow(), "wide")
 	_expect_banners(screen, game)
 	screen.free()
 
@@ -22,7 +21,6 @@ func test_on_a_phone_each_band_heading_is_a_banner_across_the_band() -> void:
 	var phone := _open_phone(game)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	assert_true(screen.is_narrow(), "narrow")
 	_expect_banners(screen, game)
 	phone.free()
 
@@ -108,7 +106,7 @@ func test_a_tapped_trait_under_the_sticky_heading_scrolls_below_it() -> void:
 	scroll.scroll_vertical = int(button.position.y) + 10
 	await Phone.lay_out()
 	button.pressed.emit()
-	await Phone.lay_out()
+	await Phone.settle()
 	var sticky := _sticky_of(screen)
 	assert_true(sticky.is_visible_in_tree(), "the sticky banner shows")
 	var sticky_bottom := sticky.get_global_rect().end.y
@@ -133,14 +131,14 @@ func test_the_lines_draw_above_the_banners_and_below_the_traits() -> void:
 	screen.free()
 
 
-## Each banner is tall, spans more than two columns and covers no trait.
+## Each banner is tall, spans at least a card across and covers no trait.
 func _expect_banners(screen: Control, game: RefCounted) -> void:
 	var canvas: Control = screen.get_node("%Canvas")
 	for kind: String in KINDS:
 		var heading: Label = screen.band_heading(kind)
 		var rect := heading.get_rect()
 		assert_true(rect.size.y >= TreeScreen.HEADING_HEIGHT - 12, "%s tall" % kind)
-		assert_true(rect.size.x > TreeScreen.NODE_SIZE.x * 2, "%s wide" % kind)
+		assert_true(rect.size.x >= TreeScreen.NODE_SIZE.x, "%s wide" % kind)
 		assert_true(heading.mouse_filter == Control.MOUSE_FILTER_IGNORE, kind)
 		for entry: Dictionary in game.tree:
 			var button: Button = canvas.get_node(NodePath(entry["id"]))

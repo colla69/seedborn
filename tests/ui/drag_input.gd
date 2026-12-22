@@ -46,6 +46,21 @@ static func drag(from: Vector2, to: Vector2, finger: int = FINGER) -> void:
 	_touch(to, false, finger)
 
 
+## A short fast drag: two steps in two frames, then the finger lifts.
+static func flick(from: Vector2, to: Vector2) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_touch(from, true)
+	for step: int in [1, 2]:
+		var event := InputEventScreenDrag.new()
+		event.index = FINGER
+		event.position = from.lerp(to, step / 2.0)
+		event.relative = (to - from) / 2.0
+		event.velocity = (to - from) / (2.0 * STEP_SECONDS)
+		_push(event)
+		await tree.process_frame
+	_touch(to, false)
+
+
 ## A finger that goes down and whose release never arrives, as when the phone takes the
 ## gesture over.
 static func press_and_lose(at: Vector2, finger: int) -> void:

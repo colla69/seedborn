@@ -60,7 +60,8 @@ Haiku and reports only what failed.
 - Tests live in `tests/`, mirroring `src/`, as `test_<name>.gd` extending
   `res://tests/test_case.gd`.
 - A screen is a phone screen: 720 px wide, and it scrolls only up and down. The one
-  exception is a map that pans both ways, such as the skill tree: its ScrollContainer
+  exception is a map that pans both ways, such as the skill tree, which moves sideways
+  one tier page at a time: its ScrollContainer
   sets the meta `pans_both_ways` to true. Every screen
   has a test in `tests/ui/test_phone_screens.gd`. Tests that look at layout open the
   screen with `tests/ui/phone.gd`, since the headless test window is 1280 px wide.

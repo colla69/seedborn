@@ -1,15 +1,16 @@
-## The skill tree of one game as a compact map that reads left to right: the seed of life
-## in the first column, the tier 1 traits right of it, their children right of them, the
-## branches under each other. The traits stand in bands by kind, Body, Senses and
-## Metabolism, each under a heading. The map pans both ways. On a screen too narrow for all
-## columns, such as a phone, the seed of life stands in a row of its own above the tier 1
-## traits instead, its lines run down a trunk left of them, and a map that then fits the
-## width scrolls only up and down. Tap a trait and it lights up with every trait that leads to it
-## and every trait it opens, while the rest dims, and a sheet slides up over the bottom of
-## the map: the trait's card, src/game/trait_card.gd, which shows what the trait does and
-## evolves it. Close,
-## or a tap on empty map space, hides the sheet and the path. Back returns to the map of the
-## same game.
+# gdlint: disable=max-file-lines
+## The skill tree of one game as a map that reads left to right: a column for each tier,
+## the tier 1 traits first, their children right of them, the branches under each other.
+## The seed of life stands in a row of its own above the tier 1 traits, and its lines run
+## down a trunk left of them. The traits stand in bands by kind, Body, Senses and
+## Metabolism, each under a heading. The map shows one tier at a time, a page: its column
+## in the middle, with a strip of the neighbouring columns beside it. A drag up or down
+## scrolls the page, a swipe sideways moves to the next tier, and the tier tabs above the
+## map, src/game/tier_tabs.gd, open a tier, as do the arrow keys. Tap a trait and it lights
+## up with every trait that leads to it and every trait it opens, while the rest dims, and
+## a sheet slides up over the bottom of the map: the trait's card, src/game/trait_card.gd,
+## which shows what the trait does and evolves it. Close, or a tap on empty map space,
+## hides the sheet and the path. Back returns to the map of the same game.
 ##
 ## The map opens the tree over itself, so time runs on while the player chooses:
 ##
@@ -40,14 +41,15 @@ const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
+const TierTabs := preload("res://src/game/tier_tabs.gd")
 const SHED_TEXT := "Shed"
 const SHED_BACK_TEXT := "Shed: +%d EP back"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
-## Room for a name of two lines in the theme's small size, and the 88 px a thumb needs.
-const NODE_SIZE := Vector2(153, 88)
+## Half the width of a phone, so a page shows its tier and a strip of the next ones.
+const NODE_SIZE := Vector2(360, 112)
 ## Between columns at least: room for the lanes of the lines and for an "or" beside a
 ## column. A tree with more lanes in a gap than fit at LANE_MIN_GAP gets wider gaps.
 const COLUMN_GAP := 80.0
@@ -91,7 +93,7 @@ const STATS_SPACE_SPACING := -3
 const STATS_ROOM := 26.0
 ## Left and right of the stat line, inside the node's border.
 const STATS_INSET := 4.0
-## On a narrow screen, the room left of the tier 1 traits for the trunk of the seed's lines.
+## The room left of the tier 1 traits for the trunk of the seed's lines.
 const TRUNK_MARGIN := 2 * LANE_START
 ## The meta of a ScrollContainer that pans both ways, which tests/ui/phone.gd reads.
 const PAN_META := &"pans_both_ways"
@@ -128,7 +130,7 @@ const RESHAPED_MODULATE := Color(1, 1, 1, 0.5)
 ## text scrolls inside it. The map has this much room below its last row, so that any
 ## trait can scroll up above the open sheet.
 const MAX_SHEET_HEIGHT := 768.0
-const SLIDE_SECONDS := 0.2
+const SLIDE_SECONDS := DragScroll.SLIDE_SECONDS
 ## The fill of an unlocked trait, by the life chemistry of the game.
 const CHEMISTRY_COLORS := {
 	"carbon": Color("3f8f3a"),
@@ -155,7 +157,7 @@ const LOOKS := {
 	{
 		# At least 0.08 brighter than a locked trait, and as far below the darkest owned fill.
 		"fill": Color("3a4556"),
-		"outline": Color("ffd34d"),
+		"outline": TierTabs.DOT_COLOR,
 		"outline_width": 4,
 		"text": Color.WHITE,
 	},
@@ -195,10 +197,19 @@ var _sticky: Label
 var _sticky_clip: Control
 ## The kind the sticky banner shows, or "" while it is hidden.
 var _sticky_kind := ""
-## The single root of the tree, such as the seed of life, or "".
+## The single root of the tree, such as the seed of life, or "". It stands in a row above
+## the tier 1 traits, on their page.
 var _root_id := ""
-## Whether the root stands in a row above the tier 1 traits, not in a column of its own.
-var _narrow := false
+## Page → the ids of its traits. A page is a column, the root's on the page after it.
+var _page_ids: Array[Array] = []
+## Where the band headings may start and end on the canvas: right of the trunk, to the
+## right edge of the last column.
+var _heading_left := 0.0
+var _heading_right := 0.0
+## The DragScroll of the map, which holds the page.
+var _drag: Node
+## The width of the map the traits were placed for.
+var _placed_room := 0.0
 ## The traits that lead to the tapped one and the traits it opens, the tapped one in both.
 var _ancestors: Dictionary = {}
 var _descendants: Dictionary = {}
@@ -221,6 +232,7 @@ var _years := 0.0
 @onready var _details_scroll: ScrollContainer = %DetailsScroll
 @onready var _unlock_button: Button = %UnlockButton
 @onready var _shed_button: Button = %ShedButton
+@onready var _tier_tabs: TierTabs = %Pages
 
 
 ## Call before the screen enters the tree.
@@ -261,22 +273,135 @@ func _ready() -> void:
 	pairs.draw.connect(_draw_marks.bind(pairs))
 	# An internal child at the back is drawn after, so above, every button.
 	_canvas.add_child(pairs, false, Node.INTERNAL_MODE_BACK)
-	var tree_drag: Node = DragScroll.attach(_scroll)
+	_drag = DragScroll.attach(_scroll)
 	# The open sheet lies over the scroll area, and a drag on it must not move the map.
-	tree_drag.covers = [_sheet, _species_sheet] as Array[Control]
+	_drag.covers = [_sheet, _species_sheet] as Array[Control]
+	_drag.land_on = _landing_scroll
+	_drag.page_changed.connect(_on_page_changed.unbind(1))
 	DragScroll.attach(%DetailsScroll)
 	_build_nodes()
+	_build_tabs()
 	_add_sticky_heading()
-	get_viewport().size_changed.connect(_on_viewport_resized)
+	_scroll.get_h_scroll_bar().value_changed.connect(_place_headings.unbind(1))
+	resized.connect(_on_resized)
 	_show_tree()
 	if _focus != "":
+		_drag.show_page(page_of(_focus), 0, false)
 		# Deferred: the sheet slides up from the screen's height, known after layout.
 		_on_node_pressed.call_deferred(_focus)
+	else:
+		_drag.show_page(_opening_page(), 0, false)
+	_tier_tabs.show_page(_drag.page())
 
 
-## Whether the seed of life stands in a row above the tier 1 traits.
-func is_narrow() -> bool:
-	return _narrow
+## The page the map shows: 0 for the tier 1 traits and the seed of life.
+func page() -> int:
+	return _drag.page()
+
+
+func page_count() -> int:
+	return _page_ids.size()
+
+
+## The page that holds the trait.
+func page_of(trait_id: String) -> int:
+	var first_column := 1 if _root_id != "" else 0
+	return maxi((_cells[trait_id] as Vector2i).x - first_column, 0)
+
+
+## The ids of the traits on the page.
+func page_traits(index: int) -> Array:
+	return _page_ids[index]
+
+
+## Slides to the page, scrolled up or down so that a trait of it shows.
+func go_to_page(index: int) -> void:
+	var to := clampi(index, 0, _page_ids.size() - 1)
+	if to != _drag.page():
+		_drag.show_page(to, _landing_scroll(to), true)
+
+
+## The vertical scroll for a move to the page: the scroll of now if a trait of the page
+## shows whole above the sheet, or the nearest scroll at which one does. With a trait
+## tapped, the trait is a lit parent or child of it, if the page holds one.
+func _landing_scroll(index: int) -> int:
+	var ids: Array = _page_ids[index]
+	if _selected != "":
+		var lit := ids.filter(func(id: String) -> bool: return id != _selected and is_lit(id))
+		if not lit.is_empty():
+			ids = lit
+	var view := _view_rows()
+	var now := float(_scroll.scroll_vertical)
+	var best := now
+	var best_move := INF
+	for id: String in ids:
+		var rect := (_buttons[id] as Button).get_rect().grow(ROW_GAP)
+		var lowest := rect.end.y - view.y
+		var highest := maxf(rect.position.y - view.x, lowest)
+		var to := clampf(now, lowest, highest)
+		if absf(to - now) < best_move:
+			best_move = absf(to - now)
+			best = to
+	var most := maxf(_canvas.custom_minimum_size.y - _scroll.size.y, 0.0)
+	return roundi(clampf(best, 0.0, most))
+
+
+## The rows of the scroll area a trait may stand in, as Vector2(top, bottom) from its top:
+## below the room of the sticky banner, and above the open sheet.
+func _view_rows() -> Vector2:
+	var bottom := _scroll.size.y
+	if _sheet.visible:
+		var sheet_top := get_global_rect().end.y - _sheet_height
+		bottom = minf(bottom, sheet_top - _scroll.get_global_rect().position.y)
+	return Vector2(HEADING_HEIGHT, bottom)
+
+
+## The lowest page with a trait the species can evolve now, or the first page.
+func _opening_page() -> int:
+	for index: int in _page_ids.size():
+		for id: String in _page_ids[index]:
+			if _game.node_state(id) == GameState.NodeState.CAN_UNLOCK:
+				return index
+	return 0
+
+
+## Left and right arrow keys move a page, on a computer.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or not is_visible_in_tree():
+		return
+	if key.keycode == KEY_LEFT or key.keycode == KEY_RIGHT:
+		go_to_page(_drag.page() + (1 if key.keycode == KEY_RIGHT else -1))
+		get_viewport().set_input_as_handled()
+
+
+func _on_page_changed() -> void:
+	_tier_tabs.show_page(_drag.page())
+	_place_headings()
+
+
+## A tab for each page, by the tier of its traits, the seed of life aside.
+func _build_tabs() -> void:
+	var tiers: Array[int] = []
+	for ids: Array in _page_ids:
+		var tier := TraitCatalog.ROOT_TIER
+		for id: String in ids:
+			if id != _root_id:
+				tier = int(_entries[id]["tier"])
+		tiers.append(tier)
+	_tier_tabs.build(tiers)
+	_tier_tabs.tab_pressed.connect(go_to_page)
+
+
+## A gold dot on each tab whose tier holds a trait the species can evolve now.
+func _show_tab_dots() -> void:
+	var flags: Array[bool] = []
+	for ids: Array in _page_ids:
+		var any := false
+		for id: String in ids:
+			any = any or _game.node_state(id) == GameState.NodeState.CAN_UNLOCK
+		flags.append(any)
+	_tier_tabs.show_dots(flags)
 
 
 ## Whether the trait is on the path of the tapped trait, or no trait is tapped.
@@ -372,21 +497,16 @@ func _close_sheet() -> void:
 	_show_tree()
 
 
-## Scrolls the map so that the button lies inside the scroll area and above the open
-## sheet, with a row gap to spare. The sheet's place is where it ends its slide.
+## Slides to the page of the button and scrolls the map so that the button lies inside the
+## scroll area and above the open sheet, with a row gap to spare. The sheet's place is
+## where it ends its slide.
 func _scroll_into_view(button: Button) -> void:
-	# The sticky banner may cover the top of the map after the scroll, so a trait clears it.
-	var area := _scroll.get_global_rect().grow_side(SIDE_TOP, -HEADING_HEIGHT)
-	area.end.y = minf(area.end.y, get_global_rect().end.y - _sheet_height)
-	var rect := button.get_global_rect().grow(ROW_GAP)
-	if rect.end.y > area.end.y:
-		_scroll.scroll_vertical += ceili(rect.end.y - area.end.y)
-	elif rect.position.y < area.position.y:
-		_scroll.scroll_vertical -= ceili(area.position.y - rect.position.y)
-	if rect.end.x > area.end.x:
-		_scroll.scroll_horizontal += ceili(rect.end.x - area.end.x)
-	elif rect.position.x < area.position.x:
-		_scroll.scroll_horizontal -= ceili(area.position.x - rect.position.x)
+	# In canvas rows, since the scroll may still slide: below the sticky banner, above the sheet.
+	var view := _view_rows()
+	var rect := button.get_rect().grow(ROW_GAP)
+	var lowest := ceilf(rect.end.y - view.y)
+	var scroll_y := clampf(_scroll.scroll_vertical, lowest, maxf(rect.position.y - view.x, lowest))
+	_drag.show_page(page_of(String(button.name)), roundi(scroll_y), true)
 
 
 ## A tap on empty map space closes the sheet. A drag there scrolls the map and does not.
@@ -429,8 +549,12 @@ func _build_nodes() -> void:
 	)
 	_root_id = roots[0] if roots.size() == 1 else ""
 	for entry: Dictionary in _game.tree:
-		_entries[entry["id"]] = entry
+		var id: String = entry["id"]
+		_entries[id] = entry
 		_add_node(entry)
+		while _page_ids.size() <= page_of(id):
+			_page_ids.append([])
+		_page_ids[page_of(id)].append(id)
 	for kind: String in _bands:
 		_add_heading(kind)
 	_add_lines_layer()
@@ -505,7 +629,6 @@ func _add_sticky_heading() -> void:
 	_sticky.name = STICKY_NAME
 	_sticky_clip.add_child(_sticky)
 	_scroll.get_v_scroll_bar().value_changed.connect(_show_sticky_heading.unbind(1))
-	_scroll.get_h_scroll_bar().value_changed.connect(_show_sticky_heading.unbind(1))
 	_scroll.resized.connect(_show_sticky_heading)
 	_show_sticky_heading()
 
@@ -540,66 +663,71 @@ func _show_sticky_heading() -> void:
 	_sticky.size = Vector2(maxf(right - _sticky.position.x, 0.0), heading.size.y)
 
 
-## Places the nodes again when the screen turns from narrow to wide or back.
-func _on_viewport_resized() -> void:
-	if _wants_narrow() != _narrow:
+## Places the nodes again for a new width, so that each page still centers its column.
+func _on_resized() -> void:
+	if not is_equal_approx(_room_x(), _placed_room):
 		_place_nodes()
 		_show_tree()
 
 
-## The root goes above the tier 1 traits when the screen is narrower than the map with
-## the root in a column of its own.
-func _wants_narrow() -> bool:
-	if _root_id == "":
-		return false
-	var columns := 0
-	for cell: Vector2i in _cells.values():
-		columns = maxi(columns, cell.x + 1)
-	var wide_width := columns * NODE_SIZE.x + (columns - 1) * _column_gap + RIGHT_MARGIN
-	return _room_x() < wide_width
-
-
-## The width the map has on the screen.
+## The width the map has on the screen: the screen's, or the window's before the screen
+## has a size.
 func _room_x() -> float:
 	var sides := (
 		_margin.get_theme_constant("margin_left") + _margin.get_theme_constant("margin_right")
 	)
-	return get_viewport_rect().size.x - sides
+	var width := size.x if size.x > 0.0 else get_viewport_rect().size.x
+	return width - sides
 
 
+## Each page's column a step right of the one before. Empty room left of the first column
+## and right of the last lets those center on their pages too.
 func _place_nodes() -> void:
-	_narrow = _wants_narrow()
 	var tops := _row_tops(_cells)
-	var root_room := NODE_SIZE.y + ROW_GAP if _narrow else 0.0
+	var root_room := NODE_SIZE.y + ROW_GAP if _root_id != "" else 0.0
+	var trunk := TRUNK_MARGIN if _root_id != "" else 0.0
+	var step := NODE_SIZE.x + _column_gap
+	var view := _room_x()
+	_placed_room = view
+	var first_x := maxf(0.0, (view - NODE_SIZE.x) / 2 - trunk) + trunk
 	var far_corner := Vector2.ZERO
 	for id: String in _cells:
 		var cell: Vector2i = _cells[id]
-		var at := Vector2(cell.x * (NODE_SIZE.x + _column_gap), tops[cell.y])
-		if _narrow:
-			var column := maxi(cell.x - 1, 0)
-			var top: float = 0.0 if id == _root_id else tops[cell.y] + root_room
-			at = Vector2(TRUNK_MARGIN + column * (NODE_SIZE.x + _column_gap), top)
+		var top: float = 0.0 if id == _root_id else tops[cell.y] + root_room
+		var at := Vector2(first_x + page_of(id) * step, top)
 		var button: Button = _buttons[id]
 		button.position = at
 		# A long name can widen a button before its style sets the padding, and a control
 		# never shrinks back on its own.
 		button.size = NODE_SIZE
 		far_corner = far_corner.max(at + NODE_SIZE)
-	# From the first column of the bands, which is clear of lines, to the right edge.
-	var heading_x := TRUNK_MARGIN if _narrow else NODE_SIZE.x + _column_gap
-	if _root_id == "":
-		heading_x = 0.0
+	var scrolls := PackedFloat32Array()
+	for index: int in _page_ids.size():
+		scrolls.append(maxf(0.0, first_x + index * step + (NODE_SIZE.x - view) / 2))
+	# From the first column, which is clear of the trunk's lines, to the right edge.
+	_heading_left = first_x
+	_heading_right = far_corner.x
 	for kind: String in _headings:
 		var first_row: int = (_bands[kind] as Vector2i).x
-		var top: float = tops[first_row] - HEADING_HEIGHT + (root_room if _narrow else 0.0)
 		var heading: Label = _headings[kind]
-		heading.position = Vector2(heading_x, top + BANNER_MARGIN)
-		heading.size = Vector2(far_corner.x - heading_x, HEADING_HEIGHT - 2 * BANNER_MARGIN)
-	_canvas.custom_minimum_size = far_corner + Vector2(RIGHT_MARGIN, MAX_SHEET_HEIGHT)
-	# A narrow map that fits the width of the screen scrolls only up and down. One of more
-	# tiers than fit, even with the root above them, still pans.
-	var pans := not _narrow or _canvas.custom_minimum_size.x > _room_x()
-	_scroll.set_meta(PAN_META, pans)
+		heading.position.y = tops[first_row] - HEADING_HEIGHT + root_room + BANNER_MARGIN
+		heading.size.y = HEADING_HEIGHT - 2 * BANNER_MARGIN
+	var width := maxf(far_corner.x + RIGHT_MARGIN, scrolls[-1] + view)
+	_canvas.custom_minimum_size = Vector2(width, far_corner.y + MAX_SHEET_HEIGHT)
+	# The canvas is wider than the screen, though it moves sideways only a page at a time.
+	_scroll.set_meta(PAN_META, true)
+	_drag.set_pages(scrolls)
+	_place_headings()
+
+
+## Each band's banner over the part of the map on the screen, so its name reads on every
+## page, but never left of the first column.
+func _place_headings() -> void:
+	var left := maxf(_heading_left, _scroll.scroll_horizontal)
+	var right := minf(_heading_right, _scroll.scroll_horizontal + _room_x())
+	for heading: Label in _headings.values():
+		heading.position.x = left
+		heading.size.x = maxf(right - left, 0.0)
 	if _sticky != null:
 		_show_sticky_heading()
 
@@ -757,6 +885,7 @@ func _show_nodes() -> void:
 	%TopBar.show_game(_game, _years)
 	for entry: Dictionary in _game.tree:
 		_show_node(entry)
+	_show_tab_dots()
 	(_canvas.get_node("Lines") as Control).queue_redraw()
 	(_canvas.get_node("Pairs") as Control).queue_redraw()
 
@@ -910,14 +1039,14 @@ func _base_line_look(parent_id: String, child_id: String) -> Dictionary:
 
 ## The corners of the line from a parent's right side to a child's left side. In one row
 ## it is straight. From another row it runs along the child's lane in the gap left of the
-## child, so it crosses no trait. On a narrow screen, the line from the root above the
-## child leaves the root's left side and runs down the trunk left of the child.
+## child, so it crosses no trait. The line from the root above the child leaves the root's
+## left side and runs down the trunk left of the child.
 func parent_line(parent_id: String, child_id: String) -> PackedVector2Array:
 	var parent := (_buttons[parent_id] as Button).get_rect()
 	var child := (_buttons[child_id] as Button).get_rect()
 	var from := Vector2(parent.end.x, parent.get_center().y)
 	var to := Vector2(child.position.x, child.get_center().y)
-	if _narrow and parent_id == _root_id:
+	if parent_id == _root_id:
 		from.x = parent.position.x
 		var trunk_x := child.position.x - LANE_START
 		return PackedVector2Array([from, Vector2(trunk_x, from.y), Vector2(trunk_x, to.y), to])

@@ -45,8 +45,8 @@ func test_a_seed_in_the_query_is_read() -> void:
 
 ## The browser drag tests play WEB_TEST_SEED. A tree that fits the screen cannot scroll,
 ## and those tests then fail, as they did at random while each test played a random seed.
-## On a phone a tree of five tiers is wider than the screen and pans both ways
-## (research/concept.md, 14 Dec 2026), so a sideways drag must move it.
+## The tree shows one tier per page (research/concept.md, 22 Dec 2026), so its canvas is
+## wider than the screen and a sideways swipe must move it.
 func test_the_web_test_seed_has_a_tree_that_scrolls_both_ways() -> void:
 	var game := GameState.new_game(WEB_TEST_SEED, true)
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))

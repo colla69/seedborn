@@ -825,7 +825,10 @@ with an older point of this section, they win.
       pans freely both ways). The owner could not read the big tree on a phone. Each tier
       is a page: a swipe left or right moves to the next tier, and up and down scrolls
       inside it. A card is narrower than the screen, so the lines and the edges of the
-      neighbouring tiers stay in view.
+      neighbouring tiers stay in view. Every window has this one layout: the seed stands
+      on the tier 1 page and the Spark of Mind on the last. Tabs "1" to "5" and "Mind"
+      between the top bar and the map open a page, and a gold dot marks a tier with a
+      trait to evolve now. The tree opens on the lowest such tier (issue #493).
     - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
       and "+" marks go, since nobody could tell what they were an alternative to. The two
       traits of a pair often stand on different tiers and far apart, so each card names
