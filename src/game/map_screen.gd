@@ -154,6 +154,8 @@ func _ready() -> void:
 	PlanetPalette.apply_game(_game)
 	# A dark dot, since the Evolve button under it is the yellow action fill.
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]
+	# The Hint button is glass, so its dot keeps the accent, as before.
+	%HintDot.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["accent"]
 	_clock = GameClock.new(_game)
 	add_child(_story_fade)
 	if _game.has_meta(CLOCK_META):

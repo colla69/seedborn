@@ -23,6 +23,14 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint_dot"]
+resource_local_to_scene = true
+bg_color = Color(1, 0.827451, 0.3019608, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
 [node name="MapScreen" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -81,7 +89,7 @@ offset_right = -2.0
 offset_bottom = 22.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+theme_override_styles/panel = SubResource("StyleBoxFlat_hint_dot")
 
 [node name="HistoryButton" type="Button" parent="Margin/Column/TopBar"]
 unique_name_in_owner = true

@@ -158,6 +158,20 @@ func test_the_evolve_badge_shows_while_the_species_can_evolve() -> void:
 	screen.free()
 
 
+## The Hint dot sits on a glass button, not on the yellow Evolve fill, so the dark
+## Evolve dot would vanish there: it keeps its own box.
+func test_the_hint_dot_stands_out_on_the_hint_button() -> void:
+	var screen := _open_screen(_game_with_a_spare_trait())
+	var dot: StyleBoxFlat = screen.get_node("%HintDot").get_theme_stylebox("panel")
+	var hint: Button = screen.get_node("%HintButton")
+	var fill: Color = (hint.get_theme_stylebox("normal") as TideBox).fill
+	assert_true(
+		absf(fill.get_luminance() - dot.bg_color.get_luminance()) > 0.4,
+		"the dot stands out on the Hint button"
+	)
+	screen.free()
+
+
 func test_the_evolve_badge_hides_with_0_ep() -> void:
 	var game := _game_with_a_spare_trait()
 	game.evolution_points = 0
