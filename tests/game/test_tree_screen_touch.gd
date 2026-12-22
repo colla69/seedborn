@@ -1,5 +1,5 @@
-## The tree screen under a finger: a drag pans the map both ways, a tap on a trait lights
-## its path, a tap on empty space clears it.
+## The tree screen under a finger: a drag scrolls the map up and down, a swipe moves a
+## page, a tap on a trait lights its path, a tap on empty space clears it.
 extends "res://tests/test_case.gd"
 
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
@@ -35,26 +35,29 @@ func test_tapping_a_trait_lights_exactly_its_ancestors_and_descendants() -> void
 	screen.free()
 
 
-func test_a_drag_that_starts_on_a_trait_scrolls_both_ways_and_does_not_open_it() -> void:
+func test_a_drag_that_starts_on_a_trait_scrolls_and_does_not_open_it() -> void:
 	var screen := _open_phone_sized(_wide_and_tall())
 	await DragInput.lay_out()
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	var page_scroll := scroll.scroll_horizontal
 	var start := _lower_button(screen).get_global_rect().get_center()
 	await DragInput.drag(start, start + Vector2(-40, -200))
-	assert_eq(scroll.scroll_horizontal, 40)
+	assert_eq(scroll.scroll_horizontal, page_scroll, "an upward drag keeps the page")
 	assert_eq(scroll.scroll_vertical, 200)
 	assert_true(not screen.get_node("%Sheet").visible, "no trait opened")
 	screen.free()
 
 
-func test_a_drag_on_empty_space_scrolls_sideways() -> void:
+func test_a_swipe_on_empty_space_moves_a_page() -> void:
 	var screen := _open_phone_sized(_wide_and_tall())
 	await DragInput.lay_out()
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
-	var canvas := (screen.get_node("%Canvas") as Control).get_global_rect()
-	var start := canvas.position + Vector2(TreeScreen.NODE_SIZE.x + 20, 300)
-	await DragInput.drag(start, start + Vector2(-50, 0))
-	assert_eq(scroll.scroll_horizontal, 50)
+	var area := scroll.get_global_rect()
+	var start := Vector2(area.end.x - 10, area.position.y + 300)
+	var page: int = screen.page()
+	await DragInput.drag(start, start + Vector2(-200, 0))
+	await Phone.settle()
+	assert_eq(screen.page(), page + 1)
 	assert_eq(scroll.scroll_vertical, 0)
 	screen.free()
 

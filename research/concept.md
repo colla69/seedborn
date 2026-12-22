@@ -820,7 +820,16 @@ with an older point of this section, they win.
       step is and shows what is lost in red.
     - **About 90 traits** (decided 14 Dec 2026, replacing 50): about 12 at tier 1, 24
       at tier 2, 24 at tier 3, 18 at tier 4 (most fusions sit here) and 10 at tier 5,
-      plus the Spark of Mind. The tree screen already pans both ways.
+      plus the Spark of Mind. The tree screen shows them one tier at a time (below).
+    - **The tree reads one tier at a time** (decided 22 Dec 2026, issue #493). The
+      tree screen has one layout for every window: a page per tier, with the seed on
+      the tier 1 page and the Spark of Mind on the last. A page centers its column, and
+      a strip of the next one shows at the edge. The player scrolls a page up and down,
+      and a swipe left or right moves one page; a short, slow swipe slides back. Tabs
+      "1" to "5" and "Mind" between the top bar and the map open a page, and a gold dot
+      marks a tier with a trait to evolve now. The tree opens on the lowest such tier.
+      A phone is too narrow for five tiers side by side, and free panning both ways
+      lost the player's place.
     - **Tier costs 5, 10, 20, 35 and 60, the Spark of Mind 100** (decided 14 Dec 2026,
       as a start), with the step cost per extra trait of a tier as before. These are
       measured over many seeds and tuned so that a good game reaches tier 5 late and

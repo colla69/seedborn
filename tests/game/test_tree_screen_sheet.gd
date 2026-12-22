@@ -18,7 +18,7 @@ func test_before_a_tap_the_sheet_is_hidden_and_the_tree_fills_the_screen() -> vo
 	var screen := Phone.screen_of(phone)
 	assert_true(not screen.get_node("%Sheet").visible, "no sheet")
 	var scroll_height: float = (screen.get_node("%Scroll") as Control).size.y
-	assert_true(scroll_height >= 0.8 * Phone.SIZE.y, "scroll area %d px" % scroll_height)
+	assert_true(scroll_height >= 0.7 * Phone.SIZE.y, "scroll area %d px" % scroll_height)
 	phone.free()
 
 

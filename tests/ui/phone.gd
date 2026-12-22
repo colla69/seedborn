@@ -24,6 +24,7 @@ const SLACK := 1.0
 ## A ScrollContainer with this meta set to true is a map that pans both ways, such as the
 ## skill tree: its content may be wider than the screen. Only buttons in it are checked.
 const PAN_META := &"pans_both_ways"
+const DragScroll := preload("res://src/ui/drag_scroll.gd")
 
 
 ## A SubViewport of SIZE in the scene tree, with the scene in it. setup runs on the screen
@@ -48,6 +49,14 @@ static func lay_out() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	for frame: int in 3:
 		await tree.process_frame
+
+
+## Waits until a slide of DragScroll, such as the skill tree's turn of a page, has ended,
+## and the containers have placed their children after it.
+static func settle() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.create_timer(DragScroll.SLIDE_SECONDS + 0.1).timeout
+	await lay_out()
 
 
 ## Everything on the screen that a player on a phone could not see or use, one line each:
