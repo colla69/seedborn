@@ -972,6 +972,15 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU
 - **One metabolism leads.** With several metabolism traits, the strongest shows in full and
   the others only as a small hint, such as a faint glow, so that they do not pile up.
 
+- **Before any trait it is the seed of life:** a small, clear, wobbling drop with a glowing
+  core, with no eyes, limbs or mouth.
+  - The seed picks its outline, such as round, long, lobed or flat, and what floats inside.
+    The planet gives the colour.
+  - Everything else is earned. The first Senses trait gives it eyes or feelers, the first
+    Body trait fins or a shell, and the first Metabolism trait changes the core and the
+    belly. A species with no Senses trait stays without eyes.
+  - The core stays as a faint glow in the chest up to tier 5.
+
 Where the game shows the creature is still open: see "Open questions".
 
 ## Chapter 2: civilization
