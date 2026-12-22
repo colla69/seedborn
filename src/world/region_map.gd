@@ -53,6 +53,8 @@ static var _neighbors: Array = []
 
 ## In id order: region i sits at column i % columns, row i / columns.
 var regions: Array[Dictionary] = []
+## biome_regions(), kept from its first call.
+var _biome_regions := {}
 
 
 ## Each hex's biome follows from its height, warmth and wetness, which the seed makes.
@@ -116,6 +118,22 @@ static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> in
 	if not inner.is_empty():
 		candidates = inner
 	return SeedRng.new(SeedRng.derive(world_seed, START_REGION_LABEL)).pick(candidates)
+
+
+## Each biome on the map → the id of its first region. Worked out on the first call and
+## kept: no code changes a region's biome after generate(). A test that does so later
+## calls forget_biomes().
+func biome_regions() -> Dictionary:
+	if _biome_regions.is_empty():
+		for region: Dictionary in regions:
+			if not _biome_regions.has(region["biome"]):
+				_biome_regions[region["biome"]] = region["id"]
+	return _biome_regions
+
+
+## Makes the next biome_regions() look at the regions again.
+func forget_biomes() -> void:
+	_biome_regions = {}
 
 
 ## True when every neighbour of the region has its biome.
