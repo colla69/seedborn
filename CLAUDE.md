@@ -65,6 +65,10 @@ Haiku and reports only what failed.
   sets the meta `pans_both_ways` to true. Every screen
   has a test in `tests/ui/test_phone_screens.gd`. Tests that look at layout open the
   screen with `tests/ui/phone.gd`, since the headless test window is 1280 px wide.
+- Do work only for what changed (decided 22 Dec 2026, after the map and the tree were found
+  redrawing everything): a refresh restyles or redraws only what is different, nothing
+  redraws a whole screen on every frame, and nothing walks all regions inside a loop over
+  other items. Look a value up once and keep it.
 - A bug fix comes with a test that fails without it and checks the cause, so the same
   mistake cannot come back unnoticed.
 - Pull requests need no screenshots (decided 11 Dec 2026). The phone-screen tests check
