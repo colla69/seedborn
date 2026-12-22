@@ -101,9 +101,7 @@ func moved(offset: Vector2) -> RefCounted:
 func draw_on(item: CanvasItem) -> void:
 	if indices.is_empty():
 		return
-	RenderingServer.canvas_item_add_triangle_array(
-		item.get_canvas_item(), indices, points, colors
-	)
+	RenderingServer.canvas_item_add_triangle_array(item.get_canvas_item(), indices, points, colors)
 
 
 func _add(

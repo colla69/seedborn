@@ -28,12 +28,20 @@ func test_a_drop_takes_the_shallows_of_its_planet() -> void:
 	var methane := PlanetGenerator.generate(1, true)
 	methane.liquid = "methane"
 	var on_water := CreaturePalettes.for_drop(water)
-	assert_true(on_water[CreaturePalettes.BASE] != CreaturePalettes.for_drop(methane)[CreaturePalettes.BASE])
+	assert_true(
+		on_water[CreaturePalettes.BASE] != CreaturePalettes.for_drop(methane)[CreaturePalettes.BASE]
+	)
 
 
 func test_a_mix_leans_each_tone_toward_the_other() -> void:
 	var rust := CreaturePalettes.of("rust")
 	var frost := CreaturePalettes.of("frost")
 	var mixed := CreaturePalettes.mixed(rust, frost, 0.35)
-	assert_eq(mixed[CreaturePalettes.DARK], (rust[CreaturePalettes.DARK] as Color).lerp(frost[CreaturePalettes.DARK], 0.35))
-	assert_eq(mixed[CreaturePalettes.SHELL][1], (rust[CreaturePalettes.SHELL][1] as Color).lerp(frost[CreaturePalettes.SHELL][1], 0.35))
+	assert_eq(
+		mixed[CreaturePalettes.DARK],
+		(rust[CreaturePalettes.DARK] as Color).lerp(frost[CreaturePalettes.DARK], 0.35)
+	)
+	assert_eq(
+		mixed[CreaturePalettes.SHELL][1],
+		(rust[CreaturePalettes.SHELL][1] as Color).lerp(frost[CreaturePalettes.SHELL][1], 0.35)
+	)

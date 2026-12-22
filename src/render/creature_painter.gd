@@ -182,12 +182,7 @@ const PLANS := {
 			"back": [[165, 166, 58, -PI / 2, 0]],
 			"tail": [[165, 214, 10, PI / 2, 0]],
 			"flanks":
-			[
-				[112, 176, 6, 0, 0],
-				[84, 184, 5.5, 0, 0],
-				[218, 176, 6, 0, 0],
-				[246, 184, 5.5, 0, 0]
-			],
+			[[112, 176, 6, 0, 0], [84, 184, 5.5, 0, 0], [218, 176, 6, 0, 0], [246, 184, 5.5, 0, 0]],
 			"head": [[165, 180, 30, -PI / 2, 0]],
 			"eyes": [[165, 184, 13, 0, 0], [124, 178, 9, 0, 0], [206, 178, 9, 0, 0]],
 			"belly": [[165, 200, 30, PI / 2, 0]],
@@ -247,6 +242,7 @@ const DROP_POINTS := 90
 const GROUND := {"land_y": 256.0, "water_y": 262.0, "rx": 140.0, "ry": 27.0, "side": 13.0}
 const GROUND_MARKS := 26
 const SHADOW := Color("08202b", 0.3)
+
 
 ## What a picture holds, layer by layer from the back.
 class Picture:
@@ -357,7 +353,9 @@ func _bare_body(picture: Picture) -> void:
 	var box: Array = _plan["box"]
 	var corner := at(Vector2(box[0], box[1]))
 	var far_corner := at(Vector2(box[0] + box[2], box[1] + box[3]))
-	var tones: Array = [skin[CreaturePalettes.LIGHT], skin[CreaturePalettes.BASE], skin[CreaturePalettes.DARK]]
+	var tones: Array = [
+		skin[CreaturePalettes.LIGHT], skin[CreaturePalettes.BASE], skin[CreaturePalettes.DARK]
+	]
 	paint_part(picture.body, outline, tones, Rect2(corner, far_corner - corner), _plan["marks"])
 	var core: Array = _plan["core"]
 	picture.core_pivot = at(Vector2(core[0], core[1]))
@@ -433,7 +431,9 @@ func _contents(
 		"beads":
 			var rng := SeedRng.new(SeedRng.derive(9, "creature_beads"))
 			for i: int in 16:
-				var bead_at := _drop_point(centre, rx, ry, shape, i * 2.4, 0.5 + _fraction(rng) * 0.32)
+				var bead_at := _drop_point(
+					centre, rx, ry, shape, i * 2.4, 0.5 + _fraction(rng) * 0.32
+				)
 				var radius := 2.0 + _fraction(rng) * 3.0
 				shapes.add_disc(bead_at, radius, Color(light, 0.85), Color(light, 0.85))
 		"rings":
@@ -469,7 +469,9 @@ func _drop_ring(
 func _drop_point(
 	centre: Vector2, rx: float, ry: float, shape: Dictionary, t: float, scale: float
 ) -> Vector2:
-	var reach := scale * (1.0 + float(shape["amp"]) * cos(int(shape["lobes"]) * t + float(shape["turn"])))
+	var reach := (
+		scale * (1.0 + float(shape["amp"]) * cos(int(shape["lobes"]) * t + float(shape["turn"])))
+	)
 	var down := sin(t)
 	var squash := 0.8 if down > 0 else 1.0
 	return centre + Vector2(cos(t) * rx * reach, down * ry * reach * squash)
@@ -503,14 +505,21 @@ func _ground(shapes: RefCounted) -> void:
 	var shadow := PackedVector2Array()
 	for i: int in CreatureShapes.DISC_STEPS:
 		var angle := TAU * i / CreatureShapes.DISC_STEPS
-		shadow.append(Vector2(CENTRE_X + cos(angle) * shade, y + 1 + sin(angle) * (8.0 if water else 13.0)))
+		shadow.append(
+			Vector2(CENTRE_X + cos(angle) * shade, y + 1 + sin(angle) * (8.0 if water else 13.0))
+		)
 	shapes.add_fan(Vector2(CENTRE_X, y + 1), SHADOW, shadow, Color(SHADOW, SHADOW.a * 0.4))
 
 
 func _hex(y: float) -> PackedVector2Array:
 	var hex := PackedVector2Array()
 	for corner: Vector2 in [
-		Vector2(-1, 0), Vector2(-0.5, -1), Vector2(0.5, -1), Vector2(1, 0), Vector2(0.5, 1), Vector2(-0.5, 1)
+		Vector2(-1, 0),
+		Vector2(-0.5, -1),
+		Vector2(0.5, -1),
+		Vector2(1, 0),
+		Vector2(0.5, 1),
+		Vector2(-0.5, 1)
 	]:
 		hex.append(Vector2(CENTRE_X + corner.x * GROUND["rx"], y + corner.y * GROUND["ry"]))
 	return hex
@@ -521,13 +530,16 @@ func _places() -> Dictionary:
 	for name: String in PLACES:
 		var spots: Array[Dictionary] = []
 		for spot: Array in _plan["places"][name]:
-			spots.append(
-				{
-					"at": at(Vector2(spot[0], spot[1])),
-					"size": float(spot[2]) * _thickness,
-					"dir": float(spot[3]),
-					"far": int(spot[4]) == 1,
-				}
+			(
+				spots
+				. append(
+					{
+						"at": at(Vector2(spot[0], spot[1])),
+						"size": float(spot[2]) * _thickness,
+						"dir": float(spot[3]),
+						"far": int(spot[4]) == 1,
+					}
+				)
 			)
 		found[name] = spots
 	found["eyes"] = _eye_places(found["eyes"])
@@ -668,16 +680,12 @@ static func dome_outline(
 		var t := PI * (1.0 - i / 40.0)
 		var rise := sin(t)
 		outline.append(
-			Vector2(
-				x + cos(t) * rx, y - pow(rise, 0.8) * ry - peak * maxf(0.0, rise - 0.6) * 2.5
-			)
+			Vector2(x + cos(t) * rx, y - pow(rise, 0.8) * ry - peak * maxf(0.0, rise - 0.6) * 2.5)
 		)
 	for i: int in range(1, 30):
 		var t := i / 30.0
 		outline.append(
-			Vector2(
-				x + rx - 2 * rx * t, y + 9 * sin(PI * t) + 3.2 * absf(sin(t * PI * 6))
-			)
+			Vector2(x + rx - 2 * rx * t, y + 9 * sin(PI * t) + 3.2 * absf(sin(t * PI * 6)))
 		)
 	return outline
 
@@ -695,7 +703,9 @@ static func fan(
 		var tip_reach := reach * (0.72 + 0.28 * sin(PI * (i + 0.4) / (rays + 0.8)))
 		var tip := root + Vector2.from_angle(angle) * tip_reach
 		if i > 0:
-			var dip := root + Vector2.from_angle(angle - spread / rays / 2) * tip_reach * (1 - frill)
+			var dip := (
+				root + Vector2.from_angle(angle - spread / rays / 2) * tip_reach * (1 - frill)
+			)
 			var edge := _curve(last, dip, tip)
 			outline.append_array(edge.slice(1))
 		else:
@@ -716,12 +726,14 @@ static func _spine(knots: Array[Vector3]) -> Array[Vector3]:
 		for step: int in 10:
 			var t := step / 10.0
 			line.append(
-				0.5
-				* (
-					2 * b
-					+ (c - a) * t
-					+ (2 * a - 5 * b + 4 * c - d) * t * t
-					+ (3 * b - a - 3 * c + d) * t * t * t
+				(
+					0.5
+					* (
+						2 * b
+						+ (c - a) * t
+						+ (2 * a - 5 * b + 4 * c - d) * t * t
+						+ (3 * b - a - 3 * c + d) * t * t * t
+					)
 				)
 			)
 	line.append(knots[-1])
