@@ -1,5 +1,5 @@
 ## The "What's happening?" page of the map screen: the sections of Happening.sections, each
-## a heading over its lines. A line is a card with a stripe of its kind, its text and its
+## a heading over its lines. A line is a card with the line of its kind, its text and its
 ## why. A tap on a line about a region opens its answer, Happening.answer, in the same
 ## popup, with ‹ back to the list; a tap on any other line with a target sends
 ## line_chosen. At the bottom, a row opens "How it works", the questions of
@@ -28,6 +28,7 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const Happening := preload("res://src/game/happening.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 const TITLE := "What's happening?"
 const SUBTITLE := "Tap a line to see why"
@@ -43,11 +44,9 @@ const CLOSE_MARK := "−"
 
 const HEADING_COLOR := Color("9be38a")
 const HEADING_FONT_SIZE := 24
-const CARD_COLOR := Color("2f3846")
-const CARD_RADIUS := 12
+const CARD_RADIUS := 24
 const CARD_PADDING := 16
-const STRIPE_WIDTH := 8
-## Line kind → the colour of its stripe; a kind not listed has none.
+## Line kind → the colour of its card's line; a kind not listed has the foam line.
 const STRIPES := {
 	"urgent": Color("ff6b5c"),
 	"warning": Color("ffd34d"),
@@ -379,7 +378,7 @@ func _heading(title: String) -> Label:
 	return heading
 
 
-## A rounded card with the line's stripe, text, why and, with a target, an arrow. A tap
+## A rounded card with the line's colour, text, why and, with a target, an arrow. A tap
 ## that barely moves taps the line; a longer one is a scroll.
 func _card(line: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
@@ -443,15 +442,11 @@ func _on_tap(card: Control, action: Callable) -> void:
 	)
 
 
-func _card_style(kind: String) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = CARD_COLOR
-	style.set_corner_radius_all(CARD_RADIUS)
-	style.set_content_margin_all(CARD_PADDING)
-	if STRIPES.has(kind):
-		style.border_color = STRIPES[kind]
-		style.border_width_left = STRIPE_WIDTH
-	return style
+## A Tide glass card. A line of a kind has its kind's colour as the line of the box.
+func _card_style(kind: String) -> StyleBox:
+	var palette := PlanetPalette.current()
+	var line: Color = STRIPES.get(kind, palette["foam"])
+	return PlanetPalette.box(palette["glass"], line, CARD_RADIUS, CARD_PADDING)
 
 
 func _why_label(text: String) -> Label:

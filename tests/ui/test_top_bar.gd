@@ -45,6 +45,21 @@ func test_each_value_shows_its_icon_before_it() -> void:
 	phone.free()
 
 
+## A longer year or points text must not add a row: the bar would grow and push the
+## board down while the clock ticks.
+func test_long_year_and_points_keep_the_bar_height() -> void:
+	var phone := _open(MapScreenScene)
+	await Phone.lay_out()
+	var bar: Control = Phone.screen_of(phone).get_node("%TopBar")
+	var values: Control = bar.get_node("%Values")
+	var before := values.size.y
+	(bar.get_node("%Turn") as Label).text = "Year 1,234,567"
+	(bar.get_node("%Points") as Label).text = "12,345 EP"
+	await Phone.lay_out()
+	assert_eq(values.size.y, before, "the values keep their height")
+	phone.free()
+
+
 func test_the_tree_bar_has_back_the_values_and_stats() -> void:
 	var phone := _open(TreeScreenScene)
 	await Phone.lay_out()

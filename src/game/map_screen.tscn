@@ -15,16 +15,9 @@
 [ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="13_top_bar"]
 [ext_resource type="Texture2D" path="res://assets/ui/hint.svg" id="14_hint"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_story"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 8.0
-bg_color = Color(0, 0, 0, 0.7)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
 resource_local_to_scene = true
-bg_color = Color(1, 0.827451, 0.301961, 1)
+bg_color = Color(0.11764706, 0.13333334, 0.16078432, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
@@ -166,7 +159,6 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_story")
 
 [node name="StoryColumn" type="VBoxContainer" parent="Margin/Column/StoryStrip"]
 layout_mode = 2
@@ -263,6 +255,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"ActionButton"
 text = "Evolve"
 
 [node name="EvolveBadge" type="Panel" parent="Margin/Column/BottomBar/EvolveButton"]

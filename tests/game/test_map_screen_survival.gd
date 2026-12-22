@@ -7,6 +7,7 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 const Book := preload("res://src/story/book.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
@@ -146,7 +147,14 @@ func test_the_evolve_badge_shows_while_the_species_can_evolve() -> void:
 	assert_true(badge.visible, "the badge shows")
 	assert_eq(badge.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	var dot: StyleBoxFlat = badge.get_theme_stylebox("panel")
-	assert_eq(dot.bg_color, PlanetPalette.current()["accent"], "the planet's accent")
+	assert_eq(dot.bg_color, PlanetPalette.current()["background"], "the planet's background")
+	# The dot sits on the Evolve button, so it must stand out from the button's fill.
+	var evolve: Button = screen.get_node("%EvolveButton")
+	var fill: Color = (evolve.get_theme_stylebox("normal") as TideBox).fill
+	assert_true(
+		absf(fill.get_luminance() - dot.bg_color.get_luminance()) > 0.4,
+		"the dot stands out on the Evolve button"
+	)
 	screen.free()
 
 

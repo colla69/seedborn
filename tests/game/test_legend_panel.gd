@@ -6,6 +6,7 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 
 ## Each planet colours its biomes its own way, so a tapped hex explains its biome, not the guide.
@@ -117,10 +118,10 @@ func test_the_panel_is_called_map_guide() -> void:
 func test_the_map_guide_sheet_is_dark_glass() -> void:
 	var panel: Control = LegendPanel.new()
 	var sheet: PanelContainer = panel.find_child("Sheet", true, false)
-	var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_true(style != null, "the sheet has a flat background")
+	var style := sheet.get_theme_stylebox("panel") as TideBox
+	assert_true(style != null, "the sheet has a Tide glass background")
 	if style != null:
-		assert_eq(style.bg_color, PlanetPalette.current()["glass"])
+		assert_eq(style.fill, PlanetPalette.current()["glass"])
 	panel.free()
 
 
