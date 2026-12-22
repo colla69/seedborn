@@ -47,6 +47,20 @@ func test_a_mouse_shows_the_bubble_on_hover_and_hides_it_on_leave() -> void:
 		screen.free()
 
 
+## The cards move away from under a mouse's bubble when the map scrolls, so it hides.
+func test_a_scroll_hides_the_bubble_of_the_mouse() -> void:
+	var screen := _open_screen(_tied_game())
+	await DragInput.lay_out()
+	_hover(_center(screen, "either"))
+	assert_eq(screen.bubble_trait(), "either", "shows")
+	var scroll: ScrollContainer = screen.get_node("%Scroll")
+	# The small test tree has no room to scroll, so the bar reports a move itself.
+	scroll.get_v_scroll_bar().value_changed.emit(40.0)
+	assert_eq(screen.bubble_trait(), "", "hides")
+	assert_true(not (screen.bubble() as Control).visible, "hidden")
+	screen.free()
+
+
 func test_a_hold_shows_the_bubble_and_its_release_opens_no_sheet() -> void:
 	for id: String in BUBBLE_IDS:
 		var screen := _open_screen(_tied_game())
@@ -114,7 +128,9 @@ func test_the_bubble_stays_on_the_screen_over_the_top_and_bottom_card() -> void:
 	var screen_rect := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
 	var bubble := TieBubble.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(bubble)
-	var words := "You can't hold this together with %s, %s and %s." % [LONG_NAME, LONG_NAME, LONG_NAME]
+	var words := (
+		"You can't hold this together with %s, %s and %s." % [LONG_NAME, LONG_NAME, LONG_NAME]
+	)
 	var cards: Array[Rect2] = [
 		Rect2(Vector2(0, 0), TreeScreen.NODE_SIZE),
 		Rect2(Vector2(360, screen_rect.size.y - TreeScreen.NODE_SIZE.y), TreeScreen.NODE_SIZE),
@@ -137,7 +153,9 @@ func test_the_bubble_over_a_real_card_stays_inside_the_phone() -> void:
 		_hover(_center(screen, id))
 		await DragInput.lay_out()
 		var shown: Rect2 = (screen.bubble() as Control).get_global_rect()
-		assert_true(Rect2(Vector2.ZERO, Vector2(Phone.SIZE)).encloses(shown), "%s: %s" % [id, shown])
+		assert_true(
+			Rect2(Vector2.ZERO, Vector2(Phone.SIZE)).encloses(shown), "%s: %s" % [id, shown]
+		)
 	screen.free()
 
 

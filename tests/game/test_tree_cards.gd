@@ -26,13 +26,22 @@ func test_every_card_names_its_opposites_or_its_parents_for_3_seeds() -> void:
 			if game.node_state(id) == GameState.NodeState.CLOSED:
 				assert_true(shown[0].begins_with("Closed by "), label)
 			elif parents.size() >= 2:
-				assert_eq(shown, [
-					TraitTies.FIRST_PARENT_TEXT % _name(game, parents[0]),
-					TraitTies.SECOND_PARENT_TEXT % _name(game, parents[1]),
-				] as Array[String], label)
+				assert_eq(
+					shown,
+					(
+						[
+							TraitTies.FIRST_PARENT_TEXT % _name(game, parents[0]),
+							TraitTies.SECOND_PARENT_TEXT % _name(game, parents[1]),
+						]
+						as Array[String]
+					),
+					label
+				)
 				counts["fusion"] += 1
 			elif opposites.size() == 1:
-				assert_eq(shown, [TraitTies.PAIR_TEXT % _name(game, opposites[0])] as Array[String], label)
+				assert_eq(
+					shown, [TraitTies.PAIR_TEXT % _name(game, opposites[0])] as Array[String], label
+				)
 				counts["pair"] += 1
 			elif opposites.size() > 1:
 				assert_eq(shown, [TraitTies.PAIRS_TEXT % opposites.size()] as Array[String], label)
@@ -84,7 +93,9 @@ func test_a_fusion_sheet_links_both_parents() -> void:
 		for entry: Dictionary in game.tree:
 			var parents := TraitTies.fusion_parents(game, entry["id"])
 			if parents.size() >= 2:
-				_expect_links(screen, entry["id"], parents, "seed %d: %s" % [seed_value, entry["id"]])
+				_expect_links(
+					screen, entry["id"], parents, "seed %d: %s" % [seed_value, entry["id"]]
+				)
 				break
 		screen.free()
 

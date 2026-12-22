@@ -257,7 +257,9 @@ func _ready() -> void:
 	_card.frame = sheet_style
 	_card.link_pressed.connect(_on_node_pressed)
 	_drag = DragScroll.attach(_scroll)
-	_drag.drag_started.connect(_end_hold)
+	_drag.drag_started.connect(_on_drag_started)
+	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
+	_scroll.get_h_scroll_bar().value_changed.connect(_on_scrolled)
 	# The open sheet lies over the scroll area, and a drag on it must not move the map.
 	_drag.covers = [_sheet, _species_sheet] as Array[Control]
 	_drag.land_on = _landing_scroll
@@ -847,6 +849,16 @@ func _end_hold() -> void:
 		_hide_bubble()
 
 
+## A drag moves the cards away from under any bubble, the mouse's one too.
+func _on_drag_started() -> void:
+	_end_hold()
+	_hide_bubble()
+
+
+func _on_scrolled(_value: float) -> void:
+	_on_drag_started()
+
+
 func _has_bubble(trait_id: String) -> bool:
 	return not TraitTies.opposites(_game, trait_id).is_empty()
 
@@ -866,7 +878,9 @@ func _hide_bubble() -> void:
 	_bubble_id = ""
 	_bubble_by_hold = false
 	_bubble.visible = false
-	_show_nodes()
+	# A card's mouse_exited also fires while the screen is freed and its top bar is gone.
+	if get_node_or_null("%TopBar") != null:
+		_show_nodes()
 
 
 ## The trait whose bubble shows, or "".

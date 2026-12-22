@@ -80,13 +80,12 @@ static func bubble_text(game: RefCounted, trait_id: String) -> String:
 	var others := opposites(game, trait_id)
 	if others.is_empty():
 		return ""
+	var text := BUBBLE_TEXT % join_names(_names(game, others))
 	if game.node_state(trait_id) != GameState.NodeState.CLOSED:
-		return BUBBLE_TEXT % join_names(_names(game, others))
+		return text
 	var held := _held(game, others)
-	var names := join_names(_names(game, held))
-	var text := BUBBLE_TEXT % names
 	if not held.any(func(id: String) -> bool: return _never_shed(game, id)):
-		text += SHED_TEXT % names
+		text += SHED_TEXT % join_names(_names(game, held))
 	return text
 
 

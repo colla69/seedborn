@@ -145,9 +145,7 @@ func setup(entry: Dictionary) -> void:
 
 ## The card's state: look holds "fill", "text", "outline" and "outline_width"; glow, when
 ## not transparent, shines around the card; struck draws a line through the name.
-func show_look(
-	look: Dictionary, fill: Color, medallion: Color, glow: Color, struck: bool
-) -> void:
+func show_look(look: Dictionary, fill: Color, medallion: Color, glow: Color, struck: bool) -> void:
 	_medallion_color = medallion
 	_strike_color = look["text"]
 	var style := StyleBoxFlat.new()
