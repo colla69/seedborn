@@ -484,6 +484,9 @@ of this section, they win.
   - The skill tree keeps its layout and the trait cards their approved parts. Only their
     skin changes.
   - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
+  - An X at the top right closes everything that opens over the map: the skill tree, the
+    globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
+    words Back and Close. A "‹" stays only where it goes one step back inside a panel.
   - The mockup shows the direction, not exact sizes.
 - **Hexes look like land** (decided 12 Dec 2026). Each biome is drawn with a texture
   from a shader (grass speckle, slow waves, ice cracks, glowing lava flow …), laid out by
