@@ -19,7 +19,9 @@ func test_the_shader_lays_hexes_out_as_the_map_plane() -> void:
 	var first := MapPlane.hex_point(0, 0)
 	var second := MapPlane.hex_point(0, 1)
 	assert_true(absf(_constant("FIRST_ROW") - first.y) < 0.0001, "row 0 lies as in hex_point")
-	assert_true(absf(_constant("ROW_STEP") - (second.y - first.y)) < 0.0001, "rows step as in hex_point")
+	assert_true(
+		absf(_constant("ROW_STEP") - (second.y - first.y)) < 0.0001, "rows step as in hex_point"
+	)
 
 
 func _body(signature: String) -> String:
