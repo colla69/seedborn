@@ -21,6 +21,20 @@ func test_same_seed_gives_same_map() -> void:
 	assert_eq(RegionMap.generate(42, planet).regions, RegionMap.generate(42, planet).regions)
 
 
+func test_biome_regions_names_every_biome_once_with_its_first_region() -> void:
+	var planet := PlanetGenerator.generate(7, true)
+	var map: RefCounted = RegionMap.generate(7, planet)
+	var first := {}
+	for region: Dictionary in map.regions:
+		if not first.has(region["biome"]):
+			first[region["biome"]] = region["id"]
+	assert_true(first.size() > 1, "one biome only")
+	assert_eq(map.biome_regions(), first)
+	map.regions[0]["biome"] = "made_up_biome"
+	map.forget_biomes()
+	assert_eq(map.biome_regions()["made_up_biome"], 0)
+
+
 func test_maps_depend_on_the_seed() -> void:
 	var planet := PlanetGenerator.generate(1, true)
 	var seen := {}

@@ -4,14 +4,16 @@
 ## changes and the tie line, which names the trait's opposite or a fusion's parents. Across
 ## the card's top edge on the right: the cost in a gem, or a check mark on a held trait, and
 ## left of it the marks for ground, rarity and drift. The card is a button: the tree screen
-## gives it its state through show_look and its texts through show_ties.
+## gives it all it shows in one call to show_card, which restyles only what changed.
 ##
 ##   var card: Button = TreeCard.new()
 ##   card.setup(entry)
-##   card.show_ties(TraitTies.card_lines(game, id))
-##   card.show_look(look, fill, medallion_color, Color.TRANSPARENT, false)
-##   card.show_top(TreeCard.Top.COST, game.cost(id), Color.BLACK)
-##   card.show_marks(opens_ground, fading)
+##   card.show_card({
+##   	"ties": TraitTies.card_lines(game, id), "look": look, "fill": fill,
+##   	"medallion": medallion_color, "glow": Color.TRANSPARENT, "shut": false,
+##   	"border": TreeCard.NO_BORDER, "top": TreeCard.Top.COST, "cost": game.cost(id),
+##   	"cost_color": Color.BLACK, "ground": opens_ground, "drift": fading,
+##   })
 extends Button
 
 enum Top { NONE, COST, HELD }
@@ -87,6 +89,17 @@ const SHINE_WIDTH := 2
 const SHINE_LIGHTEN := 0.25
 ## The marks, in their order from the gem leftwards.
 const MARK_NAMES: Array[String] = ["Ground", "Rare", "Drift"]
+## The "border" of show_card when the card shows only its look's outline.
+const NO_BORDER := {"width": 0, "color": Color.TRANSPARENT}
+## The keys of show_card's value that each part of the card shows.
+const TIE_KEYS: Array[String] = ["ties"]
+const LOOK_KEYS: Array[String] = ["look", "fill", "medallion", "glow", "shut"]
+const BORDER_KEYS: Array[String] = ["border"]
+const TOP_KEYS: Array[String] = ["top", "cost", "cost_color"]
+const MARK_KEYS: Array[String] = ["ground", "drift"]
+
+## How often show_card changed the card: a refresh that changes nothing adds none.
+var restyles := 0
 
 var _kind_color := TraitCard.DEFAULT_KIND_COLOR
 var _medallion_color := MUTED_MEDALLION
@@ -101,6 +114,11 @@ var _tie_lines := 0
 ## The kind of each shown tie line, from TraitTies, and the card's text colour.
 var _tie_kinds: Array[String] = []
 var _tie_text_color := Color.WHITE
+## What show_card showed last.
+var _shown := {}
+## The look's outline, kept so that show_border can bring it back.
+var _outline := {"outline": Color.TRANSPARENT, "outline_width": 0, "fill": Color.TRANSPARENT}
+var _border := NO_BORDER
 
 
 ## Builds the card for the tree entry. Call once, before it shows.
@@ -143,6 +161,28 @@ func setup(entry: Dictionary) -> void:
 	_lay_out()
 
 
+## Everything the card shows: "ties" as for show_ties, "look", "fill", "medallion", "glow"
+## and "shut" as for show_look, "border" as {"width", "color"} for show_border, "top",
+## "cost" and "cost_color" as for show_top, and "ground" and "drift" as for show_marks.
+## Does nothing when it equals the value shown last, and else applies only the parts that
+## differ.
+func show_card(shown: Dictionary) -> void:
+	if shown == _shown:
+		return
+	restyles += 1
+	if _differs(shown, TIE_KEYS):
+		show_ties(shown["ties"])
+	if _differs(shown, LOOK_KEYS):
+		show_look(shown["look"], shown["fill"], shown["medallion"], shown["glow"], shown["shut"])
+	if _differs(shown, BORDER_KEYS):
+		show_border(shown["border"]["width"], shown["border"]["color"])
+	if _differs(shown, TOP_KEYS):
+		show_top(shown["top"], shown["cost"], shown["cost_color"])
+	if _differs(shown, MARK_KEYS):
+		show_marks(shown["ground"], shown["drift"])
+	_shown = shown
+
+
 ## The card's state: look holds "fill", "text", "outline" and "outline_width"; glow, when
 ## not transparent, shines around the card; struck draws a line through the name.
 func show_look(look: Dictionary, fill: Color, medallion: Color, glow: Color, struck: bool) -> void:
@@ -156,12 +196,8 @@ func show_look(look: Dictionary, fill: Color, medallion: Color, glow: Color, str
 	var name_top := _name_top()
 	style.content_margin_top = name_top
 	style.content_margin_bottom = SIZE.y - name_top - NAME_HEIGHT
-	var outline: int = look["outline_width"]
-	style.set_border_width_all(outline)
-	style.border_color = look["outline"]
-	if outline == 0:
-		style.border_width_top = SHINE_WIDTH
-		style.border_color = fill.lightened(SHINE_LIGHTEN)
+	_outline = {"outline": look["outline"], "outline_width": look["outline_width"], "fill": fill}
+	_apply_border(style)
 	style.shadow_color = SHADOW_COLOR
 	style.shadow_size = SHADOW_SIZE
 	style.shadow_offset = SHADOW_OFFSET
@@ -184,11 +220,12 @@ func show_look(look: Dictionary, fill: Color, medallion: Color, glow: Color, str
 		(get_node(layer) as Control).queue_redraw()
 
 
-## A border of width in the colour over the card's look, such as for the tapped card.
+## A border of width in the colour over the card's look, such as for the tapped card. A
+## width of 0 brings back the look's own outline. A later show_look keeps the border.
 func show_border(width: int, color: Color) -> void:
-	var style := get_theme_stylebox("normal") as StyleBoxFlat
-	style.set_border_width_all(width)
-	style.border_color = color
+	_border = {"width": width, "color": color}
+	if has_theme_stylebox_override("normal"):
+		_apply_border(get_theme_stylebox("normal") as StyleBoxFlat)
 
 
 ## The tie line, as from TraitTies.card_lines: at most two lines.
@@ -264,6 +301,28 @@ func top_rects() -> Array[Rect2]:
 		if mark.visible:
 			rects.append(mark.get_rect())
 	return rects
+
+
+func _differs(shown: Dictionary, keys: Array[String]) -> bool:
+	for key: String in keys:
+		if not _shown.has(key) or _shown[key] != shown[key]:
+			return true
+	return false
+
+
+## The border, or else the look's outline, which is a thin lighter line along the top edge
+## when the look has none.
+func _apply_border(style: StyleBoxFlat) -> void:
+	if int(_border["width"]) > 0:
+		style.set_border_width_all(_border["width"])
+		style.border_color = _border["color"]
+		return
+	var outline: int = _outline["outline_width"]
+	style.set_border_width_all(outline)
+	style.border_color = _outline["outline"]
+	if outline == 0:
+		style.border_width_top = SHINE_WIDTH
+		style.border_color = (_outline["fill"] as Color).lightened(SHINE_LIGHTEN)
 
 
 func _color_ties() -> void:

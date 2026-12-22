@@ -190,6 +190,9 @@ var _heading_right := 0.0
 var _drag: Node
 ## The width of the map the traits were placed for.
 var _placed_room := 0.0
+## What the Lines showed when they were last drawn: the tapped trait, the held traits and
+## the room the cards were placed in.
+var _lines_shown := []
 ## The traits that lead to the tapped one and the traits it opens, the tapped one in both.
 var _ancestors: Dictionary = {}
 var _descendants: Dictionary = {}
@@ -902,7 +905,11 @@ func _show_nodes() -> void:
 	for entry: Dictionary in _game.tree:
 		_show_node(entry)
 	_show_tab_dots()
-	(_canvas.get_node("Lines") as Control).queue_redraw()
+	# The lines follow the tapped trait, the held traits and where the cards stand.
+	var lines_show := [_selected, _game.unlocked.duplicate(), _placed_room]
+	if lines_show != _lines_shown:
+		_lines_shown = lines_show
+		(_canvas.get_node("Lines") as Control).queue_redraw()
 
 
 func _show_node(entry: Dictionary) -> void:
@@ -913,22 +920,35 @@ func _show_node(entry: Dictionary) -> void:
 	var shut := state == GameState.NodeState.CLOSED
 	var fill: Color = look["fill"] if look["fill"] != null else _chemistry_color()
 	var glow := TierTabs.DOT_COLOR if state == GameState.NodeState.CAN_UNLOCK else Color.TRANSPARENT
-	card.show_ties(TraitTies.card_lines(_game, id))
-	card.show_look(look, fill, _medallion_color(entry, state), glow, shut)
+	var shown := {
+		"ties": TraitTies.card_lines(_game, id),
+		"look": look,
+		"fill": fill,
+		"medallion": _medallion_color(entry, state),
+		"glow": glow,
+		"shut": shut,
+		"border": TreeCard.NO_BORDER,
+		"top": TreeCard.Top.NONE,
+		"cost": 0,
+		"cost_color": Color.WHITE,
+		"ground": not shut and not _game.opens_ground(id).is_empty(),
+		"drift": _game.drift.warned(id),
+	}
 	if id == _selected:
-		card.show_border(SELECTED_BORDER, PlanetPalette.current()["accent"])
+		shown["border"] = {"width": SELECTED_BORDER, "color": PlanetPalette.current()["accent"]}
 	elif _bubble_id != "" and TraitTies.opposites(_game, _bubble_id).has(id):
-		card.show_border(EXCLUSIVE_WIDTH, EXCLUSIVE_COLOR)
+		shown["border"] = {"width": EXCLUSIVE_WIDTH, "color": EXCLUSIVE_COLOR}
 	if state == GameState.NodeState.UNLOCKED:
-		card.show_top(TreeCard.Top.HELD, 0, Color.WHITE)
-	elif shut:
-		card.show_top(TreeCard.Top.NONE, 0, Color.WHITE)
-	else:
+		shown["top"] = TreeCard.Top.HELD
+	elif not shut:
 		var cost: int = _game.cost(id)
-		var short: bool = _game.evolution_points < cost
-		var cost_color := TraitCard.FALL_COLOR if short else TraitCard.COST_TEXT_COLOR
-		card.show_top(TreeCard.Top.COST, cost, cost_color)
-	card.show_marks(not shut and not _game.opens_ground(id).is_empty(), _game.drift.warned(id))
+		shown["top"] = TreeCard.Top.COST
+		shown["cost"] = cost
+		if _game.evolution_points < cost:
+			shown["cost_color"] = TraitCard.FALL_COLOR
+		else:
+			shown["cost_color"] = TraitCard.COST_TEXT_COLOR
+	card.show_card(shown)
 	card.modulate = Color.WHITE
 	if not is_lit(id):
 		card.modulate = DIM_MODULATE
