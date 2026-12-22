@@ -137,7 +137,7 @@ func _expect_banners(screen: Control, game: RefCounted) -> void:
 	for kind: String in KINDS:
 		var heading: Label = screen.band_heading(kind)
 		var rect := heading.get_rect()
-		assert_true(rect.size.y >= TreeScreen.HEADING_HEIGHT - 12, "%s tall" % kind)
+		assert_true(rect.size.y >= TreeScreen.BANNER_HEIGHT, "%s tall" % kind)
 		assert_true(rect.size.x >= TreeScreen.NODE_SIZE.x, "%s wide" % kind)
 		assert_true(heading.mouse_filter == Control.MOUSE_FILTER_IGNORE, kind)
 		for entry: Dictionary in game.tree:

@@ -3,15 +3,19 @@
 ## the description as an italic journal note, a chip per stat with the species' value now
 ## and after and its upkeep, the lifespan now and after when the trait changes it, the
 ## lines on what the trait does, with the kind of step first and what a reshape loses in
-## red, the needs or, on a reshaped-away trait, what reshaped it, and the Evolve button
-## with its cost in a gem. Evolving plays a burst: the icon cracks open and glows. The
-## tree screen decides which buttons show; the card fills them in and draws everything
-## else.
+## red, the needs or, on a reshaped-away trait, what reshaped it, a link to each trait it is
+## tied to, and the Evolve button with its cost in a gem. Evolving plays a burst: the icon
+## cracks open and glows. The tree screen decides which buttons show; the card fills them
+## in and draws everything else.
 ##
 ##   card.frame = sheet_style
+##   card.link_pressed.connect(_on_node_pressed)
 ##   card.show_trait(game, entry)
 ##   card.burst().finished.connect(_show_tree)
 extends VBoxContainer
+
+## A link to a tied trait was tapped: an opposite, or a parent of a fusion.
+signal link_pressed(trait_id: String)
 
 enum Glyph { THRIVES, OPENS, LEADS, CLOSES }
 
@@ -26,6 +30,7 @@ const Lifespan := preload("res://src/game/lifespan.gd")
 const Forms := preload("res://src/game/forms.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const TraitTies := preload("res://src/game/trait_ties.gd")
 
 ## The frame and gem of a trait, by its kind.
 const KIND_COLORS := {
@@ -51,7 +56,7 @@ const ITALIC_SLANT := 0.2
 const NOTE_COLOR := Color("d8cfbd")
 const THRIVES_TEXT := "Thrives in %s"
 const OPENS_TEXT := "Opens %s"
-const CLOSES_TEXT := "Closes for good: %s"
+const CLOSES_TEXT := "Closes while you hold it: %s"
 const GROWS_TEXT := "Grows: adds %s to the body"
 const SPARK_TEXT := "Wakes the mind: ends chapter 1"
 const RESHAPES_TEXT := "Reshapes: %s becomes %s"
@@ -80,6 +85,9 @@ const GEM_SIZE := Vector2(40, 52)
 const COST_GEM_SIZE := Vector2(76, 76)
 const COST_GEM_FONT_SIZE := 22
 const COST_TEXT_COLOR := Color("1e2229")
+## A link to a tied trait: the issue asks for 72 px at least, and every button on a phone
+## screen is 88 px high, so the links are too.
+const LINK_HEIGHT := 88.0
 
 ## The sheet's panel style, whose border is the card's frame.
 var frame: StyleBoxFlat
@@ -147,6 +155,7 @@ func show_trait(game: RefCounted, entry: Dictionary) -> void:
 	for line: Dictionary in does(game, id):
 		_body.add_child(_does_row(line))
 	_body.add_child(_needs(game, entry))
+	_add_links(game, id)
 	_cost = game.cost(id) if can_still_evolve(game, id) else 0
 	_cost_color = FALL_COLOR if game.evolution_points < _cost else COST_TEXT_COLOR
 	(_evolve_button.get_node("CostGem") as Control).queue_redraw()
@@ -211,7 +220,7 @@ func shown_cost_color() -> Color:
 	return _cost_color
 
 
-## True when the species neither holds the trait nor has it closed for good: the card
+## True when the species neither holds the trait nor has it closed: the card
 ## shows the Evolve button, greyed out while a need is missing.
 static func can_still_evolve(game: RefCounted, trait_id: String) -> bool:
 	var state: GameState.NodeState = game.node_state(trait_id)
@@ -272,7 +281,7 @@ static func _with_bonuses(stats: Dictionary, bonuses: Array[Dictionary]) -> Dict
 
 
 ## What the trait would do, as lines {"glyph", "text", "warning"}: the kind of step, the
-## lands it thrives in, the closed land it opens, the traits it closes for good, and what
+## lands it thrives in, the closed land it opens, the traits it closes while held, and what
 ## a reshape step loses. Only for a trait the species could still evolve. No line for the
 ## traits it leads to: the tree already shows them.
 static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
@@ -372,6 +381,20 @@ func _note(text: String) -> Label:
 	note.name = "Note"
 	note.add_theme_font_override("font", _italic)
 	return note
+
+
+## Under a heading, a button for each trait the trait is tied to, which opens that trait.
+func _add_links(game: RefCounted, trait_id: String) -> void:
+	for group: Dictionary in TraitTies.link_groups(game, trait_id):
+		_body.add_child(_line_label(group["heading"], Color.WHITE))
+		for other: String in group["ids"]:
+			var link := Button.new()
+			link.name = "Link_%s" % other
+			link.text = TraitTies.link_text(game, other)
+			link.custom_minimum_size.y = LINK_HEIGHT
+			link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			link.pressed.connect(link_pressed.emit.bind(other))
+			_body.add_child(link)
 
 
 func _line_label(text: String, color: Color) -> Label:
@@ -542,27 +565,24 @@ func _draw_glyph(mark: Control, glyph: Glyph, color: Color) -> void:
 
 
 func _draw_gem() -> void:
-	_draw_diamond(_gem, _gem.size / 2, GEM_SIZE / 2)
+	draw_diamond(_gem, _gem.size / 2, GEM_SIZE / 2, _kind_color)
 
 
-## A cut gem: the colour of the trait's kind, with a light facet on its upper left.
-func _draw_diamond(target: Control, center: Vector2, half: Vector2) -> void:
+## A cut gem in the colour, with a light facet on its upper left. The tree cards draw their
+## cost in one too.
+static func draw_diamond(target: Control, center: Vector2, half: Vector2, color: Color) -> void:
 	var top := center - Vector2(0, half.y)
 	var right := center + Vector2(half.x, 0)
 	var bottom := center + Vector2(0, half.y)
 	var left := center - Vector2(half.x, 0)
-	target.draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), _kind_color)
-	target.draw_colored_polygon(
-		PackedVector2Array([top, center, left]), _kind_color.lightened(0.45)
-	)
-	target.draw_colored_polygon(
-		PackedVector2Array([bottom, center, right]), _kind_color.darkened(0.3)
-	)
+	target.draw_colored_polygon(PackedVector2Array([top, right, bottom, left]), color)
+	target.draw_colored_polygon(PackedVector2Array([top, center, left]), color.lightened(0.45))
+	target.draw_colored_polygon(PackedVector2Array([bottom, center, right]), color.darkened(0.3))
 
 
 func _draw_cost_gem(gem: Control) -> void:
 	var center := gem.size / 2
-	_draw_diamond(gem, center, gem.size / 2)
+	draw_diamond(gem, center, gem.size / 2, _kind_color)
 	var font := get_theme_default_font()
 	var text := str(_cost)
 	var baseline := Vector2(0, center.y + font.get_ascent(COST_GEM_FONT_SIZE) / 2 - 2)
@@ -622,5 +642,7 @@ func _collect_text(node: Node, texts: Array[String]) -> void:
 		texts.append((node as Label).text)
 	elif node is RichTextLabel:
 		texts.append((node as RichTextLabel).get_parsed_text())
+	elif node is Button:
+		texts.append((node as Button).text)
 	for child: Node in node.get_children():
 		_collect_text(child, texts)

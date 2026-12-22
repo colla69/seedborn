@@ -4,6 +4,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const TreeCard := preload("res://src/game/tree_card.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -13,8 +14,6 @@ const WideWindow := preload("res://tests/game/wide_window.gd")
 
 ## About 48 dp on a typical phone.
 const TOUCH_MIN := 88.0
-## The theme's SmallButton size, which the owner set on 2 Dec 2026.
-const MIN_FONT_SIZE := 19
 ## Lanes closer than this read as one line.
 const MIN_LANE_STEP := 5.0
 const GAP_MIN := 16.0
@@ -105,7 +104,7 @@ func test_lines_run_over_no_other_trait_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
+func test_lanes_stay_apart_and_inside_their_gap_for_20_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
@@ -115,10 +114,9 @@ func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
 			var id: String = entry["id"]
 			var left: float = (canvas.get_node(NodePath(id)) as Button).position.x
 			var x: float = screen.lane_x(id)
-			# The "or" marks of the column to the left reach into this gap too.
-			var or_mark: float = left - screen.column_gap() + 2 * TreeScreen.OR_REACH
+			var column_left: float = left - screen.column_gap() + TreeScreen.LANE_START
 			if left > 0:
-				assert_true(x < left and x > or_mark, "seed %d: %s at %f" % [seed_value, id, x])
+				assert_true(x < left and x > column_left, "seed %d: %s at %f" % [seed_value, id, x])
 			xs[id] = x
 		for a: String in xs:
 			for b: String in xs:
@@ -128,74 +126,32 @@ func test_lanes_stay_apart_and_clear_of_the_or_marks_for_20_seeds() -> void:
 		screen.free()
 
 
-func test_both_traits_of_a_pair_get_an_or_mark_for_20_seeds() -> void:
-	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		var screen := _open_screen(game)
-		var canvas: Control = screen.get_node("%Canvas")
-		for entry: Dictionary in game.tree:
-			var id: String = entry["id"]
-			var paired := (entry.get("excludes", []) as Array).any(
-				func(other_id: String) -> bool: return canvas.has_node(other_id)
-			)
-			var center: Vector2 = screen.or_mark_center(id)
-			assert_eq(center != Vector2.INF, paired, "seed %d: %s" % [seed_value, id])
-			if paired:
-				var rect := (canvas.get_node(NodePath(id)) as Button).get_rect()
-				_expect_or_mark_clear(canvas, rect, center, "seed %d: %s" % [seed_value, id])
-		screen.free()
-
-
-## The "or" mark lies outside the node, so it covers neither its stat line nor its marks,
-## below the lines that leave the node's right side, and on the canvas.
-func _expect_or_mark_clear(canvas: Control, node: Rect2, center: Vector2, label: String) -> void:
-	var reach := Vector2(TreeScreen.OR_REACH, TreeScreen.OR_REACH)
-	var mark := Rect2(center - reach, reach * 2)
-	assert_true(mark.position.x >= node.end.x, "%s: over the node" % label)
-	var line_bottom := node.get_center().y + TreeScreen.OPEN_LINE["width"] / 2
-	assert_true(mark.position.y > line_bottom, "%s: over the lines" % label)
-	assert_true(mark.end.x <= canvas.custom_minimum_size.x, "%s: off the canvas" % label)
-
-
-func test_names_are_readable_and_fit_their_node_for_20_seeds() -> void:
-	var font := ThemeDB.fallback_font
+func test_names_are_readable_and_fit_their_card_for_20_seeds() -> void:
 	for seed_value: int in 20:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
 		for button: Button in screen.get_node("%Canvas").get_children():
 			var font_size := button.get_theme_font_size("font_size")
 			var label := "seed %d: %s" % [seed_value, button.name]
-			assert_true(font_size >= MIN_FONT_SIZE, label)
+			assert_true(font_size >= TreeCard.NAME_FONT_SIZE, label)
 			var width := button.size.x
 			assert_true(width <= TreeScreen.NODE_SIZE.x, "%s: %d px wide" % [label, width])
-			var padding := button.get_theme_stylebox("normal").content_margin_left
-			var room := button.size.x - 2 * padding
-			for word: String in button.text.split(" "):
-				assert_true(font.get_string_size(word, 0, -1, font_size).x <= room, label)
-			var text_height := (
-				font
-				. get_multiline_string_size(
-					button.text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
-				)
-				. y
-			)
-			var name_room := button.size.y - TreeScreen.STATS_ROOM
-			assert_true(text_height <= name_room, "%s: %d px high" % [label, text_height])
+			var font := button.get_theme_font("font")
+			var line := font.get_string_size(button.text, 0, -1, font_size).x
+			assert_true(line <= TreeCard.TEXT_WIDTH, "%s: %d px on one line" % [label, line])
 		screen.free()
 
 
 ## Every name the word lists can make, any material name with any part name, so a new word
-## that is too long fails here and not on a rare seed.
-func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
+## that is too long fails here and not on a rare seed. A name stands on one line.
+func test_every_name_the_trait_words_can_make_fits_a_card() -> void:
 	var words: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
 	)
 	var screen := _open_screen(GameState.new_game(1, false))
 	var button: Button = screen.get_node("%Canvas").get_child(0)
-	# The button's own font and the node's width, not the button's, which a long word widens.
 	var font := button.get_theme_font("font")
 	var font_size := button.get_theme_font_size("font_size")
-	var room := TreeScreen.NODE_SIZE.x - 2 * button.get_theme_stylebox("normal").content_margin_left
 	var forms: Array = words["fusions"].duplicate()
 	for kind: String in words["parts"]:
 		forms.append_array(words["parts"][kind])
@@ -204,17 +160,8 @@ func test_every_name_the_trait_words_can_make_fits_a_node() -> void:
 			for material_name: String in material["names"]:
 				for part_name: String in form["names"]:
 					var text := "%s %s" % [material_name, part_name]
-					for word: String in text.split(" "):
-						assert_true(font.get_string_size(word, 0, -1, font_size).x <= room, text)
-					var height := (
-						font
-						. get_multiline_string_size(
-							text, HORIZONTAL_ALIGNMENT_CENTER, room, font_size
-						)
-						. y
-					)
-					var name_room := button.size.y - TreeScreen.STATS_ROOM
-					assert_true(height <= name_room, "%s: %d px high" % [text, height])
+					var line := font.get_string_size(text, 0, -1, font_size).x
+					assert_true(line <= TreeCard.TEXT_WIDTH, "%s: %d px" % [text, line])
 	screen.free()
 
 
@@ -283,7 +230,7 @@ func test_panel_names_the_traits_an_unlock_closes() -> void:
 	var screen := _open_screen(game)
 	_tap(screen, "rival_a")
 	var details := _card_text(screen)
-	assert_true(details.contains("Closes for good: Rival B"), details)
+	assert_true(details.contains("Closes while you hold it: Rival B"), details)
 	screen.get_node("%UnlockButton").pressed.emit()
 	assert_true(screen.get_node("%Canvas/rival_b/Strike").visible, "closed")
 	screen.free()
@@ -325,7 +272,7 @@ func test_card_names_the_lands_a_trait_thrives_in_without_numbers() -> void:
 	details = _card_text(screen)
 	assert_true(not details.contains("Thrives in"), "nothing changes: %s" % details)
 	assert_true(not details.contains("Leads to"), details)
-	assert_true(details.contains("Closes for good: Rival B"), details)
+	assert_true(details.contains("Closes while you hold it: Rival B"), details)
 	screen.free()
 
 
@@ -338,8 +285,8 @@ func test_panel_of_a_closed_trait_tells_nothing_it_would_give() -> void:
 	var screen := _open_screen(game)
 	_tap(screen, "rival_b")
 	var details := _card_text(screen)
-	assert_true(details.contains("Closed for good by Rival A"), details)
-	assert_true(not details.contains("Closes for good:"), details)
+	assert_true(details.contains("Closed by Rival A"), details)
+	assert_true(not details.contains("Closes while you hold it:"), details)
 	screen.free()
 
 
@@ -402,11 +349,11 @@ func test_each_node_state_has_its_own_text_look() -> void:
 	screen.free()
 
 
-func test_exclusive_pairs_are_drawn_above_the_traits() -> void:
+func test_the_round_or_and_plus_marks_are_gone() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
-	var canvas: Control = screen.get_node("%Canvas")
-	var last: Node = canvas.get_child(canvas.get_child_count(true) - 1, true)
-	assert_eq(String(last.name), "Pairs")
+	assert_true(not screen.get_node("%Canvas").has_node("Pairs"), "no layer of marks")
+	assert_true(not screen.has_method("or_mark_center"), "no or mark")
+	assert_true(not screen.has_method("fusion_mark_center"), "no plus mark")
 	screen.free()
 
 

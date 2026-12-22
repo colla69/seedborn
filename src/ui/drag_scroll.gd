@@ -16,6 +16,8 @@ extends Node
 
 ## The page changed, by a swipe or through show_page.
 signal page_changed(index: int)
+## A press moved past DRAG_THRESHOLD and now scrolls: it is no tap and no hold.
+signal drag_started
 
 ## Scrolling starts once the finger has moved this far, in viewport pixels.
 const DRAG_THRESHOLD := 12.0
@@ -246,6 +248,7 @@ func _on_motion(at: Vector2, velocity: Vector2) -> void:
 		if moved.length() <= DRAG_THRESHOLD:
 			return
 		_dragging = true
+		drag_started.emit()
 		_cancel_button_presses()
 		if not _pages.is_empty():
 			_lock_axis(moved)

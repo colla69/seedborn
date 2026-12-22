@@ -67,7 +67,7 @@ func test_requirements_of_a_closed_trait_are_only_the_closed_line() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 1000
 	assert_true(game.unlock("rival_a"), "rival_a")
-	assert_eq(game.requirements("rival_b"), [{"text": "Closed for good by Rival A", "met": false}])
+	assert_eq(game.requirements("rival_b"), [{"text": "Closed by Rival A", "met": false}])
 
 
 func test_traits_evolvable_in_a_biome_skip_the_closed_and_the_unlocked() -> void:
@@ -116,7 +116,7 @@ func test_excluded_trait_can_never_be_unlocked() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 1000
 	assert_true(game.unlock("rival_a"), "rival_a")
-	assert_eq(game.can_unlock("rival_b"), "Closed for good by Rival A")
+	assert_eq(game.can_unlock("rival_b"), "Closed by Rival A")
 	game.unlock("child")
 	game.unlock("grandchild")
 	game.end_turn()

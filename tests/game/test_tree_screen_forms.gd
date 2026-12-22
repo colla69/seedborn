@@ -70,8 +70,8 @@ func test_a_fusion_gets_a_line_from_each_parent_in_its_colour() -> void:
 		assert_eq(line["width"], plain["width"], "as wide as other lines")
 		assert_eq(color.a, (plain["color"] as Color).a, "as bright as other lines")
 		var points: PackedVector2Array = screen.parent_line(parent_id, "seeing_fin")
-		assert_eq(points[-1], screen.fusion_mark_center("seeing_fin"), "the + where it meets")
-	assert_eq(screen.fusion_mark_center("fin"), Vector2.INF, "no + on a plain trait")
+		var card := (screen.get_node("%Canvas/seeing_fin") as Control).get_rect()
+		assert_eq(points[-1], Vector2(card.position.x, card.get_center().y), "meets its left side")
 	screen.free()
 
 

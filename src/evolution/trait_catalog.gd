@@ -6,7 +6,7 @@
 ## "any_of" takes a non-empty list of such "requires" objects, of which one must be met.
 ## A trait is a node of the skill tree: "tier" is one of TIERS, "after" lists the parents
 ## (one of them unlocks it, or all of them for a "fusion"), "excludes" the traits it
-## closes for good, and "needs_region" the biomes from data/biomes.json of which the
+## closes while it is held, and "needs_region" the biomes from data/biomes.json of which the
 ## population must live in one. Tier 0 is the root without parents, the seed of life that
 ## every game starts with; SPARK_TIER holds only the Spark of Mind. "needs_kind" maps a
 ## kind to the number of active traits of that kind, of NEEDS_KIND_TIER or higher, that the
