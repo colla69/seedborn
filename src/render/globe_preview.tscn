@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://src/render/planet_globe.tscn" id="2_globe"]
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="3_theme"]
 [ext_resource type="Script" path="res://src/render/starfield.gd" id="4_stars"]
+[ext_resource type="Script" path="res://src/ui/close_button.gd" id="5_close"]
 
 [node name="GlobePreview" type="Control"]
 layout_mode = 3
@@ -42,17 +43,21 @@ theme_override_constants/margin_bottom = 32
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="BackButton" type="Button" parent="Margin/Column"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+[node name="TitleRow" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
-text = "Back"
+theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Margin/Column"]
+[node name="Title" type="Label" parent="Margin/Column/TitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Globe preview"
 horizontal_alignment = 1
+
+[node name="BackButton" type="Button" parent="Margin/Column/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_close")
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Column"]
 unique_name_in_owner = true
