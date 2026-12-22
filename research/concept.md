@@ -281,7 +281,8 @@ map at all.
 - The map is the globe unrolled: about 64 by 40 hexes (2,560). The owner found a few
   hundred too small. East to west it wraps. Over a pole it goes on as on a real globe:
   scrolling north past the pole brings the player down the far side of the planet
-  (half the map's width away), seen upside down, and a compass turns north back up.
+  (half the map's width away), seen upside down. The find button turns north back up. The
+  compass that did so before is gone (decided 22 Dec 2026).
 - The seed makes three layers over it: height, wetness and warmth. Warmth comes from
   latitude (cold poles, warm equator), shifted by the planet's dials. Each hex's biome
   follows from them: sea in the low places, highlands on high ground, ice at the poles,
@@ -305,9 +306,17 @@ map at all.
   steps, the detail level fades in, and the globe grows out of the map: it first shows
   at the size and place where its face covers the board as the far map does, then
   follows the pinch. Nothing in the zoom runs on a timer the fingers do not drive.
+- **The flat map rolls up into the planet** (decided 22 Dec 2026, from pictures of a
+  prototype in the game). As the player pinches out, the map curves more and more until it
+  is a ball, the size and place of the globe that takes over; pinching in unrolls it. It is
+  an effect of the drawing only: the hexes and the seeds stay as they are. The planet never
+  shows more than once: the farthest zoom fits one planet in height, so the globe takes
+  over earlier on a tall screen.
 - **A button finds the species** (decided 13 Dec 2026). Like a "my location" button, it
   brings the map, from anywhere, back to the region where most of the player's species
   lives, close enough to read the numbers. On the globe it turns the globe to face it.
+  It sits in the lower right corner, above the moods, a little smaller than before (decided
+  22 Dec 2026).
 - **The globe is sharp** (decided 22 Dec 2026, after the owner found it far too blurry).
   It shows the map's flat biome colours with crisp, rounded, wobbly borders and a foam
   line along the coast, as the map's target picture does. No soft smear between colours,
@@ -390,11 +399,12 @@ of this section, they win.
   the tree has a visible goal. Expanding is hard on purpose.
 - **The map screen's look** (decided 11 Dec 2026, after the owner played it on a
   computer).
-  - Notifications sit above the map, below the top bar: the event banners and the lines
-    about events and fights. Each banner is only as tall as its text.
+  - Notifications float on the map, under the values at the top left (changed on 22 Dec
+    2026, when the map took the whole screen): the event banners and the lines about
+    events and fights. Each banner is only as tall as its text.
   - No turn hint line above the map (decided 12 Dec 2026): it took room on the phone.
-    The hints stay, behind a lightbulb button in the top bar: a dot on it while hints
-    wait, and a tap lists them all, most urgent first. When the species can evolve, a
+    The hints stay, behind a lightbulb button on the rail at the right edge: a dot on it
+    while hints wait, and a tap lists them all, most urgent first. When the species can evolve, a
     badge on the Evolve button says so. The way-out hint on a tapped home hex stays.
   - **The hints become "What's happening?"** (decided 12 Dec 2026, from sketches the
     owner liked): the place to go for answers about what is going on. Time keeps running
@@ -449,7 +459,8 @@ of this section, they win.
     Age is left out: every region has it, and nothing helps against it.
 - **The planet tints the app** (decided 12 Dec 2026). Each game takes its colours from
   its own globe (`globe_params.gd`): backgrounds and the dark glass of panels take a very
-  dark shade of the sea colour, buttons and the top bar the darkened land low colour,
+  dark shade of the sea colour, buttons the same glass (changed on 22 Dec 2026; before, the
+  darkened land low colour),
   and the accent (selection, the points gem, highlights) the land high or aurora colour.
   A water world plays in deep blue glass, a lava world in dark ember. Text and the
   colours that carry a meaning stay the same on every planet: warnings, fights, rivals
@@ -466,10 +477,16 @@ of this section, they win.
   - One warm accent fills the main action of a screen, such as Evolve or Keep it. No other
     button has it. The chosen option in a row, such as Settle or 1×, fills with the foam
     colour, and its text turns dark.
-  - The map fills the whole screen, and the panels and buttons float on it.
+  - The map fills the whole screen, on a phone and on a desktop, and the panels and buttons
+    float on it. No text lies on the map without glass under it, the story and the values
+    at the top left included. The map's buttons stand in a rail down the right edge.
+  - The main action is the same gold on every planet.
   - The skill tree keeps its layout and the trait cards their approved parts. Only their
     skin changes.
   - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
+  - An X at the top right closes everything that opens over the map: the skill tree, the
+    globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
+    words Back and Close. A "‹" stays only where it goes one step back inside a panel.
   - The mockup shows the direction, not exact sizes.
 - **Hexes look like land** (decided 12 Dec 2026). Each biome is drawn with a texture
   from a shader (grass speckle, slow waves, ice cracks, glowing lava flow …), laid out by
@@ -846,9 +863,12 @@ with an older point of this section, they win.
       is a page: a swipe left or right moves to the next tier, and up and down scrolls
       inside it. A card is narrower than the screen, so the lines and the edges of the
       neighbouring tiers stay in view. Every window has this one layout: the seed stands
-      on the tier 1 page and the Spark of Mind on the last. Tabs "1" to "5" and "Mind"
-      between the top bar and the map open a page, and a gold dot marks a tier with a
-      trait to evolve now. The tree opens on the lowest such tier (issue #493).
+      on the tier 1 page and the Spark of Mind on the last. A row of
+      small dots joined by a line, between the top bar and the map, opens a page (decided
+      22 Dec 2026, replacing the big tabs "1" to "5" and "Mind"): the open tier's dot
+      grows into a small label with its name, such as "Tier 2", a gold dot marks a tier
+      with a trait to evolve now, and the Spark of Mind is a diamond. The tree opens on
+      the lowest tier with a trait to evolve now (issue #493).
     - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
       and "+" marks go, since nobody could tell what they were an alternative to. The two
       traits of a pair often stand on different tiers and far apart, so each card names
