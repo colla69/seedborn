@@ -947,6 +947,66 @@ with an older point of this section, they win.
   each with its own body and so its own tech. Two peoples from one seed may work
   together or fight.
 
+## The creature
+
+Decided on 22 Dec 2026: the game draws the species. The picture shows a typical member, since
+the player still guides a population. The sketch the owner approved:
+https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
+`research/creature-sketch.html`.
+
+- **The traits build it.** Code puts the creature together from the traits the species
+  holds, with no image files. The same seed and the same traits give the same creature on
+  every device. The player never builds or shapes it by hand; they only choose traits.
+- **Style: Painted.** Soft light from the top left, brush marks and no outlines, like the
+  land on the map. The traits' material gives the colours and the texture.
+- **Each trait kind has its own job in the drawing:**
+  - Body changes the limbs, the shell and the tail.
+  - Senses change the eyes, the ears and the feelers.
+  - Metabolism changes the belly, the glow, the skin pattern and the build: a hunter is
+    lean and striped, an ore gut hangs heavy with metal flecks, hot blood shows as bright
+    veins. Metabolism parts that sit on the outside, such as gills, roots or a fat hump,
+    are drawn as parts.
+- **A step changes the form, not only the size.** *Grow* makes a part more elaborate, such
+  as stub fins into frilled fans. *Reshape* turns a part into another, and the old one is
+  gone. A *fusion* draws two parts as one that shows both parents, such as a shell full of
+  eyes. A part gets bigger only when the trait is about size.
+- **One metabolism leads.** With several metabolism traits, the strongest shows in full and
+  the others only as a small hint, such as a faint glow, so that they do not pile up.
+
+- **Before any trait it is the seed of life:** a small, clear, wobbling drop with a glowing
+  core, with no eyes, limbs or mouth.
+  - The seed picks its outline, such as round, long, lobed or flat, and what floats inside.
+    The planet gives the colour.
+  - Everything else is earned. The first Senses trait gives it eyes or feelers, the first
+    Body trait fins or a shell, and the first Metabolism trait changes the core and the
+    belly. A species with no Senses trait stays without eyes.
+  - The core stays as a faint glow in the chest up to tier 5.
+
+- **The starting drop decides the body plan,** so two species with the same traits still look
+  like different animals. Until its first Body trait the species stays a drop; that trait
+  turns it into its plan.
+
+  | Drop | Body plan |
+  |---|---|
+  | Round | Walker: head, trunk and tail in a line, on legs or with fins |
+  | Long | Coil: a long body that lifts its front |
+  | Lobed | Star: arms around a middle, with no front or back |
+  | Round, and it floats | Bell: a dome that hovers, with limbs trailing below |
+
+  - These four come first. Later ones: the Stalk from an upright long drop, the Glider from
+    a flat drop, and the Colony from many beads. Until then the seed picks no such drop.
+  - The same trait lands differently on each plan. Legs are four strong legs on a walker, a
+    row of little feet on a coil, the arms of a star and the trailing limbs of a bell. A
+    shell is a dome, a chain of plates or a cap. Eyes sit on a head, or look out all around
+    a star and a bell.
+  - The seed also varies the proportions: thick or thin, long or short, one big eye or
+    several small ones.
+  - A reshape can bend the plan: a coil that gets wings lifts its front half off the ground.
+- **The game shows it in two places, both as wide as the phone,** so that it never gets too
+  small: a picture at the top of the species sheet, and a full-screen moment after each
+  evolution, where the old form changes into the new one and a tap continues. It is not on
+  the map and not on the trait cards. The last page of the book may follow later.
+
 ## Chapter 2: civilization
 
 Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.

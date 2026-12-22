@@ -1,0 +1,210 @@
+<title>Seedborn creature sketch</title>
+<meta name="claude:search" content="Sketch of one creature evolving over five tiers for the mobile game Seedborn, drawn by code in three art styles. Switch the material between frost, magma and moss to recolour it. The first row shows its start as a drop of life before any trait, another row shows four body plans with the same traits, and another shows the same creature with five different metabolisms. Concept art and style comparison for a procedural creature.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
+<style>
+/* Layout: one band per art style, the same five tiers in the same order, so only the style differs. */
+:root{--page:#e9eeec;--ink:#17262a;--soft:#50646a;--line:#c3cfcc;--mark:#1f6f86;--sky:#d3e2e3;--ui:"Outfit",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#10191c;--ink:#e4edeb;--soft:#9cb0b3;--line:#2b3b40;--mark:#7cc4d6;--sky:#24373d;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#10191c;--ink:#e4edeb;--soft:#9cb0b3;--line:#2b3b40;--mark:#7cc4d6;--sky:#24373d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--ink);font:400 16px/1.5 var(--ui)}
+.wrap{max-width:1500px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:32px;font-weight:600;line-height:1.15;margin:0 0 8px;text-wrap:balance}
+.lead{max-width:65ch;margin:0;color:var(--soft)}
+.pick{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--page);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px;margin-top:16px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--page)}
+.pick span{color:var(--soft);margin-right:4px}
+.pick button{font:500 15px var(--ui);color:var(--ink);background:none;border:1px solid var(--line);border-radius:99px;padding:8px 16px;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--page);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+section{padding-top:32px}
+h2{font-size:24px;font-weight:600;margin:0;line-height:1.2}
+section>p{margin:4px 0 14px;max-width:65ch;color:var(--soft)}
+.row{display:grid;grid-template-columns:repeat(var(--n,5),minmax(230px,1fr));gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}
+figure{margin:0;min-width:0;scroll-snap-align:start}
+figure svg{display:block;width:100%;height:auto;border-radius:14px;background:var(--sky)}
+.glow svg{background:linear-gradient(#17465c,#0a2231)}
+figcaption{padding:8px 2px 0;font-size:14px;line-height:1.35;color:var(--soft)}
+figcaption b{display:block;color:var(--ink);font-weight:600;font-size:15px}
+.bob{animation:bob 3.6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+.drift{animation:drift 4s ease-in-out infinite alternate}.drift.b{animation-duration:5.5s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translate(-3px,2px)}to{transform:translate(4px,-3px)}}
+.beat{animation:beat 1.6s ease-in-out infinite alternate}
+@keyframes beat{from{opacity:.75}to{opacity:1}}
+.wob{transform-box:fill-box;transform-origin:50% 100%;animation:wob 2.4s ease-in-out infinite alternate}
+@keyframes wob{from{transform:scale(1.025,.97)}to{transform:scale(.98,1.03)}}
+@media (prefers-reduced-motion:reduce){.bob,.drift,.beat,.wob{animation:none}}
+</style>
+<div class="wrap">
+<h1>Seedborn creature sketch</h1>
+<p class="lead">One creature from a drop of life to tier 5. Code puts it together from its traits, so nothing here is an image file. Try to tell what changed at each step before you read the line under it.</p>
+<div class="pick" role="group" aria-label="Material"><span>Material</span><button data-m="frost" aria-pressed="true">Frost</button><button data-m="magma" aria-pressed="false">Magma</button><button data-m="moss" aria-pressed="false">Moss</button></div>
+<div id="out"></div></div>
+<script>
+const MAT={
+ frost:{l:'#dff3f5',b:'#8fc3d8',d:'#3f7396',sl:'#8fa6d6',s:'#5870ad',sd:'#2f3f78',f:'#c9f1f2',fd:'#6fb9cf',g:'#8ff4ff',iris:'#f5b13d'},
+ magma:{l:'#c98a6c',b:'#80504a',d:'#3d2530',sl:'#6e5560',s:'#43323d',sd:'#22181f',f:'#ff9d4a',fd:'#cf4a26',g:'#ffc545',iris:'#ffd84a'},
+ moss:{l:'#d3e29a',b:'#87a95c',d:'#41633f',sl:'#c39a66',s:'#8d6540',sd:'#543a28',f:'#e8d877',fd:'#b08f3c',g:'#f6f38a',iris:'#ea6f3a'}};
+const R=n=>+n.toFixed(1), rng=s=>()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296;
+const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+const spine=p=>{const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;for(let t=0;t<1;t+=.1)o.push([0,1,2].map(k=>cr(a[k],b[k],c[k],d[k],t)))}o.push(p.at(-1));return o};
+const poly=a=>'M'+a.map(q=>R(q[0])+' '+R(q[1])).join('L')+'Z';
+// A body, a leg or a stalk: a smooth line with a thickness at each point, [x, y, radius].
+const tube=p=>{const s=spine(p),n=s.length,A=[],B=[];const ang=i=>{const a=s[Math.max(0,i-1)],b=s[Math.min(n-1,i+1)];return Math.atan2(b[1]-a[1],b[0]-a[0])};
+ s.forEach((q,i)=>{const t=ang(i),r=Math.max(q[2],.5);A.push([q[0]+Math.sin(t)*r,q[1]-Math.cos(t)*r]);B.push([q[0]-Math.sin(t)*r,q[1]+Math.cos(t)*r])});
+ const cap=(i,from)=>[...Array(9)].map((_,k)=>{const q=s[i],t=ang(i)+from+Math.PI*(k+1)/10;return[q[0]+Math.cos(t)*q[2],q[1]+Math.sin(t)*q[2]]});
+ return poly([...A,...cap(n-1,-Math.PI/2),...B.reverse(),...cap(0,Math.PI/2)])};
+// A fan from a root: rays with a scalloped edge between them.
+const fan=(x,y,dir,spread,len,n,frill)=>{const at=(a,l)=>[x+Math.cos(a)*l,y+Math.sin(a)*l],rays=[];let d=`M${R(x)} ${R(y)}`;
+ for(let i=0;i<=n;i++){const a=dir-spread/2+spread*i/n,l=len*(.72+.28*Math.sin(Math.PI*(i+.4)/(n+.8)));const p=at(a,l);
+  if(i){const q=at(a-spread/n/2,l*(1-frill));d+=`Q${R(q[0])} ${R(q[1])} ${R(p[0])} ${R(p[1])}`}else d+=`L${R(p[0])} ${R(p[1])}`;rays.push([at(a,len*.25),p])}
+ return{d:d+'Z',rays}};
+const dome=(x,y,rx,ry,peak=0)=>{const a=[];for(let i=0;i<=40;i++){const t=Math.PI*(1-i/40),s=Math.sin(t);a.push([x+Math.cos(t)*rx,y-s**.8*ry-peak*Math.max(0,s-.6)*2.5])}
+ for(let i=0;i<=30;i++){const t=i/30;a.push([x+rx-2*rx*t,y+9*Math.sin(Math.PI*t)+3.2*Math.abs(Math.sin(t*Math.PI*6))])}return poly(a)};
+
+let uid=0;
+function pen(style,m){
+ const id='c'+(++uid);let defs='';const r=rng(77+uid%5);
+ const G={body:[m.l,m.b,m.d],far:[m.b,m.d,m.d],shell:[m.sl,m.s,m.sd],fin:[m.f,m.f,m.fd],claw:['#fff6df','#e9d9b8','#a58c6c']};
+ const grad=(k,y0,y1)=>{const n=`${id}g${k}`;if(!defs.includes(`"${n}"`))defs+=`<linearGradient id="${n}" gradientUnits="userSpaceOnUse" x1="150" y1="${y0}" x2="185" y2="${y1}">${G[k].map((c,i)=>`<stop offset="${[0,.45,1][i]}" stop-color="${c}"/>`).join('')}</linearGradient>`;return`url(#${n})`};
+ defs+=`<filter id="${id}b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter><filter id="${id}s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="1.5" dy="4" stdDeviation="2" flood-color="#0b1a20" flood-opacity=".42"/></filter><filter id="${id}h" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="5"/></filter>`;
+ let y0=100,y1=250;
+ const part=(d,k,o={})=>{
+  if(style==='paper')return`<path d="${d}" fill="${{body:m.b,far:m.d,shell:m.s,fin:m.f,claw:'#f3e6c8'}[k]}" filter="url(#${id}s)"/>`;
+  if(style==='glow')return`<path d="${d}" fill="none" stroke="${m.g}" stroke-width="8" stroke-opacity=".16"/><path d="${d}" fill="${{body:m.d,far:'#12303f',shell:m.sd,fin:m.fd,claw:m.g}[k]}" fill-opacity="${k==='fin'?.55:.93}" stroke="${m.g}" stroke-width="${k==='far'?1.4:2.2}" stroke-opacity="${k==='far'?.5:1}" stroke-linejoin="round"/>`;
+  const c=`${id}k${defs.length}`;defs+=`<clipPath id="${c}"><path d="${d}"/></clipPath>`;
+  const bb=o.box||[20,60,300,200];let marks='';
+  if(k==='body'||k==='shell')for(let i=0;i<(o.n||90);i++){const x=bb[0]+r()*bb[2],y=bb[1]+r()*bb[3],w=5+r()*10;marks+=`<path d="M${R(x)} ${R(y)}q${R(w/2)} ${R(-3-r()*3)} ${R(w)} ${R(r()*2)}" stroke="${r()<.55?G[k][0]:G[k][2]}" stroke-opacity="${R(.12+r()*.22)}" stroke-width="${R(2+r()*3)}" stroke-linecap="round" fill="none"/>`}
+  return`<path d="${d}" fill="${grad(k,y0,y1)}"/><g clip-path="url(#${c})">${marks}<path d="${d}" transform="translate(-3 -6)" fill="none" stroke="${G[k][2]}" stroke-width="13" stroke-opacity=".5" filter="url(#${id}b)"/><path d="${d}" transform="translate(2 4)" fill="none" stroke="#fffbe8" stroke-width="5" stroke-opacity="${k==='far'?.12:.5}" filter="url(#${id}b)"/></g>`};
+ const line=(a,b,c,w=2,op=.7)=>`<path d="M${R(a[0])} ${R(a[1])}L${R(b[0])} ${R(b[1])}" stroke="${c}" stroke-width="${w}" stroke-opacity="${op}" stroke-linecap="round"/>`;
+ const halo=(x,y,q)=>`<circle cx="${R(x)}" cy="${R(y)}" r="${q}" fill="${m.g}" opacity=".75" filter="url(#${id}h)"/>`;
+ return{id,part,line,halo,m,style,range:(a,b)=>{y0=a;y1=b},defs:()=>defs,
+  fin:(x,y,dir,sp,len,n,fr,tips,far)=>{const f=fan(x,y,dir,sp,len,n,fr);const c=style==='glow'?m.g:m.fd;
+   return`<g ${far?'opacity=".6"':''}>`+part(f.d,'fin')+(n>2?f.rays.map(q=>line(q[0],[q[0][0]+(q[1][0]-q[0][0])*.9,q[0][1]+(q[1][1]-q[0][1])*.9],c,2,.75)).join(''):'')+(tips?f.rays.map(q=>halo(q[1][0],q[1][1],4)+`<circle cx="${R(q[1][0])}" cy="${R(q[1][1])}" r="2.6" fill="${m.g}"/>`).join(''):'')+'</g>'},
+  eye:(x,y,q,lx=.25,ly=.05,glow=0)=>(glow||style==='glow'?halo(x,y,q*1.1):'')+`<circle cx="${x}" cy="${y}" r="${R(q*1.22)}" fill="${style==='glow'?m.g:m.d}" ${style==='glow'?'opacity=".5"':''}/><circle cx="${x}" cy="${y}" r="${q}" fill="#fffaf0"/><circle cx="${R(x+q*lx)}" cy="${R(y+q*ly)}" r="${R(q*.72)}" fill="${m.iris}"/><circle cx="${R(x+q*(lx+.06))}" cy="${R(y+q*ly)}" r="${R(q*.44)}" fill="#141a22"/><circle cx="${R(x+q*(lx-.16))}" cy="${R(y+q*(ly-.28))}" r="${R(q*.2)}" fill="#fff"/>`,
+  mouth:(x,y,w)=>`<path d="M${x} ${y}q${w*.55} ${w*.42} ${w} ${-w*.12}" fill="none" stroke="${style==='glow'?m.g:m.d}" stroke-width="2.6" stroke-linecap="round"/>`,
+  leg:(hx,hy,fx,g,q,k,feet)=>{const kx=(hx+fx)/2+(hx>180?9:-9),ky=hy+(g-hy)*.48;let s='';
+   const toes=[-2,9,19].map(o=>[fx+o,g]);
+   if(feet==='claw')s+=toes.map(t=>part(`M${R(t[0]-3.5)} ${g-9}Q${R(t[0]+11)} ${g-10} ${R(t[0]+13)} ${g+3}Q${R(t[0]+4)} ${g-1} ${R(t[0]-3.5)} ${g-1}Z`,k==='far'?'far':'claw')).join('');
+   else s+=part(fan(fx-7,g-10,.42,.95,34,3,.12).d,k==='far'?'far':'fin');
+   return s+part(tube([[hx,hy,q*1.45],[kx,ky,q],[(kx+fx)/2-1,g-26,q*.84],[fx+2,g-8,q*.74]]),k)}};
+}
+const spots=(P,a)=>a.map(([x,y,q])=>P.style==='glow'?P.halo(x,y,q)+`<circle cx="${x}" cy="${y}" r="${q*.55}" fill="${P.m.g}"/>`:`<ellipse cx="${x}" cy="${y}" rx="${q*1.25}" ry="${q}" fill="${P.style==='paper'?P.m.l:P.m.l}" opacity="${P.style==='paper'?.75:.5}"/>`).join('');
+// The plates of a shell: ribs from the top to the rim and one band across.
+const plates=(P,x,y,rx,ry,peak=0)=>{const c=P.style==='glow'?P.m.g:P.style==='paper'?P.m.sl:P.m.sd,o=P.style==='glow'?.45:.6;let s='';
+ for(const k of[-.62,-.22,.22,.62])s+=`<path d="M${R(x+k*rx*.5)} ${R(y-ry*(1-Math.abs(k)*.22)-peak*(1-Math.abs(k)*1.5)*.6)}Q${R(x+k*rx*1.1)} ${R(y-ry*.5)} ${R(x+k*rx*1.22)} ${R(y+5)}" fill="none" stroke="${c}" stroke-width="2.6" stroke-opacity="${o}"/>`;
+ return s+`<path d="M${R(x-rx*.9)} ${R(y-ry*.33)}Q${x} ${R(y-ry*.62)} ${R(x+rx*.9)} ${R(y-ry*.33)}" fill="none" stroke="${c}" stroke-width="2.6" stroke-opacity="${o}"/>`};
+
+const STAGES=[
+{t:'Tier 1',n:'Stub Fins and Glow Eyes',s:'A drop of life with two paddles and an eye.',water:1,draw(P){P.range(125,225);
+ return P.fin(203,196,1.15,.8,30,2,.02,0,1)+P.fin(118,172,Math.PI,1.1,34,2,.05)+P.part(tube([[118,172,9],[142,170,30],[178,168,44],[212,168,38],[232,171,24]]),'body',{box:[90,115,170,110]})+spots(P,[[150,146,5],[168,137,4],[186,133,3]])+P.fin(172,190,2.1,.85,36,2,.02)+P.eye(218,160,13,.22,.05,1)+P.mouth(228,184,15)}},
+{t:'Tier 2',n:'Grow: Frilled Fins',s:'The paddles open into frilled fans with glowing tips. A first shell sits on the back.',water:1,draw(P){P.range(115,225);
+ return P.fin(206,192,1.1,1.1,48,4,.12,1,1)+P.fin(92,166,Math.PI,1.7,54,6,.14,1)+P.part(tube([[84,166,7],[112,168,15],[146,168,33],[188,166,43],[228,166,35],[254,170,20]]),'body',{box:[70,115,210,110]})+P.part(dome(164,146,46,29),'shell',{box:[115,110,100,50],n:40})+plates(P,164,146,46,29)+P.fin(174,184,2.25,1.35,62,6,.14,1)+P.eye(236,157,13,.24,.05,1)+P.mouth(247,181,15)}},
+{t:'Tier 3',n:'Reshape: Mud Legs',s:'The fins are gone. The creature climbs ashore on four legs, and the shell spreads.',draw(P){P.range(100,245);
+ return P.leg(140,186,132,250,11,'far')+P.leg(226,182,232,250,11,'far')+P.part(tube([[34,214,2.5],[62,206,8],[100,188,19],[146,172,35],[196,168,37],[236,160,25],[264,148,24],[284,151,15]]),'body',{box:[30,110,270,110],n:120})+P.part(dome(164,160,62,44),'shell',{box:[100,105,130,70],n:60})+plates(P,164,160,62,44)+P.leg(120,186,104,258,13,'body')+P.leg(206,186,206,258,13,'body')+P.eye(266,140,12,.26,.05,1)+P.mouth(272,163,16)}},
+{t:'Tier 4',n:'Fusion: Watching Shell',s:'Eyes and shell become one part: every plate looks around, and the face keeps only a small eye.',draw(P){P.range(80,245);
+ return P.leg(142,184,134,250,12,'far')+P.leg(226,178,234,250,12,'far')+P.part(tube([[26,206,2.5],[56,202,9],[98,184,21],[146,168,37],[198,162,38],[238,146,22],[262,122,19],[284,115,19],[300,120,11]]),'body',{box:[20,90,290,130],n:130})+P.part(dome(164,156,70,62),'shell',{box:[90,85,150,90],n:70})+plates(P,164,156,70,62)+P.leg(120,184,102,258,14,'body')+P.leg(208,182,208,258,14,'body')+[[164,112,11,0,-.25],[128,122,8,-.3,-.05],[200,121,8.5,.3,-.05],[112,146,7,-.32,.1],[148,142,9,-.1,.15],[184,143,9,.2,.1],[217,147,6.5,.32,.1]].map(e=>P.eye(e[0],e[1],e[2],e[3],e[4],1)).join('')+P.eye(286,108,6)+P.mouth(284,126,15)}},
+{t:'Tier 5',n:'Grow: Watchtower',s:'The watching shell rises into a crown of eye stalks. The neck is long and the feet have claws.',draw(P){P.range(50,245);
+ const st=[[[128,112,7],[112,84,5],[92,66,4.5]],[[158,92,8],[150,58,6],[154,30,5]],[[192,108,7],[204,78,5],[198,56,4.5]]];
+ return P.leg(142,178,130,250,13,'far','claw')+P.leg(226,172,240,250,13,'far','claw')+P.part(tube([[16,130,3],[20,158,6],[42,184,10],[86,184,18],[138,166,35],[194,158,37],[236,138,22],[258,104,15],[272,72,16],[292,62,17],[312,68,9]]),'body',{box:[10,40,310,170],n:170})+P.fin(16,134,-1.45,1.5,30,5,.14,1)+st.map(s=>P.part(tube(s),'shell',{n:1})).join('')+P.part(dome(160,154,74,62,20),'shell',{box:[80,70,160,100],n:80})+plates(P,160,154,74,62,20)+P.leg(118,180,98,258,15,'body','claw')+P.leg(206,176,208,258,15,'body','claw')+[[162,108,11,.05,-.1],[126,122,8,-.3,0],[197,122,8.5,.3,0],[108,144,7,-.32,.1],[144,140,9,-.1,.15],[180,141,9,.2,.1],[215,146,6.5,.32,.1],[90,62,11,-.3,-.05],[154,24,13,.15,-.1],[199,51,10.5,.3,0]].map(e=>P.eye(e[0],e[1],e[2],e[3],e[4],1)).join('')+P.eye(294,56,5.5)+P.mouth(294,74,15)}}];
+
+// One creature for every metabolism: head, shell, tail and legs stay, only belly, skin, glow and build change.
+const HEAD=[[264,148,24],[284,151,15]],BODY=[[34,214,2.5],[62,206,8],[100,188,19],[146,174,34],[196,170,36],[236,160,25],...HEAD];
+const critter=(P,{sp=BODY,hip=184,q=12,shell=143,skin='',top=''})=>{P.range(100,245);const d=tube(sp);
+ return P.leg(136,hip,130,250,q-2,'far')+P.leg(234,hip-4,240,250,q-2,'far')+P.part(d,'body',{box:[30,105,270,140],n:120})
+ +`<clipPath id="${P.id}m"><path d="${d}"/></clipPath><g clip-path="url(#${P.id}m)">${skin}</g>`
+ +P.part(dome(166,shell,46,27),'shell',{box:[115,100,100,50],n:40})+plates(P,166,shell,46,27)
+ +P.leg(112,hip,98,258,q,'body')+P.leg(220,hip,220,258,q,'body')+top+P.eye(266,140,12,.26,.05,1)+P.mouth(272,163,16)};
+const strokes=(ds,c,w,o=1,x='')=>ds.map(d=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`).join('');
+const glowing=(P,ds,c,w)=>`<g class="beat">${strokes(ds,c,w*3,.6,`filter="url(#${P.id}h)"`)}${strokes(ds,c,w)}${strokes(ds,'#fff6d8',w*.35,.85)}</g>`;
+const plump=(P,cells,c)=>`<g class="beat">${cells.map(([x,y,q])=>`<circle cx="${x}" cy="${y}" r="${q*1.3}" fill="${c}" opacity=".6" filter="url(#${P.id}h)"/>`).join('')}</g>`+cells.map(([x,y,q])=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${P.m.d}"/><circle cx="${x}" cy="${y}" r="${R(q*.76)}" fill="${c}"/><circle cx="${R(x-q*.25)}" cy="${R(y-q*.28)}" r="${R(q*.28)}" fill="#fff"/>`).join('');
+const METABOLISMS=[
+{n:'Hunter stomach',s:'Lean and long-legged, with a tucked belly, ribs, dark stripes and fangs.',draw(P){
+ const sp=[[34,196,2.5],[62,190,7],[100,176,18],[142,162,21],[188,163,31],[234,156,25],...HEAD];
+ return critter(P,{sp,hip:174,q:10.5,shell:146,
+  skin:strokes(['M76 170q8 12 2 26','M94 158q9 14 3 30','M236 128q9 16 2 32','M250 124q8 13 3 26'],P.m.d,6,.7)+strokes(['M172 166q9 10 4 24','M184 166q9 12 4 27','M196 166q9 12 4 26'],P.m.d,2.6,.55),
+  top:[[277,166],[284,165]].map(([x,y])=>`<path d="M${x} ${y}h6l-2.5 9Z" fill="#fff6df"/>`).join('')})}},
+{n:'Ore gut',s:'A heavy, hanging belly plated with flecks of metal. The legs are thick and short.',draw(P){
+ const r=rng(31),sp=[[34,216,2.5],[62,208,8],[98,194,22],[142,186,44],[190,186,47],[234,164,28],...HEAD];let f='';
+ for(let i=0;i<34;i++){const x=104+r()*124,y=182+r()*50,w=4+r()*6,c=['#f0c65a','#cfd8dc','#a9763a'][i%3];
+  f+=`<path d="M${R(x)} ${R(y)}l${R(w)} ${R(-w*.6)}l${R(w*.8)} ${R(w*.7)}l${R(-w*.9)} ${R(w*.8)}Z" fill="${c}"/><path d="M${R(x)} ${R(y)}l${R(w)} ${R(-w*.6)}" stroke="#fffbe8" stroke-width="1.4" stroke-opacity=".9"/>`}
+ return critter(P,{sp,hip:198,q:14.5,shell:146,skin:`<ellipse cx="166" cy="222" rx="72" ry="30" fill="#4b4f58" opacity=".5" filter="url(#${P.id}b)"/>`+f})}},
+{n:'Symbiont gut',s:'The belly skin is clear, and small helpers drift about inside.',draw(P){
+ const r=rng(12),sp=BODY.map((q,i)=>i===3?[146,180,40]:i===4?[192,178,42]:q),C=['#f6f38a','#ff9ec4','#8ff4ff','#b8f58a'];const dots=k=>{let o='';for(let i=0;i<11;i++){const x=136+r()*60,y=183+r()*30,z=2+r()*3;o+=`<circle cx="${R(x)}" cy="${R(y)}" r="${R(z*2)}" fill="${C[(i+k)%4]}" opacity=".3"/><circle cx="${R(x)}" cy="${R(y)}" r="${R(z)}" fill="${C[(i+k)%4]}"/>`}return o};
+ return critter(P,{sp,hip:190,skin:`<ellipse cx="166" cy="198" rx="43" ry="24" fill="#123f3c"/><ellipse cx="166" cy="200" rx="34" ry="16" fill="#3fae7c" opacity=".55" filter="url(#${P.id}b)"/><g class="drift">${dots(0)}</g><g class="drift b">${dots(2)}</g><ellipse cx="166" cy="198" rx="43" ry="24" fill="none" stroke="${P.m.l}" stroke-width="3" stroke-opacity=".8"/><path d="M134 190q10 -11 26 -12" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".6" stroke-linecap="round"/>`})}},
+{n:'Hot blood',s:'Bright veins branch from the chest through the skin, down the legs and up to the head.',draw(P){
+ const c='#ff8a2e';return critter(P,{
+  skin:glowing(P,['M238 172Q214 158 196 176T158 186T118 178T74 202','M196 176Q190 190 178 200','M158 186Q150 196 140 203','M176 184Q168 174 160 172','M118 178Q106 172 98 174','M238 172Q246 160 246 146T254 128','M246 146Q236 142 230 136'],c,3.2),
+  top:glowing(P,['M220 184Q229 202 230 216T223 244','M230 214Q222 212 217 204','M112 184Q99 202 96 218T100 244','M97 212Q104 208 110 210'],c,2.8)})}},
+{n:'Electric organ',s:'A row of plump cells lights up along the side, and sparks jump off the back and tail.',draw(P){
+ const cells=[[86,192,5],[102,186,6.5],[121,181,8],[143,180,9.5],[167,180,10],[191,178,9.5],[213,172,8],[231,164,6.5],[245,156,5]],c='#ffe45c';
+ return critter(P,{top:plump(P,cells,c)
+  +glowing(P,['M36 208l-9 -10l8 -3l-10 -13','M124 112l-8 -10l9 -3l-7 -13','M168 108l6 -12l-9 -3l7 -14','M212 118l11 -9l-3 -7l12 -9'],c,2.4)})}}];
+
+// The same four traits on four body plans: legs, shell, eyes and an electric organ.
+const SPARK='#ffe45c',foot=(P,x,y,k='fin')=>P.part(fan(x-5,y-8,.5,1.1,17,3,.12).d,k),mirror=a=>a.map(([x,y,q])=>[330-x,y,q]);
+const PLANS=[
+{n:'Walker, from the round drop',s:'Four strong legs, the shell on its back, one eye on each side.',draw:P=>METABOLISMS[4].draw(P)},
+{n:'Coil, from the long drop',s:'The legs become a long row of little feet, and the shell a chain of plates.',shade:110,draw(P){P.range(110,250);
+ const sp=[[12,232,3],[46,236,11],[88,226,18],[130,216,21],[172,218,22],[208,214,22],[234,184,20],[238,148,18],[252,118,21],[278,110,18],[296,115,11]],xs=[52,76,100,124,148,172,196,218];
+ const feet=(dx,g,k)=>xs.map(x=>P.part(tube([[x+dx,226,6],[x+dx-5,240,4.5],[x+dx-1,g,4]]),k)+foot(P,x+dx+1,g+3,k==='far'?'far':'fin')).join('');
+ return feet(12,247,'far')+P.part(tube(sp),'body',{box:[5,90,300,160],n:130})
+ +[[58,224,15,10],[86,212,18,13],[118,201,20,15],[152,199,21,16],[187,198,21,16]].map(a=>P.part(dome(...a),'shell',{n:4})).join('')
+ +feet(0,255,'body')+plump(P,[[66,232,4],[92,229,5],[120,223,6],[150,222,6.5],[180,223,6.5],[208,217,6.5],[229,196,6],[238,172,5.5],[240,148,5]],SPARK)
+ +P.eye(276,104,11,.26,.05,1)+P.mouth(281,122,13)}},
+{n:'Star, from the lobed drop',s:'It has no front or back. The arms are the legs, and eyes look out all around the shell.',shade:112,draw(P){P.range(110,250);
+ const back=[[150,170,20],[92,152,15],[60,178,11],[50,234,7]],side=[[150,184,26],[92,180,20],[52,204,14],[30,250,8]],front=[[160,190,24],[128,210,19],[112,234,13],[106,258,8]];
+ const arm=(a,k)=>foot(P,a[3][0]+2,a[3][1]+4,k==='far'?'far':'fin')+P.part(tube(a),k);
+ const dots=[[112,176,6],[84,184,5.5],[62,200,5],[46,220,4]],low=[[136,212,5.5],[122,226,4.5],[113,241,3.6]];
+ return arm(back,'far')+arm(mirror(back),'far')+arm(side,'body')+arm(mirror(side),'body')+P.part(tube([[138,182,28],[165,186,30],[192,182,28]]),'body')+arm(front,'body')+arm(mirror(front),'body')
+ +P.part(dome(165,166,58,50),'shell',{box:[100,110,130,60],n:50})+plates(P,165,166,58,50)+plump(P,[...dots,...mirror(dots),...low,...mirror(low)],SPARK)
+ +P.eye(165,184,13,0,.1,1)+P.eye(124,178,9,-.3,.05,1)+P.eye(206,178,9,.3,.05,1)}},
+{n:'Bell, from a drop that floats',s:'It hovers. The legs trail below as long limbs, and the shell is a cap on the bell.',water:1,shade:60,draw(P){P.range(50,200);
+ const limb=(x,w,l,k)=>P.part(tube([[x,128,8],[x+w,152,6.5],[x-w,180,5],[x+w*.6,l,3.5]]),k)+foot(P,x+w*.6+1,l+4,k==='far'?'far':'fin');
+ return limb(128,8,206,'far')+limb(165,-9,214,'far')+limb(202,8,204,'far')+limb(110,-10,220,'body')+limb(146,9,232,'body')+limb(184,-9,232,'body')+limb(220,10,220,'body')
+ +P.part(dome(165,134,74,82),'body',{box:[85,45,160,100],n:90})+P.part(dome(165,92,53,44),'shell',{box:[105,40,120,60],n:50})+plates(P,165,92,53,44)
+ +plump(P,[[100,128,4.5],[119,132,5],[142,135,5.5],[165,136,6],[188,135,5.5],[211,132,5],[230,128,4.5]],SPARK)
+ +P.eye(165,113,12,0,.1,1)+P.eye(124,113,8.5,-.3,.05,1)+P.eye(206,113,8.5,.3,.05,1)}}];
+// The seed of life: a clear drop with a glowing core. The seed picks the outline and what floats inside.
+const drop=(P,{rx,ry,lobes=0,amp=0,turn=0,inside,eye})=>{const m=P.m,x=165,y=R(254-ry*.8),id=P.id;
+ const at=(t,k=1)=>{const q=k*(1+amp*Math.cos(lobes*t+turn)),dy=Math.sin(t);return[x+Math.cos(t)*rx*q,y+dy*ry*q*(dy>0?.8:1)]};
+ const d=poly([...Array(90)].map((_,i)=>at(i*Math.PI/45))),c=Math.min(rx,ry);
+ return`<radialGradient id="${id}r" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="${m.f}" stop-opacity=".55"/><stop offset=".6" stop-color="${m.b}" stop-opacity=".72"/><stop offset="1" stop-color="${m.d}" stop-opacity=".95"/></radialGradient><clipPath id="${id}m"><path d="${d}"/></clipPath>
+ <g class="wob"><path d="${d}" fill="url(#${id}r)"/><g clip-path="url(#${id}m)"><path d="${d}" fill="none" stroke="${m.d}" stroke-width="12" stroke-opacity=".5" filter="url(#${id}b)" transform="translate(-2 -5)"/><path d="${d}" fill="none" stroke="#fffbe8" stroke-width="5" stroke-opacity=".7" filter="url(#${id}b)" transform="translate(2 4)"/>${inside(P,x,y,at)}</g>
+ <g class="beat"><circle cx="${x}" cy="${y}" r="${R(c*.5)}" fill="${m.g}" opacity=".7" filter="url(#${id}h)"/><circle cx="${x}" cy="${y}" r="${R(c*.24)}" fill="${m.g}"/><circle cx="${x}" cy="${y}" r="${R(c*.13)}" fill="#fffdf0"/></g>
+ <path d="M${R(x-rx*.62)} ${R(y-ry*.3)}Q${R(x-rx*.5)} ${R(y-ry*.62)} ${R(x-rx*.2)} ${R(y-ry*.72)}" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".7" stroke-linecap="round"/>${eye?P.eye(R(x+rx*.5),R(y-ry*.22),13,.22,.05,1):''}</g>`};
+const beads=(P,x,y,at)=>{const r=rng(9);return`<g class="drift">${[...Array(16)].map((_,i)=>{const q=at(i*2.4,.5+r()*.32);return`<circle cx="${R(q[0])}" cy="${R(q[1])}" r="${R(2+r()*3)}" fill="${P.m.l}" opacity=".85"/>`}).join('')}</g>`};
+const rings=(P,x,y,at)=>strokes([.42,.6,.78].map(k=>poly([...Array(60)].map((_,i)=>at(i*Math.PI/30,k)))),P.m.l,2.6,.6);
+const threads=(P,x,y,at)=>strokes([...Array(9)].map((_,i)=>{const t=i*Math.PI*2/9,a=at(t+.35,.5),b=at(t,.86);return`M${x} ${y}Q${R(a[0])} ${R(a[1])} ${R(b[0])} ${R(b[1])}`}),P.m.g,2.4,.7);
+const sparks=(P,x,y,at)=>[...Array(5)].map((_,i)=>{const q=at((i*2*Math.PI-DROPS.lobed.turn)/5,.62);return P.halo(R(q[0]),R(q[1]),5)+`<circle cx="${R(q[0])}" cy="${R(q[1])}" r="4" fill="${P.m.l}"/>`}).join('');
+const DROPS={round:{rx:46,ry:46,inside:beads},long:{rx:31,ry:62,inside:rings},lobed:{rx:52,ry:48,lobes:5,amp:.13,turn:Math.PI/2,inside:sparks},flat:{rx:72,ry:27,inside:threads}};
+const SEEDS=[
+{n:'Round, with beads',s:'Small beads drift around the core.',shade:50,draw:P=>drop(P,DROPS.round)},
+{n:'Long, with rings',s:'Clear layers wrap the core.',shade:38,draw:P=>drop(P,DROPS.long)},
+{n:'Lobed, with sparks',s:'Every lobe holds a spark of its own.',shade:56,draw:P=>drop(P,DROPS.lobed)},
+{n:'Flat, with threads',s:'Threads of light run from the core to the edge.',shade:76,draw:P=>drop(P,DROPS.flat)},
+{n:'Round, after its first trait: Glow Eyes',s:'The same drop as the first one, now with an eye. The core still shows.',shade:50,draw:P=>drop(P,{...DROPS.round,eye:true})}];
+
+const hex=(y,rx,ry)=>[[-1,0],[-.5,-1],[.5,-1],[1,0],[.5,1],[-.5,1]].map(p=>[165+p[0]*rx,y+p[1]*ry]);
+function ground(style,water,shade=water?52:96){const y=water?262:256,h=hex(y,140,27),c=style==='glow'?['#14506a','#0b2a3a']:water?['#4fa3bd','#2c6d8a']:['#a9bf62','#7a5c3e'];
+ const side=[h[0],h[5],h[4],h[3]],low=side.map(p=>[p[0],p[1]+13]).reverse();
+ let s=`<path d="${poly([...side,...low])}" fill="${c[1]}"/><path d="${poly(h)}" fill="${c[0]}" ${style==='glow'?'stroke="#bfe6ee" stroke-opacity=".7" stroke-width="1.6"':''}/>`;
+ const r=rng(5);if(style!=='glow')for(let i=0;i<26;i++){const x=60+r()*205,yy=y-19+r()*38;s+=water?`<path d="M${R(x)} ${R(yy)}q6 -3 12 0" stroke="#bfe6ee" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/>`:`<path d="M${R(x)} ${R(yy)}l2 -6l2 6" stroke="${i%2?'#c9d77e':'#7f9a45'}" stroke-width="2" fill="none" stroke-linecap="round"/>`}
+ return s+`<ellipse cx="165" cy="${y+1}" rx="${shade}" ry="${water?8:13}" fill="#08202b" opacity=".3"/>`}
+const STYLES=[['painted','1. Painted','Soft light from the top left, brush marks and no outlines, like the land on the map.'],
+['paper','2. Paper cut','Flat pieces laid on top of each other with small shadows. The simplest to draw and the easiest to read when small.'],
+['glow','3. Tide glow','Dark, deep-sea bodies with foam-bright edges and lights, close to the Tide glass panels.']];
+const card=(k,s,mat)=>{const P=pen(k,MAT[mat]),b=s.draw(P),name=s.t?`${s.t} · ${s.n}`:s.n;
+ return`<figure class="${s.water?'swim':''}"><svg viewBox="-20 0 358 305" role="img" aria-label="${name}. ${s.s}"><defs>${P.defs()}</defs>${ground(k,s.water,s.shade)}<g transform="translate(0 ${s.t==='Tier 1'?20:0})"><g class="${s.water?'bob':''}">${b}</g></g></svg><figcaption><b>${name}</b>${s.s}</figcaption></figure>`};
+const section=(k,title,text,label,list,mat)=>`<section class="${k}"><h2>${title}</h2><p>${text}</p><div class="row" style="--n:${list.length}" tabindex="0" aria-label="${label}">${list.map(s=>card(k,s,mat)).join('')}</div></section>`;
+function render(mat){uid=0;const rows=STYLES.map(([k,n,t])=>section(k,n,t,`${n}, tiers 1 to 5`,STAGES,mat));
+ rows.splice(1,0,section('painted','Metabolism, in Painted','The same creature five times, with the same head, shell and number of legs. Only its metabolism differs, and it shows in the belly, the skin, the glow and the build.','Five metabolisms',METABOLISMS,mat));
+ rows.unshift(section('painted','The seed of life, before any trait','No eyes, no limbs and no mouth. The seed picks the outline and what floats inside, and the planet gives the colour.','Four seeds of life, and one after its first trait',SEEDS,mat));
+ rows.splice(1,0,section('painted','Four body plans, the same traits','All four hold the same four traits: legs, a shell, eyes and an electric organ. The starting drop decides the body plan, and the plan decides where each part goes.','Four body plans',PLANS,mat));
+ document.getElementById('out').innerHTML=rows.join('')}
+const bs=[...document.querySelectorAll('[data-m]')];
+bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));const at=[...document.querySelectorAll('.row')].map(r=>r.scrollLeft);render(b.dataset.m);document.querySelectorAll('.row').forEach((r,i)=>r.scrollLeft=at[i])});
+render('frost');
+</script>
