@@ -119,6 +119,9 @@ func test_head_here_on_a_free_hex_sets_the_heading_and_stop_heading_clears_it() 
 	assert_eq(game.heading, target)
 	assert_eq(board.heading, target, "the board marks the heading")
 	assert_true(not menu.visible, "the menu closes")
+	assert_eq(board.selected, target, "and the hex stays lifted")
+	board.region_tapped.emit(target)
+	assert_eq(board.selected, -1, "a second tap puts it down")
 	board.region_tapped.emit(target)
 	assert_eq(head.text, "Stop heading")
 	head.pressed.emit()
@@ -147,7 +150,6 @@ func test_each_mood_button_sets_the_mood_and_one_is_pressed_at_a_time() -> void:
 	screen.free()
 
 
-## A hex none of the species lives on and no rival competes for.
 ## A closed hex offers no Head here: the species could never get there.
 func test_a_closed_hex_offers_no_head_here() -> void:
 	var game := GameState.new_game(42, true)
@@ -160,6 +162,7 @@ func test_a_closed_hex_offers_no_head_here() -> void:
 	screen.free()
 
 
+## A hex none of the species lives on and no rival competes for.
 func _free_hex(game: RefCounted) -> int:
 	return _first_hex(
 		game,
@@ -212,7 +215,7 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	)
 	_tap(phone, (screen.get_node("%TopBar/%Turn") as Control).get_global_rect().get_center())
 	assert_true(not menu.visible, "a tap outside closes the menu")
-	assert_eq(board.selected, 7, "and keeps the selection")
+	assert_eq(board.selected, neighbors[1], "and leaves the tapped hex lifted")
 	assert_eq(game.populations, {7: 1000})
 	phone.free()
 
