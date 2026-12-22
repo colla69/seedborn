@@ -820,7 +820,18 @@ with an older point of this section, they win.
       step is and shows what is lost in red.
     - **About 90 traits** (decided 14 Dec 2026, replacing 50): about 12 at tier 1, 24
       at tier 2, 24 at tier 3, 18 at tier 4 (most fusions sit here) and 10 at tier 5,
-      plus the Spark of Mind. The tree screen already pans both ways.
+      plus the Spark of Mind.
+    - **The tree reads one tier at a time** (decided 22 Dec 2026, replacing the map that
+      pans freely both ways). The owner could not read the big tree on a phone. Each tier
+      is a page: a swipe left or right moves to the next tier, and up and down scrolls
+      inside it. A card is narrower than the screen, so the lines and the edges of the
+      neighbouring tiers stay in view.
+    - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
+      and "+" marks go, since nobody could tell what they were an alternative to. The two
+      traits of a pair often stand on different tiers and far apart, so each card names
+      its opposite, and a fusion names both parents.
+    - **The trait cards get a richer look** (decided 22 Dec 2026), since the plain boxes
+      looked cheap.
     - **Tier costs 5, 10, 20, 35 and 60, the Spark of Mind 100** (decided 14 Dec 2026,
       as a start), with the step cost per extra trait of a tier as before. These are
       measured over many seeds and tuned so that a good game reaches tier 5 late and
