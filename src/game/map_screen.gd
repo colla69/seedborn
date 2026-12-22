@@ -10,18 +10,15 @@ const GameState := preload("res://src/game/game_state.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const EventInfo := preload("res://src/game/event_info.gd")
-const PredatorInfo := preload("res://src/game/predator_info.gd")
-const RivalInfo := preload("res://src/game/rival_info.gd")
+const RegionInfo := preload("res://src/game/region_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
-const StatScore := preload("res://src/game/stat_score.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
 const Niche := preload("res://src/game/niche.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
-const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const EventBanner := preload("res://src/game/event_banner.gd")
 const Narration := preload("res://src/story/narration.gd")
 const WebTestHook := preload("res://src/ui/web_test_hook.gd")
@@ -99,7 +96,10 @@ var _fights_told := 0
 var _marked_fights: Dictionary = {}
 ## The game.story.count of the passage the story strip shows.
 var _story_shown := 0
+## The species' hex a fight starts from and the way-out hint speaks about, or -1.
 var _selected := -1
+## The hex that pops out of the board, or -1. Any tapped hex lifts, not only the species'.
+var _lifted := -1
 ## The hex the action menu acts on, or -1 when the menu is closed: a rival's neighbor of
 ## _selected to fight, or a free hex to head for.
 var _target := -1
@@ -444,17 +444,20 @@ func _on_region_tapped(region_id: int) -> void:
 		_info.text = "Spark collected: +%d evolution points." % spark_points
 		return
 	_target = -1
-	if _selected >= 0 and _is_fight_target(region_id):
-		_target = region_id
-	elif _game.populations.has(region_id) and region_id != _selected:
-		_selected = region_id
-	elif _is_free(region_id) or region_id == _game.heading:
-		# The heading can always be stopped, even once a rival holds its hex.
+	if region_id == _lifted:
+		_lifted = -1
+		_selected = -1
+	elif _selected >= 0 and _is_fight_target(region_id):
+		_lifted = region_id
 		_target = region_id
 	else:
-		_selected = -1
+		_lifted = region_id
+		_selected = region_id if _game.populations.has(region_id) else -1
+		if _selected < 0 and (_is_free(region_id) or region_id == _game.heading):
+			# The heading can always be stopped, even once a rival holds its hex.
+			_target = region_id
 	_show_selection()
-	_info.text = _region_info(region_id)
+	_info.text = RegionInfo.text(_game, _biomes, region_id)
 	if _marked_fights.has(region_id):
 		_info.text = "%s\n\n%s" % [FightNews.text(_game, _marked_fights[region_id]), _info.text]
 
@@ -516,19 +519,16 @@ func _home_region() -> int:
 	return ids[0]
 
 
-## Highlights a region chosen in the history and tells about it. A region with a
-## population is selected, as a tap selects it. One without is only drawn as selected, so
-## the player sees where it lies, and the next tap on the board starts afresh. The globe
-## gives way to the board, which shows the region.
+## Lifts a region chosen in the history and tells about it, as a tap does, but opens no
+## menu. The globe gives way to the board, which shows the region.
 func _show_region(region_id: int) -> void:
 	_map_globe.show_board()
 	_target = -1
 	_selected = region_id if _game.populations.has(region_id) else -1
+	_lifted = region_id
 	_board.focus(region_id)
 	_show_selection()
-	if _selected < 0:
-		_board.show_selection(region_id)
-	_info.text = _region_info(region_id)
+	_info.text = RegionInfo.text(_game, _biomes, region_id)
 
 
 ## The tapped free hex becomes the heading, or the heading stops when it was one already.
@@ -542,6 +542,7 @@ func _on_head_pressed() -> void:
 func _on_spread_pressed() -> void:
 	if _game.spread(_selected, _target):
 		_selected = -1
+		_lifted = -1
 		_target = -1
 		_show_game(true)
 		_show_new_fights()
@@ -582,6 +583,7 @@ func _on_attack_cancelled() -> void:
 func _on_choice_pressed(answer: Callable) -> void:
 	if answer.call():
 		_selected = -1
+		_lifted = -1
 		_target = -1
 		# A split adds kin, who get their row.
 		_legend.show_rivals(_game.rivals)
@@ -838,18 +840,12 @@ func _show_mutation() -> void:
 		_story_fade.tell(%Story, " ".join([Narration.text_of(_game.last_story), told[0]["text"]]))
 
 
-static func _events_hitting(candidates: Array, region_id: int) -> Array:
-	return candidates.filter(
-		func(event: Dictionary) -> bool: return event["regions"].has(region_id)
-	)
-
-
 func _event_name(event: Dictionary) -> String:
 	return _game.event_types[event["event_id"]]["name"]
 
 
 func _show_selection() -> void:
-	_board.show_selection(_selected)
+	_board.show_selection(_lifted)
 	_board.show_heading(_game.heading)
 	_show_way_out()
 	if _target < 0:
@@ -957,44 +953,3 @@ func _is_free(region_id: int) -> bool:
 		and not _game.populations.has(region_id)
 		and not Niche.competitor_at(_game, region_id)
 	)
-
-
-func _region_info(region_id: int) -> String:
-	var region: Dictionary = _game.region_map.regions[region_id]
-	var base_dials: Dictionary = region["dials"]
-	var dials: Dictionary = _game.dials(region_id)
-	var dial_texts: Array[String] = []
-	for dial: String in dials:
-		var text := ConditionIcons.value(dial, dials[dial])
-		if dials[dial] != base_dials[dial]:
-			text += " (%+d)" % (int(dials[dial]) - int(base_dials[dial]))
-		dial_texts.append(text)
-	var biome: Dictionary = _biomes.get(region["biome"], {})
-	var lines: Array[String] = [
-		"%s — fit %d%%" % [biome.get("name", region["biome"]), _game.fit(region_id)],
-		"Grows by: %s" % ShrinkInfo.heaviest(_game, StatScore.GROWTH, region_id),
-		"  ".join(dial_texts),
-	]
-	if not _game.is_open(region_id):
-		lines.insert(1, "Closed. Opened by: %s" % ", ".join(_game.openers_of(region_id)))
-	var rival: int = _game.rival_at(region_id)
-	if rival != GameState.NO_RIVAL:
-		lines.insert(1, RivalInfo.text(_game, rival, region_id))
-		lines.insert(2, RivalInfo.niche_text(_game, rival))
-	var shrink_text := ShrinkInfo.text(_game, region_id)
-	if not shrink_text.is_empty():
-		lines.insert(1, shrink_text)
-	var predator_text := PredatorInfo.text(_game, region_id)
-	if not predator_text.is_empty():
-		lines.append(predator_text)
-	for event: Dictionary in _events_hitting(_game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
-		var event_name := _event_name(event)
-		var when := GameState.years_text(event["start_turn"] - _game.turn)
-		var changes := ConditionIcons.changes(_game.event_types[event["event_id"]]["modifiers"])
-		var endure := ShrinkInfo.heaviest(_game, StatScore.EVENT, region_id)
-		lines.append("%s in about %s: %s. Endure by: %s" % [event_name, when, changes, endure])
-	var evolvable: Array[String] = _game.traits_evolvable_in(region["biome"])
-	if not evolvable.is_empty():
-		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
-	lines.insert(1, biome.get("line", ""))  # last, so the lines inserted at 1 stay under it
-	return "\n".join(lines)
