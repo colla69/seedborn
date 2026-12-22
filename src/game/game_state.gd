@@ -576,17 +576,11 @@ func openers_of(region_id: int) -> Array[String]:
 ## open, in catalog order.
 func opens_ground(trait_id: String) -> Array[String]:
 	# is_open() depends only on the biome: one check per biome.
-	var checked := {}
-	var on_map := {}
-	for region: Dictionary in region_map.regions:
-		if checked.has(region["biome"]):
-			continue
-		checked[region["biome"]] = true
-		if not is_open(region["id"]):
-			on_map[region["biome"]] = true
+	var first: Dictionary = region_map.biome_regions()
 	var names: Array[String] = []
 	for biome_id: String in opened_by:
-		if on_map.has(biome_id) and tree_index.opens(trait_id, biome_id, tree, opened_by):
+		var shut: bool = first.has(biome_id) and not is_open(first[biome_id])
+		if shut and tree_index.opens(trait_id, biome_id, tree, opened_by):
 			names.append(biome_name(biome_id))
 	return names
 
