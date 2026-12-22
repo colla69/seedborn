@@ -8,6 +8,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const TreeLayout := preload("res://src/game/tree_layout.gd")
 const WideWindow := preload("res://tests/game/wide_window.gd")
+const TreeFocus := preload("res://tests/game/tree_focus.gd")
 
 const ROOT := "seed_of_life"
 const SEEDS: Array[int] = [7, 27, 42]
@@ -137,6 +138,37 @@ func test_focus_on_opens_the_page_of_its_trait() -> void:
 		assert_true(across, "%s across the page" % label)
 		assert_true(screen.get_node("%Sheet").visible, label)
 		phone.free()
+
+
+## A jump from a hint opens the tree with focus_on. The scroll to the card must wait for
+## the layout, or the card of a trait far down the map lies above the screen.
+func test_focus_on_shows_the_card_above_the_sheet() -> void:
+	for seed_value: int in SEEDS:
+		var game := GameState.new_game(seed_value, true)
+		var pages := _open_phone(game)
+		await Phone.lay_out()
+		var page_count: int = Phone.screen_of(pages).page_count()
+		var lasts: Array[String] = []
+		for index: int in page_count:
+			lasts.append(Phone.screen_of(pages).page_traits(index)[-1])
+		pages.free()
+		for index: int in page_count:
+			var focus := lasts[index]
+			var phone := Phone.open(
+				TreeScreenScene,
+				func(screen: Control) -> void:
+					screen.start_with(game)
+					screen.focus_on(focus)
+			)
+			await phone.get_tree().process_frame
+			await Phone.settle()
+			var screen := Phone.screen_of(phone)
+			var label := "seed %d, page %d: %s" % [seed_value, index, focus]
+			var problems := TreeFocus.card_problems(screen, focus)
+			assert_true(problems.is_empty(), "%s: %s" % [label, "; ".join(problems)])
+			assert_eq(screen.page(), index, label)
+			assert_eq((screen.get_node("%Title") as Label).text, _name_of(game, focus), label)
+			phone.free()
 
 
 func test_the_tree_opens_on_the_lowest_tier_with_a_trait_to_evolve() -> void:
@@ -359,6 +391,13 @@ func _expect_centered(screen: Control, index: int, label: String) -> void:
 	assert_true(
 		absf(center - middle) <= 1.0, "%s: page %d at %d, not %d" % [label, index, center, middle]
 	)
+
+
+func _name_of(game: RefCounted, id: String) -> String:
+	for entry: Dictionary in game.tree:
+		if entry["id"] == id:
+			return entry["name"]
+	return ""
 
 
 func _tabs(screen: Control) -> Control:
