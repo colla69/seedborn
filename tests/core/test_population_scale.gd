@@ -61,8 +61,9 @@ func test_a_scripted_game_scores_as_before_the_scale() -> void:
 	# Measured with the slower points of #408, osmosis (#405), spread patches (#410), the
 	# whole home biome (#413), the seeded start biome and region of #424, and the instinct
 	# of #427 with its SHRINK_SHARE, and the rivals' instinct of #430. Measured again on
-	# 14 Dec 2026 with the five-tier tree of #475, whose traits the script buys.
-	assert_eq(gained, 41)
-	assert_eq(game.evolution_points, 5)
-	assert_eq(game.total_population(), 92400)
-	assert_eq(game.populations.size(), 18)
+	# 14 Dec 2026 with the five-tier tree of #475, whose traits the script buys, and on
+	# 22 Dec 2026 when the species' SETTLE seep and the heading of #500 began to work.
+	assert_eq(gained, 43)
+	assert_eq(game.evolution_points, 6)
+	assert_eq(game.total_population(), 92100)
+	assert_eq(game.populations.size(), 17)

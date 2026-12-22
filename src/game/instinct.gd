@@ -29,8 +29,6 @@ const MOODS: Array[String] = [EXPAND, SETTLE, HOLD]
 const SENSE_REACH_BASE := 2
 const SENSE_REACH_MAX := 8
 const BODY_TRAITS_PER_CLAIM := 3
-## Added to a hex's fit when it lies closer to the heading than the hex the group leaves.
-const HEADING_BONUS := 3
 ## A hex shrinks only when its loss over the skip is above this share of its population,
 ## so a full hex that dips a little over a season stays (the owner's call, 14 Dec 2026).
 const SHRINK_SHARE := 0.1
@@ -62,7 +60,7 @@ static func _act(game: RefCounted) -> void:
 			if not _claim_one(game, fits, kept_away):
 				break
 	else:
-		Osmosis.claim(game, kept_away)
+		Osmosis.claim(game, kept_away, _heading_steps(game))
 	if game.heading != game.NO_REGION and game.populations.has(game.heading):
 		game.heading = game.NO_REGION
 
@@ -197,13 +195,14 @@ static func _loss(game: RefCounted, region_id: int) -> int:
 	return died - int(game.last_births.get(region_id, 0))
 
 
-## The hex's fit, plus HEADING_BONUS when it is fewer steps from the heading than from_id.
+## The hex's fit, plus Osmosis.HEADING_BONUS when it is fewer steps from the heading than
+## from_id, so the heading comes before fit.
 static func _score(
 	game: RefCounted, fits: Dictionary, id: int, from_id: int, heading_steps: Dictionary
 ) -> int:
 	var score := _fit(game, fits, id)
-	if heading_steps.has(id) and heading_steps[id] < heading_steps.get(from_id, 0):
-		score += HEADING_BONUS
+	if Osmosis.nearer_heading(heading_steps, id, from_id):
+		score += Osmosis.HEADING_BONUS
 	return score
 
 

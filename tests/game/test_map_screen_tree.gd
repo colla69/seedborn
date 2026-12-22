@@ -7,6 +7,7 @@ const GameClock := preload("res://src/game/game_clock.gd")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
+const Phone := preload("res://tests/ui/phone.gd")
 
 
 func test_evolve_opens_the_tree_over_the_map_and_back_closes_it() -> void:
@@ -153,3 +154,93 @@ func _open_answered(game: RefCounted) -> Control:
 	(Engine.get_main_loop() as SceneTree).root.add_child(map)
 	map.get_node("%StayButton").pressed.emit()
 	return map
+
+
+## The tree hides the whole map, so Godot does not draw the map under it. Back shows it.
+func test_the_map_is_not_drawn_under_the_open_tree() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var board: Control = map.get_node("%Board")
+	assert_true(board.is_visible_in_tree(), "the board shows")
+	var tree := _open_tree(map)
+	assert_true(not board.is_visible_in_tree(), "the board is hidden under the tree")
+	assert_true(not (map.get("_map_globe") as Control).visible, "and so is the map globe")
+	tree.get_node("%BackButton").pressed.emit()
+	assert_true(board.is_visible_in_tree(), "Back shows the board again")
+	map.free()
+
+
+func test_the_map_is_not_drawn_under_the_globe_page() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var board: Control = map.get_node("%Board")
+	map.get_node("%GlobeButton").pressed.emit()
+	var page: Control = map.get("_globe_page")
+	assert_true(page != null and page.is_visible_in_tree(), "the globe page opened")
+	assert_true(not board.is_visible_in_tree(), "the board is hidden under the globe page")
+	page.closed.emit()
+	assert_true(board.is_visible_in_tree(), "closing it shows the board again")
+	map.free()
+
+
+## The map globe shows again after the cover only when it showed before.
+func test_the_map_globe_comes_back_only_if_it_showed() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var globe: Control = map.get("_map_globe")
+	globe.show_globe()
+	_open_tree(map).get_node("%BackButton").pressed.emit()
+	assert_true(globe.visible, "the map globe that showed shows again")
+	globe.show_board()
+	_open_tree(map).get_node("%BackButton").pressed.emit()
+	assert_true(not globe.visible, "the hidden map globe stays hidden")
+	map.free()
+
+
+## Under the tree the game goes on: after Back the map shows the year and the
+## populations of that moment, with the view and zoom it had.
+func test_the_map_shows_the_present_with_its_view_after_the_tree() -> void:
+	var game := GameState.new_game(42, true)
+	var map := _open_answered(game)
+	var board: Control = map.get_node("%Board")
+	board.zoom_to(board.zoom_radius * 0.8, board.size / 2.0)
+	var view: Vector2 = board.view_center()
+	var zoom: float = board.zoom_radius
+	var tree := _open_tree(map)
+	var year_before := (map.get_node("%TopBar/%Turn") as Label).text
+	map.pass_time(MapClock.step_seconds(map) * GameState.SKIP_STEPS * 2)
+	tree.get_node("%BackButton").pressed.emit()
+	var year := (map.get_node("%TopBar/%Turn") as Label).text
+	assert_true(year != year_before, "the year moved under the tree: %s" % year)
+	assert_eq(year, (tree.get_node("%TopBar/%Turn") as Label).text, "the map shows that year")
+	var shown: Dictionary = board.drawn_populations()
+	var drawn := {}
+	for region_id: int in shown:
+		drawn[region_id] = int(shown[region_id])
+	assert_eq(drawn, game.populations, "and the populations of now")
+	assert_eq(board.view_center(), view, "the same view")
+	assert_eq(board.zoom_radius, zoom, "the same zoom")
+	map.free()
+
+
+## A hidden container is not laid out: after a resize under the tree, the map fits the new
+## screen as soon as the tree closes.
+func test_the_map_is_laid_out_after_a_resize_under_the_tree() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var map := Phone.screen_of(phone)
+	map.get_node("%StayButton").pressed.emit()
+	await Phone.lay_out()
+	var tree := _open_tree(map)
+	await Phone.lay_out()
+	var smaller := Vector2i(Phone.SIZE.x, Phone.SIZE.y - 200)
+	phone.size = smaller
+	await Phone.lay_out()
+	tree.get_node("%BackButton").pressed.emit()
+	await Phone.lay_out()
+	var margin: Control = map.get_node("Margin")
+	assert_eq(margin.size, Vector2(smaller), "the map fills the new screen")
+	var evolve: Control = map.get_node("%EvolveButton")
+	var bottom := evolve.get_global_rect().end.y
+	assert_true(bottom <= smaller.y + Phone.SLACK, "Evolve is on the screen: %s" % bottom)
+	phone.free()
