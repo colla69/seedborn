@@ -829,9 +829,11 @@ with an older point of this section, they win.
     - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
       and "+" marks go, since nobody could tell what they were an alternative to. The two
       traits of a pair often stand on different tiers and far apart, so each card names
-      its opposite, and a fusion names both parents.
+      its opposite, and a fusion names both parents. A card with several opposites says
+      "Either this or 2 others", and the tapped card names them.
     - **The trait cards get a richer look** (decided 22 Dec 2026), since the plain boxes
-      looked cheap.
+      looked cheap: a round medallion with the trait's strongest stat and one dot per
+      tier, and the cost on the card's top edge.
     - **Tier costs 5, 10, 20, 35 and 60, the Spark of Mind 100** (decided 14 Dec 2026,
       as a start), with the step cost per extra trait of a tier as before. These are
       measured over many seeds and tuned so that a good game reaches tier 5 late and
