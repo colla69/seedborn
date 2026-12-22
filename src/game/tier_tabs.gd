@@ -75,7 +75,9 @@ func show_page(current: int) -> void:
 				button.remove_theme_color_override(color_name)
 	if current < _tiers.size():
 		var tier := _tiers[current]
-		_line.text = MIND_LINE if tier == TraitCatalog.SPARK_TIER else TIER_LINE % [tier, _last_tier()]
+		_line.text = (
+			MIND_LINE if tier == TraitCatalog.SPARK_TIER else TIER_LINE % [tier, _last_tier()]
+		)
 
 
 ## A dot on each tab whose flag is true.
