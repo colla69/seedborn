@@ -863,9 +863,12 @@ with an older point of this section, they win.
       is a page: a swipe left or right moves to the next tier, and up and down scrolls
       inside it. A card is narrower than the screen, so the lines and the edges of the
       neighbouring tiers stay in view. Every window has this one layout: the seed stands
-      on the tier 1 page and the Spark of Mind on the last. Tabs "1" to "5" and "Mind"
-      between the top bar and the map open a page, and a gold dot marks a tier with a
-      trait to evolve now. The tree opens on the lowest such tier (issue #493).
+      on the tier 1 page and the Spark of Mind on the last. A row of
+      small dots joined by a line, between the top bar and the map, opens a page (decided
+      22 Dec 2026, replacing the big tabs "1" to "5" and "Mind"): the open tier's dot
+      grows into a small label with its name, such as "Tier 2", a gold dot marks a tier
+      with a trait to evolve now, and the Spark of Mind is a diamond. The tree opens on
+      the lowest tier with a trait to evolve now (issue #493).
     - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
       and "+" marks go, since nobody could tell what they were an alternative to. The two
       traits of a pair often stand on different tiers and far apart, so each card names
