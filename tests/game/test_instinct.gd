@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 ## The instinct: at the end of each skip the species claims land and leaves bad land by
 ## itself, by its mood, its heading and the kinds of its traits.
 extends "res://tests/test_case.gd"
@@ -15,6 +16,9 @@ const NO_CLAIM_TURN := CLAIM_TURN + 1
 ## The fit of every land in _game(), and of the rich land of _make_rich().
 const POOR_FIT := 20
 const RICH := "test_rich"
+## New games that play skips with no tap, and the skips each may take to claim in SETTLE.
+const PLAYED_SEEDS: Array[int] = [1, 2, 3]
+const PLAYED_SKIPS := 9
 
 
 func test_a_new_game_settles_with_no_heading() -> void:
@@ -65,6 +69,77 @@ func test_settle_lets_only_the_largest_full_edge_region_claim() -> void:
 	assert_eq(game.populations.size(), 3, str(game.populations))
 	assert_eq(game.last_instinct_claims.size(), 1)
 	assert_true(_neighbours(game, second).has(game.last_instinct_claims[0]), "the larger seeps")
+
+
+func test_settle_claims_land_in_played_skips_of_a_new_game() -> void:
+	for seed_value: int in PLAYED_SEEDS:
+		var game := GameState.new_game(seed_value, true)
+		assert_eq(game.mood, Instinct.SETTLE)
+		var claimed := false
+		for _skip: int in PLAYED_SKIPS:
+			game.end_turn()
+			if not game.last_instinct_claims.is_empty():
+				claimed = true
+				break
+		assert_true(claimed, "seed %d claims land in %d skips" % [seed_value, PLAYED_SKIPS])
+
+
+func test_a_species_hex_near_half_its_cap_seeps_and_a_rivals_does_not() -> void:
+	var game := _game()
+	var middle := _busy_region(game)
+	var half := PopulationScale.round_down(FULL / 2.0)
+	game.populations = {middle: half}
+	Instinct.act(game)
+	assert_eq(game.last_instinct_claims.size(), 1, str(game.populations))
+	var rival := _game()
+	rival.populations = {}
+	rival.rivals[0]["populations"] = {middle: half}
+	Osmosis.flow_rivals(rival)
+	assert_eq(rival.rivals[0]["populations"].size(), 1, "a rival keeps FULL_PERCENT")
+
+
+func test_settle_seeps_toward_the_heading_over_a_better_fit_and_clears_it() -> void:
+	var game := _game()
+	var middle := _busy_region(game)
+	var neighbours := _neighbours(game, middle)
+	var richer := neighbours[0]
+	var heading: int = neighbours.back()
+	_make_rich(game, richer)
+	game.populations = {middle: FULL}
+	game.set_heading(heading)
+	Instinct.act(game)
+	assert_eq(game.last_instinct_claims, [heading] as Array[int])
+	assert_true(not game.populations.has(richer), "the better fit loses to the heading")
+	assert_eq(game.heading, GameState.NO_REGION, "reached, so it clears")
+
+
+func test_settle_seeps_from_the_full_hex_nearer_the_heading() -> void:
+	var game := _game()
+	var first := _busy_region(game)
+	var second := _apart_from(game, first)
+	var heading: int = _neighbours(game, second).back()
+	game.populations = {first: FULL, second: FULL - 500}
+	game.set_heading(heading)
+	Instinct.act(game)
+	assert_eq(game.last_instinct_claims, [heading] as Array[int])
+	assert_eq(game.populations[first], FULL, "the larger hex farther away keeps its group")
+
+
+func test_the_heading_comes_before_fit_in_expand() -> void:
+	assert_eq(Osmosis.HEADING_BONUS, GameState.FIT_MAX + 1)
+	var game := _game()
+	var middle := _busy_region(game)
+	var neighbours := _neighbours(game, middle)
+	var richer := neighbours[0]
+	var heading: int = neighbours.back()
+	_make_rich(game, richer)
+	assert_true(game.fit(richer) - game.fit(heading) > 10, "fits far apart")
+	game.populations = {middle: FULL}
+	game.set_mood(Instinct.EXPAND)
+	game.set_heading(heading)
+	Instinct.act(game)
+	assert_true(game.last_instinct_claims.has(heading), str(game.last_instinct_claims))
+	assert_true(not game.populations.has(richer), "the better fit loses to the heading")
 
 
 func test_settle_claims_nothing_on_a_turn_that_is_not_a_claim_turn() -> void:
@@ -298,7 +373,7 @@ func test_the_same_state_gives_the_same_result() -> void:
 func test_a_skip_runs_the_instinct_and_a_later_skip_clears_its_claims() -> void:
 	var game := _game()
 	var middle := _busy_region(game)
-	# Without the inner steps, which keep a region near food() and below FULL_PERCENT.
+	# Without the inner steps, so the test sets the population it looks at.
 	game.start_skip()
 	game.populations = {middle: FULL}
 	game.finish_skip()
