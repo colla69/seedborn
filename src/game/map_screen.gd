@@ -123,6 +123,8 @@ var _choice_waits := false
 var _point_fly: Control
 ## The globe the board turns into, zoomed out past its farthest zoom.
 var _map_globe: Control
+## The map globe showed when a cover hid the map, so it shows again when the cover closes.
+var _map_globe_was_shown := false
 
 @onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
 @onready var _top_bar: Control = %TopBar
@@ -610,10 +612,13 @@ func _on_globe_pressed() -> void:
 	_globe_page.show_game(_game)
 	_globe_page.closed.connect(_close_globe)
 	add_child(_globe_page)
+	_point_fly.add_cover(_globe_page)
 	move_child(_intro, -1)
+	_cover_map(true)
 
 
 func _close_globe() -> void:
+	_cover_map(false)
 	remove_child(_globe_page)
 	_globe_page.queue_free()
 	_globe_page = null
@@ -634,6 +639,22 @@ func _open_tree(focus: String) -> void:
 	_point_fly.add_cover(_tree_screen)
 	move_child(_intro, -1)
 	%ChoiceCard.hide()
+	_cover_map(true)
+
+
+## The tree and the globe page hide the whole map, so Godot stops drawing it under them.
+## The game still updates the hidden nodes. The map shows again before the cover goes, so
+## no empty frame shows, and a Container that shows again lays itself out after a resize.
+func _cover_map(covered: bool) -> void:
+	var margin: Control = $Margin
+	if covered != margin.visible:
+		return
+	if covered:
+		_map_globe_was_shown = _map_globe.visible
+		_map_globe.hide()
+	else:
+		_map_globe.visible = _map_globe_was_shown
+	margin.visible = not covered
 
 
 ## The screen the player sees: the tree while it lies open over the map, else the map.
@@ -643,6 +664,7 @@ func shown_screen() -> Control:
 
 ## The map shows what the player evolved on the tree, such as land a trait opened.
 func _on_tree_closed() -> void:
+	_cover_map(false)
 	remove_child(_tree_screen)
 	_tree_screen.queue_free()
 	_tree_screen = null
