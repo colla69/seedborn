@@ -44,7 +44,9 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 		var when := GameState.years_text(event["start_turn"] - game.turn)
 		var changes := ConditionIcons.changes(event_type["modifiers"])
 		var endure := ShrinkInfo.heaviest(game, StatScore.EVENT, region_id)
-		lines.append("%s in about %s: %s. Endure by: %s" % [event_type["name"], when, changes, endure])
+		lines.append(
+			"%s in about %s: %s. Endure by: %s" % [event_type["name"], when, changes, endure]
+		)
 	var evolvable: Array[String] = game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))

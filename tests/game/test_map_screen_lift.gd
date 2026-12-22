@@ -65,11 +65,7 @@ func test_after_a_free_hex_a_tap_on_a_rival_shows_no_fight() -> void:
 
 func _free_hex(game: RefCounted) -> int:
 	for id: int in game.region_map.regions.size():
-		if (
-			game.is_open(id)
-			and not game.populations.has(id)
-			and not Niche.competitor_at(game, id)
-		):
+		if game.is_open(id) and not game.populations.has(id) and not Niche.competitor_at(game, id):
 			return id
 	return -1
 
