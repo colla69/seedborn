@@ -14,6 +14,7 @@ const PredatorInfo := preload("res://src/game/predator_info.gd")
 const RivalInfo := preload("res://src/game/rival_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const Sparks := preload("res://src/game/sparks.gd")
+const BoardMarks := preload("res://src/game/board_marks.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
@@ -123,8 +124,6 @@ var _choice_waits := false
 var _point_fly: Control
 ## The globe the board turns into, zoomed out past its farthest zoom.
 var _map_globe: Control
-## The map globe showed when a cover hid the map, so it shows again when the cover closes.
-var _map_globe_was_shown := false
 
 @onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
 @onready var _top_bar: Control = %TopBar
@@ -368,7 +367,7 @@ func _on_step_ran() -> void:
 	_forget_lost_selection()
 	_top_bar.show_survival(_game)
 	_board.show_rivals(_game.rivals)
-	_board.show_predators(_predator_counts())
+	_board.show_predators(BoardMarks.predator_counts(_game))
 	_board.show_shrinking(ShrinkInfo.shrinking(_game))
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
@@ -646,15 +645,8 @@ func _open_tree(focus: String) -> void:
 ## The game still updates the hidden nodes. The map shows again before the cover goes, so
 ## no empty frame shows, and a Container that shows again lays itself out after a resize.
 func _cover_map(covered: bool) -> void:
-	var margin: Control = $Margin
-	if covered != margin.visible:
-		return
-	if covered:
-		_map_globe_was_shown = _map_globe.visible
-		_map_globe.hide()
-	else:
-		_map_globe.visible = _map_globe_was_shown
-	margin.visible = not covered
+	$Margin.visible = not covered
+	_map_globe.visible = _map_globe.shown and not covered
 
 
 ## The screen the player sees: the tree while it lies open over the map, else the map.
@@ -678,7 +670,7 @@ func _show_game(animate: bool) -> void:
 	_board.show_populations(_game.populations, animate)
 	_show_time()
 	_board.show_rivals(_game.rivals)
-	_board.show_predators(_predator_counts())
+	_board.show_predators(BoardMarks.predator_counts(_game))
 	_board.show_shrinking(ShrinkInfo.shrinking(_game))
 	_board.show_sparks(Sparks.shown(_game))
 	_show_selection()
@@ -726,24 +718,7 @@ func _show_events() -> void:
 		_add_banner("%s in about %s" % [_event_name(event), GameState.years_text(wait)], event)
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
-	_board.show_closed(_closed_regions())
-
-
-## Region id → the number of predators there.
-func _predator_counts() -> Dictionary:
-	var counts := {}
-	for region_id: int in _game.predators:
-		counts[region_id] = _game.predators[region_id]["count"]
-	return counts
-
-
-## The regions no unlocked trait opens yet.
-func _closed_regions() -> Array[int]:
-	var closed: Array[int] = []
-	for region: Dictionary in _game.region_map.regions:
-		if not _game.is_open(region["id"]):
-			closed.append(region["id"])
-	return closed
+	_board.show_closed(BoardMarks.closed_regions(_game))
 
 
 func _add_banner(text: String, event: Dictionary) -> void:
