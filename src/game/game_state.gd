@@ -608,13 +608,13 @@ func can_unlock(trait_id: String) -> String:
 
 
 ## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
-## region, kinds held ("needs_kind"), points (marked POINTS_REQUIREMENT); a trait closed for
-## good has only that line.
+## region, kinds held ("needs_kind"), points (marked POINTS_REQUIREMENT); a closed trait
+## has only that line, until the species sheds the trait that closed it.
 func requirements(trait_id: String) -> Array:
 	var entry := _tree_entry(trait_id)
 	for other: String in entry.get("excludes", []):
 		if unlocked.has(other):
-			return [_requirement("Closed for good by %s" % _tree_entry(other)["name"], false)]
+			return [_requirement("Closed by %s" % _tree_entry(other)["name"], false)]
 	var lines: Array = []
 	var parents: Array = entry.get("after", [])
 	if not parents.is_empty():
@@ -690,7 +690,7 @@ func node_state(trait_id: String) -> NodeState:
 	return NodeState.LOCKED
 
 
-## Names of the traits in this tree that unlocking trait_id would close for good.
+## Names of the traits in this tree that unlocking trait_id would close while it is held.
 func closes(trait_id: String) -> Array[String]:
 	return _names_in_tree(_tree_entry(trait_id).get("excludes", []))
 

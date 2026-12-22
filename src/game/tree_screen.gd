@@ -29,14 +29,13 @@ const GameState := preload("res://src/game/game_state.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const TreeLayout := preload("res://src/game/tree_layout.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const TraitCard := preload("res://src/game/trait_card.gd")
-const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Forms := preload("res://src/game/forms.gd")
-const TraitMarks := preload("res://src/game/trait_marks.gd")
+const TreeCard := preload("res://src/game/tree_card.gd")
+const TraitTies := preload("res://src/game/trait_ties.gd")
+const TieBubble := preload("res://src/game/tie_bubble.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
@@ -49,17 +48,22 @@ const SHED_BACK_TEXT := "Shed: +%d EP back"
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 
 ## Half the width of a phone, so a page shows its tier and a strip of the next ones.
-const NODE_SIZE := Vector2(360, 112)
-## Between columns at least: room for the lanes of the lines and for an "or" beside a
-## column. A tree with more lanes in a gap than fit at LANE_MIN_GAP gets wider gaps.
+const NODE_SIZE := TreeCard.SIZE
+## Between columns at least: room for the lanes of the lines. A tree with more lanes in a
+## gap than fit at LANE_MIN_GAP gets wider gaps.
 const COLUMN_GAP := 80.0
-const ROW_GAP := 16.0
+## Between rows: room for the gem across the top edge of the card below, and a little more.
+const ROW_GAP := TreeCard.GEM_RISE + 9.0
 ## Extra space above each branch but the first, so the branches read apart.
 const BRANCH_GAP := 16.0
-## Above the first row of each band: room for its banner.
-const HEADING_HEIGHT := 72.0
+## Above the first row of each band: room for its banner and for the gems of that row.
+const HEADING_HEIGHT := 72.0 + TreeCard.GEM_RISE
+## Above the first card on the canvas: room for its gem or check mark.
+const CANVAS_TOP := TreeCard.GEM_RISE + 6.0
 ## Clear above and below a band's banner, inside HEADING_HEIGHT.
 const BANNER_MARGIN := 6.0
+## A banner's height: HEADING_HEIGHT less its margins and the room for the first row's gems.
+const BANNER_HEIGHT := HEADING_HEIGHT - TreeCard.GEM_RISE - 2 * BANNER_MARGIN
 const BANNER_FONT_SIZE := 28
 const BANNER_CORNER := 6
 ## The banner over the top of the scroll area, for the band scrolled up past its own.
@@ -68,31 +72,15 @@ const STICKY_NAME := "StickyHeading"
 const STICKY_CLIP_NAME := "StickyClip"
 ## The heading of each band, by the kind of its traits.
 const BAND_HEADINGS := {"body": "Body", "sense": "Senses", "metabolism": "Metabolism"}
-## The colour of each band: the fill of its banner and the stripe on its traits.
+## The colour of each band: the fill of its banner and the medallion of its traits.
 const BAND_COLORS := {
 	"body": Color("e0895f"), "sense": Color("5fa8e0"), "metabolism": Color("4fc1b0")
 }
 ## Dark text on the light band colours, for a contrast of at least 4.5:1.
 const BANNER_TEXT_COLOR := Color("1c2129")
-## Along the left edge of a trait of a band.
-const STRIPE_WIDTH := 6
-const NODE_CORNER := 10
-## Right of the last column: room for the "or" of a pair in that column.
-const RIGHT_MARGIN := 2 * OR_REACH + 1
-## The theme type variation of a trait node, which gives its font size.
-const NODE_THEME_TYPE := &"SmallButton"
+## Right of the last column, so its shadow does not touch the canvas edge.
+const RIGHT_MARGIN := 2 * LANE_START
 const SIDE_PADDING := 8
-## The stat changes of a trait, one line under its name.
-## Smaller than the name, so three changes fit one line.
-const STATS_FONT_SIZE := 18
-## The stat icons on that line, a little taller than its text.
-const STATS_ICON_SIZE := 22
-## Narrower spaces between the changes on that line, in px.
-const STATS_SPACE_SPACING := -3
-## Room at the bottom of a node for the stat line; the name centers in the rest.
-const STATS_ROOM := 26.0
-## Left and right of the stat line, inside the node's border.
-const STATS_INSET := 4.0
 ## The room left of the tier 1 traits for the trunk of the seed's lines.
 const TRUNK_MARGIN := 2 * LANE_START
 ## The meta of a ScrollContainer that pans both ways, which tests/ui/phone.gd reads.
@@ -110,20 +98,13 @@ const DIM_MODULATE := Color(1, 1, 1, 0.3)
 const LANE_START := 8.0
 const LANE_GAP := 12.0
 const LANE_MIN_GAP := 6.0
-## The "or" mark of a trait with an opposite: a circle just right of the node, below the
-## lines that leave it, so it reads however far apart the two traits stand. Inside the node
-## it would cover the stat line or the ground mark.
-const EXCLUSIVE_COLOR := Color("ff9f43")
-const EXCLUSIVE_WIDTH := TraitMarks.BADGE_RING_WIDTH
-const OR_RADIUS := 15.0
-const OR_FONT_SIZE := 15
-## How far the "or" mark reaches from its center, its ring included.
-const OR_REACH := OR_RADIUS + EXCLUSIVE_WIDTH / 2
+## The border of the cards that the bubble of a trait names as its opposites.
+const EXCLUSIVE_COLOR := TreeCard.EXCLUSIVE_COLOR
+const EXCLUSIVE_WIDTH := 4
+## How long a finger rests on a card before its bubble shows.
+const HOLD_SECONDS := 0.5
 ## A reshape line is dashed: the parent turns into the child.
 const RESHAPE_DASH := 12.0
-## The "+" where the two lines of a fusion meet it, on its left side.
-const FUSION_MARK_RADIUS := 11.0
-const FUSION_MARK_FONT_SIZE := 18
 ## A trait reshaped away by a held trait: its unlocked look, faded, as the part is gone.
 const RESHAPED_MODULATE := Color(1, 1, 1, 0.5)
 ## The details sheet is as tall as its content, up to 60% of the 1280 px screen. Longer
@@ -172,7 +153,6 @@ const LOOKS := {
 	},
 }
 const SELECTED_BORDER := 4
-const STRIKE_WIDTH := 3.0
 
 var _game: RefCounted
 var _selected := ""
@@ -222,6 +202,15 @@ var _focus := ""
 var _species_sheet: Control
 ## The years into the running skip that the top bar shows.
 var _years := 0.0
+var _bubble: TieBubble
+## The trait whose bubble shows, or "", and whether a finger's hold opened it.
+var _bubble_id := ""
+var _bubble_by_hold := false
+## The trait a finger rests on, and a count that tells a running hold from an old one.
+var _hold_id := ""
+var _hold_count := 0
+## The trait whose next press the release of a hold swallows, or "".
+var _swallowed_id := ""
 
 @onready var _canvas: Control = %Canvas
 @onready var _scroll: ScrollContainer = %Scroll
@@ -266,14 +255,9 @@ func _ready() -> void:
 	sheet_style.corner_radius_top_right = 24
 	_sheet.add_theme_stylebox_override("panel", sheet_style)
 	_card.frame = sheet_style
-	var pairs := Control.new()
-	pairs.name = "Pairs"
-	pairs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pairs.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pairs.draw.connect(_draw_marks.bind(pairs))
-	# An internal child at the back is drawn after, so above, every button.
-	_canvas.add_child(pairs, false, Node.INTERNAL_MODE_BACK)
+	_card.link_pressed.connect(_on_node_pressed)
 	_drag = DragScroll.attach(_scroll)
+	_drag.drag_started.connect(_end_hold)
 	# The open sheet lies over the scroll area, and a drag on it must not move the map.
 	_drag.covers = [_sheet, _species_sheet] as Array[Control]
 	_drag.land_on = _landing_scroll
@@ -284,6 +268,9 @@ func _ready() -> void:
 	_add_sticky_heading()
 	_scroll.get_h_scroll_bar().value_changed.connect(_place_headings.unbind(1))
 	resized.connect(_on_resized)
+	# Last, so it lies above the map, the sheets and the bar.
+	_bubble = TieBubble.new()
+	add_child(_bubble)
 	_show_tree()
 	if _focus != "":
 		_drag.show_page(page_of(_focus), 0, false)
@@ -457,6 +444,11 @@ func _on_stats_pressed() -> void:
 
 
 func _on_node_pressed(trait_id: String) -> void:
+	# The release that ends a hold opened a bubble, not the sheet. The button can send
+	# pressed before or after the card's gui_input sees that release.
+	if trait_id == _swallowed_id or (_bubble_by_hold and _bubble_id == trait_id):
+		_swallowed_id = ""
+		return
 	_selected = trait_id
 	_ancestors = _reach(trait_id, _parents)
 	_descendants = _reach(trait_id, _children)
@@ -684,7 +676,7 @@ func _room_x() -> float:
 ## and right of the last lets those center on their pages too.
 func _place_nodes() -> void:
 	var tops := _row_tops(_cells)
-	var root_room := NODE_SIZE.y + ROW_GAP if _root_id != "" else 0.0
+	var root_room := CANVAS_TOP + NODE_SIZE.y + ROW_GAP if _root_id != "" else CANVAS_TOP
 	var trunk := TRUNK_MARGIN if _root_id != "" else 0.0
 	var step := NODE_SIZE.x + _column_gap
 	var view := _room_x()
@@ -693,7 +685,7 @@ func _place_nodes() -> void:
 	var far_corner := Vector2.ZERO
 	for id: String in _cells:
 		var cell: Vector2i = _cells[id]
-		var top: float = 0.0 if id == _root_id else tops[cell.y] + root_room
+		var top: float = CANVAS_TOP if id == _root_id else tops[cell.y] + root_room
 		var at := Vector2(first_x + page_of(id) * step, top)
 		var button: Button = _buttons[id]
 		button.position = at
@@ -711,7 +703,7 @@ func _place_nodes() -> void:
 		var first_row: int = (_bands[kind] as Vector2i).x
 		var heading: Label = _headings[kind]
 		heading.position.y = tops[first_row] - HEADING_HEIGHT + root_room + BANNER_MARGIN
-		heading.size.y = HEADING_HEIGHT - 2 * BANNER_MARGIN
+		heading.size.y = BANNER_HEIGHT
 	var width := maxf(far_corner.x + RIGHT_MARGIN, scrolls[-1] + view)
 	_canvas.custom_minimum_size = Vector2(width, far_corner.y + MAX_SHEET_HEIGHT)
 	# The canvas is wider than the screen, though it moves sideways only a page at a time.
@@ -743,7 +735,7 @@ func column_gap() -> float:
 	return _column_gap
 
 
-## The lane step at which the most lanes of any gap fit beside the "or" marks left of it.
+## The lane step at which the most lanes of any gap fit into it.
 func _fit_lanes() -> float:
 	return minf(LANE_GAP, _lane_room(_column_gap) / maxi(_lane_count() - 1, 1))
 
@@ -754,9 +746,9 @@ func _fit_column_gap() -> float:
 	return maxf(COLUMN_GAP, needed)
 
 
-## The room in a gap for the lanes after lane 0, beside the "or" marks.
+## The room in a gap for the lanes after lane 0, clear of the column left of it.
 static func _lane_room(gap: float) -> float:
-	return gap - LANE_START - 2 * OR_REACH - EXCLUSIVE_WIDTH
+	return gap - 2 * LANE_START - EXCLUSIVE_WIDTH
 
 
 ## The most lanes of any gap.
@@ -796,84 +788,94 @@ func _row_tops(cells: Dictionary) -> Dictionary:
 
 
 func _add_node(entry: Dictionary) -> void:
-	var button := Button.new()
-	button.name = entry["id"]
-	button.text = entry["name"]
-	button.size = NODE_SIZE
-	button.custom_minimum_size = NODE_SIZE
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.clip_text = true
-	button.theme_type_variation = NODE_THEME_TYPE
-	button.pressed.connect(_on_node_pressed.bind(entry["id"]))
-	var kind: String = entry.get("kind", "")
-	if BAND_COLORS.has(kind):
-		button.add_child(_new_stripe(BAND_COLORS[kind]))
-	var strike := Control.new()
-	strike.name = "Strike"
-	strike.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strike.set_anchors_preset(Control.PRESET_FULL_RECT)
-	strike.draw.connect(_draw_strike.bind(strike, button))
-	button.add_child(strike)
-	var ground := Control.new()
-	ground.name = "Ground"
-	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ground.draw.connect(TraitMarks.draw_ground.bind(ground, NODE_SIZE.x))
-	button.add_child(ground)
-	var rare := Control.new()
-	rare.name = "Rare"
-	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rare.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rare.visible = entry.get(SkillTree.RARE, false)
-	rare.draw.connect(TraitMarks.draw_rare.bind(rare))
-	button.add_child(rare)
-	var drift := Control.new()
-	drift.name = "Drift"
-	drift.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	drift.set_anchors_preset(Control.PRESET_FULL_RECT)
-	drift.draw.connect(TraitMarks.draw_drift.bind(drift, NODE_SIZE.x))
-	button.add_child(drift)
-	var stats := RichTextLabel.new()
-	stats.name = "Stats"
-	stats.bbcode_enabled = true
-	stats.scroll_active = false
-	stats.autowrap_mode = TextServer.AUTOWRAP_OFF
-	stats.text = StatIcons.bbcode(entry.get(TraitStats.FIELD, {}), STATS_ICON_SIZE)
-	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stats.add_theme_font_size_override("normal_font_size", STATS_FONT_SIZE)
-	stats.add_theme_font_override("normal_font", _stats_font())
-	stats.position = Vector2(STATS_INSET, NODE_SIZE.y - STATS_ROOM)
-	stats.size = Vector2(NODE_SIZE.x - 2 * STATS_INSET, STATS_ROOM)
-	button.add_child(stats)
-	_canvas.add_child(button)
-	_buttons[entry["id"]] = button
+	var id: String = entry["id"]
+	var card: TreeCard = TreeCard.new()
+	card.setup(entry)
+	card.pressed.connect(_on_node_pressed.bind(id))
+	card.gui_input.connect(_on_card_input.bind(id))
+	card.mouse_exited.connect(_on_card_left.bind(id))
+	_canvas.add_child(card)
+	_buttons[id] = card
 
 
-## The theme's font with narrower spaces, so three changes in the large stat size fit one
-## line of a node.
-func _stats_font() -> FontVariation:
-	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
-	font.spacing_space = STATS_SPACE_SPACING
-	return font
+## The bubble of a trait with an opposite: a mouse shows it while it rests on the card, a
+## finger after a hold of HOLD_SECONDS until it lifts. The mouse events that a touch
+## emulates are not a mouse resting on the card.
+func _on_card_input(event: InputEvent, trait_id: String) -> void:
+	var touch := event.device == InputEvent.DEVICE_ID_EMULATION
+	if event is InputEventMouseMotion and not touch:
+		if _bubble_id != trait_id and _has_bubble(trait_id):
+			_show_bubble(trait_id, false)
+		return
+	var press := event as InputEventMouseButton
+	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if press.pressed:
+		_swallowed_id = ""
+		if touch and _has_bubble(trait_id):
+			_start_hold(trait_id)
+	elif touch:
+		if _bubble_by_hold and _bubble_id == trait_id:
+			# gui_input comes before the button's own release, which then presses it.
+			_swallowed_id = trait_id
+		_end_hold()
 
 
-## The band's colour along the left edge of a trait. A left border on the node's rounded
-## shape, so the stripe follows its corners.
-func _new_stripe(color: Color) -> Panel:
-	var stripe := Panel.new()
-	stripe.name = "Stripe"
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stripe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.draw_center = false
-	style.border_width_left = STRIPE_WIDTH
-	style.border_color = color
-	style.set_corner_radius_all(NODE_CORNER)
-	stripe.add_theme_stylebox_override("panel", style)
-	return stripe
+func _on_card_left(trait_id: String) -> void:
+	if _bubble_id == trait_id and not _bubble_by_hold:
+		_hide_bubble()
+
+
+func _start_hold(trait_id: String) -> void:
+	_hold_id = trait_id
+	_hold_count += 1
+	var count := _hold_count
+	get_tree().create_timer(HOLD_SECONDS).timeout.connect(_on_hold_timeout.bind(count))
+
+
+func _on_hold_timeout(count: int) -> void:
+	if count == _hold_count and _hold_id != "":
+		_show_bubble(_hold_id, true)
+
+
+## Ends a running hold and hides a bubble that a hold showed, such as when the finger
+## lifts or starts to drag the map.
+func _end_hold() -> void:
+	_hold_id = ""
+	_hold_count += 1
+	if _bubble_by_hold:
+		_hide_bubble()
+
+
+func _has_bubble(trait_id: String) -> bool:
+	return not TraitTies.opposites(_game, trait_id).is_empty()
+
+
+func _show_bubble(trait_id: String, by_hold: bool) -> void:
+	_bubble_id = trait_id
+	_bubble_by_hold = by_hold
+	var card: Control = _buttons[trait_id]
+	var card_rect := Rect2(card.global_position - global_position, card.size)
+	_bubble.show_over(TraitTies.bubble_text(_game, trait_id), card_rect, Rect2(Vector2.ZERO, size))
+	_show_nodes()
+
+
+func _hide_bubble() -> void:
+	if _bubble_id == "":
+		return
+	_bubble_id = ""
+	_bubble_by_hold = false
+	_bubble.visible = false
+	_show_nodes()
+
+
+## The trait whose bubble shows, or "".
+func bubble_trait() -> String:
+	return _bubble_id
+
+
+func bubble() -> Control:
+	return _bubble
 
 
 func _show_tree() -> void:
@@ -887,51 +889,50 @@ func _show_nodes() -> void:
 		_show_node(entry)
 	_show_tab_dots()
 	(_canvas.get_node("Lines") as Control).queue_redraw()
-	(_canvas.get_node("Pairs") as Control).queue_redraw()
 
 
 func _show_node(entry: Dictionary) -> void:
 	var id: String = entry["id"]
 	var state: GameState.NodeState = _game.node_state(id)
 	var look: Dictionary = LOOKS[state]
-	var button: Button = _buttons[id]
-	button.get_node("Strike").visible = state == GameState.NodeState.CLOSED
-	button.get_node("Drift").visible = _game.drift.warned(id)
-	if button.has_node("Stripe"):
-		button.get_node("Stripe").visible = state != GameState.NodeState.CLOSED
-	button.get_node("Ground").visible = (
-		state != GameState.NodeState.CLOSED and not _game.opens_ground(id).is_empty()
-	)
-	button.modulate = Color.WHITE
-	if not is_lit(id):
-		button.modulate = DIM_MODULATE
-	elif _game.reshaped_by(id) != "":
-		button.modulate = RESHAPED_MODULATE
-	var style := StyleBoxFlat.new()
-	style.bg_color = look["fill"] if look["fill"] != null else _chemistry_color()
-	style.set_corner_radius_all(NODE_CORNER)
-	style.content_margin_left = SIDE_PADDING
-	style.content_margin_right = SIDE_PADDING
-	style.content_margin_bottom = _stats_room(button)
-	style.set_border_width_all(look["outline_width"])
-	style.border_color = look["outline"]
+	var card: TreeCard = _buttons[id]
+	var shut := state == GameState.NodeState.CLOSED
+	var fill: Color = look["fill"] if look["fill"] != null else _chemistry_color()
+	var glow := TierTabs.DOT_COLOR if state == GameState.NodeState.CAN_UNLOCK else Color.TRANSPARENT
+	card.show_ties(TraitTies.card_lines(_game, id))
+	card.show_look(look, fill, _medallion_color(entry, state), glow, shut)
 	if id == _selected:
-		style.set_border_width_all(SELECTED_BORDER)
-		style.border_color = PlanetPalette.current()["accent"]
-	for style_name: String in ["normal", "hover", "pressed", "focus"]:
-		button.add_theme_stylebox_override(style_name, style)
-	for color_name: String in [
-		"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
-	]:
-		button.add_theme_color_override(color_name, look["text"])
-	# The stat icons carry their own tint, which default_color does not reach.
-	(button.get_node("Stats") as RichTextLabel).self_modulate = look["text"]
+		card.show_border(SELECTED_BORDER, PlanetPalette.current()["accent"])
+	elif _bubble_id != "" and TraitTies.opposites(_game, _bubble_id).has(id):
+		card.show_border(EXCLUSIVE_WIDTH, EXCLUSIVE_COLOR)
+	if state == GameState.NodeState.UNLOCKED:
+		card.show_top(TreeCard.Top.HELD, 0, Color.WHITE)
+	elif shut:
+		card.show_top(TreeCard.Top.NONE, 0, Color.WHITE)
+	else:
+		var cost: int = _game.cost(id)
+		var short: bool = _game.evolution_points < cost
+		var cost_color := TraitCard.FALL_COLOR if short else TraitCard.COST_TEXT_COLOR
+		card.show_top(TreeCard.Top.COST, cost, cost_color)
+	card.show_marks(not shut and not _game.opens_ground(id).is_empty(), _game.drift.warned(id))
+	card.modulate = Color.WHITE
+	if not is_lit(id):
+		card.modulate = DIM_MODULATE
+	elif _game.reshaped_by(id) != "":
+		card.modulate = RESHAPED_MODULATE
 
 
-## The room at the bottom of button that its stat line takes: none for a trait without
-## stat changes, such as the seed of life, so its name stays in the middle.
-func _stats_room(button: Button) -> float:
-	return STATS_ROOM if (button.get_node("Stats") as RichTextLabel).text != "" else 0.0
+## The band's colour on a trait the species holds or can evolve, grey on any other, and
+## the chemistry colour on the seed of life, which has no band.
+func _medallion_color(entry: Dictionary, state: GameState.NodeState) -> Color:
+	if entry["id"] == _root_id:
+		return _chemistry_color()
+	var open := state == GameState.NodeState.UNLOCKED or state == GameState.NodeState.CAN_UNLOCK
+	return (
+		BAND_COLORS.get(entry.get("kind", ""), TreeCard.MUTED_MEDALLION)
+		if open
+		else TreeCard.MUTED_MEDALLION
+	)
 
 
 func _chemistry_color() -> Color:
@@ -1054,76 +1055,3 @@ func parent_line(parent_id: String, child_id: String) -> PackedVector2Array:
 		return PackedVector2Array([from, to])
 	var x := lane_x(child_id)
 	return PackedVector2Array([from, Vector2(x, from.y), Vector2(x, to.y), to])
-
-
-## The marks on the traits, drawn on a layer above the buttons so that no trait hides one:
-## an "or" on each trait with an opposite, and a "+" where the lines of a fusion meet it.
-func _draw_marks(layer: Control) -> void:
-	for entry: Dictionary in _game.tree:
-		var id: String = entry["id"]
-		if or_mark_center(id) != Vector2.INF:
-			_draw_or_mark(layer, id)
-		if fusion_mark_center(id) != Vector2.INF:
-			_draw_fusion_mark(layer, id)
-
-
-## The center of the trait's "or" mark, just right of its lower half, or Vector2.INF for a
-## trait without an opposite in the tree.
-func or_mark_center(trait_id: String) -> Vector2:
-	var opposites: Array = _entries[trait_id].get("excludes", [])
-	if not opposites.any(func(other_id: String) -> bool: return _buttons.has(other_id)):
-		return Vector2.INF
-	var rect := (_buttons[trait_id] as Button).get_rect()
-	return Vector2(rect.end.x + OR_REACH, rect.end.y - OR_REACH)
-
-
-## The center of the "+" where the two lines of a fusion meet it, on its left side, or
-## Vector2.INF for a trait that is not a fusion of two parents in the tree.
-func fusion_mark_center(trait_id: String) -> Vector2:
-	if not Forms.is_fusion(_entries[trait_id]) or (_parents[trait_id] as Array).size() < 2:
-		return Vector2.INF
-	var rect := (_buttons[trait_id] as Button).get_rect()
-	return Vector2(rect.position.x, rect.get_center().y)
-
-
-func _draw_or_mark(layer: Control, trait_id: String) -> void:
-	var color := EXCLUSIVE_COLOR
-	if not is_lit(trait_id):
-		color.a = DIM_MODULATE.a
-	var center := or_mark_center(trait_id)
-	var background: Color = PlanetPalette.current()["background"]
-	TraitMarks.draw_badge(layer, center, OR_RADIUS, color, "or", OR_FONT_SIZE, background)
-
-
-func _draw_fusion_mark(layer: Control, trait_id: String) -> void:
-	var line := line_look((_parents[trait_id] as Array)[0], trait_id)
-	var color: Color = line["color"]
-	color.a = 1.0 if is_lit(trait_id) else DIM_MODULATE.a
-	var center := fusion_mark_center(trait_id)
-	var background: Color = PlanetPalette.current()["background"]
-	TraitMarks.draw_badge(
-		layer, center, FUSION_MARK_RADIUS, color, "+", FUSION_MARK_FONT_SIZE, background
-	)
-
-
-## A line through each line of the name.
-func _draw_strike(strike: Control, button: Button) -> void:
-	var font := button.get_theme_font("font")
-	var font_size := button.get_theme_font_size("font_size")
-	var width := NODE_SIZE.x - 2 * SIDE_PADDING
-	var flags := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND
-	var name_size := font.get_multiline_string_size(
-		button.text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, -1, flags
-	)
-	var line_height := font.get_height(font_size)
-	var name_lines := maxi(roundi(name_size.y / line_height), 1)
-	var top := (NODE_SIZE.y - _stats_room(button) - name_lines * line_height) / 2
-	var left := (NODE_SIZE.x - name_size.x) / 2
-	for line: int in name_lines:
-		var y := top + (line + 0.5) * line_height
-		strike.draw_line(
-			Vector2(left, y),
-			Vector2(left + name_size.x, y),
-			LOOKS[GameState.NodeState.CLOSED]["text"],
-			STRIKE_WIDTH
-		)

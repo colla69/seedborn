@@ -12,7 +12,11 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
+const TraitTies := preload("res://src/game/trait_ties.gd")
+
 const SEEDS := 6
+const LINK_SEEDS: Array[int] = [7, 27, 42]
+const EXTRA_OPPOSITES := 5
 
 
 func test_the_tree_screen_shows_the_seed_of_life_as_its_root_on_a_phone() -> void:
@@ -92,7 +96,7 @@ func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	# The step line, the opens and closes lines, and the losses. No thrives line: the
 	# reshape loses some of every stat, so it fits no land better.
 	assert_true(String(lines[1]).begins_with("Opens "), lines[1])
-	assert_true(String(lines[2]).begins_with("Closes for good: "), lines[2])
+	assert_true(String(lines[2]).begins_with("Closes while you hold it: "), lines[2])
 	var expected := 1 + 2 + stat_losses.size() + guard_losses.size()
 	assert_eq(lines.size(), expected, "%s" % [lines])
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -110,6 +114,51 @@ func test_the_tree_screen_with_the_tallest_card_fits_a_phone() -> void:
 	var body: Control = screen.get_node("%Body")
 	assert_true(body.size.y > details_scroll.size.y, "the body scrolls inside the card")
 	phone.free()
+
+
+## The sheet with the most links: the trait with the most opposites and parents, given
+## five more opposites, so its links to tap scroll inside the sheet.
+func test_the_tree_sheet_with_the_most_links_fits_a_phone() -> void:
+	for seed_value: int in LINK_SEEDS:
+		var game := GameState.new_game(seed_value, true)
+		var chosen := _most_linked(game)
+		var extra := 0
+		for other: Dictionary in game.tree:
+			var free: bool = (
+				other != chosen
+				and int(other["tier"]) == int(chosen["tier"])
+				and not (chosen.get("excludes", []) as Array).has(other["id"])
+			)
+			if free and extra < EXTRA_OPPOSITES:
+				chosen["excludes"] = (chosen.get("excludes", []) as Array) + [other["id"]]
+				other["excludes"] = (other.get("excludes", []) as Array) + [chosen["id"]]
+				extra += 1
+		var phone := Phone.open(
+			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		)
+		await Phone.lay_out()
+		var screen := Phone.screen_of(phone)
+		(screen.get_node("%Canvas").get_node(NodePath(chosen["id"])) as Button).pressed.emit()
+		await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+		await Phone.lay_out()
+		var links := screen.get_node("%Sheet").find_children("Link_*", "Button", true, false)
+		var label := "seed %d" % seed_value
+		assert_true(links.size() >= EXTRA_OPPOSITES, "%s: %d links" % [label, links.size()])
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
+		phone.free()
+
+
+static func _most_linked(game: RefCounted) -> Dictionary:
+	var most := {}
+	var most_links := -1
+	for entry: Dictionary in game.tree:
+		var links := TraitTies.opposites(game, entry["id"]).size()
+		links += TraitTies.fusion_parents(game, entry["id"]).size()
+		if int(entry["tier"]) > TraitCatalog.ROOT_TIER and links > most_links:
+			most = entry
+			most_links = links
+	return most
 
 
 ## Turns a tier 1 trait of game into the tallest card, a reshape of the root, which gets

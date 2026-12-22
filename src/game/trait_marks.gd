@@ -1,39 +1,36 @@
-## The small marks on a trait node of the skill tree, each drawn on a layer of its own
-## over the node, and the round badges of the map, such as the "or" of a trait with an
-## opposite.
+## The small marks on a trait card of the skill tree, each drawn in the middle of a small
+## control of its own on the card's top edge, and the round badges of the map, such as the
+## "or" of a trait with an opposite.
 ##
-##   ground.draw.connect(TraitMarks.draw_ground.bind(ground, NODE_SIZE.x))
+##   ground.draw.connect(TraitMarks.draw_ground.bind(ground))
 ##   TraitMarks.draw_badge(layer, center, 16.0, Color.ORANGE, "or", 15, background)
 extends RefCounted
 
-## A small hex in the top right corner of a trait that opens closed ground on the map.
+## A small hex on a trait that opens closed ground on the map.
 const GROUND_COLOR := Color("ffe14d")
 const GROUND_RADIUS := 9.0
-## A small diamond in the top left corner of a rarity, a handwritten trait.
+## A small diamond on a rarity, a handwritten trait.
 const RARE_COLOR := Color("c9a2ff")
 const RARE_RADIUS := 8.0
-## A small triangle pointing down in the top middle of a trait the story said is fading.
+## A small triangle pointing down on a trait the story said is fading.
 const DRIFT_COLOR := Color("ff9a5c")
 const DRIFT_RADIUS := 8.0
 const BADGE_RING_WIDTH := 3.0
 
 
-## A small hex in the top right corner: the trait opens closed ground on the map.
-static func draw_ground(mark: Control, node_width: float) -> void:
-	var center := Vector2(node_width - GROUND_RADIUS * 1.6, GROUND_RADIUS * 1.6)
-	mark.draw_colored_polygon(_polygon(center, GROUND_RADIUS, 6, -90.0), GROUND_COLOR)
+## A small hex: the trait opens closed ground on the map.
+static func draw_ground(mark: Control) -> void:
+	mark.draw_colored_polygon(_polygon(mark.size / 2, GROUND_RADIUS, 6, -90.0), GROUND_COLOR)
 
 
-## A small diamond in the top left corner: the trait is a rarity.
+## A small diamond: the trait is a rarity.
 static func draw_rare(mark: Control) -> void:
-	var center := Vector2(RARE_RADIUS * 1.8, RARE_RADIUS * 1.8)
-	mark.draw_colored_polygon(_polygon(center, RARE_RADIUS, 4, 0.0), RARE_COLOR)
+	mark.draw_colored_polygon(_polygon(mark.size / 2, RARE_RADIUS, 4, 0.0), RARE_COLOR)
 
 
-## A small triangle pointing down in the top middle: the trait is fading by drift.
-static func draw_drift(mark: Control, node_width: float) -> void:
-	var center := Vector2(node_width / 2, DRIFT_RADIUS * 1.6)
-	mark.draw_colored_polygon(_polygon(center, DRIFT_RADIUS, 3, 90.0), DRIFT_COLOR)
+## A small triangle pointing down: the trait is fading by drift.
+static func draw_drift(mark: Control) -> void:
+	mark.draw_colored_polygon(_polygon(mark.size / 2, DRIFT_RADIUS, 3, 90.0), DRIFT_COLOR)
 
 
 ## A ring on the background with a short text in it, all in the colour.

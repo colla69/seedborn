@@ -44,6 +44,9 @@ func test_the_card_has_no_tier_no_percent_and_no_cause_line() -> void:
 			for requirement: Dictionary in game.requirements(entry["id"]):
 				if (requirement["text"] as String).begins_with("Hold "):
 					text = text.replace(requirement["text"], "")
+		# The links to opposites and parents name their tier, as issue #494 words them.
+		for link: Node in card.find_children("Link_*", "Button", true, false):
+			text = text.replace((link as Button).text, "")
 		var cause := Story.trait_cause(entry, game.planet, game.chemistry["id"])
 		assert_true(not text.to_lower().contains("tier"), text)
 		assert_true(not text.contains("%"), text)

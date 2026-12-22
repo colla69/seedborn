@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const TreeCard := preload("res://src/game/tree_card.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 
@@ -37,25 +38,26 @@ func test_every_life_chemistry_keeps_owned_traits_apart_from_affordable_ones() -
 		_expect_apart(owned, locked, "%s and locked" % chemistry)
 
 
-func test_a_trait_of_each_band_carries_a_stripe_in_its_colour_and_the_root_none() -> void:
+func test_a_medallion_shows_its_band_colour_while_open_and_grey_otherwise() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var canvas: Control = screen.get_node("%Canvas")
-	var striped := {}
+	var banded := {}
 	for entry: Dictionary in game.tree:
-		var button: Button = canvas.get_node(NodePath(entry["id"]))
+		var card: Button = canvas.get_node(NodePath(entry["id"]))
+		assert_true(not card.has_node("Stripe"), "%s has no stripe" % entry["id"])
+		var shown: Color = card.medallion_color()
 		if entry["id"] == TraitGenerator.ROOT_ID:
-			assert_true(not button.has_node("Stripe"), "the root has no stripe")
+			assert_eq(shown, screen._chemistry_color(), "the root in the chemistry colour")
 			continue
+		var state: GameState.NodeState = game.node_state(entry["id"])
+		var open := state in [GameState.NodeState.UNLOCKED, GameState.NodeState.CAN_UNLOCK]
 		var kind: String = entry.get("kind", "")
-		var stripe: Panel = button.get_node("Stripe")
-		var style := stripe.get_theme_stylebox("panel") as StyleBoxFlat
-		assert_eq(style.border_color, TreeScreen.BAND_COLORS[kind], entry["id"])
-		assert_eq(style.border_width_left, TreeScreen.STRIPE_WIDTH, entry["id"])
-		var closed: bool = game.node_state(entry["id"]) == GameState.NodeState.CLOSED
-		assert_eq(stripe.visible, not closed, "%s shows its stripe" % entry["id"])
-		striped[kind] = true
-	assert_eq(striped.size(), TreeScreen.BAND_COLORS.size(), "every band: %s" % [striped])
+		var expected: Color = TreeScreen.BAND_COLORS[kind] if open else TreeCard.MUTED_MEDALLION
+		assert_eq(shown, expected, entry["id"])
+		if open:
+			banded[kind] = true
+	assert_true(not banded.is_empty(), "some medallion in a band colour")
 	screen.free()
 
 
@@ -82,7 +84,7 @@ func test_the_tree_draws_no_background_of_its_own() -> void:
 
 
 func test_every_traits_stats_fit_one_line_in_its_card_for_10_seeds() -> void:
-	assert_eq(TreeScreen.STATS_FONT_SIZE, 18)
+	assert_eq(TreeCard.STATS_FONT_SIZE, 18)
 	for seed_value: int in 10:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
