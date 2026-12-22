@@ -126,7 +126,9 @@ func test_the_map_marks_question_closes_the_page_and_opens_the_map_guide() -> vo
 func test_back_returns_to_the_lines() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
 	var page := _open_how_it_works(screen)
-	(page.find_child("HowBackButton", true, false) as Button).pressed.emit()
+	var back := page.find_child("HowBackButton", true, false) as Button
+	assert_eq(back.text, "‹", "a step back, not the X")
+	back.pressed.emit()
 	assert_true(not page.find_child("HowScroll", true, false).visible, "How it works hides")
 	assert_true(page.find_child("HintScroll", true, false).visible, "the lines show")
 	screen.free()

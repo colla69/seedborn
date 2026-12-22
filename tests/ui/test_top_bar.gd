@@ -60,14 +60,14 @@ func test_long_year_and_points_keep_the_bar_height() -> void:
 	phone.free()
 
 
-func test_the_tree_bar_has_back_the_values_and_stats() -> void:
+func test_the_tree_bar_has_the_values_stats_and_the_x_last() -> void:
 	var phone := _open(TreeScreenScene)
 	await Phone.lay_out()
 	var bar: Control = Phone.screen_of(phone).get_node("%TopBar")
 	var names: Array[String] = []
 	for child: Node in bar.get_children():
 		names.append(child.name)
-	assert_eq(names, ["BackButton", "Values", "StatsButton"] as Array[String])
+	assert_eq(names, ["Values", "StatsButton", "BackButton"] as Array[String])
 	phone.free()
 
 

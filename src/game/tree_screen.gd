@@ -239,8 +239,7 @@ func focus_on(trait_id: String) -> void:
 
 func _ready() -> void:
 	_years = GameClock.years_kept_on(_game)
-	# The shared bar holds the values and Stats; Back comes first, left of them.
-	%TopBar.move_child(%BackButton, 0)
+	# The scene puts the X after the shared bar's values and Stats, at the far right.
 	%BackButton.pressed.connect(_on_back_pressed)
 	# Last, so it lies above the trait sheet, and below the bar, so Stats closes it again.
 	_species_sheet = SpeciesSheet.new()

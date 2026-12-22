@@ -1,6 +1,6 @@
-## A popup of very dark glass over the screen below its top bar, with a title and a Close
-## button at the top. A light dim lies behind it, and a tap on the dim closes the popup as
-## Close does. The popup is never wider than MAX_WIDTH and stays centred on a wider window.
+## A popup of very dark glass over the screen below its top bar, with a title and an X at
+## the top right. A light dim lies behind it, and a tap on the dim closes the popup as the
+## X does. The popup is never wider than MAX_WIDTH and stays centred on a wider window.
 ## A panel fills the returned column below the title row. keep_below() lets the panels
 ## start below the bar, so the bar stays visible and its buttons work while one is open.
 ##
@@ -11,12 +11,12 @@
 ##   FullScreenSheet.fade_in(self)
 extends RefCounted
 
+const CloseButton := preload("res://src/ui/close_button.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
-const CLOSE_WIDTH := 136
 const DIM := Color(0, 0, 0, 0.35)
 ## The gap between the popup and the edges of the area below the top bar.
 const GAP := 16
@@ -137,10 +137,8 @@ static func _header(title: String, close_name: String, on_close: Callable) -> HB
 	label.theme_type_variation = &"TitleLabel"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(label)
-	var close_button := Button.new()
+	var close_button := CloseButton.new()
 	close_button.name = close_name
-	close_button.text = "Close"
-	close_button.custom_minimum_size = Vector2(CLOSE_WIDTH, ROW_HEIGHT)
 	close_button.pressed.connect(on_close)
 	header.add_child(close_button)
 	return header
