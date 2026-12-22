@@ -308,6 +308,10 @@ map at all.
 - **A button finds the species** (decided 13 Dec 2026). Like a "my location" button, it
   brings the map, from anywhere, back to the region where most of the player's species
   lives, close enough to read the numbers. On the globe it turns the globe to face it.
+- **The globe is sharp** (decided 22 Dec 2026, after the owner found it far too blurry).
+  It shows the map's flat biome colours with crisp, rounded, wobbly borders and a foam
+  line along the coast, as the map's target picture does. No soft smear between colours,
+  no glaring white spot on the sea and no spike at the poles.
 - Every seed gets a new map. The planet's dials stay the same (`test_output_is_pinned`
   pins the planet, not the map).
 - Spreading, events, rivals and EP are tuned again on the new map, measured over many
@@ -435,6 +439,8 @@ of this section, they win.
     20% (bolder after a phone test, 12 Dec 2026) and floating over its neighbours on a soft drop shadow, in a short springy
     animation. Its texture, circle and marks lift with it. There is no selection outline:
     a white line was hard to see on light biomes such as ice, and looked bad.
+    Every hex can be selected and pops out when tapped, not only the hexes where the
+    species lives (decided 22 Dec 2026).
   - A shrinking hex says why (decided 12 Dec 2026, after the owner moved into a region
     and watched it die with no reason given). When the species dies faster than it is
     born in a region during the current stretch of time, a small red down-arrow marks
@@ -451,6 +457,20 @@ of this section, they win.
   on it reads well.
   Every screen, the skill tree included, sits on the same tinted background, with no box
   of its own colour around its content (decided 13 Dec 2026).
+- **One look for the whole game: Tide glass** (decided 22 Dec 2026, picked from three looks
+  drawn on the target picture: https://claude.ai/artifact/B7vH1ZHECt7TA1ycWkA7AX). Every
+  screen, panel and button follows it, on top of the planet's tint above:
+  - Panels and buttons are dark, almost solid glass in the colour of the planet's deep
+    sea, edged with two foam lines like the coast on the map: a clear inner line and a
+    fainter one just outside it. Corners are fully round on buttons and wide on panels.
+  - One warm accent fills the main action of a screen, such as Evolve or Keep it. No other
+    button has it. The chosen option in a row, such as Settle or 1×, fills with the foam
+    colour, and its text turns dark.
+  - The map fills the whole screen, and the panels and buttons float on it.
+  - The skill tree keeps its layout and the trait cards their approved parts. Only their
+    skin changes.
+  - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
+  - The mockup shows the direction, not exact sizes.
 - **Hexes look like land** (decided 12 Dec 2026). Each biome is drawn with a texture
   from a shader (grass speckle, slow waves, ice cracks, glowing lava flow …), laid out by
   position on the map, so neighbouring hexes of one biome run into each other with no
