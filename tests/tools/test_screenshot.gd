@@ -5,6 +5,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScene := preload("res://src/game/map_screen.tscn")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const GameState := preload("res://src/game/game_state.gd")
 
 
 ## Back swaps the debug screen for the map and frees it, so the next step must find its
@@ -28,4 +29,20 @@ func test_two_taps_open_the_menu_on_the_rival() -> void:
 	var fight := Phone.screen_of(phone).find_child("FightChoice", true, false) as Button
 	assert_true(fight.is_visible_in_tree())
 	assert_true(fight.text.begins_with("Fight"))
+	phone.free()
+
+
+## The creature screen shows the seed's drop and the bare body of each plan.
+func test_the_creature_screen_shows_the_drop_and_every_plan() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(
+		load(Screenshot.SCENES["creature"]) as PackedScene,
+		func(screen: Control) -> void: screen.start_with(game)
+	)
+	await Phone.lay_out()
+	var views: Array[Node] = Phone.screen_of(phone).get_children()
+	assert_eq(views.size(), 5)
+	var drop: PackedVector2Array = views[0].drawn_points()
+	assert_true(drop.size() > 0, "the drop draws")
+	assert_eq(Phone.problems(phone), [])
 	phone.free()
