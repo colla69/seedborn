@@ -8,6 +8,7 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
+const TreeFocus := preload("res://tests/game/tree_focus.gd")
 
 ## Seeds whose home touches only other biomes: the hint shows only while every neighbour
 ## is closed.
@@ -63,6 +64,9 @@ func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
 	assert_true(tree is TreeScreen, "the tree screen opened")
 	assert_true(tree.get_node("%Sheet").visible, "its sheet is open")
 	assert_eq((tree.get_node("%Title") as Label).text, named["name"])
+	await Phone.settle()
+	var problems := TreeFocus.card_problems(tree, named["id"])
+	assert_true(problems.is_empty(), "; ".join(problems))
 	phone.free()
 
 
