@@ -435,6 +435,8 @@ of this section, they win.
     20% (bolder after a phone test, 12 Dec 2026) and floating over its neighbours on a soft drop shadow, in a short springy
     animation. Its texture, circle and marks lift with it. There is no selection outline:
     a white line was hard to see on light biomes such as ice, and looked bad.
+    Every hex can be selected and pops out when tapped, not only the hexes where the
+    species lives (decided 22 Dec 2026).
   - A shrinking hex says why (decided 12 Dec 2026, after the owner moved into a region
     and watched it die with no reason given). When the species dies faster than it is
     born in a region during the current stretch of time, a small red down-arrow marks
