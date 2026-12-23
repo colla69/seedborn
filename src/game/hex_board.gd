@@ -232,6 +232,8 @@ const MARKS: Array[Dictionary] = [
 ]
 ## The biggest circle, for a full region, as a share of the hex radius.
 const MAX_CIRCLE := 0.8
+## The step a drawn circle's radius is rounded to, in px, so most circles share one shape.
+const CIRCLE_STEP := 0.25
 ## In a shared region the species' circle moves left and the rival's right by this share
 ## of the hex radius, and both shrink by SHARED_SCALE. Then neither covers the other's
 ## number, and even a full circle stays inside the hex, 0.87 radii wide on each side.
@@ -1668,10 +1670,7 @@ func _draw_marks(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
 	var font := get_theme_default_font()
 	for hex: Dictionary in hexes:
 		_draw_fight_glow(canvas, hex["id"], hex["center"])
-	var circles := HexArt.new()
-	for hex: Dictionary in hexes:
-		_add_circles(circles, hex["id"], hex["center"])
-	circles.draw_on(canvas)
+	circles_of(hexes, {}).draw_on(canvas)
 	var numbers := _numbers_on(hexes)
 	for number: Dictionary in numbers:
 		draw_number_outline(canvas, font, number["center"], number["text"], NUMBER_SIZE)
@@ -1869,28 +1868,45 @@ func fill_color(biome: String) -> Color:
 	return _biome_colors.get(biome, UNKNOWN_BIOME_COLOR)
 
 
+## The circles of the hexes, each {"id", "center"}, in one art. Each different circle is
+## built once into built and copied to every hex that shows it: working out a ring point by
+## point costs far more than a copy. built must live for one draw only, since the radii
+## change with the zoom.
+func circles_of(hexes: Array[Dictionary], built: Dictionary) -> HexArt:
+	var circles := HexArt.new()
+	for hex: Dictionary in hexes:
+		_add_circles(circles, built, hex["id"], hex["center"])
+	return circles
+
+
 ## The species' circle on the hex, that of the rival that holds it, or both side by side in
 ## a shared region.
-func _add_circles(circles: HexArt, region_id: int, center: Vector2) -> void:
+func _add_circles(circles: HexArt, built: Dictionary, region_id: int, center: Vector2) -> void:
 	var population := _drawn_population(region_id)
 	var shrink := SHARED_SCALE if is_shared(region_id) else 1.0
 	if population >= 0.5:
-		circles.draw_ringed(
-			center + _species_shift(region_id),
-			_circle_radius(_radius(), population) * shrink,
-			_mark_color(POPULATION_COLOR),
-			_mark_color(POPULATION_RING),
-			EDGE_WIDTH
-		)
+		var radius := _circle_radius(_radius(), population) * shrink
+		var fill := _mark_color(POPULATION_COLOR)
+		var ring := _mark_color(POPULATION_RING)
+		circles.add(_built_circle(built, radius, fill, ring), center + _species_shift(region_id))
 	if rivals.has(region_id):
 		var rival: Dictionary = rivals[region_id]
-		circles.draw_ringed(
-			center - _species_shift(region_id),
-			_circle_radius(_radius(), rival["size"]) * shrink,
-			rival["color"],
-			_mark_color(RIVAL_EDGE_COLOR),
-			EDGE_WIDTH
-		)
+		var radius := _circle_radius(_radius(), rival["size"]) * shrink
+		var ring := _mark_color(RIVAL_EDGE_COLOR)
+		var circle := _built_circle(built, radius, rival["color"], ring)
+		circles.add(circle, center - _species_shift(region_id))
+
+
+## The circle around Vector2.ZERO, from built, or built now and kept there. The radius is
+## rounded to CIRCLE_STEP, so circles of nearly the same size share one.
+func _built_circle(built: Dictionary, radius: float, fill: Color, ring: Color) -> HexArt:
+	var rounded := snappedf(radius, CIRCLE_STEP)
+	var key := [rounded, fill, ring]
+	if not built.has(key):
+		var circle := HexArt.new()
+		circle.draw_ringed(Vector2.ZERO, rounded, fill, ring, EDGE_WIDTH)
+		built[key] = circle
+	return built[key]
 
 
 ## The numbers in the circles of _add_circles(), each {"text", "center"}.
