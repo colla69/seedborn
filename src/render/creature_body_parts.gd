@@ -91,25 +91,24 @@ static func drawers() -> Dictionary:
 	}
 
 
-## The parts in drawing order, each {"part", "places"}. Of a Body part held twice only the
-## higher tier is left, the later one at a tie. Of the parts that grow from the legs, the
-## one with the highest tier takes the feet that carry the body, and each other takes one
-## pair of the plan's "pairs"; one with no pair left is not drawn. Every other part keeps
-## all the places, after the Body parts.
+## The parts in drawing order, each {"part", "places"}. The caller passes each part only
+## once and no fusions. Of the parts that grow from the legs, the one with the highest tier
+## takes the feet that carry the body, and each other takes one pair of the plan's "pairs";
+## one with no pair left is not drawn. Every other part keeps all the places, after the
+## Body parts.
 static func arranged(parts: Array[Dictionary], places: Dictionary) -> Array[Dictionary]:
-	var best := {}
+	var body: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
 	for i: int in parts.size():
 		var part: Dictionary = parts[i]
-		var id: String = part["part"]
-		if part["kind"] != BODY_KIND or part.get("fusion", false) or not PLACE_OF.has(id):
+		if part["kind"] != BODY_KIND or not PLACE_OF.has(part["part"]):
 			others.append({"part": part, "places": places})
-		elif not best.has(id) or part["tier"] >= best[id]["part"]["tier"]:
-			best[id] = {"part": part, "order": i}
+		else:
+			body.append({"part": part, "order": i})
 	var found: Array[Dictionary] = []
 	for place: String in DRAW_ORDER:
 		var here: Array[Dictionary] = []
-		for entry: Dictionary in best.values():
+		for entry: Dictionary in body:
 			if PLACE_OF[entry["part"]["part"]] == place:
 				here.append(entry)
 		if place == LIMBS:

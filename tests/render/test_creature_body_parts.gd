@@ -105,15 +105,13 @@ func test_limbs_sharing_the_legs_take_their_own_spots() -> void:
 
 
 func test_a_part_held_twice_draws_only_its_higher_tier() -> void:
-	var places := CreaturePainter.places_of(_form("legs", 1, "walker"))
-	var parts: Array[Dictionary] = [_part("fins", 4), _part("fins", 2), _part("shell", 1)]
-	var arranged := BodyParts.arranged(parts, places)
-	assert_eq(arranged.size(), 2)
-	var fins := arranged.filter(
-		func(entry: Dictionary) -> bool: return entry["part"]["part"] == "fins"
+	var planet := PlanetGenerator.generate(SEED, true)
+	var twice := CreatureForm.of(SEED, planet, [_part("fins", 5), _part("fins", 1)])
+	var once := CreatureForm.of(SEED, planet, [_part("fins", 5)])
+	assert_eq(
+		CreaturePainter.paint(twice.on_plan("walker", false)).all_points(),
+		CreaturePainter.paint(once.on_plan("walker", false)).all_points()
 	)
-	assert_eq(fins.size(), 1)
-	assert_eq(fins[0]["part"]["tier"], 4)
 
 
 ## Wings lift the front half of a coil off the ground, and bend no other plan.

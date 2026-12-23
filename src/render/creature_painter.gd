@@ -467,10 +467,7 @@ func _parts(picture: Picture) -> void:
 ## size from its feet; the ground stays.
 func _reshape(picture: Picture) -> void:
 	var lift: Array = _plan.get("wing_lift", [])
-	var lifts: bool = (
-		not lift.is_empty()
-		and _form.parts.any(func(part: Dictionary) -> bool: return part["part"] == WINGS)
-	)
+	var lifts: bool = not lift.is_empty() and holds_any([WINGS])
 	if not lifts and is_equal_approx(_size, 1.0):
 		return
 	var from_x := at(Vector2(lift[0], 0)).x if lifts else 0.0
