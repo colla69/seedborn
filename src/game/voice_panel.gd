@@ -136,6 +136,7 @@ static func _style_slider(slider: HSlider) -> void:
 	slider.add_theme_icon_override("grabber_highlight", grabber)
 
 
+## A plain fill, not glass: the slider track is too thin for TideBox's ring and gap.
 static func _track(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color

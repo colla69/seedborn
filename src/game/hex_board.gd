@@ -33,6 +33,7 @@ const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const HexProps := preload("res://src/render/hex_props.gd")
 const HexArt := preload("res://src/render/hex_art.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## Each biome's base tone, the middle of its palette in BiomePalettes: the land zoomed out,
 ## the legend and the globe show it.
@@ -80,11 +81,14 @@ const FIGHT_ICON := preload("res://assets/icons/fight.svg")
 const FIGHT_HOLD_SECONDS := 1.0
 const FIGHT_FADE_SECONDS := 1.0
 const EDGE_COLOR := Color(0, 0, 0, 0.4)
-const POPULATION_COLOR := Color(0.1, 0.1, 0.1, 0.55)
+## The species' badge: the app's background, nearly opaque, in a foam ring.
+const POPULATION_COLOR := Color(PlanetPalette.DEFAULT["background"], 0.88)
+const POPULATION_RING: Color = PlanetPalette.DEFAULT["foam"]
 const NUMBER_COLOR := Color.WHITE
 ## Each rival's circles, by its index in the game's rivals. Bright, so none hides on a biome.
 const RIVAL_COLORS: Array[Color] = [Color("ff4fa3"), Color("9b5cff"), Color("00e5ff")]
-const RIVAL_EDGE_COLOR := Color(0, 0, 0, 0.8)
+## The ring around a rival's circle and the predator badge.
+const RIVAL_EDGE_COLOR: Color = PlanetPalette.DEFAULT["background"]
 ## Kin's circles, every kin alike: a lighter tint of the species' own dark circle, since
 ## kin are a line of the species that went its own way.
 const KIN_COLOR := Color("a3a9b3")
@@ -93,7 +97,7 @@ const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
 ## A region's predators: a red badge with their number at the top of the hex. The fight
 ## icon takes the same box at the bottom of the hex.
-const PREDATOR_COLOR := Color("b3261e")
+const PREDATOR_COLOR := Color("d8402f")
 const PREDATOR_NUMBER_SIZE := 20
 ## The badge's half size and its center's height above the hex center, as shares of the
 ## hex radius.
@@ -162,7 +166,7 @@ const MARKS: Array[Dictionary] = [
 		"id": "Population",
 		"title": "Population",
 		"line": "How many of your species live here.",
-		"swatch": {"circle": POPULATION_COLOR},
+		"swatch": {"circle": POPULATION_COLOR, "circle_edge": POPULATION_RING},
 	},
 	{
 		"id": "Rival",
@@ -304,6 +308,8 @@ var globe_shown := false
 var art_builds: Dictionary = {}
 
 var _fight_tween: Tween
+## Mark colour → the same in the planet's palette, filled by _mark_color.
+var _tinted: Dictionary = {}
 ## The hexes of the newest fights, outlined while fight_glow fades.
 var _flashed: Array[int] = []
 var _regions: Array[Dictionary] = []
@@ -1421,13 +1427,18 @@ func _draw_population(canvas: CanvasItem, region_id: int, radius: float, font: F
 	var shrink := SHARED_SCALE if is_shared(region_id) else 1.0
 	if has_species:
 		var species_circle := _circle_radius(radius, population) * shrink
-		canvas.draw_circle(species_at, species_circle, POPULATION_COLOR)
+		draw_ringed(
+			canvas,
+			species_at,
+			species_circle,
+			_mark_color(POPULATION_COLOR),
+			_mark_color(POPULATION_RING)
+		)
 	if rivals.has(region_id):
 		var rival: Dictionary = rivals[region_id]
 		var rival_at := rival_center(region_id)
 		var circle := _circle_radius(radius, rival["size"]) * shrink
-		canvas.draw_circle(rival_at, circle, rival["color"])
-		canvas.draw_arc(rival_at, circle, 0.0, TAU, 24, RIVAL_EDGE_COLOR, EDGE_WIDTH)
+		draw_ringed(canvas, rival_at, circle, rival["color"], _mark_color(RIVAL_EDGE_COLOR))
 		_draw_number(canvas, font, rival_at, rival["size"])
 	if has_species:
 		_draw_number(canvas, font, species_at, roundi(population))
@@ -1481,9 +1492,40 @@ static func _draw_number(canvas: CanvasItem, font: Font, center: Vector2, number
 	)
 
 
+## A mark colour in the planet's own palette: the badge and ring constants are written
+## in PlanetPalette.DEFAULT, so MARKS can hold them; every other colour stays as it is.
+static func tinted(color: Color) -> Color:
+	var palette := PlanetPalette.current()
+	match color:
+		POPULATION_COLOR:
+			return Color(palette["background"] as Color, POPULATION_COLOR.a)
+		POPULATION_RING:
+			return palette["foam"]
+		RIVAL_EDGE_COLOR:
+			return palette["background"]
+	return color
+
+
+## tinted(color), looked up once per colour and kept.
+func _mark_color(color: Color) -> Color:
+	if not _tinted.has(color):
+		_tinted[color] = tinted(color)
+	return _tinted[color]
+
+
+## A round mark in fill with a ring of EDGE_WIDTH, as the board and the Map guide draw
+## the population circles and the predator badge.
+static func draw_ringed(
+	canvas: CanvasItem, center: Vector2, radius: float, fill: Color, ring: Color
+) -> void:
+	canvas.draw_circle(center, radius, fill)
+	canvas.draw_arc(center, radius, 0.0, TAU, 24, ring, EDGE_WIDTH)
+
+
 func _draw_predators(canvas: CanvasItem, region_id: int, font: Font) -> void:
 	var badge := predator_rect(region_id)
-	canvas.draw_rect(badge, PREDATOR_COLOR)
+	var edge := _mark_color(RIVAL_EDGE_COLOR)
+	draw_ringed(canvas, badge.get_center(), badge.size.x / 2.0, PREDATOR_COLOR, edge)
 	var text := str(predators[region_id])
 	var size_of := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE)
 	var baseline := badge.get_center() + Vector2(-size_of.x / 2.0, size_of.y / 4.0)

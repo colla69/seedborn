@@ -67,8 +67,8 @@ func test_a_fusion_gets_a_line_from_each_parent_in_its_colour() -> void:
 		var plain: Dictionary = (
 			TreeScreen.OPEN_LINE if game.unlocked.has(parent_id) else TreeScreen.SHUT_LINE
 		)
-		assert_eq(line["width"], plain["width"], "as wide as other lines")
-		assert_eq(color.a, (plain["color"] as Color).a, "as bright as other lines")
+		assert_eq(line["width"], TreeScreen.LINE_PX, "as wide as other lines")
+		assert_true(is_equal_approx(color.a, plain["alpha"]), "as bright as other lines")
 		var points: PackedVector2Array = screen.parent_line(parent_id, "seeing_fin")
 		var card := (screen.get_node("%Canvas/seeing_fin") as Control).get_rect()
 		assert_eq(points[-1], Vector2(card.position.x, card.get_center().y), "meets its left side")
@@ -94,7 +94,8 @@ func test_a_reshaped_away_trait_draws_at_half_alpha() -> void:
 	assert_eq(fin.modulate.a, 0.5)
 	assert_eq(game.node_state("fin"), GameState.NodeState.UNLOCKED, "its unlocked look")
 	assert_eq(game.node_state("big_fin"), GameState.NodeState.CAN_UNLOCK, "its child is open")
-	assert_eq(screen.line_look("fin", "big_fin")["color"], TreeScreen.OPEN_LINE["color"])
+	var foam: Color = screen._palette["foam"]
+	assert_eq(screen.line_look("fin", "big_fin")["color"], foam, "an open foam line")
 	screen.free()
 
 

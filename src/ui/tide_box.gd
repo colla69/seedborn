@@ -22,6 +22,11 @@ const GAP_ALPHA := 0.45
 	set(value):
 		line = value
 		_build()
+## The width of the clear line, such as a wider one that marks a chosen card.
+@export var line_width := LINE:
+	set(value):
+		line_width = value
+		_build()
 @export var radius := 0:
 	set(value):
 		radius = value
@@ -45,7 +50,7 @@ func _build() -> void:
 	_inner.bg_color = fill
 	_inner.draw_center = fill.a > 0.0
 	_inner.border_color = line
-	_inner.set_border_width_all(LINE)
+	_inner.set_border_width_all(line_width)
 	_inner.set_corner_radius_all(radius + outset)
 	_inner.set_expand_margin_all(outset)
 	_outer.bg_color = Color(fill, GAP_ALPHA * fill.a)

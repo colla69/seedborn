@@ -51,12 +51,7 @@ theme_override_constants/separation = 4
 [node name="TierTabs" type="HBoxContainer" parent="Margin/Column/Pages"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PageLine" type="Label" parent="Margin/Column/Pages"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
+theme_override_constants/separation = 0
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Column"]
 unique_name_in_owner = true

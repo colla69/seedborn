@@ -6,36 +6,50 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TreeCard := preload("res://src/game/tree_card.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
-const MIN_BRIGHTNESS_GAP := 0.08
 const MIN_CONTRAST := 4.5
 
 
-func test_owned_affordable_and_locked_traits_have_fills_apart_in_brightness() -> void:
+func test_evolved_affordable_waiting_and_closed_cards_each_look_different() -> void:
 	var game := GameState.new_game(42, true)
-	game.evolution_points = 1000
 	var screen := _open_screen(game)
-	var fills := {}
-	for entry: Dictionary in game.tree:
-		var state: GameState.NodeState = game.node_state(entry["id"])
-		if not fills.has(state):
-			fills[state] = _fill(screen, entry["id"])
-	var owned: Color = fills[GameState.NodeState.UNLOCKED]
-	var affordable: Color = fills[GameState.NodeState.CAN_UNLOCK]
-	var locked: Color = fills[GameState.NodeState.LOCKED]
-	_expect_apart(owned, affordable, "owned and affordable")
-	_expect_apart(affordable, locked, "affordable and locked")
-	_expect_apart(owned, locked, "owned and locked")
+	var entry: Dictionary = game.tree[1]
+	var looks: Array[Dictionary] = []
+	for state: GameState.NodeState in [
+		GameState.NodeState.UNLOCKED,
+		GameState.NodeState.CAN_UNLOCK,
+		GameState.NodeState.LOCKED,
+		GameState.NodeState.CLOSED,
+	]:
+		looks.append(screen.look_of(entry, state))
+	for first: int in looks.size():
+		for second: int in range(first + 1, looks.size()):
+			assert_true(looks[first] != looks[second], "looks %d and %d differ" % [first, second])
+	var palette: Dictionary = screen._palette
+	assert_eq(looks[0]["fill"], TreeScreen.BAND_COLORS[entry["kind"]], "evolved: its kind")
+	assert_eq(looks[0]["outline"], palette["foam"], "evolved: a full foam line")
+	var waiting := Color(palette["background"] as Color, TreeScreen.OPEN_FILL_ALPHA)
+	assert_eq(looks[2]["fill"], waiting, "not evolved: background at 70 %")
+	assert_eq(looks[2]["outline"], Color(palette["foam"] as Color, 0.45), "a foam line at 45 %")
+	assert_eq(looks[3]["outline_width"], 0, "closed: no line")
 	screen.free()
 
 
-func test_every_life_chemistry_keeps_owned_traits_apart_from_affordable_ones() -> void:
-	var affordable: Color = TreeScreen.LOOKS[GameState.NodeState.CAN_UNLOCK]["fill"]
-	var locked: Color = TreeScreen.LOOKS[GameState.NodeState.LOCKED]["fill"]
-	for chemistry: String in TreeScreen.CHEMISTRY_COLORS:
-		var owned: Color = TreeScreen.CHEMISTRY_COLORS[chemistry]
-		_expect_apart(owned, affordable, "%s and affordable" % chemistry)
-		_expect_apart(owned, locked, "%s and locked" % chemistry)
+func test_text_reads_on_every_evolved_fill_and_on_a_closed_card() -> void:
+	var screen := _open_screen(GameState.new_game(42, true))
+	var background: Color = screen._palette["background"]
+	var fills: Array[Color] = []
+	fills.append_array(TreeScreen.BAND_COLORS.values())
+	for chemistry: Color in TreeScreen.CHEMISTRY_COLORS.values():
+		fills.append(PlanetPalette.readable(chemistry, PlanetPalette.TEXT_COLOR))
+	for fill: Color in fills:
+		var contrast := _contrast(fill, TreeScreen._text_on(fill))
+		assert_true(contrast >= MIN_CONTRAST, "%s at %.1f:1" % [fill.to_html(), contrast])
+	var closed := _contrast(background, TreeScreen.CLOSED_TEXT)
+	assert_true(closed >= MIN_CONTRAST, "closed text at %.1f:1" % closed)
+	screen.free()
 
 
 func test_a_medallion_shows_its_band_colour_while_open_and_grey_otherwise() -> void:
@@ -61,12 +75,15 @@ func test_a_medallion_shows_its_band_colour_while_open_and_grey_otherwise() -> v
 	screen.free()
 
 
-func test_each_band_banner_has_its_colour_and_readable_text() -> void:
+func test_each_band_banner_is_glass_with_readable_foam_text() -> void:
 	var screen := _open_screen(GameState.new_game(42, true))
+	var palette: Dictionary = screen._palette
 	for kind: String in TreeScreen.BAND_COLORS:
 		var banner: Label = screen.band_heading(kind)
-		var fill := (banner.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
-		assert_eq(fill, TreeScreen.BAND_COLORS[kind], kind)
+		var box := banner.get_theme_stylebox("normal") as TideBox
+		assert_eq(box.fill, palette["glass"], kind)
+		assert_eq(banner.get_theme_color("font_color"), palette["foam"], kind)
+		var fill := Color(palette["glass"] as Color, 1.0)
 		var contrast := _contrast(fill, banner.get_theme_color("font_color"))
 		assert_true(contrast >= MIN_CONTRAST, "%s at %.1f:1" % [kind, contrast])
 	screen.free()
@@ -125,16 +142,6 @@ func test_a_locked_traits_stats_row_fades_icons_included_and_an_owned_one_does_n
 			seen[state] = true
 	assert_eq(seen.size(), 2, "seed 42 has owned and locked traits with stats: %s" % [seen])
 	screen.free()
-
-
-func _fill(screen: Control, id: String) -> Color:
-	var button: Button = screen.get_node("%Canvas").get_node(NodePath(id))
-	return (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
-
-
-func _expect_apart(first: Color, second: Color, label: String) -> void:
-	var gap := absf(first.get_luminance() - second.get_luminance())
-	assert_true(gap >= MIN_BRIGHTNESS_GAP, "%s are %.3f apart" % [label, gap])
 
 
 ## The contrast ratio of two colours, as WCAG measures it.
