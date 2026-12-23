@@ -237,6 +237,9 @@ const DROPS := {
 	"floating": {"rx": 46.0, "ry": 46.0, "lobes": 0, "amp": 0.0, "turn": 0.0, "lift": 40.0},
 }
 const DROP_SHADE := 50.0
+## The places on a drop: how many on its flank and the size of its eye.
+const DROP_FLANKS := 5
+const DROP_EYE := 13.0
 const DROP_POINTS := 90
 ## The ground: a hex seen from the side, the sketch's ground().
 const GROUND := {"land_y": 256.0, "water_y": 262.0, "rx": 140.0, "ry": 27.0, "side": 13.0}
@@ -341,6 +344,11 @@ func paint_part(
 	_rim(shapes, outline, tones[2])
 
 
+## True when the form holds a part with one of part_ids.
+func holds_any(part_ids: Array[String]) -> bool:
+	return _form.parts.any(func(part: Dictionary) -> bool: return part_ids.has(part["part"]))
+
+
 func _picture() -> Picture:
 	var picture := Picture.new()
 	_ground(picture.ground)
@@ -348,7 +356,7 @@ func _picture() -> Picture:
 		_drop(picture)
 	else:
 		_bare_body(picture)
-		_parts(picture)
+	_parts(picture)
 	return picture
 
 
@@ -387,20 +395,24 @@ func _bare_body(picture: Picture) -> void:
 
 ## Each part whose drawer is known draws itself in its own tones, leaned toward the skin.
 ## Of the Metabolism parts only the leading one draws in full; each other one is a hint.
+## A drop draws no Metabolism part: its lead changes only the core.
 func _parts(picture: Picture) -> void:
 	var skin := _skin()
 	var places := _places()
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
-	for part: Dictionary in _form.parts:
-		if part["kind"] == MetabolismParts.KIND and not part["fusion"] and part != _lead:
+	for part: Dictionary in _drawn_parts():
+		if part["kind"] == MetabolismParts.KIND and (_form.is_drop or part != _lead):
 			continue
 		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
 		drawer.call(self, behind, front, places, _palette_of(part, skin), part)
 	var at_place := {}
-	for hinted: Dictionary in MetabolismParts.hinted(_form.parts, _lead):
+	var hints: Array[Dictionary] = []
+	if not _form.is_drop:
+		hints = MetabolismParts.hinted(_form.parts, _lead)
+	for hinted: Dictionary in hints:
 		var place := MetabolismParts.hint_place(hinted)
 		var index: int = at_place.get(place, 0)
 		at_place[place] = index + 1
@@ -415,11 +427,35 @@ func _palette_of(part: Dictionary, skin: Dictionary) -> Dictionary:
 	return skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
 
 
+## The parts to draw, in unlock order: no fusion, and of a part held twice only the one
+## with the higher tier. Each eye part gets "eye_rank": 0 for the highest tier, which
+## takes the eyes, 1 and up for the others, which each add a small pair beside them.
+func _drawn_parts() -> Array[Dictionary]:
+	var best := {}
+	for part: Dictionary in _form.parts:
+		if part["fusion"]:
+			continue
+		var held: Dictionary = best.get(part["part"], {})
+		if held.is_empty() or part["tier"] > held["tier"]:
+			best[part["part"]] = part
+	var drawn: Array[Dictionary] = []
+	for part: Dictionary in _form.parts:
+		if is_same(best.get(part["part"]), part):
+			drawn.append(part.duplicate())
+	var eyes := drawn.filter(
+		func(part: Dictionary) -> bool: return SenseParts.EYE_PARTS.has(part["part"])
+	)
+	eyes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["tier"] > b["tier"])
+	for rank: int in eyes.size():
+		eyes[rank]["eye_rank"] = rank
+	return drawn
+
+
 func _drop(picture: Picture) -> void:
 	var shape: Dictionary = DROPS[_form.drop]
 	var rx: float = shape["rx"] * _length
 	var ry: float = shape["ry"] * _thickness
-	var centre := Vector2(CENTRE_X, GROUND_Y + 4.0 - ry * 0.8 - float(shape["lift"]))
+	var centre := _drop_centre()
 	var tones := _drop_palette
 	var outline := _drop_ring(centre, rx, ry, shape, 1.0)
 	var inner := _drop_ring(centre, rx, ry, shape, 0.6)
@@ -558,6 +594,12 @@ func _hex(y: float) -> PackedVector2Array:
 
 
 func _places() -> Dictionary:
+	var found := _drop_places() if _form.is_drop else _plan_places()
+	found["eyes"] = _eye_places(found["eyes"])
+	return found
+
+
+func _plan_places() -> Dictionary:
 	var found := {}
 	for name: String in PLACES:
 		var spots: Array[Dictionary] = []
@@ -574,8 +616,48 @@ func _places() -> Dictionary:
 				)
 			)
 		found[name] = spots
-	found["eyes"] = _eye_places(found["eyes"])
 	return found
+
+
+## The places on the drop, which has no head: the eye where the sketch's drop has it, the
+## head parts on its top front, the flanks along its lower side and the legs under it.
+func _drop_places() -> Dictionary:
+	var shape: Dictionary = DROPS[_form.drop]
+	var rx: float = shape["rx"] * _length
+	var ry: float = shape["ry"] * _thickness
+	var centre := _drop_centre()
+	var bottom := centre.y + ry * 0.8
+	var flanks: Array[Dictionary] = []
+	for i: int in DROP_FLANKS:
+		var angle := PI * (0.85 - 0.7 * i / (DROP_FLANKS - 1.0))
+		flanks.append(_spot(_drop_point(centre, rx, ry, shape, angle, 0.72), 6.0, 0.0, false))
+	var legs: Array[Dictionary] = []
+	for side: float in [-0.45, 0.45, -0.2, 0.2]:
+		legs.append(_spot(Vector2(centre.x + rx * side, bottom), 8.0, PI / 2, absf(side) < 0.3))
+	var head := minf(rx, ry) * 0.5
+	var eyes: Array[Dictionary] = [
+		_spot(centre + Vector2(rx * 0.5, -ry * 0.22), DROP_EYE, 0.0, false)
+	]
+	return {
+		"legs": legs,
+		"back": [_spot(centre - Vector2(0, ry), rx * 0.6, -PI / 2, false)],
+		"tail": [_spot(centre - Vector2(rx, 0), 6.0, PI, false)],
+		"flanks": flanks,
+		"head": [_spot(centre + Vector2(rx * 0.3, -ry * 0.55), head, -0.9, false)],
+		"eyes": eyes,
+		"belly": [_spot(Vector2(centre.x, bottom - ry * 0.1), rx * 0.5, PI / 2, false)],
+		"skin": [_spot(centre, rx, 0.0, false)],
+	}
+
+
+func _drop_centre() -> Vector2:
+	var shape: Dictionary = DROPS[_form.drop]
+	var ry: float = shape["ry"] * _thickness
+	return Vector2(CENTRE_X, GROUND_Y + 4.0 - ry * 0.8 - float(shape["lift"]))
+
+
+func _spot(spot_at: Vector2, size: float, dir: float, far: bool) -> Dictionary:
+	return {"at": spot_at, "size": size, "dir": dir, "far": far}
 
 
 ## The eyes of the form's eye setting, from the plan's eye anchors: the first anchor is the
@@ -602,7 +684,7 @@ func _eye_places(anchors: Array[Dictionary]) -> Array[Dictionary]:
 
 
 func _eye(eye_at: Vector2, size: float, far: bool) -> Dictionary:
-	return {"at": eye_at, "size": size, "dir": 0.0, "far": far}
+	return _spot(eye_at, size, 0.0, far)
 
 
 ## The palette of the skin: the material of the Body part with the highest tier, or the

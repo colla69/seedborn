@@ -165,10 +165,19 @@ func test_every_part_changes_the_core_of_every_drop() -> void:
 	for plan: String in CreatureForm.PLANS:
 		var bare := CreaturePainter.paint(_form(plan, true, []))
 		for part: String in PARTS:
-			var drop := CreaturePainter.paint(_form(plan, true, [_trait(part, 2)]))
+			var drop := CreaturePainter.paint(
+				_form(
+					plan,
+					true,
+					[_trait(part, 2), _trait(PARTS[0] if part != PARTS[0] else PARTS[1], 1)]
+				)
+			)
 			assert_true(drop.core.points.size() > bare.core.points.size(), "%s %s" % [plan, part])
 			assert_eq(
 				drop.body.points, bare.body.points, "%s %s draws only in the core" % [plan, part]
+			)
+			assert_eq(
+				drop.front.points, bare.front.points, "%s %s draws no hint on a drop" % [plan, part]
 			)
 
 
