@@ -24,6 +24,18 @@ func test_the_shader_lays_hexes_out_as_the_map_plane() -> void:
 	)
 
 
+## Comparing every pair of hexes in every pixel took the globe from over 11 to about 2 frames
+## per second on CI, and its web test ran out of time (pull request #537).
+func test_a_pixel_away_from_borders_compares_no_pairs_of_hexes() -> void:
+	var strongest := _body("vec3 strongest(")
+	var early := strongest.find("if (!mixed) {\n\t\treturn only;")
+	assert_true(early != -1, "strongest() returns early when all hexes share a colour")
+	assert_true(early < strongest.find("int j"), "it does so before it compares the pairs")
+	var painted := _body("vec4 painted(")
+	for side: String in ["if (land < 1.0) {\n\t\twater =", "if (land > 0.0) {\n\t\tground ="]:
+		assert_true(painted.contains(side + " strongest("), "painted() skips the side not shown")
+
+
 func _body(signature: String) -> String:
 	var code := PLANET_GLOBE.code
 	var start := code.find(signature)

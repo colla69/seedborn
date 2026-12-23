@@ -66,6 +66,8 @@ static func state_of(screen: Control) -> Dictionary:
 	var state := {"screen": String(screen.name), "scroll": scroll, "buttons": buttons}
 	# Frames drawn since the start, so a test can count frames per second.
 	state["frames"] = Engine.get_frames_drawn()
+	# Calls to the graphics card for the last frame. A headless test cannot count them.
+	state["draw_calls"] = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	# The map's zoom, as its hex radius in viewport pixels, so a test can see a pinch work.
 	var board := screen.find_child("Board", true, false)
 	if board != null and "zoom_radius" in board:

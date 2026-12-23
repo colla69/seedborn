@@ -25,7 +25,9 @@ func test_a_pulsing_spark_draws_only_the_spark_layers() -> void:
 	for frame: int in FRAMES:
 		await _frame()
 	assert_true(draws["sparks"] > 0, "the spark pulsed: %s" % draws)
-	for layer: String in ["fills", "land", "dots", "detail", "marks", "lifted_marks"]:
+	for layer: String in [
+		"fills", "land", "dots", "detail", "tints", "badges", "marks", "lifted_marks"
+	]:
 		assert_eq(draws[layer], 0, "%s stays as it is" % layer)
 	board.free()
 
@@ -111,7 +113,8 @@ func test_a_setter_draws_only_when_its_value_changed() -> void:
 
 
 ## The fight outline and the population tween redraw the marks, never the borders and
-## props of the detail.
+## props of the detail, nor the badges, which most regions have: the clock moves the
+## populations on every frame.
 func test_a_fight_glow_draws_only_the_marks() -> void:
 	var board: HexBoard = await _board()
 	var draws := _count_draws(board)
@@ -122,6 +125,7 @@ func test_a_fight_glow_draws_only_the_marks() -> void:
 	assert_eq(draws["detail"], 0, "not the detail")
 	assert_eq(draws["dots"], 0, "not the far dots, which the detail covers")
 	assert_eq(draws["land"], 0, "not the borders and props")
+	assert_eq(draws["badges"], 0, "not the badges")
 	board.free()
 
 
@@ -162,6 +166,44 @@ func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> v
 	assert_true(draws["marks"] > 0, "the marks: %s" % draws)
 	for layer: String in ["fills", "land", "dots"]:
 		assert_eq(draws[layer], 0, "%s only scales: %s" % [layer, draws])
+	board.free()
+
+
+## A zoom scales the badges with the map. Drawn again on each step, they took most of its
+## time: nearly every region has one.
+func test_a_zoom_scales_the_badges_and_draws_them_again_once_it_rests() -> void:
+	var board: HexBoard = await _covered_board()
+	var id: int = board.region_at(board.size / 2.0)
+	board.show_predators({id: 3})
+	await _frame()
+	var drawn_at := board.zoom_radius
+	var draws := _count_draws(board)
+	for step: int in 5:
+		board.zoom_by(1.01, board.size / 2.0)
+		await _frame()
+	assert_eq(draws["badges"], 0, "only scaled: %s" % draws)
+	assert_true(is_equal_approx(board._badges.scale.x, board.zoom_radius / drawn_at), "in step")
+	board.set_process(true)
+	for frame: int in 3:
+		await _frame()
+	assert_eq(draws["badges"], 1, "drawn once at rest: %s" % draws)
+	assert_eq(board._badges.scale, Vector2.ONE, "at their true size")
+	board.free()
+
+
+## The layers with marks go only to the regions that have one. Going through all of the
+## planet's hexes for each of them made every redraw slow, most of all rolled up.
+func test_the_mark_layers_visit_only_the_marked_regions() -> void:
+	var board: HexBoard = await _board()
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	var marked := {5: true, 9: true}
+	var visited := board._drawn_in([marked, {9: 40}])
+	var ids := {}
+	for hex: Dictionary in visited:
+		ids[hex["id"]] = true
+	assert_eq(ids.keys(), marked.keys(), "only the marked regions")
+	var drawn := board._drawn.filter(func(hex: Dictionary) -> bool: return marked.has(hex["id"]))
+	assert_eq(visited.size(), drawn.size(), "each of their copies once")
 	board.free()
 
 
@@ -291,6 +333,8 @@ func _count_draws(board: HexBoard) -> Dictionary:
 		"land": board._land,
 		"dots": board._dots,
 		"detail": board._detail,
+		"tints": board._tints,
+		"badges": board._badges,
 		"marks": board._marks,
 		"lifted": board._lifted,
 		"lifted_fill": board._lifted_fill,
