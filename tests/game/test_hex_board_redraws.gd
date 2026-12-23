@@ -148,6 +148,35 @@ func test_twenty_pan_steps_rolled_up_draw_no_layer() -> void:
 	board.free()
 
 
+## The weather's mesh is built once for a cover. Frames, its clock and a pan or zoom inside
+## the cover only change its uniforms and its place.
+func test_the_weather_mesh_is_built_once_for_a_cover() -> void:
+	var board: HexBoard = await _covered_board()
+	var region: int = board.region_at(board.size / 2.0)
+	var events: Array[Dictionary] = [
+		{
+			"key": "dust_storm@3",
+			"event_id": "dust_storm",
+			"regions": [region],
+			"global": false,
+			"striking": true,
+		},
+	]
+	board.show_weather(events)
+	var builds: int = board._weather.mesh_builds
+	assert_true(builds > 0, "the mesh is built")
+	for step: int in 10:
+		board._process(0.1)
+		await _frame()
+	assert_eq(board._weather.mesh_builds, builds, "frames and the clock")
+	for step: int in 10:
+		board.pan(Vector2(5, 5) if step % 2 == 0 else Vector2(5, -5))
+		board.zoom_by(1.01, board.size / 2.0)
+		await _frame()
+	assert_eq(board._weather.mesh_builds, builds, "a pan and a zoom inside the cover")
+	board.free()
+
+
 ## The marks keep their sizes in px, so a zoom step draws them again; the land only scales.
 func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> void:
 	var board: HexBoard = await _covered_board()
