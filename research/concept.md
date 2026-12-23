@@ -65,8 +65,8 @@ with "at the end of each turn" and "each stretch of time" above, this wins.
   counted in game years, so it follows the clock's pace number and leaves time to read
   at 1×.
 - Moments close together make one passage, not a stack.
-- Each passage goes into the book as it is written, so the book grows during play.
-- At 5× and 10× the passages still show as text and go into the book; only the voice is
+- The book grows during play (what it tells: see 23 Dec 2026 below).
+- At 5× and 10× the passages still show as text; only the voice is
   silent.
 
 Decided on 11 Dec 2026: a passage is **one moment told as cause and effect**, like a
@@ -100,7 +100,8 @@ text too long, too plain and taking too much of the phone screen. Where this cla
   The new thread takes the third sentence, so it is always told. Such a passage may run
   to about 35 words.
 - The story strip fades out after about 6 seconds, or when the voice has finished,
-  whichever is later. The history and the book keep every passage.
+  whichever is later. The history and the book tell what happened, not every passage
+  (see "the book tells each thing once" below, 23 Dec 2026).
 - No empty lines: a sentence that tells the player nothing new is cut.
 - Trait descriptions are rewritten the same way: shorter and more vivid. The writer
   agent writes them.
@@ -139,6 +140,22 @@ with no turn headings, and starts a new paragraph where a new thread opens. It o
 scrolled to the newest text. A tap on a sentence about a region shows that region on the
 map. Why: History and the story come from the same facts, and a list of facts beside the
 story told the same turns twice.
+
+Decided on 23 Dec 2026: **the book tells each thing once, and History shows the book so
+far**. Why: the owner found that the book "seems to keep repeating itself" and is "not
+nice to read". Where this clashes with "every turn's story text" (30 Nov 2026) or "each
+passage goes into the book" (6 Dec 2026) above, this wins.
+- History shows the same text as the end book, written up to now. It keeps the tappable
+  land names and opens at the newest text. An older sentence may read a little
+  differently the next time it opens, because the book is written anew each time.
+- A trait is told once, when the species first gains it. Its loss is told once, and only
+  if the species does not have it now. A trait that fades and returns is not news.
+- A list of traits names at most three, and a paragraph has at most one such list.
+- A kind of hunter is introduced once, not again in each land it lives in.
+- An event the species sits out is told in full the first time. The next one of the same
+  kind gets one sentence, and none if it ended the same way as the last one told. An
+  event the species fled from or died of is always told in full.
+- The passages on the map and the voice stay as they are.
 
 Decided on 23 Dec 2026: when the species dies out, **the map stays** and a panel on it
 says so. The book opens only when the player taps the panel's button. New game stands at
@@ -681,7 +698,8 @@ with an older point of this section, they win.
     dim"), so the player can keep the trait by evolving or by moving.
   - **Mutation:** now and then a trait the player did not pick appears, seeded like
     everything else, and is offered as a choice: keep it or let it go. The clock pauses
-    for it as for any other choice.
+    for it as for any other choice. A kept mutation plays the full-screen moment of the
+    creature (decided 23 Dec 2026, see "The creature").
 - **Spread and Move cost no evolution points.** Evolution points are only for evolving,
   so every point is a step on the tree. Spreading is paced by population instead: a
   spread takes part of the source region's population, so a region must grow before it
@@ -1026,7 +1044,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   - A reshape can bend the plan: a coil that gets wings lifts its front half off the ground.
 - **The game shows it in two places, both as wide as the phone,** so that it never gets too
   small: a picture at the top of the species sheet, and a full-screen moment after each
-  evolution, where the old form changes into the new one and a tap continues. It is not on
+  evolution, where the old form changes into the new one and a tap continues. A mutation
+  the player keeps plays the same moment, over the map (decided 23 Dec 2026). It is not on
   the map and not on the trait cards. The last page of the book may follow later.
 
 ## Chapter 2: civilization
