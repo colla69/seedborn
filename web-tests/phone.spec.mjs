@@ -159,3 +159,61 @@ test("frames per second during a steady pinch on the map and on the ball", async
   expect(map).toBeGreaterThan(0);
   expect(ball).toBeGreaterThan(0);
 });
+
+// A browser cannot lock a phone upright, so the page script in export_presets.cfg keeps
+// the upright size while the phone is sideways, covers the game and holds its time
+// ("On a phone the game is upright only" in research/concept.md, 23 Dec 2026).
+async function canvasSize(page) {
+  return page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    return [canvas.width, canvas.height];
+  });
+}
+
+// A few frames, so the engine has read the new size if it was going to.
+async function letFramesPass(page) {
+  const frames = (await state(page)).frames;
+  await expect.poll(async () => (await state(page)).frames, { timeout: 30_000 }).toBeGreaterThan(frames + 3);
+}
+
+test("turned sideways, the game keeps its upright size and its time stands still", async ({ page }, info) => {
+  await openGame(page);
+  const upright = page.viewportSize();
+  const size = await canvasSize(page);
+  expect((await state(page)).clock_runs).toBe(true);
+  const cover = page.locator("#turn-upright");
+  await expect(cover).toBeHidden();
+
+  await page.setViewportSize({ width: upright.height, height: upright.width });
+  await expect(cover).toBeVisible();
+  await expect.poll(async () => (await state(page)).clock_runs).toBe(false);
+  await letFramesPass(page);
+  expect(await canvasSize(page)).toEqual(size);
+  await page.screenshot({ path: info.outputPath("sideways.png") });
+
+  // During a turn the browser reports the upright width with the sideways height.
+  await page.setViewportSize({ width: upright.width, height: upright.width });
+  await letFramesPass(page);
+  expect(await canvasSize(page)).toEqual(size);
+
+  await page.setViewportSize(upright);
+  await expect(cover).toBeHidden();
+  await expect.poll(async () => (await state(page)).clock_runs).toBe(true);
+  expect(await canvasSize(page)).toEqual(size);
+  await letFramesPass(page);
+});
+
+test.describe("on a page that is not a phone", () => {
+  test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+
+  test("nothing covers the game, and the canvas fills the page", async ({ page }) => {
+    await page.goto("index.html?test=1");
+    await expect.poll(() => state(page), { timeout: 60_000 }).toMatchObject({ screen: "MapScreen" });
+    await expect(page.locator("#turn-upright")).toHaveCount(0);
+    const fills = await page.evaluate(() => {
+      const rect = document.querySelector("canvas").getBoundingClientRect();
+      return [rect.width, rect.height, window.innerWidth, window.innerHeight];
+    });
+    expect(fills).toEqual([1280, 800, 1280, 800]);
+  });
+});
