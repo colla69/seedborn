@@ -1,4 +1,4 @@
-// The flat map rolled up into the planet as the zoom nears the globe. MapBend
+// The flat map rolled up into the planet as the zoom nears its end. MapBend
 // (src/render/map_bend.gd) does the same sums, so a tap finds a hex where it is drawn.
 // The uniforms are in the canvas's px; HexBoard sets them.
 

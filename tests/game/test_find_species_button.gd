@@ -8,7 +8,7 @@ const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 
-## Longer than the glide and the globe's fade, so both have ended.
+## Longer than the glide, so it has ended.
 const GLIDE_WAIT := 0.6
 
 
@@ -59,7 +59,8 @@ func test_from_far_out_the_find_zooms_in_until_the_numbers_show() -> void:
 	board.size = Vector2(300, 700)
 	var home := RegionMap.columns + 4
 	board.show_populations({2: 5, home: 9}, false)
-	board.show_far(MapPlane.hex_center(RegionMap.columns * 3))
+	board.focus(RegionMap.columns * 3)
+	board.zoom_to(0.0, board.size / 2.0)
 	assert_true(board.zoom_radius < HexBoard.DETAIL_RADIUS, "far out")
 	board.find_species()
 	assert_eq(board.zoom_radius, HexBoard.DETAIL_RADIUS * 1.5)
@@ -81,22 +82,27 @@ func test_a_drag_during_the_glide_stops_it_where_it_is() -> void:
 	phone.free()
 
 
-func test_on_the_globe_a_press_turns_the_home_region_to_face_the_player() -> void:
+## From the ball rolled up upside down, past a pole, a press brings the home region to the
+## middle, north up.
+func test_on_the_upside_down_ball_a_press_brings_the_home_region_north_up() -> void:
+	# On the game's map: the small test map is too small to roll up.
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
 	var game := GameState.new_game(42, true)
 	var phone: SubViewport = await _open(game)
-	var screen := Phone.screen_of(phone)
-	var board: Control = screen.get_node("%Board")
-	var globe: Control = screen.get_node("MapGlobe")
+	var board: Control = Phone.screen_of(phone).get_node("%Board")
 	var home := FindSpeciesButton.home_of(game.populations)
-	board.pan(Vector2(board.size.x * 0.4, -3.0 * board.size.y))
-	globe.show_globe()
-	assert_true(MapPlane.hex_at(globe.facing_spot()) != home, "the home region faces away")
-	var button: Button = globe.get_node("FindSpeciesButton")
-	assert_true(button.visible, "the globe shows the button too")
-	button.pressed.emit()
+	board.zoom_to(board.min_radius() * 2.0, board.size / 2.0)
+	var past_pole: float = board.view_center().y - MapPlane.POLE_Y + 3.0
+	board.pan(Vector2(board.size.x * 0.4, past_pole * board.zoom_radius))
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	assert_true(board.is_flipped(), "upside down")
+	assert_eq(board.bend(), 1.0, "rolled up")
+	assert_true(board.region_at(board.size / 2.0) != home, "the home region is out of the middle")
+	board.get_node("FindSpeciesButton").pressed.emit()
 	await _wait(GLIDE_WAIT)
-	assert_true(globe.shown, "the globe stays a globe")
-	assert_eq(MapPlane.hex_at(globe.facing_spot()), home, "the home region faces the player")
+	assert_eq(board.region_at(board.clear_middle()), home, "centered in the clear area")
+	assert_true(not board.is_flipped(), "north up")
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 	phone.free()
 
 
@@ -106,7 +112,6 @@ func test_the_button_hides_once_the_species_has_died_out() -> void:
 	var board: Control = screen.get_node("%Board")
 	board.show_populations({}, false)
 	assert_true(not board.get_node("FindSpeciesButton").visible, "hidden on the board")
-	assert_true(not screen.get_node("MapGlobe/FindSpeciesButton").visible, "and on the globe")
 	phone.free()
 
 

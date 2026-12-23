@@ -1,5 +1,6 @@
-## The "my location" button of the map: a dot in a ring. A tap brings the map, or turns
-## the globe, back to the region where most of the player's species lives, north up.
+## The "my location" button of the map: a dot in a ring. A tap brings the map, flat or
+## rolled up into a ball, back to the region where most of the player's species lives,
+## north up.
 ##
 ##   var find := FindSpeciesButton.new()
 ##   find.pressed.connect(func() -> void: board.find_species())
@@ -12,7 +13,7 @@ const DOT_COLOR := Color("0a84ff")
 const BACK_COLOR := Color(0, 0, 0, 0.55)
 ## The button's side, in px: the size of the round buttons on the map's rail.
 const SIDE := 76.0
-## Seconds the map glides, or the globe turns, to the species.
+## Seconds the map glides to the species.
 const GLIDE_SECONDS := 0.4
 
 

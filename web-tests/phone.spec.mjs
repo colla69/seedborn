@@ -69,27 +69,36 @@ test("the whole planet on the map takes few draw calls", async ({ page }, info) 
 });
 
 // The CI runner has no graphics card and draws only 2–13 frames per second. Every pinch
-// step waits for a frame, so the tests that pinch to the globe outlast the global 90 s
+// step waits for a frame, so the tests that pinch out to the ball outlast the global 90 s
 // limit on a slow run. They check that the pinch works, not how fast it is.
-const GLOBE_PINCH_TIMEOUT_MS = 240_000;
+const SLOW_PINCH_TIMEOUT_MS = 240_000;
 
-test("pinching out past the farthest zoom shows the globe, and pinching in the map", async ({ page }, info) => {
-  test.setTimeout(GLOBE_PINCH_TIMEOUT_MS);
+// Pinches out until the zoom no longer falls: the map has rolled up into the ball, where
+// the zoom ends. Each pinch zooms out three times. Gives the farthest zoom.
+async function pinchOutToTheBall(page, center, viewport) {
+  let zoom = (await state(page)).zoom;
+  for (let i = 0; i < 8; i++) {
+    await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
+    const now = (await state(page)).zoom;
+    if (now >= zoom) {
+      return now;
+    }
+    zoom = now;
+  }
+  throw new Error(`the zoom still fell after 8 pinches: ${zoom}`);
+}
+
+test("the zoom ends at the ball, and pinching in from there zooms in", async ({ page }, info) => {
+  test.setTimeout(SLOW_PINCH_TIMEOUT_MS);
   await openGame(page);
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
-  // Each pinch zooms out three times; a few reach the farthest zoom and go past it.
-  for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
-    await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
-  }
-  await expect.poll(async () => (await state(page)).globe).toBe(true);
-  const far = (await state(page)).zoom;
-  // Let go halfway, the globe glides to the nearer side for 0.2 s.
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: info.outputPath("map-globe.png") });
+  const far = await pinchOutToTheBall(page, center, viewport);
+  await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
+  expect((await state(page)).zoom).toBeCloseTo(far, 3);
+  await page.screenshot({ path: info.outputPath("map-ball.png") });
   await pinch(page, center, viewport.width * 0.2, viewport.width * 0.6);
-  await expect.poll(async () => (await state(page)).globe).toBe(false);
-  expect((await state(page)).zoom).toBeCloseTo(far, 1);
+  await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(far);
   await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath("map-back.png") });
 });
@@ -130,21 +139,19 @@ async function pinchFps(page, center, apart, together) {
   return ((end.frames - start.frames) * 1000) / (Date.now() - startTime);
 }
 
-test("frames per second during a steady pinch on the map and on the globe", async ({ page }, info) => {
-  test.setTimeout(GLOBE_PINCH_TIMEOUT_MS);
+test("frames per second during a steady pinch on the map and on the ball", async ({ page }, info) => {
+  test.setTimeout(SLOW_PINCH_TIMEOUT_MS);
   await openGame(page);
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
   const map = await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.4);
-  for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
-    await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
-  }
-  await expect.poll(async () => (await state(page)).globe).toBe(true);
+  await pinchOutToTheBall(page, center, viewport);
   await page.waitForTimeout(500);
-  const globe = await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.5);
-  const fps = `map ${map.toFixed(1)} fps, globe ${globe.toFixed(1)} fps`;
+  // A small pinch in, since a pinch out on the ball moves nothing.
+  const ball = await pinchFps(page, center, viewport.width * 0.5, viewport.width * 0.6);
+  const fps = `map ${map.toFixed(1)} fps, ball ${ball.toFixed(1)} fps`;
   info.annotations.push({ type: "fps", description: fps });
   console.log(`${info.project.name}: ${fps}`);
   expect(map).toBeGreaterThan(0);
-  expect(globe).toBeGreaterThan(0);
+  expect(ball).toBeGreaterThan(0);
 });
