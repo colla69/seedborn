@@ -95,7 +95,7 @@ func test_a_methane_board_fills_its_sea_in_methane() -> void:
 	var methane: Array = PlanetPalettes.for_planet(planet)["open_sea"]
 	assert_eq(board.fill_color("open_sea"), methane[2], "the far zoom's fill")
 	assert_true(board.fill_color("open_sea") != HexBoard.BIOME_COLORS["open_sea"], "not water")
-	var fills: Control = board.get_child(0)
+	var fills: Node2D = board.get_child(0)
 	var tones: PackedColorArray = fills.material.get_shader_parameter("palettes")
 	var sea := HexBoard.BIOME_COLORS.keys().find("open_sea") * BiomePalettes.MAX_TONES
 	assert_eq(tones[sea], methane[0], "the shader's darkest sea tone")

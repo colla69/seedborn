@@ -40,7 +40,8 @@ func test_a_hex_whose_biome_changes_gets_its_art_built_again() -> void:
 	var builds: Dictionary = board.art_builds.duplicate()
 	assert_eq(builds.get(id, 0), 1, "the middle hex was built")
 	board._biomes[id] = "lava_field" if board._biomes[id] != "lava_field" else "ice_sheet"
-	board.pan(Vector2.ONE)
+	# A change of the biomes draws the land again; a pan only moves it.
+	board._redraw()
 	await tree.process_frame
 	assert_eq(board.art_builds[id], 2, "the changed hex")
 	assert_eq(board.art_builds[neighbour], 2, "its neighbour, whose border changed")
