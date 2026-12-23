@@ -140,6 +140,12 @@ scrolled to the newest text. A tap on a sentence about a region shows that regio
 map. Why: History and the story come from the same facts, and a list of facts beside the
 story told the same turns twice.
 
+Decided on 23 Dec 2026: when the species dies out, **the map stays** and a panel on it
+says so. The book opens only when the player taps the panel's button. New game stands at
+the end of the book's pages, not at the bottom of the screen. Why: the book took the
+map's place in the middle of play, with New game exactly where Evolve and the speed
+buttons had been, so a tap meant for the map could start the planet again.
+
 ### The voice
 
 Decided on 29 Nov 2026. A warm voice reads the story aloud all the time, so playing
