@@ -61,8 +61,12 @@ func test_each_trait_gives_one_part_but_the_origin_and_the_spark() -> void:
 		form.parts.map(func(part: Dictionary) -> String: return part["id"]),
 		["glow_eyes", "made_up_fins", "made_up_fusion"]
 	)
-	assert_eq(form.parts[0]["part"], "")
-	assert_eq(form.parts[0]["material"], "")
+	assert_eq(form.parts[0]["part"], "eyes")
+	assert_eq(form.parts[0]["material"], "sun")
+	var unknown := {"id": "made_up_handwritten", "kind": "sense", "tier": 1}
+	var without_look: Dictionary = CreatureForm.of(SEED, planet, [unknown]).parts[0]
+	assert_eq(without_look["part"], "")
+	assert_eq(without_look["material"], "")
 	assert_eq(
 		form.parts[1],
 		{

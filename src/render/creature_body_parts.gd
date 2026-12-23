@@ -123,7 +123,7 @@ static func arranged(parts: Array[Dictionary], places: Dictionary) -> Array[Dict
 
 static func _shared_limbs(limbs: Array[Dictionary], places: Dictionary) -> Array[Dictionary]:
 	limbs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) > _rank(b))
-	var pairs: Array = places[PAIRS]
+	var pairs: Array = places.get(PAIRS, [])
 	var found: Array[Dictionary] = []
 	for i: int in limbs.size():
 		var own := places
