@@ -3,6 +3,8 @@
 *.import
 build/
 __pycache__/
+# Written by scripts/export.sh for the report on the Debug screen.
+data/build.json
 
 # Signing keys and other secrets. Kept here for backups, never committed.
 secrets/

@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 ## The main screen of chapter 1: the region map, where the species' instinct spreads it
 ## from hex to hex while time runs on the game clock. The player steers it with a mood,
 ## Expand, Settle or Hold, and a heading: tap a free hex for a menu with Head here. The
@@ -68,6 +69,8 @@ const MapGlass := preload("res://src/game/map_glass.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const GameReport := preload("res://src/game/game_report.gd")
+const FrameLog := preload("res://src/ui/frame_log.gd")
 ## Each mood button's node name and text, in the order they stand.
 const MOOD_BUTTONS := {
 	Instinct.EXPAND: {"name": "ExpandButton", "text": "Expand"},
@@ -123,6 +126,7 @@ var _choice_waits := false
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
 var _info_glass: StyleBox = FullScreenSheet.strip_glass()
+var _frame_log: Node
 
 @onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
 @onready var _top_bar: Control = %TopBar
@@ -161,6 +165,8 @@ func _ready() -> void:
 	if _game.has_meta(CLOCK_META):
 		_clock.restore(_game.get_meta(CLOCK_META))
 	_clock.years_per_second = ClockSettings.pace(clock_settings_path)
+	_frame_log = FrameLog.new(_game)
+	add_child(_frame_log)
 	_fights_told = _game.contact.fights.size()
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		_biomes[biome["id"]] = biome
@@ -651,11 +657,35 @@ func _show_answer() -> void:
 
 
 func _on_debug_pressed() -> void:
+	# Taken before the Debug screen is built, so it shows the game and not the swap.
+	var report := take_report()
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_game.world_seed, _game.mild)
 	screen.keep_game(_game)
+	screen.keep_report(report)
 	screen.clock_settings_path = clock_settings_path
 	ScreenSwap.replace(self, screen)
+
+
+## The state of the game and the device now, for a report on GitHub: see game_report.gd.
+func take_report() -> Dictionary:
+	var years: int = (_game.turn - 1) * GameState.SKIP_YEARS + floori(_clock.years_into_skip())
+	return (
+		GameReport
+		. take(
+			_game,
+			{
+				"year": years,
+				"speed": _clock.speed,
+				"zoom": _board.zoom_radius,
+				"middle_hex": _board.region_at(_board.size / 2.0),
+				"frames": _frame_log.stats(),
+				"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+				"device": GameReport.device(),
+				"build": GameReport.build(),
+			}
+		)
+	)
 
 
 ## The globe opens over the map, not in its place, so the clock runs on while it is open.

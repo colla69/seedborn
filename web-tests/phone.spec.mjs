@@ -159,3 +159,26 @@ test("frames per second during a steady pinch on the map and on the ball", async
   expect(map).toBeGreaterThan(0);
   expect(ball).toBeGreaterThan(0);
 });
+
+// The report opens a new page with a filled-in GitHub issue, and the game's own page stays:
+// the game has no save file. GitHub itself is not loaded, and no issue is submitted.
+test("Report on GitHub in Debug opens a new issue page and the game stays", async ({ page, context }) => {
+  await context.route("https://github.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<p>stand-in for GitHub</p>" }),
+  );
+  await openGame(page);
+  const gameUrl = page.url();
+  await tapButton(page, "BurgerButton");
+  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
+  // The menu may still slide in.
+  await page.waitForTimeout(500);
+  await tapButton(page, "DebugButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("Main");
+  await expect.poll(async () => "ReportButton" in (await state(page)).buttons).toBe(true);
+  const opened = context.waitForEvent("page");
+  await tapButton(page, "ReportButton");
+  const report = await opened;
+  expect(report.url()).toMatch(/^https:\/\/github\.com\/(colla69\/seedborn\/issues\/new\?|login)/);
+  expect(page.url()).toBe(gameUrl);
+  expect((await state(page)).screen).toBe("Main");
+});

@@ -6,6 +6,8 @@ const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 
 func test_entering_a_seed_shows_its_planet() -> void:
@@ -137,6 +139,53 @@ func test_globe_then_back_keeps_the_seed_and_the_mild_setting() -> void:
 	assert_eq(back.get_node("%SeedEdit").text, "42")
 	assert_true(back.get_node("%MildToggle").button_pressed, "debug screen keeps Mild")
 	assert_eq(_dial_texts(back), _expected_texts(42, true))
+	screen.free()
+	preview.free()
+	back.free()
+
+
+func test_without_a_report_the_report_block_is_hidden() -> void:
+	var screen := _open_screen()
+	assert_true(not screen.get_node("%ReportBlock").visible, "no report, no block")
+	screen.free()
+
+
+func test_debug_from_a_game_reports_that_game() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var map: Control = MapScreenScene.instantiate()
+	map.start_with(game)
+	root.add_child(map)
+	map.get_node("%DebugButton").pressed.emit()
+	var debug: Control = root.get_node("Main")
+	var opened: Array[String] = []
+	debug.open_url = func(url: String) -> void: opened.append(url)
+	assert_true(debug.get_node("%ReportBlock").is_visible_in_tree(), "the block shows")
+	debug.get_node("%ReportButton").pressed.emit()
+	assert_eq(opened.size(), 1)
+	var start := "https://github.com/colla69/seedborn/issues/new?title="
+	assert_true(opened[0].begins_with(start), opened[0])
+	var body := opened[0].get_slice("&body=", 1).uri_decode()
+	assert_true(body.contains("seed: 42, mild: yes, year: 1,000, turn: 2"), body)
+	debug.get_node("%CopyReportButton").pressed.emit()
+	assert_eq(debug.get_node("%CopyReportButton").text, "Copied")
+	map.free()
+	debug.free()
+
+
+func test_globe_then_back_keeps_the_report() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var screen: Control = MainScene.instantiate()
+	screen.start_with(42, false)
+	screen.keep_report({"seed": 42, "year": 3000})
+	root.add_child(screen)
+	screen.get_node("%GlobeButton").pressed.emit()
+	var preview: Control = root.get_node("GlobePreview")
+	preview.get_node("%BackButton").pressed.emit()
+	var back: Control = root.get_node("Main")
+	assert_true(back.get_node("%ReportBlock").visible, "the block shows again")
+	assert_eq(back.get("_report"), {"seed": 42, "year": 3000})
 	screen.free()
 	preview.free()
 	back.free()

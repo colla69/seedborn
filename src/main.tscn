@@ -51,6 +51,30 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("3_close")
 
+[node name="ReportBlock" type="VBoxContainer" parent="Margin/Scroll/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ReportLine" type="Label" parent="Margin/Scroll/Column/ReportBlock"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Opens a public page on GitHub with the state of your game. Add what went wrong there, then submit."
+autowrap_mode = 3
+
+[node name="ReportButton" type="Button" parent="Margin/Scroll/Column/ReportBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Report on GitHub"
+
+[node name="CopyReportButton" type="Button" parent="Margin/Scroll/Column/ReportBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Copy report"
+
 [node name="SeedRow" type="HBoxContainer" parent="Margin/Scroll/Column"]
 layout_mode = 2
 theme_override_constants/separation = 16

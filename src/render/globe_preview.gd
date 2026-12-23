@@ -37,6 +37,7 @@ var _start_mild := false
 var _seed_given := false
 ## The map screen's game, handed back to the debug screen on Back.
 var _kept_game: RefCounted
+var _kept_report: Dictionary = {}
 ## The game whose planet the preview shows; the page then lies over the map screen.
 var _played_game: RefCounted
 
@@ -55,6 +56,11 @@ func start_with(world_seed: int, mild: bool) -> void:
 
 func keep_game(game: RefCounted) -> void:
 	_kept_game = game
+
+
+## The Debug screen's report, handed back to it on Back.
+func keep_report(report: Dictionary) -> void:
+	_kept_report = report
 
 
 ## Call before the preview enters the tree: shows the planet of this game, the player's own.
@@ -119,6 +125,7 @@ func _on_back_pressed() -> void:
 	var screen: Control = (load(DEBUG_SCREEN_PATH) as PackedScene).instantiate()
 	screen.start_with(_seed, _mild_toggle.button_pressed)
 	screen.keep_game(_kept_game)
+	screen.keep_report(_kept_report)
 	ScreenSwap.replace(self, screen)
 
 

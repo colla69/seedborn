@@ -53,6 +53,9 @@ if [[ "$platform" == android ]]; then
 fi
 
 mkdir -p "$(dirname "$out")"
+# The report on the Debug screen names the build from this file. Git ignores it.
+printf '{"commit": "%s", "date": "%s"}\n' \
+  "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" "$(date -u '+%Y-%m-%d %H:%M UTC')" > data/build.json
 ./scripts/godot.sh --headless --path . --import >/dev/null 2>&1 || true
 ./scripts/godot.sh --headless --path . --export-release "$preset" "$out"
 [[ -s "$out" ]] || { echo "Export produced no $out" >&2; exit 1; }
