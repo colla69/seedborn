@@ -140,6 +140,18 @@ func test_the_same_part_twice_draws_once_and_a_fusion_never_leads() -> void:
 	assert_eq(hints.map(func(part: Dictionary) -> String: return part["part"]), ["cells"])
 
 
+func test_two_traits_with_the_same_part_and_tier_draw_the_later_one() -> void:
+	var first := _trait("gut", 1)
+	var later := _trait("gut", 1).merged({"id": "made_up_later_gut", "material": "basalt"}, true)
+	for plan: String in CreatureForm.PLANS:
+		var both: RefCounted = CreaturePainter.paint(_form(plan, false, [first, later]))
+		var alone: RefCounted = CreaturePainter.paint(_form(plan, false, [later]))
+		assert_eq(both.front.points, alone.front.points, plan)
+		assert_eq(both.front.colors, alone.front.colors, plan)
+		assert_eq(both.body.points, alone.body.points, plan)
+		assert_eq(both.body.colors, alone.body.colors, plan)
+
+
 func test_a_hunter_is_lean_and_an_ore_gut_heavy() -> void:
 	for build: Vector2 in MetabolismParts.BUILDS.values():
 		assert_true(build.x >= 0.75 and build.x <= 1.25 and build.y >= 0.75 and build.y <= 1.25)

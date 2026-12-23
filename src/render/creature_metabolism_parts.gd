@@ -112,12 +112,13 @@ static func leading(parts: Array[Dictionary]) -> Dictionary:
 	return best
 
 
-## The other Metabolism parts, one for each part id, the one of the highest tier.
+## The other Metabolism parts, one for each part id: the one of the highest tier, or at a
+## tie the one unlocked last, the same rule as leading().
 static func hinted(parts: Array[Dictionary], lead: Dictionary) -> Array[Dictionary]:
 	var by_part := {}
 	for part: Dictionary in _drawable(parts):
 		var held: Dictionary = by_part.get(part["part"], {})
-		if held.is_empty() or part["tier"] > held["tier"]:
+		if held.is_empty() or part["tier"] >= held["tier"]:
 			by_part[part["part"]] = part
 	by_part.erase(lead.get("part", ""))
 	var found: Array[Dictionary] = []

@@ -401,9 +401,13 @@ func _parts(picture: Picture) -> void:
 	var places := _places()
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
-	for part: Dictionary in _drawn_parts():
-		if part["kind"] == MetabolismParts.KIND and (_form.is_drop or part != _lead):
-			continue
+	for drawn: Dictionary in _drawn_parts():
+		var part := drawn
+		if part["kind"] == MetabolismParts.KIND:
+			if _form.is_drop or part["part"] != _lead.get("part", ""):
+				continue
+			# The lead keeps the trait unlocked last at a tie, which may not be the one drawn.
+			part = _lead
 		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
