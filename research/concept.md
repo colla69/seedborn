@@ -843,8 +843,8 @@ owner approved, playable: https://claude.ai/artifact/M4JYUoKG1E3ec2ikGrtrFj, wit
 `research/evolution-sketch.html`.
 
 This replaces: the generated tree of 50 traits (6 Dec 2026) and of about 90 (14 Dec 2026),
-fusions, grow or reshape, upkeep, opposites, more than three forms at a step and the split
-into sub-species (14 Dec 2026), one tier per page (22 Dec 2026), rarities (6 Dec 2026), and
+fusions, grow or reshape, upkeep, opposites, more than three forms at a step, the old
+way a species split into kin (14 Dec 2026; the groups below take its place), one tier per page (22 Dec 2026), rarities (6 Dec 2026), and
 "every biome has a tier 1 trait that opens it" (2 Dec 2026).
 
 ### How a tree grows
@@ -869,16 +869,20 @@ into sub-species (14 Dec 2026), one tier per page (22 Dec 2026), rarities (6 Dec
 - **The planet decides what can grow.** Some traits need the right planet, such as no wings
   in thin air or strong gravity. A trait that cannot grow here says why. At least one trait
   can always grow at the next step.
-- **Variety:** the nine paths below are the first set, and every game has them. More paths
-  follow, and then the seed deals three per tree, so games differ more. Until then, two
-  games share more traits than the rule of 6 Dec 2026 ("two games share almost no traits")
-  wanted. The planet, the lands, the dangers, the four body plans and the mutations make the
-  difference.
+- **The seed deals the paths** (decided 24 Dec 2026: the owner does not want the same paths in
+  every game). Each tree has a pool of paths. The seed deals three of them to a species and
+  the order they stand in, which decides who can cross to whom. Each rival gets its own
+  deal. The nine paths below are the first ones in the pools. While a pool holds only three,
+  the deal changes only their order, so the three trees become the normal game only when
+  every pool holds more.
 
 ### Groups and dangers
 
 - **A group is everyone of the species in one biome.** All groups share the three trees.
   Each group has its own side branches, so its stats are the trees' plus its own.
+- **The groups are the kin split** (owner, 24 Dec 2026). Each land's dangers call for other
+  answers, so the groups grow apart region by region. No card asks the player to choose one
+  line and lose the other.
 - **A danger opens gold branches.** When a danger comes to a group, each tree sprouts one
   gold side branch: an answer to it. The player may take one, two or all three, or none. An
   answer counts only for that group. Branches not taken wither when the danger has passed.
