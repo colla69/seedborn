@@ -8,6 +8,7 @@ const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const BookOnce := preload("res://src/story/book_once.gd")
 const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 
 const SEEDS := 20
@@ -18,19 +19,21 @@ const TURNS := 40
 ## unlocks held for a paragraph are told in one sentence, and one alone keeps its line.
 func test_unlocks_held_together_are_told_in_one_sentence() -> void:
 	var data := _data()
-	var writer := Book._Writer.new(data, Book._Lines.new(SeedRng.new(1)))
+	var writer := Book._Writer.new(data, Book.BookLines.new(SeedRng.new(1)), BookOnce.plan([], []))
 	writer.add(Book._sentence(Narration.RECORD_ARRIVAL, 0, "A seed fell."))
 	writer.hold("Fin Tail", 1)
 	writer.hold("Echo Horn", 1)
 	writer.hold("Sun Sail", 2)
 	writer.flush()
-	writer.hold("Glow Eyes", 3)
+	# A paragraph tells one group of plain unlocks (issue #574), so the next starts one.
+	writer.add(Book._sentence(Narration.RECORD_BEAT, 2 + Book.JOIN_TURNS, "A storm came."))
+	writer.hold("Glow Eyes", 6)
 	writer.flush()
-	assert_eq(writer.told.size(), 3)
+	assert_eq(writer.told.size(), 4)
 	var grouped: String = writer.told[1]["text"]
 	assert_true(grouped.contains("Fin Tail, Echo Horn and Sun Sail"), grouped)
 	assert_eq(writer.told[1]["kind"], Book.TRAITS)
-	var alone: String = writer.told[2]["text"]
+	var alone: String = writer.told[3]["text"]
 	var unlock_lines: Array = data["choices"]["unlock"].map(
 		func(line: String) -> String: return line.replace("{trait}", "Glow Eyes")
 	)
@@ -225,7 +228,8 @@ func test_a_close_follows_its_own_open() -> void:
 		var texts: Array = Book.sentences(game).map(
 			func(s: Dictionary) -> String: return (s["text"] as String).to_lower()
 		)
-		for instance: Dictionary in Book._instances(game.narration):
+		var instances := Book._instances(game.narration)
+		for instance: Dictionary in instances:
 			if instance["thread"] not in [Book.PREDATOR_THREAD, Book.WANT_THREAD]:
 				continue
 			if instance["close"] < 0:
@@ -234,9 +238,20 @@ func test_a_close_follows_its_own_open() -> void:
 			if close_at < 0:
 				continue
 			closes += 1
+			# A kind of hunter is introduced once, in the first land it hunts them in (issue
+			# #574), so a close follows the open of its kind.
 			var open_at := -1
-			if instance["open"] >= 0:
-				open_at = _told_at(texts, game.narration.record[instance["open"]]["text"])
+			for other: Dictionary in instances:
+				var same: bool = (
+					other == instance
+					or (
+						instance["thread"] == Book.PREDATOR_THREAD
+						and other["thread"] == Book.PREDATOR_THREAD
+						and other["slots"].get("predators") == instance["slots"].get("predators")
+					)
+				)
+				if same and other["open"] >= 0 and open_at < 0:
+					open_at = _told_at(texts, game.narration.record[other["open"]]["text"])
 			var label := "seed %d: %s" % [seed_value, texts[close_at]]
 			assert_true(open_at >= 0 and open_at < close_at, label)
 	assert_true(closes > 0, "no book told a predator's or a want's close")
