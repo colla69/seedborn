@@ -22,10 +22,9 @@ uniform vec2 biome_offsets[11];
 uniform vec4 palettes[55];
 // Seconds that waves and lava have moved. The board stops it while the game is paused.
 uniform float flow_time = 0.0;
-// The board's pan in board pixels, so the pattern moves with the hexes.
-uniform vec2 view_offset = vec2(0.0);
-// The board's hex radius in pixels, so the pattern grows with the hexes when they zoom.
-uniform float zoom_radius = 1.0;
+// The point of the map's plane, in hex radii, that the board draws the fills around. The
+// fills are drawn in hex radii, so the pattern moves and grows with the hexes.
+uniform vec2 anchor = vec2(0.0);
 // From 0 to 1, how strong the pattern shows: the board fades it in as it zooms closer.
 uniform float detail = 1.0;
 
@@ -33,7 +32,7 @@ uniform float detail = 1.0;
 varying vec2 board_position;
 
 void vertex() {
-	board_position = (VERTEX + view_offset) / zoom_radius;
+	board_position = VERTEX + anchor;
 }
 
 float hash(vec2 p) {
