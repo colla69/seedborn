@@ -6,6 +6,8 @@ const MapPlane := preload("res://src/game/map_plane.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 const FRAMES := 4
+## The layers of the lifted hex, as _count_draws() names them.
+const LIFTED_LAYERS: Array[String] = ["lifted", "lifted_fill", "lifted_marks", "lifted_sparks"]
 
 ## The game's map: far out fits the map's height to the board, and on the small test map that
 ## is still close enough for the detail.
@@ -171,18 +173,36 @@ func test_turning_the_planet_twice_around_both_ways_draws_no_layer() -> void:
 				_assert_shown_are_drawn(board, "%s step %d" % [place, step])
 				await _frame()
 		assert_true(jumps >= 4, "the anchor jumped at %s: %d" % [place, jumps])
+		# The lifted hex, one hex, draws again at each jump: see the test after this one.
+		for layer: String in LIFTED_LAYERS:
+			draws.erase(layer)
 		assert_eq(draws.values().max(), 0, "nothing drawn at %s: %s" % [place, draws])
 		_stop_counting()
 		board.free()
+
+
+## The lifted hex is drawn at its copy nearest the middle, around the anchor, so the jump
+## would carry it a map width away, to the hidden side of the ball. It draws again.
+func test_the_lifted_hex_draws_again_when_the_anchor_jumps() -> void:
+	var board: HexBoard = await _rolled_up_board()
+	assert_true(board.lifted_region() >= 0, "a hex is lifted")
+	_pan_to_just_before_the_jump(board)
+	await _frame()
+	var draws := _count_draws(board)
+	var anchor_x: float = board._anchor.x
+	board.pan(Vector2(-0.02 * board.zoom_radius, 0))
+	await _frame()
+	assert_true(board._anchor.x != anchor_x, "the anchor jumped")
+	for layer: String in LIFTED_LAYERS:
+		assert_true(draws[layer] > 0, "%s drew again: %s" % [layer, draws])
+	board.free()
 
 
 ## A tap on a hex the ball shows finds the same region just before and just after the
 ## anchor jumps a map width.
 func test_a_tap_finds_the_same_region_across_the_anchor_jump() -> void:
 	var board: HexBoard = await _rolled_up_board()
-	var width := MapPlane.map_width()
-	var off: float = board.view_center().x - board._anchor.x
-	board.pan(Vector2(-(width / 2.0 - 0.01 - off) * board.zoom_radius, 0))
+	_pan_to_just_before_the_jump(board)
 	var anchor_x: float = board._anchor.x
 	var taps: Array[Vector2] = []
 	var found: Array[int] = []
@@ -200,6 +220,13 @@ func test_a_tap_finds_the_same_region_across_the_anchor_jump() -> void:
 		moved += 1 if board.region_at(taps[index]) != found[index] else 0
 	assert_eq(moved, 0, "taps that found another region")
 	board.free()
+
+
+## Pans east until the board's middle is 0.01 hex radii short of half a map from the anchor.
+func _pan_to_just_before_the_jump(board: HexBoard) -> void:
+	var off: float = board.view_center().x - board._anchor.x
+	var left := MapPlane.map_width() / 2.0 - 0.01 - off
+	board.pan(Vector2(-left * board.zoom_radius, 0))
 
 
 ## Rolled up into the ball, at min_radius(), with every strip of the land drawn.

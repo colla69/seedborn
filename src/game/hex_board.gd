@@ -1025,7 +1025,8 @@ func _show_find_button() -> void:
 ## The plane repeats every map width east and west, so the view stays in one, and the
 ## anchor moves with it: the wrap draws nothing. While the map is rolled up, the anchor
 ## also jumps a whole map width toward the board's middle once that is more than half a map
-## away: the hexes under the view are then the same hexes one map on, so nothing draws.
+## away: the hexes under the view are then the same hexes one map on, so nothing draws but
+## the lifted hex.
 ## The layers are drawn again only when they no longer fit the board (see _cover_fits()),
 ## and those in px on a zoom step.
 func _view_changed() -> void:
@@ -1037,6 +1038,9 @@ func _view_changed() -> void:
 		var off := view_center().x - anchor_x
 		if absf(off) > width / 2.0:
 			anchor_x += width * signf(off)
+			# The lifted hex is drawn at its copy nearest the middle, which the jump moves a
+			# map width away. It is one hex, so it draws again.
+			_redraw_lifted()
 	if anchor_x != _anchor.x:
 		_anchor.x = anchor_x
 		_tiles().set_shader_parameter("anchor", _anchor)
