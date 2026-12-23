@@ -7,7 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
-const MomentPassage := preload("res://src/story/moment_passage.gd")
+const Book := preload("res://src/story/book.gd")
 const StoryFade := preload("res://src/game/story_fade.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
@@ -114,8 +114,8 @@ func test_the_history_keeps_the_passage_after_the_strip_faded() -> void:
 	var screen := _open_screen(game)
 	var voice := _silent_voice(screen)
 	MapClock.run_skip(screen)
-	var beat: Dictionary = game.last_story[-1]
-	var told: String = beat.get(MomentPassage.TOLD, beat["text"])
+	# History shows the book so far, which leaves the small beats out.
+	var told: String = Book.chapter_one(game)[-1]
 	_count_down(screen, StoryFade.STORY_SHOW_SECONDS)
 	_finish_fade(screen)
 	assert_true(not screen.get_node("%StoryStrip").visible, "the strip faded")

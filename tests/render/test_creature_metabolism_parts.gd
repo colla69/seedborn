@@ -1,5 +1,7 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
+const BodyParts := preload("res://src/render/creature_body_parts.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreaturePainter := preload("res://src/render/creature_painter.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
@@ -10,6 +12,8 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 
 const SEED := 42
 const VIEW_SIZE := Vector2(720, 420)
+## How far above the trunk a sail must reach.
+const SAIL_RISE := 8.0
 const BODY := {"id": "made_up_fins", "kind": "body", "tier": 1, "part": "fins", "material": "frost"}
 const PARTS: Array[String] = [
 	"gills",
@@ -36,7 +40,7 @@ const PARTS: Array[String] = [
 ]
 
 ## The parts that sit on the outside and once hardly showed at Tier 1 (issue #581).
-const OUTSIDE_PARTS: Array[String] = [
+const FAINT_PARTS: Array[String] = [
 	"gills", "vent_gills", "roots", "venom_glands", "spore_sacs", "ink_sac", "blood"
 ]
 const SHOWN_AREA := 400.0
@@ -200,12 +204,12 @@ func test_every_part_changes_the_core_of_every_drop() -> void:
 			)
 
 
-## Each part that sits on the outside shows at Tier 1: its drawer adds a drawn area of at
+## Each part that once drew too faint shows at Tier 1: its drawer adds a drawn area of at
 ## least SHOWN_AREA, as area × mean alpha, on every plan. Roots count only below the trunk,
 ## since the trunk covers the rest.
-func test_outside_parts_show_at_tier_one_on_every_plan() -> void:
+func test_faint_parts_show_at_tier_one_on_every_plan() -> void:
 	for plan: String in CreatureForm.PLANS:
-		for part: String in OUTSIDE_PARTS:
+		for part: String in FAINT_PARTS:
 			var form := _form(plan, false, [_trait(part, 1)])
 			var painter := CreaturePainter.new(form)
 			painter._picture()
@@ -248,6 +252,170 @@ func test_every_handwritten_metabolism_has_a_look_of_known_words() -> void:
 		assert_true(
 			materials.has(looks[id]["material"]), "%s material %s" % [id, looks[id]["material"]]
 		)
+
+
+## The cause of the owner's report on 23 Dec 2026: Sun Sail drew only faint veins, no sail.
+func test_sun_sail_grows_a_sail_above_the_back_on_every_plan() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var sail := _sail_of(plan, [_real("fin_tail"), _real("sun_sail")])
+		assert_true(sail["points"].size() > 0, "%s draws a sail" % plan)
+		assert_true(_rises(sail["points"], sail["trunk"]), "%s sail above the back" % plan)
+
+
+func test_a_shell_does_not_hide_the_sail() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var sail := _sail_of(plan, [_real("squat_shell"), _real("sun_sail")])
+		var front: PackedVector2Array = sail["front"]
+		var points: PackedVector2Array = sail["points"]
+		assert_true(points.size() > 0, plan)
+		assert_eq(front.slice(front.size() - points.size()), points, "%s sail last" % plan)
+
+
+## Another leading metabolism makes the sail half as big, and it takes the place of its hint.
+func test_a_sail_that_does_not_lead_is_smaller_and_replaces_its_hint() -> void:
+	var tail := _real("fin_tail")
+	for plan: String in CreatureForm.PLANS:
+		var leading := _sail_of(plan, [tail, _real("sun_sail")])
+		var hinted := _sail_of(plan, [tail, _real("sun_sail"), _trait("gut", 3)])
+		assert_true(hinted["points"].size() > 0, plan)
+		var full := _bounds(leading["points"]).size
+		var half := _bounds(hinted["points"]).size
+		assert_true(half.x < full.x and half.y < full.y, "%s %s < %s" % [plan, half, full])
+		assert_eq(hinted["missing"].size(), CreatureShapes.DISC_STEPS + 1, "%s no hint" % plan)
+
+
+## Light Lattice has the same part as Sun Sail and leads when unlocked last.
+func test_a_lead_of_the_same_part_leaves_a_smaller_sail() -> void:
+	var tail := _real("fin_tail")
+	for plan: String in CreatureForm.PLANS:
+		var leading := _sail_of(plan, [tail, _real("sun_sail")])
+		var hinted := _sail_of(plan, [tail, _real("sun_sail"), _real("light_lattice")])
+		assert_true(hinted["points"].size() > 0, plan)
+		var full := _bounds(leading["points"]).size
+		var half := _bounds(hinted["points"]).size
+		assert_true(half.x < full.x and half.y < full.y, "%s %s < %s" % [plan, half, full])
+
+
+func test_a_body_sail_and_sun_sail_draw_one_sail() -> void:
+	var body_sail := {
+		"id": "made_up_sail", "kind": "body", "tier": 2, "part": "sail", "material": "frost"
+	}
+	for plan: String in CreatureForm.PLANS:
+		var sail := _sail_of(plan, [body_sail, _real("sun_sail")])
+		assert_eq(sail["points"].size(), 0, plan)
+		assert_eq(sail["missing"].size(), 0, plan)
+
+
+func test_a_drop_with_sun_sail_stays_a_drop_and_draws_no_sail() -> void:
+	var form: RefCounted = CreatureForm.of(SEED, _planet, [_real("sun_sail")])
+	assert_true(form.is_drop)
+	for plan: String in CreatureForm.PLANS:
+		var drop: RefCounted = form.on_plan(plan, true)
+		assert_eq(
+			CreaturePainter.paint(drop).front.points,
+			CreaturePainter.paint(_without_outsides(drop)).front.points,
+			plan
+		)
+
+
+func test_every_part_gives_every_drop_a_belly_in_its_own_colour() -> void:
+	var drop_tones := CreaturePalettes.for_drop(_planet)
+	var own := CreaturePalettes.of(_trait("gut", 1)["material"])
+	var tones := CreaturePalettes.mixed(own, drop_tones, CreaturePainter.PART_MIX)
+	var belly := Color(tones[CreaturePalettes.BASE], MetabolismParts.BELLY_ALPHA)
+	for plan: String in CreatureForm.PLANS:
+		var bare := CreaturePainter.paint(_form(plan, true, []))
+		assert_true(not bare.core.colors.has(belly), "%s bare" % plan)
+		for part: String in PARTS:
+			var drop := CreaturePainter.paint(_form(plan, true, [_trait(part, 2)]))
+			assert_true(drop.core.colors.has(belly), "%s %s" % [plan, part])
+
+
+func test_every_outside_part_has_a_body_drawer() -> void:
+	var looks := CreatureForm.looks()
+	var drawers := BodyParts.drawers()
+	var outsides := 0
+	for id: String in looks:
+		if looks[id].has("outside"):
+			outsides += 1
+			assert_true(drawers.has(looks[id]["outside"]), "%s %s" % [id, looks[id]["outside"]])
+	assert_true(outsides > 0)
+
+
+func test_the_sail_draws_inside_the_view_on_every_plan_and_tier() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var view := CreatureView.new()
+	view.size = VIEW_SIZE
+	tree.root.add_child(view)
+	var area := Rect2(Vector2.ZERO, VIEW_SIZE)
+	for plan: String in CreatureForm.PLANS:
+		for tier: int in range(1, 6):
+			var sail := _real("sun_sail").merged({"tier": tier}, true)
+			view.show_form(
+				CreatureForm.of(SEED, _planet, [_real("fin_tail"), sail]).on_plan(plan, false)
+			)
+			var outside := Array(view.drawn_points()).filter(
+				func(point: Vector2) -> bool: return not area.has_point(point)
+			)
+			assert_eq(outside, [], "%s %d" % [plan, tier])
+	view.free()
+
+
+## What the outside parts of traits add to the front on plan: "points", the sail's points;
+## "missing", the points they take away, such as a hint; "front", all front points; and
+## "trunk", the outline of the trunk.
+func _sail_of(plan: String, traits: Array) -> Dictionary:
+	var form: RefCounted = CreatureForm.of(SEED, _planet, traits).on_plan(plan, false)
+	var painter: RefCounted = CreaturePainter.new(form)
+	var front: PackedVector2Array = painter._picture().front.points
+	var plain: PackedVector2Array = CreaturePainter.paint(_without_outsides(form)).front.points
+	return {
+		"points": _not_in(front, plain),
+		"missing": _not_in(plain, front),
+		"front": front,
+		"trunk": painter.trunk,
+	}
+
+
+func _without_outsides(form: RefCounted) -> RefCounted:
+	var copy: RefCounted = form.on_plan(form.plan, form.is_drop)
+	for part: Dictionary in copy.parts:
+		part["outside"] = ""
+	return copy
+
+
+func _not_in(points: PackedVector2Array, others: PackedVector2Array) -> PackedVector2Array:
+	var known := {}
+	for point: Vector2 in others:
+		known[point] = true
+	var found := PackedVector2Array()
+	for point: Vector2 in points:
+		if not known.has(point):
+			found.append(point)
+	return found
+
+
+## True when a point lies at least SAIL_RISE above the top of the trunk at the same x.
+func _rises(points: PackedVector2Array, trunk: PackedVector2Array) -> bool:
+	for point: Vector2 in points:
+		var top := INF
+		for i: int in trunk.size():
+			var a := trunk[i]
+			var b := trunk[(i + 1) % trunk.size()]
+			if a.x == b.x or point.x < minf(a.x, b.x) or point.x > maxf(a.x, b.x):
+				continue
+			top = minf(top, lerpf(a.y, b.y, (point.x - a.x) / (b.x - a.x)))
+		if top < INF and top - point.y >= SAIL_RISE:
+			return true
+	return false
+
+
+func _real(id: String) -> Dictionary:
+	var traits: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/traits.json"))
+	for entry: Dictionary in traits:
+		if entry["id"] == id:
+			return entry
+	return {}
 
 
 func _form(plan: String, is_drop: bool, traits: Array) -> RefCounted:

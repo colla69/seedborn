@@ -111,6 +111,7 @@ static func _parts_of(traits: Array) -> Array[Dictionary]:
 					"tier": int(entry["tier"]),
 					"part": entry.get("part", look.get("part", "")),
 					"material": entry.get("material", look.get("material", "")),
+					"outside": look.get("outside", ""),
 					"fusion": bool(entry.get(TraitCatalog.FUSION, false)),
 					"after": (entry.get("after", []) as Array).duplicate(),
 				}

@@ -73,6 +73,9 @@ const HINT_ALPHA := 0.35
 ## The smallest size a part on the outside is drawn at, so it shows on a small place such
 ## as a coil's back.
 const MIN_SIZE := 30.0
+## The belly of a drop: a soft disc this share of the core's radius, under the glow.
+const BELLY_SHARE := 0.85
+const BELLY_ALPHA := 0.6
 const STEPS := 6
 const SHINE := Color("fffdf0")
 const PATTERN_SEED := 527
@@ -159,10 +162,13 @@ static func hint(
 	front.add_disc(spot["at"] + shift, radius, Color(glow, HINT_ALPHA), Color(glow, 0.0))
 
 
-## Changes the drop's core of radius at centre: its size, its colour and the motes around it.
+## Changes the drop's core of radius at centre: a belly in the lead's own colour under it,
+## then its size, its colour and the motes around it.
 static func change_core(
 	core: RefCounted, centre: Vector2, radius: float, palette: Dictionary, lead: Dictionary
 ) -> void:
+	var belly: Color = palette[CreaturePalettes.BASE]
+	core.add_disc(centre, radius * BELLY_SHARE, Color(belly, BELLY_ALPHA), Color(belly, 0.0))
 	var change: Array = CORES.get(lead["part"], [1.0, 0])
 	var glow: Color = palette[CreaturePalettes.GLOW]
 	var size: float = radius * 0.5 * float(change[0])
@@ -357,8 +363,8 @@ static func _sun_skin(
 	var leaf: Color = palette[CreaturePalettes.FIN][0]
 	var from: Vector2 = skin["at"] - Vector2(size * 0.6, 0)
 	var to: Vector2 = skin["at"] + Vector2(size * 0.6, 0)
-	_stroke(front, _inside(painter, PackedVector2Array([from, to])), Color(leaf, 0.7), 2.4)
-	var veins := _tier(part) * 2
+	_stroke(front, _inside(painter, PackedVector2Array([from, to])), Color(leaf, 0.7), 4.0)
+	var veins := 2 + _tier(part) * 2
 	for i: int in veins:
 		var base := from.lerp(to, (i + 0.5) / veins)
 		for side: float in [-1.0, 1.0]:
@@ -366,7 +372,7 @@ static func _sun_skin(
 			var vein := _inside(
 				painter, _curve(base, base + Vector2(size * 0.02, side * size * 0.1), tip)
 			)
-			_stroke(front, vein, Color(leaf, 0.55), 1.6)
+			_stroke(front, vein, Color(leaf, 0.55), 3.0)
 
 
 ## Belly: a clear window with small helpers inside, more of them at each tier.
