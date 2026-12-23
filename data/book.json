@@ -208,6 +208,22 @@
       "The {event} broke over {where}, then passed, and quiet came back."
     ]
   },
+  "event_again": {
+    "event_survived": [
+      "Another {event} came to {where}, and once more some of them lived through it.",
+      "The {event} came back to {where} with them still in it, and part of them came through.",
+      "A new {event} broke over {where} while they held on, and some of them were left at its end.",
+      "One more {event} struck {where}, and they took it where they stood and outlasted it.",
+      "They sat through another {event} over {where}, and fewer of them, but some, came out of it."
+    ],
+    "event_over": [
+      "Another {event} rolled over {where} and ran its course.",
+      "The {event} came back to {where}, raged for a time, and spent itself.",
+      "A new {event} settled on {where} for a while, then thinned and was gone.",
+      "One more {event} came and went over {where}, and the land lay still after it.",
+      "The {event} gathered over {where} once more, and in time it faded."
+    ]
+  },
   "fights": {
     "rival_fight_lost": [
       "Across their border lived another kind, the {rival}. It fought them for that land and won, and many of their kind died there.",
