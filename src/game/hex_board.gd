@@ -65,8 +65,11 @@ const LIFT_SHADOW_SPREAD := 0.04
 const LIFT_SECONDS := 0.24
 ## Outlines a hex an upcoming event will hit.
 const WARNING_COLOR := Color("ff8c1a")
-## Tints a hex an active event hits.
-const STRUCK_COLOR := Color(0.85, 0.1, 0.1, 0.45)
+## The width of the line around a coming event's area, in hex radii, close up and far out.
+const WARNING_WIDTH := 0.12
+const FAR_WARNING_WIDTH := 0.2
+## The Map guide's swatch for an event's weather: the sand of a Dust Storm.
+const WEATHER_SWATCH_COLOR := Color(0.85, 0.68, 0.42, 0.7)
 ## Darkens a hex the species may not enter yet.
 const CLOSED_COLOR := Color(0, 0, 0, 0.55)
 ## Outlines a hex where a fight with a rival has just ended, and fades. The fight's icon
@@ -151,14 +154,14 @@ const MARKS: Array[Dictionary] = [
 	{
 		"id": "Warning",
 		"title": "Event coming",
-		"line": "An event will strike here soon.",
+		"line": "An event will strike inside this line soon.",
 		"swatch": {"inset": WARNING_COLOR},
 	},
 	{
 		"id": "Struck",
 		"title": "Event",
-		"line": "An event strikes here now.",
-		"swatch": {"tint": STRUCK_COLOR}
+		"line": "Its weather lies over the land that an event strikes now.",
+		"swatch": {"tint": WEATHER_SWATCH_COLOR}
 	},
 	{
 		"id": "Closed",
@@ -265,6 +268,7 @@ const LAND_STRIP_WIDTH := MapPlane.SQRT3
 const LAND_FRAME_MSEC := 4.0
 const MapBend := preload("res://src/render/map_bend.gd")
 const BEND_SHADER := preload("res://src/render/bend.gdshader")
+const WeatherLayer := preload("res://src/game/weather_layer.gd")
 
 ## From 0 to 1, how far the drawing has moved from the old populations to the new ones.
 var blend: float = 1.0:
@@ -353,9 +357,8 @@ var _lifted_fill := Node2D.new()
 var _lifted_marks := Node2D.new()
 ## The lifted hex's spark, above _lifted_marks, so the pulse redraws only the spark.
 var _lifted_sparks := Node2D.new()
-## warned, struck and closed as sets, region id → true, for the look-ups while drawing.
+## warned and closed as sets, region id → true, for the look-ups while drawing.
 var _warned_set: Dictionary = {}
-var _struck_set: Dictionary = {}
 var _closed_set: Dictionary = {}
 ## visible_hexes() and the view, zoom and size it was worked out for. setup() clears it.
 var _visible: Array[Dictionary] = []
@@ -382,13 +385,14 @@ var _copies: Dictionary = {}
 ## The zoom the marks were drawn at: they keep their sizes in px, so a zoom step draws them
 ## again.
 var _marks_zoom: float = 0.0
-## The warning and heading outlines, over the far map's dots, at detail_alpha(), in px
-## around _anchor. Its children, from the back: behind it _land, the borders and props, and
-## _tints, both in hex radii; over it _marks, the fight outlines, populations, fight icons
-## and shrink marks, which the clock redraws on every frame; and _sparks, the sparks.
+## The heading outline, over the far map's dots, at detail_alpha(), in px around _anchor.
+## Over it its children, from the back: _warnings, the line around each coming event's area,
+## in hex radii; _marks, the fight outlines, populations, fight icons and shrink marks, which
+## the clock redraws on every frame; and _sparks, the sparks.
 var _detail := Node2D.new()
-## The land of the cover in strips: each strip's borders in _land_borders, behind every
-## strip's props in _land_props, so no border covers a prop that reaches over a strip's edge.
+## The land of the cover in strips, at detail_alpha() like _detail, under the weather: each
+## strip's borders in _land_borders, behind every strip's props in _land_props, so no border
+## covers a prop that reaches over a strip's edge.
 var _land := Node2D.new()
 var _land_borders := Node2D.new()
 var _land_props := Node2D.new()
@@ -414,7 +418,11 @@ var _land_frame_usec: int = 0
 var _strip_items: Dictionary = {}
 ## How many times the art of a strip was built.
 var _strip_builds: int = 0
+## The tints of closed hexes, in hex radii, at detail_alpha() like _detail.
 var _tints := Node2D.new()
+## The weather of the planet events, over the land and under the dots and marks.
+var _weather := WeatherLayer.new()
+var _warnings := Node2D.new()
 var _marks := Node2D.new()
 var _sparks := Node2D.new()
 var _gestures := MapGestures.new()
@@ -439,24 +447,25 @@ func _init() -> void:
 	_fills.material = _tile_material
 	_fills.draw.connect(_draw_fills)
 	add_child(_fills)
-	_dots.draw.connect(_draw_dots)
-	add_child(_dots)
-	_land.show_behind_parent = true
 	for part: Node2D in [_land_borders, _land_props]:
 		part.use_parent_material = true
 		_land.add_child(part)
-	_tints.show_behind_parent = true
+	add_child(_land)
 	_tints.draw.connect(_draw_tints_layer)
+	add_child(_tints)
+	add_child(_weather)
+	_dots.draw.connect(_draw_dots)
+	add_child(_dots)
 	_detail.draw.connect(_draw_detail)
+	_warnings.draw.connect(_draw_warnings_layer)
 	_marks.draw.connect(_draw_marks_layer)
 	_sparks.draw.connect(_draw_sparks)
-	_detail.add_child(_land)
-	_detail.add_child(_tints)
+	_detail.add_child(_warnings)
 	_detail.add_child(_marks)
 	_detail.add_child(_sparks)
 	_lifted_fill.material = _tile_material
 	_bend_material.shader = BEND_SHADER
-	var in_detail: Array[Node2D] = [_land, _tints, _marks, _sparks]
+	var in_detail: Array[Node2D] = [_warnings, _marks, _sparks]
 	for layer: Node2D in in_detail + [_lifted_marks, _lifted_sparks]:
 		layer.use_parent_material = true
 	set_notify_transform(true)
@@ -702,6 +711,7 @@ func _process(delta: float) -> void:
 	if time_flows:
 		_flow_time += delta
 		_tiles().set_shader_parameter("flow_time", _flow_time)
+		_weather.advance(delta)
 	if sparks.is_empty():
 		return
 	_pulse_time += delta
@@ -772,10 +782,17 @@ func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 	warned = warned_ids.duplicate()
 	struck = struck_ids.duplicate()
 	_warned_set = _as_set(warned)
-	_struck_set = _as_set(struck)
 	_dots.queue_redraw()
-	_tints.queue_redraw()
-	_redraw_detail()
+	_warnings.queue_redraw()
+	_lifted_marks.queue_redraw()
+
+
+## Shows each event as its weather. Each entry is {"key": the event id and its start turn,
+## such as "quake@12", "event_id", "regions", "global": whether it hits the whole planet,
+## "striking": whether it strikes now or is only announced}. An event that left the list
+## drifts off. See BoardMarks.weather().
+func show_weather(events: Array[Dictionary]) -> void:
+	_weather.show_events(events)
 
 
 func show_closed(closed_ids: Array[int]) -> void:
@@ -1023,6 +1040,7 @@ func _view_changed() -> void:
 	if anchor_x != _anchor.x:
 		_anchor.x = anchor_x
 		_tiles().set_shader_parameter("anchor", _anchor)
+		_weather.wrap(_anchor)
 	_update_bend()
 	if not _cover_fits():
 		_redraw()
@@ -1046,11 +1064,20 @@ func _update_bend() -> void:
 	# The shaders work in the canvas's px.
 	var to_canvas := get_global_transform()
 	var materials: Array[ShaderMaterial] = [_tile_material, _bend_material]
-	for material: ShaderMaterial in materials:
-		material.set_shader_parameter("bend", _bend.amount)
-		material.set_shader_parameter("bend_middle", to_canvas * _bend.middle)
-		material.set_shader_parameter("bend_scale", _bend.scale * to_canvas.get_scale())
-		material.set_shader_parameter("bend_theta", _bend.theta)
+	var uniforms := {
+		"bend": _bend.amount,
+		"bend_middle": to_canvas * _bend.middle,
+		"bend_scale": _bend.scale * to_canvas.get_scale(),
+		"bend_theta": _bend.theta,
+	}
+	for uniform: String in uniforms:
+		for material: ShaderMaterial in materials:
+			material.set_shader_parameter(uniform, uniforms[uniform])
+		_weather.share(uniform, uniforms[uniform])
+	# The weather places its grain by SCREEN_UV, over the viewport.
+	var view := get_viewport_rect().size if is_inside_tree() else size
+	_weather.share("view", view)
+	_weather.share("hex_px", zoom_radius * to_canvas.get_scale().x)
 
 
 func _notification(what: int) -> void:
@@ -1144,10 +1171,10 @@ func drawn_hexes() -> Array[Dictionary]:
 ## Moves the layers with the view, and scales those in hex radii by zoom_radius.
 func _place_layers() -> void:
 	var origin := _to_board(_anchor)
-	var moved: Array[Node2D] = [_fills, _dots, _detail, _lifted]
+	var moved: Array[Node2D] = [_fills, _land, _tints, _weather, _dots, _detail, _lifted]
 	for layer: Node2D in moved:
 		layer.position = origin
-	var scaled: Array[Node2D] = [_fills, _dots, _land, _tints, _lifted_fill]
+	var scaled: Array[Node2D] = [_fills, _land, _tints, _weather, _dots, _warnings, _lifted_fill]
 	for layer: Node2D in scaled:
 		layer.scale = Vector2.ONE * zoom_radius
 
@@ -1156,17 +1183,20 @@ func _place_layers() -> void:
 func _show_detail() -> void:
 	var detail := detail_alpha()
 	_tiles().set_shader_parameter("detail", detail)
-	_detail.modulate.a = detail
-	_detail.visible = detail > 0.0
+	var with_detail: Array[Node2D] = [_land, _tints, _detail]
+	for layer: Node2D in with_detail:
+		layer.modulate.a = detail
+		layer.visible = detail > 0.0
 	_dots.modulate.a = 1.0 - detail
 	_dots.visible = detail < 1.0
+	_weather.share("detail", maxf(detail, WeatherLayer.MIN_DETAIL))
 	var bent := _bend_material if _bend.amount > 0.0 else null
 	var tiles := _tiles() if detail > 0.0 else bent
 	if _fills.material != tiles:
 		_fills.material = tiles
 		_lifted_fill.material = tiles
 	if _dots.material != bent:
-		var plain: Array[Node2D] = [_dots, _detail, _lifted]
+		var plain: Array[Node2D] = [_land, _tints, _dots, _detail, _lifted]
 		for layer: Node2D in plain:
 			layer.material = bent
 
@@ -1245,8 +1275,11 @@ func _drawn_in(sets: Array[Dictionary]) -> Array[Dictionary]:
 ## The far map's dots and event marks, in hex radii.
 func _draw_dots() -> void:
 	var far := HexArt.new()
-	for hex: Dictionary in _drawn_in([_struck_set, _warned_set, rivals, _from, _to]):
+	for hex: Dictionary in _drawn_in([rivals, _from, _to]):
 		_add_far(far, hex["id"], hex["at"], 1.0)
+	for hex: Dictionary in _drawn_in([_warned_set]):
+		var turn: Array = SIDE_TURNS[hex["turn"]]
+		_add_warning_lines(far, hex["id"], hex["at"], 1.0, turn, FAR_WARNING_WIDTH)
 	far.draw_on(_dots)
 
 
@@ -1425,24 +1458,56 @@ func land_waiting() -> int:
 	return _land_waiting.size()
 
 
-## The tints of closed and struck hexes, in hex radii.
+## The tints of closed hexes, in hex radii.
 func _draw_tints_layer() -> void:
 	var tints := HexArt.new()
-	var colors: Array[Color] = [CLOSED_COLOR, STRUCK_COLOR]
-	var sets: Array[Dictionary] = [_closed_set, _struck_set]
-	for index: int in sets.size():
-		var tint := HexArt.new()
-		tint.draw_colored_polygon(MapPlane.corners(Vector2.ZERO, 1.0).slice(0, 6), colors[index])
-		for hex: Dictionary in _drawn_in([sets[index]]):
-			tints.add(tint, hex["at"])
+	var tint := HexArt.new()
+	tint.draw_colored_polygon(MapPlane.corners(Vector2.ZERO, 1.0).slice(0, 6), CLOSED_COLOR)
+	for hex: Dictionary in _drawn_in([_closed_set]):
+		tints.add(tint, hex["at"])
 	tints.draw_on(_tints)
+
+
+## The line around the area of the coming events, in hex radii, in one call to the renderer.
+func _draw_warnings_layer() -> void:
+	var lines := HexArt.new()
+	for hex: Dictionary in _drawn_in([_warned_set]):
+		var turn: Array = SIDE_TURNS[hex["turn"]]
+		_add_warning_lines(lines, hex["id"], hex["at"], 1.0, turn, WARNING_WIDTH)
+	lines.draw_on(_warnings)
+
+
+## The map's sides of the warned hex that face no warned hex, where the line around the
+## area of the coming events runs. None for a hex that is not warned.
+func warning_sides(region_id: int) -> Array[int]:
+	var sides: Array[int] = []
+	if not _warned_set.has(region_id):
+		return sides
+	for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+		if not _warned_set.has(MapPlane.neighbour_across(region_id, side)):
+			sides.append(side)
+	return sides
+
+
+## The hex's warning_sides() around center, turned as turn says, one of SIDE_TURNS. width is
+## in hex radii; a round end on each line closes the gap at a corner.
+func _add_warning_lines(
+	art: HexArt, id: int, center: Vector2, radius: float, turn: Array, width: float
+) -> void:
+	var outline := MapPlane.corners(center, radius)
+	var thick := radius * width
+	for side: int in warning_sides(id):
+		var drawn: int = turn[side]
+		art.draw_polyline(outline.slice(drawn, drawn + 2), WARNING_COLOR, thick)
+		art.draw_circle(outline[drawn], thick / 2.0, WARNING_COLOR)
+		art.draw_circle(outline[drawn + 1], thick / 2.0, WARNING_COLOR)
 
 
 func _draw_detail() -> void:
 	if detail_alpha() <= 0.0:
 		return
-	for hex: Dictionary in _drawn_in([_warned_set, {heading: true}]):
-		_draw_outlines(_detail, hex["id"], _px_center(hex))
+	for hex: Dictionary in _drawn_in([{heading: true}]):
+		_draw_heading(_detail, hex["id"], _px_center(hex))
 
 
 ## The center of the drawn hex in the layers drawn in px around _anchor.
@@ -1586,15 +1651,10 @@ func _leave(id: int, side: int, center: Vector2, points: Array[Vector2], other: 
 	return ((points[1] - at).normalized() - away.normalized()).normalized()
 
 
-## A hex far out: an event's tint or outline, a white dot where the species lives and a
-## dot in the rival's color where a rival lives, side by side when both do. The far zoom's
-## hexes are wide enough that the warning outline stays over a pixel wide.
+## A hex far out: a white dot where the species lives and a dot in the rival's color where a
+## rival lives, side by side when both do. The warning line goes around the whole area: see
+## _add_warning_lines().
 func _add_far(art: HexArt, id: int, center: Vector2, radius: float) -> void:
-	if _struck_set.has(id):
-		art.draw_colored_polygon(MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR)
-	if _warned_set.has(id):
-		var width := radius * 0.2
-		art.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR, width)
 	var species := _drawn_population(id) >= 0.5
 	var shared := species and rivals.has(id)
 	var shift := Vector2(radius * SHARED_SHIFT, 0) if shared else Vector2.ZERO
@@ -1606,15 +1666,10 @@ func _add_far(art: HexArt, id: int, center: Vector2, radius: float) -> void:
 		art.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
 
 
-func _draw_outlines(canvas: CanvasItem, id: int, center: Vector2) -> void:
-	var radius := _radius()
-	# Inside the heading outline, so a warned hex can still show as the heading.
-	if _warned_set.has(id):
-		var inset := radius - OUTLINE_WIDTH * 2.0
-		canvas.draw_polyline(MapPlane.corners(center, inset), WARNING_COLOR, OUTLINE_WIDTH)
+func _draw_heading(canvas: CanvasItem, id: int, center: Vector2) -> void:
 	if id == heading:
 		canvas.draw_polyline(
-			MapPlane.corners(center, radius - OUTLINE_WIDTH), HEADING_COLOR, OUTLINE_WIDTH
+			MapPlane.corners(center, _radius() - OUTLINE_WIDTH), HEADING_COLOR, OUTLINE_WIDTH
 		)
 
 
@@ -1634,8 +1689,6 @@ func hex_props(id: int) -> Array[Dictionary]:
 func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
 	if _closed_set.has(id):
 		canvas.draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
-	if _struck_set.has(id):
-		canvas.draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
 
 
 ## The marks of the hexes, each {"id": region id, "center": its center on canvas}. Every
@@ -1720,9 +1773,11 @@ func _draw_lifted_marks() -> void:
 	var outline := MapPlane.corners(center, radius)
 	var lifted := _from_board() * lift_transform()
 	_lifted_marks.draw_set_transform_matrix(lifted)
+	var turn := side_turn(center)
 	if not detailed():
 		var far := HexArt.new()
 		_add_far(far, id, center, radius)
+		_add_warning_lines(far, id, center, radius, turn, FAR_WARNING_WIDTH)
 		far.draw_on(_lifted_marks)
 		_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 		return
@@ -1732,7 +1787,10 @@ func _draw_lifted_marks() -> void:
 	_lifted_marks.draw_set_transform_matrix(lifted)
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
-	_draw_outlines(_lifted_marks, id, center)
+	var lines := HexArt.new()
+	_add_warning_lines(lines, id, center, radius, turn, WARNING_WIDTH)
+	lines.draw_on(_lifted_marks)
+	_draw_heading(_lifted_marks, id, center)
 	_draw_marks(_lifted_marks, [{"id": id, "center": center}])
 
 
@@ -1749,14 +1807,16 @@ func _draw_lifted_spark() -> void:
 ## lifted hex, which shows the board's marks too.
 func _redraw() -> void:
 	_cover()
+	_weather.cover(_drawn, _anchor)
 	_fills.queue_redraw()
 	_queue_land()
 	_tints.queue_redraw()
+	_warnings.queue_redraw()
 	_dots.queue_redraw()
 	_redraw_at_zoom()
 
 
-## The layers whose sizes are in px: the outlines, marks, sparks and the lifted hex.
+## The layers whose sizes are in px: the heading outline, marks, sparks and the lifted hex.
 func _redraw_at_zoom() -> void:
 	_marks_zoom = zoom_radius
 	_redraw_detail()
@@ -1765,7 +1825,7 @@ func _redraw_at_zoom() -> void:
 	_redraw_lifted()
 
 
-## The layers that show the outlines: the detail and the lifted hex's marks.
+## The layers that show the heading outline: the detail and the lifted hex's marks.
 func _redraw_detail() -> void:
 	_detail.queue_redraw()
 	_lifted_marks.queue_redraw()

@@ -33,6 +33,28 @@ func test_banner_shows_three_turns_before_an_event_and_none_after_it_ends() -> v
 	screen.free()
 
 
+## A line around the whole planet tells the player nothing, so a coming global event has
+## only its banner. A regional one coming at the same time still warns its regions.
+func test_a_coming_global_event_shows_its_banner_and_warns_no_hex() -> void:
+	var game := _game_with_quake_on_region_0(5, 6)
+	var everywhere: Array[int] = []
+	for region: Dictionary in game.region_map.regions:
+		everywhere.append(region["id"])
+	game.events.append(
+		{"event_id": "solar_flare", "start_turn": 5, "end_turn": 6, "regions": everywhere}
+	)
+	var screen := _open_screen(game)
+	var board: Control = screen.get_node("%Board")
+	_end_turns(screen, 1)
+	var banners := _banner_texts(screen)
+	assert_true(banners.has("Solar Flare in about %s" % _years(3)), str(banners))
+	assert_eq(board.warned, [0] as Array[int], "only the quake's region")
+	_end_turns(screen, 3)
+	var missing := everywhere.filter(func(id: int) -> bool: return not board.struck.has(id))
+	assert_eq(missing, [], "the strike still tints the planet")
+	screen.free()
+
+
 func test_the_info_area_has_no_idle_hint_before_a_tap() -> void:
 	var screen := _open_screen(_game_with_quake_on_region_0(5, 6))
 	var info: String = screen.get_node("%Info").text
