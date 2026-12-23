@@ -524,6 +524,10 @@ of this section, they win.
     globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
     words Back and Close. A "‹" stays only where it goes one step back inside a panel.
   - The mockup shows the direction, not exact sizes.
+- **Report** (decided 23 Dec 2026): the burger menu has a Report entry, so a player can
+  send what the game is doing straight from the phone. It opens a filled-in GitHub issue
+  in the public repository, and nothing is sent until the player submits it there. A
+  report holds only data about the game and the device, no personal data.
 - **Hexes look like land** (decided 12 Dec 2026). Each biome is drawn with a texture
   from a shader (grass speckle, slow waves, ice cracks, glowing lava flow …), laid out by
   position on the map, so neighbouring hexes of one biome run into each other with no
@@ -746,6 +750,9 @@ with an older point of this section, they win.
   regions it will hit, so the player can plan: flee with Move, stay and suffer for
   pressure points, or evolve a trait that protects in time. Populations that survive
   an event get extra evolution points. Decided on 28 Nov 2026.
+  - On the map, a coming event has one orange line around the whole area it will hit, not
+    around each hex. An event that hits the whole planet has no line: its banner says it
+    (decided 23 Dec 2026).
 - **Evolution points** come mostly from pressure, as in nature: a small base from the
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
