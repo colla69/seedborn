@@ -5,7 +5,70 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
 const HexArt := preload("res://src/render/hex_art.gd")
+
+
+## A coming event has one line around its whole area: a side between two warned hexes
+## gets none. A line around each hex covered the planet when a global event came.
+func test_the_warning_line_runs_only_around_the_area() -> void:
+	var board: HexBoard = HexBoard.new()
+	var game: RefCounted = GameState.new_game(42, false)
+	board.setup(game.region_map, 42, game.planet)
+	var middle := RegionMap.columns * floori(RegionMap.rows / 2.0) + 2
+	board.show_events([middle] as Array[int], [] as Array[int])
+	assert_eq(board.warning_sides(middle).size(), 6, "one hex: all its sides")
+	var next := MapPlane.neighbour_across(middle, 0)
+	board.show_events([middle, next] as Array[int], [] as Array[int])
+	var two := board.warning_sides(middle).size() + board.warning_sides(next).size()
+	assert_eq(two, 10, "two neighbours: not the side between them")
+	var ring: Array[int] = [middle]
+	for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+		ring.append(MapPlane.neighbour_across(middle, side))
+	board.show_events(ring, [] as Array[int])
+	assert_eq(board.warning_sides(middle).size(), 0, "a hex inside the area: none")
+	assert_eq(board.warning_sides(-1).size(), 0, "a hex not warned: none")
+	board.free()
+
+
+## Past a pole a hex is drawn upside down, so the side it shares with a warned neighbour
+## lies elsewhere on its outline: the line must leave that drawn side out, not the map's.
+func test_the_warning_line_turns_with_a_mirrored_hex() -> void:
+	var board: HexBoard = HexBoard.new()
+	var game: RefCounted = GameState.new_game(42, false)
+	board.setup(game.region_map, 42, game.planet)
+	var middle := RegionMap.columns * floori(RegionMap.rows / 2.0) + 2
+	var shared := 0
+	board.show_events([middle, MapPlane.neighbour_across(middle, shared)], [] as Array[int])
+	for turn: Array in HexBoard.SIDE_TURNS:
+		var art := HexArt.new()
+		board._add_warning_lines(art, middle, Vector2.ZERO, 1.0, turn, HexBoard.WARNING_WIDTH)
+		var outline := MapPlane.corners(Vector2.ZERO, 1.0)
+		for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+			var drawn: int = turn[side]
+			var middle_of_side := (outline[drawn] + outline[drawn + 1]) / 2.0
+			var lined := _covers(art, middle_of_side)
+			assert_eq(lined, side != shared, "turn %s, side %d" % [turn, side])
+	board.free()
+
+
+func _covers(art: HexArt, point: Vector2) -> bool:
+	for index: int in range(0, art.points.size(), 3):
+		var corners := art.points.slice(index, index + 3)
+		if Geometry2D.point_is_inside_triangle(point, corners[0], corners[1], corners[2]):
+			return true
+	return false
+
+
+func test_the_map_guide_says_the_line_goes_around_the_area() -> void:
+	var rows := HexBoard.MARKS.filter(
+		func(mark: Dictionary) -> bool: return mark["id"] == "Warning"
+	)
+	assert_eq(rows.size(), 1, "one row")
+	assert_eq(rows[0]["title"], "Event coming")
+	assert_eq(rows[0]["line"], "An event will strike inside this line soon.")
+	assert_eq(rows[0]["swatch"], {"inset": HexBoard.WARNING_COLOR})
 
 
 ## The circles and rings follow the planet's palette, not the default one they are

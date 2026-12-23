@@ -519,6 +519,10 @@ of this section, they win.
   - The map fills the whole screen, on a phone and on a desktop, and the panels and buttons
     float on it. No text lies on the map without glass under it, the story and the values
     at the top left included. The map's buttons stand in a rail down the right edge.
+  - On a phone the game is upright only (decided 23 Dec 2026). A browser cannot lock the
+    orientation, so while the phone is sideways the game keeps its upright size, a page
+    asks to turn the phone back, and time stands still. Desktops and tablets are not
+    affected.
   - The main action is the same gold on every planet.
   - The skill tree keeps its layout and the trait cards their approved parts. Only their
     skin changes.
