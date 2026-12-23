@@ -364,6 +364,7 @@ func _stat_row(stat: Dictionary) -> HBoxContainer:
 	return row
 
 
+## A plain fill, not glass: the bar is too thin for TideBox's ring and gap.
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color

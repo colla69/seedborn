@@ -38,6 +38,10 @@ const STEP := 0.1
 ## A button under the finger is a little lighter, a pressed one a little darker.
 const HOVER_LIGHTEN := 0.08
 const DISABLED_ALPHA := 0.5
+## The weight of Outfit light. The theme's own font is medium, 500.
+const LIGHT_WEIGHT := 300
+## The OpenType tag "wght" as a number, as theme.tres keeps it.
+const WEIGHT_TAG := 2003265652
 
 ## The theme type the palette's colours are kept under, so code can read them back.
 const THEME_TYPE := &"PlanetPalette"
@@ -64,6 +68,8 @@ const DEFAULT := {
 	"foam": Color("becfed"),
 	"action": ACTION,
 }
+
+static var _light: FontVariation
 
 
 static func _static_init() -> void:
@@ -160,6 +166,18 @@ static func keep_fallback(theme: Theme) -> void:
 	var font := theme.default_font as FontVariation
 	if font != null and font.fallbacks.is_empty():
 		font.fallbacks = [ThemeDB.fallback_font]
+
+
+## Outfit light, for the book and for the texts that other fonts set in italics: Outfit
+## has no italics.
+static func light_font() -> FontVariation:
+	if _light == null:
+		var theme_font := THEME.default_font as FontVariation
+		_light = FontVariation.new()
+		_light.base_font = theme_font.base_font
+		_light.variation_opentype = {WEIGHT_TAG: LIGHT_WEIGHT}
+		_light.fallbacks = [ThemeDB.fallback_font]
+	return _light
 
 
 ## Tints the shared THEME with the colours of game's planet.
