@@ -60,15 +60,29 @@ func test_no_sentence_names_more_than_three_gained_traits() -> void:
 			assert_true(named.size() <= BookOnce.MAX_NAMES, sentence["text"])
 
 
+## A plain trait sentence is found by its words, from "unlock" or "unlocks_grouped", so
+## the test does not lean on the writer's own "plain" flag. The Spark of Mind does not count.
 func test_no_paragraph_has_two_plain_trait_sentences() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+	var lines: Array = (data["choices"]["unlock"] as Array) + (data["unlocks_grouped"] as Array)
+	var patterns: Array[RegEx] = []
+	for line: String in lines:
+		var words := _escaped(line.substr(1)).replace("\\{trait\\}", ".+")
+		patterns.append(RegEx.create_from_string(words.replace("\\{traits\\}", ".+") + "$"))
+	var found := 0
 	for seed_value: int in SEEDS:
 		var plain := 0
 		for sentence: Dictionary in Book.sentences(_game(seed_value)):
 			if sentence["starts"]:
 				plain = 0
-			if sentence.get("plain", false):
+			var text: String = sentence["text"]
+			if sentence["kind"] != Book.TRAITS or text.contains(TraitCatalog.SPARK_NAME):
+				continue
+			if patterns.any(func(pattern: RegEx) -> bool: return pattern.search(text) != null):
+				found += 1
 				plain += 1
-				assert_true(plain <= 1, "seed %d: %s" % [seed_value, sentence["text"]])
+				assert_true(plain <= 1, "seed %d: %s" % [seed_value, text])
+	assert_true(found > 0, "no book told a plain list")
 
 
 func test_no_kind_of_hunter_is_introduced_twice() -> void:
@@ -162,13 +176,18 @@ func test_a_cut_name_is_not_told_lost() -> void:
 	var game := GameState.new_game(42, true)
 	var record: Array[Dictionary] = game.narration.record
 	var turn: int = game.turn + 1
-	for trait_name: String in ["Aa Fin", "Bb Fin", "Cc Fin", "Dd Fin"]:
+	var names: Array[String] = ["Aa Fin", "Bb Fin", "Cc Fin", "Dd Fin"]
+	for trait_name: String in names:
 		record.append(_choice(turn, "unlock", trait_name))
-	record.append(_choice(turn + 10, "drift", "Dd Fin"))
-	var text := " ".join(Book.chapter_one(game))
-	assert_true(text.contains("Aa Fin") and text.contains("Bb Fin"), text)
-	assert_true(text.contains("Dd Fin"), "the lost one goes first: " + text)
-	assert_true(not text.contains("Cc Fin"), text)
+	# All four are lost later, so the three gained first are kept and Dd Fin is cut.
+	for trait_name: String in names:
+		record.append(_choice(turn + 10, "drift", trait_name))
+	var told := Book.sentences(game)
+	var text := " ".join(told.map(func(s: Dictionary) -> String: return s["text"]))
+	for trait_name: String in names.slice(0, 3):
+		var lost := _told_in(told, trait_name, Narration.RECORD_CHOICE)
+		assert_eq(lost.size(), 1, "%s is told lost: %s" % [trait_name, text])
+	assert_true(not text.contains("Dd Fin"), "Dd Fin is cut, its loss too: " + text)
 
 
 ## Rule 4: one plain list a paragraph; the rest waits for the next, or is not told.
@@ -295,6 +314,14 @@ static func _told_in(told: Array[Dictionary], trait_name: String, kind: String) 
 		if sentence["kind"] == kind and (sentence["text"] as String).contains(trait_name):
 			found.append(index)
 	return found
+
+
+## The text with every sign a RegEx reads escaped.
+static func _escaped(text: String) -> String:
+	var escaped := ""
+	for letter: String in text:
+		escaped += ("\\" + letter) if "\\.^$|?*+()[]{}".contains(letter) else letter
+	return escaped
 
 
 static func _writer() -> RefCounted:
