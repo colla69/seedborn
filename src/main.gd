@@ -25,6 +25,8 @@ const ROW_HEIGHT := 41
 const VOICE_AUTOLOAD := "Voice"
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+## The evolution points one press of the test button adds.
+const TEST_POINTS := 500
 
 ## The file the pace of the game clock is saved in. Set it before the screen enters the tree.
 var clock_settings_path := ClockSettings.DEFAULT_PATH
@@ -60,6 +62,7 @@ func _ready() -> void:
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
 	%GlobeButton.pressed.connect(_on_globe_pressed)
+	%AddPointsButton.pressed.connect(_on_add_points_pressed)
 	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
 	%PaceButton.pressed.connect(_save_pace)
@@ -96,11 +99,10 @@ func _on_back_pressed() -> void:
 	map.clock_settings_path = clock_settings_path
 	# A tap on Back does not submit the field, so a typed seed is read here.
 	_seed = _seed_from(_seed_edit.text)
-	var mild := _mild_toggle.button_pressed
 	# Only an unchanged seed and setting give back the kept game, so a look at this
 	# screen does not lose a game in progress.
-	if _kept_game == null or _kept_game.world_seed != _seed or _kept_game.mild != mild:
-		_kept_game = GameState.new_game(_seed, mild)
+	if not _back_keeps_game():
+		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
 	map.start_with(_kept_game)
 	ScreenSwap.replace(self, map)
 
@@ -149,16 +151,35 @@ func _show_planet() -> void:
 	_show_last_points()
 
 
-## The EP breakdown of the kept game, only while the shown seed and Mild are its own.
+## The EP breakdown of the kept game and the test-points button, only while Back would
+## return to the kept game.
 func _show_last_points() -> void:
 	var label: Label = %LastPoints
-	label.visible = (
+	var button: Button = %AddPointsButton
+	label.visible = _back_keeps_game()
+	button.visible = label.visible
+	if label.visible:
+		label.text = _last_points_text(_kept_game)
+		_show_points_button()
+
+
+## True while the shown seed and Mild are the kept game's own, so Back returns to it.
+func _back_keeps_game() -> bool:
+	return (
 		_kept_game != null
 		and _kept_game.world_seed == _seed
 		and _kept_game.mild == _mild_toggle.button_pressed
 	)
-	if label.visible:
-		label.text = _last_points_text(_kept_game)
+
+
+## A gift for testing late traits: the points skip the points history and the clock.
+func _on_add_points_pressed() -> void:
+	_kept_game.evolution_points += TEST_POINTS
+	_show_points_button()
+
+
+func _show_points_button() -> void:
+	%AddPointsButton.text = ("Add %d EP (you have %d)" % [TEST_POINTS, _kept_game.evolution_points])
 
 
 ## How the game in progress earned its EP in the last skip.
