@@ -11,6 +11,7 @@ const TideBox := preload("res://src/ui/tide_box.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 const Book := preload("res://src/story/book.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const TapGuard := preload("res://src/ui/tap_guard.gd")
 
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
@@ -25,7 +26,7 @@ static func _poor() -> Dictionary:
 
 
 static func _never() -> Dictionary:
-	return FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})
+	return FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1, "kind": "body"})
 
 
 func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> void:
@@ -73,15 +74,15 @@ func test_survival_line_is_red_after_a_loss_only() -> void:
 	screen.free()
 
 
-func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true))
-	game.tree = [_never()]
-	game.unlocked = ["never"] as Array[String]
-	game.populations = {0: 1}
+func test_a_species_that_dies_out_keeps_the_map_until_the_book_is_asked_for() -> void:
+	var game := _dying_game()
 	var screen := _open_screen(game)
 	var root := (Engine.get_main_loop() as SceneTree).root
 	_end_turn(screen)
 	assert_true(game.populations.is_empty(), "the last population died")
+	_assert_end_panel(screen, "after the last turn")
+	assert_eq(root.get_child(root.get_child_count() - 1), screen, "the map stays")
+	screen.get_node("%EndBookButton").pressed.emit()
 	var book: Control = root.get_child(root.get_child_count() - 1)
 	assert_eq(book.scene_file_path, BOOK_SCREEN_PATH)
 	book.get_node("%NewGameButton").pressed.emit()
@@ -93,6 +94,83 @@ func test_a_species_that_dies_out_opens_the_book_and_a_new_game_on_its_seed() ->
 	fresh.free()
 	book.free()
 	screen.free()
+
+
+## Wherever the player was, the end closes it and the panel lies on the bare map.
+func test_the_end_closes_the_tree_the_globe_and_history() -> void:
+	var cases: Dictionary = {
+		"tree": "%EvolveButton",
+		"globe": "%GlobeButton",
+		"history": "%HistoryButton",
+	}
+	for label: String in cases:
+		var game := _dying_game()
+		var screen := _open_screen(game)
+		screen.get_node(cases[label]).pressed.emit()
+		_end_turn(screen)
+		assert_true(game.populations.is_empty(), "%s: the last population died" % label)
+		assert_eq(screen.get("_tree_screen"), null, "%s: the tree closed" % label)
+		assert_eq(screen.get("_globe_page"), null, "%s: the globe closed" % label)
+		assert_true(not screen.get_node("HistoryPanel").visible, "%s: history closed" % label)
+		assert_true(screen.get_node("Margin").visible, "%s: the map shows" % label)
+		_assert_end_panel(screen, label)
+		screen.free()
+
+
+func test_time_stands_still_after_the_end() -> void:
+	var game := _dying_game()
+	var screen := _open_screen(game)
+	_end_turn(screen)
+	assert_true(game.populations.is_empty(), "the last population died")
+	var turn: int = game.turn
+	var year: String = screen.get_node("%TopBar").get_node("%Turn").text
+	assert_true(not screen.clock_runs(), "the clock stops")
+	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * 3)
+	assert_eq(game.turn, turn)
+	assert_eq(screen.get_node("%TopBar").get_node("%Turn").text, year)
+	screen.free()
+
+
+func test_a_map_screen_opened_on_an_ended_game_shows_the_end_panel() -> void:
+	var game := _dying_game()
+	var first := _open_screen(game)
+	_end_turn(first)
+	first.free()
+	assert_true(game.populations.is_empty(), "the last population died")
+	var screen := _open_screen(game)
+	_assert_end_panel(screen, "opened again")
+	screen.free()
+
+
+func test_the_end_button_and_new_game_wait_a_moment_before_they_take_a_tap() -> void:
+	var game := _dying_game()
+	var screen := _open_screen(game)
+	var root := (Engine.get_main_loop() as SceneTree).root
+	_end_turn(screen)
+	var end_button: Button = screen.get_node("%EndBookButton")
+	assert_true(end_button.disabled, "End: disabled as it shows")
+	await root.get_tree().create_timer(TapGuard.TAP_GUARD_SECONDS + 0.1).timeout
+	assert_true(not end_button.disabled, "End: enabled after the guard")
+	end_button.pressed.emit()
+	var book: Control = root.get_child(root.get_child_count() - 1)
+	var new_game: Button = book.get_node("%NewGameButton")
+	assert_true(new_game.disabled, "New game: disabled as it shows")
+	await root.get_tree().create_timer(TapGuard.TAP_GUARD_SECONDS + 0.1).timeout
+	assert_true(not new_game.disabled, "New game: enabled after the guard")
+	book.free()
+	# The swap to the book queued the map's freeing, and the frames waited on freed it.
+	assert_true(not is_instance_valid(screen), "the map is gone")
+
+
+## A screen freed before the guard is over leaves nothing to fail when the second ends.
+func test_a_screen_freed_inside_the_tap_guard_is_fine() -> void:
+	var game := _dying_game()
+	var screen := _open_screen(game)
+	var root := (Engine.get_main_loop() as SceneTree).root
+	_end_turn(screen)
+	screen.free()
+	await root.get_tree().create_timer(TapGuard.TAP_GUARD_SECONDS + 0.1).timeout
+	assert_true(true, "no error")
 
 
 ## The Spark of Mind ends chapter 1: the turn ends as usual, then the book opens and closes
@@ -111,7 +189,9 @@ func test_a_species_that_evolves_the_spark_of_mind_opens_the_book_at_the_end_of_
 	assert_eq(book.scene_file_path, BOOK_SCREEN_PATH)
 	var pages: Array[Node] = book.get_node("%Pages").get_children()
 	var woke: Array = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))[Book.WOKE]
-	var last_text: String = (pages[-1] as Label).text
+	# New game follows the last paragraph.
+	assert_eq(pages[-1], book.get_node("%NewGameButton"))
+	var last_text: String = (pages[-2] as Label).text
 	assert_true(woke.any(func(line: String) -> bool: return last_text.ends_with(line)), last_text)
 	book.free()
 	screen.free()
@@ -213,6 +293,24 @@ func test_tapping_a_region_tells_which_stats_it_grows_by() -> void:
 
 func _end_turn(screen: Control) -> void:
 	MapClock.run_skip(screen)
+
+
+## A species of one on lands it never fits: it dies out on its next turn.
+func _dying_game() -> RefCounted:
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	game.tree = [_never()]
+	game.unlocked = ["never"] as Array[String]
+	game.populations = {0: 1}
+	return game
+
+
+func _assert_end_panel(screen: Control, label: String) -> void:
+	var game: RefCounted = screen.get("_game")
+	assert_true(screen.get_node("%EndPanel").visible, "%s: the end panel shows" % label)
+	assert_eq(screen.get_child(-1), screen.get_node("%EndPanel"), "%s: on top" % label)
+	assert_eq(screen.get_node("%EndTitle").text, "The %s have died out" % game.species_name, label)
+	assert_true(not screen.get_node("%StoryStrip").visible, "%s: no story strip" % label)
+	assert_true(not screen.get_node("%ChoiceCard").visible, "%s: no choice card" % label)
 
 
 func _open_screen(game: RefCounted) -> Control:
