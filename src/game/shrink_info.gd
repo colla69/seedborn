@@ -6,6 +6,13 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Bond := preload("res://src/game/bond.gd")
+const Decline := preload("res://src/game/decline.gd")
+const EndInfo := preload("res://src/game/end_info.gd")
+
+const EVENT_LINE := (
+	"%s: %s. Too few are born to replace the old."
+	+ " Long lives lose less: Toughness and Hardiness."
+)
 
 
 ## The held regions whose deaths in the current skip exceed their births.
@@ -17,8 +24,9 @@ static func shrinking(game: GameState) -> Array[int]:
 	return found
 
 
-## Empty when the region is not shrinking. Age is left out of the causes: every region
-## has it, and nothing helps against it.
+## Empty when the region is not shrinking. The causes are the losses of decline.gd, so old
+## age is never one: the old whom no birth replaced count for the event that cut the births,
+## or as too few births.
 static func text(game: GameState, region_id: int) -> String:
 	if not game.populations.has(region_id):
 		return ""
@@ -31,14 +39,8 @@ static func text(game: GameState, region_id: int) -> String:
 			% [GameState.grouped(loss), GameState.grouped(GameState.SKIP_YEARS)]
 		),
 	]
-	var deaths: Dictionary = game.last_deaths.get(region_id, {})
-	var causes: Array[String] = []
-	for cause: String in deaths:
-		if cause != GameState.DEATH_AGE and int(deaths[cause]) > 0:
-			causes.append(cause)
-	causes.sort_custom(func(a: String, b: String) -> bool: return deaths[a] > deaths[b])
-	for cause: String in causes:
-		lines.append(_cause_line(game, region_id, cause, deaths[cause]))
+	for cause: Dictionary in game.decline.region_causes(region_id):
+		lines.append(_cause_line(game, region_id, cause["key"], cause["count"]))
 	return "\n".join(lines)
 
 
@@ -59,7 +61,20 @@ static func _loss(game: GameState, region_id: int) -> int:
 
 static func _cause_line(game: GameState, region_id: int, cause: String, count: int) -> String:
 	var number := GameState.grouped(count)
+	if cause.begins_with(Decline.EVENT_PREFIX):
+		var line := EVENT_LINE % [EndInfo.loss_name(game, cause), number]
+		return line if EndInfo.is_global_event(game, cause) else line + " Or move away."
 	match cause:
+		Decline.TOO_FEW_BIRTHS:
+			return (
+				"%s: %s. The land fits them badly (fit %d%%). Evolve: %s"
+				% [
+					EndInfo.loss_name(game, cause),
+					number,
+					game.fit(region_id),
+					heaviest(game, StatScore.GROWTH, region_id)
+				]
+			)
 		GameState.DEATH_HUNGER:
 			return (
 				"Hunger: %s. Too many for the food here (fit %d%%). Move some away, or evolve: %s"
@@ -69,11 +84,6 @@ static func _cause_line(game: GameState, region_id: int, cause: String, count: i
 			return (
 				"Predators: %s. Escape by: %s, or move away."
 				% [number, heaviest(game, StatScore.PREDATOR, region_id)]
-			)
-		GameState.DEATH_EVENTS:
-			return (
-				"Events: %s. Endure by: %s, or move away."
-				% [number, heaviest(game, StatScore.EVENT, region_id)]
 			)
 		GameState.DEATH_RIVALS:
 			return (
@@ -85,4 +95,4 @@ static func _cause_line(game: GameState, region_id: int, cause: String, count: i
 				"Lost on the way here: %s. Moving costs fewer with: %s."
 				% [number, heaviest(game, StatScore.MOVE, region_id)]
 			)
-	return "%s: %s." % [cause.capitalize(), number]
+	return "%s: %s." % [EndInfo.loss_name(game, cause), number]

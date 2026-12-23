@@ -216,9 +216,9 @@ func show_answer(region_id: int) -> void:
 	_answer.add_child(_why_label(answer["summary"]))
 	_answer.add_child(_fit_card(answer))
 	for cause: Dictionary in answer["causes"]:
-		var words: String = Happening.CAUSE_WORDS[cause["cause"]]
-		var named := words.left(1).to_upper() + words.substr(1)
-		_answer.add_child(_wrapped_label("%s: %s" % [named, GameState.grouped(cause["count"])]))
+		_answer.add_child(
+			_wrapped_label("%s: %s" % [cause["name"], GameState.grouped(cause["count"])])
+		)
 	if not answer["helps"].is_empty():
 		_answer.add_child(_heading(HELP_HEADING))
 		for line: Dictionary in answer["helps"]:

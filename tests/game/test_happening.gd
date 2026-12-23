@@ -8,6 +8,7 @@ const StatScore := preload("res://src/game/stat_score.gd")
 const Bond := preload("res://src/game/bond.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Decline := preload("res://src/game/decline.gd")
 
 const ORDER: Array[String] = ["now", "why", "coming", "do"]
 
@@ -182,6 +183,9 @@ func test_an_answer_tells_the_fit_the_heaviest_stats_and_the_causes() -> void:
 			GameState.DEATH_AGE: 90,
 		}
 	}
+	game.decline.last_losses = {
+		region: {GameState.DEATH_HUNGER: 180, GameState.DEATH_RIVALS: 60, "event:quake": 90}
+	}
 	var answer := Happening.answer(game, region)
 	assert_eq(answer["fit"], game.fit(region))
 	assert_eq(answer["growth_fit"], GameState.GROWTH_FIT)
@@ -198,16 +202,49 @@ func test_an_answer_tells_the_fit_the_heaviest_stats_and_the_causes() -> void:
 			reached.append(Bond.rival_stats(game, index)[stat["id"]])
 		assert_eq(stat["max"], reached.max(), str(stat))
 	var causes: Array = answer["causes"].map(
-		func(cause: Dictionary) -> Array: return [cause["cause"], cause["count"]]
+		func(cause: Dictionary) -> Array: return [cause["cause"], cause["name"], cause["count"]]
 	)
 	assert_eq(
 		causes,
 		[
-			[GameState.DEATH_HUNGER, 180],
-			[GameState.DEATH_AGE, 90],
-			[GameState.DEATH_RIVALS, 60],
+			[GameState.DEATH_HUNGER, "Hunger", 180],
+			["event:quake", "Quake", 90],
+			[GameState.DEATH_RIVALS, "Fights with rivals", 60],
 		]
 	)
+
+
+## The owner, 23 Dec 2026: a region shrinking because an event cuts its births read
+## "shrinks: old age". Its loss under age is the event's.
+func test_a_region_shrinking_under_an_event_names_the_event_in_its_line_and_answer() -> void:
+	var game := _game_of_seed_42()
+	var region := _held(game)
+	game.last_births = {region: 900}
+	game.last_deaths = {region: {GameState.DEATH_AGE: 5100, GameState.DEATH_HUNGER: 0}}
+	game.decline.last_losses = {region: {"event:ice_age": 4200}}
+	game.last_population_change = -4200
+	var line: Dictionary = _section(game, "why")["lines"][0]
+	assert_eq(line["text"], "%s shrinks: Ice Age." % _name(game, region))
+	assert_eq(line["why"], "4,200 lost to the Ice Age, and 900 were born.")
+	var answer := Happening.answer(game, region)
+	assert_eq(answer["title"], "%s: Ice Age" % _name(game, region))
+	assert_eq(
+		answer["causes"].map(func(cause: Dictionary) -> String: return cause["name"]), ["Ice Age"]
+	)
+	for text: String in [line["text"], line["why"], answer["title"], str(answer["causes"])]:
+		assert_true(not text.contains("old age"), text)
+
+
+func test_a_region_shrinking_without_an_event_reads_too_few_births() -> void:
+	var game := _game_of_seed_42()
+	var region := _held(game)
+	game.last_births = {region: 100}
+	game.last_deaths = {region: {GameState.DEATH_AGE: 1300}}
+	game.decline.last_losses = {region: {Decline.TOO_FEW_BIRTHS: 1200}}
+	game.last_population_change = -1200
+	var line: Dictionary = _section(game, "why")["lines"][0]
+	assert_eq(line["text"], "%s shrinks: too few births." % _name(game, region))
+	assert_eq(line["why"], "1,200 lost to too few births, and 100 were born.")
 
 
 func test_an_answer_helps_with_traits_that_lift_the_fit_and_a_better_neighbour() -> void:
@@ -280,6 +317,7 @@ func _starve(game: RefCounted, region_id: int, deaths: int) -> void:
 	var old_age := deaths * 10
 	game.last_births = {region_id: old_age}
 	game.last_deaths = {region_id: {GameState.DEATH_HUNGER: deaths, GameState.DEATH_AGE: old_age}}
+	game.decline.last_losses = {region_id: {GameState.DEATH_HUNGER: deaths}}
 	game.last_population_change = -deaths
 
 

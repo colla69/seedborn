@@ -19,6 +19,8 @@ const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Bond := preload("res://src/game/bond.gd")
+const Decline := preload("res://src/game/decline.gd")
+const EndInfo := preload("res://src/game/end_info.gd")
 
 const URGENT := "urgent"
 const WARNING := "warning"
@@ -33,16 +35,6 @@ const ANSWER_STATS := 3
 const WAY_OUT_TRAIT := TraitCatalog.SPARK_NAME
 ## The question of How it works whose row opens the Map guide; its answer is empty.
 const MARKS_QUESTION := "What do the marks on the map mean?"
-
-## Cause of death → the words a "why" line uses for it.
-const CAUSE_WORDS := {
-	GameState.DEATH_HUNGER: "hunger",
-	GameState.DEATH_EVENTS: "an event",
-	GameState.DEATH_PREDATORS: "predators",
-	GameState.DEATH_RIVALS: "rivals",
-	GameState.DEATH_AGE: "old age",
-	GameState.DEATH_TRAVEL: "travel",
-}
 
 
 ## The sections in page order, as {"id", "title", "lines"}; a section without lines is
@@ -175,8 +167,8 @@ static func _rival_answer() -> String:
 ## "fit", "growth_fit", "stats", "causes", "helps"}. "stats" holds the ANSWER_STATS stats
 ## the land weighs most for growth, each {"id", "name", "short", "color", "value", "max"}:
 ## "value" is the species' own, "max" the highest of the species and the rivals in this
-## game, at least TraitStats.BASE. "causes" holds the deaths of the last step, as
-## {"cause", "count"}, biggest first. "helps" holds lines as sections() has.
+## game, at least TraitStats.BASE. "causes" holds the losses of decline.gd in the last step,
+## as {"cause", "name", "count"}, biggest first. "helps" holds lines as sections() has.
 static func answer(game: RefCounted, region_id: int) -> Dictionary:
 	var names := TurnHint.biome_names()
 	var deaths: Dictionary = game.last_deaths.get(region_id, {})
@@ -195,7 +187,7 @@ static func answer(game: RefCounted, region_id: int) -> Dictionary:
 		"fit": game.fit(region_id),
 		"growth_fit": GameState.GROWTH_FIT,
 		"stats": _answer_stats(game, region_id),
-		"causes": _causes(deaths),
+		"causes": _causes(game, region_id),
 		"helps": helps,
 	}
 
@@ -207,7 +199,7 @@ static func _state(game: RefCounted, region_id: int, change: int) -> String:
 		var rival: int = game.rival_at(region_id)
 		return "free" if rival < 0 else "the %s live here" % game.rivals[rival]["name"]
 	if change < 0:
-		return CAUSE_WORDS[_main_cause(game.last_deaths.get(region_id, {}))]
+		return _words(game, _main_cause(game, region_id)["key"])
 	return "growing" if change > 0 else "steady"
 
 
@@ -248,17 +240,11 @@ static func _stats_of_all(game: RefCounted, species: Dictionary) -> Array[Dictio
 	return all
 
 
-static func _causes(deaths: Dictionary) -> Array[Dictionary]:
+static func _causes(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	var causes: Array[Dictionary] = []
-	for cause: String in CAUSE_WORDS:
-		if deaths.get(cause, 0) > 0:
-			causes.append({"cause": cause, "count": deaths[cause], "order": causes.size()})
-	causes.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			if a["count"] != b["count"]:
-				return a["count"] > b["count"]
-			return a["order"] < b["order"]
-	)
+	for loss: Dictionary in game.decline.region_causes(region_id):
+		var key: String = loss["key"]
+		causes.append({"cause": key, "name": EndInfo.loss_name(game, key), "count": loss["count"]})
 	return causes
 
 
@@ -359,7 +345,7 @@ static func _why_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]
 			died += count
 		var born: int = game.last_births.get(region_id, 0)
 		if born != died:
-			changes.append({"region_id": region_id, "born": born, "died": died, "deaths": deaths})
+			changes.append({"region_id": region_id, "born": born, "died": died})
 	changes.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
 			var a_change := absi(a["born"] - a["died"])
@@ -390,11 +376,12 @@ static func _why_line(game: RefCounted, change: Dictionary, names: Dictionary) -
 			GOOD,
 			target
 		)
-	var cause := _main_cause(change["deaths"])
-	var died: int = change["deaths"][cause]
+	var main := _main_cause(game, region_id)
+	var cause: String = main["key"]
+	var lost: int = main["count"]
 	var why := (
-		"%s died of %s, and %s were born."
-		% [GameState.grouped(died), CAUSE_WORDS[cause], GameState.grouped(change["born"])]
+		"%s %s, and %s were born."
+		% [GameState.grouped(lost), _lost_to(game, cause), GameState.grouped(change["born"])]
 	)
 	if cause == GameState.DEATH_HUNGER:
 		var fit: int = game.fit(region_id)
@@ -404,23 +391,34 @@ static func _why_line(game: RefCounted, change: Dictionary, names: Dictionary) -
 				fit,
 				GameState.grouped(GameState.food(fit)),
 				GameState.grouped(game.populations.get(region_id, 0)),
-				GameState.grouped(died)
+				GameState.grouped(lost)
 			]
 		)
 	var kind := URGENT if cause == GameState.DEATH_HUNGER else WARNING
-	return _line("%s shrinks: %s." % [region, CAUSE_WORDS[cause]], why, kind, target)
+	return _line("%s shrinks: %s." % [region, _words(game, cause)], why, kind, target)
 
 
-## The cause other than age with the most deaths; of equal counts, the first in CAUSE_WORDS.
-## Age counts only when nothing else killed: births replace the old, as in ShrinkInfo.
-static func _main_cause(deaths: Dictionary) -> String:
-	var main := GameState.DEATH_AGE
-	for cause: String in CAUSE_WORDS:
-		if cause == GameState.DEATH_AGE or deaths.get(cause, 0) <= 0:
-			continue
-		if main == GameState.DEATH_AGE or deaths.get(cause, 0) > deaths.get(main, 0):
-			main = cause
-	return main
+## The biggest loss of decline.gd in the region, as {"key", "count"}; too few births when
+## it has none. Old age is never one: births replace the old, as in ShrinkInfo.
+static func _main_cause(game: RefCounted, region_id: int) -> Dictionary:
+	var causes: Array[Dictionary] = game.decline.region_causes(region_id)
+	return causes[0] if not causes.is_empty() else {"key": Decline.TOO_FEW_BIRTHS, "count": 0}
+
+
+## A cause in a line's words: an event by its name, "Ice Age", any other cause in small
+## letters, "too few births".
+static func _words(game: RefCounted, key: String) -> String:
+	var name := EndInfo.loss_name(game, key)
+	return name if key.begins_with(Decline.EVENT_PREFIX) else name.to_lower()
+
+
+## "lost to the Ice Age", "lost to predators", "lost on the way".
+static func _lost_to(game: RefCounted, key: String) -> String:
+	if key == GameState.DEATH_TRAVEL:
+		return _words(game, key)
+	if key.begins_with(Decline.EVENT_PREFIX):
+		return "lost to the %s" % _words(game, key)
+	return "lost to %s" % _words(game, key)
 
 
 ## Every announced event on a held region, then every rival next to a held region.

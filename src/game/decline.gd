@@ -118,6 +118,17 @@ func fall() -> Dictionary:
 	}
 
 
+## The losses of one region in the current skip, as {"key", "count"}, biggest first, equal
+## counts in order of key. Empty for a region without losses.
+func region_causes(region_id: int) -> Array[Dictionary]:
+	var losses: Dictionary = last_losses.get(region_id, {})
+	var causes: Array[Dictionary] = []
+	for key: String in losses:
+		causes.append({"key": key, "count": losses[key]})
+	causes.sort_custom(_bigger)
+	return causes
+
+
 static func _bigger(a: Dictionary, b: Dictionary) -> bool:
 	if a["count"] != b["count"]:
 		return a["count"] > b["count"]
