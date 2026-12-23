@@ -94,3 +94,48 @@ func test_every_value_is_drawn_also_when_it_is_not_used() -> void:
 	var body := CreatureForm.of(SEED, planet, [BODY])
 	assert_eq(body.eyes, drop.eyes)
 	assert_eq(body.contents, drop.contents)
+
+
+func test_every_handwritten_body_trait_has_a_known_look() -> void:
+	var words: Dictionary = _json("res://data/trait_words.json")
+	var part_ids: Array = words["parts"]["body"].map(
+		func(part: Dictionary) -> String: return part["id"]
+	)
+	var materials: Array = words["materials"].map(
+		func(material: Variant) -> String:
+			return material["id"] if material is Dictionary else material
+	)
+	var looks := CreatureForm.looks()
+	for entry: Dictionary in _json("res://data/traits.json"):
+		if entry["kind"] != "body":
+			continue
+		var id: String = entry["id"]
+		assert_true(looks.has(id), "%s has no entry in creature_looks.json" % id)
+		var look: Dictionary = looks.get(id, {})
+		assert_true(part_ids.has(look.get("part", "")), "%s: unknown part" % id)
+		assert_true(materials.has(look.get("material", "")), "%s: unknown material" % id)
+	assert_eq(looks["jelly_body"]["part"], "hide")
+	assert_eq(looks["glass_frame"]["part"], "hide")
+
+
+func test_only_giant_growth_grows_a_quarter_larger() -> void:
+	var planet := PlanetGenerator.generate(SEED, true)
+	var giant := {"id": "giant_growth", "kind": "body", "tier": 3}
+	var sturdy := {"id": "sturdy_frame", "kind": "body", "tier": 1}
+	assert_eq(CreatureForm.of(SEED, planet, [BODY]).size_percent, 100)
+	assert_eq(CreatureForm.of(SEED, planet, [sturdy]).size_percent, 110)
+	assert_eq(CreatureForm.of(SEED, planet, [giant]).size_percent, 125)
+	assert_eq(CreatureForm.of(SEED, planet, [giant, sturdy]).size_percent, 125)
+	assert_eq(CreatureForm.of(SEED, planet, [sturdy, giant]).size_percent, 125)
+	for id: String in CreatureForm.looks():
+		var size: int = int(CreatureForm.looks()[id].get("size", CreatureForm.NORMAL_SIZE))
+		if id == "giant_growth":
+			assert_eq(size, 125)
+		elif id == "sturdy_frame":
+			assert_eq(size, 110)
+		else:
+			assert_eq(size, CreatureForm.NORMAL_SIZE, id)
+
+
+func _json(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))

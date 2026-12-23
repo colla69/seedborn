@@ -20,7 +20,11 @@ const WIDTH := 330.0
 const CENTRE_X := 165.0
 const GROUND_Y := 250.0
 ## The places a plan gives to the parts.
-const PLACES: Array[String] = ["legs", "back", "tail", "flanks", "head", "eyes", "belly", "skin"]
+## "pairs" holds the pairs of limbs at the front that a second limb part takes, two spots
+## for each pair.
+const PLACES: Array[String] = [
+	"legs", "pairs", "back", "tail", "flanks", "head", "eyes", "belly", "skin"
+]
 ## The plan that floats over water; the others stand on land.
 const FLOATING_PLAN := "bell"
 ## How far a part's tones lean toward the skin, so the creature looks like one animal.
@@ -38,12 +42,20 @@ const GRADIENT_MIDDLE := 0.45
 const CURVE_STEPS := 6
 const MARK_SEED := 77
 const MOUTH_WIDTH := 2.6
+## A limb reaches the ground along its direction, but never at less than this slope, and
+## never longer than this many times its size; under a plan that floats it trails shorter.
+const LIMB_MIN_SLOPE := 0.35
+const LIMB_MAX_REACH := 12.0
+const LIMB_TRAIL := 0.75
+const WINGS := "wings"
 
 ## The trunk of each bare plan, the sketch's PLANS without their parts. "spine" is a tube
 ## of [x, y, radius]; "dome" is [x, y, rx, ry]. "range" is the top and bottom of the
 ## gradient, "box" the area of the brush marks, "mouth" [x, y, width], "core" the faint
 ## glow of the drop in the chest [x, y, radius], "shade" the width of the shadow.
-## A place holds [x, y, size, direction, 1 when it is on the far side].
+## A place holds [x, y, size, direction, 1 when it is on the far side]. A plan with
+## "wing_lift" [from x, to x, height] lifts its front half off the ground when it grows
+## wings.
 const PLANS := {
 	"walker":
 	{
@@ -72,6 +84,15 @@ const PLANS := {
 				[220, 184, 12, PI / 2, 0],
 				[136, 184, 10, PI / 2, 1],
 				[234, 180, 10, PI / 2, 1]
+			],
+			"pairs":
+			[
+				[250, 172, 9, 1.3, 0],
+				[258, 166, 8, 1.3, 1],
+				[178, 190, 9, PI / 2, 0],
+				[190, 186, 8, PI / 2, 1],
+				[262, 158, 7, 0.9, 0],
+				[270, 154, 6, 0.9, 1]
 			],
 			"back": [[166, 143, 46, -PI / 2, 0]],
 			"tail": [[34, 214, 8, PI, 0]],
@@ -111,6 +132,7 @@ const PLANS := {
 		"mouth": [281, 122, 13],
 		"core": [172, 218, 14],
 		"shade": 110,
+		"wing_lift": [120, 250, 44],
 		"places":
 		{
 			"legs":
@@ -131,6 +153,15 @@ const PLANS := {
 				[184, 226, 6, PI / 2, 1],
 				[208, 226, 6, PI / 2, 1],
 				[230, 226, 6, PI / 2, 1]
+			],
+			"pairs":
+			[
+				[236, 180, 6, 1.1, 0],
+				[242, 176, 6, 1.1, 1],
+				[240, 156, 5, 0.8, 0],
+				[246, 152, 5, 0.8, 1],
+				[250, 130, 5, 0.6, 0],
+				[256, 126, 5, 0.6, 1]
 			],
 			"back":
 			[
@@ -179,6 +210,15 @@ const PLANS := {
 				[150, 170, 20, 2.57, 1],
 				[180, 170, 20, 0.57, 1]
 			],
+			"pairs":
+			[
+				[158, 204, 16, 1.95, 0],
+				[172, 204, 16, 1.19, 0],
+				[132, 196, 14, 2.4, 0],
+				[198, 196, 14, 0.74, 0],
+				[140, 162, 13, 2.8, 1],
+				[190, 162, 13, 0.34, 1]
+			],
 			"back": [[165, 166, 58, -PI / 2, 0]],
 			"tail": [[165, 214, 10, PI / 2, 0]],
 			"flanks":
@@ -209,6 +249,15 @@ const PLANS := {
 				[128, 128, 8, PI / 2, 1],
 				[165, 128, 8, PI / 2, 1],
 				[202, 128, 8, PI / 2, 1]
+			],
+			"pairs":
+			[
+				[100, 120, 7, 2.3, 0],
+				[230, 120, 7, 0.84, 0],
+				[120, 138, 6, 1.9, 0],
+				[210, 138, 6, 1.24, 0],
+				[92, 108, 6, 2.6, 1],
+				[238, 108, 6, 0.54, 1]
 			],
 			"back": [[165, 92, 53, -PI / 2, 0]],
 			"tail": [[165, 214, 8, PI / 2, 0]],
@@ -273,6 +322,8 @@ var _drop_palette: Dictionary
 var _marks := SeedRng.new(SeedRng.derive(MARK_SEED, "creature_marks"))
 var _axis_from := Vector2.ZERO
 var _axis_to := Vector2.ZERO
+var _size: float
+var _trunk := PackedVector2Array()
 
 
 func _init(form: RefCounted) -> void:
@@ -280,6 +331,7 @@ func _init(form: RefCounted) -> void:
 	_plan = PLANS[form.plan]
 	_thickness = form.thickness / 100.0
 	_length = form.length / 100.0
+	_size = form.size_percent / 100.0
 	_drop_palette = CreaturePalettes.for_drop(form.planet)
 	var gradient: Array = _plan["range"]
 	_axis_from = at(Vector2(150, gradient[0]))
@@ -317,6 +369,21 @@ func dome(x: float, y: float, rx: float, ry: float, peak: float = 0.0) -> Packed
 	return dome_outline(base.x, base.y, rx * _length, ry * _thickness, peak)
 
 
+## The outline of the trunk, before any lift or growth.
+func trunk_outline() -> PackedVector2Array:
+	return _trunk
+
+
+## How far a limb from spot reaches along its direction to reach the ground.
+func limb_reach(spot: Dictionary) -> float:
+	var start: Vector2 = spot["at"]
+	var size: float = spot["size"]
+	var length := (GROUND_Y - start.y) / maxf(sin(float(spot["dir"])), LIMB_MIN_SLOPE)
+	if _form.plan == FLOATING_PLAN:
+		length *= LIMB_TRAIL
+	return clampf(length, size * 2.0, size * LIMB_MAX_REACH)
+
+
 ## Paints outline as a part: a gradient of tones from light at the top to dark at the
 ## bottom, mark_count brush marks inside box, a rim of light on the top left and of shade
 ## on the bottom right.
@@ -339,6 +406,7 @@ func _picture() -> Picture:
 	else:
 		_bare_body(picture)
 		_parts(picture)
+		_reshape(picture)
 	return picture
 
 
@@ -350,6 +418,7 @@ func _bare_body(picture: Picture) -> void:
 	else:
 		var shape: Array = _plan["dome"]
 		outline = dome(shape[0], shape[1], shape[2], shape[3])
+	_trunk = outline
 	var box: Array = _plan["box"]
 	var corner := at(Vector2(box[0], box[1]))
 	var far_corner := at(Vector2(box[0] + box[2], box[1] + box[3]))
@@ -367,22 +436,50 @@ func _bare_body(picture: Picture) -> void:
 	picture.body_pivot = Vector2(CENTRE_X, GROUND_Y)
 
 
-## Each part whose drawer is known draws itself in its own tones, leaned toward the skin.
+## Each part whose drawer is known draws itself in its own tones, leaned toward the skin,
+## at the places BodyParts gives it.
 func _parts(picture: Picture) -> void:
 	var skin := _skin()
-	var places := _places()
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
-	for part: Dictionary in _form.parts:
+	for entry: Dictionary in BodyParts.arranged(_form.parts, _places()):
+		var part: Dictionary = entry["part"]
 		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
 		var own := CreaturePalettes.of(part["material"])
 		var palette := skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
-		drawer.call(self, behind, front, places, palette, part)
+		drawer.call(self, behind, front, entry["places"], palette, part)
 	behind.add_shapes(picture.body)
 	picture.body = behind
 	picture.front.add_shapes(front)
+
+
+## Lifts the front half of a plan that bends for wings, then grows the creature by its
+## size from its feet; the ground stays.
+func _reshape(picture: Picture) -> void:
+	var lift: Array = _plan.get("wing_lift", [])
+	var lifts: bool = (
+		not lift.is_empty()
+		and _form.parts.any(func(part: Dictionary) -> bool: return part["part"] == WINGS)
+	)
+	if not lifts and is_equal_approx(_size, 1.0):
+		return
+	var from_x := at(Vector2(lift[0], 0)).x if lifts else 0.0
+	var to_x := at(Vector2(lift[1], 0)).x if lifts else 0.0
+	var height: float = lift[2] if lifts else 0.0
+	var growth := Transform2D(0.0, Vector2(_size, _size), 0.0, Vector2.ZERO)
+	var reshaped := func(point: Vector2) -> Vector2:
+		var raised := point
+		if lifts:
+			raised.y -= height * smoothstep(from_x, to_x, point.x)
+		return picture.body_pivot + growth * (raised - picture.body_pivot)
+	for shapes: RefCounted in [picture.body, picture.core, picture.front]:
+		var moved := PackedVector2Array()
+		for point: Vector2 in shapes.points:
+			moved.append(reshaped.call(point))
+		shapes.points = moved
+	picture.core_pivot = reshaped.call(picture.core_pivot)
 
 
 func _drop(picture: Picture) -> void:
@@ -410,7 +507,7 @@ func _drop(picture: Picture) -> void:
 	picture.core.add_disc(centre, core * 0.5, Color(glow, 0.7), Color(glow, 0.0))
 	picture.core.add_disc(centre, core * 0.24, glow, glow)
 	picture.core.add_disc(centre, core * 0.13, Color("fffdf0"), Color("fffdf0"))
-	var shine := _curve(
+	var shine := curve(
 		centre + Vector2(-rx * 0.62, -ry * 0.3),
 		centre + Vector2(-rx * 0.5, -ry * 0.62),
 		centre + Vector2(-rx * 0.2, -ry * 0.72)
@@ -446,7 +543,7 @@ func _contents(
 				var angle := i * TAU / 9.0
 				var bend := _drop_point(centre, rx, ry, shape, angle + 0.35, 0.5)
 				var tip := _drop_point(centre, rx, ry, shape, angle, 0.86)
-				shapes.add_stroke(_curve(centre, bend, tip), Color(glow, 0.7), 2.4)
+				shapes.add_stroke(curve(centre, bend, tip), Color(glow, 0.7), 2.4)
 		_:
 			for i: int in 5:
 				var angle := (i * TAU - PI / 2) / 5.0
@@ -494,14 +591,14 @@ func _ground(shapes: RefCounted) -> void:
 	for i: int in GROUND_MARKS:
 		var mark_at := Vector2(60 + _fraction(rng) * 205, y - 19 + _fraction(rng) * 38)
 		if water:
-			var wave := _curve(mark_at, mark_at + Vector2(6, -3), mark_at + Vector2(12, 0))
+			var wave := curve(mark_at, mark_at + Vector2(6, -3), mark_at + Vector2(12, 0))
 			shapes.add_stroke(wave, Color(tones[4], 0.5), 2.0)
 		else:
 			var blade := PackedVector2Array(
 				[mark_at, mark_at + Vector2(2, -6), mark_at + Vector2(4, 0)]
 			)
 			shapes.add_stroke(blade, tones[4] if i % 2 else tones[1], 2.0)
-	var shade: float = DROP_SHADE if _form.is_drop else float(_plan["shade"]) * _length
+	var shade: float = DROP_SHADE if _form.is_drop else float(_plan["shade"]) * _length * _size
 	var shadow := PackedVector2Array()
 	for i: int in CreatureShapes.DISC_STEPS:
 		var angle := TAU * i / CreatureShapes.DISC_STEPS
@@ -592,7 +689,7 @@ static func _drawers(kind: String) -> Dictionary:
 
 
 func _mouth(shapes: RefCounted, mouth_at: Vector2, width: float, color: Color) -> void:
-	var line := _curve(
+	var line := curve(
 		mouth_at,
 		mouth_at + Vector2(width * 0.55, width * 0.42),
 		mouth_at + Vector2(width, -width * 0.12)
@@ -626,7 +723,7 @@ func _brush_marks(
 			and Geometry2D.is_point_in_polygon(start + end, outline)
 		)
 		if inside:
-			shapes.add_stroke(_curve(start, start + bend, start + end), Color(tone, alpha), stroke)
+			shapes.add_stroke(curve(start, start + bend, start + end), Color(tone, alpha), stroke)
 
 
 ## A band inside the outline: light where the edge faces the top left, shade where it faces
@@ -706,7 +803,7 @@ static func fan(
 			var dip := (
 				root + Vector2.from_angle(angle - spread / rays / 2) * tip_reach * (1 - frill)
 			)
-			var edge := _curve(last, dip, tip)
+			var edge := curve(last, dip, tip)
 			outline.append_array(edge.slice(1))
 		else:
 			outline.append(tip)
@@ -754,7 +851,7 @@ static func _cap(line: Array[Vector3], i: int, from: float) -> PackedVector2Arra
 	return cap
 
 
-static func _curve(from: Vector2, bend: Vector2, to: Vector2) -> PackedVector2Array:
+static func curve(from: Vector2, bend: Vector2, to: Vector2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for step: int in CURVE_STEPS + 1:
 		var t := float(step) / CURVE_STEPS
