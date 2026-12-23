@@ -49,6 +49,25 @@ test("two fingers pinching together zoom the map out", async ({ page }, info) =>
   await page.screenshot({ path: info.outputPath("map-far.png") });
 });
 
+// Zoomed out until the map rolls up, it draws the whole planet: 2,560 hexes, most with a
+// mark. One call for each took 14,000 calls and made a still frame six times slower than
+// near by, so the map must put each layer into a few calls.
+const MAX_DRAW_CALLS = 400;
+
+test("the whole planet on the map takes few draw calls", async ({ page }, info) => {
+  await openGame(page);
+  const viewport = page.viewportSize();
+  const center = { x: viewport.width / 2, y: viewport.height / 2 };
+  await pinch(page, center, viewport.width * 0.6, viewport.width * 0.24);
+  // The badges draw again once the zoom rests.
+  await page.waitForTimeout(500);
+  const { zoom, draw_calls: calls } = await state(page);
+  info.annotations.push({ type: "draw calls", description: `${calls} at zoom ${zoom}` });
+  console.log(`${info.project.name}: ${calls} draw calls at zoom ${zoom}`);
+  expect(calls).toBeGreaterThan(0);
+  expect(calls).toBeLessThan(MAX_DRAW_CALLS);
+});
+
 test("pinching out past the farthest zoom shows the globe, and pinching in the map", async ({ page }, info) => {
   await openGame(page);
   const viewport = page.viewportSize();

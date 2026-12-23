@@ -91,8 +91,11 @@ static func hexes_in(area: Rect2) -> Array[Dictionary]:
 		var first_row := maxi(0, floori((minf(low.y, high.y) - 1.0) / 1.5))
 		var last_row := mini(RegionMap.rows - 1, ceili((maxf(low.y, high.y) - 1.0) / 1.5))
 		for row: int in range(first_row, last_row + 1):
-			for column: int in range(floori(low.x / SQRT3) - 1, ceili(high.x / SQRT3) + 1):
-				var center := sheet_point(sheet, hex_point(column, row))
+			var first := floori(low.x / SQRT3) - 1
+			var center := sheet_point(sheet, hex_point(first, row))
+			var start := center.x
+			for column: int in range(first, ceili(high.x / SQRT3) + 1):
+				center.x = start + (column - first) * SQRT3
 				if area.has_point(center):
 					var id := row * RegionMap.columns + posmod(column, RegionMap.columns)
 					found.append({"id": id, "center": center})
