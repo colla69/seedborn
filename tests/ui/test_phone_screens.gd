@@ -26,6 +26,7 @@ const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -931,7 +932,24 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 	var screen := Phone.screen_of(phone)
 	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
 	screen.get_node("%UnlockButton").pressed.emit()
-	var moment: Control = screen.get_node("EvolutionMoment")
+	await _assert_moment_fits(screen.get_node("EvolutionMoment"))
+	phone.free()
+
+
+## The moment after a kept mutation lies over the whole map the same way.
+func test_the_evolution_moment_over_the_map_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	game.stay()
+	OfferMutation.offer(game)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%FleeButton").pressed.emit()
+	await _assert_moment_fits(screen.get_node("EvolutionMoment"))
+	phone.free()
+
+
+func _assert_moment_fits(moment: Control) -> void:
 	moment.tap()
 	await Phone.lay_out()
 	var whole := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
@@ -945,7 +963,6 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 			assert_true(not rect.intersects(other), "%s apart from the rest" % part)
 		rects.append(rect)
 	assert_eq(rects[0].size.x, float(Phone.SIZE.x), "the creature as wide as the screen")
-	phone.free()
 
 
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:

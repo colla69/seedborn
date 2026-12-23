@@ -7,6 +7,11 @@ const GameState := preload("res://src/game/game_state.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
 const SplitTests := preload("res://tests/game/test_split.gd")
+const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const OfferMutation := preload("res://tests/game/offer_mutation.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 func test_evolving_plays_the_moment_from_the_old_form_to_the_new_one() -> void:
@@ -106,6 +111,105 @@ func test_the_spark_of_mind_and_shedding_play_no_moment() -> void:
 	assert_true(not game.unlocked.has("tusks"), "shed")
 	assert_eq(_moment(screen), null, "shedding")
 	screen.free()
+
+
+func test_keeping_a_mutation_plays_the_moment_over_the_map() -> void:
+	var game := _offered()
+	var id: String = game.mutation.pending
+	var trait_name: String = game.tree_index.entry(game.tree, id)["name"]
+	var before := _part_ids(CreatureForm.of_game(game))
+	var screen := _open_map(game)
+	screen.get_node("%FleeButton").pressed.emit()
+	assert_true(game.unlocked.has(id), "kept")
+	var moment := _moment(screen)
+	assert_true(moment != null, "the moment plays")
+	assert_eq(_part_ids(moment.before_form), before, "the form without the trait")
+	assert_eq(_part_ids(moment.after_form), before + ([id] as Array[String]), "and with it")
+	assert_eq((moment.get_node("TraitName") as Label).text, trait_name)
+	assert_eq(moment.get_index(), screen.get_child_count() - 1, "above everything")
+	assert_true(not screen.get_node("Margin").visible, "the map hides under it")
+	_close(moment)
+	assert_true(screen.get_node("Margin").visible, "the map shows again")
+	assert_true(not screen.get_node("%ChoiceCard").visible, "the answer is given")
+	screen.free()
+
+
+func test_letting_a_mutation_go_and_an_event_answer_play_no_moment() -> void:
+	var game := _offered()
+	var screen := _open_map(game)
+	screen.get_node("%StayButton").pressed.emit()
+	assert_true(not game.mutation.waits(game), "let go")
+	assert_eq(_moment(screen), null, "letting go")
+	screen.free()
+	game = OpenMap.all_open(ChoiceGame.new_game())
+	screen = _open_map(game)
+	screen.get_node("%FleeButton").pressed.emit()
+	assert_true(not game.choices.is_empty(), "fled")
+	assert_eq(_moment(screen), null, "an event")
+	screen.free()
+
+
+## Only a waiting mutation reads the creature's form. Some test games hold made-up traits
+## with no look, which CreatureForm cannot read: there, reading it fails the run.
+func test_an_answer_with_no_mutation_reads_no_creature_form() -> void:
+	var game := ChoiceGame.new_game()
+	game.tree = [{"id": "plain", "name": "Plain", "tier": 1, "after": []}]
+	game.unlocked = ["plain"] as Array[String]
+	var screen := _open_map(game)
+	screen.get_node("%StayButton").pressed.emit()
+	assert_true(not game.choices.is_empty(), "stayed")
+	screen.free()
+
+
+func test_the_clock_holds_until_the_moment_over_the_map_closes() -> void:
+	var game := _offered()
+	var turn: int = game.turn
+	var screen := _open_map(game)
+	screen.get_node("%FleeButton").pressed.emit()
+	assert_true(not screen.clock_runs(), "the clock holds during the moment")
+	screen.pass_time(60.0)
+	assert_eq(game.turn, turn, "no years pass")
+	_close(_moment(screen))
+	assert_true(screen.clock_runs(), "the clock runs again")
+	screen.free()
+
+
+func test_the_kept_line_follows_the_moment() -> void:
+	var game := _offered()
+	var screen := _open_map(game)
+	var voice: Node = screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
+	screen.get_node("%FleeButton").pressed.emit()
+	var kept_line: String = game.mutation.passage
+	var said := func() -> bool:
+		return voice._said.any(
+			func(beats: Array) -> bool: return is_same(beats, game.mutation.told)
+		)
+	assert_true(not screen.get_node("%Story").text.contains(kept_line), "not behind the moment")
+	assert_true(not said.call(), "the voice waits for the moment")
+	_close(_moment(screen))
+	assert_true(screen.get_node("%Story").text.contains(kept_line), "the kept line")
+	assert_true(said.call(), "the voice says it")
+	screen.free()
+
+
+## Seed 42 with its volcano answered and a mutation waiting.
+func _offered() -> RefCounted:
+	var game := GameState.new_game(42, true)
+	game.stay()
+	OfferMutation.offer(game)
+	return game
+
+
+func _open_map(game: RefCounted) -> Control:
+	var screen: Control = MapScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
+
+
+func _close(moment: Control) -> void:
+	_click(moment)
+	_click(moment)
 
 
 ## Root, and the trait after it, which the species can evolve.
