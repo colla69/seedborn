@@ -9,6 +9,7 @@ const TieBubble := preload("res://src/game/tie_bubble.gd")
 const TraitTies := preload("res://src/game/trait_ties.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 const LONG_NAME := "Brimstone Smokescreen"
 ## Open with two opposites, closed by a held one, and one with no opposite.
@@ -38,8 +39,8 @@ func test_a_mouse_shows_the_bubble_on_hover_and_hides_it_on_leave() -> void:
 		assert_eq(bubble.mouse_filter, Control.MOUSE_FILTER_IGNORE, "takes no input")
 		var named: Button = screen.get_node("%Canvas/rival_b")
 		if id == "either":
-			var style := named.get_theme_stylebox("normal") as StyleBoxFlat
-			assert_eq(style.border_color, TreeScreen.EXCLUSIVE_COLOR, "the opposite stands out")
+			var style := named.get_theme_stylebox("normal") as TideBox
+			assert_eq(style.line, TreeScreen.EXCLUSIVE_COLOR, "the opposite stands out")
 		_hover(Vector2(2, Phone.SIZE.y - 2))
 		await DragInput.lay_out()
 		assert_eq(screen.bubble_trait(), "", "%s: hides" % id)

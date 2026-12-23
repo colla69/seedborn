@@ -742,7 +742,7 @@ static func _hide(
 	var tier: int = part["tier"]
 	var spot: Dictionary = places["skin"][0]
 	var size: float = spot["size"]
-	var outline: PackedVector2Array = painter.trunk_outline()
+	var outline: PackedVector2Array = painter.trunk
 	var light: Color = palette["light"]
 	var dark: Color = palette["dark"]
 	for cell: Vector2 in Kit.grid(spot, size / 3.5):
@@ -792,7 +792,7 @@ static func _scales(
 	var spot: Dictionary = places["skin"][0]
 	var size: float = spot["size"]
 	var step := size / (3.0 + 1.5 * tier)
-	var outline: PackedVector2Array = painter.trunk_outline()
+	var outline: PackedVector2Array = painter.trunk
 	var shell: Array = palette["shell"]
 	var row_height := step * 0.7
 	var top: float = spot["at"].y - size * 0.8
