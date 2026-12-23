@@ -8,8 +8,10 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const PointFly := preload("res://src/ui/point_fly.gd")
+const DragInput := preload("res://tests/ui/drag_input.gd")
 
 const REGION := 7
+const LOST_FINGER := 3
 
 
 func test_a_tap_on_a_spark_collects_it_and_does_not_open_the_region() -> void:
@@ -63,6 +65,43 @@ func test_the_spark_on_a_phone_sits_in_its_hex_clear_of_the_number_and_fight_ico
 	assert_true(not spark.intersects(board.fight_rect(REGION)), "clear of the fight icon")
 	phone.free()
 	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
+
+
+## The map closes the tree by itself while a finger scrolls it: the finger then falls
+## through to the board, which never sees it lift, and must not block the next tap (#579).
+func test_a_spark_collects_after_the_tree_closes_under_a_finger() -> void:
+	var game := _game_with_spark()
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen: Control = Phone.screen_of(phone)
+	var board: Control = screen.get_node("%Board")
+	screen._open_tree("")
+	await Phone.lay_out()
+	var middle := Vector2(Phone.SIZE) / 2.0
+	DragInput._touch(middle, true, LOST_FINGER, phone)
+	await Phone.lay_out()
+	screen._on_tree_closed()
+	await Phone.lay_out()
+	for step: int in 5:
+		_push_drag(phone, LOST_FINGER, middle + Vector2(0, 10 * (step + 1)), Vector2(0, 10))
+		await Phone.lay_out()
+	DragInput._touch(middle + Vector2(0, 50), false, LOST_FINGER, phone)
+	await Phone.lay_out()
+	var spark: Vector2 = board.get_global_transform() * board.spark_rect(REGION).get_center()
+	assert_true(board.get_global_rect().has_point(spark), "the spark is on the screen: %s" % spark)
+	DragInput._touch(spark, true, DragInput.FINGER, phone)
+	DragInput._touch(spark, false, DragInput.FINGER, phone)
+	await Phone.lay_out()
+	assert_eq(board.sparks, [] as Array[int], "the tap collects the spark")
+	phone.free()
+
+
+func _push_drag(phone: SubViewport, finger: int, at: Vector2, relative: Vector2) -> void:
+	var drag := InputEventScreenDrag.new()
+	drag.index = finger
+	drag.position = at
+	drag.relative = relative
+	phone.push_input(drag, true)
 
 
 func _game_with_spark() -> RefCounted:
