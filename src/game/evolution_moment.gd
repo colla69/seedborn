@@ -32,6 +32,7 @@ const SETTLE_FROM := 0.88
 const MAX_WIDTH := 720.0
 const GAP := 16.0
 
+
 ## A soft disc of light, drawn once. Its alpha and scale move.
 class Light:
 	extends Control
