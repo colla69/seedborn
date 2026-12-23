@@ -9,6 +9,7 @@ const DragInput := preload("res://tests/ui/drag_input.gd")
 const TreeLayout := preload("res://src/game/tree_layout.gd")
 const WideWindow := preload("res://tests/game/wide_window.gd")
 const TreeFocus := preload("res://tests/game/tree_focus.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 const ROOT := "seed_of_life"
 const SEEDS: Array[int] = [7, 27, 42]
@@ -82,8 +83,10 @@ func test_a_tab_opens_its_page_and_its_dot_follows_can_unlock() -> void:
 		var screen := Phone.screen_of(phone)
 		var label := "seed %d" % seed_value
 		var last: int = screen.page_count() - 1
-		assert_eq(_tabs(screen).tab(0).text, "1", label)
-		assert_eq(_tabs(screen).tab(last).text, "Mind", label)
+		assert_eq(_tabs(screen).name_label(0).text, "Tier 1", label)
+		assert_eq(_tabs(screen).name_label(last).text, "Mind", label)
+		assert_eq(_tabs(screen).tab(0).tooltip_text, "Tier 1 of 5", label)
+		assert_eq(_tabs(screen).tab(last).tooltip_text, "Spark of Mind", label)
 		var bar := (screen.get_node("%TopBar") as Control).get_global_rect()
 		for index: int in screen.page_count():
 			var tab_rect: Rect2 = _tabs(screen).tab(index).get_global_rect()
@@ -98,10 +101,10 @@ func test_a_tab_opens_its_page_and_its_dot_follows_can_unlock() -> void:
 			assert_eq(screen.page(), index, "%s: tab %d" % [label, index])
 			_expect_centered(screen, index, label)
 			_expect_a_card_shows(screen, index, label)
-		assert_eq(screen.get_node("%PageLine").text, "Tier 1 of 5", label)
+		_expect_only_open_named(screen, 0, label)
 		screen.go_to_page(last)
 		await Phone.settle()
-		assert_eq(screen.get_node("%PageLine").text, "Spark of Mind", label)
+		_expect_only_open_named(screen, last, label)
 		_expect_dots(screen, game, label)
 		assert_true(_tabs(screen).has_dot(0), "%s: a tier 1 trait to evolve" % label)
 		assert_true(not _tabs(screen).has_dot(last), "%s: the Spark of Mind waits" % label)
@@ -131,7 +134,8 @@ func test_focus_on_opens_the_page_of_its_trait() -> void:
 		var screen := Phone.screen_of(phone)
 		var label := "seed %d: %s" % [seed_value, focus]
 		assert_eq(screen.page(), 2, label)
-		assert_eq(_tabs(screen).tab(2).text, "3", label)
+		assert_eq(_tabs(screen).name_label(2).text, "Tier 3", label)
+		assert_true(_tabs(screen).name_label(2).visible, label)
 		var rect := _card(screen, focus).get_global_rect()
 		var area := _area(screen)
 		var across := rect.position.x >= area.position.x and rect.end.x <= area.end.x
@@ -363,6 +367,70 @@ func _expect_clear_headings(screen: Control, game: RefCounted) -> void:
 				for heading_rect: Rect2 in headings:
 					var label := "%s to %s" % [parent_id, entry["id"]]
 					assert_true(not segment.grow(1).intersects(heading_rect), label)
+
+
+func test_on_a_phone_each_tier_dot_is_a_wide_tap_and_only_the_open_one_is_named() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := _open_phone(game)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var tabs := _tabs(screen)
+	var row := (screen.get_node("%TierTabs") as Control).get_global_rect()
+	for page_index: int in screen.page_count():
+		screen.go_to_page(page_index)
+		await Phone.settle()
+		var label := "page %d" % page_index
+		_expect_only_open_named(screen, page_index, label)
+		assert_true(row.end.x <= Phone.SIZE.x, "%s: the row fits the phone" % label)
+		for index: int in screen.page_count():
+			var tap: Rect2 = tabs.tab(index).get_global_rect()
+			assert_true(tap.size.x >= 80.0, "%s: tab %d is %s wide" % [label, index, tap.size.x])
+			assert_true(tap.size.y >= 88.0, "%s: tab %d high" % [label, index])
+			assert_true(row.encloses(tap), "%s: tab %d inside the row" % [label, index])
+	phone.free()
+
+
+func test_a_tier_with_a_trait_to_evolve_is_gold_open_or_not() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := _open_phone(game)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var tabs := _tabs(screen)
+	assert_true(tabs.has_dot(0), "tier 1 has a trait to evolve")
+	assert_true(not tabs.has_dot(5), "the Spark of Mind waits")
+	var gold := Color("ffd34d")
+	screen.go_to_page(0)
+	await Phone.settle()
+	assert_eq(tabs.ring(0), gold, "open: tier 1's pill has a gold ring")
+	assert_true(tabs.fill(5) != gold, "the Spark of Mind is not gold")
+	screen.go_to_page(1)
+	await Phone.settle()
+	assert_eq(tabs.fill(0), gold, "closed: tier 1 is a gold dot")
+	assert_eq(tabs.ring(1) == gold, tabs.has_dot(1), "open tier 2: gold ring by its dot")
+	phone.free()
+
+
+func test_the_open_tier_is_a_foam_pill() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := _open_phone(game)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var tabs := _tabs(screen)
+	screen.go_to_page(2)
+	await Phone.settle()
+	var palette := PlanetPalette.current()
+	assert_eq(tabs.fill(2), palette["foam"], "the open pill is foam")
+	assert_eq(tabs.name_label(2).get_theme_color("font_color"), palette["background"], "its text")
+	assert_eq(tabs.fill(3), palette["background"], "a closed tier is a dark dot")
+	assert_eq(tabs.ring(3), palette["foam"], "with a foam ring")
+	phone.free()
+
+
+## Only the open tier's pill shows its name.
+func _expect_only_open_named(screen: Control, open: int, label: String) -> void:
+	for index: int in screen.page_count():
+		var name_label: Label = _tabs(screen).name_label(index)
+		assert_eq(name_label.is_visible_in_tree(), index == open, "%s: name %d" % [label, index])
 
 
 ## A tab has its gold dot exactly when its tier has a trait the player can evolve now.

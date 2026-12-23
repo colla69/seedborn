@@ -6,6 +6,7 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 
 ## Each planet colours its biomes its own way, so a tapped hex explains its biome, not the guide.
@@ -46,7 +47,10 @@ func test_every_mark_the_board_draws_has_a_row_in_the_board_color() -> void:
 		assert_true(not _text(row, "Title").is_empty(), "%s has no title" % mark["id"])
 		assert_true(not _text(row, "Line").is_empty(), "%s has no line" % mark["id"])
 		for field: String in mark["swatch"]:
-			assert_eq(row.get_child(0).get(field), mark["swatch"][field], mark["id"] + " " + field)
+			var expected: Variant = mark["swatch"][field]
+			if expected is Color:
+				expected = HexBoard.tinted(expected)
+			assert_eq(row.get_child(0).get(field), expected, mark["id"] + " " + field)
 	assert_true(panel.find_child("Mark_Rival", true, false) != null, "the generic rival row")
 	panel.free()
 
@@ -82,7 +86,8 @@ func test_each_rival_of_the_game_has_a_row_with_its_name_in_its_color() -> void:
 			continue
 		assert_eq(_text(row, "Title"), game_rivals[index]["name"])
 		assert_eq(row.get_child(0).circle, HexBoard.RIVAL_COLORS[index], "rival %d" % index)
-		assert_eq(row.get_child(0).circle_edge, HexBoard.RIVAL_EDGE_COLOR)
+		var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
+		assert_eq(row.get_child(0).circle_edge, edge, "in the planet's background")
 	screen.free()
 
 
@@ -117,10 +122,10 @@ func test_the_panel_is_called_map_guide() -> void:
 func test_the_map_guide_sheet_is_dark_glass() -> void:
 	var panel: Control = LegendPanel.new()
 	var sheet: PanelContainer = panel.find_child("Sheet", true, false)
-	var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_true(style != null, "the sheet has a flat background")
+	var style := sheet.get_theme_stylebox("panel") as TideBox
+	assert_true(style != null, "the sheet has a Tide glass background")
 	if style != null:
-		assert_eq(style.bg_color, PlanetPalette.current()["glass"])
+		assert_eq(style.fill, PlanetPalette.current()["glass"])
 	panel.free()
 
 

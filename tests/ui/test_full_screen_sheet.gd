@@ -8,6 +8,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 ## Each panel of the map screen, and the button that opens it.
 const PANEL_BUTTONS := {
@@ -33,7 +34,7 @@ func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 		assert_eq(panel.modulate.a, 1.0, "%s has faded in" % panel_name)
 		var sheet: Control = panel.get_node("Sheet")
 		assert_true(sheet.is_visible_in_tree(), panel_name)
-		var top := roundi((screen.get_node("%TopBar") as Control).get_global_rect().end.y)
+		var top := roundi((screen.get_node("%ValuesPanel") as Control).get_global_rect().end.y)
 		var area := sheet.get_global_rect()
 		assert_eq(
 			Rect2i(area.position.round(), area.size.round()),
@@ -48,13 +49,12 @@ func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 			Rect2i(0, top, Phone.SIZE.x, Phone.SIZE.y - top),
 			"%s dims the screen below the bar" % panel_name
 		)
-		var style := sheet.get_theme_stylebox("panel") as StyleBoxFlat
-		assert_true(style != null and style.draw_center, "%s has a filled panel" % panel_name)
+		var style := sheet.get_theme_stylebox("panel") as TideBox
+		assert_true(style != null, "%s has a Tide glass panel" % panel_name)
 		if style != null:
-			assert_eq(style.bg_color, PlanetPalette.current()["glass"], panel_name)
-			assert_eq(style.corner_radius_top_left, FullScreenSheet.GLASS_RADIUS, panel_name)
-			assert_eq(style.border_color, FullScreenSheet.GLASS_BORDER, panel_name)
-			assert_eq(style.border_width_top, 1, panel_name)
+			assert_eq(style.fill, PlanetPalette.current()["glass"], panel_name)
+			assert_eq(style.radius, PlanetPalette.PANEL_RADIUS, panel_name)
+			assert_eq(style.line, PlanetPalette.current()["foam"], panel_name)
 		if panel_name == "VoicePanel":
 			_assert_the_voice_controls_are_easy_to_see(sheet)
 		phone.free()

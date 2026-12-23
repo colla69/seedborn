@@ -1,4 +1,4 @@
-# gdlint: disable=max-public-methods
+# gdlint: disable=max-public-methods, max-file-lines
 ## Every screen, on many seeds, as a phone shows it: nothing reaches past the screen,
 ## nothing needs a sideways scroll, every button is big enough to tap. A new screen gets
 ## a test here.
@@ -14,6 +14,7 @@ const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
 
 const Narration := preload("res://src/story/narration.gd")
@@ -270,26 +271,9 @@ func test_the_map_screen_with_its_longest_story_fits_a_phone() -> void:
 		var label := "seed %d, turn %d" % [seed_value, longest_turn]
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.overlaps(screen), [] as Array[String], label)
 		phone.free()
 	assert_true(shown > 0, "no seed told a story")
-
-
-## The info box gives up height only to a long story: on a turn with a short one, or none,
-## it keeps its full height, so the fit above cannot come from shrinking it for everyone.
-func test_the_map_screens_info_box_keeps_its_height_beside_a_short_story() -> void:
-	for turns: int in [0, 1]:
-		var game := GameState.new_game(42, true)
-		for turn: int in turns:
-			ScriptedPlay.play_turn(game)
-		var phone := Phone.open(
-			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		var screen := Phone.screen_of(phone)
-		await Phone.lay_out()
-		var label := "seed 42, turn %d" % turns
-		assert_eq(screen.get_node("%InfoScroll").size.y, screen.INFO_HEIGHT, label)
-		phone.free()
 
 
 ## The first choice of each seed's scripted play, waiting on the map screen: its passage
@@ -315,13 +299,15 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		assert_true(screen.get_node("%ChoiceCard").visible, label)
 		assert_true(not screen.clock_runs(), label)
 		var phone_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
-		for docked: String in ["%ChoiceCard", "%Column/BottomBar"]:
-			var rect := (screen.get_node(docked) as Control).get_global_rect()
-			assert_true(phone_rect.encloses(rect), "%s: %s on screen" % [label, docked])
+		var rect := (screen.get_node("%ChoiceCard") as Control).get_global_rect()
+		assert_true(phone_rect.encloses(rect), "%s: the card on screen" % label)
+		# The card takes the place of the story, the info, the moods and the bottom row.
+		for replaced: String in ["%StoryRow", "%MoodBar", "%BottomBar", "%Board/FindSpeciesButton"]:
+			assert_true(not screen.get_node(replaced).visible, "%s: %s hides" % [label, replaced])
 		assert_true(not (screen.get_node("%ChoiceTitle") as Label).text.is_empty(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.overlaps(screen), [] as Array[String], label)
 		for button: String in ["%FleeButton", "%StayButton"]:
 			assert_true((screen.get_node(button) as Control).size.y >= Phone.MIN_TAP_HEIGHT, label)
 		phone.free()
@@ -354,20 +340,18 @@ func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 	assert_true(banners.get_child_count() > 0, "a warning shows")
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
-	var top_bar: Control = screen.get_node("%BurgerButton").get_parent()
-	var board: Control = screen.get_node("%Board")
-	var board_top: float = board.global_position.y
+	var values: Control = screen.get_node("%ValuesPanel")
+	var rail_left: float = screen.get_node("%Rail").global_position.x
 	for path: String in ["%FightNews", "%EventNews", "%EventBanners"]:
 		var notice: Control = screen.get_node(path)
 		if not notice.visible:
 			continue
 		var rect := notice.get_global_rect()
-		assert_true(
-			rect.position.y >= top_bar.get_global_rect().end.y, "%s under the top bar" % path
-		)
-		assert_true(rect.end.y <= board_top, "%s above the board" % path)
-	var gap: float = board_top - banners.get_global_rect().end.y
-	assert_true(gap <= 8.0, "the board starts under the banners, gap %s" % gap)
+		assert_true(rect.position.y >= values.get_global_rect().end.y, "%s under the values" % path)
+		assert_true(rect.end.x <= rail_left, "%s ends left of the rail" % path)
+	assert_eq(Phone.overlaps(screen), [] as Array[String], "the notices float apart")
+	var clear: Rect2 = screen.get_node("%Board").clear_area
+	assert_true(clear.position.y >= banners.get_global_rect().end.y, "the clear area starts below")
 	var banner: Control = banners.get_child(0)
 	var text: Label = banner.find_child("Text", true, false)
 	assert_eq(text.get_line_count(), 1, "a short event fits one line: %s" % text.text)
@@ -380,7 +364,7 @@ func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 
 
 ## The fullest map screen: after a turn, with two banners, Info on any tapped region.
-## Info keeps its height, so a tap moves neither the board nor the buttons below it.
+## Info grows upward with its text, so a tap moves neither the board nor the buttons below it.
 func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> void:
 	var games: Array[RefCounted] = [_game_with_two_events_on_the_held_region()]
 	for seed_value: int in SEEDS:
@@ -470,14 +454,14 @@ func _assert_the_action_menu_is_readable(screen: Control) -> void:
 	var menu: Control = screen.get_node("%ActionMenu")
 	var choice: Button = screen.get_node("%FightChoice")
 	var info: RichTextLabel = screen.get_node("%Info")
-	var panel := menu.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_true(panel != null, "the menu has a flat panel")
-	assert_eq(panel.bg_color.a, 1.0, "the menu background is opaque")
+	var panel := menu.get_theme_stylebox("panel") as TideBox
+	assert_true(panel != null, "the menu has a Tide glass panel")
+	assert_eq(panel.fill.a, 1.0, "the menu background is opaque")
 	var screen_color: Color = ProjectSettings.get_setting(
 		"rendering/environment/defaults/default_clear_color"
 	)
 	var info_contrast := _contrast(info.get_theme_color("default_color"), screen_color)
-	var behind := _behind_disabled(choice, panel.bg_color)
+	var behind := _behind_disabled(choice, panel.fill)
 	var disabled_contrast := _contrast(
 		behind.blend(choice.get_theme_color("font_disabled_color")), behind
 	)
@@ -496,10 +480,10 @@ static func _gap_between(a: Rect2, b: Rect2) -> float:
 
 ## The color behind a disabled button's text: its own box drawn over the panel.
 static func _behind_disabled(button: Button, panel_color: Color) -> Color:
-	var box := button.get_theme_stylebox("disabled") as StyleBoxFlat
+	var box := button.get_theme_stylebox("disabled") as TideBox
 	if box == null:
 		return panel_color
-	return panel_color.blend(box.bg_color)
+	return panel_color.blend(box.fill)
 
 
 ## The WCAG contrast ratio of two colors, from 1 to 21.
@@ -553,7 +537,8 @@ func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> v
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
 		var board: Control = screen.get_node("%Board")
-		# Zoomed out, the whole test map shows, so every badge does.
+		# Zoomed out, the board fills the screen with the map, so each hex on it shows its
+		# badge.
 		board.zoom_to(0.0, board.size / 2.0)
 		var label := "seed %d" % seed_value
 		var visible := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
@@ -562,6 +547,8 @@ func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> v
 			assert_eq(board.predators[region_id], game.predators[region_id]["count"], label)
 			var badge: Rect2 = board.predator_rect(region_id)
 			assert_true(board.hex_rect(region_id).encloses(badge), "%s: in its hex" % label)
+			if not Rect2(Vector2.ZERO, board.size).encloses(board.hex_rect(region_id)):
+				continue
 			badge.position += board.global_position
 			assert_true(visible.encloses(badge), "%s: badge %s on screen" % [label, badge])
 			shown += 1
@@ -712,8 +699,9 @@ func test_the_map_screen_with_the_burger_menu_open_fits_a_phone() -> void:
 	var menu: Control = screen.get_node("%BurgerMenu")
 	assert_true(menu.visible, "open")
 	assert_eq(Phone.problems(phone), [] as Array[String])
-	var bar: Control = screen.get_node("Margin/Column/TopBar")
-	assert_true(menu.get_global_rect().position.y >= bar.get_global_rect().end.y, "below the bar")
+	var burger: Rect2 = screen.get_node("%BurgerButton").get_global_rect()
+	assert_true(menu.get_global_rect().end.x <= burger.position.x, "beside its button")
+	assert_true(not menu.get_global_rect().intersects(burger), "not on its button")
 	phone.free()
 
 
@@ -784,9 +772,10 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	var list := scroll.get_child(0)
-	assert_eq(list.get_child_count(), 9, "the description and eight stats")
-	assert_eq(list.get_child(0).name, &"About", "the description over the stats")
-	for row: Node in list.get_children().slice(1, 9):
+	assert_eq(list.get_child_count(), 10, "the picture, the description and eight stats")
+	assert_eq(list.get_child(0).name, &"Creature", "the picture on top")
+	assert_eq(list.get_child(1).name, &"About", "the description over the stats")
+	for row: Node in list.get_children().slice(2, 10):
 		var value: Control = row.find_child("Value", true, false)
 		var stat_name: Control = row.find_child("Name", true, false)
 		assert_true(
@@ -833,6 +822,8 @@ func test_the_map_screens_speed_and_mood_buttons_fit_a_phone_and_the_old_ones_ar
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
+	# Seed 42 opens on a choice, whose card hides the speeds and the moods.
+	screen.get_node("%StayButton").pressed.emit()
 	await Phone.lay_out()
 	for gone: String in ["EndTurnButton", "SkipVoiceButton", "SpreadChoice", "MoveChoice"]:
 		assert_eq(screen.find_child(gone, true, false), null, "%s is gone" % gone)
@@ -869,12 +860,19 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	var screen := Phone.screen_of(phone)
 	var scroll: ScrollContainer = screen.get_node("%BookScroll")
 	assert_true(scroll.get_v_scroll_bar().max_value > scroll.size.y, "the book scrolls")
+	var new_game: Control = screen.get_node("%NewGameButton")
+	# Pages starts at the top of the scroll as the book opens.
+	assert_true(new_game.position.y >= scroll.size.y, "New game lies below the visible part")
 	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
 	await Phone.lay_out()
 	var label := "seed %d, %d words" % [longest.world_seed, longest_words]
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-	assert_true(screen.get_node("%NewGameButton").is_visible_in_tree(), label)
+	assert_true(new_game.is_visible_in_tree(), label)
+	assert_true(
+		scroll.get_global_rect().encloses(new_game.get_global_rect()),
+		"%s: New game shows at the end" % label
+	)
 	phone.free()
 
 
@@ -915,6 +913,38 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 		assert_true(unscrolled, "seed %d: the conditions need scrolling" % seed_value)
 		await _expect_fit_scrolled_to_both_ends(phone, scroll)
 		phone.free()
+
+
+## The moment after an evolve: the creature, the trait's name and "Tap to continue" lie on
+## the screen, apart from each other.
+func test_the_evolution_moment_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	game.evolution_points = 100
+	var id := ""
+	for entry: Dictionary in game.tree:
+		if id == "" and game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
+			id = entry["id"]
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
+	screen.get_node("%UnlockButton").pressed.emit()
+	(screen.get_node("%SheetColumn")._burst as Tween).custom_step(10.0)
+	var moment: Control = screen.get_node("EvolutionMoment")
+	moment.tap()
+	await Phone.lay_out()
+	var whole := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
+	assert_eq(moment.get_global_rect(), whole, "the whole screen")
+	var rects: Array[Rect2] = []
+	for part: String in ["Stage", "TraitName", "Hint"]:
+		var rect := (moment.get_node(part) as Control).get_global_rect()
+		assert_true(whole.encloses(rect), "%s on the screen: %s" % [part, rect])
+		assert_true(rect.size.x > 0.0 and rect.size.y > 0.0, part)
+		for other: Rect2 in rects:
+			assert_true(not rect.intersects(other), "%s apart from the rest" % part)
+		rects.append(rect)
+	assert_eq(rects[0].size.x, float(Phone.SIZE.x), "the creature as wide as the screen")
+	phone.free()
 
 
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:

@@ -44,13 +44,14 @@ func test_the_info_area_has_no_idle_hint_before_a_tap() -> void:
 ## 11 Dec 2026).
 func test_the_notifications_sit_between_the_top_bar_and_the_board() -> void:
 	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
-	var column: Node = screen.get_node("%Board").get_parent()
-	var top_bar_index: int = screen.get_node("%BurgerButton").get_parent().get_index()
-	var order: Array[String] = ["%FightNews", "%EventNews", "%EventBanners", "%Board"]
+	var stack: Node = screen.get_node("%TopLeft")
+	var values_index: int = screen.get_node("%ValuesPanel").get_index()
+	var order: Array[String] = ["%FightNews", "%EventNews", "%EventBanners"]
 	for step: int in order.size():
 		var node: Node = screen.get_node(order[step])
-		assert_eq(node.get_parent(), column, order[step])
-		assert_eq(node.get_index(), top_bar_index + 1 + step, order[step])
+		assert_eq(node.get_parent(), stack, order[step])
+		assert_eq(node.get_index(), values_index + 1 + step, order[step])
+	assert_eq(screen.get_node("%Board").get_index(), 0, "the board lies under everything")
 	screen.free()
 
 
@@ -174,10 +175,9 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 
 
 ## Five seeds, wild and mild: each takes seconds, and more seeds make the suite slow. A
-## species that dies out ends its game early: the book takes the map's place, and the map
-## leaves the tree, so it plays no more turns.
+## species that dies out ends its game early: the map shows the end panel and plays no
+## more turns.
 func test_screen_plays_twenty_turns_on_five_seeds() -> void:
-	var root := (Engine.get_main_loop() as SceneTree).root
 	for seed_value: int in 5:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var screen := _open_screen(game)
@@ -190,8 +190,8 @@ func test_screen_plays_twenty_turns_on_five_seeds() -> void:
 			for banner: Node in screen.get_node("%EventBanners").get_children():
 				(banner as Button).pressed.emit()
 		if game.populations.is_empty():
-			assert_true(not screen.is_inside_tree(), "seed %d: the map gave way" % seed_value)
-			root.get_child(-1).free()
+			assert_true(screen.get_node("%EndPanel").visible, "seed %d: the end" % seed_value)
+			assert_true(not screen.clock_runs(), "seed %d: time stops" % seed_value)
 		else:
 			assert_eq(game.turn, 21)
 		screen.free()

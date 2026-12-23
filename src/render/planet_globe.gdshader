@@ -108,9 +108,33 @@ void vertex() {
 	VERTEX = here * radius;
 }
 
+bool same_color(vec3 a, vec3 b) {
+	vec3 apart = a - b;
+	return dot(apart, apart) < SAME_COLOR * SAME_COLOR;
+}
+
 // The colour with the most say among the sea hexes, or among the land hexes. Hexes of one
 // colour add up, which rounds the borders. The runner-up blends in over a narrow edge.
 vec3 strongest(vec4 hexes[NEAR], float says[NEAR], float say, bool of_sea) {
+	// Away from borders all hexes share one colour. Comparing every pair there too cost
+	// most of the globe's frame time.
+	vec3 only = vec3(0.0);
+	bool found = false;
+	bool mixed = false;
+	for (int i = 0; i < NEAR; i++) {
+		if ((hexes[i].a < sea_level) != of_sea) {
+			continue;
+		}
+		if (!found) {
+			only = hexes[i].rgb;
+			found = true;
+		} else if (!same_color(only, hexes[i].rgb)) {
+			mixed = true;
+		}
+	}
+	if (!mixed) {
+		return only;
+	}
 	vec3 first = vec3(0.0);
 	vec3 second = vec3(0.0);
 	float first_say = 0.0;
@@ -122,7 +146,7 @@ vec3 strongest(vec4 hexes[NEAR], float says[NEAR], float say, bool of_sea) {
 		float total = 0.0;
 		bool counted = false;
 		for (int j = 0; j < NEAR; j++) {
-			bool same = (hexes[j].a < sea_level) == of_sea && distance(hexes[i].rgb, hexes[j].rgb) < SAME_COLOR;
+			bool same = (hexes[j].a < sea_level) == of_sea && same_color(hexes[i].rgb, hexes[j].rgb);
 			total += same ? says[j] : 0.0;
 			counted = counted || (same && j < i);
 		}
@@ -180,13 +204,21 @@ vec4 painted(vec3 p) {
 	}
 	float share = land_say / say;
 	float soft = max(fwidth(share), 0.001);
-	vec3 water = strongest(hexes, says, say, true);
-	vec3 ground = strongest(hexes, says, say, false);
-	float foam = past(FOAM_SHARE, soft, share);
-	float outer = past(OUTER_FOAM_FROM, soft, share) * (1.0 - past(OUTER_FOAM_TO, soft, share));
-	water = mix(water, FOAM_COLOR, FOAM_STRENGTH * foam + OUTER_FOAM_STRENGTH * outer);
-	ground = mix(ground, BEACH_COLOR, BEACH_STRENGTH * (1.0 - past(BEACH_SHARE, soft, share)));
-	return vec4(mix(water, ground, past(COAST_SHARE, soft, share)), share);
+	float land = past(COAST_SHARE, soft, share);
+	// Only a pixel on the coastline shows both sides, so the others pick one colour.
+	vec3 water = vec3(0.0);
+	if (land < 1.0) {
+		water = strongest(hexes, says, say, true);
+		float foam = past(FOAM_SHARE, soft, share);
+		float outer = past(OUTER_FOAM_FROM, soft, share) * (1.0 - past(OUTER_FOAM_TO, soft, share));
+		water = mix(water, FOAM_COLOR, FOAM_STRENGTH * foam + OUTER_FOAM_STRENGTH * outer);
+	}
+	vec3 ground = vec3(0.0);
+	if (land > 0.0) {
+		ground = strongest(hexes, says, say, false);
+		ground = mix(ground, BEACH_COLOR, BEACH_STRENGTH * (1.0 - past(BEACH_SHARE, soft, share)));
+	}
+	return vec4(mix(water, ground, land), share);
 }
 
 void fragment() {

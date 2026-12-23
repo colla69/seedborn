@@ -4,7 +4,11 @@
 // in HexBoard.BIOME_COLORS, and any other index gets a plain soft noise in greys.
 // A pattern's shade picks a tone in bands, blended softly over TONE_BLEND between them, and
 // fades into the base tone as the board zooms out. No pattern draws a line inside a biome.
+// While the board rolls up into the planet, the fills bend as bend.gdshaderinc says, after
+// the pattern is laid out on the flat board.
 shader_type canvas_item;
+
+#include "res://src/render/bend.gdshaderinc"
 
 // BiomePalettes.MAX_TONES: the tones per biome in palettes.
 const int TONES = 5;
@@ -22,10 +26,9 @@ uniform vec2 biome_offsets[11];
 uniform vec4 palettes[55];
 // Seconds that waves and lava have moved. The board stops it while the game is paused.
 uniform float flow_time = 0.0;
-// The board's pan in board pixels, so the pattern moves with the hexes.
-uniform vec2 view_offset = vec2(0.0);
-// The board's hex radius in pixels, so the pattern grows with the hexes when they zoom.
-uniform float zoom_radius = 1.0;
+// The point of the map's plane, in hex radii, that the board draws the fills around. The
+// fills are drawn in hex radii, so the pattern moves and grows with the hexes.
+uniform vec2 anchor = vec2(0.0);
 // From 0 to 1, how strong the pattern shows: the board fades it in as it zooms closer.
 uniform float detail = 1.0;
 
@@ -33,7 +36,10 @@ uniform float detail = 1.0;
 varying vec2 board_position;
 
 void vertex() {
-	board_position = (VERTEX + view_offset) / zoom_radius;
+	board_position = VERTEX + anchor;
+	float z;
+	VERTEX = bend_vertex(VERTEX, MODEL_MATRIX, z);
+	bend_z = z;
 }
 
 float hash(vec2 p) {
@@ -169,5 +175,5 @@ void fragment() {
 	int biome = clamp(int(UV.x + 0.5), 0, 10);
 	vec2 p = board_position / PATTERN_SIZE + biome_offsets[biome];
 	vec3 tone = banded_tone(biome, shade(biome, p, flow_time), p);
-	COLOR = vec4(mix(COLOR.rgb, tone, detail), COLOR.a);
+	COLOR = bend_shade(vec4(mix(COLOR.rgb, tone, detail), COLOR.a), bend_z);
 }

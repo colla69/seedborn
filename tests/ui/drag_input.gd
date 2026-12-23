@@ -23,9 +23,10 @@ static func tap(at: Vector2) -> void:
 
 ## Drags from one point to another in STEPS steps, one per frame, then lifts the finger.
 ## One per frame, as on a phone: the content moves under the finger only at a frame's end.
-static func drag(from: Vector2, to: Vector2, finger: int = FINGER) -> void:
+## into is the viewport that gets the finger, such as a Phone; unset, the root window.
+static func drag(from: Vector2, to: Vector2, finger: int = FINGER, into: Viewport = null) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	_touch(from, true, finger)
+	_touch(from, true, finger, into)
 	var velocity := (to - from) / (STEPS * STEP_SECONDS)
 	for step: int in range(1, STEPS + 1):
 		var event := InputEventScreenDrag.new()
@@ -33,7 +34,7 @@ static func drag(from: Vector2, to: Vector2, finger: int = FINGER) -> void:
 		event.position = from.lerp(to, step / float(STEPS))
 		event.relative = (to - from) / STEPS
 		event.velocity = velocity
-		_push(event)
+		_push(event, into)
 		var motion := InputEventMouseMotion.new()
 		motion.device = InputEvent.DEVICE_ID_EMULATION
 		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
@@ -41,9 +42,9 @@ static func drag(from: Vector2, to: Vector2, finger: int = FINGER) -> void:
 		motion.global_position = event.position
 		motion.relative = event.relative
 		motion.velocity = velocity
-		_push(motion)
+		_push(motion, into)
 		await tree.process_frame
-	_touch(to, false, finger)
+	_touch(to, false, finger, into)
 
 
 ## A short fast drag: two steps in two frames, then the finger lifts.
@@ -68,12 +69,12 @@ static func press_and_lose(at: Vector2, finger: int) -> void:
 	await (Engine.get_main_loop() as SceneTree).process_frame
 
 
-static func _touch(at: Vector2, pressed: bool, finger: int = FINGER) -> void:
+static func _touch(at: Vector2, pressed: bool, finger: int = FINGER, into: Viewport = null) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = finger
 	event.position = at
 	event.pressed = pressed
-	_push(event)
+	_push(event, into)
 	# Godot sends a touch to the buttons as an emulated mouse click too.
 	var click := InputEventMouseButton.new()
 	click.device = InputEvent.DEVICE_ID_EMULATION
@@ -81,9 +82,10 @@ static func _touch(at: Vector2, pressed: bool, finger: int = FINGER) -> void:
 	click.position = at
 	click.global_position = at
 	click.pressed = pressed
-	_push(click)
+	_push(click, into)
 
 
-static func _push(event: InputEvent) -> void:
+static func _push(event: InputEvent, into: Viewport = null) -> void:
+	var viewport: Viewport = into if into != null else (Engine.get_main_loop() as SceneTree).root
 	# In local coordinates: the headless window is smaller than the viewport it stretches.
-	(Engine.get_main_loop() as SceneTree).root.push_input(event, true)
+	viewport.push_input(event, true)

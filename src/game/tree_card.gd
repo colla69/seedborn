@@ -10,7 +10,7 @@
 ##   card.setup(entry)
 ##   card.show_card({
 ##   	"ties": TraitTies.card_lines(game, id), "look": look, "fill": fill,
-##   	"medallion": medallion_color, "glow": Color.TRANSPARENT, "shut": false,
+##   	"medallion": medallion_color, "shut": false,
 ##   	"border": TreeCard.NO_BORDER, "top": TreeCard.Top.COST, "cost": game.cost(id),
 ##   	"cost_color": Color.BLACK, "ground": opens_ground, "drift": fading,
 ##   })
@@ -26,10 +26,12 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 ## Half the width of a phone, so a page shows its tier and a strip of the next ones.
 const SIZE := Vector2(360, 128)
-const CORNER := 18
+## Half the height: fully round ends.
+const CORNER := 64
 ## The theme type variation of a card.
 const THEME_TYPE := &"SmallButton"
 const MEDALLION_SIZE := 72.0
@@ -79,21 +81,13 @@ const CHECK_WIDTH := 4.0
 const MARK_SIZE := 26.0
 const MARK_GAP := 4.0
 const STRIKE_WIDTH := 3.0
-const SHADOW_COLOR := Color(0, 0, 0, 0.45)
-const SHADOW_SIZE := 6
-const SHADOW_OFFSET := Vector2(0, 4)
-const GLOW_SIZE := 10
-const GLOW_ALPHA := 0.35
-## The thin lighter line along the top edge.
-const SHINE_WIDTH := 2
-const SHINE_LIGHTEN := 0.25
 ## The marks, in their order from the gem leftwards.
 const MARK_NAMES: Array[String] = ["Ground", "Rare", "Drift"]
 ## The "border" of show_card when the card shows only its look's outline.
 const NO_BORDER := {"width": 0, "color": Color.TRANSPARENT}
 ## The keys of show_card's value that each part of the card shows.
 const TIE_KEYS: Array[String] = ["ties"]
-const LOOK_KEYS: Array[String] = ["look", "fill", "medallion", "glow", "shut"]
+const LOOK_KEYS: Array[String] = ["look", "fill", "medallion", "shut"]
 const BORDER_KEYS: Array[String] = ["border"]
 const TOP_KEYS: Array[String] = ["top", "cost", "cost_color"]
 const MARK_KEYS: Array[String] = ["ground", "drift"]
@@ -117,7 +111,7 @@ var _tie_text_color := Color.WHITE
 ## What show_card showed last.
 var _shown := {}
 ## The look's outline, kept so that show_border can bring it back.
-var _outline := {"outline": Color.TRANSPARENT, "outline_width": 0, "fill": Color.TRANSPARENT}
+var _outline := {"outline": Color.TRANSPARENT, "outline_width": 0}
 var _border := NO_BORDER
 
 
@@ -161,8 +155,8 @@ func setup(entry: Dictionary) -> void:
 	_lay_out()
 
 
-## Everything the card shows: "ties" as for show_ties, "look", "fill", "medallion", "glow"
-## and "shut" as for show_look, "border" as {"width", "color"} for show_border, "top",
+## Everything the card shows: "ties" as for show_ties, "look", "fill", "medallion" and
+## "shut" as for show_look, "border" as {"width", "color"} for show_border, "top",
 ## "cost" and "cost_color" as for show_top, and "ground" and "drift" as for show_marks.
 ## Does nothing when it equals the value shown last, and else applies only the parts that
 ## differ.
@@ -173,7 +167,7 @@ func show_card(shown: Dictionary) -> void:
 	if _differs(shown, TIE_KEYS):
 		show_ties(shown["ties"])
 	if _differs(shown, LOOK_KEYS):
-		show_look(shown["look"], shown["fill"], shown["medallion"], shown["glow"], shown["shut"])
+		show_look(shown["look"], shown["fill"], shown["medallion"], shown["shut"])
 	if _differs(shown, BORDER_KEYS):
 		show_border(shown["border"]["width"], shown["border"]["color"])
 	if _differs(shown, TOP_KEYS):
@@ -183,28 +177,20 @@ func show_card(shown: Dictionary) -> void:
 	_shown = shown
 
 
-## The card's state: look holds "fill", "text", "outline" and "outline_width"; glow, when
-## not transparent, shines around the card; struck draws a line through the name.
-func show_look(look: Dictionary, fill: Color, medallion: Color, glow: Color, struck: bool) -> void:
+## The card's state: look holds "fill", "text", "outline" and "outline_width", the line of
+## the card's Tide glass box; struck draws a line through the name.
+func show_look(look: Dictionary, fill: Color, medallion: Color, struck: bool) -> void:
 	_medallion_color = medallion
 	_strike_color = look["text"]
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.set_corner_radius_all(CORNER)
+	var style := TideBox.new()
+	style.setup(fill, Color.TRANSPARENT, CORNER)
 	style.content_margin_left = TEXT_LEFT
 	style.content_margin_right = TEXT_RIGHT
 	var name_top := _name_top()
 	style.content_margin_top = name_top
 	style.content_margin_bottom = SIZE.y - name_top - NAME_HEIGHT
-	_outline = {"outline": look["outline"], "outline_width": look["outline_width"], "fill": fill}
+	_outline = {"outline": look["outline"], "outline_width": look["outline_width"]}
 	_apply_border(style)
-	style.shadow_color = SHADOW_COLOR
-	style.shadow_size = SHADOW_SIZE
-	style.shadow_offset = SHADOW_OFFSET
-	if glow.a > 0.0:
-		style.shadow_color = Color(glow, GLOW_ALPHA)
-		style.shadow_size = GLOW_SIZE
-		style.shadow_offset = Vector2.ZERO
 	for style_name: String in ["normal", "hover", "pressed", "focus"]:
 		add_theme_stylebox_override(style_name, style)
 	for color_name: String in [
@@ -225,7 +211,7 @@ func show_look(look: Dictionary, fill: Color, medallion: Color, glow: Color, str
 func show_border(width: int, color: Color) -> void:
 	_border = {"width": width, "color": color}
 	if has_theme_stylebox_override("normal"):
-		_apply_border(get_theme_stylebox("normal") as StyleBoxFlat)
+		_apply_border(get_theme_stylebox("normal") as TideBox)
 
 
 ## The tie line, as from TraitTies.card_lines: at most two lines.
@@ -310,19 +296,15 @@ func _differs(shown: Dictionary, keys: Array[String]) -> bool:
 	return false
 
 
-## The border, or else the look's outline, which is a thin lighter line along the top edge
-## when the look has none.
-func _apply_border(style: StyleBoxFlat) -> void:
-	if int(_border["width"]) > 0:
-		style.set_border_width_all(_border["width"])
-		style.border_color = _border["color"]
-		return
-	var outline: int = _outline["outline_width"]
-	style.set_border_width_all(outline)
-	style.border_color = _outline["outline"]
-	if outline == 0:
-		style.border_width_top = SHINE_WIDTH
-		style.border_color = (_outline["fill"] as Color).lightened(SHINE_LIGHTEN)
+## The border, or else the look's outline.
+func _apply_border(style: TideBox) -> void:
+	var line := _border if int(_border["width"]) > 0 else _outline_border()
+	style.line_width = line["width"]
+	style.line = line["color"]
+
+
+func _outline_border() -> Dictionary:
+	return {"width": _outline["outline_width"], "color": _outline["outline"]}
 
 
 func _color_ties() -> void:
@@ -359,7 +341,7 @@ func _lay_out() -> void:
 		var tie: Label = get_node(tie_name)
 		tie.position = Vector2(TEXT_LEFT, y)
 		y += TIE_HEIGHT
-	var style := get_theme_stylebox("normal") as StyleBoxFlat
+	var style := get_theme_stylebox("normal") as TideBox
 	if has_theme_stylebox_override("normal") and style != null:
 		var name_top := _name_top()
 		style.content_margin_top = name_top
@@ -418,7 +400,7 @@ func _new_tie(tie_name: String) -> Label:
 
 func _name_font() -> FontVariation:
 	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
+	font.base_font = PlanetPalette.THEME.default_font
 	font.spacing_glyph = NAME_GLYPH_SPACING
 	return font
 
@@ -426,7 +408,7 @@ func _name_font() -> FontVariation:
 ## The theme's font with narrower spaces, so three changes fit one line of a card.
 func _stats_font() -> FontVariation:
 	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
+	font.base_font = PlanetPalette.THEME.default_font
 	font.spacing_space = STATS_SPACE_SPACING
 	return font
 
@@ -460,7 +442,7 @@ func _draw_top(gem: Control) -> void:
 	match _top:
 		Top.COST:
 			TraitCard.draw_diamond(gem, center, gem.size / 2, _kind_color)
-			var font := ThemeDB.fallback_font
+			var font := PlanetPalette.THEME.default_font
 			var baseline := Vector2(0, center.y + font.get_ascent(GEM_FONT_SIZE) / 2 - 2)
 			gem.draw_string(
 				font,

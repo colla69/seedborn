@@ -15,7 +15,7 @@ const PINCH_STEPS := 80
 
 
 ## The player pinches out past the farthest zoom: the globe shows the hex that was in the
-## board's center, at the size where its face covers the board's width. Halfway through
+## board's center, at the scale the far map has. Halfway through
 ## the pinch the board shows through; further on it has faded out.
 func test_the_globe_grows_out_of_the_far_map() -> void:
 	var phone := _open_phone()
@@ -34,8 +34,10 @@ func test_the_globe_grows_out_of_the_far_map() -> void:
 		MapPlane.hex_at(globe.facing_spot()), centered, "the hex in the middle faces the player"
 	)
 	await Phone.lay_out()
-	var covered := 2.0 * _face_radius(globe) / board.size.x
-	assert_true(absf(covered - 1.0) < 0.05, "the face covers %.3f of the board's width" % covered)
+	# The flat map's scale: its width wraps once around the face.
+	var flat: float = board.min_radius() * MapPlane.map_width() / TAU
+	var share := _face_radius(globe) / flat
+	assert_true(absf(share - 1.0) < 0.05, "the face is %.3f of the flat map's scale" % share)
 
 	_pinch(phone, middle, 0.9)
 	assert_true(

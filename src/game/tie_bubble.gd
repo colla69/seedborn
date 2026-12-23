@@ -12,10 +12,6 @@ const FONT_SIZE := 20
 const MAX_WIDTH := 480.0
 const PADDING := 14
 const GAP := 8.0
-const CORNER := 12
-const FILL := Color("1c2129")
-const BORDER_COLOR := Color("ff9f43")
-const BORDER_WIDTH := 2
 const TEXT_COLOR := Color("f1f2f6")
 
 var _words := ""
@@ -25,13 +21,8 @@ var _width := 0.0
 func _init() -> void:
 	name = "TieBubble"
 	visible = false
+	# The panel is the theme's shared glass.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = FILL
-	style.border_color = BORDER_COLOR
-	style.set_border_width_all(BORDER_WIDTH)
-	style.set_corner_radius_all(CORNER)
-	add_theme_stylebox_override("panel", style)
 
 
 ## Shows the text over the card, both rects in the coordinates of the bubble's parent.

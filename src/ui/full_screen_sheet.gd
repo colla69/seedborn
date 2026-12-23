@@ -1,6 +1,6 @@
-## A popup of very dark glass over the screen below its top bar, with a title and a Close
-## button at the top. A light dim lies behind it, and a tap on the dim closes the popup as
-## Close does. The popup is never wider than MAX_WIDTH and stays centred on a wider window.
+## A popup of very dark glass over the screen below its top bar, with a title and an X at
+## the top right. A light dim lies behind it, and a tap on the dim closes the popup as the
+## X does. The popup is never wider than MAX_WIDTH and stays centred on a wider window.
 ## A panel fills the returned column below the title row. keep_below() lets the panels
 ## start below the bar, so the bar stays visible and its buttons work while one is open.
 ##
@@ -11,15 +11,12 @@
 ##   FullScreenSheet.fade_in(self)
 extends RefCounted
 
+const CloseButton := preload("res://src/ui/close_button.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
-const CLOSE_WIDTH := 136
-const GLASS_RADIUS := 16
-const GLASS_BORDER := Color(1, 1, 1, 0.12)
-const GLASS_BORDER_WIDTH := 1
 const DIM := Color(0, 0, 0, 0.35)
 ## The gap between the popup and the edges of the area below the top bar.
 const GAP := 16
@@ -30,6 +27,9 @@ const MARGIN_TOP := 16
 const MARGIN_SIDE := 24
 const MARGIN_BOTTOM := 32
 const SEPARATION := 16
+## The room around the text of strip_glass(): left and right, then above and below.
+const STRIP_SIDE := 16
+const STRIP_TOP := 8
 
 
 ## Adds a popup named "Sheet" to panel, with a title row, and returns the column inside it.
@@ -101,24 +101,37 @@ static func fade_in(panel: Control) -> void:
 
 
 ## Moves the top of each cover, a control that fills the screen, to the bottom of bar, now
-## and whenever the bar changes its size or place.
+## and whenever the bar changes its size or place, also when a container around it moves.
 static func keep_below(bar: Control, covers: Array[Control]) -> void:
 	var fit := func() -> void:
 		for cover: Control in covers:
 			var top := cover.get_parent_control().get_global_rect().position.y
-			cover.offset_top = bar.get_global_rect().end.y - top
-	bar.item_rect_changed.connect(fit)
+			# Only a change is written, so a cover that moves its siblings cannot refit forever.
+			var offset := bar.get_global_rect().end.y - top
+			if cover.offset_top != offset:
+				cover.offset_top = offset
+	var moving := bar
+	while moving != null:
+		moving.item_rect_changed.connect(fit)
+		moving = moving.get_parent_control()
 	fit.call()
 
 
-static func glass() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	# Very dark glass in the planet's colour: almost opaque, with the screen beneath only
-	# just showing through.
-	style.bg_color = PlanetPalette.current()["glass"]
-	style.set_corner_radius_all(GLASS_RADIUS)
-	style.border_color = GLASS_BORDER
-	style.set_border_width_all(GLASS_BORDER_WIDTH)
+## Very dark glass in the planet's colour with its foam lines: almost opaque, with the
+## screen beneath only just showing through.
+static func glass() -> StyleBox:
+	var palette := PlanetPalette.current()
+	return PlanetPalette.box(palette["glass"], palette["foam"], PlanetPalette.PANEL_RADIUS, 0)
+
+
+## glass() for a thin strip of text, such as the map's story line: STRIP_SIDE of room
+## left and right of the text, STRIP_TOP above and below.
+static func strip_glass() -> StyleBox:
+	var style := glass()
+	style.content_margin_left = STRIP_SIDE
+	style.content_margin_right = STRIP_SIDE
+	style.content_margin_top = STRIP_TOP
+	style.content_margin_bottom = STRIP_TOP
 	return style
 
 
@@ -130,10 +143,8 @@ static func _header(title: String, close_name: String, on_close: Callable) -> HB
 	label.theme_type_variation = &"TitleLabel"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(label)
-	var close_button := Button.new()
+	var close_button := CloseButton.new()
 	close_button.name = close_name
-	close_button.text = "Close"
-	close_button.custom_minimum_size = Vector2(CLOSE_WIDTH, ROW_HEIGHT)
 	close_button.pressed.connect(on_close)
 	header.add_child(close_button)
 	return header

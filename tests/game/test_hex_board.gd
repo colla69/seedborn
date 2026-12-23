@@ -159,14 +159,20 @@ func _board_with(biomes: Dictionary) -> Control:
 
 
 func test_the_zoom_stays_within_its_range() -> void:
+	# On the game's map: on the small test map the farthest zoom is the nearest.
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
 	var board := _sized_board(Vector2(672, 700))
 	board.zoom_to(1000.0, Vector2(336, 350))
 	assert_eq(board.zoom_radius, HexBoard.ZOOM_MAX_RADIUS)
 	board.zoom_to(0.01, Vector2(336, 350))
 	assert_eq(board.zoom_radius, board.min_radius())
-	var map_width: float = RegionMap.columns * sqrt(3.0) * board.zoom_radius
-	assert_true(is_equal_approx(map_width, 672.0), "the map is %d px wide" % map_width)
+	var map_width: float = MapPlane.map_width() * board.zoom_radius
+	var map_height: float = MapPlane.sheet_height() * board.zoom_radius
+	var fits_one := is_equal_approx(map_width, 672.0) or is_equal_approx(map_height, 700.0)
+	assert_true(fits_one, "the map is %d × %d px" % [map_width, map_height])
+	assert_true(map_width >= 671.9 and map_height >= 699.9, "and covers the board")
 	board.free()
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 
 
 func test_far_out_the_detail_is_off() -> void:
@@ -198,13 +204,13 @@ func test_the_texture_pattern_stays_on_its_hex_when_zooming() -> void:
 	board.free()
 
 
-## Where the biome shader lays out the pattern for a point on the board.
+## Where the biome shader lays out the pattern for a point on the board: the fills draw
+## in hex radii around the anchor.
 func _pattern_position(board: Control, point: Vector2) -> Vector2:
-	var fills: Control = board.get_child(0)
+	var fills: Node2D = board.get_child(0)
 	var tiles: ShaderMaterial = fills.material
-	var offset: Vector2 = tiles.get_shader_parameter("view_offset")
-	var radius: float = tiles.get_shader_parameter("zoom_radius")
-	return (point + offset) / radius
+	var anchor: Vector2 = tiles.get_shader_parameter("anchor")
+	return fills.transform.affine_inverse() * point + anchor
 
 
 ## The detail fades in with the zoom, over the band around DETAIL_RADIUS, with no step.
@@ -224,7 +230,7 @@ func test_the_detail_fades_in_over_a_band_of_zoom() -> void:
 		var alpha: float = board.detail_alpha()
 		assert_true(alpha > last and alpha < 1.0, "inside the band it grows: %f" % alpha)
 		last = alpha
-	var fills: Control = board.get_child(0)
+	var fills: Node2D = board.get_child(0)
 	assert_true(fills.material != null, "inside the band the texture shows in part")
 	var texture: float = fills.material.get_shader_parameter("detail")
 	assert_eq(texture, last, "as strong as the detail")
@@ -268,17 +274,28 @@ func test_panning_south_past_the_last_row_flips_too() -> void:
 	board.free()
 
 
-func test_the_compass_turns_north_up_with_the_same_hex_in_the_center() -> void:
-	var board := _sized_board(Vector2(672, 700))
-	var middle := board.size / 2.0
-	board.focus(2)
-	board.pan(Vector2(0, 3.0 * board.zoom_radius))
-	assert_true(board.is_flipped(), "flipped past the pole")
-	var shown: int = board.region_at(middle)
-	board.get_node("CompassButton").pressed.emit()
-	assert_true(not board.is_flipped(), "north up again")
-	assert_eq(board.region_at(middle), shown)
-	board.free()
+## At the farthest zoom the board shows the planet at most once across and once down: no
+## region shows twice in full, on a phone and on a wide window.
+func test_far_out_no_region_shows_twice_in_full() -> void:
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
+	for board_size: Vector2 in [Vector2(720, 1280), Vector2(2275, 1280)]:
+		var board := _sized_board(board_size)
+		# From the map's middle row, so the poles lie at the board's top and bottom edges:
+		# past a pole the plane shows the far side, mirrored, which is not a repeat.
+		board.focus(int(RegionMap.ROWS / 2.0) * RegionMap.COLUMNS)
+		board.zoom_to(0.01, board_size / 2.0)
+		assert_eq(board.zoom_radius, board.min_radius(), "at the farthest zoom")
+		var whole := Rect2(Vector2.ZERO, board_size)
+		var radius: float = board.zoom_radius
+		var half := Vector2(sqrt(3.0) / 2.0, 1.0) * radius
+		var seen := {}
+		for hex: Dictionary in board.visible_hexes():
+			var center: Vector2 = hex["center"]
+			if whole.encloses(Rect2(center - half, half * 2.0)):
+				assert_true(not seen.has(hex["id"]), "%s shows %d twice" % [board_size, hex["id"]])
+				seen[hex["id"]] = true
+		board.free()
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 
 
 func test_a_hex_on_a_flipped_view_is_found_where_it_is_drawn() -> void:

@@ -147,7 +147,8 @@ func _add_mark(row_name: String, title: String, line: String, swatch_fields: Dic
 	var swatch := Swatch.new()
 	swatch.ground = _ground
 	for field: String in swatch_fields:
-		swatch.set(field, swatch_fields[field])
+		var value: Variant = swatch_fields[field]
+		swatch.set(field, HexBoard.tinted(value) if value is Color else value)
 	_add_row(row_name, swatch, title, line)
 
 
@@ -207,8 +208,6 @@ class Swatch:
 	var shadow := CLEAR
 	## The dot the board draws far out where the species lives.
 	var dot := CLEAR
-	## The compass needle over the hex, its north half in this color.
-	var compass := CLEAR
 	## The find-species mark over the hex, a dot in a ring, its dot in this color.
 	var find_species := CLEAR
 
@@ -239,13 +238,13 @@ class Swatch:
 			_draw_shared(center, radius)
 		elif circle.a > 0.0:
 			var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.7
-			draw_circle(center, circle_radius, circle)
-			draw_arc(center, circle_radius, 0.0, TAU, 24, circle_edge, HexBoard.EDGE_WIDTH)
+			HexBoard.draw_ringed(self, center, circle_radius, circle, circle_edge)
 			_draw_number(center, roundi(HexBoard.NUMBER_SIZE * 0.8))
 		if badge.a > 0.0:
 			var badge_center := center - Vector2(0, radius * HexBoard.PREDATOR_LIFT)
 			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
-			draw_rect(Rect2(badge_center - half, half * 2.0), badge)
+			var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
+			HexBoard.draw_ringed(self, badge_center, half.x, badge, edge)
 			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
 		if icon != null:
 			var icon_center := center + Vector2(0, radius * HexBoard.PREDATOR_LIFT)
@@ -263,8 +262,6 @@ class Swatch:
 			HexBoard.draw_shrink(self, Rect2(shrink_center - shrink_half, shrink_half * 2.0))
 		if dot.a > 0.0:
 			draw_circle(center, radius * HexBoard.DOT_SIZE, dot)
-		if compass.a > 0.0:
-			HexBoard.CompassButton.draw_needle(self, center, radius * 0.8, true)
 		if find_species.a > 0.0:
 			HexBoard.FindSpeciesButton.draw_mark(self, center, radius * 0.6)
 
@@ -272,17 +269,10 @@ class Swatch:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
 		var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.5
 		var font_size := roundi(HexBoard.NUMBER_SIZE * 0.6)
-		draw_circle(center - shift, circle_radius, circle)
-		draw_circle(center + shift, circle_radius, side_circle)
-		draw_arc(
-			center + shift,
-			circle_radius,
-			0.0,
-			TAU,
-			24,
-			HexBoard.RIVAL_EDGE_COLOR,
-			HexBoard.EDGE_WIDTH
-		)
+		var ring := HexBoard.tinted(HexBoard.POPULATION_RING)
+		var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
+		HexBoard.draw_ringed(self, center - shift, circle_radius, circle, ring)
+		HexBoard.draw_ringed(self, center + shift, circle_radius, side_circle, edge)
 		_draw_number(center - shift, font_size)
 		_draw_number(center + shift, font_size)
 

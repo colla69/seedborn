@@ -41,6 +41,8 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const TierTabs := preload("res://src/game/tier_tabs.gd")
+const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const SHED_TEXT := "Shed"
 const SHED_BACK_TEXT := "Shed: +%d EP back"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
@@ -65,7 +67,6 @@ const BANNER_MARGIN := 6.0
 ## A banner's height: HEADING_HEIGHT less its margins and the room for the first row's gems.
 const BANNER_HEIGHT := HEADING_HEIGHT - TreeCard.GEM_RISE - 2 * BANNER_MARGIN
 const BANNER_FONT_SIZE := 28
-const BANNER_CORNER := 6
 ## The banner over the top of the scroll area, for the band scrolled up past its own.
 const STICKY_NAME := "StickyHeading"
 ## The frame over the scroll area that holds and clips the sticky banner.
@@ -85,11 +86,13 @@ const SIDE_PADDING := 8
 const TRUNK_MARGIN := 2 * LANE_START
 ## The meta of a ScrollContainer that pans both ways, which tests/ui/phone.gd reads.
 const PAN_META := &"pans_both_ways"
-const OPEN_LINE := {"color": Color("9be38a"), "width": 7.0}
-const SHUT_LINE := {"color": Color(1, 1, 1, 0.35), "width": 4.0}
+## The lines between cards are foam, 4 px: a line from a held trait full, a shut one faint.
+const LINE_PX := 4.0
+const OPEN_LINE := {"alpha": 1.0}
+const SHUT_LINE := {"alpha": 0.35}
 ## A line on the path of the tapped trait, and any other line while a trait is tapped.
-const PATH_LINE := {"color": Color.WHITE, "width": 7.0}
-const DIM_LINE := {"color": Color(1, 1, 1, 0.12), "width": 3.0}
+const PATH_LINE := {"alpha": 1.0, "path": true}
+const DIM_LINE := {"alpha": 0.12, "path": false}
 ## A trait off the path of the tapped trait.
 const DIM_MODULATE := Color(1, 1, 1, 0.3)
 ## How far left of a column the lane 0 runs, and how far apart the lanes are at most.
@@ -122,39 +125,19 @@ const CHEMISTRY_COLORS := {
 	"sulfur": Color("a89a2a"),
 }
 const DEFAULT_CHEMISTRY_COLOR := Color("3f8f3a")
-const LOCKED_LOOK := {
-	"fill": Color("252a32"),
-	"outline": Color.TRANSPARENT,
-	"outline_width": 0,
-	"text": Color(1, 1, 1, 0.4),
-}
-## The look of a node in each state. A null fill is the chemistry color. A trait that
-## waits for a region looks like any other locked one. Owned, affordable and locked
-## traits have three fills apart in brightness, so the states read at a glance.
-const LOOKS := {
-	GameState.NodeState.UNLOCKED:
-	{"fill": null, "outline": Color.TRANSPARENT, "outline_width": 0, "text": Color.WHITE},
-	GameState.NodeState.CAN_UNLOCK:
-	{
-		# At least 0.08 brighter than a locked trait, and as far below the darkest owned fill.
-		"fill": Color("3a4556"),
-		"outline": TierTabs.DOT_COLOR,
-		"outline_width": 4,
-		"text": Color.WHITE,
-	},
-	GameState.NodeState.LOCKED: LOCKED_LOOK,
-	GameState.NodeState.NEEDS_REGION: LOCKED_LOOK,
-	GameState.NodeState.CLOSED:
-	{
-		"fill": Color("2a2a2a"),
-		"outline": Color.TRANSPARENT,
-		"outline_width": 0,
-		"text": Color("7a7a7a"),
-	},
-}
+## A card the species has not evolved: the background, a little see-through.
+const OPEN_FILL_ALPHA := 0.7
+## The foam line of a card the species has not evolved, and of a closed one.
+const WAITING_LINE_ALPHA := 0.45
+const LINE_WIDTH := 2
+const CLOSED_TEXT := Color("8f8f8f")
 const SELECTED_BORDER := 4
 
 var _game: RefCounted
+## The app's colours, looked up once when the screen opens.
+var _palette: Dictionary
+## The glass box every band banner shares.
+var _banner_style: StyleBox
 var _selected := ""
 ## Trait id → its button on the canvas.
 var _buttons: Dictionary = {}
@@ -238,9 +221,9 @@ func focus_on(trait_id: String) -> void:
 
 
 func _ready() -> void:
+	_palette = PlanetPalette.current()
 	_years = GameClock.years_kept_on(_game)
-	# The shared bar holds the values and Stats; Back comes first, left of them.
-	%TopBar.move_child(%BackButton, 0)
+	# The scene puts the X after the shared bar's values and Stats, at the far right.
 	%BackButton.pressed.connect(_on_back_pressed)
 	# Last, so it lies above the trait sheet, and below the bar, so Stats closes it again.
 	_species_sheet = SpeciesSheet.new()
@@ -251,11 +234,10 @@ func _ready() -> void:
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
 	_canvas.gui_input.connect(_on_canvas_input)
-	var sheet_style := StyleBoxFlat.new()
-	# Opaque, so the map under the sheet does not show through.
-	sheet_style.bg_color = PlanetPalette.current()["background"]
-	sheet_style.corner_radius_top_left = 24
-	sheet_style.corner_radius_top_right = 24
+	# Opaque like the map's menus, so the map under the sheet does not show through.
+	var sheet_style := PlanetPalette.box(
+		_palette["background"], _palette["foam"], PlanetPalette.PANEL_RADIUS, 0
+	)
 	_sheet.add_theme_stylebox_override("panel", sheet_style)
 	_card.frame = sheet_style
 	_card.link_pressed.connect(_on_node_pressed)
@@ -517,15 +499,36 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_close_sheet()
 
 
-## Evolves the trait and shows it held on the tree at once. The card plays its burst and
-## shows the trait as held when the burst ends. A step that splits the species goes back
-## to the map after the burst, where the split's card waits.
+## Evolves the trait and shows it held on the tree at once. The card plays its burst, then
+## the evolution moment shows the creature change, and the card shows the trait as held
+## when the moment closes. The Spark of Mind, which has its own ending, plays no moment. A
+## step that splits the species goes back to the map after that, where the split's card waits.
 func _on_unlock_pressed() -> void:
+	var before := _form()
 	if not _game.unlock(_selected):
 		return
 	_show_nodes()
 	_unlock_button.visible = false
-	_card.burst().finished.connect(_on_back_pressed if _game.split.waits() else _show_tree)
+	var then := _on_back_pressed if _game.split.waits() else _show_tree
+	var burst := _card.burst()
+	if _selected == TraitCatalog.SPARK_ID:
+		burst.finished.connect(then)
+		return
+	var trait_name := String(_entries[_selected]["name"])
+	burst.finished.connect(_play_moment.bind(before, _form(), trait_name, then))
+
+
+func _form() -> RefCounted:
+	return CreatureForm.of(_game.world_seed, _game.planet, _game.species_traits())
+
+
+func _play_moment(
+	before: RefCounted, after: RefCounted, trait_name: String, then: Callable
+) -> void:
+	var moment := EvolutionMoment.new()
+	add_child(moment)
+	moment.finished.connect(then)
+	moment.play(before, after, trait_name)
 
 
 func _on_shed_pressed() -> void:
@@ -562,7 +565,6 @@ func _build_nodes() -> void:
 ## canvas's children, and at the front, so it lies behind the buttons.
 func _add_heading(kind: String) -> void:
 	var heading := _new_banner()
-	_color_banner(heading, kind)
 	heading.name = "Heading_%s" % kind
 	heading.text = BAND_HEADINGS.get(kind, kind.capitalize())
 	_canvas.add_child(heading, false, Node.INTERNAL_MODE_FRONT)
@@ -596,20 +598,20 @@ func _new_banner() -> Label:
 	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	banner.clip_text = true
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_banner(banner)
 	return banner
 
 
-## The band names stand out from the small text on the map: dark text on the band's colour,
-## or light text on the dark fill of the top bar for a kind without one.
-func _color_banner(banner: Label, kind: String) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = BAND_COLORS.get(kind, PlanetPalette.current()["bar"])
-	style.set_corner_radius_all(BANNER_CORNER)
-	style.content_margin_left = SIDE_PADDING * 2
-	style.content_margin_right = SIDE_PADDING * 2
-	banner.add_theme_stylebox_override("normal", style)
-	var text := BANNER_TEXT_COLOR if BAND_COLORS.has(kind) else Color.WHITE
-	banner.add_theme_color_override("font_color", text)
+## The band names stand out from the small text on the map: foam text on the shared glass.
+func _style_banner(banner: Label) -> void:
+	if _banner_style == null:
+		_banner_style = PlanetPalette.box(
+			_palette["glass"], _palette["foam"], PlanetPalette.PANEL_RADIUS, 0
+		)
+		_banner_style.content_margin_left = SIDE_PADDING * 2
+		_banner_style.content_margin_right = SIDE_PADDING * 2
+	banner.add_theme_stylebox_override("normal", _banner_style)
+	banner.add_theme_color_override("font_color", _palette["foam"])
 
 
 ## Over the scroll area, not in it, so it stays at the top while the map moves under it,
@@ -649,7 +651,6 @@ func _show_sticky_heading() -> void:
 		return
 	var heading: Label = _headings[_sticky_kind]
 	_sticky.text = heading.text
-	_color_banner(_sticky, _sticky_kind)
 	_sticky_clip.position = _scroll.get_global_rect().position - get_global_rect().position
 	_sticky_clip.size = _scroll.size
 	var pushed := minf(0.0, next_top - _scroll.scroll_vertical - HEADING_HEIGHT)
@@ -915,17 +916,14 @@ func _show_nodes() -> void:
 func _show_node(entry: Dictionary) -> void:
 	var id: String = entry["id"]
 	var state: GameState.NodeState = _game.node_state(id)
-	var look: Dictionary = LOOKS[state]
+	var look := look_of(entry, state)
 	var card: TreeCard = _buttons[id]
 	var shut := state == GameState.NodeState.CLOSED
-	var fill: Color = look["fill"] if look["fill"] != null else _chemistry_color()
-	var glow := TierTabs.DOT_COLOR if state == GameState.NodeState.CAN_UNLOCK else Color.TRANSPARENT
 	var shown := {
 		"ties": TraitTies.card_lines(_game, id),
 		"look": look,
-		"fill": fill,
+		"fill": look["fill"],
 		"medallion": _medallion_color(entry, state),
-		"glow": glow,
 		"shut": shut,
 		"border": TreeCard.NO_BORDER,
 		"top": TreeCard.Top.NONE,
@@ -935,7 +933,7 @@ func _show_node(entry: Dictionary) -> void:
 		"drift": _game.drift.warned(id),
 	}
 	if id == _selected:
-		shown["border"] = {"width": SELECTED_BORDER, "color": PlanetPalette.current()["accent"]}
+		shown["border"] = {"width": SELECTED_BORDER, "color": _palette["foam"]}
 	elif _bubble_id != "" and TraitTies.opposites(_game, _bubble_id).has(id):
 		shown["border"] = {"width": EXCLUSIVE_WIDTH, "color": EXCLUSIVE_COLOR}
 	if state == GameState.NodeState.UNLOCKED:
@@ -954,6 +952,51 @@ func _show_node(entry: Dictionary) -> void:
 		card.modulate = DIM_MODULATE
 	elif _game.reshaped_by(id) != "":
 		card.modulate = RESHAPED_MODULATE
+
+
+## The look of a card in the state: "fill", "outline", "outline_width" and "text". A held
+## trait is filled with its band's colour, or the chemistry colour on the seed of life,
+## with a full foam line. Every other trait has the see-through background: an affordable
+## one with a gold line, a locked one or one that waits for a region with a faint foam
+## line, and a closed one with none and grey text.
+func look_of(entry: Dictionary, state: GameState.NodeState) -> Dictionary:
+	var foam: Color = _palette["foam"]
+	var waiting := Color(_palette["background"] as Color, OPEN_FILL_ALPHA)
+	match state:
+		GameState.NodeState.UNLOCKED:
+			var fill: Color = BAND_COLORS.get(entry.get("kind", ""), _chemistry_color())
+			if entry["id"] == _root_id:
+				# Some chemistry colours are mid-tones that no text reads well on.
+				fill = PlanetPalette.readable(_chemistry_color(), PlanetPalette.TEXT_COLOR)
+			return {
+				"fill": fill, "outline": foam, "outline_width": LINE_WIDTH, "text": _text_on(fill)
+			}
+		GameState.NodeState.CAN_UNLOCK:
+			return {
+				"fill": waiting,
+				"outline": TierTabs.DOT_COLOR,
+				"outline_width": SELECTED_BORDER,
+				"text": Color.WHITE,
+			}
+		GameState.NodeState.CLOSED:
+			return {
+				"fill": waiting,
+				"outline": Color.TRANSPARENT,
+				"outline_width": 0,
+				"text": CLOSED_TEXT
+			}
+	return {
+		"fill": waiting,
+		"outline": Color(foam, WAITING_LINE_ALPHA),
+		"outline_width": LINE_WIDTH,
+		"text": Color(1, 1, 1, 0.4),
+	}
+
+
+## Dark text on a light fill and white on a dark one, whichever reads better.
+static func _text_on(fill: Color) -> Color:
+	var dark := PlanetPalette.contrast(fill, BANNER_TEXT_COLOR)
+	return BANNER_TEXT_COLOR if dark >= PlanetPalette.contrast(fill, Color.WHITE) else Color.WHITE
 
 
 ## The band's colour on a trait the species holds or can evolve, grey on any other, and
@@ -1058,12 +1101,12 @@ func _draw_round_polyline(layer: Control, points: PackedVector2Array, line: Dict
 func line_look(parent_id: String, child_id: String) -> Dictionary:
 	var base := _base_line_look(parent_id, child_id)
 	var entry: Dictionary = _entries[child_id]
-	var color: Color = base["color"]
+	var color: Color = _palette["foam"]
 	if Forms.is_fusion(entry):
-		var band: Color = BAND_COLORS.get(entry.get("kind", ""), OPEN_LINE["color"])
-		color = Color(band, color.a)
+		color = BAND_COLORS.get(entry.get("kind", ""), color)
+	color.a = base["alpha"]
 	var dashed: bool = entry.get(TraitCatalog.RESHAPES, "") == parent_id
-	return {"color": color, "width": base["width"], "dashed": dashed}
+	return {"color": color, "width": LINE_PX, "dashed": dashed}
 
 
 func _base_line_look(parent_id: String, child_id: String) -> Dictionary:
