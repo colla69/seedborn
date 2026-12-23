@@ -271,11 +271,10 @@ func pass_time(delta: float) -> void:
 
 ## False while the player paused time, a choice waits for an answer (an event, a meeting,
 ## a split or the attack confirmation), the first-time intro is open, or a phone is held
-## sideways in the web build. No other panel or page holds it, such as the history, the
-## globe or the tree; but a split, made on the tree, holds it at once. A held clock goes on
-## at its old speed once the choice is answered, the intro closes or the phone is upright.
-## Once the species has died out and its skip has ended, the end panel shows and time never
-## runs again. A species that dies at an inner step still lives out its skip to the end.
+## sideways on the web. No other panel or page holds it, such as the history, globe or tree;
+## a split, made on the tree, holds it at once. A held clock goes on at its old speed once
+## that ends. Once the species has died out and its skip has ended, the end panel shows and
+## time never runs again. A species that dies at an inner step still lives out its skip.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED or PhoneUpright.is_sideways() or _end_panel.visible:
 		return false
