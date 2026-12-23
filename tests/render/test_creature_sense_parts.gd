@@ -61,7 +61,9 @@ func test_every_part_draws_inside_the_view_on_every_plan_and_drop() -> void:
 			for part: String in SENSE_PARTS:
 				for tier: int in range(1, 6):
 					var form := _form([_sense(part, tier)], plan, is_drop, tier)
-					var label := "%s %s %s tier %d" % [part, plan, "drop" if is_drop else "body", tier]
+					var label := (
+						"%s %s %s tier %d" % [part, plan, "drop" if is_drop else "body", tier]
+					)
 					var picture := CreaturePainter.paint(form)
 					assert_true(picture.all_points().size() > bare, label + " draws")
 					view.show_form(form)
