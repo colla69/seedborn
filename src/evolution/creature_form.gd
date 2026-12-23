@@ -24,6 +24,7 @@ const LEFT_OUT: Array[String] = ["seed_of_life", TraitCatalog.SPARK_ID]
 ## Trait id → {"part", "material"} for the handwritten traits of data/traits.json, which
 ## have neither.
 const LOOKS_PATH := "res://data/creature_looks.json"
+const NORMAL_SIZE := 100
 
 static var _looks: Variant = null
 
@@ -34,6 +35,9 @@ var thickness: int
 var length: int
 var eyes: String
 var is_drop: bool
+## How large the creature grows, in whole percent: the largest "size" in
+## data/creature_looks.json among its traits.
+var size_percent := NORMAL_SIZE
 ## One entry per trait, in unlock order: id, kind, tier, part, material, fusion. A part or
 ## a material nobody knows is "".
 var parts: Array[Dictionary] = []
@@ -56,6 +60,9 @@ static func of(world_seed: int, planet_value: RefCounted, traits: Array) -> RefC
 	form.eyes = rng.pick(EYES)
 	form.drop = DROPS[form.plan]
 	form.parts = _parts_of(traits)
+	for entry: Dictionary in traits:
+		var look: Dictionary = looks().get(entry["id"], {})
+		form.size_percent = maxi(form.size_percent, int(look.get("size", NORMAL_SIZE)))
 	form.is_drop = not form.parts.any(
 		func(part: Dictionary) -> bool: return part["kind"] == BODY_KIND
 	)
@@ -75,6 +82,7 @@ func on_plan(plan_value: String, drop_value: bool) -> RefCounted:
 	copy.parts = parts.duplicate(true)
 	copy.planet = planet
 	copy.is_drop = drop_value
+	copy.size_percent = size_percent
 	return copy
 
 
