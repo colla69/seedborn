@@ -313,6 +313,11 @@ map at all.
   steps, the detail level fades in, and the globe grows out of the map: it first shows
   at the size and place where its face covers the board as the far map does, then
   follows the pinch. Nothing in the zoom runs on a timer the fingers do not drive.
+- **The map answers the hand at once** (decided 23 Dec 2026, after the owner found the
+  zoom smooth but its felt response late, and the mouse scroll too sensitive). The wheel
+  zooms by how far the player scrolled, so a small nudge on a trackpad zooms a little, and
+  most of the zoom happens right after the scroll. A drag moves the map from the first
+  pixel; a finger that stays close to where it went down still taps.
 - **The flat map rolls up into the planet** (decided 22 Dec 2026, from pictures of a
   prototype in the game). As the player pinches out, the map curves more and more until it
   is a ball, the size and place of the globe that takes over; pinching in unrolls it. It is
