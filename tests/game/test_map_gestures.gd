@@ -26,6 +26,65 @@ func test_a_finger_that_drags_pans_and_does_not_tap() -> void:
 	assert_eq(seen["pans"], [Vector2(40, 0)])
 
 
+## The map moves from the first pixel, not only past DRAG_THRESHOLD (#555).
+func test_a_finger_drag_of_three_px_pans_at_once() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_touch(gestures, 0, Vector2(100, 100), true)
+	_drag(gestures, 0, Vector2(103, 100), Vector2(3, 0))
+	assert_eq(seen["pans"], [Vector2(3, 0)])
+
+
+## Past the threshold the map goes on with the finger, without a jump.
+func test_finger_drags_of_five_px_pan_five_px_each_and_do_not_tap() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_touch(gestures, 0, Vector2(100, 100), true)
+	for step: int in range(1, 4):
+		_drag(gestures, 0, Vector2(100 + 5 * step, 100), Vector2(5, 0))
+	_touch(gestures, 0, Vector2(115, 100), false)
+	assert_eq(seen["pans"], [Vector2(5, 0), Vector2(5, 0), Vector2(5, 0)])
+	assert_eq(seen["taps"], [])
+
+
+func test_a_finger_that_moves_five_px_still_taps_where_it_lifts() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_touch(gestures, 0, Vector2(100, 100), true)
+	_drag(gestures, 0, Vector2(105, 100), Vector2(5, 0))
+	_touch(gestures, 0, Vector2(105, 100), false)
+	assert_eq(seen["taps"], [Vector2(105, 100)])
+
+
+func test_a_finger_that_goes_far_and_comes_back_does_not_tap() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_touch(gestures, 0, Vector2(100, 100), true)
+	_drag(gestures, 0, Vector2(120, 100), Vector2(20, 0))
+	_drag(gestures, 0, Vector2(100, 100), Vector2(-20, 0))
+	_touch(gestures, 0, Vector2(100, 100), false)
+	assert_eq(seen["taps"], [])
+
+
+func test_a_mouse_drag_of_three_px_pans_at_once() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_click(gestures, Vector2(100, 100), true)
+	_move_mouse(gestures, Vector2(103, 100), Vector2(3, 0))
+	assert_eq(seen["pans"], [Vector2(3, 0)])
+
+
+func test_mouse_drags_of_five_px_pan_five_px_each_and_do_not_tap() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_click(gestures, Vector2(100, 100), true)
+	for step: int in range(1, 4):
+		_move_mouse(gestures, Vector2(100 + 5 * step, 100), Vector2(5, 0))
+	_click(gestures, Vector2(115, 100), false)
+	assert_eq(seen["pans"], [Vector2(5, 0), Vector2(5, 0), Vector2(5, 0)])
+	assert_eq(seen["taps"], [])
+
+
 func test_two_fingers_moving_apart_zoom_in() -> void:
 	var gestures := MapGestures.new()
 	var seen := _watch(gestures)
@@ -200,6 +259,21 @@ func _wheel(gestures: RefCounted, button: MouseButton, factor: float = FULL_NOTC
 	wheel.factor = factor
 	wheel.position = Vector2(100, 100)
 	gestures.handle(wheel)
+
+
+func _click(gestures: RefCounted, at: Vector2, down: bool) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = down
+	click.position = at
+	gestures.handle(click)
+
+
+func _move_mouse(gestures: RefCounted, at: Vector2, relative: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.relative = relative
+	gestures.handle(motion)
 
 
 static func _product(factors: Array) -> float:

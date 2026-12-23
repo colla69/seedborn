@@ -1,6 +1,8 @@
 ## Turns touches and the mouse on the map board into pans, zooms and taps.
 ##
 ## One finger drags the map, two pinch it, and a finger that lifts without a drag taps.
+## A drag moves the map from its first event on, so the map answers the hand at once. A
+## press that stays within DRAG_THRESHOLD of where it went down still taps when it lifts.
 ## After a pinch, the map stays still until every finger has lifted.
 ## On a computer the mouse does the same, and its wheel zooms: each wheel event adds its
 ## share of a step to a target zoom, by how far the player scrolled. The zoom eases there
@@ -24,7 +26,8 @@ signal tapped(at: Vector2)
 ## The last finger lifted, or the wheel's glide ended: nothing moves the map any more.
 signal released
 
-## How far, in px, a finger or the mouse moves before a press drags instead of taps.
+## How far, in px, a finger or the mouse may go from where it went down and still tap when
+## it lifts. The map moves with every drag event either way.
 const DRAG_THRESHOLD := 12.0
 ## How much one wheel step zooms.
 const WHEEL_STEP := 1.10
@@ -165,11 +168,10 @@ func _wheel(notch: float, at: Vector2) -> void:
 	_wheel_at = at
 
 
-## One finger or the mouse moved to at, by relative since the last move. Once it has gone
-## DRAG_THRESHOLD from where it went down, it drags the map and lifts without a tap.
+## One finger or the mouse moved to at, by relative since the last move: the map moves by
+## relative at once. Once the press has gone farther than DRAG_THRESHOLD from where it went
+## down, it lifts without a tap, even if it comes back.
 func _drag_to(at: Vector2, relative: Vector2) -> void:
-	if not _dragged and at.distance_to(_press_at) > DRAG_THRESHOLD:
+	if at.distance_to(_press_at) > DRAG_THRESHOLD:
 		_dragged = true
-		relative = at - _press_at
-	if _dragged:
-		panned.emit(relative)
+	panned.emit(relative)
