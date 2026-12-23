@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 ## The game's map, whose rolled-up cover has thousands of hexes.
@@ -36,13 +37,15 @@ func test_the_land_of_the_rolled_up_map_draws_in_strips_each_hex_once() -> void:
 	board.free()
 
 
-## Until a strip of the new cover is drawn, the land drawn before stays where it was.
+## Until a strip of the new cover is drawn, the land drawn before stays where it was. The
+## zoom is off the middle, so the view's middle moves and the old strips must move against
+## it to stay at their place on the plane.
 func test_every_hex_on_the_board_keeps_its_land_while_the_strips_draw() -> void:
 	var board: HexBoard = await _board()
 	var frames := 0
 	while board.land_waiting() > 0 or board.bend() <= 0.0:
 		if board.bend() < 0.3:
-			board.zoom_by(1.0 / 1.015, board.size / 2.0)
+			board.zoom_by(1.0 / 1.015, board.size * Vector2(0.2, 0.3))
 		await _frame()
 		_assert_land_on_board(board, "frame %d" % frames)
 		frames += 1
@@ -117,6 +120,11 @@ func _assert_land_on_board(board: HexBoard, when: String) -> void:
 		if not found:
 			missing += 1
 	assert_eq(missing, 0, "hexes without land at %s" % when)
+	var misplaced := 0
+	for hex: Dictionary in board.land_hexes():
+		if MapPlane.hex_at(board._to_plane(hex["center"])) != hex["id"]:
+			misplaced += 1
+	assert_eq(misplaced, 0, "land off its hex at %s" % when)
 
 
 ## Waits until no strip waits, and one frame more, in which the last strips draw.

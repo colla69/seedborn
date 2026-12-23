@@ -1423,7 +1423,8 @@ func land_hexes() -> Array[Dictionary]:
 	var origin := _to_board(_anchor)
 	var hexes: Array[Dictionary] = []
 	for strip: Dictionary in _land_shown + _land_old:
-		var offset: Vector2 = strip["offset"]
+		# The place comes from the drawn node, so a strip drawn at the wrong place shows.
+		var offset: Vector2 = (strip["nodes"][0] as Node2D).position
 		for hex: Dictionary in strip["hexes"]:
 			var at: Vector2 = hex["at"]
 			hexes.append({"id": hex["id"], "center": origin + (at + offset) * zoom_radius})
