@@ -229,9 +229,10 @@ func focus_on(trait_id: String) -> void:
 func _ready() -> void:
 	_palette = PlanetPalette.current()
 	_years = GameClock.years_kept_on(_game)
-	# The scene puts the X after the shared bar's values and Stats, at the far right.
+	# The scene puts the X after the shared bar's values, at the far right.
 	%BackButton.pressed.connect(_on_back_pressed)
-	# Last, so it lies above the trait sheet, and below the bar, so Stats closes it again.
+	# Last, so it lies above the trait sheet and its dim above the bar: a tap on the bar,
+	# the X included, closes it.
 	_species_sheet = SpeciesSheet.new()
 	add_child(_species_sheet)
 	FullScreenSheet.keep_below(%TopBar, [_species_sheet] as Array[Control])

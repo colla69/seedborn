@@ -88,7 +88,6 @@ theme_override_constants/separation = 8
 [node name="ValuesPanel" type="PanelContainer" parent="Margin/Column/Top/TopLeft"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 0
 
 [node name="TopBar" parent="Margin/Column/Top/TopLeft/ValuesPanel" instance=ExtResource("13_top_bar")]
 unique_name_in_owner = true
@@ -126,6 +125,15 @@ size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
+[node name="BurgerButton" type="Button" parent="Margin/Column/Top/Rail"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+tooltip_text = "Menu"
+icon = ExtResource("9_burger")
+icon_alignment = 1
+expand_icon = true
+
 [node name="HintButton" type="Button" parent="Margin/Column/Top/Rail"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 76)
@@ -150,15 +158,6 @@ grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_hint_dot")
 
-[node name="HistoryButton" type="Button" parent="Margin/Column/Top/Rail"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
-layout_mode = 2
-tooltip_text = "History"
-icon = ExtResource("5_history")
-icon_alignment = 1
-expand_icon = true
-
 [node name="GlobeButton" type="Button" parent="Margin/Column/Top/Rail"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 76)
@@ -174,15 +173,6 @@ custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 tooltip_text = "Map guide"
 icon = ExtResource("8_key")
-icon_alignment = 1
-expand_icon = true
-
-[node name="BurgerButton" type="Button" parent="Margin/Column/Top/Rail"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
-layout_mode = 2
-tooltip_text = "Menu"
-icon = ExtResource("9_burger")
 icon_alignment = 1
 expand_icon = true
 
@@ -387,6 +377,14 @@ theme_type_variation = &"MenuPanel"
 [node name="Entries" type="VBoxContainer" parent="BurgerMenu"]
 layout_mode = 2
 theme_override_constants/separation = 8
+
+[node name="HistoryButton" type="Button" parent="BurgerMenu/Entries"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Book"
+icon = ExtResource("5_history")
+alignment = 0
 
 [node name="IntroButton" type="Button" parent="BurgerMenu/Entries"]
 unique_name_in_owner = true

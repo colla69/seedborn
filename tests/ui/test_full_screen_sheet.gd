@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
@@ -13,7 +14,7 @@ const TideBox := preload("res://src/ui/tide_box.gd")
 ## Each panel of the map screen, and the button that opens it.
 const PANEL_BUTTONS := {
 	"HistoryPanel": "%HistoryButton",
-	"SpeciesSheet": "%TopBar/%StatsButton",
+	"SpeciesSheet": "%TopBar",
 	"VoicePanel": "%VoiceButton",
 	"LegendPanel": "%LegendButton",
 	"IntroPanel": "%IntroButton",
@@ -23,7 +24,7 @@ const SETTINGS_PATH := "user://test_full_screen_sheet_settings.cfg"
 
 
 ## While a panel is open, a popup of dark glass lies below the top bar, a gap away from the
-## screen's edges, over a dim of the whole screen below the bar. The Voice slider has a
+## screen's edges, over a dim of the whole screen, the bar included. The Voice slider has a
 ## visible track across the popup's width, and its switch is as large as a button.
 func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 	var gap := FullScreenSheet.GAP
@@ -43,12 +44,7 @@ func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 		)
 		var dim := panel.get_node("Dim") as ColorRect
 		assert_eq(dim.color, FullScreenSheet.DIM, panel_name)
-		var dimmed := dim.get_global_rect()
-		assert_eq(
-			Rect2i(dimmed.position.round(), dimmed.size.round()),
-			Rect2i(0, top, Phone.SIZE.x, Phone.SIZE.y - top),
-			"%s dims the screen below the bar" % panel_name
-		)
+		_assert_dims_the_whole_screen(dim, panel_name)
 		var style := sheet.get_theme_stylebox("panel") as TideBox
 		assert_true(style != null, "%s has a Tide glass panel" % panel_name)
 		if style != null:
@@ -59,6 +55,22 @@ func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 			_assert_the_voice_controls_are_easy_to_see(sheet)
 		phone.free()
 	DirAccess.remove_absolute(SETTINGS_PATH)
+
+
+## The tree's Species sheet starts a gap below its bar, over a dim of the whole screen.
+func test_the_species_sheet_on_the_tree_dims_the_whole_screen() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%TopBar").stats_pressed.emit()
+	await Phone.lay_out()
+	var panel: Control = screen.get_node("SpeciesSheet")
+	var top := roundi((screen.get_node("%TopBar") as Control).get_global_rect().end.y)
+	var sheet := (panel.get_node("Sheet") as Control).get_global_rect()
+	assert_eq(roundi(sheet.position.y), top + FullScreenSheet.GAP, "a gap below the bar")
+	_assert_dims_the_whole_screen(panel.get_node("Dim"), "the tree's Species sheet")
+	phone.free()
 
 
 ## The headless window is 1280 px wide: the popup keeps to a phone's width in its middle.
@@ -117,7 +129,11 @@ func _open_panel(panel_name: String) -> SubViewport:
 	var screen := Phone.screen_of(phone)
 	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
 	screen.get_node("%StayButton").pressed.emit()
-	screen.get_node(PANEL_BUTTONS[panel_name]).pressed.emit()
+	var opener: Control = screen.get_node(PANEL_BUTTONS[panel_name])
+	if opener.has_signal("stats_pressed"):
+		opener.emit_signal("stats_pressed")
+	else:
+		(opener as Button).pressed.emit()
 	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
 	await Phone.lay_out()
 	return phone
@@ -130,6 +146,15 @@ static func _click(at: Vector2, pressed: bool) -> InputEventMouseButton:
 	click.global_position = at
 	click.pressed = pressed
 	return click
+
+
+func _assert_dims_the_whole_screen(dim: Control, panel_name: String) -> void:
+	var dimmed := dim.get_global_rect()
+	assert_eq(
+		Rect2i(dimmed.position.round(), dimmed.size.round()),
+		Rect2i(Vector2i.ZERO, Phone.SIZE),
+		"%s dims the whole screen" % panel_name
+	)
 
 
 func _assert_the_voice_controls_are_easy_to_see(sheet: Control) -> void:

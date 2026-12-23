@@ -1,9 +1,10 @@
 ## The bar at the top of the map and the tree screens: the year, the evolution points and
-## how the species survives, each after its icon, and the Stats button that opens and
-## closes the Species sheet. A tap on the values counts as a press on Stats. A screen adds
-## its own buttons to the bar, such as Back or History.
+## how the species survives, each after its icon. A tap on the values sends stats_pressed,
+## which opens and closes the Species sheet. A screen adds its own buttons to the bar, such
+## as Back.
 ##
 ##   bar.stats_pressed.connect(_on_stats_pressed)
+##   bar.take_taps_on(%ValuesPanel)
 ##   bar.show_game(game, clock.years_into_skip())
 extends HBoxContainer
 
@@ -14,8 +15,13 @@ const LOSS_COLOR := Color(1, 0.35, 0.3)
 
 
 func _ready() -> void:
-	%StatsButton.pressed.connect(stats_pressed.emit)
-	%Values.gui_input.connect(_on_values_input)
+	take_taps_on(%Values)
+
+
+## A tap on area, such as a panel around the bar, also sends stats_pressed.
+func take_taps_on(area: Control) -> void:
+	area.tooltip_text = %Values.tooltip_text
+	area.gui_input.connect(_on_values_input)
 
 
 ## All three values of game, years_into_skip years into the running skip.

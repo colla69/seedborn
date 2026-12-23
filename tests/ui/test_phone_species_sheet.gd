@@ -17,7 +17,7 @@ func test_the_picture_spans_the_list_and_a_drag_on_it_scrolls_the_sheet() -> voi
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	var list: Control = scroll.get_child(0)

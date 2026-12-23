@@ -11,21 +11,17 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 static var _no_glass: StyleBox
 
 
-## Moves Stats from the top bar to the top of the rail, rounds every rail button, and gives
-## the values and the bars their glass.
+## Rounds every rail button, and gives the values and the bars their glass. The values
+## panel fills the room up to the rail, and the whole panel opens the Species sheet.
 static func dress(top_bar: Control, rail: Control, values: Control, bars: Array[Control]) -> void:
-	var stats: Button = top_bar.get_node("StatsButton")
-	stats.reparent(rail, false)
-	rail.move_child(stats, 0)
-	# Its owner keeps %StatsButton reachable by name from the screen.
-	stats.owner = rail.owner
 	for button: Button in rail.get_children():
 		make_round(button)
-	# The values panel is only as wide as its text.
-	top_bar.get_node("%Turn").text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-	top_bar.get_node("%Survival").autowrap_mode = TextServer.AUTOWRAP_OFF
-	# No room above and below, so the values, the tap target of the Species sheet, are as
-	# tall as the rail's buttons.
+	top_bar.take_taps_on(values)
+	# One line, cut short, so a long text neither widens the panel nor makes it taller.
+	var survival: Label = top_bar.get_node("%Survival")
+	survival.autowrap_mode = TextServer.AUTOWRAP_OFF
+	survival.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# No room above and below, so the values are as tall as the rail's buttons.
 	var values_glass := FullScreenSheet.strip_glass()
 	values_glass.content_margin_top = 0
 	values_glass.content_margin_bottom = 0
@@ -71,11 +67,14 @@ static func fit_scroll(scroll: ScrollContainer, glass: StyleBox, most: float) ->
 	scroll.self_modulate.a = 1.0 if most > 0.0 else 0.0
 
 
-## menu left of the button, top level with it, and kept on the screen.
-static func place_beside(menu: Control, button: Rect2, screen: Rect2) -> void:
+## menu left of the button, its top GAP below the bar, so it leaves the values free, and kept
+## on the screen.
+static func place_beside(menu: Control, button: Control, bar: Control, screen: Control) -> void:
 	menu.reset_size()
-	var top := minf(button.position.y, screen.end.y - menu.size.y)
-	menu.global_position = Vector2(button.position.x - FullScreenSheet.GAP - menu.size.x, top)
+	var below_bar := bar.get_global_rect().end.y + FullScreenSheet.GAP
+	var top := minf(below_bar, screen.get_global_rect().end.y - menu.size.y)
+	var left := button.global_position.x - FullScreenSheet.GAP - menu.size.x
+	menu.global_position = Vector2(left, top)
 
 
 ## A toggle button of a segmented bar, named and labelled from item, added to bar.

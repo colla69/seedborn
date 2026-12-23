@@ -433,6 +433,8 @@ of this section, they win.
   the tree has a visible goal. Expanding is hard on purpose.
 - **The map screen's look** (decided 11 Dec 2026, after the owner played it on a
   computer).
+  - Decided on 23 Dec 2026: the bar fills the top of the screen up to the rail. The menu
+    button stands at the top of the rail, and the book is the first entry of the menu.
   - Notifications float on the map, under the values at the top left (changed on 22 Dec
     2026, when the map took the whole screen): the event banners and the lines about
     events and fights. Each banner is only as tall as its text.
@@ -672,9 +674,11 @@ with an older point of this section, they win.
   species can enter a land at all, the stats decide how well it does there.
 - **What decides a moment is visible.** The top bar shows no stat values. A species
   sheet shows all eight. Changed on 11 Dec 2026: the top bar is visible on every screen,
-  the skill tree included, and has a stats button that opens and closes the species
-  sheet over whatever screen is open, so the player can check the stats while choosing
-  a trait. Each moment shows the two or three stats that weigh most in it side by
+  the skill tree included, so the player can check the stats while choosing a trait.
+  Changed on 23 Dec 2026: the stats button is gone, because a tap on the bar itself
+  opens the species sheet over whatever screen is open. While a sheet is open the
+  shading covers the whole screen, the bar included, and a tap on it closes the sheet.
+  Each moment shows the two or three stats that weigh most in it side by
   side, such as the species' Strength against the rival's Toughness, and the rest as one
   small "everything else" number, so the player sees why it went as it did.
 - **Rivals attack the species**, not only the other way round, so Toughness and Stealth
