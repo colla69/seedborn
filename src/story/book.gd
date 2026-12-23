@@ -126,14 +126,25 @@ const LOWER_WORDS: Array[String] = [
 ## The chapter as paragraphs, for the book screen.
 static func chapter_one(game: RefCounted, path: String = DEFAULT_PATH) -> Array[String]:
 	var paragraphs: Array[String] = []
-	var texts: Array[String] = []
-	for sentence: Dictionary in sentences(game, path):
-		if sentence["starts"] and not texts.is_empty():
-			paragraphs.append(" ".join(texts))
-			texts = []
-		texts.append(sentence["text"])
-	if not texts.is_empty():
+	for paragraph: Array in in_paragraphs(sentences(game, path)):
+		var texts: Array[String] = []
+		for sentence: Dictionary in paragraph:
+			texts.append(sentence["text"])
 		paragraphs.append(" ".join(texts))
+	return paragraphs
+
+
+## The sentences of sentences() in paragraphs, a new one at each sentence that starts one.
+static func in_paragraphs(told: Array[Dictionary]) -> Array[Array]:
+	var paragraphs: Array[Array] = []
+	var paragraph: Array[Dictionary] = []
+	for sentence: Dictionary in told:
+		if sentence["starts"] and not paragraph.is_empty():
+			paragraphs.append(paragraph)
+			paragraph = []
+		paragraph.append(sentence)
+	if not paragraph.is_empty():
+		paragraphs.append(paragraph)
 	return paragraphs
 
 
@@ -142,6 +153,7 @@ static func chapter_one(game: RefCounted, path: String = DEFAULT_PATH) -> Array[
 ## entry, opens whether it is a thread's open beat or a choice told by one, and starts
 ## whether it starts a paragraph. A sentence that tells a land closed has "closed_land",
 ## and one that tells the traits that opened a land has "opened_land", the land's name.
+## A sentence told from a beat about a region has "region_id" and "region_name".
 static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Dictionary]:
 	return _written(game, path).told
 
@@ -211,6 +223,11 @@ static func _written(game: RefCounted, path: String) -> _Writer:
 		var sentence := _sentence(entry["kind"], entry["turn"], text)
 		sentence["opens"] = opens
 		sentence.merge(plan["marks"].get(index, {}))
+		if told_entry["kind"] == Narration.RECORD_BEAT:
+			var region_id: int = narration.region_of(told_entry)
+			if region_id != Narration.NO_REGION:
+				sentence["region_id"] = region_id
+				sentence["region_name"] = told_entry["slots"].get("region", "")
 		writer.add(sentence)
 	writer.flush()
 	writer.drop_held()
