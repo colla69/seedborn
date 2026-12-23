@@ -112,6 +112,16 @@ func test_a_tap_on_the_upside_down_ball_finds_the_hex() -> void:
 	board.free()
 
 
+## Near the top of the sheet past the north pole, which is the south pole, the ball turns
+## its top pole toward the player, as the upright ball does near the north pole.
+func test_upside_down_near_the_top_pole_the_ball_tips_that_pole_forward() -> void:
+	var board := _flipped_board(0.15)
+	board.zoom_to(board.min_radius(), BOARD / 2.0)
+	var theta: float = board._bend.theta
+	assert_true(absf(theta - 0.15 * PI) < 0.05, "colatitude from the top pole: %f" % theta)
+	board.free()
+
+
 func test_rolled_up_upside_down_a_pan_stops_at_the_pole() -> void:
 	var board := _flipped_board()
 	board.zoom_to(board.min_radius(), BOARD / 2.0)
@@ -177,12 +187,13 @@ func _board() -> HexBoard:
 	return board
 
 
-## A board zoomed out to where the map does not bend yet, its middle half way down the
+## A board zoomed out to where the map does not bend yet, its middle the share down the
 ## sheet past the north pole.
-func _flipped_board() -> HexBoard:
+func _flipped_board(share: float = 0.5) -> HexBoard:
 	var board := _board()
 	board.zoom_to(board.min_radius() * 2.0, BOARD / 2.0)
-	var past_pole := board.view_center().y - MapPlane.POLE_Y + MapPlane.sheet_height() / 2.0
+	var down := MapPlane.sheet_height() * (1.0 - share)
+	var past_pole := board.view_center().y - MapPlane.POLE_Y + down
 	board.pan(Vector2(0, past_pole * board.zoom_radius))
 	assert_true(board.is_flipped(), "past the north pole")
 	assert_eq(board.bend(), 0.0, "flat")
