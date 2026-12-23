@@ -143,16 +143,32 @@ func test_sight_sun_and_wings_are_useless_in_deep_caves() -> void:
 		assert_true(not ThreeTrees.is_useless_in(id, "deep_caves"), id)
 
 
+## Only a pool of exactly three paths always deals the same three, so only such a tree
+## must show all six orders. The made-up tree keeps the check once the pools grow.
 func test_seeds_give_every_order_of_the_paths() -> void:
+	var tree_list: Array = [_tree(["n1"], ["a1", "a2"], [])]
+	for tree: Dictionary in ThreeTrees.trees():
+		if tree["paths"].size() == ThreeTrees.PATHS_PER_TREE:
+			tree_list.append(tree)
 	var orders := {}
+	for paths_seed: int in range(1, SEEDS + 1):
+		var dealt := ThreeTrees.deal_from(tree_list, paths_seed, WATER_WORLD)
+		for tree: Dictionary in tree_list:
+			var order: Array = dealt[tree["id"]]
+			assert_eq(order.size(), ThreeTrees.PATHS_PER_TREE)
+			orders["%s:%s" % [tree["id"], ",".join(order)]] = true
+	assert_eq(orders.size(), tree_list.size() * ORDERS_OF_THREE)
+
+
+func test_every_tree_deals_three_paths_of_its_pool() -> void:
 	for paths_seed: int in range(1, SEEDS + 1):
 		var dealt := ThreeTrees.deal(paths_seed, WATER_WORLD)
 		for tree: Dictionary in ThreeTrees.trees():
+			var pool: Array = tree["paths"].map(func(path: Dictionary) -> String: return path["id"])
 			var order: Array = dealt[tree["id"]]
 			assert_eq(order.size(), ThreeTrees.PATHS_PER_TREE)
-			var key := "%s:%s" % [tree["id"], ",".join(order)]
-			orders[key] = true
-	assert_eq(orders.size(), ThreeTrees.trees().size() * ORDERS_OF_THREE)
+			for id: String in order:
+				assert_true(pool.has(id) and order.count(id) == 1, "%s: %s" % [tree["id"], order])
 
 
 func test_the_same_seed_deals_the_same_paths() -> void:
