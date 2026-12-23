@@ -18,6 +18,12 @@ const CRISIS_PERCENT := 80
 const HELP_PERCENT := 10
 const MAX_REMEDIES := 2
 
+## The state for_region() last worked from, and its results by region id. One refresh of
+## the map asks from the hint dot, the hints page, the answer page and the region info,
+## and each answer plays a skip for every trait: it is worked out once.
+static var _state_key := 0
+static var _by_region: Dictionary = {}
+
 
 ## The held region with the most life, the lowest id of equals, with its for_region(), as
 ## {"region_id", "remedies"}; {} when that region is not in trouble or nothing helps.
@@ -38,9 +44,21 @@ static func for_species(game: RefCounted) -> Dictionary:
 ## "without", "short"}: "left" alive after the next skip with the trait, "without" alive
 ## with none, "short" the EP still missing. At most MAX_REMEDIES the species can unlock
 ## now, most left first; without one, the best whose only unmet requirement is the EP.
+## The array is kept for the next call on the same state: read it, do not change it.
 static func for_region(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	if not game.populations.has(region_id):
 		return []
+	var key := _key_of(game)
+	if key != _state_key:
+		_state_key = key
+		_by_region = {}
+	if not _by_region.has(region_id):
+		_by_region[region_id] = _worked_out(game, region_id)
+	return _by_region[region_id]
+
+
+## What for_region() returns, worked out anew.
+static func _worked_out(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	var without := ahead(game, region_id)
 	if without * 100 > game.populations[region_id] * CRISIS_PERCENT:
 		return []
@@ -132,6 +150,27 @@ static func _ahead_with(game: RefCounted, region_id: int, trait_id: String) -> i
 	var left := ahead(game, region_id)
 	game.unlocked.pop_back()
 	return left
+
+
+## A hash of everything for_region() reads that a step, an action or a test can change.
+static func _key_of(game: RefCounted) -> int:
+	return hash(
+		[
+			game.get_instance_id(),
+			game.turn,
+			game.last_steps.size(),
+			game.evolution_points,
+			game.unlocked,
+			game.populations,
+			game.events,
+			game.tree,
+			game.rivals,
+			game.predators,
+			game.opened_by,
+			game.land_weights,
+			game.split.waits(),
+		]
+	)
 
 
 ## True when the EP is the trait's one unmet requirement in GameState.requirements().

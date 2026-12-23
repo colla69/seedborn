@@ -92,7 +92,10 @@ func test_the_calculation_changes_nothing() -> void:
 
 func test_the_texts_say_how_many_live_on() -> void:
 	var remedy := {
-		"entry": {"id": "basalt", "name": "Basalt Scraps"}, "left": 2600, "without": 1100, "short": 0
+		"entry": {"id": "basalt", "name": "Basalt Scraps"},
+		"left": 2600,
+		"without": 1100,
+		"short": 0
 	}
 	var years := GameState.years_text(1)
 	assert_eq(
@@ -130,6 +133,22 @@ func test_for_species_is_quick_in_a_big_game() -> void:
 	var started := Time.get_ticks_usec()
 	var found := Remedies.for_species(game)
 	var took := (Time.get_ticks_usec() - started) / 1000.0
-	print("Remedies.for_species: %.1f ms" % took)
+	started = Time.get_ticks_usec()
+	Remedies.for_species(game)
+	var again := (Time.get_ticks_usec() - started) / 1000.0
+	print("Remedies.for_species: %.1f ms, %.2f ms asked again" % [took, again])
 	assert_true(not found.is_empty(), "the time is of a region in trouble, every trait weighed")
 	assert_true(took < 100.0, "%.1f ms" % took)
+	assert_true(again < took / 4.0, "the same state is worked out once: %.2f ms" % again)
+
+
+func test_a_change_to_the_game_is_worked_out_anew() -> void:
+	var game := DangerGame.make()
+	assert_eq(Remedies.for_region(game, 0)[0]["short"], 0)
+	game.evolution_points = 2
+	assert_eq(Remedies.for_region(game, 0)[0]["short"], 3, "fewer EP")
+	game.evolution_points = 12
+	game.unlocked.append(DangerGame.SHIELD)
+	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary], "the shield is held now")
+	var other := DangerGame.make()
+	assert_eq(Remedies.for_region(other, 0).size(), 1, "another game")
