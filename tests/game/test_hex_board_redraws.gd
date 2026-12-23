@@ -21,7 +21,7 @@ func test_a_pulsing_spark_draws_only_the_spark_layers() -> void:
 	for frame: int in FRAMES:
 		await _frame()
 	assert_true(draws["sparks"] > 0, "the spark pulsed: %s" % draws)
-	for layer: String in ["board", "detail", "marks", "lifted_marks"]:
+	for layer: String in ["fills", "land", "dots", "detail", "marks", "lifted_marks"]:
 		assert_eq(draws[layer], 0, "%s stays as it is" % layer)
 	board.free()
 
@@ -116,8 +116,108 @@ func test_a_fight_glow_draws_only_the_marks() -> void:
 	await _frame()
 	assert_true(draws["marks"] > 0, "the marks: %s" % draws)
 	assert_eq(draws["detail"], 0, "not the detail")
-	assert_eq(draws["board"], 0, "not the far dots, which the detail covers")
+	assert_eq(draws["dots"], 0, "not the far dots, which the detail covers")
+	assert_eq(draws["land"], 0, "not the borders and props")
 	board.free()
+
+
+## A pan only moves the drawn land and marks. Every pan step drew every layer again, which
+## made a full-screen map slow (#512).
+func test_twenty_short_pan_steps_draw_no_layer() -> void:
+	var board: HexBoard = await _covered_board()
+	var draws := _count_draws(board)
+	for step: int in 20:
+		board.pan(Vector2(5, 5) if step % 2 == 0 else Vector2(5, -5))
+		await _frame()
+	assert_eq(draws.values().max(), 0, "nothing drawn: %s" % draws)
+	board.free()
+
+
+## The marks keep their sizes in px, so a zoom step draws them again; the land only scales.
+func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> void:
+	var board: HexBoard = await _covered_board()
+	var draws := _count_draws(board)
+	for step: int in 20:
+		board.zoom_by(1.01, board.size / 2.0)
+		await _frame()
+	assert_true(draws["marks"] > 0, "the marks: %s" % draws)
+	for layer: String in ["fills", "land", "dots"]:
+		assert_eq(draws[layer], 0, "%s only scales: %s" % [layer, draws])
+	board.free()
+
+
+func test_a_pan_past_the_margin_draws_once_and_covers_the_board() -> void:
+	var board: HexBoard = await _board()
+	board.set_process(false)
+	var draws := _count_draws(board)
+	board.pan(Vector2(board.size.x * 0.4, -board.size.y * 0.3))
+	await _frame()
+	for layer: String in ["fills", "land"]:
+		assert_eq(draws[layer], 1, "%s drawn once: %s" % [layer, draws])
+	_assert_drawn_cover(board, "after the pan")
+	board.free()
+
+
+## The drawn hexes stay under each hex of the board while it crosses the map's seam, where
+## _view.x wraps, and a pole, where the map goes on upside down.
+func test_a_pan_over_the_seam_and_over_a_pole_leaves_no_gap() -> void:
+	var board: HexBoard = await _board()
+	board.focus(RegionMap.columns * floori(RegionMap.rows / 2.0))
+	var steps := {"seam": Vector2(60, 0), "pole": Vector2(0, 60)}
+	for crossing: String in steps:
+		var crossed := {"seam": 0, "pole": 0}
+		var view_x: float = board._view.x
+		var flipped: bool = board.is_flipped()
+		for step: int in 40:
+			board.pan(steps[crossing])
+			crossed["seam"] += 1 if board._view.x > view_x else 0
+			crossed["pole"] += 1 if board.is_flipped() != flipped else 0
+			view_x = board._view.x
+			flipped = board.is_flipped()
+			_assert_drawn_cover(board, "%s step %d" % [crossing, step])
+		assert_true(crossed[crossing] > 0, "crossed the %s" % crossing)
+	board.free()
+
+
+func test_a_layer_whose_alpha_is_zero_hides() -> void:
+	var board: HexBoard = await _board()
+	assert_eq(board.detail_alpha(), 1.0, "close up")
+	assert_true(not board._dots.visible, "no far dots")
+	assert_true(board._detail.visible, "the detail")
+	board.size = Vector2(200, 900)
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	assert_eq(board.detail_alpha(), 0.0, "far out")
+	assert_true(board._dots.visible, "the far dots")
+	assert_true(not board._detail.visible, "no detail")
+	board.free()
+
+
+## A board with no pulse, whose hexes cover the margin in full. On the narrow test map,
+## _board() zooms out to the far zoom, which leaves the cover drawn close up with almost no
+## margin, so a pan past the margin draws it anew first.
+func _covered_board() -> HexBoard:
+	var board: HexBoard = await _board()
+	board.set_process(false)
+	board.pan(board.size)
+	board.pan(-board.size)
+	await _frame()
+	return board
+
+
+## Each hex of visible_hexes() is one of the drawn hexes, at the same place.
+func _assert_drawn_cover(board: HexBoard, when: String) -> void:
+	var drawn := {}
+	for hex: Dictionary in board.drawn_hexes():
+		var centers: Array = drawn.get_or_add(hex["id"], [])
+		centers.append(hex["center"])
+	var missing := 0
+	for hex: Dictionary in board.visible_hexes():
+		var found := false
+		for center: Vector2 in drawn.get(hex["id"], []):
+			found = found or center.distance_to(hex["center"]) < 0.01
+		if not found:
+			missing += 1
+	assert_eq(missing, 0, "hexes missing %s" % when)
 
 
 func test_visible_hexes_follow_a_pan_a_zoom_a_resize_and_a_new_map() -> void:
@@ -168,9 +268,13 @@ func _frame() -> void:
 ## Layer name → how often it drew since.
 func _count_draws(board: HexBoard) -> Dictionary:
 	var layers: Dictionary = {
-		"board": board,
+		"fills": board._fills,
+		"land": board._land,
+		"dots": board._dots,
 		"detail": board._detail,
 		"marks": board._marks,
+		"lifted": board._lifted,
+		"lifted_fill": board._lifted_fill,
 		"lifted_marks": board._lifted_marks,
 		"sparks": board._sparks,
 		"lifted_sparks": board._lifted_sparks,
