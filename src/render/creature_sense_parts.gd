@@ -1,7 +1,9 @@
 ## The drawers of the Senses parts, such as eyes or feelers, by part id. A drawer has the
-## shape that creature_body_parts.gd describes. A higher tier makes a part more elaborate,
-## not bigger: more rings, facets, joints, tips or pores, as data/trait_words.json's looks
-## describe the five tiers. The eye is the sketch's eye().
+## shape that creature_body_parts.gd describes. Every part but the eyes draws larger than
+## its place and in bold strokes, so the first Senses trait shows at first glance. Its size
+## is the same at every tier: a higher tier makes a part more elaborate, not bigger, with
+## more rings, facets, joints, tips or pores, as data/trait_words.json's looks describe the
+## five tiers. The eye is the sketch's eye().
 ##
 ##   var drawer: Callable = CreatureSenseParts.drawers()["eyes"]
 ##   drawer.call(painter, behind, front, places, palette, part)
@@ -35,6 +37,11 @@ const SMALL_EYE_SIZE := 0.5
 ## The longest step of a pressure line, in sizes of its flank places.
 const LINE_GAP := 8.0
 const CURVE_STEPS := 6
+## How much larger than its place a part that is not an eye draws, and the least size it
+## draws at on a head and on a flank, so a small head or flank still shows it.
+const PART_GROWTH := 1.8
+const MIN_PART_SIZE := 44.0
+const MIN_FLANK_PART_SIZE := 12.0
 
 
 ## Part id → its drawer.
@@ -157,16 +164,19 @@ static func _whiskers(
 	var tier := _tier(part)
 	var color := Color(palette[CreaturePalettes.LIGHT], 0.9)
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
-		var root := _forward_point(spot, 0.8)
+		var size := _part_size(spot, MIN_PART_SIZE)
+		var root := _forward_point(spot, 0.6)
 		var count := tier + 1
 		for i: int in count:
-			var angle: float = spot["dir"] + lerpf(-0.6, 0.6, float(i) / (count - 1))
-			var bend := root + Vector2.from_angle(angle) * size * 0.7
-			var tip := root + Vector2.from_angle(angle + 0.3) * size * 1.3
-			front.add_stroke(_curve(root, bend, tip), color, 1.6)
+			# Half of them splay up, half down, none straight ahead, so they stay in view.
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var splay := 0.85 + 0.5 * floorf(i / 2.0) / maxf(1.0, ceilf(count / 2.0) - 1.0)
+			var angle: float = spot["dir"] + side * splay
+			var bend := root + Vector2.from_angle(angle) * size * 0.65
+			var tip := root + Vector2.from_angle(angle + 0.3) * size * 1.25
+			front.add_stroke(_curve(root, bend, tip), color, 3.2)
 			if tier >= 4:
-				front.add_disc(tip, 1.8, color, color)
+				front.add_disc(tip, 3.6, color, color)
 
 
 ## A horn on the brow that curves forward, with one more ridge each tier.
@@ -181,7 +191,7 @@ static func _horn(
 	var tier := _tier(part)
 	var shell: Array = palette[CreaturePalettes.SHELL]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var up := _brow(spot)
 		var root := _brow_point(spot, 0.75)
 		var bend := root + Vector2.from_angle(up) * size * 0.6
@@ -200,7 +210,7 @@ static func _horn(
 			front.add_stroke(
 				PackedVector2Array([line[i] - across * half, line[i] + across * half]),
 				Color(shell[2], 0.7),
-				1.4
+				2.8
 			)
 
 
@@ -216,14 +226,14 @@ static func _fronds(
 	var tier := _tier(part)
 	var fin: Array = palette[CreaturePalettes.FIN]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var root := _brow_point(spot, 0.7)
-		for lean: float in [-0.5, 0.0, 0.5]:
+		for lean: float in [-0.6, -0.1, 0.4]:
 			var angle := _brow(spot) + lean
-			var tip := root + Vector2.from_angle(angle) * size * 1.2
+			var tip := root + Vector2.from_angle(angle) * size * 1.05
 			var bend := root + Vector2.from_angle(angle - 0.25) * size * 0.7
 			var stem := _curve(root, bend, tip)
-			front.add_stroke(stem, Color(fin[1], 0.85), 1.8)
+			front.add_stroke(stem, Color(fin[1], 0.85), 3.6)
 			for barb: int in tier + 1:
 				var t := (barb + 1.0) / (tier + 2.0)
 				var base := root.lerp(bend, t).lerp(bend.lerp(tip, t), t)
@@ -231,7 +241,7 @@ static func _fronds(
 				for side: float in [-1.0, 1.0]:
 					var out := (-along + along.orthogonal() * side).normalized() * size * 0.22
 					front.add_stroke(
-						PackedVector2Array([base, base + out]), Color(fin[0], 0.85), 1.2
+						PackedVector2Array([base, base + out]), Color(fin[0], 0.85), 2.4
 					)
 
 
@@ -246,9 +256,11 @@ static func _ears(
 ) -> void:
 	var tier := _tier(part)
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var angle := _brow(spot) - 0.7
-		var root: Vector2 = spot["at"] + Vector2.from_angle(_brow(spot) - 0.5) * size * 0.6
+		var root: Vector2 = (
+			spot["at"] + Vector2.from_angle(_brow(spot) - 0.5) * float(spot["size"]) * 0.6
+		)
 		var middle := root + Vector2.from_angle(angle) * size * 0.45
 		var tip := root + Vector2.from_angle(angle) * size * 0.95
 		var ear: Array[Vector3] = [
@@ -262,7 +274,7 @@ static func _ears(
 			var shift := across * size * (fold - (tier - 1) / 2.0) * 0.1
 			var line := _curve(root + shift, middle + shift * 1.4, tip - shift * 0.2)
 			behind.add_stroke(
-				line.slice(1, CURVE_STEPS), Color(palette[CreaturePalettes.DARK], 0.45), 1.4
+				line.slice(1, CURVE_STEPS), Color(palette[CreaturePalettes.DARK], 0.45), 2.8
 			)
 
 
@@ -278,20 +290,23 @@ static func _tongue(
 	var tier := _tier(part)
 	var color: Color = palette[CreaturePalettes.FIN][1]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var angle: float = spot["dir"] + 0.45
-		var root: Vector2 = spot["at"] + Vector2.from_angle(spot["dir"] + 0.55) * size * 0.8
+		var root: Vector2 = (
+			spot["at"] + Vector2.from_angle(spot["dir"] + 0.55) * float(spot["size"]) * 0.8
+		)
 		var bend := root + Vector2.from_angle(angle - 0.3) * size * 0.5
 		var end := root + Vector2.from_angle(angle) * size * 0.9
-		front.add_stroke(_curve(root, bend, end), color, 3.0)
+		front.add_stroke(_curve(root, bend, end), color, 6.0)
 		var tips := tier + 1
 		for i: int in tips:
 			var fork := angle + lerpf(-0.5, 0.5, float(i) / (tips - 1))
 			var tip := end + Vector2.from_angle(fork) * size * 0.25
-			front.add_stroke(PackedVector2Array([end, tip]), color, 1.6)
+			front.add_stroke(PackedVector2Array([end, tip]), color, 3.2)
 
 
-## Rows of warm dimples along the snout; one more pit each tier, a second row from tier 4.
+## Round glowing pits on the snout, each with a dark rim and a soft halo; one more pit each
+## tier, a second row from tier 4.
 static func _heat_pits(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -304,19 +319,27 @@ static func _heat_pits(
 	var glow: Color = palette[CreaturePalettes.GLOW]
 	var dark: Color = palette[CreaturePalettes.DARK]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
+		# The row keeps its length: more pits each tier are smaller and closer together.
+		var gap := size * 0.62 / (tier + 1)
+		var pit_size := minf(size * 0.13, gap * 0.42)
+		var back := Vector2.from_angle(float(spot["dir"]) + PI)
+		var below := back.orthogonal()
+		if below.y < 0.0:
+			below = -below
 		var rows := 2 if tier >= 4 else 1
 		for row: int in rows:
 			var count := tier + 1 - row * 2
-			var from := _forward_point(spot, 0.25) + Vector2(0, size * (0.15 + 0.18 * row))
-			var to := _forward_point(spot, 0.8) + Vector2(0, size * (0.15 + 0.18 * row))
+			var first := _forward_point(spot, 0.7) + below * gap * row
 			for i: int in count:
-				var pit := from.lerp(to, (i + 0.5) / count)
-				front.add_polygon(_ellipse(pit, size * 0.07, size * 0.045), _same(dark, 12))
-				front.add_disc(pit, size * 0.035, Color(glow, 0.7), Color(glow, 0.0))
+				var pit := first + back * gap * (i + row * 0.5)
+				front.add_disc(pit, pit_size * 2.0, Color(glow, 0.45), Color(glow, 0.0))
+				front.add_disc(pit, pit_size, dark, dark)
+				front.add_disc(pit, pit_size * 0.65, glow, Color(glow, 0.8))
 
 
-## Rings of sound in front of the head; one more ring each tier.
+## Solid crescents of sound that leave the snout, each larger and fainter than the one
+## before; one more crescent each tier.
 static func _echo_clicks(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -328,13 +351,16 @@ static func _echo_clicks(
 	var tier := _tier(part)
 	var light: Color = palette[CreaturePalettes.LIGHT]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var dir: float = spot["dir"]
 		var centre := _forward_point(spot, 0.9)
+		# A lone crescent is thick; several are thinner, with a gap between each two.
+		var thickness := size * (0.28 if tier == 1 else 0.14)
 		for k: int in tier:
-			var radius := size * (0.22 + 0.16 * k)
-			var alpha := 0.8 - 0.1 * k
-			front.add_stroke(_arc(centre, radius, dir - 0.6, dir + 0.6), Color(light, alpha), 2.0)
+			var radius := size * (0.7 + 0.2 * k)
+			var alpha := 0.9 - 0.12 * k
+			var crescent := _crescent(centre, radius, thickness, dir, 0.9)
+			front.add_polygon(crescent, _same(Color(light, alpha), crescent.size()))
 
 
 ## Two jointed feelers from the brow, a knob at each joint and at the tip; feathery from
@@ -350,28 +376,29 @@ static func _antennae(
 	var tier := _tier(part)
 	var fin: Array = palette[CreaturePalettes.FIN]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
-		var angle := _brow(spot) + 0.35
+		var size := _part_size(spot, MIN_PART_SIZE)
+		var angle := _brow(spot) + 0.05
 		var across := Vector2.from_angle(angle).orthogonal() * size * 0.18
 		for side: int in 2:
 			var shapes: RefCounted = front if side == 0 else behind
 			var tone := Color(palette[CreaturePalettes.DARK], 1.0 if side == 0 else 0.7)
 			var root := _brow_point(spot, 0.7) + across * side
-			var bend := root + Vector2.from_angle(angle - 0.35) * size * 0.8
-			var tip := root + Vector2.from_angle(angle + 0.15) * size * 1.5
+			var bend := root + Vector2.from_angle(angle - 0.35) * size * 0.6
+			var tip := root + Vector2.from_angle(angle + 0.15) * size * 1.1
 			var line := _curve(root, bend, tip)
-			shapes.add_stroke(line, tone, 1.8)
+			shapes.add_stroke(line, tone, 3.6)
 			for joint: int in range(1, tier):
 				var knob := line[roundi(float(joint) / tier * CURVE_STEPS)]
-				shapes.add_disc(knob, 1.8, tone, tone)
-			shapes.add_disc(tip, 3.0, fin[0], fin[1])
+				shapes.add_disc(knob, 3.6, tone, tone)
+			shapes.add_disc(tip, 6.0, fin[0], fin[1])
 			if tier == MAX_TIER:
 				for i: int in range(2, CURVE_STEPS):
 					var out := (line[i] - line[i - 1]).normalized().orthogonal() * size * 0.15
-					shapes.add_stroke(PackedVector2Array([line[i], line[i] + out]), tone, 1.0)
+					shapes.add_stroke(PackedVector2Array([line[i], line[i] + out]), tone, 2.0)
 
 
-## Flared nostrils at the snout; one more slit each tier.
+## Wide nostrils on a raised pad at the snout, with curled wisps of scent in front of
+## them; one more nostril and wisp each tier.
 static func _scent_pits(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -384,16 +411,37 @@ static func _scent_pits(
 	var dark: Color = palette[CreaturePalettes.DARK]
 	var light: Color = palette[CreaturePalettes.LIGHT]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var forward := Vector2.from_angle(spot["dir"])
 		var across := forward.orthogonal()
 		var snout := _forward_point(spot, 0.85)
-		for i: int in tier:
-			var slit := snout + across * size * (i - (tier - 1) / 2.0) * 0.14
-			var line := _curve(slit - across * size * 0.06, slit - forward * size * 0.08, slit)
-			front.add_stroke(line, dark, 2.0)
-			if tier >= 3:
-				front.add_stroke(line, Color(light, 0.4), 0.8)
+		var pad := _ellipse(Vector2.ZERO, size * 0.22, size * 0.36)
+		for i: int in pad.size():
+			pad[i] = snout + pad[i].rotated(forward.angle())
+		front.add_polygon(pad, _same(light, pad.size()))
+		var nostrils := tier + 1
+		for i: int in nostrils:
+			var shift := (i - (nostrils - 1) / 2.0) / nostrils * 0.5
+			var nostril := snout + across * size * shift
+			var hole := _ellipse(Vector2.ZERO, size * 0.06, size * 0.1 / nostrils * 2.0)
+			for j: int in hole.size():
+				hole[j] = nostril + hole[j].rotated(forward.angle())
+			front.add_polygon(hole, _same(dark, hole.size()))
+			var from := nostril + forward * size * 0.3
+			var wisp := _curve(
+				from, from + (forward - across) * size * 0.25, from + forward * size * 0.4
+			)
+			wisp.append_array(
+				(
+					_curve(
+						wisp[CURVE_STEPS],
+						wisp[CURVE_STEPS] + across * size * 0.2,
+						from + forward * size * 0.55
+					)
+					. slice(1)
+				)
+			)
+			front.add_stroke(wisp, Color(light, 0.8), 3.0)
 
 
 ## A fan of a crest on the brow, behind the head; one more ray each tier.
@@ -409,16 +457,17 @@ static func _crest(
 	var fin: Array = palette[CreaturePalettes.FIN]
 	var tones: Array = [fin[0], (fin[0] as Color).lerp(fin[1], 0.5), fin[1]]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var crest := CreaturePainter.fan(
 			_brow_point(spot, 0.6), _brow(spot), 1.1, size, tier + 2, 0.12
 		)
 		_paint(behind, crest["outline"], tones)
 		for ray: PackedVector2Array in crest["rays"]:
-			behind.add_stroke(ray, Color(fin[1], 0.5), 1.2)
+			behind.add_stroke(ray, Color(fin[1], 0.5), 2.4)
 
 
-## A dark speck in the brow; one more pair of field loops around it each tier.
+## A two-coloured lens on the brow, a glowing pole and a dark one, with field lines around
+## it; one more pair of field lines each tier.
 static func _magnet_sense(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -429,20 +478,27 @@ static func _magnet_sense(
 ) -> void:
 	var tier := _tier(part)
 	var dark: Color = palette[CreaturePalettes.DARK]
+	var glow: Color = palette[CreaturePalettes.GLOW]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
-		var speck := _brow_point(spot, 0.4)
+		var size := _part_size(spot, MIN_PART_SIZE)
+		var centre := _brow_point(spot, 0.4)
 		var up := Vector2.from_angle(_brow(spot))
-		front.add_disc(speck, size * 0.12, dark, dark)
-		for loop: int in range(1, tier):
-			var reach := size * (0.12 + 0.07 * loop)
+		var half := size * 0.36
+		var across := up.orthogonal() * size * 0.2
+		for pole: float in [1.0, -1.0]:
+			var tip := centre + up * half * pole
+			var lens := _curve(centre - across, tip - across * 0.1, tip)
+			lens.append_array(_curve(tip, tip + across * 0.1, centre + across).slice(1))
+			front.add_polygon(lens, _same(glow if pole > 0.0 else dark, lens.size()))
+		for loop: int in tier:
+			var reach := size * (0.3 + 0.12 * loop)
 			for side: float in [-1.0, 1.0]:
 				var line := _curve(
-					speck + up * size * 0.1,
-					speck + up.orthogonal() * side * reach * 2.0,
-					speck - up * size * 0.1
+					centre + up * half,
+					centre + up.orthogonal() * side * reach * 2.0,
+					centre - up * half
 				)
-				front.add_stroke(line, Color(dark, 0.45), 1.0)
+				front.add_stroke(line, Color(dark, 0.5), 2.0)
 
 
 ## A small ring of light on the brow, with one more ray each tier.
@@ -457,22 +513,22 @@ static func _sky_compass(
 	var tier := _tier(part)
 	var glow: Color = palette[CreaturePalettes.GLOW]
 	for spot: Dictionary in places["head"]:
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_PART_SIZE)
 		var centre := _brow_point(spot, 0.5)
-		front.add_disc(centre, size * 0.3, Color(glow, 0.4), Color(glow, 0.0))
+		front.add_disc(centre, size * 0.42, Color(glow, 0.45), Color(glow, 0.0))
 		var ring := _arc(centre, size * 0.14, 0.0, TAU)
-		front.add_stroke(ring, CreaturePainter.RIM_LIGHT, 1.8)
+		front.add_stroke(ring, CreaturePainter.RIM_LIGHT, 3.6)
 		var rays := tier + 1
 		for i: int in rays:
 			var out := Vector2.from_angle(_brow(spot) + TAU * i / rays)
 			front.add_stroke(
 				PackedVector2Array([centre + out * size * 0.19, centre + out * size * 0.28]),
 				Color(glow, 0.9),
-				1.4
+				2.8
 			)
 
 
-## A pore on each flank place, with one more spark around it each tier.
+## Zigzag bolts off each flank place, over a glow; one more bolt each tier.
 static func _spark_sense(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -486,16 +542,12 @@ static func _spark_sense(
 	var dark: Color = palette[CreaturePalettes.DARK]
 	for spot: Dictionary in places["flanks"]:
 		var pore: Vector2 = spot["at"]
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_FLANK_PART_SIZE)
+		front.add_disc(pore, size * 0.9, Color(glow, 0.45), Color(glow, 0.0))
 		front.add_disc(pore, size * 0.25, dark, dark)
 		for i: int in tier:
-			var out := Vector2.from_angle(-PI / 2 + TAU * i / tier)
-			var kink := pore + out * size * 0.4 + out.orthogonal() * size * 0.12
-			front.add_stroke(
-				PackedVector2Array([pore + out * size * 0.3, kink, pore + out * size * 0.65]),
-				glow,
-				1.3
-			)
+			var bolt := _bolt(pore, Vector2.from_angle(-PI / 2 + TAU * i / tier), size)
+			front.add_polygon(bolt, _same(glow, bolt.size()))
 
 
 ## A glowing spot on each flank place, with one more ring each tier.
@@ -511,15 +563,15 @@ static func _light_organs(
 	var glow: Color = palette[CreaturePalettes.GLOW]
 	for spot: Dictionary in places["flanks"]:
 		var centre: Vector2 = spot["at"]
-		var size: float = spot["size"]
+		var size := _part_size(spot, MIN_FLANK_PART_SIZE)
 		front.add_disc(centre, size * 0.8, Color(glow, 0.5), Color(glow, 0.0))
 		front.add_disc(centre, size * 0.3, glow, Color(glow, 0.8))
 		for ring: int in range(1, tier):
 			var radius := size * (0.3 + 0.1 * ring)
-			front.add_stroke(_arc(centre, radius, 0.0, TAU), Color(glow, 0.45), 0.9)
+			front.add_stroke(_arc(centre, radius, 0.0, TAU), Color(glow, 0.45), 1.8)
 
 
-## A line along the flank places, with more pores along it each tier.
+## A light band along the flank places, with more round pores on it each tier.
 static func _pressure_lines(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -530,6 +582,7 @@ static func _pressure_lines(
 ) -> void:
 	var tier := _tier(part)
 	var dark: Color = palette[CreaturePalettes.DARK]
+	var light: Color = palette[CreaturePalettes.LIGHT]
 	var spots: Array = places["flanks"]
 	for i: int in spots.size() - 1:
 		var from: Vector2 = spots[i]["at"]
@@ -537,10 +590,17 @@ static func _pressure_lines(
 		# A plan with flanks on two sides, such as the star, has a gap between them.
 		if from.distance_to(to) > maxf(spots[i]["size"], spots[i + 1]["size"]) * LINE_GAP:
 			continue
-		front.add_stroke(PackedVector2Array([from, to]), Color(dark, 0.4), 1.4)
+		var width := (
+			minf(
+				_part_size(spots[i], MIN_FLANK_PART_SIZE),
+				_part_size(spots[i + 1], MIN_FLANK_PART_SIZE)
+			)
+			* 0.5
+		)
+		front.add_stroke(PackedVector2Array([from, to]), Color(light, 0.85), width)
 		for pore: int in tier:
 			var pore_at := from.lerp(to, (pore + 0.5) / tier)
-			front.add_disc(pore_at, 1.4, Color(dark, 0.8), Color(dark, 0.8))
+			front.add_disc(pore_at, width * 0.3, Color(dark, 0.85), Color(dark, 0.85))
 
 
 ## Pads under the feet, or under the belly on a creature without legs; one more ridge on
@@ -560,12 +620,12 @@ static func _tremor_pads(
 			var foot := Vector2(
 				leg["at"].x, CreaturePainter.GROUND_Y + (0.0 if leg["far"] else 4.0)
 			)
-			pads.append({"at": foot, "size": leg["size"] * 0.8, "far": leg["far"]})
+			pads.append({"at": foot, "size": leg["size"] * 0.8 * PART_GROWTH, "far": leg["far"]})
 	else:
 		for belly: Dictionary in places["belly"]:
 			for side: float in [-0.5, 0.0, 0.5]:
 				var under: Vector2 = belly["at"] + Vector2(belly["size"] * side, 0.0)
-				pads.append({"at": under, "size": 7.0, "far": false})
+				pads.append({"at": under, "size": 7.0 * PART_GROWTH, "far": false})
 	var dark: Color = palette[CreaturePalettes.DARK]
 	var light: Color = palette[CreaturePalettes.LIGHT]
 	for pad: Dictionary in pads:
@@ -577,7 +637,7 @@ static func _tremor_pads(
 			var x := centre.x + size * lerpf(-0.6, 0.6, (ridge + 0.5) / tier)
 			var top := Vector2(x, centre.y - size * 0.25)
 			shapes.add_stroke(
-				PackedVector2Array([top, top + Vector2(0, size * 0.5)]), Color(light, 0.5), 1.0
+				PackedVector2Array([top, top + Vector2(0, size * 0.5)]), Color(light, 0.5), 2.0
 			)
 
 
@@ -642,6 +702,12 @@ static func _eye_spots(places: Dictionary, part: Dictionary) -> Array[Dictionary
 	return [{"at": base, "size": small}, {"at": base + PAIR_GAP * size, "size": small}]
 
 
+## The size a part that is not an eye draws at on spot: larger than the spot, at least
+## least.
+static func _part_size(spot: Dictionary, least: float) -> float:
+	return maxf(float(spot["size"]) * PART_GROWTH, least)
+
+
 static func _tier(part: Dictionary) -> int:
 	return clampi(int(part["tier"]), 1, MAX_TIER)
 
@@ -697,6 +763,46 @@ static func _arc(centre: Vector2, radius: float, from: float, to: float) -> Pack
 	for step: int in steps + 1:
 		points.append(centre + Vector2.from_angle(lerpf(from, to, float(step) / steps)) * radius)
 	return points
+
+
+## The outline of a zigzag bolt from near pore out along out, wide at its root and sharp
+## at its tip.
+static func _bolt(pore: Vector2, out: Vector2, size: float) -> PackedVector2Array:
+	var side := out.orthogonal()
+	var path: Array[Vector2] = [
+		pore + out * size * 0.3,
+		pore + out * size * 0.55 + side * size * 0.15,
+		pore + out * size * 0.7 - side * size * 0.1,
+		pore + out * size * 1.0,
+	]
+	var widths: Array[float] = [0.12, 0.1, 0.08, 0.0]
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i: int in path.size():
+		var along := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
+		var normal := along.normalized().orthogonal() * size * widths[i]
+		left.append(path[i] + normal)
+		right.append(path[i] - normal)
+	right.reverse()
+	left.append_array(right.slice(1))
+	return left
+
+
+## A crescent on the circle of radius around centre, facing dir, spread radians to each
+## side: thickest, at thickness, in the middle and sharp at both tips.
+static func _crescent(
+	centre: Vector2, radius: float, thickness: float, dir: float, spread: float
+) -> PackedVector2Array:
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for step: int in CURVE_STEPS * 2 + 1:
+		var t := float(step) / (CURVE_STEPS * 2)
+		var out := Vector2.from_angle(dir + lerpf(-spread, spread, t))
+		outer.append(centre + out * radius)
+		inner.append(centre + out * (radius - thickness * sin(PI * t)))
+	inner.reverse()
+	outer.append_array(inner.slice(1, inner.size() - 1))
+	return outer
 
 
 static func _ellipse(centre: Vector2, rx: float, ry: float) -> PackedVector2Array:
