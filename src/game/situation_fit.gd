@@ -10,7 +10,6 @@ extends RefCounted
 
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
@@ -62,18 +61,16 @@ static func eaten(game: RefCounted, region_id: int, ids: Array, stats: Dictionar
 	if not game.predators.has(region_id):
 		return 0
 	var share: int = game.predators[region_id]["count"] * game.PREDATOR_EAT_PERCENT
-	for trait_id: String in TraitEffects.protectors(game.tree, game._predator_kind(region_id)):
-		if ids.has(trait_id):
-			share = floori(share * (100 - game.PROTECTION_PERCENT) / 100.0)
+	for _guard: int in game.tree_index.protections(ids, game._predator_kind(region_id), game.tree):
+		share = floori(share * (100 - game.PROTECTION_PERCENT) / 100.0)
 	var fit := of(game, _entries(game, ids), stats, StatScore.PREDATOR, region_id)
 	return floori(softened(mini(share, game.PREDATOR_MAX_SHARE), fit))
 
 
-## The tree entries of trait ids, leaving out those not in this game's tree.
+## The tree entries of trait ids, leaving out those reshaped away or not in this game's
+## tree.
 static func _entries(game: RefCounted, ids: Array) -> Array:
-	return ids.map(game._tree_entry).filter(
-		func(entry: Dictionary) -> bool: return not entry.is_empty()
-	)
+	return game.sheets.of(game, ids).known
 
 
 ## A loss, such as a percent eaten or killed, made smaller by the fit: whole at fit 0,

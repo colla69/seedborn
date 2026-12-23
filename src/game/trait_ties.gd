@@ -56,7 +56,7 @@ static func card_lines(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	var others := opposites(game, trait_id)
 	var held := _held(game, others)
-	if game.node_state(trait_id) == GameState.NodeState.CLOSED and not held.is_empty():
+	if not held.is_empty() and game.node_state(trait_id) == GameState.NodeState.CLOSED:
 		lines.append({"text": CLOSED_TEXT % join_names(_names(game, held)), "kind": CLOSED})
 		return lines
 	var parents := fusion_parents(game, trait_id)
@@ -139,11 +139,8 @@ static func _name(game: RefCounted, trait_id: String) -> String:
 
 
 static func _in_tree(game: RefCounted, trait_id: String) -> bool:
-	return game.tree.any(func(entry: Dictionary) -> bool: return entry["id"] == trait_id)
+	return not _entry(game, trait_id).is_empty()
 
 
 static func _entry(game: RefCounted, trait_id: String) -> Dictionary:
-	for entry: Dictionary in game.tree:
-		if entry["id"] == trait_id:
-			return entry
-	return {}
+	return game.tree_index.entry(game.tree, trait_id)

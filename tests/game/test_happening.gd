@@ -48,6 +48,8 @@ func test_an_event_on_a_held_region_is_a_now_line() -> void:
 func test_a_hungry_region_below_growth_fit_is_a_why_line_with_its_fit() -> void:
 	var game := _game_of_seed_42()
 	game.tree[0].merge(FitTraits.at(25), true)
+	# A tree does not change during a game: only another array tells the stat sheets.
+	game.tree = game.tree.duplicate()
 	var region := _held(game)
 	assert_true(game.fit(region) < GameState.GROWTH_FIT, "fit %d" % game.fit(region))
 	_starve(game, region, 40)

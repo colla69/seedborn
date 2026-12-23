@@ -166,6 +166,7 @@ var chemistry: Dictionary
 ## This game's skill tree, in catalog order.
 var tree: Array = []
 var tree_index: RefCounted = TreeIndex.new()
+var sheets: RefCounted = preload("res://src/game/stat_sheets.gd").new()
 ## Ids of the traits the species has: the starting ones first, then in unlock order.
 var unlocked: Array[String] = []
 var paid: Dictionary = {}
@@ -448,10 +449,7 @@ func rival_at(region_id: int) -> int:
 ## The rival's active traits as tree entries, in its order, see forms.gd. Only those in
 ## this game's tree count, as in _names_in_tree().
 func rival_traits(index: int) -> Array:
-	var entries: Array = Forms.active_ids(self, rivals[index]["traits"]).map(
-		func(id: String) -> Dictionary: return _tree_entry(id)
-	)
-	return entries.filter(func(entry: Dictionary) -> bool: return not entry.is_empty())
+	return sheets.of(self, rivals[index]["traits"]).known
 
 
 ## fit() for the rival's traits.
@@ -559,7 +557,7 @@ func is_open(region_id: int) -> bool:
 	var biome: String = region_map.regions[region_id]["biome"]
 	if biome == region_map.regions[start_region]["biome"]:
 		return true
-	return unlocked.any(tree_index.opens.bind(biome, tree, opened_by))
+	return sheets.opens(self, unlocked, biome)
 
 
 ## Names of the traits of this game's tree that open the region's biome, in tree order.
@@ -646,7 +644,11 @@ func traits_evolvable_in(biome_id: String) -> Array[String]:
 
 ## Evolution points to unlock the trait now. Starting traits do not count, kept mutations do.
 func cost(trait_id: String) -> int:
-	var tier := int(_tree_entry(trait_id)["tier"])
+	return tier_cost(int(_tree_entry(trait_id)["tier"]))
+
+
+## cost() of any trait of the tier.
+func tier_cost(tier: int) -> int:
 	var in_tier := func(id: String) -> bool: return int(_tree_entry(id)["tier"]) == tier
 	var held := unlocked.slice(starting_count).filter(in_tier).size()
 	return TIER_COSTS[tier] + maxi(0, held - TIER_FREE_COUNT + 1) * TIER_STEP_COSTS[tier]
@@ -679,9 +681,9 @@ func node_state(trait_id: String) -> NodeState:
 	var biomes: Array = entry.get("needs_region", [])
 	if not biomes.is_empty() and not _lives_in_any(biomes):
 		return NodeState.NEEDS_REGION
-	if can_unlock(trait_id) == "":
-		return NodeState.CAN_UNLOCK
-	return NodeState.LOCKED
+	# The same rules as can_unlock(), without its texts: the tree asks for every trait.
+	var met: bool = not entry.is_empty() and not split.waits() and Forms.needs_met(self, entry)
+	return NodeState.CAN_UNLOCK if met and evolution_points >= cost(trait_id) else NodeState.LOCKED
 
 
 ## Names of the traits in this tree that unlocking trait_id would close while it is held.
@@ -691,7 +693,7 @@ func closes(trait_id: String) -> Array[String]:
 
 ## The active traits as tree entries, in unlock order: see Forms.
 func species_traits() -> Array:
-	return active_ids().map(func(id: String) -> Dictionary: return _tree_entry(id))
+	return sheets.of(self, unlocked).entries
 
 
 ## The unlocked traits that act, not reshaped away: see Forms.

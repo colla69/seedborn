@@ -83,14 +83,17 @@ static func _claim_one(game: RefCounted, index: int, reach: int, fits: Dictionar
 			sources.append(region_id)
 	starts.sort()
 	sources.sort()
-	var passable := func(id: int) -> bool: return _passable(game, index, id)
-	var in_reach := Instinct.walk(game, starts, reach, passable)
-	var near := Instinct.walk(game, sources, game.region_map.regions.size(), passable)
+	var passable := Instinct.remembered(func(id: int) -> bool: return _passable(game, index, id))
 	var blocked := _blocked(game, RivalTurn.memory_of(game, index))
+	var free := {}
+	for id: int in Instinct.walk(game, starts, reach, passable):
+		if _is_free(game, index, id, blocked):
+			free[id] = true
+	var near := Instinct.walk_to(game, sources, free, passable)
 	# Hex id → the source a group leaves from to reach it.
 	var targets := {}
-	for id: int in in_reach:
-		if near.has(id) and _is_free(game, index, id, blocked):
+	for id: int in free:
+		if near.has(id):
 			targets[id] = near[id].y
 	# As the species' instinct, it takes free land; it meets the species only when boxed in.
 	if targets.is_empty():

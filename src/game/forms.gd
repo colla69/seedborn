@@ -54,6 +54,16 @@ static func kind_needs(game: RefCounted, entry: Dictionary) -> Array[Dictionary]
 	return lines
 
 
+## Whether the species meets the entry's parents and its "needs_kind".
+static func needs_met(game: RefCounted, entry: Dictionary) -> bool:
+	if not parents_met(entry, game.unlocked):
+		return false
+	var needs: Dictionary = entry.get(TraitCatalog.NEEDS_KIND, {})
+	return needs.keys().all(
+		func(kind: String) -> bool: return held_of_kind(game, kind) >= int(needs[kind])
+	)
+
+
 ## The number of active traits of the kind at TraitCatalog.NEEDS_KIND_TIER or higher.
 static func held_of_kind(game: RefCounted, kind: String) -> int:
 	var counted := func(entry: Dictionary) -> bool:
@@ -72,25 +82,14 @@ static func reshaped_by(game: RefCounted, held: Array, trait_id: String) -> Stri
 
 
 ## The ids of held that act, in their order: those no trait of held reshapes away.
+## Read-only: see stat_sheets.gd.
 static func active_ids(game: RefCounted, held: Array) -> Array[String]:
-	var gone := {}
-	for id: String in held:
-		var reshapes: String = game.tree_index.entry(game.tree, id).get(TraitCatalog.RESHAPES, "")
-		if reshapes != "":
-			gone[reshapes] = true
-	var active: Array[String] = []
-	for id: String in held:
-		if not gone.has(id):
-			active.append(id)
-	return active
+	return game.sheets.of(game, held).ids
 
 
 ## The sum of the upkeep of the active traits of held.
 static func upkeep(game: RefCounted, held: Array) -> int:
-	var total := 0
-	for id: String in active_ids(game, held):
-		total += int(game.tree_index.entry(game.tree, id).get(TraitCatalog.UPKEEP, 0))
-	return total
+	return game.sheets.of(game, held).upkeep
 
 
 ## What growth is multiplied by under this much upkeep: 1.0 without upkeep.

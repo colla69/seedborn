@@ -126,8 +126,8 @@ func _note(game: RefCounted, index: int, fact: String) -> void:
 	var rival_name: String = game.rivals[index]["name"]
 	var slots := {"rival": rival_name}
 	if fact == BOND_FORMED:
-		slots["gain"] = _stat_name(Niche.of(TraitStats.of(game.rival_traits(index)))[0])
-		slots["give"] = _stat_name(Niche.of(TraitStats.of(game.species_traits()))[0])
+		slots["gain"] = _stat_name(Niche.of_rival(game, index)[0])
+		slots["give"] = _stat_name(Niche.of_species(game)[0])
 	if fact == KIN_CHANGED:
 		slots["trait"] = game.rivals[index][KinEvolution.GROWN].back()
 	var moment := {"turn": game.turn, "fact": fact, "rival": index, "slots": slots}

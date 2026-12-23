@@ -60,7 +60,12 @@ const BAR_RADIUS := 8
 const BAR_BACK := Color("1c222b")
 const STAT_LABEL_WIDTH := 96
 
+## How many times the pages were filled, for the test that guards the work.
+var fills := 0
+
 var _game: RefCounted
+## The sections and the questions on the pages now.
+var _filled: Array = []
 var _subtitle: Label
 var _list_scroll: ScrollContainer
 var _list: VBoxContainer
@@ -114,12 +119,21 @@ func _init() -> void:
 	show_list()
 
 
-## The lines of the game now, the questions of How it works, and the answer shown, if one
-## is, with its numbers now.
+## The game whose lines, questions and open answer the page shows with their numbers now.
+## A closed page is filled only when it opens.
 func show_game(game: RefCounted) -> void:
 	_game = game
-	show_sections(Happening.sections(game))
-	show_how_it_works(Happening.how_it_works(game))
+	if visible:
+		_fill()
+
+
+func _fill() -> void:
+	var now := [Happening.sections(_game), Happening.how_it_works(_game)]
+	if now != _filled:
+		fills += 1
+		_filled = now
+		show_sections(now[0])
+		show_how_it_works(now[1])
 	if _region >= 0:
 		show_answer(_region)
 
@@ -238,6 +252,8 @@ func lines() -> Array[String]:
 ## Opens on the list, never on the last answer, however the panel was hidden.
 func open() -> void:
 	show_list()
+	if _game != null:
+		_fill()
 	show()
 	FullScreenSheet.fade_in(self)
 

@@ -10,7 +10,6 @@
 extends RefCounted
 
 const Niche := preload("res://src/game/niche.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 const BOND_TURNS := 3
 const BONUS := 1
@@ -22,7 +21,7 @@ var turns: Dictionary = {}
 
 ## The species' stats with the bonus of each bond that holds.
 static func species_stats(game: RefCounted) -> Dictionary:
-	var stats := TraitStats.of(game.species_traits())
+	var stats: Dictionary = game.sheets.of(game, game.unlocked).stats.duplicate()
 	for bonus: Dictionary in species_bonuses(game):
 		stats[bonus["stat"]] += BONUS
 	return stats
@@ -30,9 +29,9 @@ static func species_stats(game: RefCounted) -> Dictionary:
 
 ## The rival's stats with the bonus of its bond with the species, if it holds.
 static func rival_stats(game: RefCounted, index: int) -> Dictionary:
-	var stats := TraitStats.of(game.rival_traits(index))
+	var stats: Dictionary = game.sheets.of(game, game.rivals[index]["traits"]).stats.duplicate()
 	if game.bond.holds(index):
-		stats[Niche.of(TraitStats.of(game.species_traits()))[0]] += BONUS
+		stats[Niche.of_species(game)[0]] += BONUS
 	return stats
 
 
@@ -42,7 +41,7 @@ static func species_bonuses(game: RefCounted) -> Array[Dictionary]:
 	var bonuses: Array[Dictionary] = []
 	for index: int in game.rivals.size():
 		if game.bond.holds(index):
-			var top: String = Niche.of(TraitStats.of(game.rival_traits(index)))[0]
+			var top: String = Niche.of_rival(game, index)[0]
 			bonuses.append({"stat": top, "rival": game.rivals[index]["name"]})
 	return bonuses
 

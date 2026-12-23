@@ -5,8 +5,11 @@
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
+const LandFits := preload("res://src/game/land_fits.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+
+## The name of each biome by its id, read from the file once.
+static var _names_by_biome: Dictionary = {}
 
 
 ## Every hint that applies now, at most one per check, in the order of the checks.
@@ -24,6 +27,16 @@ static func all(game: RefCounted) -> Array[String]:
 static func text(game: RefCounted) -> String:
 	var hints := all(game)
 	return "" if hints.is_empty() else hints[0]
+
+
+## Whether all() has a hint, for a caller that knows can_evolve() already.
+static func any(game: RefCounted, evolvable: bool) -> bool:
+	return (
+		evolvable
+		or not held_event(game).is_empty()
+		or _shrinking(game) >= 0
+		or not better_neighbor(game).is_empty()
+	)
 
 
 ## True when the species can unlock at least one tree entry now: the badge on Evolve.
@@ -47,7 +60,7 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 	for entry: Dictionary in game.tree:
 		var opens_one := biomes.keys().any(
 			func(biome_id: String) -> bool:
-				return TraitEffects.openers(game.tree, game.opened_by, biome_id).has(entry["id"])
+				return game.tree_index.opens(entry["id"], biome_id, game.tree, game.opened_by)
 		)
 		if opens_one and game.can_unlock(entry["id"]) == "":
 			return entry
@@ -72,10 +85,11 @@ static func held_event(game: RefCounted) -> Dictionary:
 static func better_neighbor(game: RefCounted) -> Dictionary:
 	var best := {}
 	var best_fit := -1
+	var fits := LandFits.new(game)
 	for region_id: int in game.populations:
-		var here: int = game.fit(region_id)
+		var here := fits.at(region_id)
 		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
-			var there: int = game.fit(neighbor)
+			var there := fits.at(neighbor)
 			if not game.populations.has(neighbor) and there > here and there > best_fit:
 				best = {"region_id": neighbor, "from": region_id}
 				best_fit = there
@@ -121,13 +135,19 @@ static func _event_hint(game: RefCounted, names: Dictionary) -> String:
 	)
 
 
-## The held region with the lowest fit, when that fit makes it shrink.
-static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
+## The held region with the lowest fit, when that fit makes it shrink, or -1.
+static func _shrinking(game: RefCounted) -> int:
 	var worst := -1
+	var fits := LandFits.new(game)
 	for region_id: int in game.populations:
-		if worst < 0 or game.fit(region_id) < game.fit(worst):
+		if worst < 0 or fits.at(region_id) < fits.at(worst):
 			worst = region_id
-	if worst < 0 or game.fit(worst) >= GameState.GROWTH_FIT:
+	return worst if worst >= 0 and fits.at(worst) < GameState.GROWTH_FIT else -1
+
+
+static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
+	var worst := _shrinking(game)
+	if worst < 0:
 		return ""
 	return (
 		"%s shrinks: your species fits it %d%%. Head for a better neighbour, or evolve."
@@ -158,7 +178,8 @@ static func _region_name(game: RefCounted, region_id: int, names: Dictionary) ->
 
 
 static func _biome_names() -> Dictionary:
-	var names := {}
-	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		names[biome["id"]] = biome["name"]
-	return names
+	if _names_by_biome.is_empty():
+		for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+			_names_by_biome[biome["id"]] = biome["name"]
+		_names_by_biome.make_read_only()
+	return _names_by_biome

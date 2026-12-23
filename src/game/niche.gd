@@ -51,8 +51,18 @@ static func neighbours(a: Dictionary, b: Dictionary) -> bool:
 
 ## Whether the rival at index and the species of game are neighbours now.
 static func is_neighbour(game: RefCounted, index: int) -> bool:
-	var species := TraitStats.of(game.species_traits())
-	return neighbours(species, TraitStats.of(game.rival_traits(index)))
+	var in_common := of_species(game).filter(of_rival(game, index).has)
+	return in_common.size() <= NEIGHBOUR_MAX_SHARED
+
+
+## The niche of the species of game, without the bonus of bonds. Read-only.
+static func of_species(game: RefCounted) -> Array[String]:
+	return game.sheets.of(game, game.unlocked).niche
+
+
+## The niche of the rival at index, without the bonus of its bond. Read-only.
+static func of_rival(game: RefCounted, index: int) -> Array[String]:
+	return game.sheets.of(game, game.rivals[index]["traits"]).niche
 
 
 ## Whether a rival that is a competitor of the species holds the region: the species can

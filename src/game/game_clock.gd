@@ -37,11 +37,17 @@ var speed: int = SPEED_1X:
 		assert(SPEEDS.has(value), "speed must be one of SPEEDS")
 		speed = value
 
+## How often the next population was worked out, for the tests that guard the work.
+var forecasts := 0
+
 var _game: RefCounted
 ## The inner step that runs next, from 0 to GameState.SKIP_STEPS - 1.
 var _next_step: int = 0
 ## Years passed since the last inner step.
 var _years: float = 0.0
+## Region id → {"from": [...], "next": int}: the population the next step gives, and what
+## it was worked out from. The map asks each frame, and it changes once a step.
+var _foreseen: Dictionary = {}
 
 
 func _init(game: RefCounted) -> void:
@@ -104,18 +110,27 @@ func shown_population(region_id: int) -> int:
 	var size: int = _game.populations.get(region_id, 0)
 	if size <= 0:
 		return 0
-	# The same rule the step runs, as RivalTurn uses it; it draws nothing and changes nothing.
-	var stats := GameState.Bond.species_stats(_game)
-	var change: Dictionary = _game._next_size(
-		region_id,
-		size,
-		_game.fit(region_id),
-		_game.active_ids(),
-		stats,
-		_next_step,
-		_game.cap(region_id)
-	)
-	return roundi(lerpf(size, change["next"], fraction()))
+	return roundi(lerpf(size, _next_population(region_id, size), fraction()))
+
+
+## The population the next step gives, by the same rule the step runs, as RivalTurn uses
+## it. Only a step, or the player between two steps, changes what it is worked out from.
+func _next_population(region_id: int, size: int) -> int:
+	var cap: int = _game.cap(region_id)
+	var from: Array = [_game.turn, _next_step, size, cap, _game.sheets.of(_game, _game.unlocked)]
+	if not _foreseen.has(region_id) or _foreseen[region_id]["from"] != from:
+		forecasts += 1
+		var change: Dictionary = _game._next_size(
+			region_id,
+			size,
+			_game.fit(region_id),
+			_game.active_ids(),
+			GameState.Bond.species_stats(_game),
+			_next_step,
+			cap
+		)
+		_foreseen[region_id] = {"from": from, "next": change["next"]}
+	return _foreseen[region_id]["next"]
 
 
 func _run_next_step() -> void:

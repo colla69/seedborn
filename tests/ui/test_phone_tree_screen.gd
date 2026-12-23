@@ -198,4 +198,6 @@ static func _make_tallest_card(game: RefCounted) -> String:
 	chosen[TraitCatalog.STEP] = TraitCatalog.RESHAPE
 	chosen[TraitCatalog.RESHAPES] = root["id"]
 	chosen[TraitCatalog.UPKEEP] = 3
+	# A tree does not change during a game: only another array tells the stat sheets.
+	game.tree = game.tree.duplicate()
 	return chosen["id"]

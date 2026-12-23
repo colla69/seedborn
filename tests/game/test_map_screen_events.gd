@@ -133,6 +133,7 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	_end_turns(screen, 1)
 	assert_true(not news.visible, "nothing happened")
 	var hints: Control = screen.get_node("HintPanel")
+	screen.get_node("%HintButton").pressed.emit()
 	# A species that fits needs no hint; the page only tells why its life rises.
 	assert_true(
 		hints.lines().all(func(line: String) -> bool: return line.ends_with(" is growing well.")),
@@ -163,6 +164,7 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	await tree.process_frame
 	assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
 	assert_eq((screen.get_node("%EventNews") as Label).text, "Quake starts\nDrought ends")
+	screen.get_node("%HintButton").pressed.emit()
 	var hints: Array[String] = screen.get_node("HintPanel").lines()
 	assert_true(
 		hints.any(func(line: String) -> bool: return line.contains(" shrinks: ")), str(hints)

@@ -6,6 +6,8 @@
 ##   TraitWorth.fit_changes(game, "gills")  # [{"region_id": 3, "now": 40, "with": 60}]
 extends RefCounted
 
+const LandFits := preload("res://src/game/land_fits.gd")
+
 
 ## GameState.fit() as it would be with the trait unlocked.
 static func fit_with_trait(game: RefCounted, region_id: int, trait_id: String) -> int:
@@ -22,9 +24,14 @@ static func fit_with_trait(game: RefCounted, region_id: int, trait_id: String) -
 ## the biggest change first and, of equal changes, the lower region id first.
 static func fit_changes(game: RefCounted, trait_id: String) -> Array[Dictionary]:
 	var changes: Array[Dictionary] = []
+	var fits := LandFits.new(game)
+	var with_fits := {}
 	for region_id: int in game.populations:
-		var now: int = game.fit(region_id)
-		var with_trait := fit_with_trait(game, region_id, trait_id)
+		var now := fits.at(region_id)
+		var biome: String = game.region_map.regions[region_id]["biome"]
+		if not with_fits.has(biome):
+			with_fits[biome] = fit_with_trait(game, region_id, trait_id)
+		var with_trait: int = with_fits[biome]
 		if with_trait != now:
 			changes.append({"region_id": region_id, "now": now, "with": with_trait})
 	changes.sort_custom(_bigger_change_first)
