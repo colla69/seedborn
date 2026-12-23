@@ -293,8 +293,7 @@ func _init(form: RefCounted) -> void:
 	_axis_from = at(Vector2(150, gradient[0]))
 	_axis_to = at(Vector2(185, gradient[1]))
 	_lead = MetabolismParts.leading(form.parts)
-	if not form.is_drop:
-		_build = MetabolismParts.build_of(_lead)
+	_build = MetabolismParts.build_of(_lead)
 
 
 static func paint(form: RefCounted) -> Picture:
@@ -363,7 +362,7 @@ func _bare_body(picture: Picture) -> void:
 		outline = tube(knots)
 	else:
 		var shape: Array = _plan["dome"]
-		outline = dome(shape[0], shape[1], float(shape[2]) * _build.x, shape[3])
+		outline = dome(shape[0], shape[1], shape[2], float(shape[3]) * _build.x)
 	trunk = outline
 	var bounds := Rect2(outline[0], Vector2.ZERO)
 	for point: Vector2 in outline:
@@ -394,15 +393,18 @@ func _parts(picture: Picture) -> void:
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
 	for part: Dictionary in _form.parts:
-		if part["kind"] == MetabolismParts.KIND and part != _lead:
+		if part["kind"] == MetabolismParts.KIND and not part["fusion"] and part != _lead:
 			continue
 		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
 		drawer.call(self, behind, front, places, _palette_of(part, skin), part)
-	var hints := MetabolismParts.hinted(_form.parts, _lead)
-	for i: int in hints.size():
-		MetabolismParts.hint(self, front, places, _palette_of(hints[i], skin), hints[i], i)
+	var at_place := {}
+	for hinted: Dictionary in MetabolismParts.hinted(_form.parts, _lead):
+		var place := MetabolismParts.hint_place(hinted)
+		var index: int = at_place.get(place, 0)
+		at_place[place] = index + 1
+		MetabolismParts.hint(self, front, places, _palette_of(hinted, skin), hinted, index)
 	behind.add_shapes(picture.body)
 	picture.body = behind
 	picture.front.add_shapes(front)

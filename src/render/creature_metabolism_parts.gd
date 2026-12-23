@@ -131,8 +131,13 @@ static func build_of(lead: Dictionary) -> Vector2:
 	return BUILDS.get(lead.get("part", ""), Vector2.ONE)
 
 
-## Draws the hint of part, the index-th hint: a faint glow at its place, at most a tenth
-## of the body's length wide.
+## The name of the place where the hint of part sits.
+static func hint_place(part: Dictionary) -> String:
+	return HINT_PLACES.get(part["part"], HINT_PLACE)
+
+
+## Draws the hint of part, the index-th hint at its place: a faint glow at most a tenth of
+## the body's length wide. Hints that share a spot curl around it in a tight spiral.
 static func hint(
 	painter: RefCounted,
 	front: RefCounted,
@@ -141,10 +146,11 @@ static func hint(
 	part: Dictionary,
 	index: int
 ) -> void:
-	var spots: Array = places[HINT_PLACES.get(part["part"], HINT_PLACE)]
+	var spots: Array = places[hint_place(part)]
 	var spot: Dictionary = spots[index % spots.size()]
 	var radius: float = painter.body_length * HINT_SHARE / 2.0
-	var shift := Vector2(radius * 0.8 * floorf(float(index) / spots.size()), 0)
+	var turn := floori(float(index) / spots.size())
+	var shift := Vector2.from_angle(turn * 2.4) * radius * sqrt(float(turn))
 	var glow: Color = palette[CreaturePalettes.GLOW]
 	front.add_disc(spot["at"] + shift, radius, Color(glow, HINT_ALPHA), Color(glow, 0.0))
 

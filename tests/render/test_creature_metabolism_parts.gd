@@ -110,6 +110,23 @@ func test_of_three_metabolisms_only_the_leading_one_draws_in_full() -> void:
 			assert_true(width <= length / 10.0 + 0.01, "%s hint %d" % [plan, i])
 
 
+## Six hints, five of them on the one spot of the skin, stay on the body.
+func test_many_hints_stay_on_the_body() -> void:
+	var traits := [_trait("hunter_stomach", 3)]
+	for part: String in ["gut", "lungs", "cells", "blood", "sleep_heart", "gills"]:
+		traits.append(_trait(part, 1))
+	for plan: String in CreatureForm.PLANS:
+		var full := CreaturePainter.paint(_form(plan, false, traits))
+		var alone := CreaturePainter.paint(_form(plan, false, [traits[0]]))
+		var body := _bounds(alone.body.points)
+		var extra: PackedVector2Array = full.front.points.slice(alone.front.points.size())
+		var hint := CreatureShapes.DISC_STEPS + 1
+		assert_eq(extra.size(), 6 * hint, plan)
+		for i: int in 6:
+			var centre := _bounds(extra.slice(i * hint, (i + 1) * hint)).get_center()
+			assert_true(body.has_point(centre), "%s hint %d at %s" % [plan, i, centre])
+
+
 func test_the_same_part_twice_draws_once_and_a_fusion_never_leads() -> void:
 	var parts: Array[Dictionary] = [
 		_part("gut", 2),
@@ -126,17 +143,22 @@ func test_the_same_part_twice_draws_once_and_a_fusion_never_leads() -> void:
 func test_a_hunter_is_lean_and_an_ore_gut_heavy() -> void:
 	for build: Vector2 in MetabolismParts.BUILDS.values():
 		assert_true(build.x >= 0.75 and build.x <= 1.25 and build.y >= 0.75 and build.y <= 1.25)
-	var plain := _form("walker", false, [])
-	var lean := _form("walker", false, [_trait("hunter_stomach", 1)])
-	var heavy := _form("walker", false, [_trait("ore_gut", 1)])
-	var legs: Array[float] = []
-	var heights: Array[float] = []
-	for form: RefCounted in [lean, plain, heavy]:
-		legs.append(CreaturePainter.places_of(form)["legs"][0]["size"])
-		var bare := CreaturePainter.paint(form.on_plan("walker", false))
-		heights.append(_bounds(bare.body.points).size.y)
-	assert_true(legs[0] < legs[1] and legs[1] < legs[2], "legs %s" % [legs])
-	assert_true(heights[0] < heights[1] and heights[1] < heights[2], "trunk %s" % [heights])
+	for plan: String in CreatureForm.PLANS:
+		var legs: Array[float] = []
+		var heights: Array[float] = []
+		var lengths: Array[float] = []
+		for lead: Array in [["hunter_stomach", 1], [], ["ore_gut", 1]]:
+			var traits := [] if lead.is_empty() else [_trait(lead[0], lead[1])]
+			var form := _form(plan, false, traits)
+			legs.append(CreaturePainter.places_of(form)["legs"][0]["size"])
+			var body := _bounds(CreaturePainter.paint(form).body.points)
+			heights.append(body.size.y)
+			lengths.append(body.size.x)
+		assert_true(legs[0] < legs[1] and legs[1] < legs[2], "%s legs %s" % [plan, legs])
+		assert_true(heights[0] < heights[1], "%s lean trunk %s" % [plan, heights])
+		assert_true(heights[1] < heights[2], "%s heavy trunk %s" % [plan, heights])
+		if plan == "bell":
+			assert_eq(lengths[0], lengths[2], "a bell grows thicker, not longer")
 
 
 func test_every_part_changes_the_core_of_every_drop() -> void:
@@ -145,7 +167,9 @@ func test_every_part_changes_the_core_of_every_drop() -> void:
 		for part: String in PARTS:
 			var drop := CreaturePainter.paint(_form(plan, true, [_trait(part, 2)]))
 			assert_true(drop.core.points.size() > bare.core.points.size(), "%s %s" % [plan, part])
-			assert_eq(drop.body.points, bare.body.points, "%s %s adds no build" % [plan, part])
+			assert_eq(
+				drop.body.points, bare.body.points, "%s %s draws only in the core" % [plan, part]
+			)
 
 
 func test_every_handwritten_metabolism_has_a_look_of_known_words() -> void:
