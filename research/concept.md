@@ -886,6 +886,7 @@ into sub-species (14 Dec 2026), one tier per page (22 Dec 2026), rarities (6 Dec
   level cuts the harm of that danger by 20%, up to 80%.
 - **Room is limited.** A side branch grows on a step the tree has taken, one per step. The
   groups share these places, so a low tree can answer little.
+  The same answer in two groups is one branch and takes one place, but each group pays for it.
 - **Which danger is which:**
 
   | Danger | Comes from |
@@ -932,6 +933,7 @@ they do not make a species at home there.
 
 - **They may go where they cannot live.** They arrive, no young are born, and the group
   slowly dies back. The hardship opens the gold branches that would let them stay.
+  On their own they only go where they can live; the player can send them further.
 - **The home biome is always open,** and life can always live there.
 - **Water between lands:** Gliding Fins cross one hex of it, Four Wings up to three, Sky
   Wings any distance. When the species loses its wings, the groups across the sea live on,
