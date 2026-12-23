@@ -165,7 +165,6 @@ func test_the_map_is_not_drawn_under_the_open_tree() -> void:
 	assert_true(board.is_visible_in_tree(), "the board shows")
 	var tree := _open_tree(map)
 	assert_true(not board.is_visible_in_tree(), "the board is hidden under the tree")
-	assert_true(not (map.get("_map_globe") as Control).visible, "and so is the map globe")
 	tree.get_node("%BackButton").pressed.emit()
 	assert_true(board.is_visible_in_tree(), "Back shows the board again")
 	map.free()
@@ -181,20 +180,6 @@ func test_the_map_is_not_drawn_under_the_globe_page() -> void:
 	assert_true(not board.is_visible_in_tree(), "the board is hidden under the globe page")
 	page.closed.emit()
 	assert_true(board.is_visible_in_tree(), "closing it shows the board again")
-	map.free()
-
-
-## The map globe shows again after the cover only when it showed before.
-func test_the_map_globe_comes_back_only_if_it_showed() -> void:
-	var game := GameState.new_game(42, true)
-	var map := _open_answered(game)
-	var globe: Control = map.get("_map_globe")
-	globe.show_globe()
-	_open_tree(map).get_node("%BackButton").pressed.emit()
-	assert_true(globe.visible, "the map globe that showed shows again")
-	globe.show_board()
-	_open_tree(map).get_node("%BackButton").pressed.emit()
-	assert_true(not globe.visible, "the hidden map globe stays hidden")
 	map.free()
 
 

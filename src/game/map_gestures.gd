@@ -23,8 +23,6 @@ signal panned(shift: Vector2)
 signal zoomed(factor: float, at: Vector2)
 ## A finger or the mouse lifted at, without a drag.
 signal tapped(at: Vector2)
-## The last finger lifted, or the wheel's glide ended: nothing moves the map any more.
-signal released
 
 ## How far, in px, a finger or the mouse may go from where it went down and still tap when
 ## it lifts. The map moves with every drag event either way.
@@ -36,8 +34,7 @@ const WHEEL_STEP := 1.10
 const WHEEL_NOTCH_FACTOR := 2.0
 ## Each frame, the zoom goes the share 1 - exp(-delta / WHEEL_EASE_SECONDS) of the way left.
 const WHEEL_EASE_SECONDS := 0.04
-## Seconds the glide lasts, counted from the last wheel event. When it ends, the gestures
-## emit released and the globe settles, so it must outlast the gap between two events.
+## Seconds the glide lasts, counted from the last wheel event.
 const WHEEL_GLIDE_SECONDS := 0.15
 
 ## Finger index → position, for the fingers down.
@@ -90,7 +87,6 @@ func advance(delta: float) -> void:
 	zoomed.emit(exp(step), _wheel_at)
 	if _wheel_seconds_left <= 0.0:
 		_wheel_left = 0.0
-		released.emit()
 
 
 func _on_touch(touch: InputEventScreenTouch) -> void:
@@ -113,7 +109,6 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 		tapped.emit(touch.position)
 	if _fingers.is_empty():
 		_pinched = false
-		released.emit()
 
 
 func _on_finger_drag(drag: InputEventScreenDrag) -> void:

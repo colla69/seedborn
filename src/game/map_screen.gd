@@ -65,7 +65,6 @@ const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const MapGlass := preload("res://src/game/map_glass.gd")
-const MapGlobe := preload("res://src/game/map_globe.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 ## Each mood button's node name and text, in the order they stand.
 const MOOD_BUTTONS := {
@@ -121,8 +120,6 @@ var _globe_page: Control
 var _choice_waits := false
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
-## The globe the board turns into, zoomed out past its farthest zoom.
-var _map_globe: Control
 var _info_glass: StyleBox = FullScreenSheet.strip_glass()
 
 @onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
@@ -226,10 +223,6 @@ func _ready() -> void:
 	FullScreenSheet.keep_below(%ValuesPanel, _covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
-	# Over the board, below the glass panels, the points flying, the menus and the covers.
-	_map_globe = MapGlobe.new(_board, _game)
-	_board.add_sibling(_map_globe)
-	_map_globe.opened.connect(_close_menu)
 	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
 		_intro.open()
@@ -569,9 +562,8 @@ func _home_region() -> int:
 
 
 ## Lifts a region chosen in the history and tells about it, as a tap does, but opens no
-## menu. The globe gives way to the board, which shows the region.
+## menu.
 func _show_region(region_id: int) -> void:
-	_map_globe.show_board()
 	_target = -1
 	_selected = region_id if _game.populations.has(region_id) else -1
 	_lifted = region_id
@@ -650,12 +642,6 @@ func _on_debug_pressed() -> void:
 	ScreenSwap.replace(self, screen)
 
 
-## The action menu points at a hex the globe does not show.
-func _close_menu() -> void:
-	_target = -1
-	_show_selection()
-
-
 ## The globe opens over the map, not in its place, so the clock runs on while it is open.
 func _on_globe_pressed() -> void:
 	_make_room_for_cover()
@@ -699,7 +685,6 @@ func _open_tree(focus: String) -> void:
 func _cover_map(covered: bool) -> void:
 	$Margin.visible = not covered
 	_board.visible = not covered
-	_map_globe.visible = _map_globe.shown and not covered
 
 
 ## The screen the player sees: the tree while it lies open over the map, else the map.
