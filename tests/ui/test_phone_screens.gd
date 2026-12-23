@@ -1,4 +1,4 @@
-# gdlint: disable=max-public-methods
+# gdlint: disable=max-public-methods, max-file-lines
 ## Every screen, on many seeds, as a phone shows it: nothing reaches past the screen,
 ## nothing needs a sideways scroll, every button is big enough to tap. A new screen gets
 ## a test here.
@@ -923,6 +923,38 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 		assert_true(unscrolled, "seed %d: the conditions need scrolling" % seed_value)
 		await _expect_fit_scrolled_to_both_ends(phone, scroll)
 		phone.free()
+
+
+## The moment after an evolve: the creature, the trait's name and "Tap to continue" lie on
+## the screen, apart from each other.
+func test_the_evolution_moment_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	game.evolution_points = 100
+	var id := ""
+	for entry: Dictionary in game.tree:
+		if id == "" and game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
+			id = entry["id"]
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
+	screen.get_node("%UnlockButton").pressed.emit()
+	(screen.get_node("%SheetColumn")._burst as Tween).custom_step(10.0)
+	var moment: Control = screen.get_node("EvolutionMoment")
+	moment.tap()
+	await Phone.lay_out()
+	var whole := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
+	assert_eq(moment.get_global_rect(), whole, "the whole screen")
+	var rects: Array[Rect2] = []
+	for part: String in ["Stage", "TraitName", "Hint"]:
+		var rect := (moment.get_node(part) as Control).get_global_rect()
+		assert_true(whole.encloses(rect), "%s on the screen: %s" % [part, rect])
+		assert_true(rect.size.x > 0.0 and rect.size.y > 0.0, part)
+		for other: Rect2 in rects:
+			assert_true(not rect.intersects(other), "%s apart from the rest" % part)
+		rects.append(rect)
+	assert_eq(rects[0].size.x, float(Phone.SIZE.x), "the creature as wide as the screen")
+	phone.free()
 
 
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
