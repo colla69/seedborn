@@ -45,16 +45,34 @@ func test_a_finger_down_while_the_board_leaves_the_tree_does_not_stay_down() -> 
 	viewport.free()
 
 
-func test_one_tap_on_the_board_taps_once() -> void:
+## The board passes the release on from _input() and again from _gui_input(); it taps
+## once, on the hex under the finger, though the board does not sit at the viewport's corner.
+func test_one_tap_on_the_board_taps_once_on_the_hex_under_the_finger() -> void:
 	var viewport := _viewport()
 	var board: Control = viewport.get_child(0).get_child(0)
 	await _frame()
 	var tapped := _watch(board)
 	var at: Vector2 = board.center_of(board.region_at(board.size / 2.0))
-	_touch(viewport, FINGER, at, true)
-	_touch(viewport, FINGER, at, false)
+	_touch(viewport, FINGER, board.position + at, true)
+	_touch(viewport, FINGER, board.position + at, false)
 	await _frame()
 	assert_eq(tapped, [board.region_at(at)])
+	viewport.free()
+
+
+## The release of a finger that went down on the board reaches it even when the GUI does
+## not pass the release to the board.
+func test_a_release_the_gui_keeps_from_the_board_still_lifts_the_finger() -> void:
+	var viewport := _viewport()
+	var board: Control = viewport.get_child(0).get_child(0)
+	await _frame()
+	_touch(viewport, LOST, board.position + Vector2(200, 200), true)
+	await _frame()
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch(viewport, LOST, board.position + Vector2(200, 200), false)
+	await _frame()
+	board.mouse_filter = Control.MOUSE_FILTER_STOP
+	await _check_taps_and_pans(viewport, board)
 	viewport.free()
 
 
@@ -63,18 +81,19 @@ func _check_taps_and_pans(viewport: SubViewport, board: Control) -> void:
 	var tapped := _watch(board)
 	var at: Vector2 = board.center_of(board.region_at(board.size / 2.0))
 	var id: int = board.region_at(at)
-	_touch(viewport, FINGER, at, true)
-	_touch(viewport, FINGER, at, false)
+	_touch(viewport, FINGER, board.position + at, true)
+	_touch(viewport, FINGER, board.position + at, false)
 	await _frame()
 	assert_eq(tapped, [id], "one tap on the hex")
 	var radius: float = board.zoom_radius
 	var from: Vector2 = board.size / 2.0
 	var before: int = board.region_at(from)
-	_touch(viewport, FINGER, from, true)
+	_touch(viewport, FINGER, board.position + from, true)
 	for step: int in 6:
-		_drag(viewport, FINGER, from + Vector2(0, 50 * (step + 1)), Vector2(0, 50))
+		var to: Vector2 = board.position + from + Vector2(0, 50 * (step + 1))
+		_drag(viewport, FINGER, to, Vector2(0, 50))
 		await _frame()
-	_touch(viewport, FINGER, from + Vector2(0, 300), false)
+	_touch(viewport, FINGER, board.position + from + Vector2(0, 300), false)
 	await _frame()
 	assert_eq(board.zoom_radius, radius, "no zoom")
 	assert_true(board.region_at(from) != before, "the map panned")
@@ -90,7 +109,8 @@ func _viewport() -> SubViewport:
 	holder.size = Vector2(720, 1280)
 	var board: Control = HexBoard.new()
 	board.setup(map, 42)
-	board.size = Vector2(720, 1280)
+	board.position = Vector2(0, 150)
+	board.size = Vector2(720, 1100)
 	board.focus(3)
 	holder.add_child(board)
 	viewport.add_child(holder)
