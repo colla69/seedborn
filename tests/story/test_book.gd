@@ -46,17 +46,21 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		)
 		assert_eq(_turns_of(noted), _turns_of(_one_per_flee(made)), label)
 		var book_text := " ".join(Book.chapter_one(game)).to_lower()
-		# Every trait they grew is in the book, told alone or in a group (issue #185).
-		for entry: Dictionary in noted:
-			if entry["choice"] == "unlock":
+		var plan := Book._plan(game.narration)
+		var untold: Dictionary = Book._written(game, Book.DEFAULT_PATH).untold_traits
+		# Every trait they grew is in the book, told alone or in a group (issue #185), but
+		# for those book_once.gd leaves out or the writer cuts from a full list (issue #574).
+		for index: int in game.narration.record.size():
+			var entry: Dictionary = game.narration.record[index]
+			if entry.get("choice", "") == "unlock" and not plan["once"]["skip"].has(index):
 				var trait_name: String = entry["slots"]["trait"]
 				assert_true(
-					book_text.contains(trait_name.to_lower()), "%s: %s" % [label, trait_name]
+					book_text.contains(trait_name.to_lower()) or untold.has(trait_name),
+					"%s: %s" % [label, trait_name]
 				)
 		choices_seen += choices.size()
 		# An event's close is told in the words of "event_ends", and a thread left unfinished
 		# is left out, so only the closes of the other threads keep their record text.
-		var plan := Book._plan(game.narration)
 		var at := 0
 		var record: Array[Dictionary] = game.narration.record
 		for index: int in record.size():
@@ -556,7 +560,7 @@ func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void
 func test_no_line_follows_itself_when_its_list_starts_over() -> void:
 	var list := ["a", "b", "c"]
 	for seed_value: int in SEEDS:
-		var lines := Book._Lines.new(SeedRng.new(seed_value))
+		var lines := Book.BookLines.new(SeedRng.new(seed_value))
 		var last := ""
 		for pick: int in 30:
 			var line: String = lines.pick("list", list, {})
@@ -581,7 +585,7 @@ static func _event_open_line(game: RefCounted) -> String:
 	for instance: Dictionary in Book._instances(game.narration):
 		if instance["thread"] == Book.EVENT_THREAD and instance["open"] >= 0:
 			Book._plan_event(plan, instance, game.narration)
-			var lines := Book._Lines.new(SeedRng.new(0))
+			var lines := Book.BookLines.new(SeedRng.new(0))
 			return Book._picked(plan["texts"][instance["open"]], _book_data(), lines)
 	return ""
 
