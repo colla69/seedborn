@@ -40,6 +40,7 @@ const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const Split := preload("res://src/game/split.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const BookOnce := preload("res://src/story/book_once.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
@@ -140,12 +141,18 @@ static func chapter_one(game: RefCounted, path: String = DEFAULT_PATH) -> Array[
 ## whether it starts a paragraph. A sentence that tells a land closed has "closed_land",
 ## and one that tells the traits that opened a land has "opened_land", the land's name.
 static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Dictionary]:
+	return _written(game, path).told
+
+
+## The writer once it has written the chapter: its sentences in told, and the traits it
+## left out of them in untold_traits.
+static func _written(game: RefCounted, path: String) -> _Writer:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
 	var narration: RefCounted = game.narration
 	var plan := _plan(narration)
 	var told_for_choice: Dictionary = plan["told_for_choice"]
-	var writer := _Writer.new(data, lines)
+	var writer := _Writer.new(data, lines, plan["once"])
 	var told_once := {}
 	for index: int in narration.record.size():
 		if plan["skip"].has(index):
@@ -157,11 +164,22 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 				# The chapter's last step gets a sentence of its own: in a list, "Mist Fronds
 				# and Spark of Mind took shape" (seed 27), it read as one more trait.
 				writer.flush()
-				writer.hold(trait_name, entry["turn"])
-				writer.flush()
+				writer.tell_alone(trait_name, entry["turn"])
 			else:
 				writer.hold(trait_name, entry["turn"])
 			continue
+		if LOSS_CHOICES.has(entry.get("choice", "")):
+			# A held unlock told after the loss would grow the trait back: seed 42 read "Then
+			# Lodestone Arms faded from their young. ... Bit by bit, Lodestone Arms took
+			# shape." One the paragraph cannot tell came and went unseen, and a trait the
+			# book never named cannot be told lost.
+			writer.flush()
+			var lost: String = entry["slots"]["trait"]
+			if writer.is_held(lost):
+				writer.forget(lost)
+				continue
+			if not writer.told_traits.has(lost):
+				continue
 		var told_entry: Dictionary = (
 			narration.record[told_for_choice[index]] if told_for_choice.has(index) else entry
 		)
@@ -188,15 +206,12 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 				traits["opened_land"] = group["slots"]["region"]
 			writer.add(traits)
 			opens = false
-		# A held unlock told after the shed would grow the trait back: seed 42 read "Then
-		# Lodestone Arms faded from their young. ... Bit by bit, Lodestone Arms took shape."
-		if LOSS_CHOICES.has(entry.get("choice", "")):
-			writer.flush()
 		var sentence := _sentence(entry["kind"], entry["turn"], text)
 		sentence["opens"] = opens
 		sentence.merge(plan["marks"].get(index, {}))
 		writer.add(sentence)
 	writer.flush()
+	writer.drop_held()
 	if narration.has_ended():
 		var closings: Array = data["closing_by_end"].get(_end_fact(narration), data["closing"])
 		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(CLOSING, closings, {})))
@@ -205,7 +220,7 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 			writer.add(_sentence(CLOSING, writer.last_turn, kin_text))
 	elif game.chapter_done():
 		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(WOKE, data[WOKE], {})))
-	return writer.told
+	return writer
 
 
 ## The book's last line when the species died out and kin live: one sentence from
@@ -256,8 +271,11 @@ static func _plan(narration: RefCounted) -> Dictionary:
 		"told_for_choice": told_for_choice,
 	}
 	var instances := _instances(narration)
+	plan["once"] = BookOnce.plan(narration.record, instances)
+	skip.merge(plan["once"]["skip"])
 	for instance: Dictionary in instances:
-		_plan_instance(plan, instance, narration)
+		if not instance.get("dropped", false):
+			_plan_instance(plan, instance, narration)
 	_plan_unlocks(plan, instances, narration)
 	return plan
 
@@ -329,7 +347,10 @@ static func _plan_instance(plan: Dictionary, instance: Dictionary, narration: Re
 		return
 	match instance["thread"]:
 		EVENT_THREAD:
-			_plan_event(plan, instance, narration)
+			if instance.get("again", false):
+				_plan_event_again(plan, instance, narration)
+			else:
+				_plan_event(plan, instance, narration)
 		RIVAL_THREAD:
 			_plan_fight(plan, instance, narration)
 		WANT_THREAD:
@@ -378,6 +399,22 @@ static func _plan_event(plan: Dictionary, instance: Dictionary, narration: RefCo
 	}
 
 
+## A later event of a kind told before, in one sentence at its end from "event_again".
+## Its warning, answer and strike are left out (book_once.gd).
+static func _plan_event_again(
+	plan: Dictionary, instance: Dictionary, narration: RefCounted
+) -> void:
+	var close: int = instance["close"]
+	var slots := {"event": instance["slots"]["event"], "where": instance["slots"]["where"]}
+	var fact: String = narration.record[close]["fact"]
+	plan["texts"][close] = {"list": "event_again", "key": fact, "slots": slots}
+	plan["marks"][close] = {
+		"event_end": instance["subject"],
+		"lead": {"key": "event", "slots": {"event": slots["event"]}},
+	}
+	instance["end"] = close
+
+
 ## A fight in one sentence: the rival's peak, which says who the rival is, in place of the
 ## fight choices on it.
 static func _plan_fight(plan: Dictionary, instance: Dictionary, narration: RefCounted) -> void:
@@ -404,6 +441,8 @@ static func _plan_unlocks(
 	for index: int in record.size():
 		var entry: Dictionary = record[index]
 		if entry["kind"] != Narration.RECORD_CHOICE or entry["choice"] != "unlock":
+			continue
+		if plan["skip"].has(index):
 			continue
 		var why: Dictionary = entry.get("why", {})
 		var group := _answered_by(why, index, instances, narration, plan)
@@ -465,6 +504,7 @@ static func _answered_by(
 			instance["thread"] == PREDATOR_THREAD
 			and why.get("hunters", Narration.NO_REGION) == instance["subject"]
 			and instance["close"] > index
+			and not plan["skip"].has(instance["close"])
 			and instance["slots"].has("predators")
 		):
 			return {
@@ -796,8 +836,15 @@ class _Writer:
 
 	var told: Array[Dictionary] = []
 	var last_turn := -1
+	## Names of the traits the book has told gained, and of those it left out: cut from a
+	## list, gained and lost while held, or still held when the chapter ended.
+	var told_traits := {}
+	var untold_traits := {}
 	var _data: Dictionary
 	var _lines: _Lines
+	var _once: Dictionary
+	## Whether the paragraph has told its one sentence of plain unlocks.
+	var _plain_told := false
 	## Names of the plain unlocks not told yet.
 	var _held: Array[String] = []
 	var _after_start := false
@@ -809,14 +856,35 @@ class _Writer:
 	## The lead the next paragraph takes, from the last sentence that was not a trait group.
 	var _lead: Dictionary = {}
 
-	func _init(data: Dictionary, lines: _Lines) -> void:
+	func _init(data: Dictionary, lines: _Lines, once: Dictionary) -> void:
 		_data = data
 		_lines = lines
+		_once = once
 
 	func hold(trait_name: String, turn: int) -> void:
 		_held.append(trait_name)
 		if last_turn < 0:
 			last_turn = turn
+
+	func is_held(trait_name: String) -> bool:
+		return _held.has(trait_name)
+
+	func forget(trait_name: String) -> void:
+		_held.erase(trait_name)
+		untold_traits[trait_name] = true
+
+	func drop_held() -> void:
+		for trait_name: String in _held:
+			untold_traits[trait_name] = true
+		_held.clear()
+
+	## Tells one unlock in a sentence of its own, which is not the paragraph's plain one.
+	func tell_alone(trait_name: String, turn: int) -> void:
+		if last_turn < 0:
+			last_turn = turn
+		var sentence := _traits_sentence({"list": "unlocks", "slots": {}, "traits": [trait_name]})
+		sentence["plain"] = false
+		told.append(sentence)
 
 	func add(sentence: Dictionary) -> void:
 		if _flush_due and _events_going.is_empty():
@@ -829,6 +897,7 @@ class _Writer:
 		if starts and not told.is_empty():
 			if _events_going.is_empty():
 				flush()
+			_plain_told = false
 			starts = _lead_into(sentence)
 		sentence["starts"] = starts
 		told.append(sentence)
@@ -842,27 +911,38 @@ class _Writer:
 			_events_going.erase(sentence["event_end"])
 			_flush_due = true
 
-	## Tells the held unlocks in one sentence at the end of the paragraph.
+	## Tells the held unlocks in one sentence at the end of the paragraph. A paragraph that
+	## told its plain unlocks already keeps them held for the next one.
 	func flush() -> void:
 		_flush_due = false
-		if _held.is_empty():
+		if _held.is_empty() or _plain_told:
 			return
 		var group := {"list": "unlocks", "slots": {}, "traits": _held.duplicate()}
 		_held.clear()
-		var turn := maxi(last_turn, 0)
-		var sentence := {
+		told.append(_traits_sentence(group))
+		_plain_told = true
+
+	## A sentence of TRAITS, with "plain" true when it tells unlocks with no reason.
+	func _traits_sentence(group: Dictionary) -> Dictionary:
+		return {
 			"kind": TRAITS,
-			"turn": turn,
+			"turn": maxi(last_turn, 0),
 			"text": group_text(group),
 			"opens": false,
-			"starts": told.is_empty()
+			"starts": told.is_empty(),
+			"plain": group["list"] == "unlocks",
 		}
-		told.append(sentence)
 
 	## The sentence of a group of unlocks: one trait in "unlock" of "choices" when the
-	## group is plain, else the group's list, with {traits} and the group's slots.
+	## group is plain, else the group's list, with {traits} and the group's slots. It names
+	## at most BookOnce.MAX_NAMES traits, and the rest are not told.
 	func group_text(group: Dictionary) -> String:
-		var traits: Array = group["traits"]
+		var traits: Array = BookOnce.kept_names(group["traits"], _once)
+		for trait_name: String in group["traits"]:
+			if traits.has(trait_name):
+				told_traits[trait_name] = true
+			else:
+				untold_traits[trait_name] = true
 		var slots: Dictionary = group["slots"].duplicate()
 		slots["traits"] = trait_list(traits)
 		if group["list"] == "unlocks":

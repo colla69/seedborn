@@ -208,6 +208,20 @@
       "The {event} broke over {where}, then passed, and quiet came back."
     ]
   },
+  "event_again": {
+    "event_survived": [
+      "Another {event} came to {where}, and they lived through it again.",
+      "PLACEHOLDER survived 2 {event} {where}.",
+      "PLACEHOLDER survived 3 {event} {where}.",
+      "PLACEHOLDER survived 4 {event} {where}."
+    ],
+    "event_over": [
+      "Another {event} came to {where} and passed.",
+      "PLACEHOLDER over 2 {event} {where}.",
+      "PLACEHOLDER over 3 {event} {where}.",
+      "PLACEHOLDER over 4 {event} {where}."
+    ]
+  },
   "fights": {
     "rival_fight_lost": [
       "Across their border lived another kind, the {rival}. It fought them for that land and won, and many of their kind died there.",
