@@ -9,18 +9,21 @@ extends RefCounted
 var _tree: Array = []
 var _size := -1
 var _by_id: Dictionary = {}
+## Rises each time the index is built.
+var _version := 0
 
 
 ## The entry of the trait in tree, the first one with its id, or {}.
 func entry(tree: Array, trait_id: String) -> Dictionary:
-	if not is_same(_tree, tree) or _size != tree.size():
-		_by_id = {}
-		for each: Dictionary in tree:
-			if not _by_id.has(each["id"]):
-				_by_id[each["id"]] = each
-		_tree = tree
-		_size = tree.size()
+	_refresh(tree)
 	return _by_id.get(trait_id, {})
+
+
+## A number that changes when the tree is another array or changed size, for work kept
+## from its entries.
+func version(tree: Array) -> int:
+	_refresh(tree)
+	return _version
 
 
 ## Whether the trait opens the biome, by opened_by, as data/biomes.json names its openers,
@@ -30,3 +33,28 @@ func opens(trait_id: String, biome_id: String, tree: Array, opened_by: Dictionar
 	if opened_by.get(biome_id, []).has(trait_id):
 		return true
 	return entry(tree, trait_id).get("opens", []).has(biome_id)
+
+
+## How many times the ids protect against the predator kind, an entry of
+## data/predators.json: once for each id in its "protected_by", once for each whose own
+## "protects" names it. The same as counting the ids in TraitEffects.protectors().
+func protections(ids: Array, kind: Dictionary, tree: Array) -> int:
+	var count := 0
+	for id: String in ids:
+		if kind["protected_by"].has(id):
+			count += 1
+		if entry(tree, id).get("protects", []).has(kind["id"]):
+			count += 1
+	return count
+
+
+func _refresh(tree: Array) -> void:
+	if is_same(_tree, tree) and _size == tree.size():
+		return
+	_by_id = {}
+	for each: Dictionary in tree:
+		if not _by_id.has(each["id"]):
+			_by_id[each["id"]] = each
+	_tree = tree
+	_size = tree.size()
+	_version += 1

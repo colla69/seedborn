@@ -734,9 +734,10 @@ func _show_game(animate: bool) -> void:
 
 ## The dot on Evolve while the species can unlock a trait, and the hints with their dot.
 func _show_hints() -> void:
-	%EvolveBadge.visible = TurnHint.can_evolve(_game)
+	var evolvable := TurnHint.can_evolve(_game)
+	%EvolveBadge.visible = evolvable
+	%HintDot.visible = TurnHint.any(_game, evolvable)
 	_hints.show_game(_game)
-	%HintDot.visible = not TurnHint.all(_game).is_empty()
 
 
 ## A line of "What's happening?" on a trait opens the tree on it. A line on a region opens

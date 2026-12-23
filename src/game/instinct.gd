@@ -50,17 +50,17 @@ static func act(game: RefCounted) -> void:
 
 
 static func _act(game: RefCounted) -> void:
-	# game.fit() works out the species' traits and stats on each call, and none of what it
-	# reads changes during the act, so each hex's fit is worked out once.
+	# None of what these read changes during the act, so each is worked out once.
 	var fits := {}
 	var kept_away := InstinctMemory.kept_away(game)
-	_leave_bad_land(game, fits, kept_away)
+	var heading_steps := _heading_steps(game)
+	_leave_bad_land(game, fits, kept_away, heading_steps)
 	if game.mood == EXPAND:
 		for _claim: int in claims_per_skip(game):
-			if not _claim_one(game, fits, kept_away):
+			if not _claim_one(game, fits, kept_away, heading_steps):
 				break
 	else:
-		Osmosis.claim(game, kept_away, _heading_steps(game))
+		Osmosis.claim(game, kept_away, heading_steps)
 	if game.heading != game.NO_REGION and game.populations.has(game.heading):
 		game.heading = game.NO_REGION
 
@@ -94,7 +94,9 @@ static func _count_kind(entries: Array, kind: String) -> int:
 
 ## Sends half of the nearest source's population into the best free hex in reach, as a
 ## spread settles it. Returns false when there is no such hex.
-static func _claim_one(game: RefCounted, fits: Dictionary, kept_away: Dictionary) -> bool:
+static func _claim_one(
+	game: RefCounted, fits: Dictionary, kept_away: Dictionary, heading_steps: Dictionary
+) -> bool:
 	var held: Array[int] = []
 	var sources: Array[int] = []
 	for region_id: int in game.populations:
@@ -103,18 +105,20 @@ static func _claim_one(game: RefCounted, fits: Dictionary, kept_away: Dictionary
 			sources.append(region_id)
 	held.sort()
 	sources.sort()
-	# Reach counts from all held land; the group leaves from the nearest hex that can send one.
-	var passable := func(id: int) -> bool: return _passable(game, id)
-	var in_reach := walk(game, held, sense_reach(game), passable)
-	var near := walk(game, sources, game.region_map.regions.size(), passable)
 	var blocked := _blocked(game, kept_away)
-	var heading_steps := _heading_steps(game)
+	var passable := remembered(func(id: int) -> bool: return _passable(game, id))
+	# Reach counts from all held land; the group leaves from the nearest hex that can send one.
+	var free := {}
+	for id: int in walk(game, held, sense_reach(game), passable):
+		if _is_free(game, id, blocked):
+			free[id] = true
+	var near := walk_to(game, sources, free, passable)
 	var target: int = game.NO_REGION
 	var best_score := 0
-	var ids: Array = in_reach.keys()
+	var ids: Array = free.keys()
 	ids.sort()
 	for id: int in ids:
-		if not near.has(id) or not _is_free(game, id, blocked):
+		if not near.has(id):
 			continue
 		var score := _score(game, fits, id, near[id].y, heading_steps)
 		if target == game.NO_REGION or score > best_score:
@@ -137,7 +141,9 @@ static func _claim_one(game: RefCounted, fits: Dictionary, kept_away: Dictionary
 ## better. A hex shrinks when its loss is above SHRINK_SHARE of its population; a hex at
 ## its cap never moves out. The next shrinking hex tries when that one has nowhere better
 ## to go. At most one move.
-static func _leave_bad_land(game: RefCounted, fits: Dictionary, kept_away: Dictionary) -> void:
+static func _leave_bad_land(
+	game: RefCounted, fits: Dictionary, kept_away: Dictionary, heading_steps: Dictionary
+) -> void:
 	var losses := {}
 	for region_id: int in game.populations:
 		var population: int = game.populations[region_id]
@@ -152,7 +158,6 @@ static func _leave_bad_land(game: RefCounted, fits: Dictionary, kept_away: Dicti
 			return losses[a] > losses[b] or (losses[a] == losses[b] and a < b)
 	)
 	var blocked := _blocked(game, kept_away)
-	var heading_steps := _heading_steps(game)
 	for from_id: int in shrinking:
 		var to_id := _best_move(game, fits, from_id, blocked, heading_steps)
 		if to_id != game.NO_REGION:
@@ -236,23 +241,69 @@ static func _heading_steps(game: RefCounted) -> Dictionary:
 static func walk(
 	game: RefCounted, starts: Array[int], steps: int, passable: Callable
 ) -> Dictionary:
+	var found := _starts(starts)
+	var frontier: Array[int] = starts
+	for step: int in range(1, steps + 1):
+		frontier = _walk_step(game, found, frontier, step, passable)
+	return found
+
+
+## As walk() with no limit on the steps, but it stops once it has found every hex of
+## wanted, a dictionary by hex id, so it does not cross the whole planet for a hex nearby.
+static func walk_to(
+	game: RefCounted, starts: Array[int], wanted: Dictionary, passable: Callable
+) -> Dictionary:
+	var found := _starts(starts)
+	var frontier: Array[int] = starts
+	var missing := wanted.size() - _count_in(starts, wanted)
+	var step := 0
+	while missing > 0 and not frontier.is_empty():
+		step += 1
+		frontier = _walk_step(game, found, frontier, step, passable)
+		missing -= _count_in(frontier, wanted)
+	return found
+
+
+## The rule passable, called with a hex id, asked once per hex however often a walk
+## meets the hex.
+static func remembered(passable: Callable) -> Callable:
+	var known := {}
+	return func(id: int) -> bool:
+		if not known.has(id):
+			known[id] = passable.call(id)
+		return known[id]
+
+
+static func _starts(starts: Array[int]) -> Dictionary:
 	var found := {}
 	for id: int in starts:
 		found[id] = Vector2i(0, id)
-	var frontier: Array[int] = starts.duplicate()
-	for step: int in range(1, steps + 1):
-		var next: Array[int] = []
-		for id: int in frontier:
-			var origin: int = found[id].y
-			for neighbour: int in game.region_map.regions[id]["neighbors"]:
-				if not found.has(neighbour):
-					if passable.call(neighbour):
-						found[neighbour] = Vector2i(step, origin)
-						next.append(neighbour)
-				elif found[neighbour].x == step and origin < found[neighbour].y:
-					found[neighbour] = Vector2i(step, origin)
-		frontier = next
 	return found
+
+
+## Adds the hexes one step past the frontier to found and returns them.
+static func _walk_step(
+	game: RefCounted, found: Dictionary, frontier: Array[int], step: int, passable: Callable
+) -> Array[int]:
+	var next: Array[int] = []
+	for id: int in frontier:
+		var origin: int = found[id].y
+		for neighbour: int in game.region_map.regions[id]["neighbors"]:
+			if not found.has(neighbour):
+				if passable.call(neighbour):
+					found[neighbour] = Vector2i(step, origin)
+					next.append(neighbour)
+			elif found[neighbour].x == step and origin < found[neighbour].y:
+				found[neighbour] = Vector2i(step, origin)
+	return next
+
+
+static func _count_in(ids: Array[int], wanted: Dictionary) -> int:
+	var count := 0
+	for id: int in ids:
+		if wanted.has(id):
+			count += 1
+	return count
 
 
 static func _passable(game: RefCounted, region_id: int) -> bool:

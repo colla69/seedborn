@@ -25,6 +25,9 @@ const HEAVIEST := 3
 
 ## The shipped stats, loaded once.
 static var _stats: Array = []
+static var _ids: Array[String] = []
+## Situation → {stat id: its weight there}.
+static var _weights: Dictionary = {}
 
 
 ## The stats of data/stats.json in their order, each {"id", "name", "short", "color",
@@ -39,10 +42,18 @@ static func all() -> Array:
 
 ## The weight of the stat with id in situation, such as "growth".
 static func weight_in(id: String, situation: String) -> int:
-	for stat: Dictionary in all():
-		if stat["id"] == id:
-			return int(stat[WEIGHTS][situation])
-	return LIGHTEST
+	return weights_for(situation).get(id, LIGHTEST)
+
+
+## Stat id → its weight in situation, in the order of the stats. Read-only.
+static func weights_for(situation: String) -> Dictionary:
+	if not _weights.has(situation):
+		var weights := {}
+		for stat: Dictionary in all():
+			weights[stat["id"]] = int(stat[WEIGHTS][situation])
+		weights.make_read_only()
+		_weights[situation] = weights
+	return _weights[situation]
 
 
 ## The situations of SITUATIONS where stat weighs HEAVIEST, in that order.
@@ -54,11 +65,13 @@ static func weighs_most(stat: Dictionary) -> Array[String]:
 	return found
 
 
+## The ids of all(), in its order. Read-only.
 static func ids() -> Array[String]:
-	var found: Array[String] = []
-	for stat: Dictionary in all():
-		found.append(stat["id"])
-	return found
+	if _ids.is_empty():
+		for stat: Dictionary in all():
+			_ids.append(stat["id"])
+		_ids.make_read_only()
+	return _ids
 
 
 ## The changes of a trait of part and material at tier, by the rule at the top. An empty

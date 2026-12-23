@@ -5,7 +5,6 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
-const TraitStats := preload("res://src/evolution/trait_stats.gd")
 
 
 ## Such as "Rival: the Velkari, fit 66%. Seed of Life, Fin Tail".
@@ -27,8 +26,8 @@ static func niche_text(game: GameState, rival: int) -> String:
 		if Niche.is_neighbour(game, rival)
 		else "live as you do: competitors"
 	)
-	var species := Niche.of(TraitStats.of(game.species_traits()))
-	var theirs := Niche.of(TraitStats.of(game.rival_traits(rival)))
+	var species := Niche.of_species(game)
+	var theirs := Niche.of_rival(game, rival)
 	return (
 		"The %s %s. %s vs %s. They live about %s years"
 		% [

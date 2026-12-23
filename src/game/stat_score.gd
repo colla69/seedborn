@@ -22,8 +22,9 @@ const DEFAULT_WEIGHT := 1
 ## The sum over the stats of stat × situation weight × land weight.
 static func score(stats: Dictionary, situation: String, land_weights: Dictionary) -> int:
 	var total := 0
-	for id: String in TraitStats.ids():
-		total += int(stats.get(id, 0)) * weight(id, situation, land_weights)
+	var weights := TraitStats.weights_for(situation)
+	for id: String in weights:
+		total += int(stats.get(id, 0)) * weights[id] * int(land_weights.get(id, DEFAULT_WEIGHT))
 	return total
 
 

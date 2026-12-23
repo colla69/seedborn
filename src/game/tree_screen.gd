@@ -34,6 +34,7 @@ const TraitShedding := preload("res://src/game/trait_shedding.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Forms := preload("res://src/game/forms.gd")
 const TreeCard := preload("res://src/game/tree_card.gd")
+const TreeFacts := preload("res://src/game/tree_facts.gd")
 const TraitTies := preload("res://src/game/trait_ties.gd")
 const TieBubble := preload("res://src/game/tie_bubble.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -133,6 +134,9 @@ const LINE_WIDTH := 2
 const CLOSED_TEXT := Color("8f8f8f")
 const SELECTED_BORDER := 4
 
+## How many times the cards were filled, for the test that guards the work.
+var card_fills := 0
+
 var _game: RefCounted
 ## The app's colours, looked up once when the screen opens.
 var _palette: Dictionary
@@ -176,6 +180,8 @@ var _placed_room := 0.0
 ## What the Lines showed when they were last drawn: the tapped trait, the held traits and
 ## the room the cards were placed in.
 var _lines_shown := []
+## What the cards were last filled from: the tapped trait, the bubble's and TreeFacts.
+var _cards_shown := []
 ## The traits that lead to the tapped one and the traits it opens, the tapped one in both.
 var _ancestors: Dictionary = {}
 var _descendants: Dictionary = {}
@@ -368,12 +374,12 @@ func _build_tabs() -> void:
 
 
 ## A gold dot on each tab whose tier holds a trait the species can evolve now.
-func _show_tab_dots() -> void:
+func _show_tab_dots(states: Dictionary) -> void:
 	var flags: Array[bool] = []
 	for ids: Array in _page_ids:
 		var any := false
 		for id: String in ids:
-			any = any or _game.node_state(id) == GameState.NodeState.CAN_UNLOCK
+			any = any or states[id] == GameState.NodeState.CAN_UNLOCK
 		flags.append(any)
 	_tier_tabs.show_dots(flags)
 
@@ -903,9 +909,7 @@ func _show_tree() -> void:
 
 func _show_nodes() -> void:
 	%TopBar.show_game(_game, _years)
-	for entry: Dictionary in _game.tree:
-		_show_node(entry)
-	_show_tab_dots()
+	_show_cards()
 	# The lines follow the tapped trait, the held traits and where the cards stand.
 	var lines_show := [_selected, _game.unlocked.duplicate(), _placed_room]
 	if lines_show != _lines_shown:
@@ -913,9 +917,27 @@ func _show_nodes() -> void:
 		(_canvas.get_node("Lines") as Control).queue_redraw()
 
 
-func _show_node(entry: Dictionary) -> void:
+## Fills the cards and the tab dots, unless nothing they show has changed.
+func _show_cards() -> void:
+	var cards_show := [_selected, _bubble_id, TreeFacts.of(_game)]
+	if cards_show == _cards_shown:
+		return
+	_cards_shown = cards_show
+	card_fills += 1
+	var states := {}
+	var paired: Array[String] = []
+	if _bubble_id != "":
+		paired = TraitTies.opposites(_game, _bubble_id)
+	for entry: Dictionary in _game.tree:
+		var state: GameState.NodeState = _game.node_state(entry["id"])
+		states[entry["id"]] = state
+		_show_node(entry, state, paired)
+	_show_tab_dots(states)
+
+
+## Paired are the traits the open bubble names.
+func _show_node(entry: Dictionary, state: GameState.NodeState, paired: Array[String]) -> void:
 	var id: String = entry["id"]
-	var state: GameState.NodeState = _game.node_state(id)
 	var look := look_of(entry, state)
 	var card: TreeCard = _buttons[id]
 	var shut := state == GameState.NodeState.CLOSED
@@ -934,7 +956,7 @@ func _show_node(entry: Dictionary) -> void:
 	}
 	if id == _selected:
 		shown["border"] = {"width": SELECTED_BORDER, "color": _palette["foam"]}
-	elif _bubble_id != "" and TraitTies.opposites(_game, _bubble_id).has(id):
+	elif paired.has(id):
 		shown["border"] = {"width": EXCLUSIVE_WIDTH, "color": EXCLUSIVE_COLOR}
 	if state == GameState.NodeState.UNLOCKED:
 		shown["top"] = TreeCard.Top.HELD

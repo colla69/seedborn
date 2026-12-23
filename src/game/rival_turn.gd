@@ -7,7 +7,6 @@
 extends RefCounted
 
 const FightRule := preload("res://src/game/fight_rule.gd")
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
@@ -21,9 +20,12 @@ static func play(game: RefCounted, index: int) -> void:
 	# Only the active traits act, as for the species: see forms.gd.
 	var traits := Forms.active_ids(game, game.rivals[index]["traits"])
 	var stats := Bond.rival_stats(game, index)
+	# Its stats and the land stay as they are through the turn, and so do the fits.
+	var fits := {}
+	for region_id: int in held:
+		fits[region_id] = game.rival_fit(index, region_id)
 	for step: int in game.SKIP_STEPS:
 		for region_id: int in held.keys():
-			var region_fit: int = game.rival_fit(index, region_id)
 			# Beside the species it has less room, as the species has beside it.
 			var most: int = (
 				game.SHARED_MAX_POPULATION
@@ -31,7 +33,7 @@ static func play(game: RefCounted, index: int) -> void:
 				else game.MAX_POPULATION
 			)
 			var change: Dictionary = game._next_size(
-				region_id, held[region_id], region_fit, traits, stats, step, most
+				region_id, held[region_id], fits[region_id], traits, stats, step, most
 			)
 			var next: int = change["next"]
 			if next <= 0:
@@ -131,8 +133,7 @@ static func is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	var biome: String = game.region_map.regions[region_id]["biome"]
 	if biome == game.region_map.regions[rival["home"]]["biome"]:
 		return true
-	var openers := TraitEffects.openers(game.tree, game.opened_by, biome)
-	return openers.any(func(id: String) -> bool: return rival["traits"].has(id))
+	return game.sheets.opens(game, rival["traits"], biome)
 
 
 ## The rival's attack with the moving population on the species' region, by FightRule.
