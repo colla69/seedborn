@@ -70,6 +70,9 @@ const HINT_PLACE := "skin"
 ## A hint is a faint glow whose width is at most this share of the body's length.
 const HINT_SHARE := 0.1
 const HINT_ALPHA := 0.35
+## The smallest size a part on the outside is drawn at, so it shows on a small place such
+## as a coil's back.
+const MIN_SIZE := 30.0
 const STEPS := 6
 const SHINE := Color("fffdf0")
 const PATTERN_SEED := 527
@@ -245,7 +248,8 @@ static func _cells(
 		front.add_disc(at, radius * 0.4, Color(dark, 0.7), Color(dark, 0.7))
 
 
-## Glow: hot veins from the chest to the legs and the head, branching more at each tier.
+## Glow: hot veins from a glowing heart in the chest to the legs and the head, branching
+## more at each tier.
 static func _blood(
 	painter: RefCounted,
 	_behind: RefCounted,
@@ -262,10 +266,13 @@ static func _blood(
 			ends.append(leg["at"])
 	for end: Vector2 in ends:
 		var vein := end - heart
-		_branch(painter, front, heart, vein * 0.9, _tier(part), Color(glow, 0.8), 2.6)
+		_branch(painter, front, heart, vein * 0.9, _tier(part), Color(glow, 0.8), 5.2)
+	var size := _at_least(places["belly"][0])
+	front.add_disc(heart, size * 0.4, Color(glow, 0.8), Color(glow, 0.0))
+	front.add_disc(heart, size * 0.18, Color(SHINE, 0.9), Color(glow, 0.8))
 
 
-## Gills: slits behind the head, one more at each tier, with frills from Tier 2.
+## Gills: frilled slits behind the head, one more at each tier.
 static func _gills(
 	painter: RefCounted,
 	_behind: RefCounted,
@@ -287,13 +294,13 @@ static func _vent_gills(
 	part: Dictionary
 ) -> void:
 	var head: Dictionary = places["head"][0]
-	var size: float = head["size"]
+	var size := _at_least(head)
 	_slits(painter, front, head, palette, maxi(_tier(part) - 1, 1))
 	var light: Color = palette[CreaturePalettes.LIGHT]
 	var start: Vector2 = head["at"] - Vector2.from_angle(head["dir"]) * size * 0.6
 	for i: int in _tier(part) * 2:
 		var bubble := start + Vector2(sin(i * 1.7) * size * 0.25, -size * (0.5 + 0.2 * i))
-		front.add_disc(bubble, size * (0.05 + 0.01 * (i % 3)), Color(light, 0.7), Color(light, 0.2))
+		front.add_disc(bubble, size * (0.1 + 0.02 * (i % 3)), Color(light, 0.7), Color(light, 0.2))
 
 
 ## Belly: a grinding gizzard with more grit stones at each tier.
@@ -318,7 +325,7 @@ static func _gizzard(
 			front.add_disc(at, size * 0.05, stone[0], stone[1])
 
 
-## Roots from the belly down to the ground, forking once more at each tier.
+## Roots from below the belly down to the ground, forking once more at each tier.
 static func _roots(
 	_painter: RefCounted,
 	behind: RefCounted,
@@ -328,12 +335,12 @@ static func _roots(
 	part: Dictionary
 ) -> void:
 	var belly: Dictionary = places["belly"][0]
-	var size: float = belly["size"]
+	var size := _at_least(belly)
 	var dark: Color = palette[CreaturePalettes.DARK]
-	for i: int in 3:
-		var root: Vector2 = belly["at"] + Vector2((i - 1) * size * 0.4, 0)
-		var reach := Vector2((i - 1) * size * 0.2, size * 0.6)
-		_branch(null, behind, root, reach, _tier(part), dark, 3.0)
+	for i: int in 5:
+		var root: Vector2 = belly["at"] + Vector2((i - 2) * size * 0.3, size * 0.3)
+		var reach := Vector2((i - 2) * size * 0.15, size * 1.2)
+		_branch(null, behind, root, reach, _tier(part), dark, 7.0)
 
 
 ## Skin: leaf veins along the trunk, more side veins at each tier.
@@ -391,7 +398,7 @@ static func _symbiont_gut(
 	_stroke(front, window, Color(palette[CreaturePalettes.LIGHT], 0.8), 2.4)
 
 
-## Back: sacs in a row, one more at each tier, puffing spores from Tier 2.
+## Back: sacs that stand up in a row, one more at each tier, puffing spores.
 static func _spore_sacs(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -401,7 +408,7 @@ static func _spore_sacs(
 	part: Dictionary
 ) -> void:
 	var back: Dictionary = places["back"][0]
-	var size: float = back["size"]
+	var size := _at_least(back)
 	var tier := _tier(part)
 	var base: Color = palette[CreaturePalettes.BASE]
 	var light: Color = palette[CreaturePalettes.LIGHT]
@@ -409,14 +416,19 @@ static func _spore_sacs(
 	var along := up.orthogonal()
 	var sacs := tier + 1
 	for i: int in sacs:
-		var at: Vector2 = back["at"] + along * size * ((i + 0.5) / sacs - 0.5) * 1.2
-		front.add_disc(at, size * 0.14, light, base)
-		for k: int in tier - 1:
-			var spore := at + up * size * (0.2 + 0.08 * k) + along * size * 0.05 * (k % 2 * 2 - 1)
-			front.add_disc(spore, size * 0.035, Color(light, 0.9), Color(light, 0.3))
+		var foot: Vector2 = back["at"] + along * size * ((i + 0.5) / sacs - 0.5) * 1.2
+		var at := foot + up * size * 0.26
+		var sac := PackedVector2Array()
+		for k: int in 24:
+			var angle := TAU * k / 24.0
+			sac.append(at + up * cos(angle) * size * 0.36 + along * sin(angle) * size * 0.22)
+		front.add_fan(at, light, sac, base)
+		for k: int in tier + 1:
+			var spore := at + up * size * (0.5 + 0.1 * k) + along * size * 0.07 * (k % 2 * 2 - 1)
+			front.add_disc(spore, size * 0.05, Color(light, 0.9), Color(light, 0.3))
 
 
-## Head: venom glands, one more at each tier, dripping from Tier 2.
+## Head: dripping venom glands, two at Tier 1 and one more at each tier.
 static func _venom_glands(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -426,16 +438,15 @@ static func _venom_glands(
 	part: Dictionary
 ) -> void:
 	var head: Dictionary = places["head"][0]
-	var size: float = head["size"]
-	var tier := _tier(part)
+	var size := _at_least(head)
+	var glands := _tier(part) + 1
 	var glow: Color = palette[CreaturePalettes.GLOW]
 	var dark: Color = palette[CreaturePalettes.DARK]
-	for i: int in tier:
-		var at: Vector2 = head["at"] + Vector2((i - (tier - 1) / 2.0) * size * 0.3, size * 0.35)
-		front.add_disc(at, size * 0.22, Color(dark, 0.6), Color(dark, 0.2))
-		front.add_disc(at, size * 0.14, glow, Color(glow, 0.5))
-		if i > 0:
-			front.add_disc(at + Vector2(0, size * 0.35), size * 0.08, glow, Color(glow, 0.4))
+	for i: int in glands:
+		var at: Vector2 = head["at"] + Vector2((i - (glands - 1) / 2.0) * size * 0.4, size * 0.35)
+		front.add_disc(at, size * 0.44, Color(dark, 0.6), Color(dark, 0.2))
+		front.add_disc(at, size * 0.28, glow, Color(glow, 0.5))
+		front.add_disc(at + Vector2(0, size * 0.55), size * 0.12, glow, Color(glow, 0.4))
 
 
 ## Glows: plump cells along the flanks, and sparks off the back, more at each tier.
@@ -664,7 +675,7 @@ static func _sleep_heart(
 		_stroke(front, circle, Color(glow, 0.4 - 0.05 * ring), 1.4)
 
 
-## Belly: a dark ink sac, trailing one more puff at each tier.
+## Belly: a dark ink sac, trailing one puff at Tier 1 and one more at each tier.
 static func _ink_sac(
 	_painter: RefCounted,
 	_behind: RefCounted,
@@ -674,40 +685,52 @@ static func _ink_sac(
 	part: Dictionary
 ) -> void:
 	var belly: Dictionary = places["belly"][0]
-	var size: float = belly["size"]
+	var size := _at_least(belly)
 	var dark: Color = palette[CreaturePalettes.DARK]
 	var at: Vector2 = belly["at"]
-	front.add_disc(at, size * 0.3, dark, Color(dark, 0.6))
+	front.add_disc(at, size * 0.6, dark, Color(dark, 0.6))
 	front.add_disc(
-		at + Vector2(-size * 0.09, -size * 0.09), size * 0.09, Color(SHINE, 0.6), Color(SHINE, 0.0)
+		at + Vector2(-size * 0.18, -size * 0.18), size * 0.18, Color(SHINE, 0.6), Color(SHINE, 0.0)
 	)
-	for i: int in _tier(part) - 1:
-		var puff := at + Vector2(-size * (0.3 + 0.18 * i), size * 0.1 * (i % 2))
-		front.add_disc(puff, size * (0.1 - 0.012 * i), Color(dark, 0.5), Color(dark, 0.0))
+	for i: int in _tier(part):
+		var puff := at + Vector2(-size * (0.7 + 0.2 * i), size * 0.1 * (i % 2))
+		front.add_disc(puff, size * (0.2 - 0.024 * i), Color(dark, 0.5), Color(dark, 0.0))
 
 
-## Gill slits behind the head place, count + 1 of them, with frilled tips from count 2.
+## Gill slits behind the head place, count + 1 of them, each with a filled frill behind it
+## and count frilled tips.
 static func _slits(
 	painter: RefCounted, front: RefCounted, head: Dictionary, palette: Dictionary, count: int
 ) -> void:
-	var size: float = head["size"]
+	var size := _at_least(head)
 	var along := Vector2.from_angle(head["dir"])
 	var across := along.orthogonal()
 	var dark: Color = palette[CreaturePalettes.DARK]
 	var frill: Color = palette[CreaturePalettes.FIN][0]
 	var base: Vector2 = head["at"] - along * size * 0.6
 	for i: int in count + 1:
-		var centre := base - along * size * 0.18 * i
-		var top := centre - across * size * 0.32
-		var bottom := centre + across * size * 0.32
-		var slit := _curve(top, centre - along * size * 0.12, bottom)
-		if count >= 2:
-			for k: int in count:
-				var tip := slit[floori(float((k + 1) * STEPS) / (count + 1))]
-				front.add_disc(
-					tip - along * size * 0.08, size * 0.05, Color(frill, 0.8), Color(frill, 0.2)
-				)
-		_stroke(front, _inside(painter, slit), Color(dark, 0.8), 2.4)
+		var centre := base - along * size * 0.3 * i
+		var top := centre - across * size * 0.64
+		var bottom := centre + across * size * 0.64
+		var slit := _inside(painter, _curve(top, centre - along * size * 0.24, bottom))
+		if slit.size() < 2:
+			continue
+		var outline := slit.duplicate()
+		for k: int in range(slit.size() - 1, -1, -1):
+			var bulge := sin(PI * k / (slit.size() - 1)) * 0.2 + 0.04
+			outline.append(slit[k] - along * size * bulge)
+		front.add_polygon(outline, _same(Color(frill, 0.85), outline.size()))
+		for k: int in count:
+			var tip := slit[floori(float((k + 1) * (slit.size() - 1)) / (count + 1))]
+			front.add_disc(
+				tip - along * size * 0.2, size * 0.07, Color(frill, 0.9), Color(frill, 0.3)
+			)
+		_stroke(front, slit, Color(dark, 0.8), 4.8)
+
+
+## The size of spot, but at least MIN_SIZE.
+static func _at_least(spot: Dictionary) -> float:
+	return maxf(spot["size"], MIN_SIZE)
 
 
 ## A line from root by reach, which forks in two at its end, depth - 1 times more.
