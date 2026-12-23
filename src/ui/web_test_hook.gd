@@ -68,6 +68,9 @@ static func state_of(screen: Control) -> Dictionary:
 	state["frames"] = Engine.get_frames_drawn()
 	# Calls to the graphics card for the last frame. A headless test cannot count them.
 	state["draw_calls"] = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	# Whether the map's time runs, so a test can see a sideways phone hold it.
+	if screen.has_method("clock_runs"):
+		state["clock_runs"] = screen.call("clock_runs")
 	# The map's zoom, as its hex radius in viewport pixels, so a test can see a pinch work.
 	var board := screen.find_child("Board", true, false)
 	if board != null and "zoom_radius" in board:
