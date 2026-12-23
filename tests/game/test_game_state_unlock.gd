@@ -178,10 +178,39 @@ func test_node_state_tells_each_state_apart() -> void:
 	assert_eq(game.node_state("rival_b"), GameState.NodeState.CLOSED)
 
 
+# node_state() repeats the rules of can_unlock() without their texts, for speed: this keeps
+# the tree's gold cards and the Evolve badge in step when a rule changes in one place only.
+func test_the_tree_offers_a_trait_exactly_when_it_can_be_unlocked() -> void:
+	for seed_value: int in 4:
+		var game := GameState.new_game(seed_value, false)
+		for _turn: int in 6:
+			var points: int = game.evolution_points
+			for given: int in [0, 999]:
+				game.evolution_points = given
+				for entry: Dictionary in game.tree:
+					var id: String = entry["id"]
+					var offered: bool = game.node_state(id) == GameState.NodeState.CAN_UNLOCK
+					var label := (
+						"seed %d, turn %d, %d points: %s" % [seed_value, game.turn, given, id]
+					)
+					assert_eq(offered, game.can_unlock(id) == "", label)
+			game.evolution_points = 999
+			_unlock_first_offered(game)
+			game.evolution_points = points
+			game.end_turn()
+
+
 func test_closes_names_the_traits_an_unlock_closes() -> void:
 	var game := _game_with_tree()
 	assert_eq(game.closes("rival_a"), ["Rival B"] as Array[String])
 	assert_eq(game.closes("child"), [] as Array[String])
+
+
+func _unlock_first_offered(game: RefCounted) -> void:
+	for entry: Dictionary in game.tree:
+		if game.can_unlock(entry["id"]) == "":
+			game.unlock(entry["id"])
+			return
 
 
 func _first_lockable_tier_one(game: RefCounted) -> String:
