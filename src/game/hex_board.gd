@@ -258,8 +258,10 @@ const COVER_MAX_AREA := 4.0
 ## and at min_radius(), where the zoom ends, it is a ball: see bend().
 const BEND_START := 1.6
 ## While the map is rolled up, the drawn hexes reach this share of the map's width past
-## half of it on each side of the middle, so a pan that far draws nothing.
-const BEND_PAN_REACH := 0.25
+## half of it on each side of the anchor. Half a map shows, since near a pole hexes from the
+## far side show over it, and half a map more lets the view turn until the anchor jumps a
+## whole map width after it: see _view_changed(). A sideways pan then never draws.
+const BEND_PAN_REACH := 0.5
 ## The land draws in tiles with a fixed place on the plane, TILE_COLUMNS hex columns wide
 ## and TILE_ROWS hex rows high, which the game map's 64 × 40 hexes divide evenly. A new
 ## cover keeps the tiles it still reaches and draws those it lacks, nearest the board's
@@ -1025,14 +1027,27 @@ func _show_find_button() -> void:
 
 
 ## The plane repeats every map width east and west, so the view stays in one, and the
-## anchor moves with it: the wrap draws nothing. The layers are drawn again only when they
-## no longer fit the board (see _cover_fits()), and those in px on a zoom step.
+## anchor moves with it: the wrap draws nothing. While the map is rolled up, the anchor
+## also jumps a whole map width toward the board's middle once that is more than half a map
+## away: the hexes under the view are then the same hexes one map on, so nothing draws but
+## the lifted hex.
+## The layers are drawn again only when they no longer fit the board (see _cover_fits()),
+## and those in px on a zoom step.
 func _view_changed() -> void:
-	var wrapped := fposmod(_view.x, MapPlane.map_width())
-	if wrapped != _view.x:
-		_shift_land(wrapped - _view.x)
-		_anchor.x += wrapped - _view.x
-		_view.x = wrapped
+	var width := MapPlane.map_width()
+	var wrapped := fposmod(_view.x, width)
+	var anchor_x := _anchor.x + wrapped - _view.x
+	_view.x = wrapped
+	if _covered_bent:
+		var off := view_center().x - anchor_x
+		if absf(off) > width / 2.0:
+			anchor_x += width * signf(off)
+			# The lifted hex is drawn at its copy nearest the middle, which the jump moves a
+			# map width away. It is one hex, so it draws again.
+			_redraw_lifted()
+	if anchor_x != _anchor.x:
+		_shift_land(anchor_x - _anchor.x)
+		_anchor.x = anchor_x
 		_tiles().set_shader_parameter("anchor", _anchor)
 		_weather.wrap(_anchor)
 	_update_bend()
@@ -1089,7 +1104,8 @@ func _notification(what: int) -> void:
 
 ## Whether the drawn hexes still cover the board, and no more than COVER_MAX_AREA times
 ## what a new cover would. While the map rolls up, whether the board's middle is still
-## on the drawn map and no more than BEND_PAN_REACH of its width from where it was.
+## on the drawn sheet and no more than BEND_PAN_REACH of the map's width from the anchor,
+## which _view_changed() keeps within half a map of it.
 func _cover_fits() -> bool:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return true
@@ -1141,7 +1157,8 @@ func _flat_cover() -> Rect2:
 
 
 ## The area of the plane the rolled-up map draws: the board's own sheet from pole to pole,
-## and half the map's width and BEND_PAN_REACH more to each side. No copy past a pole.
+## and half the map's width and BEND_PAN_REACH more to each side of the anchor: two map
+## widths. No copy past a pole.
 func _bent_cover() -> Rect2:
 	var height := MapPlane.sheet_height()
 	var top := _sheet_top(MapPlane.sheet_of(_anchor.y))
@@ -1338,7 +1355,8 @@ static func _tile_keys_in(area: Rect2) -> Array[Vector3i]:
 	return keys
 
 
-## A wrap of _view.x by shift, whole map widths, moves the tiles' keys and areas with it.
+## A move of _anchor by shift, whole map widths, as _view.x wraps or the rolled-up anchor
+## jumps, moves the tiles' keys and areas with it.
 ## Their nodes stay where they are around _anchor, which moves by shift too.
 func _shift_land(shift: float) -> void:
 	var blocks := roundi(shift / (TILE_COLUMNS * MapPlane.SQRT3))

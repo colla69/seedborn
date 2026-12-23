@@ -2,9 +2,12 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 
 const FRAMES := 4
+## The layers of the lifted hex, as _count_draws() names them.
+const LIFTED_LAYERS: Array[String] = ["lifted", "lifted_fill", "lifted_marks", "lifted_sparks"]
 
 ## The game's map: far out fits the map's height to the board, and on the small test map that
 ## is still close enough for the detail.
@@ -146,6 +149,120 @@ func test_twenty_pan_steps_rolled_up_draw_no_layer() -> void:
 		await _frame()
 	assert_eq(draws.values().max(), 0, "nothing drawn: %s" % draws)
 	board.free()
+
+
+## The planet repeats every map width, so turning it sideways never draws: the anchor jumps a
+## map width instead. Each sideways roll past a quarter of the map drew the whole planet
+## again, 28 to 41 ms in one frame (#603). Each hex the ball shows stays among the drawn ones,
+## at the middle of the map and next to a pole, where hexes of the far side show.
+func test_turning_the_planet_twice_around_both_ways_draws_no_layer() -> void:
+	for place: String in ["middle", "pole"]:
+		var board: HexBoard = await _rolled_up_board()
+		if place == "pole":
+			board.pan(Vector2(0, board.size.y * 10.0))
+			board.pan(Vector2(0, -30))
+		await _land_drawn(board)
+		var draws := _count_draws(board)
+		var steps := ceili(2.0 * MapPlane.map_width() * board.zoom_radius / 60.0)
+		var jumps := 0
+		for shift: Vector2 in [Vector2(-60, 0), Vector2(60, 0)]:
+			for step: int in steps:
+				var anchor_x: float = board._anchor.x
+				board.pan(shift)
+				jumps += 1 if board._anchor.x != anchor_x else 0
+				_assert_shown_are_drawn(board, "%s step %d" % [place, step])
+				await _frame()
+		assert_true(jumps >= 4, "the anchor jumped at %s: %d" % [place, jumps])
+		# The lifted hex, one hex, draws again at each jump: see the test after this one.
+		for layer: String in LIFTED_LAYERS:
+			draws.erase(layer)
+		assert_eq(draws.values().max(), 0, "nothing drawn at %s: %s" % [place, draws])
+		_stop_counting()
+		board.free()
+
+
+## The lifted hex is drawn at its copy nearest the middle, around the anchor, so the jump
+## would carry it a map width away, to the hidden side of the ball. It draws again.
+func test_the_lifted_hex_draws_again_when_the_anchor_jumps() -> void:
+	var board: HexBoard = await _rolled_up_board()
+	assert_true(board.lifted_region() >= 0, "a hex is lifted")
+	_pan_to_just_before_the_jump(board)
+	await _frame()
+	var draws := _count_draws(board)
+	var anchor_x: float = board._anchor.x
+	board.pan(Vector2(-0.02 * board.zoom_radius, 0))
+	await _frame()
+	assert_true(board._anchor.x != anchor_x, "the anchor jumped")
+	for layer: String in LIFTED_LAYERS:
+		assert_true(draws[layer] > 0, "%s drew again: %s" % [layer, draws])
+	board.free()
+
+
+## A tap on a hex the ball shows finds the same region just before and just after the
+## anchor jumps a map width.
+func test_a_tap_finds_the_same_region_across_the_anchor_jump() -> void:
+	var board: HexBoard = await _rolled_up_board()
+	_pan_to_just_before_the_jump(board)
+	var anchor_x: float = board._anchor.x
+	var taps: Array[Vector2] = []
+	var found: Array[int] = []
+	var origin: Vector2 = board._to_board(board._anchor)
+	for hex: Dictionary in board._drawn:
+		var flat: Vector2 = origin + (hex["at"] as Vector2) * board.zoom_radius
+		if board._bend.facing(flat) > 0.3:
+			taps.append(board._bend.bent(flat))
+			found.append(board.region_at(taps[-1]))
+	board.pan(Vector2(-0.02 * board.zoom_radius, 0))
+	assert_true(board._anchor.x != anchor_x, "the anchor jumped")
+	assert_true(taps.size() > 100, "many taps: %d" % taps.size())
+	var moved := 0
+	for index: int in taps.size():
+		moved += 1 if board.region_at(taps[index]) != found[index] else 0
+	assert_eq(moved, 0, "taps that found another region")
+	board.free()
+
+
+## Pans east until the board's middle is 0.01 hex radii short of half a map from the anchor.
+func _pan_to_just_before_the_jump(board: HexBoard) -> void:
+	var off: float = board.view_center().x - board._anchor.x
+	var left := MapPlane.map_width() / 2.0 - 0.01 - off
+	board.pan(Vector2(-left * board.zoom_radius, 0))
+
+
+## Rolled up into the ball, at min_radius(), with every tile of the land drawn that can show.
+func _rolled_up_board() -> HexBoard:
+	var board: HexBoard = await _board()
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	assert_eq(board.bend(), 1.0, "rolled up")
+	await _land_drawn(board)
+	return board
+
+
+## Each hex of the board's sheet that MapBend.shows() draws is one of the drawn hexes, at
+## the same place.
+func _assert_shown_are_drawn(board: HexBoard, when: String) -> void:
+	var drawn := {}
+	for hex: Dictionary in board.drawn_hexes():
+		var centers: Array = drawn.get_or_add(hex["id"], [])
+		centers.append(hex["center"])
+	var middle: Vector2 = board.view_center()
+	var top: float = HexBoard._sheet_top(MapPlane.sheet_of(middle.y))
+	var half := MapPlane.map_width() / 2.0 + MapPlane.SQRT3
+	var sheet := Rect2(middle.x - half, top + 0.001, half * 2.0, MapPlane.sheet_height() - 0.002)
+	var missing := 0
+	var shown := 0
+	for hex: Dictionary in MapPlane.hexes_in(sheet):
+		var flat: Vector2 = board._to_board(hex["center"])
+		if not board._bend.shows(flat):
+			continue
+		shown += 1
+		var found := false
+		for center: Vector2 in drawn.get(hex["id"], []):
+			found = found or center.distance_to(flat) < 0.01
+		if not found:
+			missing += 1
+	assert_true(shown > 0, "the ball shows hexes %s" % when)
+	assert_eq(missing, 0, "shown hexes missing %s" % when)
 
 
 ## The weather's mesh is built once for a cover. Frames, its clock and a pan or zoom inside
@@ -306,10 +423,10 @@ func _covered_board() -> HexBoard:
 	return board
 
 
-## Until every tile of the land is drawn.
+## Until every tile of the land is drawn. Far out, where the land does not show, it waits.
 func _land_drawn(board: HexBoard) -> void:
 	await _frame()
-	while board.land_waiting() > 0:
+	while board.land_waiting() > 0 and board.detail_alpha() > 0.0:
 		await _frame()
 
 
