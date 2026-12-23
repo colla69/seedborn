@@ -8,6 +8,7 @@ const DragInput := preload("res://tests/ui/drag_input.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const CLOCK_PATH := "user://test_main_clock.cfg"
 
 
 func test_entering_a_seed_shows_its_planet() -> void:
@@ -201,6 +202,79 @@ func test_a_drag_that_starts_on_a_button_scrolls_and_does_not_press_it() -> void
 	assert_eq(scroll.scroll_vertical, 200)
 	assert_eq(screen.get_node("%SeedEdit").text, "42", "New seed not pressed")
 	screen.free()
+
+
+func test_add_points_gives_500_each_press_and_shows_the_total() -> void:
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var start: int = game.evolution_points
+	var screen := _open_screen_on(game)
+	var button: Button = screen.get_node("%AddPointsButton")
+	assert_true(button.visible, "a running game shows the button")
+	assert_eq(button.text, "Add 500 EP (you have %d)" % start)
+	button.pressed.emit()
+	assert_eq(game.evolution_points, start + 500)
+	assert_eq(button.text, "Add 500 EP (you have %d)" % (start + 500))
+	button.pressed.emit()
+	assert_eq(game.evolution_points, start + 1000)
+	screen.free()
+
+
+func test_added_points_skip_the_history_and_the_clock_and_reach_the_map() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var game := GameState.new_game(42, true)
+	game.end_turn()
+	var before := _points_history(game)
+	var start: int = game.evolution_points
+	var screen := _open_screen_on(game)
+	screen.clock_settings_path = CLOCK_PATH
+	screen.get_node("%AddPointsButton").pressed.emit()
+	assert_eq(_points_history(game), before, "no history, no clock")
+	screen.get_node("%BackButton").pressed.emit()
+	var map: Control = root.get_node("MapScreen")
+	assert_true(map.get("_game") == game, "Back keeps the same game")
+	assert_eq(map.get("_game").evolution_points, start + 500)
+	screen.free()
+	map.free()
+	DirAccess.remove_absolute(CLOCK_PATH)
+
+
+func test_add_points_shows_only_while_back_returns_to_the_game() -> void:
+	var screen := _open_screen()
+	assert_true(not screen.get_node("%AddPointsButton").visible, "no game, no button")
+	screen.free()
+	screen = _open_screen_on(GameState.new_game(42, true))
+	var button: Button = screen.get_node("%AddPointsButton")
+	_enter_seed(screen, "7")
+	assert_true(not button.visible, "another seed")
+	_enter_seed(screen, "42")
+	assert_true(button.visible, "the game's seed again")
+	screen.get_node("%MildToggle").button_pressed = false
+	assert_true(not button.visible, "another Mild")
+	screen.get_node("%MildToggle").button_pressed = true
+	assert_true(button.visible, "the game's Mild again")
+	screen.free()
+
+
+func _open_screen_on(game: RefCounted) -> Control:
+	var screen: Control = MainScene.instantiate()
+	screen.start_with(game.world_seed, game.mild)
+	screen.keep_game(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
+
+
+func _points_history(game: RefCounted) -> Array:
+	return [
+		game.turn,
+		game.history.duplicate(true),
+		game.last_base_points,
+		game.last_pressure_points,
+		game.last_survival_points,
+		game.last_trait_points,
+		game.last_record_points,
+		game.last_step_points.duplicate(true),
+	]
 
 
 func _names(traits: Array) -> String:

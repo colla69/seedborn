@@ -218,6 +218,16 @@ func _debug_with_report(screen: Control, seed_value: int, mild: bool) -> void:
 	screen.keep_report(GameReport.take(GameState.new_game(seed_value, mild), place))
 
 
+## With a running game, the breakdown and the Add EP button show too.
+func test_the_debug_screen_with_a_running_game_fits_a_phone() -> void:
+	var game := GameState.new_game(5, true)
+	game.end_turn()
+	var setup := func(screen: Control) -> void:
+		screen.start_with(5, true)
+		screen.keep_game(game)
+	await _expect_fit(MainScene, setup, "seed 5 with a game")
+
+
 func test_the_map_screen_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
