@@ -18,10 +18,6 @@
 extends Control
 
 signal region_tapped(region_id: int)
-## The player pinched out past the farthest zoom, by factor, which the globe takes over.
-signal pinched_past_far(factor: float)
-## The last finger lifted, or the wheel's glide ended.
-signal released
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
@@ -256,7 +252,7 @@ const COVER_MARGIN := 0.25
 ## cover would, they are drawn again, fewer of them.
 const COVER_MAX_AREA := 4.0
 ## Zoomed out to this many times min_radius(), the map starts to roll up into the planet,
-## and at min_radius() it is a ball the size of the globe that takes over: see bend().
+## and at min_radius(), where the zoom ends, it is a ball: see bend().
 const BEND_START := 1.6
 ## While the map is rolled up, the drawn hexes reach this share of the map's width past
 ## half of it on each side of the middle, so a pan that far draws nothing.
@@ -317,8 +313,6 @@ var find_hidden := false:
 	set(value):
 		find_hidden = value
 		_show_find_button()
-## True while the globe shows: the board passes the pinch still on it to the globe.
-var globe_shown := false
 ## Region id → how often its art was built (see _art_of()). Only a change of biome builds
 ## it again.
 var art_builds: Dictionary = {}
@@ -444,9 +438,6 @@ var _tile_material := ShaderMaterial.new()
 var _bend_material := ShaderMaterial.new()
 ## The bend now, as the shaders draw it, in px on the board.
 var _bend := MapBend.new()
-## True from when the zoom reached the bend with the map upside down until it zooms in out
-## of it: such a map stays flat and turns into the globe as it is.
-var _stays_flat := false
 ## Whether the drawn hexes are the whole upright map, for the bend: see _cover().
 var _covered_bent := false
 
@@ -492,7 +483,6 @@ func _init() -> void:
 	_gestures.panned.connect(pan)
 	_gestures.zoomed.connect(zoom_by)
 	_gestures.tapped.connect(_tap)
-	_gestures.released.connect(released.emit)
 	_find_species.visible = false
 	_find_species.pressed.connect(find_species)
 	add_child(_find_species)
@@ -571,25 +561,11 @@ func find_species() -> void:
 	)
 
 
-## Zooms out all the way, north up, with spot, a map point in hex radii, in the center.
-func show_far(spot: Vector2) -> void:
-	zoom_radius = min_radius()
-	_stays_flat = false
-	_center_on(spot)
-
-
 ## From 0 to 1, how far the map has rolled up into the planet: 0 from BEND_START times
-## min_radius() in, 1 at min_radius(), where it is a ball the size and place of the globe.
-## 0 while the map stays flat, as one upside down does.
+## min_radius() in, 1 at min_radius(), where the zoom ends and the map is a ball. A map
+## past a pole rolls up the same way, upside down. A map too small to fill the board far
+## out, whose zoom range is shorter than the bend's, stays flat.
 func bend() -> float:
-	if _stays_flat:
-		return 0.0
-	return _rolled()
-
-
-## bend() as the zoom alone gives it. A map too small to fill the board far out, whose zoom
-## range is shorter than the bend's, stays flat.
-func _rolled() -> float:
 	var low := min_radius()
 	if low <= 0.0 or low * BEND_START > ZOOM_MAX_RADIUS:
 		return 0.0
@@ -643,16 +619,21 @@ func pan(shift: Vector2) -> void:
 	_view_changed()
 
 
-## While the map rolls up, the board's middle stays on sheet, the upright map it was on:
-## a pan stops at the pole.
+## While the map rolls up, the board's middle stays on sheet, the copy of the map it was
+## on, upright or upside down: a pan stops at the pole.
 func _hold_off_poles(sheet: int) -> void:
-	if _stays_flat or sheet % 2 != 0 or _rolled() <= 0.0:
+	if bend() <= 0.0:
 		return
-	var top := MapPlane.POLE_Y + sheet * MapPlane.sheet_height()
+	var top := _sheet_top(sheet)
 	var inside := 0.001
 	var middle := view_center()
 	var held := clampf(middle.y, top + inside, top + MapPlane.sheet_height() - inside)
 	_view.y += held - middle.y
+
+
+## The plane y, in hex radii, of the pole at the top of sheet.
+static func _sheet_top(sheet: int) -> float:
+	return MapPlane.POLE_Y + sheet * MapPlane.sheet_height()
 
 
 ## The point of the plane, in hex radii, at the board's center.
@@ -1070,15 +1051,14 @@ func _view_changed() -> void:
 ## Works out the bend for the view and hands it to the shaders. Only uniforms change: the
 ## drawn hexes stay.
 func _update_bend() -> void:
-	if _rolled() <= 0.0:
-		_stays_flat = false
-	elif is_flipped():
-		_stays_flat = true
 	var height := MapPlane.sheet_height()
 	_bend.amount = bend()
 	_bend.middle = size / 2.0
 	_bend.scale = Vector2(MapPlane.map_width() / TAU, height / PI) * zoom_radius
-	_bend.theta = (MapPlane.map_spot(view_center()).y - MapPlane.POLE_Y) / height * PI
+	# A sheet past a pole is the map turned half way round, so it rolls up as the map does,
+	# measured from its own top: the ball then shows it upside down.
+	var middle_y := view_center().y
+	_bend.theta = (middle_y - _sheet_top(MapPlane.sheet_of(middle_y))) / height * PI
 	# The shaders work in the canvas's px.
 	var to_canvas := get_global_transform()
 	var materials: Array[ShaderMaterial] = [_tile_material, _bend_material]
@@ -1154,7 +1134,7 @@ func _flat_cover() -> Rect2:
 ## and half the map's width and BEND_PAN_REACH more to each side. No copy past a pole.
 func _bent_cover() -> Rect2:
 	var height := MapPlane.sheet_height()
-	var top := MapPlane.POLE_Y + MapPlane.sheet_of(_anchor.y) * height
+	var top := _sheet_top(MapPlane.sheet_of(_anchor.y))
 	var half := MapPlane.map_width() * (0.5 + BEND_PAN_REACH) + MapPlane.SQRT3
 	var inside := 0.001
 	return Rect2(_anchor.x - half, top + inside, half * 2.0, height - inside * 2.0)
@@ -1235,17 +1215,10 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-## Zooms by factor around at. Past the farthest zoom, and over the globe, the zoom goes
-## on to the globe through pinched_past_far.
+## Zooms by factor around at. The zoom ends at the ball, at min_radius().
 func zoom_by(factor: float, at: Vector2) -> void:
 	_stop_glide()
-	if globe_shown:
-		pinched_past_far.emit(factor)
-		return
-	var past_far := zoom_radius * factor / min_radius()
 	zoom_to(zoom_radius * factor, at)
-	if past_far < 1.0 and not is_equal_approx(past_far, 1.0):
-		pinched_past_far.emit(past_far)
 
 
 ## One step of find_species(): done, from 0 to 1, of the way from start at radius from to end

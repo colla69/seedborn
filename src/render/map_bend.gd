@@ -1,4 +1,4 @@
-## The flat map board rolled up into the planet, as the zoom nears the globe: the sums of
+## The flat map board rolled up into the planet, as the zoom nears its end: the sums of
 ## bend.gdshaderinc, which bends the drawn hexes, in plain GDScript, so a tap, a menu or a
 ## flying point finds a hex where it is drawn. Points are in px on the board.
 ##

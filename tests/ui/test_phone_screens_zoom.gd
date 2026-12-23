@@ -1,5 +1,5 @@
-## The map screen on a phone at both zoom levels and as the globe, on the game's own map. Beside
-## test_phone_screens.gd, which has reached the file length lint allows.
+## The map screen on a phone close up and zoomed out to the ball, on the game's own map.
+## Beside test_phone_screens.gd, which has reached the file length lint allows.
 extends "res://tests/test_case.gd"
 
 ## The game's map, so the board can zoom out far enough to drop the detail.
@@ -11,9 +11,9 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 
 ## The map opens close up on the home region, with fewer than 100 hexes drawn on a board that
-## fills the whole screen, and fits the
-## phone zoomed close and far out.
-func test_the_map_screen_fits_a_phone_at_both_zoom_levels() -> void:
+## fills the whole screen, and fits the phone close up and at the farthest zoom, where the
+## map has rolled up into a ball.
+func test_the_map_screen_fits_a_phone_close_up_and_as_the_ball() -> void:
 	var game := GameState.new_game(5, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
@@ -26,24 +26,7 @@ func test_the_map_screen_fits_a_phone_at_both_zoom_levels() -> void:
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	board.zoom_to(0.0, board.size / 2.0)
 	await Phone.lay_out()
-	assert_true(not board.detailed(), "far out")
-	assert_eq(Phone.problems(phone), [] as Array[String])
-	phone.free()
-
-
-## Zoomed out past the farthest zoom, the globe stands in the board's place and the screen
-## still fits.
-func test_the_map_screen_with_the_globe_fits_a_phone() -> void:
-	var game := GameState.new_game(5, true)
-	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	var globe: Control = screen.get_node("MapGlobe")
-	globe.show_globe()
-	await Phone.lay_out()
-	assert_true(globe.is_visible_in_tree(), "the globe shows")
-	assert_eq(globe.modulate.a, 1.0, "faded in")
-	var board: Control = screen.get_node("%Board")
-	assert_eq(globe.get_global_rect(), board.get_global_rect(), "in the board's place")
+	assert_eq(board.zoom_radius, board.min_radius(), "at the farthest zoom")
+	assert_eq(board.bend(), 1.0, "rolled up into the ball")
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()

@@ -110,7 +110,6 @@ func test_a_wheel_notch_glides_to_its_step() -> void:
 	for frame: int in 20:
 		gestures.advance(1.0 / 60.0)
 	assert_true(is_equal_approx(_product(seen["zooms"]), MapGestures.WHEEL_STEP), "whole step")
-	assert_eq(seen["released"], 1, "the glide ends once")
 
 
 ## A notch during the glide adds to the target.
@@ -165,30 +164,6 @@ func test_a_long_wheel_event_zooms_by_one_step() -> void:
 	assert_true(is_equal_approx(_product(seen["zooms"]), 1.10), "one step of 1.10")
 
 
-## The globe settles on released, so one scroll must release once, after its last event.
-func test_a_scroll_of_many_events_releases_once_after_the_last() -> void:
-	var gestures := MapGestures.new()
-	var seen := _watch(gestures)
-	for event: int in 10:
-		_wheel(gestures, MOUSE_BUTTON_WHEEL_UP, 0.15)
-		gestures.advance(FRAME)
-	assert_eq(seen["released"], 0, "still scrolling")
-	for frame: int in 20:
-		gestures.advance(FRAME)
-	assert_eq(seen["released"], 1)
-
-
-func test_the_last_finger_lifting_releases() -> void:
-	var gestures := MapGestures.new()
-	var seen := _watch(gestures)
-	_touch(gestures, 0, Vector2(100, 100), true)
-	_touch(gestures, 1, Vector2(200, 100), true)
-	_touch(gestures, 1, Vector2(200, 100), false)
-	assert_eq(seen["released"], 0, "one finger still down")
-	_touch(gestures, 0, Vector2(100, 100), false)
-	assert_eq(seen["released"], 1)
-
-
 ## The two fingers of a pinch never lift at the same moment: the one left down must not pan
 ## the map while it lifts.
 func test_a_staggered_release_after_a_pinch_does_not_pan() -> void:
@@ -197,7 +172,6 @@ func test_a_staggered_release_after_a_pinch_does_not_pan() -> void:
 	_release_a_pinch_staggered(gestures)
 	assert_eq(seen["pans"].size(), 1, "only the pinch drag pans: %s" % [seen["pans"]])
 	assert_eq(seen["taps"], [])
-	assert_eq(seen["released"], 1)
 
 
 func test_a_new_drag_after_a_pinch_pans_again() -> void:
@@ -244,8 +218,7 @@ func test_a_mouse_event_made_from_a_touch_is_left_alone() -> void:
 func _watch(gestures: RefCounted) -> Dictionary:
 	# The gestures hold the lambdas and the lambdas hold `seen`, so `seen` must not hold the
 	# gestures: that cycle leaks them at exit, and test.sh fails the run on the leak.
-	var seen := {"taps": [], "pans": [], "zooms": [], "released": 0}
-	gestures.released.connect(func() -> void: seen["released"] += 1)
+	var seen := {"taps": [], "pans": [], "zooms": []}
 	gestures.tapped.connect(func(at: Vector2) -> void: seen["taps"].append(at))
 	gestures.panned.connect(func(shift: Vector2) -> void: seen["pans"].append(shift))
 	gestures.zoomed.connect(func(factor: float, _at: Vector2) -> void: seen["zooms"].append(factor))

@@ -306,13 +306,14 @@ map at all.
   lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
   towns. The predator badges show their numbers only close in, where the number fits in
   the badge; farther out the badge stays without it (decided 23 Dec 2026). Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
-  screen are drawn. Zoomed out all the way, the map turns into the 3D globe, which the
-  player can spin; pinching in lands on the map where the globe was turned to.
-- **Zooming is continuous** (decided 13 Dec 2026, after the owner found it chunky and
-  the switch to the globe a jump with no reference). The map follows the fingers with no
-  steps, the detail level fades in, and the globe grows out of the map: it first shows
-  at the size and place where its face covers the board as the far map does, then
-  follows the pinch. Nothing in the zoom runs on a timer the fingers do not drive.
+  screen are drawn. Zoomed out all the way, the map is a ball, the planet, which the
+  player can turn and on which hexes can still be tapped.
+- **Zooming is continuous** (decided 13 Dec 2026, after the owner found it chunky). The
+  map follows the fingers with no steps and no standstill, and the detail level fades in.
+- **The zoom ends at the ball** (decided 23 Dec 2026, after the owner played it). The map
+  no longer turns into a separate 3D globe past its farthest zoom: the rolled-up map is
+  the planet, and the player can still tap its hexes. This replaces the globe that grew out
+  of the map (13 Dec 2026). The globe page behind the globe button stays.
 - **The map answers the hand at once** (decided 23 Dec 2026, after the owner found the
   zoom smooth but its felt response late, and the mouse scroll too sensitive). The wheel
   zooms by how far the player scrolled, so a small nudge on a trackpad zooms a little, and
@@ -320,13 +321,12 @@ map at all.
   pixel; a finger that stays close to where it went down still taps.
 - **The flat map rolls up into the planet** (decided 22 Dec 2026, from pictures of a
   prototype in the game). As the player pinches out, the map curves more and more until it
-  is a ball, the size and place of the globe that takes over; pinching in unrolls it. It is
-  an effect of the drawing only: the hexes and the seeds stay as they are. The planet never
-  shows more than once: the farthest zoom fits one planet in height, so the globe takes
-  over earlier on a tall screen.
+  is a ball; pinching in unrolls it. It is an effect of the drawing only: the hexes and the
+  seeds stay as they are. The planet never shows more than once: the farthest zoom fits one
+  planet in height.
 - **A button finds the species** (decided 13 Dec 2026). Like a "my location" button, it
   brings the map, from anywhere, back to the region where most of the player's species
-  lives, close enough to read the numbers. On the globe it turns the globe to face it.
+  lives, close enough to read the numbers.
   It sits in the lower right corner, above the moods, a little smaller than before (decided
   22 Dec 2026).
 - **The globe is sharp** (decided 22 Dec 2026, after the owner found it far too blurry).
