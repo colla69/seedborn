@@ -10,13 +10,16 @@ const ICE := "event:ice_age"
 func test_the_fall_names_years_population_and_regions() -> void:
 	var game := _game_with([233_000, 100_000, 5_000, 2_000, 1_000], 62, {ICE: 1})
 	assert_eq(
-		EndInfo.fall_text(game), "In their last 5,000 years they fell from 233,000 in 62 regions to none."
+		EndInfo.fall_text(game),
+		"In their last 5,000 years they fell from 233,000 in 62 regions to none."
 	)
 
 
 func test_one_region_is_singular() -> void:
 	var game := _game_with([100], 1, {ICE: 1})
-	assert_eq(EndInfo.fall_text(game), "In their last 1,000 years they fell from 100 in 1 region to none.")
+	assert_eq(
+		EndInfo.fall_text(game), "In their last 1,000 years they fell from 100 in 1 region to none."
+	)
 
 
 func test_at_most_three_causes_show_with_their_share() -> void:

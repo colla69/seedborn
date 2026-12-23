@@ -58,9 +58,7 @@ func test_hunger_predators_fights_and_travel_count_under_their_own_key() -> void
 		GameState.DEATH_TRAVEL: 13,
 	}
 	assert_eq(decline.last_losses[3], losses)
-	assert_eq(
-		decline.skips, [{"population": 1000, "regions": 1, "end": 864, "losses": losses}]
-	)
+	assert_eq(decline.skips, [{"population": 1000, "regions": 1, "end": 864, "losses": losses}])
 
 
 ## Births − all deaths = growth − losses, growth being births above deaths of age, else 0.
@@ -98,7 +96,12 @@ func test_the_fall_begins_at_the_last_skip_with_half_the_peak() -> void:
 	# Peaked at 1000, fell to 300, recovered to 800, then fell for good.
 	for population: int in [100, 1000, 300, 800, 400, 100]:
 		decline.skips.append(
-			{"population": population, "regions": floori(population / 100.0), "end": 0, "losses": {}}
+			{
+				"population": population,
+				"regions": floori(population / 100.0),
+				"end": 0,
+				"losses": {}
+			}
 		)
 	decline.skips[3]["losses"] = {ICE: 30, GameState.DEATH_HUNGER: 10}
 	decline.skips[5]["losses"] = {ICE: 30, Decline.TOO_FEW_BIRTHS: 10}

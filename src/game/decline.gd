@@ -72,13 +72,16 @@ func finish_skip(last_deaths: Dictionary, population: int) -> void:
 	var summed: Dictionary = {}
 	for region_id: int in last_losses:
 		_sum_into(summed, last_losses[region_id])
-	skips.append(
-		{
-			"population": _start_population,
-			"regions": _start_regions,
-			"end": population,
-			"losses": summed,
-		}
+	(
+		skips
+		. append(
+			{
+				"population": _start_population,
+				"regions": _start_regions,
+				"end": population,
+				"losses": summed,
+			}
+		)
 	)
 
 
