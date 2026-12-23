@@ -495,9 +495,7 @@ func _parts(picture: Picture) -> void:
 	var outsides: Array[Dictionary] = []
 	if not _form.is_drop:
 		hints = MetabolismParts.hinted(_shown, _lead)
-		var metabolisms: Array[Dictionary] = [_lead]
-		metabolisms.append_array(hints)
-		outsides = _outsides(metabolisms)
+		outsides = _outsides()
 	for hinted: Dictionary in hints:
 		if outsides.has(hinted):
 			continue
@@ -506,7 +504,7 @@ func _parts(picture: Picture) -> void:
 		at_place[place] = index + 1
 		MetabolismParts.hint(self, front, places, _palette_of(hinted, skin), hinted, index)
 	for part: Dictionary in outsides:
-		var scale := 1.0 if part["part"] == _lead["part"] else OUTSIDE_HINT_SCALE
+		var scale := 1.0 if part["id"] == _lead["id"] else OUTSIDE_HINT_SCALE
 		var back: Array[Dictionary] = []
 		for spot: Dictionary in places["back"]:
 			back.append(spot.merged({"size": float(spot["size"]) * scale}, true))
@@ -541,17 +539,18 @@ func _reshape(picture: Picture) -> void:
 	picture.core_pivot = reshaped.call(picture.core_pivot)
 
 
-## The Metabolism parts of metabolisms that draw a Body part on the outside, such as a
-## sail: each one whose Body part the form does not hold already.
-func _outsides(metabolisms: Array[Dictionary]) -> Array[Dictionary]:
+## The Metabolism parts that draw a Body part on the outside, such as a sail, each one
+## whose Body part the form does not hold already. A fusion draws itself.
+func _outsides() -> Array[Dictionary]:
 	var held_body: Array[String] = []
 	for held: Dictionary in _shown:
 		if held["kind"] == BodyParts.BODY_KIND:
 			held_body.append(held["part"])
 	var found: Array[Dictionary] = []
-	for part: Dictionary in metabolisms:
+	for part: Dictionary in _shown:
 		var outside: String = part.get("outside", "")
-		if outside != "" and not held_body.has(outside):
+		var drawn: bool = part["kind"] == MetabolismParts.KIND and not part["fusion"]
+		if drawn and outside != "" and not held_body.has(outside):
 			found.append(part)
 	return found
 

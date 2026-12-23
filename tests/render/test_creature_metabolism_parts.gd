@@ -252,6 +252,18 @@ func test_a_sail_that_does_not_lead_is_smaller_and_replaces_its_hint() -> void:
 		assert_eq(hinted["missing"].size(), CreatureShapes.DISC_STEPS + 1, "%s no hint" % plan)
 
 
+## Light Lattice has the same part as Sun Sail and leads when unlocked last.
+func test_a_lead_of_the_same_part_leaves_a_smaller_sail() -> void:
+	var tail := _real("fin_tail")
+	for plan: String in CreatureForm.PLANS:
+		var leading := _sail_of(plan, [tail, _real("sun_sail")])
+		var hinted := _sail_of(plan, [tail, _real("sun_sail"), _real("light_lattice")])
+		assert_true(hinted["points"].size() > 0, plan)
+		var full := _bounds(leading["points"]).size
+		var half := _bounds(hinted["points"]).size
+		assert_true(half.x < full.x and half.y < full.y, "%s %s < %s" % [plan, half, full])
+
+
 func test_a_body_sail_and_sun_sail_draw_one_sail() -> void:
 	var body_sail := {
 		"id": "made_up_sail", "kind": "body", "tier": 2, "part": "sail", "material": "frost"
