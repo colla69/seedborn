@@ -1,0 +1,176 @@
+## The evolution moment on the tree: after the card's burst, the old form turns into the new
+## one, full screen, until the player taps through it.
+extends "res://tests/test_case.gd"
+
+const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const GameState := preload("res://src/game/game_state.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
+const SplitTests := preload("res://tests/game/test_split.gd")
+
+
+func test_evolving_plays_the_moment_from_the_old_form_to_the_new_one() -> void:
+	var game := _game_with("tusks")
+	var screen := _open_screen(game)
+	_evolve(screen, "tusks")
+	assert_eq(_moment(screen), null, "the burst plays first")
+	_end_burst(screen)
+	var moment := _moment(screen)
+	assert_true(moment != null, "the moment plays after the burst")
+	assert_eq(_part_ids(moment.before_form), ["root"])
+	assert_eq(_part_ids(moment.after_form), ["root", "tusks"])
+	var title: Label = moment.get_node("TraitName")
+	assert_eq(title.text, "Tusks")
+	assert_eq(title.theme_type_variation, &"TitleLabel")
+	assert_eq(moment.get_index(), screen.get_child_count() - 1, "above the bar and the sheets")
+	screen.free()
+
+
+func test_a_tap_during_the_moment_shows_the_new_form_and_a_second_tap_closes_it() -> void:
+	var game := _game_with("tusks")
+	var screen := _open_screen(game)
+	_evolve(screen, "tusks")
+	_end_burst(screen)
+	var moment := _moment(screen)
+	assert_true(not moment.is_at_rest(), "it plays")
+	assert_true(not screen.get_node("%ShedButton").visible, "the card waits for the moment")
+	_click(moment)
+	assert_true(moment.is_at_rest(), "at rest at once")
+	assert_eq((moment.get_node("Stage/NewForm") as Control).modulate.a, 1.0, "the new form")
+	assert_eq((moment.get_node("Stage/OldForm") as Control).modulate.a, 0.0, "the old one gone")
+	assert_eq((moment.get_node("Hint") as Control).modulate.a, 1.0, "Tap to continue")
+	assert_true(not moment.is_queued_for_deletion(), "still open")
+	_click(moment)
+	assert_true(moment.is_queued_for_deletion(), "closed")
+	assert_true(screen.get_node("%ShedButton").visible, "the card shows the trait held")
+	assert_eq(game.node_state("tusks"), GameState.NodeState.UNLOCKED)
+	screen.free()
+
+
+func test_escape_taps_the_moment() -> void:
+	var game := _game_with("tusks")
+	var screen := _open_screen(game)
+	_evolve(screen, "tusks")
+	_end_burst(screen)
+	var moment := _moment(screen)
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	moment._input(escape)
+	assert_true(moment.is_at_rest(), "at rest")
+	moment._input(escape)
+	assert_true(moment.is_queued_for_deletion(), "closed")
+	screen.free()
+
+
+func test_the_moment_ends_on_its_own_at_rest_and_waits_for_a_tap() -> void:
+	var game := _game_with("tusks")
+	var screen := _open_screen(game)
+	_evolve(screen, "tusks")
+	_end_burst(screen)
+	var moment := _moment(screen)
+	var wait := EvolutionMoment.TOTAL_SECONDS + EvolutionMoment.HINT_FADE_SECONDS + 0.1
+	await screen.get_tree().create_timer(wait).timeout
+	assert_true(moment.is_at_rest(), "at rest")
+	assert_true(not moment.is_queued_for_deletion(), "it waits for the tap")
+	screen.free()
+
+
+func test_after_a_split_the_map_opens_only_once_the_moment_has_ended() -> void:
+	var game: RefCounted = SplitTests.new()._world()["game"]
+	for entry: Dictionary in game.tree:
+		entry.merge(_entry(entry["id"], entry["tier"], []))
+	var screen := _open_screen(game)
+	var closings: Array[int] = [0]
+	screen.closed.connect(func() -> void: closings[0] += 1)
+	_evolve(screen, "plates")
+	assert_true(game.split.waits(), "the step splits")
+	_end_burst(screen)
+	assert_eq(closings[0], 0, "the moment plays first")
+	var moment := _moment(screen)
+	_click(moment)
+	assert_eq(closings[0], 0, "still the moment")
+	_click(moment)
+	assert_eq(closings[0], 1, "back to the map")
+	screen.free()
+
+
+func test_the_spark_of_mind_and_shedding_play_no_moment() -> void:
+	var game := _game_with(TraitCatalog.SPARK_ID)
+	var screen := _open_screen(game)
+	_evolve(screen, TraitCatalog.SPARK_ID)
+	assert_true(game.unlocked.has(TraitCatalog.SPARK_ID), "evolved")
+	_end_burst(screen)
+	assert_eq(_moment(screen), null, "the spark has its own ending")
+	screen.free()
+	game = _game_with("tusks")
+	game.unlocked.append("tusks")
+	screen = _open_screen(game)
+	_tap(screen, "tusks")
+	screen.get_node("%ShedButton").pressed.emit()
+	assert_true(not game.unlocked.has("tusks"), "shed")
+	assert_eq(_moment(screen), null, "shedding")
+	screen.free()
+
+
+## Root, and the trait after it, which the species can evolve.
+func _game_with(trait_id: String) -> RefCounted:
+	var game := GameState.new_game(42, true)
+	game.tree = [_entry("root", 1, []), _entry(trait_id, 2, ["root"])]
+	game.unlocked = ["root"] as Array[String]
+	game.starting_count = 1
+	game.evolution_points = 50
+	return game
+
+
+func _entry(id: String, tier: int, after: Array) -> Dictionary:
+	return {
+		"id": id,
+		"name": id.capitalize(),
+		"description": "A made-up trait.",
+		"kind": "body",
+		"tier": tier,
+		"after": after,
+		"excludes": [],
+		"requires": {},
+	}
+
+
+func _part_ids(form: RefCounted) -> Array[String]:
+	var ids: Array[String] = []
+	for part: Dictionary in form.parts:
+		ids.append(part["id"])
+	return ids
+
+
+func _evolve(screen: Control, trait_id: String) -> void:
+	_tap(screen, trait_id)
+	screen.get_node("%UnlockButton").pressed.emit()
+
+
+## Runs the card's burst to its end at once.
+func _end_burst(screen: Control) -> void:
+	var burst: Tween = screen.get_node("%SheetColumn")._burst
+	burst.custom_step(10.0)
+
+
+func _moment(screen: Control) -> Control:
+	return screen.get_node_or_null("EvolutionMoment")
+
+
+func _click(moment: Control) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	moment._gui_input(press)
+
+
+func _tap(screen: Control, trait_id: String) -> void:
+	(screen.get_node("%Canvas").get_node(NodePath(trait_id)) as Button).pressed.emit()
+
+
+func _open_screen(game: RefCounted) -> Control:
+	var screen: Control = TreeScreenScene.instantiate()
+	screen.start_with(game)
+	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
+	return screen
