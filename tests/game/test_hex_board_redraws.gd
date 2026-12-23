@@ -148,6 +148,35 @@ func test_twenty_pan_steps_rolled_up_draw_no_layer() -> void:
 	board.free()
 
 
+## The weather's mesh is built once for a cover. Frames, its clock and a pan or zoom inside
+## the cover only change its uniforms and its place.
+func test_the_weather_mesh_is_built_once_for_a_cover() -> void:
+	var board: HexBoard = await _covered_board()
+	var region: int = board.region_at(board.size / 2.0)
+	var events: Array[Dictionary] = [
+		{
+			"key": "dust_storm@3",
+			"event_id": "dust_storm",
+			"regions": [region],
+			"global": false,
+			"striking": true,
+		},
+	]
+	board.show_weather(events)
+	var builds: int = board._weather.mesh_builds
+	assert_true(builds > 0, "the mesh is built")
+	for step: int in 10:
+		board._process(0.1)
+		await _frame()
+	assert_eq(board._weather.mesh_builds, builds, "frames and the clock")
+	for step: int in 10:
+		board.pan(Vector2(5, 5) if step % 2 == 0 else Vector2(5, -5))
+		board.zoom_by(1.01, board.size / 2.0)
+		await _frame()
+	assert_eq(board._weather.mesh_builds, builds, "a pan and a zoom inside the cover")
+	board.free()
+
+
 ## The marks keep their sizes in px, so a zoom step draws them again; the land only scales.
 func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> void:
 	var board: HexBoard = await _covered_board()
@@ -158,6 +187,39 @@ func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> v
 	assert_true(draws["marks"] > 0, "the marks: %s" % draws)
 	for layer: String in ["fills", "land", "dots"]:
 		assert_eq(draws[layer], 0, "%s only scales: %s" % [layer, draws])
+	board.free()
+
+
+## The warning line is in hex radii, so a zoom only scales it. Drawn again in px on every
+## zoom step, with each warned hex in its own call, it made a global event slow (#590).
+func test_a_zoom_step_does_not_draw_the_warning_line_again() -> void:
+	var board: HexBoard = await _covered_board()
+	var ids: Array[int] = []
+	for hex: Dictionary in board.visible_hexes():
+		ids.append(hex["id"])
+	board.show_events(ids, [] as Array[int])
+	await _frame()
+	assert_true(board.detail_alpha() > 0.0, "the detail shows")
+	var draws := _count_draws(board)
+	board.zoom_by(1.01, board.size / 2.0)
+	await _frame()
+	assert_eq(draws["warnings"], 0, "the warning line only scales: %s" % draws)
+	assert_true(draws["marks"] > 0, "a zoom step that kept the cover: %s" % draws)
+	board.free()
+
+
+func test_the_warning_line_fades_with_the_detail_and_bends_with_the_map() -> void:
+	var board: HexBoard = await _board()
+	assert_true(board._warnings.is_visible_in_tree(), "close up")
+	assert_true(board._warnings.use_parent_material, "the detail's material")
+	assert_eq(board._warnings.get_parent(), board._detail, "inside the detail")
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	assert_eq(board.bend(), 1.0, "rolled up")
+	assert_eq(board._detail.material, board._bend_material, "the bend")
+	board.size = Vector2(200, 900)
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	assert_eq(board.detail_alpha(), 0.0, "far out")
+	assert_true(not board._warnings.is_visible_in_tree(), "hidden far out")
 	board.free()
 
 
@@ -323,6 +385,7 @@ func _count_draws(board: HexBoard) -> Dictionary:
 		"dots": board._dots,
 		"detail": board._detail,
 		"tints": board._tints,
+		"warnings": board._warnings,
 		"marks": board._marks,
 		"lifted": board._lifted,
 		"lifted_fill": board._lifted_fill,

@@ -8,6 +8,7 @@ const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const PhoneUpright := preload("res://src/ui/phone_upright.gd")
 
 const SETTINGS_PATH := "user://test_clock_settings.cfg"
 
@@ -167,6 +168,23 @@ func test_a_pause_the_player_chose_stays_after_a_panel_closes() -> void:
 	assert_true(not screen.clock_runs(), "still paused")
 	screen.pass_time(60.0)
 	assert_eq(game.turn, 1, "no years pass")
+	screen.free()
+
+
+func test_a_sideways_phone_holds_the_clock_and_upright_it_runs_at_its_speed() -> void:
+	var game := GameState.new_game(42, true)
+	game.events[0]["regions"].erase(game.start_region)
+	var screen := _open_answered(game)
+	_press(screen, GameClock.SPEED_10X)
+	PhoneUpright.stand_in_sideways = true
+	assert_true(not screen.clock_runs(), "sideways holds the clock")
+	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * MapClock.SLACK)
+	assert_eq(game.turn, 1, "no years pass sideways")
+	PhoneUpright.stand_in_sideways = false
+	assert_true(screen.clock_runs(), "upright, the clock runs")
+	assert_eq(screen.get("_clock").speed, GameClock.SPEED_10X, "at the speed it had")
+	screen.pass_time(MapClock.step_seconds(screen) * GameState.SKIP_STEPS * MapClock.SLACK)
+	assert_true(game.turn > 1, "years pass again")
 	screen.free()
 
 
