@@ -12,6 +12,7 @@ const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 const Book := preload("res://src/story/book.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const TapGuard := preload("res://src/ui/tap_guard.gd")
+const EndInfo := preload("res://src/game/end_info.gd")
 
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
@@ -309,6 +310,15 @@ func _assert_end_panel(screen: Control, label: String) -> void:
 	assert_true(screen.get_node("%EndPanel").visible, "%s: the end panel shows" % label)
 	assert_eq(screen.get_child(-1), screen.get_node("%EndPanel"), "%s: on top" % label)
 	assert_eq(screen.get_node("%EndTitle").text, "The %s have died out" % game.species_name, label)
+	var texts := {
+		"%EndFall": EndInfo.fall_text(game),
+		"%EndCauses": EndInfo.causes_text(game),
+		"%EndWhy": EndInfo.why_text(game),
+	}
+	for path: String in texts:
+		var shown: Label = screen.get_node(path)
+		assert_true(not shown.text.is_empty() and shown.visible, "%s: %s shows" % [label, path])
+		assert_eq(shown.text, texts[path], "%s: %s" % [label, path])
 	assert_true(not screen.get_node("%StoryStrip").visible, "%s: no story strip" % label)
 	assert_true(not screen.get_node("%ChoiceCard").visible, "%s: no choice card" % label)
 

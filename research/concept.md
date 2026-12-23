@@ -163,6 +163,11 @@ the end of the book's pages, not at the bottom of the screen. Why: the book took
 map's place in the middle of play, with New game exactly where Evolve and the speed
 buttons had been, so a tap meant for the map could start the planet again.
 
+Decided on 23 Dec 2026: the panel **explains how it happened**: how far they fell and how
+fast, the biggest causes with their share, and what could have helped. An event that cuts
+births counts as the cause, not old age. Why: the owner wants the player, and himself, to
+understand what is happening.
+
 ### The voice
 
 Decided on 29 Nov 2026. A warm voice reads the story aloud all the time, so playing

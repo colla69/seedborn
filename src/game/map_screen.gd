@@ -28,6 +28,7 @@ const VoicePanel := preload("res://src/game/voice_panel.gd")
 const LegendPanel := preload("res://src/game/legend_panel.gd")
 const HintPanel := preload("res://src/game/hint_panel.gd")
 const FightNews := preload("res://src/game/fight_news.gd")
+const EndPanel := preload("res://src/game/end_panel.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
@@ -133,7 +134,7 @@ var _info_glass: StyleBox = FullScreenSheet.strip_glass()
 @onready var _burger_menu: PanelContainer = %BurgerMenu
 @onready var _head_choice: Button = %HeadChoice
 @onready var _fight_choice: Button = %FightChoice
-@onready var _end_panel: ColorRect = %EndPanel
+@onready var _end_panel: EndPanel = %EndPanel
 
 
 ## Call before the screen enters the tree; without it the screen starts a new game.
@@ -432,11 +433,8 @@ func _show_end() -> void:
 	_show_game(false)
 	%StoryStrip.hide()
 	%ChoiceCard.hide()
-	%EndTitle.text = "The %s have died out" % _game.species_name
-	%EndStory.text = Narration.text_of(_game.last_story)
-	%EndStory.visible = not %EndStory.text.is_empty()
 	move_child(_end_panel, -1)
-	_end_panel.show()
+	_end_panel.show_for(_game)
 	TapGuard.hold(%EndBookButton)
 
 
