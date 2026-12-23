@@ -292,6 +292,11 @@ static func _plan(narration: RefCounted) -> Dictionary:
 	var instances := _instances(narration)
 	plan["once"] = BookOnce.plan(narration.record, instances)
 	skip.merge(plan["once"]["skip"])
+	# An open that book_once leaves out is not told for a choice either, and the choice
+	# keeps its own line: seed 5 met the reef snappers twice, once through its spread.
+	for choice: int in told_for_choice.keys():
+		if plan["once"]["skip"].has(told_for_choice[choice]):
+			told_for_choice.erase(choice)
 	for instance: Dictionary in instances:
 		if not instance.get("dropped", false):
 			_plan_instance(plan, instance, narration)
@@ -982,6 +987,11 @@ class _Writer:
 			)
 			return false
 		var key: String = _lead.get("key", "default")
+		# An event told again names its event itself: "When the radiation storm was only a
+		# memory, the radiation storm came back" said it twice.
+		var event: String = _lead.get("slots", {}).get("event", "")
+		if key == "event" and event == sentence.get("again_event", ""):
+			key = "default"
 		var lead := _lines.pick("lead_" + key, _data["leads"][key], _lead.get("slots", {}))
 		sentence["text"] = lead + text.left(1).to_lower() + text.substr(1)
 		return true

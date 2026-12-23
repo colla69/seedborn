@@ -217,11 +217,11 @@
       "They sat through another {event} over {where}, and fewer of them, but some, came out of it."
     ],
     "event_over": [
-      "Another {event} came to {where}, wore itself out, and passed them by.",
-      "The {event} returned to {where} and spent itself, and none of them were in its way.",
-      "A new {event} broke over {where} and went quiet again without touching them.",
-      "One more {event} came and went over {where}, and their kind hardly felt it.",
-      "The {event} gathered over {where} once more and faded, and they were out of its reach."
+      "Another {event} rolled over {where} and ran its course.",
+      "The {event} came back to {where}, raged for a time, and spent itself.",
+      "A new {event} settled on {where} for a while, then thinned and was gone.",
+      "One more {event} came and went over {where}, and the land lay still after it.",
+      "The {event} gathered over {where} once more, and in time it faded."
     ]
   },
   "fights": {

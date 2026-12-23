@@ -86,6 +86,7 @@ func test_no_paragraph_has_two_plain_trait_sentences() -> void:
 
 
 func test_no_kind_of_hunter_is_introduced_twice() -> void:
+	var told_opens := 0
 	for seed_value: int in SEEDS:
 		var game := _game(seed_value)
 		var texts: Array = Book.sentences(game).map(
@@ -98,9 +99,43 @@ func test_no_kind_of_hunter_is_introduced_twice() -> void:
 			var open: String = game.narration.record[instance["open"]]["text"]
 			if not texts.any(func(text: String) -> bool: return text.contains(open.to_lower())):
 				continue
+			told_opens += 1
 			var kind: String = instance["slots"]["predators"]
 			assert_true(not met.has(kind), "seed %d: %s met twice" % [seed_value, kind])
 			met[kind] = true
+	assert_true(told_opens > 0, "no book told a hunter")
+
+
+## Rule 5 through a spread: an open left out is not told in the spread's place, and the
+## spread keeps its own line.
+func test_a_spread_does_not_tell_a_hunter_met_before() -> void:
+	var game := GameState.new_game(42, true)
+	var record: Array[Dictionary] = game.narration.record
+	var turn: int = game.turn + 1
+	for land: String in ["Plains", "Open Sea"]:
+		var slots := {"region": land, "predators": "reef snappers"}
+		(
+			record
+			. append(
+				{
+					"kind": Narration.RECORD_CHOICE,
+					"turn": turn,
+					"choice": "spread",
+					"slots": {"region": land},
+					"held": false,
+					"returning": false,
+				}
+			)
+		)
+		record.append(_beat(turn, Book.PREDATOR_THREAD, "open", "predator_met", slots))
+		record[-1]["text"] = "The %s had hunters of its own." % land
+		record.append(_beat(turn + 1, Book.PREDATOR_THREAD, "close", "predator_warded", slots))
+		record[-1]["text"] = "The %s was safe." % land
+		turn += 2 * Book.JOIN_TURNS
+	var text := " ".join(Book.sentences(game).map(func(s: Dictionary) -> String: return s["text"]))
+	assert_true(text.contains("Plains had hunters"), text)
+	assert_true(not text.contains("Open Sea had hunters"), "met twice: " + text)
+	assert_true(text.contains("Open Sea"), "the spread keeps its line: " + text)
 
 
 func test_no_two_events_sat_out_of_one_kind_follow_each_other_with_the_same_end() -> void:
@@ -274,6 +309,24 @@ func test_event_again_has_four_lines_for_each_end_it_tells() -> void:
 		assert_true((data["event_again"][fact] as Array).size() >= 4, fact)
 		for line: String in data["event_again"][fact]:
 			assert_true(line.contains("{event}") and line.contains("{where}"), line)
+
+
+## An event told again after one of its kind does not take the lead that names it: the
+## sentence names its event once.
+func test_an_event_told_again_names_its_event_once() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+	for fact: String in data["event_again"]:
+		for line: String in data["event_again"][fact]:
+			var writer := _writer()
+			var before := Book._sentence(Narration.RECORD_BEAT, 1, "The drought ended.")
+			before["lead"] = {"key": "event", "slots": {"event": "drought"}}
+			writer.add(before)
+			var text := line.format({"event": "drought", "where": "the Plains"})
+			var again := Book._sentence(Narration.RECORD_BEAT, 1 + Book.JOIN_TURNS, text)
+			again["again_event"] = "drought"
+			writer.add(again)
+			var told: String = writer.told[-1]["text"]
+			assert_eq(told.count("drought"), 1, told)
 
 
 static func _game(seed_value: int) -> RefCounted:

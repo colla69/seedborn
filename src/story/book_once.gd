@@ -53,6 +53,7 @@ static func plan_event_again(
 		"event_open": instance["subject"],
 		"event_end": instance["subject"],
 		"lead": {"key": "event", "slots": {"event": slots["event"]}},
+		"again_event": slots["event"],
 	}
 	instance["end"] = close
 
