@@ -118,7 +118,7 @@ func test_the_species_sheet_shows_the_bond_under_the_stat_it_raises() -> void:
 	var screen: Control = MapScreenScene.instantiate()
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	assert_eq(sheet.bond_lines("stealth"), ["+1 from the bond with the Loners"] as Array[String])
 	assert_eq(sheet.bond_lines("toughness"), [] as Array[String])

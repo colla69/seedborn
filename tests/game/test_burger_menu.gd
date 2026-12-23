@@ -1,28 +1,52 @@
-## The map screen's top bar holds the values, Stats, History, Globe, Map guide and a burger
-## button. The burger opens a menu with Tutorial, Voice and Debug, so the values keep the room.
+## The map screen's rail holds the burger button, Hints, Globe and Map guide. The burger
+## opens a menu with Book, Tutorial, Voice and Debug, so the values keep the room.
 extends "res://tests/test_case.gd"
 
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 
 
-func test_the_rail_holds_the_stats_hints_history_globe_map_guide_and_the_burger() -> void:
+func test_the_rail_holds_the_burger_hints_globe_and_map_guide() -> void:
 	var phone := _open()
 	await Phone.lay_out()
 	var rail := Phone.screen_of(phone).get_node("%Rail")
-	var names: Array[String] = []
-	for child: Node in rail.get_children():
-		names.append(child.name)
-	var expected: Array[String] = [
-		"StatsButton",
-		"HintButton",
-		"HistoryButton",
-		"GlobeButton",
-		"LegendButton",
-		"BurgerButton",
-	]
-	assert_eq(names, expected)
+	var expected: Array[String] = ["BurgerButton", "HintButton", "GlobeButton", "LegendButton"]
+	assert_eq(_names(rail), expected)
+	phone.free()
+
+
+func test_the_menu_holds_the_book_tutorial_voice_and_debug() -> void:
+	var phone := _open()
+	var entries := Phone.screen_of(phone).get_node("%BurgerMenu/Entries")
+	var expected: Array[String] = ["HistoryButton", "IntroButton", "VoiceButton", "DebugButton"]
+	assert_eq(_names(entries), expected)
+	assert_eq((entries.get_child(0) as Button).text, "Book")
+	phone.free()
+
+
+## The menu opens left of the rail, a gap below the bar, so the values stay free.
+func test_the_menu_lies_on_the_screen_below_the_bar() -> void:
+	var phone := _open()
+	var screen := await _open_menu(phone)
+	var menu := (screen.get_node("%BurgerMenu") as Control).get_global_rect()
+	var bar := (screen.get_node("%ValuesPanel") as Control).get_global_rect()
+	var rail := (screen.get_node("%Rail") as Control).get_global_rect()
+	assert_true(Rect2(Vector2.ZERO, Vector2(Phone.SIZE)).encloses(menu), "on the screen")
+	assert_eq(roundi(menu.position.y), roundi(bar.end.y) + FullScreenSheet.GAP, "below the bar")
+	assert_true(menu.end.x <= rail.position.x, "left of the rail")
+	phone.free()
+
+
+func test_the_book_entry_opens_the_book_and_closes_the_menu() -> void:
+	var phone := _open()
+	var screen := await _open_menu(phone)
+	_tap_on(phone, screen.get_node("%HistoryButton"))
+	var book: Control = screen.get_node("HistoryPanel")
+	assert_true(book.visible, "the book opens")
+	assert_eq((book.find_child("Title", true, false) as Label).text, "Book")
+	assert_true(not screen.get_node("%BurgerMenu").visible, "the menu closes")
 	phone.free()
 
 
@@ -60,7 +84,7 @@ func test_the_tutorial_entry_replays_the_intro_and_closes_the_menu() -> void:
 	phone.free()
 
 
-## The Species sheet moved to the bar's Stats button.
+## A tap on the bar opens the Species sheet.
 func test_the_menu_has_no_species_entry() -> void:
 	var phone := _open()
 	assert_true(not Phone.screen_of(phone).has_node("%SpeciesButton"), "no Species entry")
@@ -88,7 +112,7 @@ func test_the_debug_entry_opens_the_debug_screen_and_closes_the_menu() -> void:
 func test_each_entry_shows_its_icon_and_its_name() -> void:
 	var phone := _open()
 	var screen := Phone.screen_of(phone)
-	for entry: String in ["%IntroButton", "%VoiceButton", "%DebugButton"]:
+	for entry: String in ["%HistoryButton", "%IntroButton", "%VoiceButton", "%DebugButton"]:
 		var button: Button = screen.get_node(entry)
 		assert_true(button.icon != null and button.text != "", "%s has icon and name" % entry)
 	phone.free()
@@ -109,6 +133,13 @@ func _open_menu(phone: SubViewport) -> Control:
 	await Phone.lay_out()
 	assert_true(screen.get_node("%BurgerMenu").visible, "the menu opens")
 	return screen
+
+
+static func _names(parent: Node) -> Array[String]:
+	var names: Array[String] = []
+	for child: Node in parent.get_children():
+		names.append(child.name)
+	return names
 
 
 static func _tap_on(phone: SubViewport, control: Control) -> void:

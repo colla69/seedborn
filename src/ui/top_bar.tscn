@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/icons/year.svg" id="2_year"]
 [ext_resource type="Texture2D" path="res://assets/icons/points.svg" id="3_points"]
 [ext_resource type="Texture2D" path="res://assets/icons/survival.svg" id="4_survival"]
-[ext_resource type="Texture2D" path="res://assets/ui/species.svg" id="5_species"]
 
 [node name="TopBar" type="HBoxContainer"]
 theme_override_constants/separation = 8
@@ -13,6 +12,7 @@ script = ExtResource("1_bar")
 [node name="Values" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
+tooltip_text = "Stats"
 mouse_filter = 0
 size_flags_horizontal = 3
 theme_override_constants/separation = 0
@@ -78,12 +78,3 @@ size_flags_horizontal = 3
 theme_type_variation = &"SmallLabel"
 text = "Life: 0 in 0 regions"
 autowrap_mode = 3
-
-[node name="StatsButton" type="Button" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(76, 76)
-layout_mode = 2
-tooltip_text = "Stats"
-icon = ExtResource("5_species")
-icon_alignment = 1
-expand_icon = true

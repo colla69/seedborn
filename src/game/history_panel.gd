@@ -29,7 +29,7 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var column := FullScreenSheet.build(self, "History", "HistoryCloseButton", close)
+	var column := FullScreenSheet.build(self, "Book", "HistoryCloseButton", close)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "HistoryScroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -1,8 +1,8 @@
 ## A popup of very dark glass over the screen below its top bar, with a title and an X at
-## the top right. A light dim lies behind it, and a tap on the dim closes the popup as the
-## X does. The popup is never wider than MAX_WIDTH and stays centred on a wider window.
-## A panel fills the returned column below the title row. keep_below() lets the panels
-## start below the bar, so the bar stays visible and its buttons work while one is open.
+## the top right. A light dim lies behind it over the whole screen, the bar included, and a
+## tap on the dim closes the popup as the X does. The popup is never wider than MAX_WIDTH
+## and stays centred on a wider window. A panel fills the returned column below the title
+## row. keep_below() lets the popups start below the bar, which stays readable under the dim.
 ##
 ##   var column := FullScreenSheet.build(self, "Voice", "CloseButton", close)
 ##   column.add_child(my_slider)
@@ -51,7 +51,7 @@ static func build(
 
 
 ## Adds the dim named "Dim" and an empty popup named "Sheet" to panel, a control that fills
-## the area below the top bar, and returns the popup. A tap on the dim calls on_close. The
+## the screen, and returns the popup. A tap on the dim calls on_close. The
 ## dim and the popup take every tap, so none reaches the screen beneath.
 static func popup(panel: Control, on_close: Callable) -> PanelContainer:
 	var dim := ColorRect.new()
@@ -100,16 +100,18 @@ static func fade_in(panel: Control) -> void:
 	panel.create_tween().tween_property(panel, "modulate:a", 1.0, FADE_SECONDS)
 
 
-## Moves the top of each cover, a control that fills the screen, to the bottom of bar, now
-## and whenever the bar changes its size or place, also when a container around it moves.
+## Moves the top of the popup named "Sheet" in each cover, a control that fills the screen,
+## to GAP below bar, now and whenever the bar changes its size or place, also when a
+## container around it moves. The cover and its dim keep the whole screen.
 static func keep_below(bar: Control, covers: Array[Control]) -> void:
 	var fit := func() -> void:
 		for cover: Control in covers:
+			var sheet: Control = cover.get_node("Sheet")
 			var top := cover.get_parent_control().get_global_rect().position.y
-			# Only a change is written, so a cover that moves its siblings cannot refit forever.
-			var offset := bar.get_global_rect().end.y - top
-			if cover.offset_top != offset:
-				cover.offset_top = offset
+			# Only a change is written, so a sheet that moves its siblings cannot refit forever.
+			var offset := bar.get_global_rect().end.y - top + GAP
+			if sheet.offset_top != offset:
+				sheet.offset_top = offset
 	var moving := bar
 	while moving != null:
 		moving.item_rect_changed.connect(fit)
