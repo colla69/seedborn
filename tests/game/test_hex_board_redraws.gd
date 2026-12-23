@@ -137,6 +137,21 @@ func test_twenty_short_pan_steps_draw_no_layer() -> void:
 	board.free()
 
 
+## Rolled up into the planet, the board draws the whole map once, so a pan changes only the
+## bend's uniforms and the layers' place.
+func test_twenty_pan_steps_rolled_up_draw_no_layer() -> void:
+	var board: HexBoard = await _board()
+	board.zoom_to(board.min_radius(), board.size / 2.0)
+	assert_eq(board.bend(), 1.0, "rolled up")
+	await _frame()
+	var draws := _count_draws(board)
+	for step: int in 20:
+		board.pan(Vector2(10, 5) if step % 2 == 0 else Vector2(10, -5))
+		await _frame()
+	assert_eq(draws.values().max(), 0, "nothing drawn: %s" % draws)
+	board.free()
+
+
 ## The marks keep their sizes in px, so a zoom step draws them again; the land only scales.
 func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> void:
 	var board: HexBoard = await _covered_board()
