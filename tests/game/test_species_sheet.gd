@@ -10,6 +10,8 @@ const StatIcons := preload("res://src/ui/stat_icons.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const SpeciesDescription := preload("res://src/game/species_description.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const CreatureView := preload("res://src/ui/creature_view.gd")
 ## The words a stat's line must hold, one of them, for each situation where it weighs most.
 const SITUATION_WORDS := {
 	"growth": ["grow"],
@@ -89,7 +91,7 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 		sheet.description_text()
 	)
 	var row: Node = sheet.find_child("About", true, false)
-	assert_eq(row.get_index(), 0, "the description comes first")
+	assert_eq(row.get_index(), 1, "the description comes right under the picture")
 	assert_eq((row.find_child("Line", true, false) as Label).text, sheet.LIFESPAN_LINE)
 	var longer := ""
 	for entry: Dictionary in game.tree:
@@ -105,6 +107,56 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 	assert_true(after > before, "%d after %d" % [after, before])
 	var lifespan := "live about %s years." % GameState.grouped(Lifespan.rounded(after))
 	assert_true(sheet.description_text().contains(lifespan), sheet.description_text())
+	screen.free()
+
+
+func test_the_picture_of_the_creature_comes_first() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open(game)
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var list: Node = screen.get_node("SpeciesSheet").find_child("StatList", true, false)
+	var picture: Control = list.get_child(0)
+	assert_eq(picture.name, &"Creature")
+	assert_eq(picture.get_script(), CreatureView)
+	assert_eq(picture.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the picture takes no taps")
+	assert_eq(picture.get_child_count(), picture.layers().size(), "nothing but the creature")
+	assert_eq(_shapes(picture), _shapes_of(game), "the form of the species")
+	screen.free()
+
+
+func test_after_an_evolution_the_sheet_shows_the_new_form() -> void:
+	var game := GameState.new_game(42, true)
+	var screen := _open(game)
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var before := _shapes(sheet.find_child("Creature", true, false))
+	game.evolution_points = 1000
+	var unlocked := ""
+	for entry: Dictionary in game.tree:
+		if not CreatureForm.LEFT_OUT.has(entry["id"]) and game.can_unlock(entry["id"]) == "":
+			unlocked = entry["id"]
+			break
+	assert_true(game.unlock(unlocked), "unlocked %s" % unlocked)
+	sheet.close()
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var after := _shapes(sheet.find_child("Creature", true, false))
+	assert_true(after != before, "the trait changed the picture")
+	assert_eq(after, _shapes_of(game))
+	screen.free()
+
+
+func test_a_closed_sheet_does_not_animate() -> void:
+	var screen := _open(GameState.new_game(42, true))
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	var picture: Control = sheet.find_child("Creature", true, false)
+	assert_true(picture.is_processing(), "the open sheet's creature moves")
+	sheet.close()
+	assert_true(not picture.is_processing(), "the closed sheet's creature stands still")
+	var still: Array[Vector2] = _scales(picture)
+	for frame: int in 5:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_eq(_scales(picture), still)
 	screen.free()
 
 
@@ -166,6 +218,29 @@ func test_each_row_shows_the_line_of_its_stat() -> void:
 		var row: Node = sheet.find_child(stat["id"], true, false)
 		assert_eq((row.find_child("Line", true, false) as Label).text, stat["line"])
 	screen.free()
+
+
+## The points of each layer of a CreatureView, as it drew them, before any fit or motion.
+func _shapes(view: Control) -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+	for layer: Node2D in view.layers():
+		found.append(layer.shapes.points)
+	return found
+
+
+func _shapes_of(game: RefCounted) -> Array[PackedVector2Array]:
+	var view := CreatureView.new()
+	view.show_form(CreatureForm.of(game.world_seed, game.planet, game.species_traits()))
+	var found := _shapes(view)
+	view.free()
+	return found
+
+
+func _scales(view: Control) -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for layer: Node2D in view.layers():
+		found.append(layer.scale)
+	return found
 
 
 func _open(game: RefCounted) -> Control:

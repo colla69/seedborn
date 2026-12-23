@@ -3,7 +3,8 @@
 ## colour, its name and its line from data/stats.json that says what the stat does. It is
 ## a glass popup over the screen that fades in, and closes on Close or a tap beside it.
 ## Over the stats, who the species is, from SpeciesDescription, with its lifespan, and a
-## line on what the lifespan means.
+## line on what the lifespan means. Over all of it, a picture of the creature as wide as
+## the sheet, which takes no taps, so a drag on it scrolls the sheet.
 ##
 ##   var sheet: Control = SpeciesSheet.new()
 ##   add_child(sheet)
@@ -16,9 +17,12 @@ const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const SpeciesDescription := preload("res://src/game/species_description.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const CreatureView := preload("res://src/ui/creature_view.gd")
 
 const ROW_GAP := 16
 const VALUE_WIDTH := 64
+const CREATURE_HEIGHT := 360
 const LIFESPAN_LINE := "Short lives grow and fall fast. Long lives hold on, but grow slowly."
 
 var _sheet: PanelContainer
@@ -53,6 +57,9 @@ func open(game: RefCounted) -> void:
 	var about := _about_block(SpeciesDescription.of(game))
 	_list.add_child(about)
 	_list.move_child(about, 0)
+	var creature := _creature(CreatureForm.of(game.world_seed, game.planet, game.species_traits()))
+	_list.add_child(creature)
+	_list.move_child(creature, 0)
 	show()
 	FullScreenSheet.fade_in(self)
 
@@ -144,6 +151,16 @@ func _row(stat: Dictionary, value: int) -> VBoxContainer:
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(line)
 	return row
+
+
+func _creature(form: RefCounted) -> Control:
+	var view := CreatureView.new()
+	view.name = "Creature"
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.custom_minimum_size.y = CREATURE_HEIGHT
+	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.show_form(form)
+	return view
 
 
 func _about_block(description: String) -> VBoxContainer:
