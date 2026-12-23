@@ -21,7 +21,6 @@ const MapPlane := preload("res://src/game/map_plane.gd")
 const GlobeFacing := preload("res://src/render/globe_facing.gd")
 const PlanetGlobeScene := preload("res://src/render/planet_globe.tscn")
 const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
-const HexBoard := preload("res://src/game/hex_board.gd")
 
 ## Radians the globe turns per px of drag, as on the globe page.
 const TURN_PER_PIXEL := 0.01
@@ -71,10 +70,13 @@ func _init(board: Control, game: RefCounted) -> void:
 	view.add_child(viewport)
 	add_child(view)
 	var board_find: Button = board.get_node("FindSpeciesButton")
-	_find_species.place_under_compass(HexBoard.COMPASS_GAP)
 	_find_species.visible = board_find.visible
 	board_find.visibility_changed.connect(
 		func() -> void: _find_species.visible = board_find.visible
+	)
+	# The globe lies in the board's place, so its button takes the place of the board's.
+	board_find.item_rect_changed.connect(
+		func() -> void: _find_species.position = board_find.position
 	)
 	_find_species.pressed.connect(find_species)
 	add_child(_find_species)
@@ -119,10 +121,10 @@ func facing_spot() -> Vector2:
 	return GlobeFacing.spot_facing(turn)
 
 
-## The radius in px of the globe's face when it first shows: half the board's width, so
-## it covers the board's width as the far map does.
+## The radius in px of the globe's face when it first shows: the scale the flat map has at
+## the board's farthest zoom, where the map's width wraps once around the globe.
 func start_radius() -> float:
-	return size.x / 2.0
+	return _board.min_radius() * MapPlane.map_width() / TAU
 
 
 ## From 0 to 1, how strongly the board shows through at the globe's size: 1 at the first

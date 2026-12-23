@@ -202,20 +202,26 @@ func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> vo
 	_tap(phone, board.global_position + board.center_of(neighbors[0]))
 	assert_true(menu.visible, "the menu opens on a tap")
 	var first := menu.position
-	_tap(phone, board.global_position + board.center_of(neighbors[1]))
+	# The other neighbor is one the menu does not cover, so the tap reaches the board.
+	var other := neighbors[1]
+	for id: int in neighbors.slice(1):
+		if not menu.get_global_rect().has_point(board.global_position + board.center_of(id)):
+			other = id
+			break
+	_tap(phone, board.global_position + board.center_of(other))
 	assert_true(menu.visible, "the menu moves to the other neighbor")
 	assert_true(menu.position != first, "at %s, as before" % menu.position)
 	(screen.get_node("%Info") as RichTextLabel).text = "a line\n".repeat(10)
 	await Phone.lay_out()
-	var field: Rect2 = board.hex_rect(neighbors[1])
+	var field: Rect2 = board.hex_rect(other)
 	field.position += board.global_position
 	assert_true(
 		not menu.get_global_rect().intersects(field),
-		"a shrunk board moves the menu: %s on %s" % [menu.get_global_rect(), field]
+		"a taller info box moves the menu: %s on %s" % [menu.get_global_rect(), field]
 	)
-	_tap(phone, (screen.get_node("%TopBar/%Turn") as Control).get_global_rect().get_center())
+	_tap(phone, (screen.get_node("%InfoScroll") as Control).get_global_rect().get_center())
 	assert_true(not menu.visible, "a tap outside closes the menu")
-	assert_eq(board.selected, neighbors[1], "and leaves the tapped hex lifted")
+	assert_eq(board.selected, other, "and leaves the tapped hex lifted")
 	assert_eq(game.populations, {7: 1000})
 	phone.free()
 

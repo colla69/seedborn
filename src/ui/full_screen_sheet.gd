@@ -101,13 +101,19 @@ static func fade_in(panel: Control) -> void:
 
 
 ## Moves the top of each cover, a control that fills the screen, to the bottom of bar, now
-## and whenever the bar changes its size or place.
+## and whenever the bar changes its size or place, also when a container around it moves.
 static func keep_below(bar: Control, covers: Array[Control]) -> void:
 	var fit := func() -> void:
 		for cover: Control in covers:
 			var top := cover.get_parent_control().get_global_rect().position.y
-			cover.offset_top = bar.get_global_rect().end.y - top
-	bar.item_rect_changed.connect(fit)
+			# Only a change is written, so a cover that moves its siblings cannot refit forever.
+			var offset := bar.get_global_rect().end.y - top
+			if cover.offset_top != offset:
+				cover.offset_top = offset
+	var moving := bar
+	while moving != null:
+		moving.item_rect_changed.connect(fit)
+		moving = moving.get_parent_control()
 	fit.call()
 
 

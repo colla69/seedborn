@@ -36,9 +36,9 @@ func test_the_map_screen_with_a_split_fits_a_phone() -> void:
 	assert_eq((screen.get_node("%FleeButton") as Button).text, "Follow the %s" % traits[0]["name"])
 	assert_eq((screen.get_node("%StayButton") as Button).text, "Follow the %s" % traits[1]["name"])
 	var phone_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
-	for docked: String in ["%ChoiceCard", "%Column/BottomBar"]:
-		var rect := (screen.get_node(docked) as Control).get_global_rect()
-		assert_true(phone_rect.encloses(rect), "%s on screen" % docked)
+	# The card takes the bottom bar's place too, so only the card is docked.
+	var card_rect := (screen.get_node("%ChoiceCard") as Control).get_global_rect()
+	assert_true(phone_rect.encloses(card_rect), "the card on screen")
 	for button: String in ["%FleeButton", "%StayButton"]:
 		assert_true((screen.get_node(button) as Control).size.y >= Phone.MIN_TAP_HEIGHT, button)
 	var found := Phone.problems(phone)

@@ -34,7 +34,8 @@ func test_a_press_glides_the_board_to_the_species() -> void:
 	assert_true(button.visible, "the button shows while the species lives")
 	button.pressed.emit()
 	await _wait(GLIDE_WAIT)
-	assert_eq(board.region_at(board.size / 2.0), home, "centered on the home region")
+	assert_eq(board.region_at(board.clear_middle()), home, "centered in the clear area")
+	assert_true(board.clear_area.has_point(board.center_of(home)), "the hex lies in it")
 	assert_true(not board.is_flipped(), "north up")
 	assert_eq(
 		board.zoom_radius,
@@ -48,6 +49,8 @@ func test_a_press_glides_the_board_to_the_species() -> void:
 
 ## Far out, the find zooms in to DETAIL_RADIUS * 1.5. Out of the tree it jumps at once.
 func test_from_far_out_the_find_zooms_in_until_the_numbers_show() -> void:
+	# On the game's map: the small test map fills a tall board only close in.
+	RegionMap.use_size(RegionMap.COLUMNS, RegionMap.ROWS)
 	var map := RegionMap.new()
 	for id: int in RegionMap.columns * RegionMap.rows:
 		map.regions.append({"id": id, "biome": "ocean"})
@@ -61,6 +64,7 @@ func test_from_far_out_the_find_zooms_in_until_the_numbers_show() -> void:
 	board.find_species()
 	assert_eq(board.zoom_radius, HexBoard.DETAIL_RADIUS * 1.5)
 	assert_eq(board.region_at(board.size / 2.0), home)
+	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)
 	board.free()
 
 
@@ -106,10 +110,52 @@ func test_the_button_hides_once_the_species_has_died_out() -> void:
 	phone.free()
 
 
+## Panned past the pole, the map is upside down, and a press turns it north up again: the
+## compass that did that is gone (#513).
+func test_the_find_button_turns_an_upside_down_map_north_up() -> void:
+	var map := RegionMap.new()
+	for id: int in RegionMap.columns * RegionMap.rows:
+		map.regions.append({"id": id, "biome": "ocean"})
+	var board: Control = HexBoard.new()
+	board.setup(map, 42)
+	board.size = Vector2(672, 700)
+	board.show_populations({2: 500}, false)
+	board.focus(2)
+	board.pan(Vector2(0, 3.0 * board.zoom_radius))
+	assert_true(board.is_flipped(), "flipped past the pole")
+	board.get_node("FindSpeciesButton").pressed.emit()
+	assert_true(not board.is_flipped(), "north up again")
+	assert_eq(board.region_at(board.clear_middle()), 2, "on the species")
+	board.free()
+
+
+## The map screen on game, with its first choice answered: the button hides while a choice
+## waits.
 func _open(game: RefCounted) -> SubViewport:
 	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
+	var screen := Phone.screen_of(phone)
+	if screen.get_node("%ChoiceCard").visible:
+		screen.get_node("%StayButton").pressed.emit()
 	await Phone.lay_out()
 	return phone
+
+
+func test_the_button_hides_while_a_choice_waits() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var button: Button = screen.get_node("%Board/FindSpeciesButton")
+	assert_true(screen.get_node("%ChoiceCard").visible, "seed 42 opens on a choice")
+	assert_true(not button.visible, "hidden under the card's turn")
+	screen.get_node("%StayButton").pressed.emit()
+	await Phone.lay_out()
+	assert_true(button.visible, "back once it is answered")
+	var spot: Rect2 = screen.get_node("%FindSpot").get_global_rect()
+	assert_eq(button.get_global_rect(), spot, "in the corner above the moods")
+	var moods: Rect2 = screen.get_node("%MoodBar").get_global_rect()
+	assert_true(button.get_global_rect().end.y <= moods.position.y, "directly above the moods")
+	phone.free()
 
 
 static func _wait(seconds: float) -> void:

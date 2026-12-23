@@ -34,7 +34,7 @@ func test_every_panel_is_a_glass_popup_below_the_bar() -> void:
 		assert_eq(panel.modulate.a, 1.0, "%s has faded in" % panel_name)
 		var sheet: Control = panel.get_node("Sheet")
 		assert_true(sheet.is_visible_in_tree(), panel_name)
-		var top := roundi((screen.get_node("%TopBar") as Control).get_global_rect().end.y)
+		var top := roundi((screen.get_node("%ValuesPanel") as Control).get_global_rect().end.y)
 		var area := sheet.get_global_rect()
 		assert_eq(
 			Rect2i(area.position.round(), area.size.round()),
