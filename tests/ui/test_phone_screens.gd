@@ -915,6 +915,21 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 		phone.free()
 
 
+## The icon stands in the middle of the trait card, above the trait's centred name.
+func test_the_icon_of_a_trait_card_is_centred() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var id: String = game.unlocked[0]
+	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
+	await Phone.lay_out()
+	var icon: Control = screen.get_node("%KindIcon")
+	var middle := icon.get_global_rect().get_center().x
+	assert_true(absf(middle - Phone.SIZE.x / 2.0) <= 1.0, "icon at %s" % middle)
+	phone.free()
+
+
 ## The moment after an evolve: the creature, the trait's name and "Tap to continue" lie on
 ## the screen, apart from each other.
 func test_the_evolution_moment_fits_a_phone() -> void:
@@ -929,7 +944,6 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 	var screen := Phone.screen_of(phone)
 	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
 	screen.get_node("%UnlockButton").pressed.emit()
-	(screen.get_node("%SheetColumn")._burst as Tween).custom_step(10.0)
 	var moment: Control = screen.get_node("EvolutionMoment")
 	moment.tap()
 	await Phone.lay_out()

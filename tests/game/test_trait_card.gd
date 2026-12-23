@@ -1,4 +1,4 @@
-## The trait card on the tree's sheet: its stat chips, what it leaves out, and the burst.
+## The trait card on the tree's sheet: its stat chips, what it leaves out, and evolving.
 extends "res://tests/test_case.gd"
 
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
@@ -54,7 +54,7 @@ func test_the_card_has_no_tier_no_percent_and_no_cause_line() -> void:
 	screen.free()
 
 
-func test_evolving_plays_the_burst_and_ends_with_the_trait_held() -> void:
+func test_evolving_ends_with_the_trait_held() -> void:
 	var game := _game_with_tusks()
 	game.evolution_points = 50
 	var screen := _open_screen(game)
@@ -63,17 +63,29 @@ func test_evolving_plays_the_burst_and_ends_with_the_trait_held() -> void:
 	var evolve: Button = screen.get_node("%UnlockButton")
 	assert_eq(evolve.text, TraitCard.EVOLVE_TEXT)
 	evolve.pressed.emit()
-	assert_true(card.is_bursting(), "the icon cracks open")
 	assert_true(game.unlocked.has("tusks"), "evolved at once")
-	var timer := screen.get_tree().create_timer(TraitCard.BURST_SECONDS + 0.1)
-	await timer.timeout
-	assert_true(not card.is_bursting(), "the burst ends")
 	var moment: Control = screen.get_node("EvolutionMoment")
 	moment.tap()
 	moment.tap()
 	assert_true(not evolve.visible, "no Evolve on a held trait")
 	assert_true(screen.get_node("%ShedButton").visible, "the card shows it held")
 	assert_true(card.all_text().contains(game.can_unlock("tusks")), card.all_text())
+	screen.free()
+
+
+func test_the_burst_glows_behind_the_icon_and_fades_again() -> void:
+	var screen := _open_screen(_game_with_tusks())
+	_tap(screen, "tusks")
+	var card: Control = screen.get_node("%SheetColumn")
+	var glow: Control = screen.get_node("%KindIcon/Glow")
+	assert_eq(glow.modulate.a, 0.0, "no glow before")
+	var burst: Tween = card.burst()
+	burst.custom_step(TraitCard.BURST_SECONDS / 2)
+	assert_true(is_equal_approx(glow.modulate.a, 1.0), "bright halfway")
+	assert_true(glow.show_behind_parent, "behind the icon")
+	burst.custom_step(TraitCard.BURST_SECONDS)
+	assert_eq(glow.modulate.a, 0.0, "gone after")
+	assert_true(not card.is_bursting(), "the burst ends")
 	screen.free()
 
 
