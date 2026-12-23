@@ -15,6 +15,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const BodyParts := preload("res://src/render/creature_body_parts.gd")
 const SenseParts := preload("res://src/render/creature_sense_parts.gd")
 const MetabolismParts := preload("res://src/render/creature_metabolism_parts.gd")
+const FusionParts := preload("res://src/render/creature_fusion_parts.gd")
 
 const WIDTH := 330.0
 const CENTRE_X := 165.0
@@ -48,6 +49,7 @@ const LIMB_MIN_SLOPE := 0.35
 const LIMB_MAX_REACH := 12.0
 const LIMB_TRAIL := 0.75
 const WINGS := "wings"
+const FUSION := "fusion"
 
 ## The trunk of each bare plan, the sketch's PLANS without their parts. "spine" is a tube
 ## of [x, y, radius]; "dome" is [x, y, rx, ry]. "range" is the top and bottom of the
@@ -334,10 +336,13 @@ var _size: float
 ## The Metabolism part that leads, and how thick it makes the trunk (x) and the legs (y).
 var _lead: Dictionary
 var _build := Vector2.ONE
+## The form's parts without the parents of its fusions, which draw only inside them.
+var _shown: Array[Dictionary] = []
 
 
 func _init(form: RefCounted) -> void:
 	_form = form
+	_shown = FusionParts.without_fused_parents(form.parts)
 	_plan = PLANS[form.plan]
 	_thickness = form.thickness / 100.0
 	_length = form.length / 100.0
@@ -346,7 +351,7 @@ func _init(form: RefCounted) -> void:
 	var gradient: Array = _plan["range"]
 	_axis_from = at(Vector2(150, gradient[0]))
 	_axis_to = at(Vector2(185, gradient[1]))
-	_lead = MetabolismParts.leading(form.parts)
+	_lead = MetabolismParts.leading(_shown)
 	_build = MetabolismParts.build_of(_lead)
 
 
@@ -464,21 +469,28 @@ func _parts(picture: Picture) -> void:
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
 	var places := _places()
+	var by_kind := {}
 	for entry: Dictionary in BodyParts.arranged(_drawn_parts(), places):
 		var part: Dictionary = entry["part"]
 		if part["kind"] == MetabolismParts.KIND:
-			if _form.is_drop or part["part"] != _lead.get("part", ""):
+			if _form.is_drop:
 				continue
-			# The lead keeps the trait unlocked last at a tie, which may not be the one drawn.
-			part = _lead
-		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
+			if not part["fusion"]:
+				if part["part"] != _lead.get("part", ""):
+					continue
+				# The lead keeps the trait unlocked last at a tie, which may not be the one drawn.
+				part = _lead
+		var kind: String = FUSION if part["fusion"] else part["kind"]
+		if not by_kind.has(kind):
+			by_kind[kind] = _drawers(kind)
+		var drawer: Callable = (by_kind[kind] as Dictionary).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
 		drawer.call(self, behind, front, entry["places"], _palette_of(part, skin), part)
 	var at_place := {}
 	var hints: Array[Dictionary] = []
 	if not _form.is_drop:
-		hints = MetabolismParts.hinted(_form.parts, _lead)
+		hints = MetabolismParts.hinted(_shown, _lead)
 	for hinted: Dictionary in hints:
 		var place := MetabolismParts.hint_place(hinted)
 		var index: int = at_place.get(place, 0)
@@ -518,23 +530,23 @@ func _palette_of(part: Dictionary, skin: Dictionary) -> Dictionary:
 	return skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
 
 
-## The parts to draw, in unlock order: no fusion, and of a part held twice only the one
-## with the higher tier. Each eye part gets "eye_rank": 0 for the highest tier, which
-## takes the eyes, 1 and up for the others, which each add a small pair beside them.
+## The parts to draw, in unlock order, with the fusions as FusionParts.with_bases gives
+## them: of a part held twice only one, a fusion before the part it is drawn from, else the
+## higher tier. Each eye part gets "eye_rank": 0 for the highest tier, which takes the eyes,
+## 1 and up for the others, which each add a small pair beside them.
 func _drawn_parts() -> Array[Dictionary]:
+	var all := FusionParts.with_bases(_shown, _form.parts)
 	var best := {}
-	for part: Dictionary in _form.parts:
-		if part["fusion"]:
-			continue
-		var held: Dictionary = best.get(part["part"], {})
-		if held.is_empty() or part["tier"] > held["tier"]:
-			best[part["part"]] = part
+	for part: Dictionary in all:
+		var held: Dictionary = best.get(FusionParts.drawn_as(part), {})
+		if held.is_empty() or FusionParts.rank(part) > FusionParts.rank(held):
+			best[FusionParts.drawn_as(part)] = part
 	var drawn: Array[Dictionary] = []
-	for part: Dictionary in _form.parts:
-		if is_same(best.get(part["part"]), part):
-			drawn.append(part.duplicate())
+	for part: Dictionary in all:
+		if is_same(best[FusionParts.drawn_as(part)], part):
+			drawn.append(part)
 	var eyes := drawn.filter(
-		func(part: Dictionary) -> bool: return SenseParts.EYE_PARTS.has(part["part"])
+		func(part: Dictionary) -> bool: return SenseParts.EYE_PARTS.has(FusionParts.drawn_as(part))
 	)
 	eyes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["tier"] > b["tier"])
 	for rank: int in eyes.size():
@@ -794,6 +806,8 @@ static func _drawers(kind: String) -> Dictionary:
 			return SenseParts.drawers()
 		"metabolism":
 			return MetabolismParts.drawers()
+		FUSION:
+			return FusionParts.drawers()
 	return {}
 
 
