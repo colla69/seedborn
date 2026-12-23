@@ -103,6 +103,8 @@ const PREDATOR_NUMBER_SIZE := 20
 ## hex radius.
 const PREDATOR_BADGE := 0.22
 const PREDATOR_LIFT := 0.6
+## Below this hex radius in px two digits no longer fit in the badge, so it shows no number.
+const PREDATOR_NUMBER_RADIUS := 54.0
 ## How far the zoom may scale the drawn badges before they draw again at their true size.
 const BADGE_STRETCH := 1.1
 ## A spark to collect: a glowing star at the top right of the hex, clear of the number,
@@ -197,7 +199,7 @@ const MARKS: Array[Dictionary] = [
 	{
 		"id": "Predators",
 		"title": "Predators",
-		"line": "Predators here, and how many.",
+		"line": "Predators here. Zoom in to see how many.",
 		"swatch": {"badge": PREDATOR_COLOR},
 	},
 	{
@@ -1804,6 +1806,11 @@ static func draw_ringed(
 	canvas.draw_arc(center, radius, 0.0, TAU, 24, ring, EDGE_WIDTH)
 
 
+## True while the predator badges show their numbers. Farther out only the badges stay.
+func shows_predator_numbers() -> bool:
+	return zoom_radius >= PREDATOR_NUMBER_RADIUS
+
+
 ## The predator badges of the hexes, given as to _draw_marks(). All have one shape.
 func _draw_predators(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
 	var font := get_theme_default_font()
@@ -1818,6 +1825,8 @@ func _draw_predators(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
 			hunted.append(hex)
 			badges.add(shape, hex["center"])
 	badges.draw_on(canvas)
+	if not shows_predator_numbers():
+		return
 	for hex: Dictionary in hunted:
 		var center: Vector2 = hex["center"] + badge.get_center()
 		_draw_text(canvas, font, center, str(predators[hex["id"]]), PREDATOR_NUMBER_SIZE)
