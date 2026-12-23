@@ -40,7 +40,9 @@ func test_a_hex_whose_biome_changes_gets_its_art_built_again() -> void:
 	var builds: Dictionary = board.art_builds.duplicate()
 	assert_eq(builds.get(id, 0), 1, "the middle hex was built")
 	board._biomes[id] = "lava_field" if board._biomes[id] != "lava_field" else "ice_sheet"
-	# A change of the biomes draws the land again; a pan only moves it.
+	# A change of the biomes comes through setup(), which drops the land's tiles; a pan keeps
+	# them. This drops only the tiles, since setup() would also forget the art.
+	board._drop_land()
 	board._redraw()
 	await _land_drawn(board)
 	assert_eq(board.art_builds[id], 2, "the changed hex")
@@ -63,7 +65,7 @@ func _board() -> HexBoard:
 	return board
 
 
-## Until every strip of the land is drawn: the art of a strip is built when it draws.
+## Until every tile of the land is drawn: the art of a tile is built when it draws.
 func _land_drawn(board: HexBoard) -> void:
 	await (Engine.get_main_loop() as SceneTree).process_frame
 	while board.land_waiting() > 0:

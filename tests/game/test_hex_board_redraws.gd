@@ -180,6 +180,9 @@ func test_the_mark_layers_visit_only_the_marked_regions() -> void:
 func test_a_pan_past_the_margin_draws_once_and_covers_the_board() -> void:
 	var board: HexBoard = await _board()
 	board.set_process(false)
+	var before := {}
+	for node: Node in board._land_borders.get_children():
+		before[node] = true
 	var draws := _count_draws(board)
 	board.pan(Vector2(board.size.x * 0.4, -board.size.y * 0.3))
 	await _frame()
@@ -187,7 +190,11 @@ func test_a_pan_past_the_margin_draws_once_and_covers_the_board() -> void:
 	_assert_drawn_cover(board, "after the pan")
 	while board.land_waiting() > 0:
 		await _frame()
-	assert_eq(draws["land"], board._land_shown.size(), "each strip of the land once: %s" % draws)
+	var new_tiles := 0
+	for node: Node in board._land_borders.get_children():
+		new_tiles += 0 if before.has(node) else 1
+	assert_eq(draws["land"], new_tiles, "each new tile of the land once: %s" % draws)
+	assert_eq(board._land_borders.get_child_count(), board._land_tiles.size(), "no old tile")
 	board.free()
 
 
@@ -237,7 +244,7 @@ func _covered_board() -> HexBoard:
 	return board
 
 
-## Until every strip of the land is drawn.
+## Until every tile of the land is drawn.
 func _land_drawn(board: HexBoard) -> void:
 	await _frame()
 	while board.land_waiting() > 0:
@@ -305,12 +312,12 @@ func _frame() -> void:
 	await (Engine.get_main_loop() as SceneTree).process_frame
 
 
-## Layer name → how often it drew since. The land counts the strips it drew.
+## Layer name → how often it drew since. The land counts the tiles it drew.
 func _count_draws(board: HexBoard) -> Dictionary:
 	var draws := {"land": 0}
-	var strip_drawn := func(_strip: Node) -> void: draws["land"] += 1
-	board._land_borders.child_entered_tree.connect(strip_drawn)
-	_counters.append([board._land_borders.child_entered_tree, strip_drawn])
+	var tile_drawn := func(_tile: Node) -> void: draws["land"] += 1
+	board._land_borders.child_entered_tree.connect(tile_drawn)
+	_counters.append([board._land_borders.child_entered_tree, tile_drawn])
 	var layers: Dictionary = {
 		"fills": board._fills,
 		"dots": board._dots,

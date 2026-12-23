@@ -257,9 +257,13 @@ const BEND_START := 1.6
 ## While the map is rolled up, the drawn hexes reach this share of the map's width past
 ## half of it on each side of the middle, so a pan that far draws nothing.
 const BEND_PAN_REACH := 0.25
-## A new cover draws its land in strips one column of hexes wide, those nearest the board's
-## middle first, and spends at most this many ms of a frame on them: see _queue_land().
-const LAND_STRIP_WIDTH := MapPlane.SQRT3
+## The land draws in tiles with a fixed place on the plane, TILE_COLUMNS hex columns wide
+## and TILE_ROWS hex rows high, which the game map's 64 × 40 hexes divide evenly. A new
+## cover keeps the tiles it still reaches and draws those it lacks, nearest the board's
+## middle first, in at most LAND_FRAME_MSEC of a frame: see _queue_land().
+const TILE_COLUMNS := 8
+const TILE_ROWS := 4
+const TILE_HEIGHT := TILE_ROWS * 1.5
 const LAND_FRAME_MSEC := 4.0
 const MapBend := preload("res://src/render/map_bend.gd")
 const BEND_SHADER := preload("res://src/render/bend.gdshader")
@@ -385,33 +389,28 @@ var _marks_zoom: float = 0.0
 ## _tints, both in hex radii; over it _marks, the fight outlines, populations, fight icons
 ## and shrink marks, which the clock redraws on every frame; and _sparks, the sparks.
 var _detail := Node2D.new()
-## The land of the cover in strips: each strip's borders in _land_borders, behind every
-## strip's props in _land_props, so no border covers a prop that reaches over a strip's edge.
+## The land in tiles: each tile's borders in _land_borders, behind every tile's props in
+## _land_props, so no border covers a prop that reaches over a tile's edge.
 var _land := Node2D.new()
 var _land_borders := Node2D.new()
 var _land_props := Node2D.new()
-## The strips of _drawn not drawn yet, nearest the board's middle first: see _queue_land().
-## Each is {"hexes": its hexes of _drawn, "from" and "to": the x of the plane, around
-## _anchor, that its hex centers lie in, "offset": where it lies around _anchor, in hex
-## radii, "nodes": its border node and its props node}.
+## The part of the plane whose hex centers the cover draws: see _cover().
+var _cover_area := Rect2()
+## The tiles drawn now, by _tile_key(). Each is {"key": its key, "area": the part of the
+## plane its hex centers lie in, "hexes": {"id": region id, "at": its center less the
+## area's position, "turn": its SIDE_TURNS index}, "nodes": its border and props node}.
+var _land_tiles: Dictionary = {}
+## The tiles the cover lacks, not drawn yet, nearest the board's middle first.
 var _land_waiting: Array[Dictionary] = []
-## The strips of _drawn drawn so far, and the span of x they cover.
-var _land_shown: Array[Dictionary] = []
-var _land_from := INF
-var _land_to := -INF
-## The strips of earlier covers, which stay until the new strips cover them.
-var _land_old: Array[Dictionary] = []
-## The view that _pull_land_on_board() last took the hexes on the board for.
-var _land_view: Array = []
-## The frame that _draw_waiting_land() last drew in, the strips it drew in it and the time
+## The frame that _draw_waiting_land() last drew in, the tiles it drew in it and the time
 ## that took, in µs.
 var _land_frame: int = -1
-var _land_frame_strips: int = 0
+var _land_frame_tiles: int = 0
 var _land_frame_usec: int = 0
-## A strip node → the canvas item that holds its art: see _show_strip().
-var _strip_items: Dictionary = {}
-## How many times the art of a strip was built.
-var _strip_builds: int = 0
+## A tile node → the canvas item that holds its art: see _show_tile().
+var _tile_items: Dictionary = {}
+## How many times the art of a tile was built: twice for each tile, borders and props.
+var _tile_builds: int = 0
 var _tints := Node2D.new()
 var _marks := Node2D.new()
 var _sparks := Node2D.new()
@@ -499,6 +498,7 @@ func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -
 		"palettes", BiomePalettes.shader_tones(BIOME_COLORS.keys(), palettes)
 	)
 	_update_bend()
+	_drop_land()
 	_redraw()
 	_place_layers()
 	_show_detail()
@@ -645,14 +645,18 @@ func _hexes_on_board() -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []
 	if _regions.is_empty() or size.x <= 0.0 or size.y <= 0.0:
 		return shown
-	# Each hex that reaches onto the board, even in part: its box overlaps the board.
+	for hex: Dictionary in MapPlane.hexes_in(_plane_on_board()):
+		shown.append({"id": hex["id"], "center": _to_board(hex["center"])})
+	return shown
+
+
+## The part of the plane where the centers of the hexes that reach onto the board lie: each
+## one whose box overlaps the board, even in part.
+func _plane_on_board() -> Rect2:
 	var reach := Vector2(MapPlane.SQRT3 / 2.0, 1.0) * zoom_radius
 	var area := Rect2(-reach, size + reach * 2.0).grow(-0.01)
 	var top_left := _to_plane(area.position)
-	var plane_area := Rect2(top_left, _to_plane(area.end) - top_left)
-	for hex: Dictionary in MapPlane.hexes_in(plane_area):
-		shown.append({"id": hex["id"], "center": _to_board(hex["center"])})
-	return shown
+	return Rect2(top_left, _to_plane(area.end) - top_left)
 
 
 ## One shift of the texture for each biome in BIOME_COLORS, in their order, and a last one
@@ -1009,6 +1013,7 @@ func _show_find_button() -> void:
 func _view_changed() -> void:
 	var wrapped := fposmod(_view.x, MapPlane.map_width())
 	if wrapped != _view.x:
+		_shift_land(wrapped - _view.x)
 		_anchor.x += wrapped - _view.x
 		_view.x = wrapped
 		_tiles().set_shader_parameter("anchor", _anchor)
@@ -1017,6 +1022,7 @@ func _view_changed() -> void:
 		_redraw()
 	elif zoom_radius != _marks_zoom:
 		_redraw_at_zoom()
+	_draw_land_on_board()
 	_place_layers()
 	_show_detail()
 
@@ -1046,7 +1052,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED:
 		_update_bend()
 	elif what == NOTIFICATION_PREDELETE:
-		for item: RID in _strip_items.values():
+		for item: RID in _tile_items.values():
 			RenderingServer.free_rid(item)
 	elif what in RELEASE_LOST_NOTIFICATIONS:
 		_gestures.reset()
@@ -1081,17 +1087,17 @@ func _cover_span() -> Vector2:
 ## Anchors the layers at the board's center, and picks the hexes that cover the board and
 ## COVER_MARGIN of its size on each side: each one that reaches into that area, even in part.
 func _cover() -> void:
-	_keep_old_land(_anchor - view_center())
 	_anchor = view_center()
 	_tiles().set_shader_parameter("anchor", _anchor)
 	_drawn = []
 	_copies = {}
 	_covered = Rect2()
+	_cover_area = Rect2()
 	_covered_bent = _bend.amount > 0.0
 	if _regions.is_empty() or size.x <= 0.0 or size.y <= 0.0:
 		return
-	var area := _bent_cover() if _covered_bent else _flat_cover()
-	for hex: Dictionary in MapPlane.hexes_in(area):
+	_cover_area = _bent_cover() if _covered_bent else _flat_cover()
+	for hex: Dictionary in MapPlane.hexes_in(_cover_area):
 		var center: Vector2 = hex["center"]
 		var turn := posmod(MapPlane.sheet_of(center.y), 2)
 		var drawn := {"id": hex["id"], "at": center - _anchor, "turn": turn}
@@ -1237,111 +1243,147 @@ func _draw_dots() -> void:
 	far.draw_on(_dots)
 
 
-## Splits _drawn into strips LAND_STRIP_WIDTH wide, by the x of their hex centers, and
-## draws those nearest the board's middle, which is _anchor, as the frame allows. The others
-## follow in the next frames: drawing the whole rolled-up map in one frame stood the zoom
-## still for 100 ms and more (#559).
+## Keeps each drawn tile that still reaches into the cover, only moved to the new _anchor,
+## frees the others, and queues the tiles the cover lacks, nearest the board's middle
+## first. Those that reach onto the board draw at once, and the others as the frames allow:
+## drawing the whole rolled-up map in one frame stood the zoom still for 100 ms and more
+## (#559), and building the land of the whole board again on each new cover made a rolling
+## map jerk (#602).
 func _queue_land() -> void:
-	var by_strip := {}
-	for hex: Dictionary in _drawn:
-		var at: Vector2 = hex["at"]
-		by_strip.get_or_add(roundi(at.x / LAND_STRIP_WIDTH), []).append(hex)
-	var keys: Array = by_strip.keys()
-	keys.sort_custom(func(a: int, b: int) -> bool: return _strip_rank(a) < _strip_rank(b))
-	for key: int in keys:
-		var hexes: Array[Dictionary] = []
-		hexes.assign(by_strip[key])
-		var from := (key - 0.5) * LAND_STRIP_WIDTH
-		var strip := {"hexes": hexes, "from": from, "to": from + LAND_STRIP_WIDTH}
-		strip.merge({"offset": Vector2.ZERO, "nodes": []})
-		_land_waiting.append(strip)
-	_land_from = INF
-	_land_to = -INF
-	_land_view = []
+	var needed := {}
+	for key: Vector3i in _tile_keys_in(_cover_area):
+		needed[key] = true
+	for key: Vector3i in _land_tiles.keys():
+		if not needed.has(key):
+			_free_tile(_land_tiles[key])
+			_land_tiles.erase(key)
+	_land_waiting = []
+	for key: Vector3i in needed:
+		if _land_tiles.has(key):
+			_place_tile(_land_tiles[key])
+		else:
+			_land_waiting.append({"key": key, "area": _tile_area(key), "hexes": [], "nodes": []})
+	var middle := _anchor
+	_land_waiting.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var a_area: Rect2 = a["area"]
+			var b_area: Rect2 = b["area"]
+			var a_far := a_area.get_center().distance_squared_to(middle)
+			return a_far < b_area.get_center().distance_squared_to(middle)
+	)
 	_draw_waiting_land()
 	var frames := (Engine.get_main_loop() as SceneTree).process_frame
 	if not _land_waiting.is_empty() and not frames.is_connected(_draw_waiting_land):
 		frames.connect(_draw_waiting_land)
 
 
-## The place of the strip key strips from the board's middle in the order they draw in:
-## 0, 1, -1, 2, -2 and so on.
-static func _strip_rank(key: int) -> int:
-	return absi(key) * 2 + (1 if key < 0 else 0)
+## The part of the plane where the hex centers of the tile key lie. A key is (sheet, column
+## block, row block). A block's edges lie a quarter hex right of a hex column's edge, so no
+## hex center lies on one. Rows count from the sheet's top, so a tile never crosses a pole.
+static func _tile_area(key: Vector3i) -> Rect2:
+	var width := TILE_COLUMNS * MapPlane.SQRT3
+	var top := _sheet_top(key.x) + key.z * TILE_HEIGHT
+	return Rect2(key.y * width + MapPlane.SQRT3 / 4.0, top, width, TILE_HEIGHT)
 
 
-## Moves the strips drawn so far into _land_old, shift moved to stay where they are on the
-## plane, and drops those that wait.
-func _keep_old_land(shift: Vector2) -> void:
-	_land_old.append_array(_land_shown)
-	for strip: Dictionary in _land_old:
-		strip["from"] += shift.x
-		strip["to"] += shift.x
-		strip["offset"] += shift
-		for node: Node2D in strip["nodes"]:
-			node.position = strip["offset"]
-	_land_shown = []
-	_land_waiting = []
+## The keys of the tiles that reach into area, over every sheet it spans.
+static func _tile_keys_in(area: Rect2) -> Array[Vector3i]:
+	var keys: Array[Vector3i] = []
+	if not area.has_area():
+		return keys
+	var width := TILE_COLUMNS * MapPlane.SQRT3
+	var first := floori((area.position.x - MapPlane.SQRT3 / 4.0) / width)
+	var last := floori((area.end.x - MapPlane.SQRT3 / 4.0) / width)
+	var last_block := ceili(RegionMap.rows / float(TILE_ROWS)) - 1
+	for sheet: int in range(MapPlane.sheet_of(area.position.y), MapPlane.sheet_of(area.end.y) + 1):
+		var top := _sheet_top(sheet)
+		var first_row := maxi(0, floori((area.position.y - top) / TILE_HEIGHT))
+		var last_row := mini(last_block, floori((area.end.y - top) / TILE_HEIGHT))
+		for row: int in range(first_row, last_row + 1):
+			for column: int in range(first, last + 1):
+				keys.append(Vector3i(sheet, column, row))
+	return keys
 
 
-## Draws waiting strips, in their order, while this frame has spent less than
-## LAND_FRAME_MSEC on them, and always one at least, so it ends. Far out, where the land
-## does not show, they wait.
+## A wrap of _view.x by shift, whole map widths, moves the tiles' keys and areas with it.
+## Their nodes stay where they are around _anchor, which moves by shift too.
+func _shift_land(shift: float) -> void:
+	var blocks := roundi(shift / (TILE_COLUMNS * MapPlane.SQRT3))
+	_cover_area.position.x += shift
+	var moved := {}
+	for tile: Dictionary in _land_tiles.values() + _land_waiting:
+		tile["key"] += Vector3i(0, blocks, 0)
+		tile["area"] = _tile_area(tile["key"])
+	for tile: Dictionary in _land_tiles.values():
+		moved[tile["key"]] = tile
+	_land_tiles = moved
+
+
+## Draws waiting tiles: first each one that reaches onto the board, then the others, in
+## their order, while this frame has spent less than LAND_FRAME_MSEC on them, and always one
+## at least, so it ends. Far out, where the land does not show, they wait.
 func _draw_waiting_land() -> void:
 	if not _land_waiting.is_empty() and detail_alpha() <= 0.0:
 		return
-	if _land_frame != Engine.get_process_frames():
-		_land_frame = Engine.get_process_frames()
-		_land_frame_strips = 0
-		_land_frame_usec = 0
-	_pull_land_on_board()
+	_draw_land_on_board()
 	while (
 		not _land_waiting.is_empty()
-		and (_land_frame_strips == 0 or _land_frame_usec < LAND_FRAME_MSEC * 1000.0)
+		and (_tiles_this_frame() == 0 or _land_frame_usec < LAND_FRAME_MSEC * 1000.0)
 	):
-		var start := Time.get_ticks_usec()
-		_show_strip(_land_waiting.pop_front())
-		_land_frame_usec += Time.get_ticks_usec() - start
-		_land_frame_strips += 1
-	_drop_covered_land()
+		_show_timed(_land_waiting.pop_front())
 	var frames := (Engine.get_main_loop() as SceneTree).process_frame
 	if _land_waiting.is_empty() and frames.is_connected(_draw_waiting_land):
 		frames.disconnect(_draw_waiting_land)
 
 
-## Takes the waiting hexes that reach onto the board out of their strips, into one piece
-## that draws first: the cover before may not have had those at its edge, and a zoom out
-## brings more of them each frame. Their strips keep their x, so an old strip is taken off
-## only once all of its x is drawn again. The piece spans no x of its own, so it stays only
-## until a strip of a newer cover draws, and that cover's piece holds all on the board then.
-func _pull_land_on_board() -> void:
-	var view := [_view, zoom_radius, size]
-	if _land_waiting.is_empty() or view == _land_view:
+## Draws each waiting tile that reaches onto the board, so no hex on it is ever without its
+## land: a pan or a zoom out brings more of them.
+func _draw_land_on_board() -> void:
+	if _land_waiting.is_empty() or detail_alpha() <= 0.0:
 		return
-	_land_view = view
-	var origin := _to_board(_anchor)
-	var reach := Vector2(MapPlane.SQRT3 / 2.0, 1.0) * zoom_radius
-	var board := Rect2(-reach, size + reach * 2.0).grow(-0.01)
-	var on_board: Array[Dictionary] = []
-	for strip: Dictionary in _land_waiting:
-		var off_board: Array[Dictionary] = []
-		for hex: Dictionary in strip["hexes"]:
-			var at: Vector2 = hex["at"]
-			(on_board if board.has_point(origin + at * zoom_radius) else off_board).append(hex)
-		strip["hexes"] = off_board
-	if not on_board.is_empty():
-		var piece := {"hexes": on_board, "from": INF, "to": -INF}
-		_land_waiting.push_front(piece.merged({"offset": Vector2.ZERO, "nodes": []}))
+	var board := _plane_on_board()
+	var later: Array[Dictionary] = []
+	for tile: Dictionary in _land_waiting:
+		var area: Rect2 = tile["area"]
+		if area.intersects(board):
+			_show_timed(tile)
+		else:
+			later.append(tile)
+	_land_waiting = later
 
 
-## Builds the strip's borders and props, in hex radii, and puts them on the board. The art
+## How many tiles this frame has drawn so far.
+func _tiles_this_frame() -> int:
+	return _land_frame_tiles if _land_frame == Engine.get_process_frames() else 0
+
+
+## Shows the tile, and counts it and the time it took for this frame.
+func _show_timed(tile: Dictionary) -> void:
+	if _land_frame != Engine.get_process_frames():
+		_land_frame = Engine.get_process_frames()
+		_land_frame_tiles = 0
+		_land_frame_usec = 0
+	var start := Time.get_ticks_usec()
+	_show_tile(tile)
+	_land_frame_usec += Time.get_ticks_usec() - start
+	_land_frame_tiles += 1
+
+
+## Builds the tile's borders and props, in hex radii, and puts them on the board. The art
 ## goes on a canvas item of the node's own, which Godot does not clear when the node draws
 ## again, as it does each time the land shows after it was hidden far out: building all
-## the strips again then stood the zoom still.
-func _show_strip(strip: Dictionary) -> void:
+## the tiles again then stood the zoom still.
+func _show_tile(tile: Dictionary) -> void:
+	var area: Rect2 = tile["area"]
+	var key: Vector3i = tile["key"]
+	var turn := posmod(key.x, 2)
+	var hexes: Array[Dictionary] = []
+	for hex: Dictionary in MapPlane.hexes_in(area):
+		var center: Vector2 = hex["center"]
+		hexes.append({"id": hex["id"], "at": center - area.position, "turn": turn})
+	tile["hexes"] = hexes
 	var parts: Array[Node2D] = [_land_borders, _land_props]
 	var art_of: Array[Callable] = [_hex_borders, _hex_props]
-	var hexes: Array[Dictionary] = strip["hexes"]
 	for index: int in parts.size():
 		var node := Node2D.new()
 		node.use_parent_material = true
@@ -1349,27 +1391,42 @@ func _show_strip(strip: Dictionary) -> void:
 		var item := RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(item, node.get_canvas_item())
 		RenderingServer.canvas_item_set_use_parent_material(item, true)
-		_strip_art_of(hexes, art_of[index]).draw_on_item(item)
-		_strip_items[node] = item
-		strip["nodes"].append(node)
-	_land_shown.append(strip)
-	_land_from = minf(_land_from, strip["from"])
-	_land_to = maxf(_land_to, strip["to"])
+		_tile_art_of(hexes, art_of[index]).draw_on_item(item)
+		_tile_items[node] = item
+		tile["nodes"].append(node)
+	_place_tile(tile)
+	_land_tiles[key] = tile
 
 
-func _strip_art_of(hexes: Array[Dictionary], art_of: Callable) -> HexArt:
-	_strip_builds += 1
+func _tile_art_of(hexes: Array[Dictionary], art_of: Callable) -> HexArt:
+	_tile_builds += 1
 	var art := HexArt.new()
 	for hex: Dictionary in hexes:
 		art.add(art_of.call(hex), hex["at"])
 	return art
 
 
-## Frees the strip node and its canvas item.
-func _free_strip_node(node: Node2D) -> void:
-	RenderingServer.free_rid(_strip_items[node])
-	_strip_items.erase(node)
-	node.free()
+## Puts the tile's nodes at its place around _anchor.
+func _place_tile(tile: Dictionary) -> void:
+	var area: Rect2 = tile["area"]
+	for node: Node2D in tile["nodes"]:
+		node.position = area.position - _anchor
+
+
+## Frees the tile's nodes and their canvas items.
+func _free_tile(tile: Dictionary) -> void:
+	for node: Node2D in tile["nodes"]:
+		RenderingServer.free_rid(_tile_items[node])
+		_tile_items.erase(node)
+		node.free()
+
+
+## Frees every tile and drops those that wait: a new map may have other biomes.
+func _drop_land() -> void:
+	for tile: Dictionary in _land_tiles.values():
+		_free_tile(tile)
+	_land_tiles = {}
+	_land_waiting = []
 
 
 func _hex_borders(hex: Dictionary) -> HexArt:
@@ -1380,34 +1437,20 @@ func _hex_props(hex: Dictionary) -> HexArt:
 	return _props_art(hex["id"])
 
 
-## Takes off each old strip that the new strips cover, and every old strip once none wait.
-func _drop_covered_land() -> void:
-	var kept: Array[Dictionary] = []
-	for strip: Dictionary in _land_old:
-		var covered: bool = strip["from"] >= _land_from and strip["to"] <= _land_to
-		if _land_waiting.is_empty() or covered:
-			for node: Node2D in strip["nodes"]:
-				_free_strip_node(node)
-		else:
-			kept.append(strip)
-	_land_old = kept
-
-
-## Each hex whose land is drawn now, of this cover or an earlier one, as visible_hexes()
-## gives them.
+## Each hex whose land is drawn now, as visible_hexes() gives them.
 func land_hexes() -> Array[Dictionary]:
 	var origin := _to_board(_anchor)
 	var hexes: Array[Dictionary] = []
-	for strip: Dictionary in _land_shown + _land_old:
-		# The place comes from the drawn node, so a strip drawn at the wrong place shows.
-		var offset: Vector2 = (strip["nodes"][0] as Node2D).position
-		for hex: Dictionary in strip["hexes"]:
+	for tile: Dictionary in _land_tiles.values():
+		# The place comes from the drawn node, so a tile drawn at the wrong place shows.
+		var offset: Vector2 = (tile["nodes"][0] as Node2D).position
+		for hex: Dictionary in tile["hexes"]:
 			var at: Vector2 = hex["at"]
 			hexes.append({"id": hex["id"], "center": origin + (at + offset) * zoom_radius})
 	return hexes
 
 
-## The strips of the cover that still wait to be drawn.
+## The tiles of the cover that still wait to be drawn.
 func land_waiting() -> int:
 	return _land_waiting.size()
 
