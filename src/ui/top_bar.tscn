@@ -18,13 +18,13 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 0
 alignment = 1
 
-[node name="TurnRow" type="HFlowContainer" parent="Values"]
+[node name="TurnRow" type="HBoxContainer" parent="Values"]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 0
+theme_override_constants/separation = 8
 
 [node name="YearValue" type="HBoxContainer" parent="Values/TurnRow"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
 [node name="YearIcon" type="TextureRect" parent="Values/TurnRow/YearValue"]
@@ -38,7 +38,9 @@ stretch_mode = 5
 [node name="Turn" type="Label" parent="Values/TurnRow/YearValue"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Year 0"
+text_overrun_behavior = 3
 
 [node name="PointsValue" type="HBoxContainer" parent="Values/TurnRow"]
 layout_mode = 2

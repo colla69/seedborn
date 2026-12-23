@@ -1,17 +1,13 @@
-[gd_resource type="StyleBoxFlat" format=3]
+[gd_resource type="StyleBox" format=3]
+
+[ext_resource type="Script" path="res://src/ui/tide_box.gd" id="1_tide"]
 
 [resource]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.5, 0.12, 0.06, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.55, 0.1, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+script = ExtResource("1_tide")
+fill = Color(0.5, 0.12, 0.06, 1)
+line = Color(1, 0.55, 0.1, 1)
+radius = 44

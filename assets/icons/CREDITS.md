@@ -36,3 +36,7 @@ From [game-icons.net](https://game-icons.net), under [CC BY 3.0](https://creativ
 | `points.svg` | dna1 | lorc |
 | `survival.svg` | heart-beats | delapouite |
 | `fight.svg` | crossed-swords | lorc |
+
+# Font
+
+`assets/fonts/outfit.ttf` is Outfit, the variable font `ofl/outfit/Outfit[wght].ttf` from [github.com/google/fonts](https://github.com/google/fonts), copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts), under the SIL Open Font License 1.1, in `assets/fonts/OFL.txt`. The file is unchanged, only renamed.

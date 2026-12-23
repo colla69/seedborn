@@ -14,7 +14,9 @@ const Narration := preload("res://src/story/narration.gd")
 
 
 ## The texts of both buttons and whether each can be pressed: {"first": String,
-## "first_on": bool, "second": String, "second_on": bool}. Empty when no choice waits.
+## "first_on": bool, "second": String, "second_on": bool, "first_is_action": bool}, the
+## last true when the first answer is the card's main action, keeping a mutation. Empty
+## when no choice waits.
 ## A rival's choice waits only while one of its answers can be given: a move or spread
 ## before it can take that away.
 static func buttons(game: RefCounted) -> Dictionary:
@@ -24,6 +26,7 @@ static func buttons(game: RefCounted) -> Dictionary:
 			"first_on": true,
 			"second": "Follow the %s" % game.split.old_name(game),
 			"second_on": true,
+			"first_is_action": false,
 		}
 	var event_waits: bool = game.pending_choice != game.NO_CHOICE
 	var can_fight: bool = game.contact.can_fight(game)
@@ -36,6 +39,7 @@ static func buttons(game: RefCounted) -> Dictionary:
 				"first_on": true,
 				"second": "Let %s go" % trait_name,
 				"second_on": true,
+				"first_is_action": true,
 			}
 		return {}
 	var beat := choice_beat(game)
@@ -47,6 +51,7 @@ static func buttons(game: RefCounted) -> Dictionary:
 			"first_on": can_fight,
 			"second": beat["move_away"] if can_move_away else beat["no_move_away"],
 			"second_on": can_move_away,
+			"first_is_action": false,
 		}
 	var can_flee: bool = game.can_flee()
 	var flee: String = beat["flee"]
@@ -58,6 +63,7 @@ static func buttons(game: RefCounted) -> Dictionary:
 		"first_on": can_flee,
 		"second": beat["stay"],
 		"second_on": true,
+		"first_is_action": false,
 	}
 
 

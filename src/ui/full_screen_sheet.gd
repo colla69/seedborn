@@ -17,9 +17,6 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const ROW_HEIGHT := 88
-const GLASS_RADIUS := 16
-const GLASS_BORDER := Color(1, 1, 1, 0.12)
-const GLASS_BORDER_WIDTH := 1
 const DIM := Color(0, 0, 0, 0.35)
 ## The gap between the popup and the edges of the area below the top bar.
 const GAP := 16
@@ -30,6 +27,9 @@ const MARGIN_TOP := 16
 const MARGIN_SIDE := 24
 const MARGIN_BOTTOM := 32
 const SEPARATION := 16
+## The room around the text of strip_glass(): left and right, then above and below.
+const STRIP_SIDE := 16
+const STRIP_TOP := 8
 
 
 ## Adds a popup named "Sheet" to panel, with a title row, and returns the column inside it.
@@ -111,14 +111,21 @@ static func keep_below(bar: Control, covers: Array[Control]) -> void:
 	fit.call()
 
 
-static func glass() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	# Very dark glass in the planet's colour: almost opaque, with the screen beneath only
-	# just showing through.
-	style.bg_color = PlanetPalette.current()["glass"]
-	style.set_corner_radius_all(GLASS_RADIUS)
-	style.border_color = GLASS_BORDER
-	style.set_border_width_all(GLASS_BORDER_WIDTH)
+## Very dark glass in the planet's colour with its foam lines: almost opaque, with the
+## screen beneath only just showing through.
+static func glass() -> StyleBox:
+	var palette := PlanetPalette.current()
+	return PlanetPalette.box(palette["glass"], palette["foam"], PlanetPalette.PANEL_RADIUS, 0)
+
+
+## glass() for a thin strip of text, such as the map's story line: STRIP_SIDE of room
+## left and right of the text, STRIP_TOP above and below.
+static func strip_glass() -> StyleBox:
+	var style := glass()
+	style.content_margin_left = STRIP_SIDE
+	style.content_margin_right = STRIP_SIDE
+	style.content_margin_top = STRIP_TOP
+	style.content_margin_bottom = STRIP_TOP
 	return style
 
 
