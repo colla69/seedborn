@@ -7,6 +7,9 @@
 ## On a computer the mouse does the same, and its wheel zooms: each wheel event adds its
 ## share of a step to a target zoom, by how far the player scrolled. The zoom eases there
 ## frame by frame in advance(): it goes most of the way at once and slows as it arrives.
+## A drag that lets go while it moves rolls on in advance(), slower and slower, at the speed
+## it had over its last ROLL_SAMPLE_SECONDS. A press, the wheel or a pinch stops the roll,
+## and the press that caught it does not tap when it lifts.
 ##
 ## Usage:
 ##     var gestures := MapGestures.new()
@@ -36,6 +39,17 @@ const WHEEL_NOTCH_FACTOR := 2.0
 const WHEEL_EASE_SECONDS := 0.04
 ## Seconds the glide lasts, counted from the last wheel event.
 const WHEEL_GLIDE_SECONDS := 0.15
+# The roll after a drag. These are starting values, for the owner to tune by feel.
+## Seconds at the end of a drag whose movement gives the roll's speed.
+const ROLL_SAMPLE_SECONDS := 0.1
+## px/s: a slower release does not roll.
+const ROLL_MIN_SPEED := 100.0
+## px/s: the fastest roll.
+const ROLL_MAX_SPEED := 4000.0
+## Each frame, the roll's speed falls by exp(-delta / ROLL_EASE_SECONDS).
+const ROLL_EASE_SECONDS := 0.25
+## px/s: below it the roll ends.
+const ROLL_STOP_SPEED := 15.0
 
 ## Finger index → position, for the fingers down.
 var _fingers: Dictionary = {}
@@ -50,6 +64,14 @@ var _pinch_middle := Vector2.ZERO
 var _wheel_left := 0.0
 var _wheel_seconds_left := 0.0
 var _wheel_at := Vector2.ZERO
+## How far the drag moved the map since the last advance().
+var _frame_shift := Vector2.ZERO
+## The drag's last frames, oldest first, each [delta, shift], about ROLL_SAMPLE_SECONDS long.
+var _samples: Array[Array] = []
+## In px/s. Zero while the map does not roll.
+var _roll_velocity := Vector2.ZERO
+## The press down now stopped a roll, so it does not tap when it lifts.
+var _caught := false
 
 
 ## Whether the event was one of the map's gestures.
@@ -59,6 +81,7 @@ func handle(event: InputEvent) -> bool:
 	elif event is InputEventScreenDrag:
 		_on_finger_drag(event as InputEventScreenDrag)
 	elif event is InputEventMagnifyGesture:
+		stop_roll()
 		var magnify := event as InputEventMagnifyGesture
 		zoomed.emit(magnify.factor, magnify.position)
 	elif event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -74,8 +97,47 @@ func handle(event: InputEvent) -> bool:
 	return true
 
 
-## Moves the wheel's glide on by delta seconds.
+## Moves the roll and the wheel's glide on by delta seconds.
 func advance(delta: float) -> void:
+	if _dragging():
+		_sample(delta)
+	_roll(delta)
+	_glide_wheel(delta)
+
+
+## Ends the roll where the map is now.
+func stop_roll() -> void:
+	_roll_velocity = Vector2.ZERO
+
+
+func _dragging() -> bool:
+	return _mouse_down or (_fingers.size() == 1 and not _pinched)
+
+
+func _sample(delta: float) -> void:
+	_samples.append([delta, _frame_shift])
+	_frame_shift = Vector2.ZERO
+	var seconds := 0.0
+	for sample: Array in _samples:
+		seconds += float(sample[0])
+	while seconds - float(_samples[0][0]) >= ROLL_SAMPLE_SECONDS:
+		seconds -= float(_samples[0][0])
+		_samples.pop_front()
+
+
+## Each step goes the way the speed covers in delta while it falls, so the whole roll is
+## as long at every frame rate.
+func _roll(delta: float) -> void:
+	if _roll_velocity == Vector2.ZERO:
+		return
+	var fall := exp(-delta / ROLL_EASE_SECONDS)
+	panned.emit(_roll_velocity * ROLL_EASE_SECONDS * (1.0 - fall))
+	_roll_velocity *= fall
+	if _roll_velocity.length() < ROLL_STOP_SPEED:
+		_roll_velocity = Vector2.ZERO
+
+
+func _glide_wheel(delta: float) -> void:
 	if _wheel_seconds_left <= 0.0:
 		return
 	var share := 1.0
@@ -89,24 +151,55 @@ func advance(delta: float) -> void:
 		_wheel_left = 0.0
 
 
+## The first finger or the mouse button goes down at at.
+func _press(at: Vector2) -> void:
+	_caught = _roll_velocity != Vector2.ZERO
+	stop_roll()
+	_press_at = at
+	_dragged = false
+	_samples.clear()
+	_frame_shift = Vector2.ZERO
+
+
+## The drag lets go: the map rolls on at the speed of its last frames, if that is enough.
+## Without a frame measured, it does not roll.
+func _release_drag() -> void:
+	var seconds := 0.0
+	var shift := _frame_shift
+	for sample: Array in _samples:
+		seconds += float(sample[0])
+		shift += sample[1] as Vector2
+	_samples.clear()
+	_frame_shift = Vector2.ZERO
+	if seconds <= 0.0:
+		return
+	var velocity := shift / seconds
+	if velocity.length() >= ROLL_MIN_SPEED:
+		_roll_velocity = velocity.limit_length(ROLL_MAX_SPEED)
+
+
 func _on_touch(touch: InputEventScreenTouch) -> void:
 	if touch.pressed:
 		_fingers[touch.index] = touch.position
 		if _fingers.size() == 1:
-			_press_at = touch.position
-			_dragged = false
+			_press(touch.position)
 		else:
-			# A pinch never ends in a tap.
+			# A pinch never ends in a tap or a roll.
+			stop_roll()
 			_dragged = true
 			_pinched = true
 			_start_pinch()
 		return
-	var was_tap := _fingers.size() == 1 and not _dragged
+	var lone := _fingers.size() == 1 and not _pinched
+	var was_tap := lone and not _dragged and not _caught
+	var was_drag := lone and _dragged and not touch.canceled
 	_fingers.erase(touch.index)
 	if _fingers.size() >= 2:
 		_start_pinch()
 	if was_tap:
 		tapped.emit(touch.position)
+	if was_drag:
+		_release_drag()
 	if _fingers.is_empty():
 		_pinched = false
 
@@ -144,12 +237,15 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 		_wheel(-_wheel_notch(button), button.position)
 	elif button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
 		_mouse_down = true
-		_press_at = button.position
-		_dragged = false
+		_press(button.position)
 	elif button.button_index == MOUSE_BUTTON_LEFT and _mouse_down:
 		_mouse_down = false
-		if not _dragged:
+		if _dragged:
+			_release_drag()
+		elif not _caught:
 			tapped.emit(button.position)
+	elif button.pressed:
+		stop_roll()
 
 
 ## The log of the zoom one wheel event adds: its share of a step, by how far it scrolled.
@@ -158,6 +254,7 @@ func _wheel_notch(button: InputEventMouseButton) -> float:
 
 
 func _wheel(notch: float, at: Vector2) -> void:
+	stop_roll()
 	_wheel_left += notch
 	_wheel_seconds_left = WHEEL_GLIDE_SECONDS
 	_wheel_at = at
@@ -169,4 +266,5 @@ func _wheel(notch: float, at: Vector2) -> void:
 func _drag_to(at: Vector2, relative: Vector2) -> void:
 	if at.distance_to(_press_at) > DRAG_THRESHOLD:
 		_dragged = true
+	_frame_shift += relative
 	panned.emit(relative)
