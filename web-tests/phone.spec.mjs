@@ -68,7 +68,13 @@ test("the whole planet on the map takes few draw calls", async ({ page }, info) 
   expect(calls).toBeLessThan(MAX_DRAW_CALLS);
 });
 
+// The CI runner has no graphics card and draws only 2–13 frames per second. Every pinch
+// step waits for a frame, so the tests that pinch to the globe outlast the global 90 s
+// limit on a slow run. They check that the pinch works, not how fast it is.
+const GLOBE_PINCH_TIMEOUT_MS = 240_000;
+
 test("pinching out past the farthest zoom shows the globe, and pinching in the map", async ({ page }, info) => {
+  test.setTimeout(GLOBE_PINCH_TIMEOUT_MS);
   await openGame(page);
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
@@ -124,12 +130,8 @@ async function pinchFps(page, center, apart, together) {
   return ((end.frames - start.frames) * 1000) / (Date.now() - startTime);
 }
 
-// The CI runner draws only 4–13 frames per second, and every pinch step waits for a
-// frame, so the three pinches here outlast the global 90 s limit on a slow run.
-const PINCH_FPS_TIMEOUT_MS = 240_000;
-
 test("frames per second during a steady pinch on the map and on the globe", async ({ page }, info) => {
-  test.setTimeout(PINCH_FPS_TIMEOUT_MS);
+  test.setTimeout(GLOBE_PINCH_TIMEOUT_MS);
   await openGame(page);
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
