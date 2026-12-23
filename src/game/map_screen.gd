@@ -800,7 +800,7 @@ func _show_events() -> void:
 	for event: Dictionary in _game.upcoming(GameState.ANNOUNCE_TURNS):
 		var wait: int = event["start_turn"] - _game.turn
 		_add_banner("%s in about %s" % [_event_name(event), GameState.years_text(wait)], event)
-		warned.append_array(event["regions"])
+		warned.append_array(BoardMarks.warned_regions(_game, event))
 	_board.show_events(warned, struck)
 	_board.show_weather(BoardMarks.weather(_game))
 	_board.show_closed(BoardMarks.closed_regions(_game))
