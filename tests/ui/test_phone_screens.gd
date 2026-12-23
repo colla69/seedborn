@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const GameReport := preload("res://src/game/game_report.gd")
 const FiveTierTree := preload("res://tests/game/five_tier_tree.gd")
 const Bond := preload("res://src/game/bond.gd")
 const MainScene := preload("res://src/main.tscn")
@@ -54,6 +55,11 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"name": "debug",
 			"scene": MainScene,
 			"setup": func(s: Control) -> void: s.start_with(5, true)
+		},
+		{
+			"name": "debug with a report",
+			"scene": MainScene,
+			"setup": _debug_with_report.bind(5, true),
 		},
 		{"name": "map after a turn", "scene": MapScreenScene, "setup": on_game, "after": _end_turn},
 		{
@@ -190,6 +196,26 @@ func test_the_debug_screen_fits_a_phone() -> void:
 			func(screen: Control) -> void: screen.start_with(seed_value, mild),
 			"seed %d" % seed_value
 		)
+
+
+func test_the_debug_screen_with_a_report_fits_a_phone() -> void:
+	await _expect_fit(MainScene, _debug_with_report.bind(42, false), "with a report")
+
+
+## The Debug screen as the map opens it, with the report of a new game on the seed.
+func _debug_with_report(screen: Control, seed_value: int, mild: bool) -> void:
+	screen.start_with(seed_value, mild)
+	var place := {
+		"year": 0,
+		"speed": 1,
+		"zoom": 64.0,
+		"middle_hex": 0,
+		"frames": {},
+		"draw_calls": 0,
+		"device": {},
+		"build": "local",
+	}
+	screen.keep_report(GameReport.take(GameState.new_game(seed_value, mild), place))
 
 
 ## With a running game, the breakdown and the Add EP button show too.
