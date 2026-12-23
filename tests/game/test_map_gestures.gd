@@ -1,6 +1,10 @@
 extends "res://tests/test_case.gd"
 
 const MapGestures := preload("res://src/game/map_gestures.gd")
+## The factor of a wheel event that zooms one whole step. The web build gives 3.0 for a
+## notch of 100 px.
+const FULL_NOTCH := 3.0
+const FRAME := 1.0 / 60.0
 
 
 func test_a_finger_that_lifts_without_a_drag_taps() -> void:
@@ -122,6 +126,58 @@ func test_wheel_notches_add_up() -> void:
 	assert_true(is_equal_approx(_product(seen["zooms"]), two_steps), "two steps out")
 
 
+## A trackpad sends many small events: each zooms by the share of a notch it scrolled.
+func test_a_small_wheel_event_zooms_by_its_share_of_a_step() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_wheel(gestures, MOUSE_BUTTON_WHEEL_UP, 0.2)
+	for frame: int in 20:
+		gestures.advance(FRAME)
+	var zoomed := log(_product(seen["zooms"]))
+	var tenth := log(MapGestures.WHEEL_STEP) / 10.0
+	assert_true(is_equal_approx(zoomed, tenth), "a tenth of a step: %f, not %f" % [zoomed, tenth])
+
+
+## The zoom answers at once: the first frame goes a good part of the way, and each frame
+## after it goes less far.
+func test_a_wheel_notch_starts_fast_and_eases_out() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_wheel(gestures, MOUSE_BUTTON_WHEEL_UP)
+	for frame: int in 20:
+		gestures.advance(FRAME)
+	var steps: Array[float] = []
+	for factor: float in seen["zooms"]:
+		steps.append(log(factor))
+	var notch := log(MapGestures.WHEEL_STEP)
+	assert_true(steps[0] > notch / 4.0, "first frame: %f of %f" % [steps[0], notch])
+	for i: int in range(1, steps.size() - 1):
+		assert_true(steps[i] < steps[i - 1], "frame %d goes less far: %s" % [i, steps])
+
+
+## However far one event scrolls, it zooms by one step at most.
+func test_a_long_wheel_event_zooms_by_one_step() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	_wheel(gestures, MOUSE_BUTTON_WHEEL_UP, 6.0)
+	for frame: int in 20:
+		gestures.advance(FRAME)
+	assert_true(is_equal_approx(_product(seen["zooms"]), 1.10), "one step of 1.10")
+
+
+## The globe settles on released, so one scroll must release once, after its last event.
+func test_a_scroll_of_many_events_releases_once_after_the_last() -> void:
+	var gestures := MapGestures.new()
+	var seen := _watch(gestures)
+	for event: int in 10:
+		_wheel(gestures, MOUSE_BUTTON_WHEEL_UP, 0.15)
+		gestures.advance(FRAME)
+	assert_eq(seen["released"], 0, "still scrolling")
+	for frame: int in 20:
+		gestures.advance(FRAME)
+	assert_eq(seen["released"], 1)
+
+
 func test_the_last_finger_lifting_releases() -> void:
 	var gestures := MapGestures.new()
 	var seen := _watch(gestures)
@@ -196,10 +252,11 @@ func _watch(gestures: RefCounted) -> Dictionary:
 	return seen
 
 
-func _wheel(gestures: RefCounted, button: MouseButton) -> void:
+func _wheel(gestures: RefCounted, button: MouseButton, factor: float = FULL_NOTCH) -> void:
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = button
 	wheel.pressed = true
+	wheel.factor = factor
 	wheel.position = Vector2(100, 100)
 	gestures.handle(wheel)
 

@@ -115,7 +115,10 @@ export async function pinch(page, center, apart, together, steps = 12) {
   const canTouch = await page.evaluate(() => typeof document.createTouch === "function");
   if (!canTouch) {
     await page.mouse.move(center.x, center.y);
-    for (let i = 0; i < steps; i++) {
+    // A wheel step zooms by 1.10, and the pinch these tests were tuned for zoomed by 1.15 a
+    // step: log(1.15) / log(1.10) ≈ 1.5 wheel events zoom as far as one step did.
+    const wheelEvents = Math.ceil(steps * 1.5);
+    for (let i = 0; i < wheelEvents; i++) {
       await page.mouse.wheel(0, together < apart ? 100 : -100);
       await page.waitForTimeout(16);
     }
