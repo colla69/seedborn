@@ -1,6 +1,6 @@
 ## The card of the tapped trait on the tree's sheet, "The trait card" in research/concept.md:
 ## a frame and gem in the colour of the trait's kind, the kind's icon large and the name,
-## the description as an italic journal note, a chip per stat with the species' value now
+## the description as a journal note in Outfit light, a chip per stat with the species' value now
 ## and after and its upkeep, the lifespan now and after when the trait changes it, the
 ## lines on what the trait does, with the kind of step first and what a reshape loses in
 ## red, the needs or, on a reshaped-away trait, what reshaped it, a link to each trait it is
@@ -31,6 +31,8 @@ const Forms := preload("res://src/game/forms.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const TraitTies := preload("res://src/game/trait_ties.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 ## The frame and gem of a trait, by its kind.
 const KIND_COLORS := {
@@ -46,13 +48,11 @@ const SHIMMER_COLOR := Color("fff4d6")
 const SHIMMER_SECONDS := 1.2
 const ICON_SIZE := 96.0
 const CHIP_ICON_SIZE := 24.0
-const CHIP_COLOR := Color("313845")
+const CHIP_MARGIN := 6
 const RISE_COLOR := Color("9be38a")
 const FALL_COLOR := Color("ff7b6b")
 const WARNING_COLOR := FALL_COLOR
 const LINE_GLYPH_SIZE := 24.0
-## How far the journal note leans.
-const ITALIC_SLANT := 0.2
 const NOTE_COLOR := Color("d8cfbd")
 const THRIVES_TEXT := "Thrives in %s"
 const OPENS_TEXT := "Opens %s"
@@ -89,14 +89,14 @@ const COST_TEXT_COLOR := Color("1e2229")
 ## screen is 88 px high, so the links are too.
 const LINK_HEIGHT := 88.0
 
-## The sheet's panel style, whose border is the card's frame.
-var frame: StyleBoxFlat
+## The sheet's panel style, whose line is the card's frame.
+var frame: TideBox
 var _kind_color := DEFAULT_KIND_COLOR
 var _shimmer: Tween
 var _burst: Tween
 ## From 0 to 1 while the icon cracks open, then 0.
 var _crack := 0.0
-var _italic: FontVariation
+var _palette: Dictionary
 var _cost := 0
 var _cost_color := COST_TEXT_COLOR
 
@@ -115,10 +115,9 @@ func _ready() -> void:
 	crack.set_anchors_preset(Control.PRESET_FULL_RECT)
 	crack.draw.connect(_draw_crack.bind(crack))
 	_icon.add_child(crack)
-	_italic = FontVariation.new()
-	_italic.base_font = get_theme_default_font()
-	_italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(ITALIC_SLANT, 1), Vector2.ZERO)
+	_palette = PlanetPalette.current()
 	_evolve_button.text = EVOLVE_TEXT
+	_evolve_button.theme_type_variation = PlanetPalette.ACTION_TYPE
 	var cost_gem := Control.new()
 	cost_gem.name = "CostGem"
 	cost_gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -362,12 +361,12 @@ func _show_frame(rare: bool) -> void:
 		_shimmer = null
 	if frame == null:
 		return
-	frame.set_border_width_all(FRAME_WIDTH)
-	frame.border_color = _kind_color
+	frame.line_width = FRAME_WIDTH
+	frame.line = _kind_color
 	if rare:
 		_shimmer = create_tween().set_loops()
-		_shimmer.tween_property(frame, "border_color", SHIMMER_COLOR, SHIMMER_SECONDS)
-		_shimmer.tween_property(frame, "border_color", _kind_color, SHIMMER_SECONDS)
+		_shimmer.tween_property(frame, "line", SHIMMER_COLOR, SHIMMER_SECONDS)
+		_shimmer.tween_property(frame, "line", _kind_color, SHIMMER_SECONDS)
 
 
 func _clear_body() -> void:
@@ -379,7 +378,7 @@ func _clear_body() -> void:
 func _note(text: String) -> Label:
 	var note := _line_label(text, NOTE_COLOR)
 	note.name = "Note"
-	note.add_theme_font_override("font", _italic)
+	note.add_theme_font_override("font", PlanetPalette.light_font())
 	return note
 
 
@@ -449,10 +448,9 @@ func _chip(value: Dictionary) -> PanelContainer:
 func _chip_panel(chip_name: String) -> PanelContainer:
 	var chip := PanelContainer.new()
 	chip.name = chip_name
-	var style := StyleBoxFlat.new()
-	style.bg_color = CHIP_COLOR
-	style.set_corner_radius_all(16)
-	style.set_content_margin_all(6)
+	var style := PlanetPalette.box(
+		_palette["glass"], _palette["foam"], PlanetPalette.BUTTON_RADIUS, CHIP_MARGIN
+	)
 	style.content_margin_left = 10
 	style.content_margin_right = 12
 	chip.add_theme_stylebox_override("panel", style)
