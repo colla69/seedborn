@@ -45,6 +45,11 @@ var parts: Array[Dictionary] = []
 var planet: RefCounted
 
 
+## The form of game's species now: its seed, its planet and its active traits.
+static func of_game(game: RefCounted) -> RefCounted:
+	return of(game.world_seed, game.planet, game.species_traits())
+
+
 ## The form of the species of world_seed that holds traits: tree entries as
 ## GameState.species_traits() returns them, the active traits in unlock order.
 static func of(world_seed: int, planet_value: RefCounted, traits: Array) -> RefCounted:

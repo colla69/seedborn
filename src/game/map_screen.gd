@@ -66,6 +66,8 @@ const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const MapGlass := preload("res://src/game/map_glass.gd")
 const Instinct := preload("res://src/game/instinct.gd")
+const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 ## Each mood button's node name and text, in the order they stand.
 const MOOD_BUTTONS := {
 	Instinct.EXPAND: {"name": "ExpandButton", "text": "Expand"},
@@ -620,17 +622,32 @@ func _on_attack_cancelled() -> void:
 
 ## answer is ChoiceAnswers.first or .second on the game. The story stays on screen,
 ## without the buttons.
+## A kept mutation plays the evolution moment over the hidden map. The card waits under it,
+## so the clock holds, until the moment closes and the answer shows.
 func _on_choice_pressed(answer: Callable) -> void:
-	if answer.call():
-		_selected = -1
-		_lifted = -1
-		_target = -1
-		# A split adds kin, who get their row.
-		_legend.show_rivals(_game.rivals)
-		_show_game(true)
-		_show_new_fights()
-		_show_choice()
-		_show_new_story()
+	var kept: String = _game.mutation.pending if _game.mutation.waits(_game) else ""
+	var before := CreatureForm.of_game(_game)
+	if not answer.call():
+		return
+	if not _game.unlocked.has(kept):
+		_show_answer()
+		return
+	_cover_map(true)
+	var moment := EvolutionMoment.play_over(self, before, _game, kept)
+	moment.finished.connect(_cover_map.bind(false))
+	moment.finished.connect(_show_answer)
+
+
+func _show_answer() -> void:
+	_selected = -1
+	_lifted = -1
+	_target = -1
+	# A split adds kin, who get their row.
+	_legend.show_rivals(_game.rivals)
+	_show_game(true)
+	_show_new_fights()
+	_show_choice()
+	_show_new_story()
 
 
 func _on_debug_pressed() -> void:
