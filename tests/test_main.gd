@@ -59,6 +59,9 @@ func test_exports_carry_the_icon_credits() -> void:
 	for section: String in ["preset.0", "preset.1"]:
 		var filter: String = presets.get_value(section, "include_filter")
 		assert_true(filter.contains("assets/icons/CREDITS.md"), section)
+		assert_true(
+			filter.contains("assets/fonts/OFL.txt"), "%s carries the font licence" % section
+		)
 
 
 func test_mild_toggle_shows_the_mild_planet() -> void:

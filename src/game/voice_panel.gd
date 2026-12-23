@@ -10,6 +10,7 @@ extends Control
 
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const VoiceSettings := preload("res://src/audio/voice_settings.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 const SPEED_STEP := 0.05
 const ROW_HEIGHT := FullScreenSheet.ROW_HEIGHT
@@ -17,7 +18,6 @@ const SWITCH_WIDTH := 136
 ## The slider's track, thick enough to see and aim at.
 const TRACK_HEIGHT := 12
 const TRACK_COLOR := Color(0.4, 0.4, 0.43)
-const FILL_COLOR := Color(0.55, 0.8, 1.0)
 const GRABBER_SIZE := 44
 const DEFAULT_VOICE_NAME := "Default"
 ## The gap between the voice list's rows, so each row is tall enough to tap.
@@ -120,13 +120,7 @@ func _switch_row() -> HBoxContainer:
 	_toggle.name = "VoiceToggle"
 	_toggle.toggle_mode = true
 	_toggle.custom_minimum_size = Vector2(SWITCH_WIDTH, ROW_HEIGHT)
-	var on_style := StyleBoxFlat.new()
-	on_style.bg_color = FILL_COLOR
-	on_style.set_corner_radius_all(4)
-	_toggle.add_theme_stylebox_override("pressed", on_style)
-	_toggle.add_theme_stylebox_override("hover_pressed", on_style)
-	_toggle.add_theme_color_override("font_pressed_color", Color.BLACK)
-	_toggle.add_theme_color_override("font_hover_pressed_color", Color.BLACK)
+	# On is the theme's pressed look: filled with foam.
 	_toggle.toggled.connect(_on_toggled)
 	row.add_child(_toggle)
 	return row
@@ -134,8 +128,9 @@ func _switch_row() -> HBoxContainer:
 
 static func _style_slider(slider: HSlider) -> void:
 	slider.add_theme_stylebox_override("slider", _track(TRACK_COLOR))
-	slider.add_theme_stylebox_override("grabber_area", _track(FILL_COLOR))
-	slider.add_theme_stylebox_override("grabber_area_highlight", _track(FILL_COLOR))
+	var fill: Color = PlanetPalette.current()["foam"]
+	slider.add_theme_stylebox_override("grabber_area", _track(fill))
+	slider.add_theme_stylebox_override("grabber_area_highlight", _track(fill))
 	var grabber := _grabber()
 	slider.add_theme_icon_override("grabber", grabber)
 	slider.add_theme_icon_override("grabber_highlight", grabber)

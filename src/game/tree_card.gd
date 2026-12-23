@@ -418,7 +418,7 @@ func _new_tie(tie_name: String) -> Label:
 
 func _name_font() -> FontVariation:
 	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
+	font.base_font = PlanetPalette.THEME.default_font
 	font.spacing_glyph = NAME_GLYPH_SPACING
 	return font
 
@@ -426,7 +426,7 @@ func _name_font() -> FontVariation:
 ## The theme's font with narrower spaces, so three changes fit one line of a card.
 func _stats_font() -> FontVariation:
 	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
+	font.base_font = PlanetPalette.THEME.default_font
 	font.spacing_space = STATS_SPACE_SPACING
 	return font
 
@@ -460,7 +460,7 @@ func _draw_top(gem: Control) -> void:
 	match _top:
 		Top.COST:
 			TraitCard.draw_diamond(gem, center, gem.size / 2, _kind_color)
-			var font := ThemeDB.fallback_font
+			var font := PlanetPalette.THEME.default_font
 			var baseline := Vector2(0, center.y + font.get_ascent(GEM_FONT_SIZE) / 2 - 2)
 			gem.draw_string(
 				font,
