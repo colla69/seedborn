@@ -304,9 +304,9 @@ map at all.
   the Plains, the largest land biome.
 - The map zooms with a pinch. Far out it shows only biome colours and where the species
   lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
-  towns. The predator badges show their numbers only close in, where the number fits in
-  the badge; farther out the badge stays without it (decided 23 Dec 2026). Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
-  screen are drawn. Zoomed out all the way, the map is a ball, the planet, which the
+  towns. The map shows no predators, neither badge nor number: a tapped hex tells about
+  them in its info (decided 23 Dec 2026, replaces the badges). Close in, hexes are bigger
+  than they were on the 30-hex map. Only the hexes on screen are drawn. Zoomed out all the way, the map is a ball, the planet, which the
   player can turn and on which hexes can still be tapped.
 - **Zooming is continuous** (decided 13 Dec 2026, after the owner found it chunky). The
   map follows the fingers with no steps and no standstill, and the detail level fades in.
@@ -319,9 +319,10 @@ map at all.
   zooms by how far the player scrolled, so a small nudge on a trackpad zooms a little, and
   most of the zoom happens right after the scroll. A drag moves the map from the first
   pixel; a finger that stays close to where it went down still taps.
-- **The map rolls on a little after a drag** (decided 23 Dec 2026, after the owner found
+- **The map rolls on after a drag** (decided 23 Dec 2026, after the owner found
   that it stops too abruptly). Let go while moving, the map keeps the hand's speed and slows
-  softly to a stop. A finger that rests before it lifts leaves the map where it is, and a
+  softly to a stop. It rolls about as far as a list on a phone does, since the first, shorter
+  roll still felt glued. A finger that rests before it lifts leaves the map where it is, and a
   touch stops a rolling map at once.
 - **The flat map rolls up into the planet** (decided 22 Dec 2026, from pictures of a
   prototype in the game). As the player pinches out, the map curves more and more until it

@@ -213,9 +213,11 @@ func test_a_pan_past_the_margin_draws_once_and_covers_the_board() -> void:
 	var draws := _count_draws(board)
 	board.pan(Vector2(board.size.x * 0.4, -board.size.y * 0.3))
 	await _frame()
-	for layer: String in ["fills", "land"]:
-		assert_eq(draws[layer], 1, "%s drawn once: %s" % [layer, draws])
+	assert_eq(draws["fills"], 1, "fills drawn once: %s" % draws)
 	_assert_drawn_cover(board, "after the pan")
+	while board.land_waiting() > 0:
+		await _frame()
+	assert_eq(draws["land"], board._land_shown.size(), "each strip of the land once: %s" % draws)
 	board.free()
 
 
@@ -261,8 +263,15 @@ func _covered_board() -> HexBoard:
 	board.set_process(false)
 	board.pan(board.size)
 	board.pan(-board.size)
-	await _frame()
+	await _land_drawn(board)
 	return board
+
+
+## Until every strip of the land is drawn.
+func _land_drawn(board: HexBoard) -> void:
+	await _frame()
+	while board.land_waiting() > 0:
+		await _frame()
 
 
 ## Each hex of visible_hexes() is one of the drawn hexes, at the same place.
@@ -318,7 +327,7 @@ func _board() -> HexBoard:
 	# Until the selected hex has lifted, whose spring redraws the lifted layers.
 	var lifted := (Engine.get_main_loop() as SceneTree).create_timer(HexBoard.LIFT_SECONDS + 0.1)
 	await lifted.timeout
-	await _frame()
+	await _land_drawn(board)
 	return board
 
 
@@ -326,11 +335,14 @@ func _frame() -> void:
 	await (Engine.get_main_loop() as SceneTree).process_frame
 
 
-## Layer name → how often it drew since.
+## Layer name → how often it drew since. The land counts the strips it drew.
 func _count_draws(board: HexBoard) -> Dictionary:
+	var draws := {"land": 0}
+	var strip_drawn := func(_strip: Node) -> void: draws["land"] += 1
+	board._land_borders.child_entered_tree.connect(strip_drawn)
+	_counters.append([board._land_borders.child_entered_tree, strip_drawn])
 	var layers: Dictionary = {
 		"fills": board._fills,
-		"land": board._land,
 		"dots": board._dots,
 		"detail": board._detail,
 		"tints": board._tints,
@@ -342,16 +354,15 @@ func _count_draws(board: HexBoard) -> Dictionary:
 		"sparks": board._sparks,
 		"lifted_sparks": board._lifted_sparks,
 	}
-	var draws := {}
 	for layer: String in layers:
 		draws[layer] = 0
 		var count := func() -> void: draws[layer] += 1
 		(layers[layer] as CanvasItem).draw.connect(count)
-		_counters.append([layers[layer], count])
+		_counters.append([(layers[layer] as CanvasItem).draw, count])
 	return draws
 
 
 func _stop_counting() -> void:
 	for counter: Array in _counters:
-		(counter[0] as CanvasItem).draw.disconnect(counter[1])
+		(counter[0] as Signal).disconnect(counter[1])
 	_counters = []
