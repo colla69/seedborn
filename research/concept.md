@@ -319,6 +319,10 @@ map at all.
   zooms by how far the player scrolled, so a small nudge on a trackpad zooms a little, and
   most of the zoom happens right after the scroll. A drag moves the map from the first
   pixel; a finger that stays close to where it went down still taps.
+- **The map rolls on a little after a drag** (decided 23 Dec 2026, after the owner found
+  that it stops too abruptly). Let go while moving, the map keeps the hand's speed and slows
+  softly to a stop. A finger that rests before it lifts leaves the map where it is, and a
+  touch stops a rolling map at once.
 - **The flat map rolls up into the planet** (decided 22 Dec 2026, from pictures of a
   prototype in the game). As the player pinches out, the map curves more and more until it
   is a ball; pinching in unrolls it. It is an effect of the drawing only: the hexes and the
