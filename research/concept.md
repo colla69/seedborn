@@ -500,6 +500,8 @@ of this section, they win.
   - The main action is the same gold on every planet.
   - The skill tree keeps its layout and the trait cards their approved parts. Only their
     skin changes.
+  - The numbers on the map are white with a dark outline, so they read on every ground,
+    ice included, and on every rival's colour (decided 23 Dec 2026).
   - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
   - An X at the top right closes everything that opens over the map: the skill tree, the
     globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
