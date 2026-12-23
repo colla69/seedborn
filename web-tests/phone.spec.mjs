@@ -59,7 +59,7 @@ test("the whole planet on the map takes few draw calls", async ({ page }, info) 
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
   await pinch(page, center, viewport.width * 0.6, viewport.width * 0.24);
-  // The badges draw again once the zoom rests.
+  // The map draws again once the zoom rests.
   await page.waitForTimeout(500);
   const { zoom, draw_calls: calls } = await state(page);
   info.annotations.push({ type: "draw calls", description: `${calls} at zoom ${zoom}` });

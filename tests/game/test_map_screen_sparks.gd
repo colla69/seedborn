@@ -47,7 +47,7 @@ func test_a_collected_spark_flies_its_points_to_the_bar() -> void:
 
 ## On a board of 4 × 4 hexes, as large as on the 6 × 5 map before 64 × 40: the tests'
 ## 8 × 6 board has hexes too small on a phone for a spark of 20 px.
-func test_the_spark_on_a_phone_sits_in_its_hex_clear_of_the_number_and_badges() -> void:
+func test_the_spark_on_a_phone_sits_in_its_hex_clear_of_the_number_and_fight_icon() -> void:
 	RegionMap.use_size(4, 4)
 	var game := _game_with_spark()
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -60,7 +60,6 @@ func test_the_spark_on_a_phone_sits_in_its_hex_clear_of_the_number_and_badges() 
 	for center: Vector2 in [board.population_center(REGION), board.rival_center(REGION)]:
 		var number := Rect2(center - number_half, number_half * 2.0)
 		assert_true(not spark.intersects(number), "clear of the number at %s" % center)
-	assert_true(not spark.intersects(board.predator_rect(REGION)), "clear of the predators")
 	assert_true(not spark.intersects(board.fight_rect(REGION)), "clear of the fight icon")
 	phone.free()
 	RegionMap.use_size(RegionMap.TEST_COLUMNS, RegionMap.TEST_ROWS)

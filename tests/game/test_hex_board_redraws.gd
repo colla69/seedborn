@@ -25,9 +25,7 @@ func test_a_pulsing_spark_draws_only_the_spark_layers() -> void:
 	for frame: int in FRAMES:
 		await _frame()
 	assert_true(draws["sparks"] > 0, "the spark pulsed: %s" % draws)
-	for layer: String in [
-		"fills", "land", "dots", "detail", "tints", "badges", "marks", "lifted_marks"
-	]:
+	for layer: String in ["fills", "land", "dots", "detail", "tints", "marks", "lifted_marks"]:
 		assert_eq(draws[layer], 0, "%s stays as it is" % layer)
 	board.free()
 
@@ -72,7 +70,6 @@ func test_a_setter_draws_only_when_its_value_changed() -> void:
 	var id: int = board.region_at(board.size / 2.0)
 	var ids: Array[int] = [id]
 	var more: Array[int] = [id, id + 1]
-	var counts := {id: 3}
 	var game: RefCounted = GameState.new_game(42, false)
 	var game_rivals: Array[Dictionary] = game.rivals
 	# No pulse: it would redraw the sparks on every frame.
@@ -82,13 +79,11 @@ func test_a_setter_draws_only_when_its_value_changed() -> void:
 		"show_shrinking": func() -> void: board.show_shrinking(ids),
 		"show_closed": func() -> void: board.show_closed(ids),
 		"show_events": func() -> void: board.show_events(ids, more),
-		"show_predators": func() -> void: board.show_predators(counts),
 		"show_rivals": func() -> void: board.show_rivals(game_rivals),
 	}
 	for setter: String in setters:
 		var show: Callable = setters[setter]
 		ids.assign([id])
-		counts[id] = 3
 		game_rivals[0]["populations"][id] = 7
 		show.call()
 		await _frame()
@@ -97,7 +92,6 @@ func test_a_setter_draws_only_when_its_value_changed() -> void:
 		await _frame()
 		assert_eq(draws.values().max(), 0, "%s again draws nothing: %s" % [setter, draws])
 		ids.append(id + 2)
-		counts[id] = 4
 		game_rivals[0]["populations"][id] = 8
 		show.call()
 		await _frame()
@@ -113,8 +107,7 @@ func test_a_setter_draws_only_when_its_value_changed() -> void:
 
 
 ## The fight outline and the population tween redraw the marks, never the borders and
-## props of the detail, nor the badges, which most regions have: the clock moves the
-## populations on every frame.
+## props of the detail: the clock moves the populations on every frame.
 func test_a_fight_glow_draws_only_the_marks() -> void:
 	var board: HexBoard = await _board()
 	var draws := _count_draws(board)
@@ -125,7 +118,6 @@ func test_a_fight_glow_draws_only_the_marks() -> void:
 	assert_eq(draws["detail"], 0, "not the detail")
 	assert_eq(draws["dots"], 0, "not the far dots, which the detail covers")
 	assert_eq(draws["land"], 0, "not the borders and props")
-	assert_eq(draws["badges"], 0, "not the badges")
 	board.free()
 
 
@@ -166,28 +158,6 @@ func test_twenty_zoom_steps_inside_the_drawn_area_draw_only_what_is_in_px() -> v
 	assert_true(draws["marks"] > 0, "the marks: %s" % draws)
 	for layer: String in ["fills", "land", "dots"]:
 		assert_eq(draws[layer], 0, "%s only scales: %s" % [layer, draws])
-	board.free()
-
-
-## A zoom scales the badges with the map. Drawn again on each step, they took most of its
-## time: nearly every region has one.
-func test_a_zoom_scales_the_badges_and_draws_them_again_once_it_rests() -> void:
-	var board: HexBoard = await _covered_board()
-	var id: int = board.region_at(board.size / 2.0)
-	board.show_predators({id: 3})
-	await _frame()
-	var drawn_at := board.zoom_radius
-	var draws := _count_draws(board)
-	for step: int in 5:
-		board.zoom_by(1.01, board.size / 2.0)
-		await _frame()
-	assert_eq(draws["badges"], 0, "only scaled: %s" % draws)
-	assert_true(is_equal_approx(board._badges.scale.x, board.zoom_radius / drawn_at), "in step")
-	board.set_process(true)
-	for frame: int in 3:
-		await _frame()
-	assert_eq(draws["badges"], 1, "drawn once at rest: %s" % draws)
-	assert_eq(board._badges.scale, Vector2.ONE, "at their true size")
 	board.free()
 
 
@@ -334,7 +304,6 @@ func _count_draws(board: HexBoard) -> Dictionary:
 		"dots": board._dots,
 		"detail": board._detail,
 		"tints": board._tints,
-		"badges": board._badges,
 		"marks": board._marks,
 		"lifted": board._lifted,
 		"lifted_fill": board._lifted_fill,

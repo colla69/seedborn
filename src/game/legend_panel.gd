@@ -192,8 +192,6 @@ class Swatch:
 	var circle_edge := CLEAR
 	## A rival's circle beside the population circle, as the board draws a shared region.
 	var side_circle := CLEAR
-	## The predator badge, at the top of the hex as on the board.
-	var badge := CLEAR
 	## An icon at the bottom of the hex in icon_color, as the board draws the fight icon.
 	var icon: Texture2D = null
 	var icon_color := CLEAR
@@ -240,15 +238,9 @@ class Swatch:
 			var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.7
 			HexBoard.draw_ringed(self, center, circle_radius, circle, circle_edge)
 			_draw_number(center, roundi(HexBoard.NUMBER_SIZE * 0.8))
-		if badge.a > 0.0:
-			var badge_center := center - Vector2(0, radius * HexBoard.PREDATOR_LIFT)
-			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
-			var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
-			HexBoard.draw_ringed(self, badge_center, half.x, badge, edge)
-			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
 		if icon != null:
-			var icon_center := center + Vector2(0, radius * HexBoard.PREDATOR_LIFT)
-			var icon_half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
+			var icon_center := center + Vector2(0, radius * HexBoard.FIGHT_ICON_DROP)
+			var icon_half := Vector2.ONE * radius * HexBoard.FIGHT_ICON_SIZE
 			draw_texture_rect(
 				icon, Rect2(icon_center - icon_half, icon_half * 2.0), false, icon_color
 			)
