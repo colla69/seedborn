@@ -92,16 +92,16 @@ static func drawers() -> Dictionary:
 
 
 ## The parts in drawing order, each {"part", "places"}. The caller passes each part only
-## once and no fusions. Of the parts that grow from the legs, the one with the highest tier
-## takes the feet that carry the body, and each other takes one pair of the plan's "pairs";
-## one with no pair left is not drawn. Every other part keeps all the places, after the
-## Body parts.
+## once. A fusion holds "base", the part of its first parent, and takes that part's place.
+## Of the parts that grow from the legs, the one with the highest tier takes the feet that
+## carry the body, and each other takes one pair of the plan's "pairs"; one with no pair
+## left is not drawn. Every other part keeps all the places, after the Body parts.
 static func arranged(parts: Array[Dictionary], places: Dictionary) -> Array[Dictionary]:
 	var body: Array[Dictionary] = []
 	var others: Array[Dictionary] = []
 	for i: int in parts.size():
 		var part: Dictionary = parts[i]
-		if part["kind"] != BODY_KIND or not PLACE_OF.has(part["part"]):
+		if part["kind"] != BODY_KIND or not PLACE_OF.has(_placed_as(part)):
 			others.append({"part": part, "places": places})
 		else:
 			body.append({"part": part, "order": i})
@@ -109,7 +109,7 @@ static func arranged(parts: Array[Dictionary], places: Dictionary) -> Array[Dict
 	for place: String in DRAW_ORDER:
 		var here: Array[Dictionary] = []
 		for entry: Dictionary in body:
-			if PLACE_OF[entry["part"]["part"]] == place:
+			if PLACE_OF[_placed_as(entry["part"])] == place:
 				here.append(entry)
 		if place == LIMBS:
 			found.append_array(_shared_limbs(here, places))
@@ -118,6 +118,10 @@ static func arranged(parts: Array[Dictionary], places: Dictionary) -> Array[Dict
 				found.append({"part": entry["part"], "places": places})
 	found.append_array(others)
 	return found
+
+
+static func _placed_as(part: Dictionary) -> String:
+	return part.get("base", part["part"])
 
 
 static func _shared_limbs(limbs: Array[Dictionary], places: Dictionary) -> Array[Dictionary]:

@@ -38,8 +38,8 @@ var is_drop: bool
 ## How large the creature grows, in whole percent: the largest "size" in
 ## data/creature_looks.json among its traits.
 var size_percent := NORMAL_SIZE
-## One entry per trait, in unlock order: id, kind, tier, part, material, fusion. A part or
-## a material nobody knows is "".
+## One entry per trait, in unlock order: id, kind, tier, part, material, fusion and after,
+## the ids of its parents. A part or a material nobody knows is "".
 var parts: Array[Dictionary] = []
 ## The planet the drop takes its colours from.
 var planet: RefCounted
@@ -112,6 +112,7 @@ static func _parts_of(traits: Array) -> Array[Dictionary]:
 					"part": entry.get("part", look.get("part", "")),
 					"material": entry.get("material", look.get("material", "")),
 					"fusion": bool(entry.get(TraitCatalog.FUSION, false)),
+					"after": (entry.get("after", []) as Array).duplicate(),
 				}
 			)
 		)

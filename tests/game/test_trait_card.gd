@@ -68,6 +68,9 @@ func test_evolving_plays_the_burst_and_ends_with_the_trait_held() -> void:
 	var timer := screen.get_tree().create_timer(TraitCard.BURST_SECONDS + 0.1)
 	await timer.timeout
 	assert_true(not card.is_bursting(), "the burst ends")
+	var moment: Control = screen.get_node("EvolutionMoment")
+	moment.tap()
+	moment.tap()
 	assert_true(not evolve.visible, "no Evolve on a held trait")
 	assert_true(screen.get_node("%ShedButton").visible, "the card shows it held")
 	assert_true(card.all_text().contains(game.can_unlock("tusks")), card.all_text())

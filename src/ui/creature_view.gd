@@ -33,6 +33,9 @@ class Layer:
 		shapes.draw_on(self)
 
 
+## How bright the core shines: a modulate on each colour channel, 1 for its own colours.
+var core_light := 1.0
+
 var _layers: Array[Layer] = []
 var _body: Layer
 var _core: Layer
@@ -45,6 +48,8 @@ var _time := 0.0
 
 func _ready() -> void:
 	resized.connect(_fit)
+	visibility_changed.connect(_follow_visibility)
+	_follow_visibility()
 
 
 func show_form(form: RefCounted) -> void:
@@ -85,6 +90,11 @@ func _process(delta: float) -> void:
 	_move()
 
 
+## A hidden view, such as one on a closed sheet, runs no animation.
+func _follow_visibility() -> void:
+	set_process(is_visible_in_tree())
+
+
 func _layer(shapes: RefCounted, pivot: Vector2) -> Layer:
 	var layer := Layer.new()
 	layer.shapes = shapes.moved(-pivot)
@@ -113,4 +123,5 @@ func _move() -> void:
 	_body.scale = body_scale * _fit_scale
 	_front.scale = body_scale * _fit_scale
 	_core.scale = Vector2.ONE * (1.0 + PULSE * pulse) * _fit_scale
-	_core.modulate.a = 1.0 - PULSE_FADE * (1.0 - pulse) / 2.0
+	var alpha := 1.0 - PULSE_FADE * (1.0 - pulse) / 2.0
+	_core.modulate = Color(core_light, core_light, core_light, alpha)
