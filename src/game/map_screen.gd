@@ -228,7 +228,7 @@ func _ready() -> void:
 	add_child(_intro)
 	%IntroButton.pressed.connect(_toggle_cover.bind(_intro))
 	%BurgerButton.pressed.connect(_on_burger_pressed)
-	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
+	for entry: Button in [%HistoryButton, %IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
 	FullScreenSheet.keep_below(%ValuesPanel, _covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
@@ -290,13 +290,12 @@ func clock_runs() -> bool:
 	return not _intro.visible
 
 
-## The panels that cover the map below the top bar, one at a time.
+## The panels that cover the whole map, one at a time, their sheets below the top bar.
 func _covers() -> Array[Control]:
 	return [_history, _species_sheet, _voice_panel, _legend, _hints, _intro]
 
 
-## Before a cover opens: the action menu and any other cover close, since the bar's buttons
-## work while a cover is open.
+## Before a cover opens: the action menu and any other cover close.
 func _make_room_for_cover() -> void:
 	_target = -1
 	_show_selection()
@@ -533,7 +532,7 @@ func _on_burger_pressed() -> void:
 		_burger_menu.hide()
 		return
 	_make_room_for_cover()
-	MapGlass.place_beside(_burger_menu, %BurgerButton.get_global_rect(), get_global_rect())
+	MapGlass.place_beside(_burger_menu, %BurgerButton, %ValuesPanel, self)
 	_burger_menu.show()
 
 

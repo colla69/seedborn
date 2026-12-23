@@ -38,7 +38,7 @@ func test_the_clock_runs_while_history_is_open() -> void:
 func test_the_clock_runs_while_any_panel_or_the_menu_is_open() -> void:
 	var opened := {
 		"_history": "%HistoryButton",
-		"_species_sheet": "%TopBar/%StatsButton",
+		"_species_sheet": "%TopBar",
 		"_voice_panel": "%VoiceButton",
 		"_legend": "%LegendButton",
 		"_hints": "%HintButton",
@@ -46,7 +46,11 @@ func test_the_clock_runs_while_any_panel_or_the_menu_is_open() -> void:
 	}
 	for panel: String in opened:
 		var screen := _open_answered(GameState.new_game(42, true))
-		screen.get_node(opened[panel]).pressed.emit()
+		var opener: Control = screen.get_node(opened[panel])
+		if opener.has_signal("stats_pressed"):
+			opener.emit_signal("stats_pressed")
+		else:
+			(opener as Button).pressed.emit()
 		assert_true((screen.get(panel) as Control).visible, "%s is open" % panel)
 		assert_true(screen.clock_runs(), "the clock runs with %s open" % panel)
 		screen.free()
@@ -56,7 +60,7 @@ func test_the_clock_runs_while_a_tree_detail_panel_is_open() -> void:
 	var screen := _open_answered(GameState.new_game(42, true))
 	screen.get_node("%EvolveButton").pressed.emit()
 	var tree: Control = screen.shown_screen()
-	tree.get_node("%TopBar/%StatsButton").pressed.emit()
+	tree.get_node("%TopBar").stats_pressed.emit()
 	assert_true(tree.get("_species_sheet").visible, "the tree's Species sheet is open")
 	assert_true(screen.clock_runs(), "the clock runs")
 	screen.free()

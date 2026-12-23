@@ -90,7 +90,7 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"name": "species",
 			"scene": MapScreenScene,
 			"setup": on_game,
-			"after": _press.bind("%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
+			"after": _press.bind("%TopBar", FullScreenSheet.FADE_SECONDS)
 		},
 		{
 			"name": "map guide",
@@ -121,7 +121,7 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"name": "tree species",
 			"scene": TreeScreenScene,
 			"setup": on_game,
-			"after": _press.bind("%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
+			"after": _press.bind("%TopBar", FullScreenSheet.FADE_SECONDS)
 		},
 		{
 			"name": "globe of the game",
@@ -183,8 +183,10 @@ func _open_menu(screen: Control, game: RefCounted) -> void:
 	assert_true(screen.get_node("%ActionMenu").visible, "the action menu opens")
 
 
+## Presses button, or for the top bar sends stats_pressed, which a tap on its values sends.
 func _press(screen: Control, button: String, slide_seconds: float) -> void:
-	screen.get_node(button).pressed.emit()
+	var node: Node = screen.get_node(button)
+	node.emit_signal("stats_pressed" if node.has_signal("stats_pressed") else "pressed")
 	await screen.get_tree().create_timer(slide_seconds + 0.1).timeout
 
 
@@ -793,7 +795,7 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
+	await _press(screen, "%TopBar", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	var list := scroll.get_child(0)
 	assert_eq(list.get_child_count(), 10, "the picture, the description and eight stats")

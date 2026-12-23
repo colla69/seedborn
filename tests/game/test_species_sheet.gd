@@ -26,7 +26,7 @@ const SITUATION_WORDS := {
 
 func test_the_sheet_lists_the_eight_stats_in_order() -> void:
 	var screen := _open(GameState.new_game(42, true))
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	assert_true(sheet.visible, "the sheet opens")
 	assert_eq(sheet.shown_values().keys(), TraitStats.ids() as Array)
@@ -35,7 +35,7 @@ func test_the_sheet_lists_the_eight_stats_in_order() -> void:
 
 func test_each_stat_row_shows_its_icon_before_its_name() -> void:
 	var screen := _open(GameState.new_game(42, true))
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	for stat: Dictionary in TraitStats.all():
 		var row: Node = sheet.find_child(stat["id"], true, false)
@@ -49,7 +49,7 @@ func test_each_stat_row_shows_its_icon_before_its_name() -> void:
 func test_the_title_is_the_species_name() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	assert_true(not game.species_name.is_empty(), "the species has a name")
 	assert_eq(screen.get_node("SpeciesSheet").title().text, game.species_name)
 	screen.free()
@@ -69,7 +69,7 @@ func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
 	assert_true(game.unlock(unlocked), "unlocked")
 	var after: Dictionary = TraitStats.of(game.species_traits())
 	assert_true(after != before, "the trait changed a stat")
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	assert_eq(screen.get_node("SpeciesSheet").shown_values(), after)
 	screen.free()
 
@@ -78,7 +78,7 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var before := Lifespan.of_species(game)
 	assert_eq(sheet.description_text(), SpeciesDescription.of(game))
 	assert_true(
@@ -102,7 +102,7 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 	assert_true(not longer.is_empty(), "a trait raises toughness")
 	game.unlocked.append(longer)
 	sheet.close()
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var after := Lifespan.of_species(game)
 	assert_true(after > before, "%d after %d" % [after, before])
 	var lifespan := "live about %s years." % GameState.grouped(Lifespan.rounded(after))
@@ -113,7 +113,7 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 func test_the_picture_of_the_creature_comes_first() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var list: Node = screen.get_node("SpeciesSheet").find_child("StatList", true, false)
 	var picture: Control = list.get_child(0)
 	assert_eq(picture.name, &"Creature")
@@ -128,7 +128,7 @@ func test_after_an_evolution_the_sheet_shows_the_new_form() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var before := _shapes(sheet.find_child("Creature", true, false))
 	game.evolution_points = 1000
 	var unlocked := ""
@@ -138,7 +138,7 @@ func test_after_an_evolution_the_sheet_shows_the_new_form() -> void:
 			break
 	assert_true(game.unlock(unlocked), "unlocked %s" % unlocked)
 	sheet.close()
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var after := _shapes(sheet.find_child("Creature", true, false))
 	assert_true(after != before, "the trait changed the picture")
 	assert_eq(after, _shapes_of(game))
@@ -148,7 +148,7 @@ func test_after_an_evolution_the_sheet_shows_the_new_form() -> void:
 func test_a_closed_sheet_does_not_animate() -> void:
 	var screen := _open(GameState.new_game(42, true))
 	var sheet: Control = screen.get_node("SpeciesSheet")
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var picture: Control = sheet.find_child("Creature", true, false)
 	assert_true(picture.is_processing(), "the open sheet's creature moves")
 	sheet.close()
@@ -165,7 +165,7 @@ func test_the_clock_runs_while_the_sheet_is_open() -> void:
 	var screen := _open(game)
 	screen.get_node("%StayButton").pressed.emit()
 	(screen.get_node("%SpeedBar").get_node("Speed10Button") as Button).pressed.emit()
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	assert_true(screen.get_node("SpeciesSheet").visible, "the sheet is open")
 	assert_true(screen.clock_runs(), "the clock runs while the sheet is open")
 	screen.free()
@@ -212,7 +212,7 @@ func test_each_line_names_the_situations_where_the_stat_weighs_most() -> void:
 
 func test_each_row_shows_the_line_of_its_stat() -> void:
 	var screen := _open(GameState.new_game(42, true))
-	screen.get_node("%TopBar/%StatsButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	for stat: Dictionary in TraitStats.all():
 		var row: Node = sheet.find_child(stat["id"], true, false)

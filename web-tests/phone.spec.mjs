@@ -103,8 +103,11 @@ test("the zoom ends at the ball, and pinching in from there zooms in", async ({ 
   await page.screenshot({ path: info.outputPath("map-back.png") });
 });
 
-test("History opens the history panel and Close shuts it", async ({ page }, info) => {
+test("Book in the menu opens the history panel and Close shuts it", async ({ page }, info) => {
   await openGame(page);
+  // The book is the first entry of the menu, which the top button of the rail opens.
+  await tapButton(page, "BurgerButton");
+  await expect.poll(async () => "HistoryButton" in (await state(page)).buttons).toBe(true);
   await tapButton(page, "HistoryButton");
   const closeShown = async () => "HistoryCloseButton" in (await state(page)).buttons;
   await expect.poll(closeShown).toBe(true);
