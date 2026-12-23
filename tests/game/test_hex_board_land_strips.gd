@@ -86,7 +86,7 @@ func test_the_land_shows_again_without_being_built_again() -> void:
 	var cover := board._drawn
 	board.zoom_to(board.min_radius(), board.size / 2.0)
 	await _frame()
-	assert_true(not board._detail.visible,"the land hides far out")
+	assert_true(not board._detail.visible, "the land hides far out")
 	board.zoom_to(board.min_radius() * HexBoard.BEND_START * 0.98, board.size / 2.0)
 	await _frame()
 	await _frame()
