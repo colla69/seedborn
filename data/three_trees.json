@@ -1,0 +1,177 @@
+{
+  "trees": [
+    {
+      "id": "body",
+      "name": "Body",
+      "paths": [
+        {
+          "id": "hands",
+          "name": "Hands",
+          "traits": [
+            {"id": "strong_legs", "name": "Strong Legs", "up": "speed", "also": "strength", "down": "hardiness", "abilities": ["walk", "climb"]},
+            {"id": "knuckle_walk", "name": "Knuckle Walk", "up": "strength", "also": "toughness", "down": "speed", "abilities": []},
+            {"id": "upright_walk", "name": "Upright Walk", "up": "cunning", "also": "speed", "down": "stealth", "abilities": []},
+            {"id": "tool_hands", "name": "Tool Hands", "up": "cunning", "also": "strength", "down": "toughness", "abilities": []},
+            {"id": "giant_body", "name": "Giant Body", "up": "toughness", "also": "strength", "down": "stealth", "abilities": []}
+          ]
+        },
+        {
+          "id": "water_and_air",
+          "name": "Water and air",
+          "planet": {"liquid": {"in": ["water", "ammonia", "methane"]}},
+          "traits": [
+            {"id": "fins", "name": "Fins", "up": "speed", "also": "fertility", "down": "strength", "abilities": ["swim"], "planet": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}}},
+            {"id": "gliding_fins", "name": "Gliding Fins", "up": "speed", "also": "stealth", "down": "toughness", "abilities": ["walk", "glide"], "planet": {"atmosphere": {"min": 2}, "gravity": {"max": 3}}, "useless_in": ["deep_caves"]},
+            {"id": "sucker_arms", "name": "Sucker Arms", "up": "strength", "also": "stealth", "down": "speed", "abilities": ["walk", "climb"]},
+            {"id": "four_wings", "name": "Four Wings", "up": "speed", "also": "stealth", "down": "toughness", "abilities": ["fly_few"], "planet": {"atmosphere": {"min": 2}, "gravity": {"max": 3}}, "useless_in": ["deep_caves"]},
+            {"id": "sky_wings", "name": "Sky Wings", "up": "speed", "also": "strength", "down": "hardiness", "abilities": ["fly_far"], "planet": {"atmosphere": {"min": 3}, "gravity": {"max": 2}}, "useless_in": ["deep_caves"]}
+          ]
+        },
+        {
+          "id": "crawler",
+          "name": "Crawler",
+          "traits": [
+            {"id": "eight_legs", "name": "Eight Legs", "up": "stealth", "also": "speed", "down": "strength", "abilities": ["walk", "climb"]},
+            {"id": "pincers", "name": "Pincers", "up": "strength", "also": "toughness", "down": "speed", "abilities": []},
+            {"id": "quills", "name": "Quills", "up": "toughness", "also": "stealth", "down": "fertility", "abilities": []},
+            {"id": "sting_tail", "name": "Sting Tail", "up": "strength", "also": "cunning", "down": "fertility", "abilities": []},
+            {"id": "great_horns", "name": "Great Horns", "up": "strength", "also": "toughness", "down": "speed", "abilities": []}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "senses",
+      "name": "Senses",
+      "paths": [
+        {
+          "id": "sight",
+          "name": "Sight",
+          "useless_in": ["deep_caves"],
+          "traits": [
+            {"id": "big_eyes", "name": "Big Eyes", "up": "senses", "also": "cunning", "down": "toughness", "abilities": []},
+            {"id": "eight_eyes", "name": "Eight Eyes", "up": "senses", "also": "stealth", "down": "strength", "abilities": []},
+            {"id": "hawk_sight", "name": "Hawk Sight", "up": "senses", "also": "speed", "down": "hardiness", "abilities": []},
+            {"id": "third_eye", "name": "Third Eye", "up": "cunning", "also": "senses", "down": "toughness", "abilities": []},
+            {"id": "star_sight", "name": "Star Sight", "up": "cunning", "also": "senses", "down": "strength", "abilities": []}
+          ]
+        },
+        {
+          "id": "hearing",
+          "name": "Hearing",
+          "traits": [
+            {"id": "big_ears", "name": "Big Ears", "up": "senses", "also": "stealth", "down": "toughness", "abilities": ["dark"]},
+            {"id": "turning_ears", "name": "Turning Ears", "up": "stealth", "also": "senses", "down": "strength", "abilities": ["dark"]},
+            {"id": "sound_map", "name": "Sound Map", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark"]},
+            {"id": "deep_call", "name": "Deep Call", "up": "cunning", "also": "fertility", "down": "stealth", "abilities": ["dark"]},
+            {"id": "world_hearing", "name": "World Hearing", "up": "senses", "also": "cunning", "down": "hardiness", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "touch",
+          "name": "Touch",
+          "traits": [
+            {"id": "long_whiskers", "name": "Long Whiskers", "up": "stealth", "also": "senses", "down": "strength", "abilities": ["dark"]},
+            {"id": "long_feelers", "name": "Long Feelers", "up": "senses", "also": "fertility", "down": "toughness", "abilities": ["dark"]},
+            {"id": "smell_horn", "name": "Smell Horn", "up": "senses", "also": "strength", "down": "hardiness", "abilities": ["dark"]},
+            {"id": "spark_sense", "name": "Spark Sense", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark"]},
+            {"id": "mind_touch", "name": "Mind Touch", "up": "cunning", "also": "fertility", "down": "strength", "abilities": ["dark"]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metabolism",
+      "name": "Metabolism",
+      "paths": [
+        {
+          "id": "sun",
+          "name": "Sun",
+          "planet": {"light": {"min": 2}},
+          "useless_in": ["deep_caves"],
+          "traits": [
+            {"id": "sun_skin", "name": "Sun Skin", "up": "fertility", "also": "hardiness", "down": "strength", "abilities": ["light"]},
+            {"id": "leaf_skin", "name": "Leaf Skin", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["light", "frugal"]},
+            {"id": "sun_sail", "name": "Sun Sail", "up": "fertility", "also": "senses", "down": "speed", "abilities": ["light"]},
+            {"id": "light_store", "name": "Light Store", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["light", "frugal"]},
+            {"id": "star_blood", "name": "Star Blood", "up": "hardiness", "also": "strength", "down": "stealth", "abilities": ["light", "warm", "heatproof"]}
+          ]
+        },
+        {
+          "id": "hunter",
+          "name": "Hunter",
+          "traits": [
+            {"id": "hunter_gut", "name": "Hunter Gut", "up": "strength", "also": "speed", "down": "fertility", "abilities": []},
+            {"id": "big_jaws", "name": "Big Jaws", "up": "strength", "also": "fertility", "down": "hardiness", "abilities": []},
+            {"id": "blood_rush", "name": "Blood Rush", "up": "speed", "also": "strength", "down": "hardiness", "abilities": ["warm"]},
+            {"id": "glow_veins", "name": "Glow Veins", "up": "hardiness", "also": "toughness", "down": "stealth", "abilities": ["warm"]},
+            {"id": "eat_anything", "name": "Eat Anything", "up": "fertility", "also": "hardiness", "down": "speed", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "stores",
+          "name": "Stores",
+          "planet": {"liquid": {"in": ["none"]}},
+          "traits": [
+            {"id": "stone_gut", "name": "Stone Gut", "up": "hardiness", "also": "toughness", "down": "speed", "abilities": ["frugal"]},
+            {"id": "twin_humps", "name": "Twin Humps", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["frugal"]},
+            {"id": "brood_pouch", "name": "Brood Pouch", "up": "fertility", "also": "toughness", "down": "speed", "abilities": []},
+            {"id": "slow_burn", "name": "Slow Burn", "up": "hardiness", "also": "stealth", "down": "fertility", "abilities": ["frugal", "thin_air"]},
+            {"id": "ageless_blood", "name": "Ageless Blood", "up": "toughness", "also": "hardiness", "down": "fertility", "abilities": ["frugal"]}
+          ]
+        }
+      ]
+    }
+  ],
+  "answers": [
+    {"danger": "hunters", "tree": "body", "level": 1, "id": "hard_shell", "name": "Hard Shell", "up": "toughness", "abilities": []},
+    {"danger": "hunters", "tree": "body", "level": 2, "id": "spiked_shell", "name": "Spiked Shell", "up": "toughness", "abilities": []},
+    {"danger": "hunters", "tree": "senses", "level": 1, "id": "night_eyes", "name": "Night Eyes", "up": "senses", "abilities": ["dark"]},
+    {"danger": "hunters", "tree": "senses", "level": 2, "id": "echo_clicks", "name": "Echo Clicks", "up": "senses", "abilities": ["dark"]},
+    {"danger": "hunters", "tree": "metabolism", "level": 1, "id": "poison_bite", "name": "Poison Bite", "up": "strength", "abilities": []},
+    {"danger": "hunters", "tree": "metabolism", "level": 2, "id": "acid_spit", "name": "Acid Spit", "up": "strength", "abilities": []},
+    {"danger": "storm", "tree": "body", "level": 1, "id": "dust_plates", "name": "Dust Plates", "up": "toughness", "abilities": []},
+    {"danger": "storm", "tree": "body", "level": 2, "id": "storm_anchor", "name": "Storm Anchor", "up": "toughness", "abilities": []},
+    {"danger": "storm", "tree": "senses", "level": 1, "id": "storm_sense", "name": "Storm Sense", "up": "senses", "abilities": []},
+    {"danger": "storm", "tree": "senses", "level": 2, "id": "storm_eyes", "name": "Storm Eyes", "up": "senses", "abilities": []},
+    {"danger": "storm", "tree": "metabolism", "level": 1, "id": "dust_filter", "name": "Dust Filter", "up": "hardiness", "abilities": ["thin_air"]},
+    {"danger": "storm", "tree": "metabolism", "level": 2, "id": "held_breath", "name": "Held Breath", "up": "hardiness", "abilities": ["thin_air"]},
+    {"danger": "cold", "tree": "body", "level": 1, "id": "woolly_coat", "name": "Woolly Coat", "up": "toughness", "abilities": ["warm"]},
+    {"danger": "cold", "tree": "body", "level": 2, "id": "ever_fur", "name": "Ever Fur", "up": "toughness", "abilities": ["warm"]},
+    {"danger": "cold", "tree": "senses", "level": 1, "id": "heat_pits", "name": "Heat Pits", "up": "senses", "abilities": []},
+    {"danger": "cold", "tree": "senses", "level": 2, "id": "snow_sight", "name": "Snow Sight", "up": "senses", "abilities": []},
+    {"danger": "cold", "tree": "metabolism", "level": 1, "id": "hot_blood", "name": "Hot Blood", "up": "hardiness", "abilities": ["warm"]},
+    {"danger": "cold", "tree": "metabolism", "level": 2, "id": "lava_belly", "name": "Lava Belly", "up": "hardiness", "abilities": ["warm", "heatproof"]},
+    {"danger": "heat", "tree": "body", "level": 1, "id": "mirror_skin", "name": "Mirror Skin", "up": "toughness", "abilities": ["heatproof"]},
+    {"danger": "heat", "tree": "body", "level": 2, "id": "heat_shield", "name": "Heat Shield", "up": "toughness", "abilities": ["heatproof"]},
+    {"danger": "heat", "tree": "senses", "level": 1, "id": "cooling_ears", "name": "Cooling Ears", "up": "senses", "abilities": ["heatproof"]},
+    {"danger": "heat", "tree": "senses", "level": 2, "id": "shade_sense", "name": "Shade Sense", "up": "senses", "abilities": ["heatproof"]},
+    {"danger": "heat", "tree": "metabolism", "level": 1, "id": "water_store", "name": "Water Store", "up": "hardiness", "abilities": ["heatproof", "frugal"]},
+    {"danger": "heat", "tree": "metabolism", "level": 2, "id": "salt_blood", "name": "Salt Blood", "up": "hardiness", "abilities": ["heatproof", "frugal"]},
+    {"danger": "famine", "tree": "body", "level": 1, "id": "fat_tail", "name": "Fat Tail", "up": "toughness", "abilities": ["frugal"]},
+    {"danger": "famine", "tree": "body", "level": 2, "id": "store_tail", "name": "Store Tail", "up": "toughness", "abilities": ["frugal"]},
+    {"danger": "famine", "tree": "senses", "level": 1, "id": "trail_nose", "name": "Trail Nose", "up": "senses", "abilities": []},
+    {"danger": "famine", "tree": "senses", "level": 2, "id": "far_scent", "name": "Far Scent", "up": "senses", "abilities": []},
+    {"danger": "famine", "tree": "metabolism", "level": 1, "id": "long_sleep", "name": "Long Sleep", "up": "hardiness", "abilities": ["frugal"]},
+    {"danger": "famine", "tree": "metabolism", "level": 2, "id": "endless_store", "name": "Endless Store", "up": "hardiness", "abilities": ["frugal"]}
+  ],
+  "lands": [
+    {"biome": "plains", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": [], "danger": ""},
+    {"biome": "highlands", "reach": ["climb", "glide", "fly_few", "fly_far"], "live": ["warm", "thin_air"], "danger": "cold"},
+    {"biome": "dust_desert", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["frugal"], "danger": "famine"},
+    {"biome": "shallows", "reach": ["swim"], "live": [], "danger": ""},
+    {"biome": "open_sea", "reach": ["swim"], "live": [], "danger": ""},
+    {"biome": "ice_sheet", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["warm"], "danger": "cold"},
+    {"biome": "volcanic_vents", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["heatproof"], "danger": "heat"},
+    {"biome": "lava_field", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["heatproof"], "danger": "heat"},
+    {"biome": "deep_caves", "reach": ["climb"], "live": ["dark"], "danger": "hunters"},
+    {"biome": "crystal_spires", "reach": ["climb", "glide", "fly_few", "fly_far"], "live": ["heatproof", "light"], "danger": "heat"}
+  ],
+  "dangers": [
+    {"id": "hunters", "events": []},
+    {"id": "storm", "events": ["dust_storm", "quake"]},
+    {"id": "cold", "events": ["ice_age", "methane_rain"]},
+    {"id": "heat", "events": ["volcano", "solar_flare", "radiation_storm"]},
+    {"id": "famine", "events": ["drought"]}
+  ]
+}
