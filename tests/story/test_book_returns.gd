@@ -306,7 +306,7 @@ static func _book_data() -> Dictionary:
 ## of them there" to "they were still there".
 func test_a_return_past_the_last_return_line_is_still_told() -> void:
 	var data := _book_data()
-	var lines := Book._Lines.new(SeedRng.new(1))
+	var lines := Book.BookLines.new(SeedRng.new(1))
 	var entry := TestBookStory._spread_into_open_sea(3, true)
 	var count: int = data["returns"]["spread"].size()
 	for _return: int in count + 1:
