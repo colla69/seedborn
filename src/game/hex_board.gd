@@ -542,6 +542,8 @@ func clear_middle() -> Vector2:
 ## Glides the view, north up, to the region where most of the species lives, close enough
 ## to show the numbers. The selection stays.
 func find_species() -> void:
+	# The roll pans, and a pan would stop the glide.
+	_gestures.stop_roll()
 	var home := FindSpeciesButton.home_of(_to)
 	if home < 0:
 		return

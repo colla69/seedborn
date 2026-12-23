@@ -69,6 +69,43 @@ func test_from_far_out_the_find_zooms_in_until_the_numbers_show() -> void:
 	board.free()
 
 
+## The roll after a flick pans, and a pan stops the glide: find_species() stops the roll.
+func test_a_find_during_a_roll_ends_with_the_home_region_in_the_middle() -> void:
+	var map := RegionMap.new()
+	for id: int in RegionMap.columns * RegionMap.rows:
+		map.regions.append({"id": id, "biome": "ocean"})
+	var board: Control = HexBoard.new()
+	board.setup(map, 42)
+	board.size = Vector2(300, 700)
+	var home := RegionMap.columns + 4
+	board.show_populations({2: 5, home: 9}, false)
+	_flick(board)
+	board.find_species()
+	for frame: int in 60:
+		board._process(1.0 / 60.0)
+	assert_eq(board.region_at(board.size / 2.0), home)
+	board.free()
+
+
+## A finger drags 50 px a frame for six frames and lifts while it moves.
+func _flick(board: Control) -> void:
+	var at := Vector2(150, 350)
+	var press := InputEventScreenTouch.new()
+	press.position = at
+	press.pressed = true
+	board._gui_input(press)
+	for frame: int in 6:
+		var drag := InputEventScreenDrag.new()
+		at += Vector2(50, 0)
+		drag.position = at
+		drag.relative = Vector2(50, 0)
+		board._gui_input(drag)
+		board._process(1.0 / 60.0)
+	var lift := InputEventScreenTouch.new()
+	lift.position = at
+	board._gui_input(lift)
+
+
 func test_a_drag_during_the_glide_stops_it_where_it_is() -> void:
 	var phone: SubViewport = await _open(GameState.new_game(42, true))
 	var board: Control = Phone.screen_of(phone).get_node("%Board")
