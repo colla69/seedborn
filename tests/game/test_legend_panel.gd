@@ -47,7 +47,10 @@ func test_every_mark_the_board_draws_has_a_row_in_the_board_color() -> void:
 		assert_true(not _text(row, "Title").is_empty(), "%s has no title" % mark["id"])
 		assert_true(not _text(row, "Line").is_empty(), "%s has no line" % mark["id"])
 		for field: String in mark["swatch"]:
-			assert_eq(row.get_child(0).get(field), mark["swatch"][field], mark["id"] + " " + field)
+			var expected: Variant = mark["swatch"][field]
+			if expected is Color:
+				expected = HexBoard.tinted(expected)
+			assert_eq(row.get_child(0).get(field), expected, mark["id"] + " " + field)
 	assert_true(panel.find_child("Mark_Rival", true, false) != null, "the generic rival row")
 	panel.free()
 
@@ -83,7 +86,8 @@ func test_each_rival_of_the_game_has_a_row_with_its_name_in_its_color() -> void:
 			continue
 		assert_eq(_text(row, "Title"), game_rivals[index]["name"])
 		assert_eq(row.get_child(0).circle, HexBoard.RIVAL_COLORS[index], "rival %d" % index)
-		assert_eq(row.get_child(0).circle_edge, HexBoard.RIVAL_EDGE_COLOR)
+		var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
+		assert_eq(row.get_child(0).circle_edge, edge, "in the planet's background")
 	screen.free()
 
 

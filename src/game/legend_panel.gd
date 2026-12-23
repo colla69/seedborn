@@ -147,7 +147,8 @@ func _add_mark(row_name: String, title: String, line: String, swatch_fields: Dic
 	var swatch := Swatch.new()
 	swatch.ground = _ground
 	for field: String in swatch_fields:
-		swatch.set(field, swatch_fields[field])
+		var value: Variant = swatch_fields[field]
+		swatch.set(field, HexBoard.tinted(value) if value is Color else value)
 	_add_row(row_name, swatch, title, line)
 
 
@@ -244,7 +245,8 @@ class Swatch:
 		if badge.a > 0.0:
 			var badge_center := center - Vector2(0, radius * HexBoard.PREDATOR_LIFT)
 			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
-			HexBoard.draw_ringed(self, badge_center, half.x, badge, HexBoard.RIVAL_EDGE_COLOR)
+			var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
+			HexBoard.draw_ringed(self, badge_center, half.x, badge, edge)
 			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
 		if icon != null:
 			var icon_center := center + Vector2(0, radius * HexBoard.PREDATOR_LIFT)
@@ -271,10 +273,10 @@ class Swatch:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
 		var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.5
 		var font_size := roundi(HexBoard.NUMBER_SIZE * 0.6)
-		HexBoard.draw_ringed(self, center - shift, circle_radius, circle, HexBoard.POPULATION_RING)
-		HexBoard.draw_ringed(
-			self, center + shift, circle_radius, side_circle, HexBoard.RIVAL_EDGE_COLOR
-		)
+		var ring := HexBoard.tinted(HexBoard.POPULATION_RING)
+		var edge := HexBoard.tinted(HexBoard.RIVAL_EDGE_COLOR)
+		HexBoard.draw_ringed(self, center - shift, circle_radius, circle, ring)
+		HexBoard.draw_ringed(self, center + shift, circle_radius, side_circle, edge)
 		_draw_number(center - shift, font_size)
 		_draw_number(center + shift, font_size)
 
