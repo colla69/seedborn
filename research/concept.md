@@ -1020,6 +1020,9 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   - Everything else is earned. The first Senses trait gives it eyes or feelers, the first
     Body trait fins or a shell, and the first Metabolism trait changes the core and the
     belly. A species with no Senses trait stays without eyes.
+  - Having no eyes is a normal way to evolve (decided 23 Dec 2026). A Senses trait that is
+    not an eye, such as whiskers or a horn, gives no eye on the side. Its own part must be
+    big and bold enough to see at first glance, from tier 1.
   - The core stays as a faint glow in the chest up to tier 5.
 
 - **The starting drop decides the body plan,** so two species with the same traits still look
