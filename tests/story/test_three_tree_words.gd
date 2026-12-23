@@ -211,7 +211,9 @@ func test_every_line_has_three_variants_with_text_and_spoken() -> void:
 	for line: String in PLAIN_LINES:
 		_assert_three_variants(ThreeTreeWords.variants(line), line)
 	for danger: String in DANGERS:
-		_assert_three_variants(ThreeTreeWords.variants("danger_came", danger), "danger_came " + danger)
+		_assert_three_variants(
+			ThreeTreeWords.variants("danger_came", danger), "danger_came " + danger
+		)
 	for danger: String in HARDSHIP_DANGERS:
 		_assert_three_variants(
 			ThreeTreeWords.variants("arrived_harsh", danger), "arrived_harsh " + danger
@@ -239,7 +241,9 @@ func _assert_three_variants(variants: Array[Dictionary], label: String) -> void:
 	for variant: Dictionary in variants:
 		for key: String in ["text", "spoken"]:
 			var value: Variant = variant.get(key, "")
-			assert_true(value is String and not (value as String).is_empty(), "%s %s" % [label, key])
+			assert_true(
+				value is String and not (value as String).is_empty(), "%s %s" % [label, key]
+			)
 
 
 func _all_names() -> Array[String]:
