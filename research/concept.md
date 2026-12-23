@@ -869,12 +869,20 @@ way a species split into kin (14 Dec 2026; the groups below take its place), one
 - **The planet decides what can grow.** Some traits need the right planet, such as no wings
   in thin air or strong gravity. A trait that cannot grow here says why. At least one trait
   can always grow at the next step.
-- **The seed deals the paths** (decided 24 Dec 2026: the owner does not want the same paths in
-  every game). Each tree has a pool of paths. The seed deals three of them to a species and
-  the order they stand in, which decides who can cross to whom. Each rival gets its own
-  deal. The nine paths below are the first ones in the pools. While a pool holds only three,
-  the deal changes only their order, so the three trees become the normal game only when
-  every pool holds more.
+- **The planet and the seed deal the paths** (decided 24 Dec 2026: the owner does not want the
+  same paths in every game, and wants them tied to what makes the planet special). Each tree
+  has a pool of paths. Six of the 36 paths grow anywhere: Hands, Crawler, Sight, Hearing,
+  Touch and Hunter. The others need something of the
+  planet: its gravity, air, light, temperature, radiation, sea or rock (see "The paths of the
+  planets").
+  - A species gets three paths per tree: first two drawn from those that need this planet, then
+    a third drawn from all others that fit. When fewer than two need this planet, the paths
+    that grow anywhere fill up.
+  - The seed also draws the order they stand in, which decides who can cross to whom.
+  - Each rival gets its own deal.
+  - When no step is open on the path or beside it, the path on the far side opens too, so a
+    species never gets stuck.
+  - The three trees become the normal game only when all 36 paths are in it.
 
 ### Groups and dangers
 
@@ -942,9 +950,9 @@ they do not make a species at home there.
 - **Water between lands:** Gliding Fins cross one hex of it, Four Wings up to three, Sky
   Wings any distance. When the species loses its wings, the groups across the sea live on,
   and nobody new crosses.
-- **A trait can be useless in a land.** In the Deep Caves the Sun path, the Sight path and
-  all wings change no stat and give no ability.
-- **A test walks every path** of every tree on every kind of planet. It fails when a species
+- **A trait can be useless in a land.** In the Deep Caves the Sun, Sight and Prism paths
+  and all wings change no stat and give no ability.
+- **A test walks every path** of every tree on every kind of planet, in every deal. It fails when a species
   has no next step, when a harsh land has no branch that lets a group stay, or when a flyer
   is stopped by land.
 
@@ -1015,7 +1023,193 @@ seeds before they are settled. Below, "raises" and "lowers" name the stats.
 | Stores | 4 | Slow Burn | Lives on little | Hardiness, Stealth / Fertility | lives on little, stands thin air |
 | Stores | 5 | Ageless Blood | Hardly grows old | Toughness, Hardiness / Fertility | lives on little |
 
-**Answers**
+### The paths of the planets
+
+Decided on 24 Dec 2026. These paths join the nine above. A path is dealt only on a planet that
+meets its need. Levels go from 0 to 4. Of the nine above, Water and air needs a sea of water,
+ammonia or methane, Sun needs light of at least 2, and Stores needs a planet with no sea.
+
+| Tree | Path | Needs | Step 1 | Step 5 |
+|---|---|---|---|---|
+| Body | Drifter | gravity at most 1 | Float Bladder | Living Island |
+| Body | Crust | gravity at least 3 | Low Legs | Living Rock |
+| Body | Regrower | radiation at least 3 | Quick Skin | Endless Body |
+| Body | Slider | temperature at most 1 | Belly Slide | Ice Breaker |
+| Body | Skimmer | a sea of methane | Thin Legs | Sea Strider |
+| Body | Lava swimmer | a sea of molten rock | Slag Fins | Lava Whale |
+| Body | Digger | no sea | Digging Claws | Great Burrower |
+| Body | Shards | crystal in the rock | Shard Feet | Facet Body |
+| Body | Roots | carbon in the rock | Clinging Roots | Walking Tree |
+| Body | Weaver | silicon in the rock | Glass Threads | Great Web |
+| Senses | Tremor | gravity at least 3 | Listening Feet | Land Feeler |
+| Senses | Scent | atmosphere at least 3 | Wide Nostrils | Weather Nose |
+| Senses | Glow | light at most 1 | Glow Spots | Light Speech |
+| Senses | Prism | light at least 3 | Shaded Eyes | Light Weaver |
+| Senses | Swarm | temperature at most 1 | Soft Hum | One Mind |
+| Senses | Heat sight | temperature at least 3 | Warm Spots | Stone Sight |
+| Senses | Current | any sea, lava too | Flow Line | Sea Reader |
+| Senses | Compass | iron in the rock | Iron Nose | Field Sight |
+| Metabolism | Breath | atmosphere at most 1 | Big Lungs | Breathless |
+| Metabolism | Rot | light at most 1 | Rot Gut | Fungus Garden |
+| Metabolism | Ray eater | radiation at least 3 | Ray Skin | Inner Sun |
+| Metabolism | Frost | temperature at most 1 | Slow Blood | Frozen Sleep |
+| Metabolism | Ember | temperature at least 3 | Warm Belly | Fire Breath |
+| Metabolism | Sieve | a sea of water | Sieve Mouth | Swarm Gulp |
+| Metabolism | Bitter blood | a sea of ammonia | Bitter Blood | Burning Sweat |
+| Metabolism | Spark | copper in the rock | Copper Blood | Living Lightning |
+| Metabolism | Brew | sulphur in the rock | Yellow Gut | Acid Heart |
+
+**Body, paths of the planets**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Drifter | 1 | Float Bladder | Bobs over the ground | Speed, Stealth / Strength | walk, glide |
+| Drifter | 2 | Trailing Threads | Fishes from above | Stealth, Strength / Toughness | glide |
+| Drifter | 3 | Wind Sail | Rides the wind | Speed, Senses / Toughness | fly a few hexes |
+| Drifter | 4 | Cloud Body | Looks like a cloud | Stealth, Hardiness / Strength | fly a few hexes |
+| Drifter | 5 | Living Island | Carries its young on its back | Fertility, Toughness / Speed | fly a few hexes |
+| Crust | 1 | Low Legs | Stands firm on short legs | Toughness, Strength / Speed | walk, climb |
+| Crust | 2 | Thick Plates | Shrugs off bites | Toughness, Hardiness / Stealth | – |
+| Crust | 3 | Ram Head | Breaks what is in its way | Strength, Toughness / Senses | – |
+| Crust | 4 | Rolling Shell | Rolls down on its enemies | Speed, Toughness / Cunning | – |
+| Crust | 5 | Living Rock | Nothing can move it | Toughness, Stealth / Fertility | stands heat |
+| Regrower | 1 | Quick Skin | Its wounds close fast | Toughness, Speed / Senses | walk, climb |
+| Regrower | 2 | Spare Limbs | Has one leg too many | Speed, Strength / Stealth | – |
+| Regrower | 3 | Lost Tail | Leaves its tail to the hunter | Stealth, Speed / Strength | – |
+| Regrower | 4 | Twin Heads | One sleeps, one watches | Cunning, Senses / Speed | – |
+| Regrower | 5 | Endless Body | Grows back from one piece | Toughness, Fertility / Cunning | – |
+| Slider | 1 | Belly Slide | Slides on its belly | Speed, Toughness / Cunning | walk, climb |
+| Slider | 2 | Ice Hooks | Never slips | Strength, Speed / Fertility | – |
+| Slider | 3 | Snow Paddles | Digs and swims through snow | Speed, Stealth / Strength | swim |
+| Slider | 4 | Long Tusks | Opens the ice | Strength, Senses / Stealth | – |
+| Slider | 5 | Ice Breaker | Goes straight through | Strength, Toughness / Stealth | stays warm |
+| Skimmer | 1 | Thin Legs | Stands on the oily sea | Speed, Stealth / Strength | walk, swim |
+| Skimmer | 2 | Oil Feet | Leaves no ripple | Stealth, Speed / Toughness | swim |
+| Skimmer | 3 | Stilt Legs | Looks over everything | Senses, Speed / Stealth | swim |
+| Skimmer | 4 | Skate Fins | Glides over the sea | Speed, Strength / Hardiness | swim, glide |
+| Skimmer | 5 | Sea Strider | Walks from shore to shore | Speed, Toughness / Stealth | swim, glide |
+| Lava swimmer | 1 | Slag Fins | Paddles through lava | Toughness, Speed / Senses | swim, stands heat |
+| Lava swimmer | 2 | Crust Feet | Climbs out and cools down | Strength, Speed / Stealth | walk, climb, stands heat |
+| Lava swimmer | 3 | Fire Mane | Trails flames behind it | Strength, Fertility / Stealth | stands heat |
+| Lava swimmer | 4 | Glass Hide | Wears what the lava left | Toughness, Stealth / Speed | stands heat |
+| Lava swimmer | 5 | Lava Whale | The fire sea carries it | Toughness, Fertility / Speed | swim, stands heat |
+| Digger | 1 | Digging Claws | Digs for water | Strength, Hardiness / Speed | walk, climb |
+| Digger | 2 | Drill Nose | Goes down head first | Strength, Senses / Fertility | finds its way in the dark |
+| Digger | 3 | Ring Body | Squeezes through the ground | Stealth, Speed / Senses | finds its way in the dark |
+| Digger | 4 | Tunnel Builder | Raises its young below | Fertility, Cunning / Speed | finds its way in the dark |
+| Digger | 5 | Great Burrower | The ground moves with it | Toughness, Strength / Senses | finds its way in the dark |
+| Shards | 1 | Shard Feet | Holds on to smooth stone | Toughness, Speed / Fertility | walk, climb |
+| Shards | 2 | Crystal Spikes | Hurts to touch | Strength, Toughness / Stealth | – |
+| Shards | 3 | Clear Skin | Can hardly be seen | Stealth, Senses / Strength | – |
+| Shards | 4 | Ringing Plates | Rings when danger is near | Senses, Toughness / Stealth | – |
+| Shards | 5 | Facet Body | Throws the light back | Toughness, Cunning / Fertility | stands heat |
+| Roots | 1 | Clinging Roots | Holds on to any slope | Toughness, Hardiness / Speed | walk, climb |
+| Roots | 2 | Bark Hide | Looks like an old stump | Toughness, Stealth / Speed | – |
+| Roots | 3 | Branch Arms | Reaches high and far | Strength, Senses / Speed | – |
+| Roots | 4 | Seed Pods | Throws its young far away | Fertility, Speed / Stealth | – |
+| Roots | 5 | Walking Tree | A forest that moves | Hardiness, Fertility / Speed | lives on little |
+| Weaver | 1 | Glass Threads | Climbs on its own thread | Speed, Cunning / Toughness | walk, climb |
+| Weaver | 2 | Trip Lines | Knows who touched them | Cunning, Senses / Strength | – |
+| Weaver | 3 | Snare Net | Lets the food come to it | Cunning, Strength / Speed | – |
+| Weaver | 4 | Thread Wings | Flies on a sheet of threads | Speed, Stealth / Toughness | glide |
+| Weaver | 5 | Great Web | Lives in what it wove | Cunning, Toughness / Speed | glide |
+
+**Senses, paths of the planets**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Tremor | 1 | Listening Feet | Feels steps in the ground | Senses, Toughness / Speed | finds its way in the dark |
+| Tremor | 2 | Drum Belly | Answers with a thump | Senses, Fertility / Stealth | finds its way in the dark |
+| Tremor | 3 | Ground Map | Knows the land by its echo | Senses, Cunning / Speed | finds its way in the dark |
+| Tremor | 4 | Step Reader | Knows who is coming | Cunning, Stealth / Fertility | finds its way in the dark |
+| Tremor | 5 | Land Feeler | Feels the whole land at once | Senses, Hardiness / Speed | finds its way in the dark |
+| Scent | 1 | Wide Nostrils | Tastes the wind | Senses, Speed / Toughness | finds its way in the dark |
+| Scent | 2 | Forked Tongue | Knows where a smell comes from | Senses, Stealth / Strength | finds its way in the dark |
+| Scent | 3 | Scent Trail | Marks the way home | Fertility, Cunning / Stealth | finds its way in the dark |
+| Scent | 4 | Scent Mask | Smells like nothing at all | Stealth, Cunning / Strength | finds its way in the dark |
+| Scent | 5 | Weather Nose | Smells tomorrow's storm | Cunning, Hardiness / Strength | finds its way in the dark |
+| Glow | 1 | Glow Spots | Makes a little light | Senses, Fertility / Stealth | finds its way in the dark |
+| Glow | 2 | Lure Lamp | Lets the food come closer | Cunning, Strength / Speed | finds its way in the dark |
+| Glow | 3 | Light Beam | Lights up what it looks at | Senses, Speed / Stealth | finds its way in the dark |
+| Glow | 4 | Flash Burst | Blinds a hunter | Stealth, Toughness / Fertility | finds its way in the dark |
+| Glow | 5 | Light Speech | Talks in light | Cunning, Fertility / Stealth | finds its way in the dark |
+| Prism | 1 | Shaded Eyes | Sees through the glare | Senses, Hardiness / Stealth | – |
+| Prism | 2 | Prism Eyes | Sees more colours | Senses, Cunning / Toughness | – |
+| Prism | 3 | Bent Sight | Sees around corners | Senses, Stealth / Strength | – |
+| Prism | 4 | Mirror Eyes | Dazzles who looks at it | Stealth, Senses / Fertility | – |
+| Prism | 5 | Light Weaver | Paints pictures in the air | Cunning, Stealth / Toughness | – |
+| Swarm | 1 | Soft Hum | Hums to its own kind | Fertility, Senses / Stealth | – |
+| Swarm | 2 | Huddle Call | Calls all to one warm heap | Fertility, Toughness / Speed | stays warm |
+| Swarm | 3 | Shared Alarm | One sees it, all know it | Senses, Fertility / Strength | stays warm |
+| Swarm | 4 | Joined Feelers | Passes on what it learned | Cunning, Senses / Toughness | stays warm |
+| Swarm | 5 | One Mind | Many bodies, one thought | Cunning, Fertility / Stealth | stays warm |
+| Heat sight | 1 | Warm Spots | Feels warmth on its face | Senses, Strength / Hardiness | finds its way in the dark |
+| Heat sight | 2 | Heat Eyes | Sees who is warm | Senses, Stealth / Toughness | finds its way in the dark |
+| Heat sight | 3 | Track Sight | Sees where feet have been | Cunning, Senses / Fertility | finds its way in the dark |
+| Heat sight | 4 | Ember Sight | Sees the fire in the rock | Senses, Hardiness / Stealth | finds its way in the dark, stands heat |
+| Heat sight | 5 | Stone Sight | Sees through stone | Senses, Cunning / Fertility | finds its way in the dark, stands heat |
+| Current | 1 | Flow Line | Feels the flow on its sides | Senses, Speed / Toughness | finds its way in the dark |
+| Current | 2 | Ripple Sense | Feels who swims where | Senses, Stealth / Strength | finds its way in the dark |
+| Current | 3 | Tide Clock | Knows when the sea turns | Cunning, Hardiness / Strength | finds its way in the dark |
+| Current | 4 | Deep Ear | Hears the bottom of the sea | Senses, Fertility / Speed | finds its way in the dark |
+| Current | 5 | Sea Reader | Reads the whole sea | Cunning, Senses / Strength | finds its way in the dark |
+| Compass | 1 | Iron Nose | Feels where north is | Senses, Hardiness / Stealth | finds its way in the dark |
+| Compass | 2 | Rust Whorls | Feels iron in the ground | Senses, Toughness / Speed | finds its way in the dark |
+| Compass | 3 | Path Memory | Never gets lost | Cunning, Speed / Fertility | finds its way in the dark |
+| Compass | 4 | Pull Sense | Feels bodies move nearby | Senses, Stealth / Strength | finds its way in the dark |
+| Compass | 5 | Field Sight | Sees the lines around the world | Cunning, Senses / Toughness | finds its way in the dark |
+
+**Metabolism, paths of the planets**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Breath | 1 | Big Lungs | Needs few breaths | Hardiness, Speed / Stealth | stands thin air |
+| Breath | 2 | Air Sacs | Carries air along | Hardiness, Toughness / Strength | stands thin air |
+| Breath | 3 | Breathing Skin | Breathes all over | Speed, Hardiness / Toughness | stands thin air |
+| Breath | 4 | Air Garden | Grows its own air | Fertility, Hardiness / Strength | stands thin air |
+| Breath | 5 | Breathless | Lives without air | Hardiness, Stealth / Fertility | stands thin air, lives on little |
+| Rot | 1 | Rot Gut | Eats what is dead | Hardiness, Stealth / Speed | lives on little |
+| Rot | 2 | Mould Skin | Wears a soft green fur | Stealth, Hardiness / Senses | lives on little |
+| Rot | 3 | Spore Cloud | Hides in its own dust | Stealth, Fertility / Strength | – |
+| Rot | 4 | Root Threads | Feeds through the ground | Fertility, Hardiness / Speed | lives on little |
+| Rot | 5 | Fungus Garden | Grows food on its back | Fertility, Toughness / Speed | lives on little |
+| Ray eater | 1 | Ray Skin | Feeds on the rays | Hardiness, Toughness / Fertility | eats light |
+| Ray eater | 2 | Dark Coat | Drinks in every ray | Hardiness, Stealth / Speed | eats light |
+| Ray eater | 3 | Ray Sacs | Saves rays for bad days | Hardiness, Fertility / Stealth | eats light, lives on little |
+| Ray eater | 4 | Burning Touch | Nobody holds it for long | Strength, Toughness / Fertility | eats light, stays warm |
+| Ray eater | 5 | Inner Sun | Glows with all it has eaten | Strength, Hardiness / Stealth | eats light, stays warm, stands heat |
+| Frost | 1 | Slow Blood | Hardly feels the cold | Hardiness, Stealth / Speed | stays warm |
+| Frost | 2 | Frost Crystals | Wears the frost as armour | Toughness, Hardiness / Fertility | stays warm |
+| Frost | 3 | Cold Breath | Freezes its prey | Strength, Stealth / Speed | stays warm |
+| Frost | 4 | Ice Heart | Rests between two beats | Hardiness, Toughness / Speed | stays warm, lives on little |
+| Frost | 5 | Frozen Sleep | Freezes and wakes again | Hardiness, Fertility / Speed | stays warm, lives on little |
+| Ember | 1 | Warm Belly | Keeps a coal inside | Hardiness, Strength / Stealth | stays warm, stands heat |
+| Ember | 2 | Smoke Vents | Lets the heat out | Hardiness, Stealth / Senses | stands heat |
+| Ember | 3 | Ash Coat | Hides in grey dust | Stealth, Toughness / Speed | stands heat |
+| Ember | 4 | Fire Glands | Spits sparks | Strength, Speed / Fertility | stands heat |
+| Ember | 5 | Fire Breath | Breathes fire | Strength, Cunning / Stealth | stays warm, stands heat |
+| Sieve | 1 | Sieve Mouth | Strains tiny food | Fertility, Hardiness / Strength | lives on little |
+| Sieve | 2 | Comb Gills | Eats while it breathes | Hardiness, Speed / Toughness | lives on little |
+| Sieve | 3 | Throat Pouch | Gulps a whole pond | Fertility, Strength / Speed | – |
+| Sieve | 4 | Food Net | Spreads a net of slime | Cunning, Fertility / Speed | lives on little |
+| Sieve | 5 | Swarm Gulp | Swallows whole swarms | Fertility, Toughness / Stealth | lives on little |
+| Bitter blood | 1 | Bitter Blood | Drinks the stinging sea | Hardiness, Toughness / Fertility | stays warm |
+| Bitter blood | 2 | Salt Beads | Sweats out the sting | Toughness, Hardiness / Stealth | stays warm |
+| Bitter blood | 3 | Sting Mist | Its breath keeps others away | Stealth, Toughness / Speed | stays warm |
+| Bitter blood | 4 | Bitter Milk | Feeds its young the sting | Fertility, Hardiness / Speed | stays warm |
+| Bitter blood | 5 | Burning Sweat | Nobody bites it twice | Toughness, Strength / Fertility | stays warm, lives on little |
+| Spark | 1 | Copper Blood | Tingles to the touch | Speed, Hardiness / Toughness | – |
+| Spark | 2 | Shock Skin | Gives small shocks | Toughness, Speed / Fertility | – |
+| Spark | 3 | Charge Coils | Saves its shocks up | Strength, Hardiness / Stealth | stays warm |
+| Spark | 4 | Arc Spines | Sparks jump between its spines | Strength, Toughness / Stealth | stays warm |
+| Spark | 5 | Living Lightning | Strikes and is gone | Speed, Strength / Hardiness | stays warm |
+| Brew | 1 | Yellow Gut | Eats yellow stone | Hardiness, Strength / Senses | stands heat |
+| Brew | 2 | Gas Bladder | Leaves a stink behind | Stealth, Hardiness / Cunning | stands heat |
+| Brew | 3 | Boiling Belly | Cooks what it swallows | Strength, Fertility / Stealth | stays warm, stands heat |
+| Brew | 4 | Etched Teeth | Bites through rock | Strength, Hardiness / Speed | stands heat, lives on little |
+| Brew | 5 | Acid Heart | Even its blood fights back | Toughness, Strength / Fertility | stays warm, stands heat |
+
+### The answers
 
 | Danger | Tree | Level 1 | Level 2 | Raises | Abilities at level 1 | Abilities at level 2 |
 |---|---|---|---|---|---|---|
@@ -1158,7 +1352,7 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
 ## Chapter 2: civilization
 
 Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
-- **The Spark of Mind opens it.** A capstone trait at the top of the chapter 1 tree,
+- **The Spark of Mind opens it.** A capstone trait of chapter 1,
   the Spark of Mind, needs keen senses and hands or a tree grown to its top (23 Dec 2026,
   see "Evolution: three trees"). Evolving it opens
   chapter 2, so the player chooses when, and evolution stays the way in. This answers
@@ -1200,7 +1394,7 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
 - **Peoples from one seed meet as kin** (decided 12 Dec 2026). This answers "how peoples
   from one seed meet" (raised 12 Dec 2026).
   - Kinship sets the mood: the more traits two peoples' bodies share, the friendlier they
-    start. Their history counts too: kin that fought over hexes in chapter 1 start wary.
+    start. Groups whose answers to dangers differ most start wary.
   - The first meeting is a choice card with named answers, such as *Welcome them*, *Keep
     apart* or *Drive them out*, and the narrator tells it. There is no diplomacy screen.
   - What follows uses rules the game already has. Ideas cross a border only when the
@@ -1255,7 +1449,7 @@ Based on the market research in [market-research.md](market-research.md):
 ## Open questions
 
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
-  is decided, and how long apart a population must live before it splits.
+  is decided, and how the groups that become peoples in chapter 2 are chosen.
 - How do war, rivals and the endgame work in chapter 3?
 - Which text-to-speech service and which voice? The Claude app's voice reportedly comes
   from ElevenLabs. The owner picks the voice by ear. Raised on 29 Nov 2026.
