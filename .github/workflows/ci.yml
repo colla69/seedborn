@@ -26,12 +26,13 @@ jobs:
   # from the largest to the smallest, because larger files tend to run longer. A new test file is
   # picked up by itself.
   tests:
+    name: suite part ${{ matrix.part }}/3
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -39,7 +40,7 @@ jobs:
           path: ~/.cache/seedborn/godot
           key: godot-${{ hashFiles('scripts/godot.sh') }}
       - run: |
-          mapfile -t files < <(find tests -name 'test_*.gd' -printf '%s %p\n' | LC_ALL=C sort -k1,1nr -k2 | awk 'NR % 3 == ${{ matrix.part }} { print $2 }')
+          mapfile -t files < <(find tests -name 'test_*.gd' -printf '%s %p\n' | LC_ALL=C sort -k1,1nr -k2 | awk 'NR % 3 == ${{ matrix.part }} - 1 { print $2 }')
           # With no file given, test.sh would run the whole suite.
           (( ${#files[@]} > 0 ))
           ./scripts/test.sh "${files[@]}"
