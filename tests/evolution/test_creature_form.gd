@@ -54,7 +54,8 @@ func test_each_trait_gives_one_part_but_the_origin_and_the_spark() -> void:
 		"tier": 4,
 		"part": "watching_shell",
 		"material": "stone",
-		"fusion": true
+		"fusion": true,
+		"after": ["made_up_fins", "glow_eyes"],
 	}
 	var form := CreatureForm.of(SEED, planet, [origin, SENSE, BODY, fusion, spark])
 	assert_eq(
@@ -75,10 +76,12 @@ func test_each_trait_gives_one_part_but_the_origin_and_the_spark() -> void:
 			"tier": 1,
 			"part": "fins",
 			"material": "frost",
-			"fusion": false
+			"fusion": false,
+			"after": [],
 		}
 	)
 	assert_true(form.parts[2]["fusion"], "fusion")
+	assert_eq(form.parts[2]["after"], ["made_up_fins", "glow_eyes"])
 
 
 ## The skin takes the Body trait with the highest tier, at a tie the one unlocked last.

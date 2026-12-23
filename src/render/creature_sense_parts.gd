@@ -28,6 +28,10 @@ const SHINE := Color.WHITE
 const PAIR_OFFSETS: Array[Vector2] = [Vector2(-1.9, 0.9), Vector2(-1.7, -1.1), Vector2(0.1, 1.7)]
 const PAIR_SIZE := 0.42
 const PAIR_GAP := Vector2(-0.9, 0.25)
+## An eye part with this key set is the one small eye that a species keeps when a fusion
+## took its last eyes, the sketch's Tier 4, at this share of the main eye's size.
+const SMALL_EYE := "small_eye"
+const SMALL_EYE_SIZE := 0.5
 ## The longest step of a pressure line, in sizes of its flank places.
 const LINE_GAP := 8.0
 const CURVE_STEPS := 6
@@ -626,6 +630,8 @@ static func _facet_eye(
 static func _eye_spots(places: Dictionary, part: Dictionary) -> Array[Dictionary]:
 	var eyes: Array[Dictionary] = []
 	eyes.assign(places["eyes"])
+	if part.get(SMALL_EYE, false):
+		return [{"at": eyes[0]["at"], "size": float(eyes[0]["size"]) * SMALL_EYE_SIZE}]
 	var rank: int = part.get("eye_rank", 0)
 	if rank == 0:
 		return eyes
