@@ -753,6 +753,13 @@ with an older point of this section, they win.
   - On the map, a coming event has one orange line around the whole area it will hit, not
     around each hex. An event that hits the whole planet has no line: its banner says it
     (decided 23 Dec 2026).
+  - An event shows as its own moving weather over the land, not as a red tint: Dust
+    Storm, Radiation Storm, Methane Rain, Volcano, Quake, Drought, Ice Age and Solar
+    Flare each have their own look. It lies faintly over the area while the event is
+    announced, rolls in when the event strikes and drifts off when it ends. The dots,
+    circles and numbers stay clear on top, and a pause stops the weather too. The two
+    global events keep the land readable: Ice Age whitens it only lightly, and the wave
+    of a Solar Flare is mild (decided 23 Dec 2026).
 - **Evolution points** come mostly from pressure, as in nature: a small base from the
   regions the species holds (not its size, which grows too fast), and more from populations that live where they barely fit and
   survive, or that survive a planet event. The player chooses each turn between safe
