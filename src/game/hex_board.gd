@@ -121,6 +121,13 @@ const DOT_SIZE := 0.5
 const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const MapGestures := preload("res://src/game/map_gestures.gd")
+## After these, the release of a finger down now may never reach the board.
+const RELEASE_LOST_NOTIFICATIONS: Array[int] = [
+	NOTIFICATION_EXIT_TREE,
+	NOTIFICATION_APPLICATION_FOCUS_OUT,
+	NOTIFICATION_APPLICATION_PAUSED,
+	NOTIFICATION_PAUSED,
+]
 ## Map side → the side it is drawn as: on a copy of the map the right way up, and on one
 ## upside down past a pole. See drawn_side().
 const SIDE_TURNS: Array[Array] = [[0, 1, 2, 3, 4, 5], MapPlane.MIRRORED_SIDES]
@@ -1039,6 +1046,10 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_PREDELETE:
 		for item: RID in _strip_items.values():
 			RenderingServer.free_rid(item)
+	elif what in RELEASE_LOST_NOTIFICATIONS:
+		_gestures.reset()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_gestures.reset()
 
 
 ## Whether the drawn hexes still cover the board, and no more than COVER_MAX_AREA times
@@ -1168,6 +1179,16 @@ func hex_rect(region_id: int) -> Rect2:
 func _gui_input(event: InputEvent) -> void:
 	if _gestures.handle(event):
 		accept_event()
+
+
+## Passes on the release of every finger the gestures hold, also when another control has
+## the touch, so no finger stays down for good. The same release that reaches _gui_input()
+## afterwards is then of an unknown finger and does nothing. The event stays unhandled.
+func _input(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	if touch == null or touch.pressed or not _gestures.holds_finger(touch.index):
+		return
+	_gestures.handle(make_input_local(touch))
 
 
 ## Zooms by factor around at. The zoom ends at the ball, at min_radius().
