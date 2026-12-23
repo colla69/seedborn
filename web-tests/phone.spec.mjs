@@ -128,13 +128,17 @@ test("a sideways finger swipe moves the skill tree a page", async ({ page }) => 
   await expect.poll(async () => (await state(page)).scroll[0]).toBeGreaterThan(0);
 });
 
+// Enough steps for a steady reading. CI draws only a few frames per second, so
+// 60 steps ran past SLOW_PINCH_TIMEOUT_MS on a slow runner.
+const FPS_PINCH_STEPS = 20;
+
 // Frames per second the game draws while two fingers pinch slowly, read from the
 // frame count the game writes. The numbers go to the report; CI has no graphics card,
 // so they say how the zoom compares before and after a change, not what a phone does.
 async function pinchFps(page, center, apart, together) {
   const start = await state(page);
   const startTime = Date.now();
-  await pinch(page, center, apart, together, 60);
+  await pinch(page, center, apart, together, FPS_PINCH_STEPS);
   const end = await state(page);
   return ((end.frames - start.frames) * 1000) / (Date.now() - startTime);
 }
