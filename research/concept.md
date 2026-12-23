@@ -166,7 +166,9 @@ buttons had been, so a tap meant for the map could start the planet again.
 Decided on 23 Dec 2026: the panel **explains how it happened**: how far they fell and how
 fast, the biggest causes with their share, and what could have helped. An event that cuts
 births counts as the cause, not old age. Why: the owner wants the player, and himself, to
-understand what is happening.
+understand what is happening. It also names up to two traits the species could have
+bought in its fall, and a tap opens the tree on them, for reading only (decided 23 Dec
+2026).
 
 ### The voice
 

@@ -5,6 +5,8 @@
 ## Only counts: it changes no number of the game and makes no random draw.
 extends RefCounted
 
+const Remedies := preload("res://src/game/remedies.gd")
+
 const TOO_FEW_BIRTHS := "births"
 const EVENT_PREFIX := "event:"
 ## The keys of game_state.gd's DEATH_ causes that this file reads. Fights and travel come
@@ -12,6 +14,8 @@ const EVENT_PREFIX := "event:"
 const SKIP_CAUSES: Array[String] = ["rivals", "travel"]
 const AGE := "age"
 const EVENTS := "events"
+## The most traits missed() names.
+const MAX_MISSED := 2
 
 ## Region id → {key: count} for the current skip. A key is a DEATH_ cause of game_state.gd,
 ## TOO_FEW_BIRTHS or EVENT_PREFIX + an event type id. A region without losses has no entry.
@@ -19,6 +23,9 @@ var last_losses: Dictionary = {}
 ## One record for each skip, oldest first: {"population": int, "regions": int} at its
 ## start, {"end": int} the population at its end, {"losses": {key: count}} of all regions.
 var skips: Array[Dictionary] = []
+## Skips finished → Remedies.for_species() at that moment, for the skip that came next.
+## Kept only when it found a trait.
+var remedies: Dictionary = {}
 var _start_population: int = 0
 var _start_regions: int = 0
 
@@ -92,13 +99,7 @@ func finish_skip(last_deaths: Dictionary, population: int) -> void:
 func fall() -> Dictionary:
 	if skips.is_empty():
 		return {}
-	var highest := 0
-	for record: Dictionary in skips:
-		highest = maxi(highest, record["population"])
-	var first := 0
-	for index: int in skips.size():
-		if int(skips[index]["population"]) * 2 >= highest:
-			first = index
+	var first := _fall_start()
 	var summed: Dictionary = {}
 	for index: int in range(first, skips.size()):
 		_sum_into(summed, skips[index]["losses"])
@@ -127,6 +128,47 @@ func region_causes(region_id: int) -> Array[Dictionary]:
 		causes.append({"key": key, "count": losses[key]})
 	causes.sort_custom(_bigger)
 	return causes
+
+
+## Keeps Remedies.for_species() for the skip that comes next, if it found a trait. Called
+## after a skip, once the turn has moved on.
+func keep_remedies(game: RefCounted) -> void:
+	var found := Remedies.for_species(game)
+	if not found.is_empty():
+		remedies[skips.size()] = found
+
+
+## The traits the species could buy in its fall and did not hold at the end, oldest first,
+## each once with the numbers of its first appearance, at most MAX_MISSED: Remedies'
+## {"entry", "left", "without", "short"} with the "region_id" they were found for.
+func missed(game: RefCounted) -> Array[Dictionary]:
+	var named: Array[Dictionary] = []
+	if skips.is_empty():
+		return named
+	var seen: Dictionary = {}
+	for done: int in range(_fall_start(), skips.size() + 1):
+		var found: Dictionary = remedies.get(done, {})
+		for remedy: Dictionary in found.get("remedies", []):
+			var id: String = remedy["entry"]["id"]
+			if remedy["short"] != 0 or seen.has(id) or game.unlocked.has(id):
+				continue
+			seen[id] = true
+			named.append(remedy.merged({"region_id": found["region_id"]}))
+			if named.size() == MAX_MISSED:
+				return named
+	return named
+
+
+## The index of the fall's first skip in skips, as fall() describes it. skips is not empty.
+func _fall_start() -> int:
+	var highest := 0
+	for record: Dictionary in skips:
+		highest = maxi(highest, record["population"])
+	var first := 0
+	for index: int in skips.size():
+		if int(skips[index]["population"]) * 2 >= highest:
+			first = index
+	return first
 
 
 static func _bigger(a: Dictionary, b: Dictionary) -> bool:

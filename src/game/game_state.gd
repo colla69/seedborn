@@ -382,6 +382,7 @@ func finish_skip() -> void:
 	story.check(self, turn - 1)
 	# After the story has told the event's open, so the book pairs the flight with it.
 	InstinctMemory.answer(self, announced)
+	decline.keep_remedies(self)
 
 
 ## One inner step of a skip: each population is born and dies once by the rules above.
@@ -589,12 +590,13 @@ func opens_ground(trait_id: String) -> Array[String]:
 	return names
 
 
-## "" when the species can unlock the trait now, or else the reason it cannot, for the
-## player to read: the first unmet line of requirements().
+## "" when the species can unlock the trait now, else the first reason it cannot, to read.
 func can_unlock(trait_id: String) -> String:
 	var entry := _tree_entry(trait_id)
 	if entry.is_empty():
 		return "This trait is not in this world's skill tree."
+	if populations.is_empty():
+		return "Your species has died out."
 	if split.waits():
 		return split.WAITS_REASON
 	if unlocked.has(trait_id):
@@ -688,7 +690,8 @@ func node_state(trait_id: String) -> NodeState:
 	if not biomes.is_empty() and not _lives_in_any(biomes):
 		return NodeState.NEEDS_REGION
 	# The same rules as can_unlock(), without its texts: the tree asks for every trait.
-	var met: bool = not entry.is_empty() and not split.waits() and Forms.needs_met(self, entry)
+	var met: bool = not entry.is_empty() and not populations.is_empty() and not split.waits()
+	met = met and Forms.needs_met(self, entry)
 	return NodeState.CAN_UNLOCK if met and evolution_points >= cost(trait_id) else NodeState.LOCKED
 
 

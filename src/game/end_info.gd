@@ -91,6 +91,21 @@ static func why_text(game: GameState) -> String:
 	return WHY.get(key, "")
 
 
+## A trait of decline.gd's missed(), as its button on the end panel shows it: "Basalt
+## Scraps: 2,600 alive in place of 1,100 in the Plains".
+static func missed_text(game: GameState, remedy: Dictionary) -> String:
+	var biome: String = game.region_map.regions[remedy["region_id"]]["biome"]
+	return (
+		"%s: %s alive in place of %s in the %s"
+		% [
+			remedy["entry"]["name"],
+			GameState.grouped(remedy["left"]),
+			GameState.grouped(remedy["without"]),
+			game.biome_name(biome),
+		]
+	)
+
+
 ## The name of a loss key of decline.gd, as the end panel shows it: a whole-planet event
 ## says so.
 static func cause_name(game: GameState, key: String) -> String:

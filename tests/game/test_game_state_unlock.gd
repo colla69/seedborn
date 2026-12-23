@@ -24,7 +24,7 @@ func test_trait_without_an_unlocked_parent_names_the_parents() -> void:
 func test_trait_needs_the_population_in_one_of_its_biomes() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 10
-	game.populations = {}
+	game.populations = {_region_away_from_home(game): 10}
 	assert_eq(game.can_unlock("picky"), "Live in a region of: %s" % _biome_name(game))
 	game.populations = {0: 10}
 	assert_eq(game.can_unlock("picky"), "")
@@ -169,7 +169,7 @@ func test_same_seed_and_same_unlocks_stay_equal() -> void:
 func test_node_state_tells_each_state_apart() -> void:
 	var game := _game_with_tree()
 	game.evolution_points = 10
-	game.populations = {}
+	game.populations = {_region_away_from_home(game): 10}
 	assert_eq(game.node_state("root"), GameState.NodeState.UNLOCKED)
 	assert_eq(game.node_state("child"), GameState.NodeState.CAN_UNLOCK)
 	assert_eq(game.node_state("grandchild"), GameState.NodeState.LOCKED)
@@ -282,6 +282,15 @@ func _game_with_tree() -> RefCounted:
 	game.populations = {0: 10}
 	game.evolution_points = 0
 	return game
+
+
+## A region whose biome is not that of region 0.
+func _region_away_from_home(game: RefCounted) -> int:
+	var home_biome: String = game.region_map.regions[0]["biome"]
+	for region_id: int in game.region_map.regions.size():
+		if game.region_map.regions[region_id]["biome"] != home_biome:
+			return region_id
+	return -1
 
 
 func _biome_name(game: RefCounted) -> String:
