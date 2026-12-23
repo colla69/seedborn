@@ -1,0 +1,181 @@
+extends "res://tests/test_case.gd"
+
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const CreaturePainter := preload("res://src/render/creature_painter.gd")
+const CreatureShapes := preload("res://src/render/creature_shapes.gd")
+const CreatureView := preload("res://src/ui/creature_view.gd")
+const MetabolismParts := preload("res://src/render/creature_metabolism_parts.gd")
+const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+
+const SEED := 42
+const VIEW_SIZE := Vector2(720, 420)
+const BODY := {"id": "made_up_fins", "kind": "body", "tier": 1, "part": "fins", "material": "frost"}
+const PARTS: Array[String] = [
+	"gills",
+	"vent_gills",
+	"roots",
+	"fat_store",
+	"gas_bladder",
+	"spore_sacs",
+	"venom_glands",
+	"ink_sac",
+	"strainer",
+	"gut",
+	"lungs",
+	"cells",
+	"blood",
+	"gizzard",
+	"sun_skin",
+	"symbiont_gut",
+	"electric_organ",
+	"scavenger_stomach",
+	"hunter_stomach",
+	"ore_gut",
+	"sleep_heart",
+]
+
+var _planet: RefCounted = PlanetGenerator.generate(SEED, true)
+
+
+func test_every_part_of_the_issue_and_of_the_words_has_a_drawer() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/trait_words.json"))
+	var ids: Array = words["parts"]["metabolism"].map(func(part: Dictionary) -> String: return part["id"])
+	var drawn: Array = MetabolismParts.drawers().keys()
+	ids.sort()
+	drawn.sort()
+	var listed: Array = PARTS.duplicate()
+	listed.sort()
+	assert_eq(drawn, ids)
+	assert_eq(drawn, listed)
+
+
+func test_every_part_draws_inside_the_view_on_every_plan_and_tier() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var view := CreatureView.new()
+	view.size = VIEW_SIZE
+	tree.root.add_child(view)
+	var area := Rect2(Vector2.ZERO, VIEW_SIZE)
+	for plan: String in CreatureForm.PLANS:
+		var bare := CreaturePainter.paint(_form(plan, false, [])).all_points()
+		for part: String in PARTS:
+			for tier: int in range(1, 6):
+				var form := _form(plan, false, [_trait(part, tier)])
+				var label := "%s %s %d" % [plan, part, tier]
+				assert_true(CreaturePainter.paint(form).all_points() != bare, label)
+				view.show_form(form)
+				var outside := Array(view.drawn_points()).filter(
+					func(point: Vector2) -> bool: return not area.has_point(point)
+				)
+				assert_eq(outside, [], label)
+	view.free()
+
+
+func test_tier_one_and_tier_five_differ() -> void:
+	for plan: String in CreatureForm.PLANS:
+		for part: String in PARTS:
+			var low := CreaturePainter.paint(_form(plan, false, [_trait(part, 1)]))
+			var high := CreaturePainter.paint(_form(plan, false, [_trait(part, 5)]))
+			assert_true(low.all_points() != high.all_points(), "%s %s" % [plan, part])
+
+
+func test_the_same_form_gives_the_same_shapes() -> void:
+	for part: String in PARTS:
+		var form := _form("walker", false, [_trait(part, 3)])
+		var first := CreaturePainter.paint(form)
+		var second := CreaturePainter.paint(form)
+		assert_eq(first.all_points(), second.all_points(), part)
+		assert_eq(first.front.colors, second.front.colors, part)
+
+
+## The highest tier leads, the last unlocked at a tie; the others are one small glow each.
+func test_of_three_metabolisms_only_the_leading_one_draws_in_full() -> void:
+	var three := [_trait("gut", 1), _trait("hunter_stomach", 3), _trait("ore_gut", 3)]
+	var lead_only := [_trait("ore_gut", 3)]
+	for plan: String in CreatureForm.PLANS:
+		var full := CreaturePainter.paint(_form(plan, false, three))
+		var alone := CreaturePainter.paint(_form(plan, false, lead_only))
+		assert_eq(full.body.points, alone.body.points, plan)
+		var size: int = alone.front.points.size()
+		assert_eq(full.front.points.slice(0, size), alone.front.points, plan)
+		var hint := CreatureShapes.DISC_STEPS + 1
+		var extra: PackedVector2Array = full.front.points.slice(size)
+		assert_eq(extra.size(), 2 * hint, plan)
+		var length := _bounds(alone.body.points).size.x
+		for i: int in 2:
+			var width := _bounds(extra.slice(i * hint, (i + 1) * hint)).size.x
+			assert_true(width <= length / 10.0 + 0.01, "%s hint %d" % [plan, i])
+
+
+func test_the_same_part_twice_draws_once_and_a_fusion_never_leads() -> void:
+	var parts: Array[Dictionary] = [
+		_part("gut", 2), _part("gut", 1), _part("cells", 1), _part("blood", 5).merged({"fusion": true}, true)
+	]
+	var lead := MetabolismParts.leading(parts)
+	assert_eq([lead["part"], lead["tier"]], ["gut", 2])
+	var hints := MetabolismParts.hinted(parts, lead)
+	assert_eq(hints.map(func(part: Dictionary) -> String: return part["part"]), ["cells"])
+
+
+func test_a_hunter_is_lean_and_an_ore_gut_heavy() -> void:
+	for build: Vector2 in MetabolismParts.BUILDS.values():
+		assert_true(build.x >= 0.75 and build.x <= 1.25 and build.y >= 0.75 and build.y <= 1.25)
+	var plain := _form("walker", false, [])
+	var lean := _form("walker", false, [_trait("hunter_stomach", 1)])
+	var heavy := _form("walker", false, [_trait("ore_gut", 1)])
+	var legs: Array[float] = []
+	var heights: Array[float] = []
+	for form: RefCounted in [lean, plain, heavy]:
+		legs.append(CreaturePainter.places_of(form)["legs"][0]["size"])
+		var bare := CreaturePainter.paint(form.on_plan("walker", false))
+		heights.append(_bounds(bare.body.points).size.y)
+	assert_true(legs[0] < legs[1] and legs[1] < legs[2], "legs %s" % [legs])
+	assert_true(heights[0] < heights[1] and heights[1] < heights[2], "trunk %s" % [heights])
+
+
+func test_every_part_changes_the_core_of_every_drop() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var bare := CreaturePainter.paint(_form(plan, true, []))
+		for part: String in PARTS:
+			var drop := CreaturePainter.paint(_form(plan, true, [_trait(part, 2)]))
+			assert_true(drop.core.points.size() > bare.core.points.size(), "%s %s" % [plan, part])
+			assert_eq(drop.body.points, bare.body.points, "%s %s adds no build" % [plan, part])
+
+
+func test_every_handwritten_metabolism_has_a_look_of_known_words() -> void:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/trait_words.json"))
+	var parts: Array[String] = []
+	for kind: String in words["parts"]:
+		for part: Dictionary in words["parts"][kind]:
+			parts.append(part["id"])
+	for fusion: Dictionary in words["fusions"]:
+		parts.append(fusion["id"])
+	var materials: Array = words["materials"].map(func(material: Dictionary) -> String: return material["id"])
+	var looks := CreatureForm.looks()
+	var traits: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/traits.json"))
+	for entry: Dictionary in traits:
+		if entry.get("kind", "") == MetabolismParts.KIND and not entry.has("part"):
+			assert_true(looks.has(entry["id"]), "%s has no look" % entry["id"])
+	for id: String in looks:
+		assert_true(parts.has(looks[id]["part"]), "%s part %s" % [id, looks[id]["part"]])
+		assert_true(materials.has(looks[id]["material"]), "%s material %s" % [id, looks[id]["material"]])
+
+
+func _form(plan: String, is_drop: bool, traits: Array) -> RefCounted:
+	var all: Array = [BODY]
+	all.append_array(traits)
+	return CreatureForm.of(SEED, _planet, all).on_plan(plan, is_drop)
+
+
+func _trait(part: String, tier: int) -> Dictionary:
+	return {"id": "made_up_" + part, "kind": "metabolism", "tier": tier, "part": part, "material": "copper"}
+
+
+func _part(part: String, tier: int) -> Dictionary:
+	return _trait(part, tier).merged({"fusion": false}, true)
+
+
+func _bounds(points: PackedVector2Array) -> Rect2:
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for point: Vector2 in points:
+		bounds = bounds.expand(point)
+	return bounds
