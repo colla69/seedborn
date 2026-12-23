@@ -560,7 +560,7 @@ func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void
 func test_no_line_follows_itself_when_its_list_starts_over() -> void:
 	var list := ["a", "b", "c"]
 	for seed_value: int in SEEDS:
-		var lines := Book._Lines.new(SeedRng.new(seed_value))
+		var lines := Book.BookLines.new(SeedRng.new(seed_value))
 		var last := ""
 		for pick: int in 30:
 			var line: String = lines.pick("list", list, {})
@@ -585,7 +585,7 @@ static func _event_open_line(game: RefCounted) -> String:
 	for instance: Dictionary in Book._instances(game.narration):
 		if instance["thread"] == Book.EVENT_THREAD and instance["open"] >= 0:
 			Book._plan_event(plan, instance, game.narration)
-			var lines := Book._Lines.new(SeedRng.new(0))
+			var lines := Book.BookLines.new(SeedRng.new(0))
 			return Book._picked(plan["texts"][instance["open"]], _book_data(), lines)
 	return ""
 

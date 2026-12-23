@@ -299,10 +299,12 @@ static func _told_in(told: Array[Dictionary], trait_name: String, kind: String) 
 
 static func _writer() -> RefCounted:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
-	return Book._Writer.new(data, Book._Lines.new(SeedRng.new(1)), BookOnce.plan([], []))
+	return Book._Writer.new(data, Book.BookLines.new(SeedRng.new(1)), BookOnce.plan([], []))
 
 
-static func _choice(turn: int, choice: String, trait_name: String, lands: String = "") -> Dictionary:
+static func _choice(
+	turn: int, choice: String, trait_name: String, lands: String = ""
+) -> Dictionary:
 	return {
 		"kind": Narration.RECORD_CHOICE,
 		"turn": turn,

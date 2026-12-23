@@ -41,6 +41,8 @@ const MomentBeats := preload("res://src/story/moment_beats.gd")
 const Split := preload("res://src/game/split.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
+## Picks the lines of data/book.json with the seed.
+const BookLines := preload("res://src/story/book_lines.gd")
 const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
@@ -148,7 +150,7 @@ static func sentences(game: RefCounted, path: String = DEFAULT_PATH) -> Array[Di
 ## left out of them in untold_traits.
 static func _written(game: RefCounted, path: String) -> _Writer:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	var lines := _Lines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
+	var lines := BookLines.new(SeedRng.new(SeedRng.derive(game.world_seed, "book")))
 	var narration: RefCounted = game.narration
 	var plan := _plan(narration)
 	var told_for_choice: Dictionary = plan["told_for_choice"]
@@ -227,7 +229,7 @@ static func _written(game: RefCounted, path: String) -> _Writer:
 ## KIN_LIVED_ON for each living kin, in rival order, with {kin}, its name, and {land}, the
 ## land of its largest region, the lowest id on a tie. Empty when the species lives or no
 ## kin does.
-static func _kin_lived_on(game: RefCounted, data: Dictionary, lines: _Lines) -> String:
+static func _kin_lived_on(game: RefCounted, data: Dictionary, lines: BookLines) -> String:
 	if not game.populations.is_empty():
 		return ""
 	var texts: Array[String] = []
@@ -408,7 +410,9 @@ static func _plan_event_again(
 	var slots := {"event": instance["slots"]["event"], "where": instance["slots"]["where"]}
 	var fact: String = narration.record[close]["fact"]
 	plan["texts"][close] = {"list": "event_again", "key": fact, "slots": slots}
+	# The one sentence tells the whole event: it opens and ends it.
 	plan["marks"][close] = {
+		"event_open": instance["subject"],
 		"event_end": instance["subject"],
 		"lead": {"key": "event", "slots": {"event": slots["event"]}},
 	}
@@ -590,7 +594,7 @@ static func _first_into(land: int, index: int, narration: RefCounted, plan: Dict
 ## turn, for the same trait. "" when there is none or the book told it already. A trait lost
 ## more often than its list has lines would else be told lost in the same words twice: seed
 ## 5 lost Mist Dome to drift five times.
-static func _untold_loss_beat(narration: RefCounted, index: int, lines: _Lines) -> String:
+static func _untold_loss_beat(narration: RefCounted, index: int, lines: BookLines) -> String:
 	var loss: Dictionary = narration.record[index]
 	for entry: Dictionary in narration.record.slice(index + 1):
 		if entry["turn"] != loss["turn"]:
@@ -604,7 +608,7 @@ static func _untold_loss_beat(narration: RefCounted, index: int, lines: _Lines) 
 	return ""
 
 
-static func _picked(text: Dictionary, data: Dictionary, lines: _Lines) -> String:
+static func _picked(text: Dictionary, data: Dictionary, lines: BookLines) -> String:
 	var list_name := "%s/%s" % [text["list"], text["key"]]
 	return lines.pick(list_name, data[text["list"]][text["key"]], text["slots"])
 
@@ -795,7 +799,7 @@ static func word_count(paragraphs: Array[String]) -> int:
 
 ## The entry's sentence in the book, or "" when the book leaves it out.
 static func _text_of(
-	entry: Dictionary, data: Dictionary, lines: _Lines, game: RefCounted
+	entry: Dictionary, data: Dictionary, lines: BookLines, game: RefCounted
 ) -> String:
 	match entry["kind"]:
 		Narration.RECORD_ARRIVAL:
@@ -841,7 +845,7 @@ class _Writer:
 	var told_traits := {}
 	var untold_traits := {}
 	var _data: Dictionary
-	var _lines: _Lines
+	var _lines: BookLines
 	var _once: Dictionary
 	## Whether the paragraph has told its one sentence of plain unlocks.
 	var _plain_told := false
@@ -856,7 +860,7 @@ class _Writer:
 	## The lead the next paragraph takes, from the last sentence that was not a trait group.
 	var _lead: Dictionary = {}
 
-	func _init(data: Dictionary, lines: _Lines, once: Dictionary) -> void:
+	func _init(data: Dictionary, lines: BookLines, once: Dictionary) -> void:
 		_data = data
 		_lines = lines
 		_once = once
@@ -982,46 +986,3 @@ class _Writer:
 		var lead := _lines.pick("lead_" + key, _data["leads"][key], _lead.get("slots", {}))
 		sentence["text"] = lead + text.left(1).to_lower() + text.substr(1)
 		return true
-
-
-## Picks a line of a list among those not told yet, so the book repeats a line only after
-## it has told all of its list, and fills in its slots. When a list starts over, its last
-## line is left out of the first pick, so no line follows itself. A line whose filled-in text
-## is in told is picked only when the list has no other, so a second flee from a volcano
-## into the Deep Caves is not told in the words of the first.
-class _Lines:
-	extends RefCounted
-
-	## The texts the book has told so far.
-	var told: Dictionary = {}
-	var _rng: SeedRng
-	## List name → indices told since the last time all were.
-	var _used: Dictionary = {}
-
-	func _init(rng: SeedRng) -> void:
-		_rng = rng
-
-	func pick(list_name: String, list: Array, slots: Dictionary) -> String:
-		var used: Array = _used.get(list_name, [])
-		if used.size() >= list.size():
-			used = [used[-1]] if list.size() > 1 else []
-		var fresh: Array = range(list.size()).filter(func(i: int) -> bool: return not used.has(i))
-		var untold: Array = range(list.size()).filter(
-			func(i: int) -> bool: return not told.has(_filled(list[i], slots))
-		)
-		var choices: Array = fresh.filter(func(i: int) -> bool: return untold.has(i))
-		if choices.is_empty():
-			choices = untold if not untold.is_empty() else fresh
-		var picked: int = _rng.pick(choices)
-		used.append(picked)
-		_used[list_name] = used
-		return _filled(list[picked], slots)
-
-	func all_told(list: Array, slots: Dictionary) -> bool:
-		return list.all(func(line: String) -> bool: return told.has(_filled(line, slots)))
-
-	static func _filled(line: String, slots: Dictionary) -> String:
-		var text := line
-		for slot: String in slots:
-			text = text.replace("{%s}" % slot, slots[slot])
-		return text

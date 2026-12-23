@@ -19,7 +19,7 @@ const TURNS := 40
 ## unlocks held for a paragraph are told in one sentence, and one alone keeps its line.
 func test_unlocks_held_together_are_told_in_one_sentence() -> void:
 	var data := _data()
-	var writer := Book._Writer.new(data, Book._Lines.new(SeedRng.new(1)), BookOnce.plan([], []))
+	var writer := Book._Writer.new(data, Book.BookLines.new(SeedRng.new(1)), BookOnce.plan([], []))
 	writer.add(Book._sentence(Narration.RECORD_ARRIVAL, 0, "A seed fell."))
 	writer.hold("Fin Tail", 1)
 	writer.hold("Echo Horn", 1)
