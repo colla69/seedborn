@@ -66,7 +66,9 @@ func _assert_ball_is_globe(middle: Vector2) -> void:
 			assert_true(off < 1.0, "hex %d is %s px off" % [id, off])
 			checked += 1
 		if absf(on_globe.z) > 0.05:
-			assert_eq(bend.facing(flat) > 0.0, on_globe.z > 0.0, "hex %d faces as on the globe" % id)
+			assert_eq(
+				bend.facing(flat) > 0.0, on_globe.z > 0.0, "hex %d faces as on the globe" % id
+			)
 	assert_true(checked > 20, "checked %d hexes" % checked)
 
 

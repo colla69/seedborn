@@ -23,12 +23,16 @@ func test_a_tap_on_a_bent_hex_finds_it() -> void:
 	for amount: float in [0.5, 1.0]:
 		var board := _board()
 		# smoothstep is 0.5 half way.
-		var radius := board.min_radius() * lerpf(HexBoard.BEND_START, 1.0, 0.5 if amount < 1.0 else 1.0)
+		var radius := (
+			board.min_radius() * lerpf(HexBoard.BEND_START, 1.0, 0.5 if amount < 1.0 else 1.0)
+		)
 		board.zoom_to(radius, BOARD / 2.0)
 		assert_true(is_equal_approx(board.bend(), amount), "bend %s: %s" % [amount, board.bend()])
 		var middle := board.view_center()
 		var found := 0
-		for step: Vector2 in [Vector2(0, 0), Vector2(-3, -1), Vector2(3, 1), Vector2(5, 0), Vector2(-2, 2)]:
+		for step: Vector2 in [
+			Vector2(0, 0), Vector2(-3, -1), Vector2(3, 1), Vector2(5, 0), Vector2(-2, 2)
+		]:
 			var id := MapPlane.hex_at(middle + Vector2(step.x * MapPlane.SQRT3, step.y * 1.5))
 			if id < 0:
 				continue
@@ -57,6 +61,16 @@ func test_rolled_up_a_pan_stops_at_the_pole() -> void:
 	board.pan(Vector2(0, 5000))
 	assert_true(not board.is_flipped(), "still on the upright map")
 	assert_true(board.view_center().y > MapPlane.POLE_Y, "at the north pole")
+	assert_eq(board.bend(), 1.0)
+	board.free()
+
+
+func test_rolled_up_a_focus_on_the_top_row_stops_at_the_pole() -> void:
+	var board := _board()
+	board.zoom_to(board.min_radius(), BOARD / 2.0)
+	board.clear_area = Rect2(0, 600, BOARD.x, BOARD.y - 600)
+	board.focus(0)
+	assert_true(not board.is_flipped(), "still on the upright map")
 	assert_eq(board.bend(), 1.0)
 	board.free()
 

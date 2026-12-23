@@ -982,6 +982,7 @@ func _center_on(plane_point: Vector2) -> void:
 func _clear_on(plane_point: Vector2) -> void:
 	var middle := clear_middle()
 	_view = plane_point - Vector2(middle.x - size.x / 2.0, middle.y) / zoom_radius
+	_hold_off_poles(MapPlane.sheet_of(plane_point.y))
 	_view_changed()
 
 
