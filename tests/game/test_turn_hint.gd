@@ -5,6 +5,8 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
+const DangerGame := preload("res://tests/game/danger_game.gd")
+const Remedies := preload("res://src/game/remedies.gd")
 
 
 func test_an_announced_event_on_a_held_region_comes_first() -> void:
@@ -133,3 +135,48 @@ func test_way_out_names_no_trait_the_species_cannot_pay_for() -> void:
 	assert_true(not TurnHint.way_out(game, start).is_empty(), "the start pays for an opener")
 	game.evolution_points = 0
 	assert_eq(TurnHint.way_out(game, start), {})
+
+
+func test_a_species_in_danger_hears_first_which_trait_keeps_more_alive() -> void:
+	var game := DangerGame.make()
+	var remedy: Dictionary = Remedies.for_region(game, 0)[0]
+	var hints := TurnHint.all(game)
+	assert_eq(
+		hints[0],
+		(
+			"Your species is in danger. Evolve Shield: about %s live through the next %s in the %s, not %s."
+			% [
+				GameState.grouped(remedy["left"]),
+				GameState.years_text(1),
+				_name(game, 0),
+				GameState.grouped(remedy["without"])
+			]
+		)
+	)
+	game.evolution_points = 2
+	assert_true(
+		TurnHint.text(game).begins_with("Your species is in danger. Save 3 more EP for Shield: "),
+		TurnHint.text(game)
+	)
+
+
+func test_a_region_in_trouble_names_its_remedy_on_the_region_info() -> void:
+	var game := DangerGame.make()
+	var remedy: Dictionary = Remedies.for_region(game, 0)[0]
+	assert_eq(
+		TurnHint.region_hint(game, 0),
+		{"trait": DangerGame.SHIELD, "text": Remedies.region_text(remedy)}
+	)
+	assert_eq(TurnHint.region_hint(game, -1), {}, "nothing selected")
+
+
+func test_the_way_out_wins_over_a_remedy_on_the_region_info() -> void:
+	var game := DangerGame.make()
+	var opener := FitTraits.none()
+	opener.merge({"id": "opener", "name": "Opener", "tier": 1})
+	game.tree.append(opener)
+	for neighbor: int in game.region_map.regions[0]["neighbors"]:
+		var biome: String = game.region_map.regions[neighbor]["biome"]
+		game.opened_by[biome] = ["opener"]
+	assert_eq(TurnHint.way_out(game, 0)["id"], "opener", "home is closed in")
+	assert_eq(TurnHint.region_hint(game, 0)["trait"], "opener")

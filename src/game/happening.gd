@@ -21,6 +21,7 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Bond := preload("res://src/game/bond.gd")
 const Decline := preload("res://src/game/decline.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
+const Remedies := preload("res://src/game/remedies.gd")
 
 const URGENT := "urgent"
 const WARNING := "warning"
@@ -42,15 +43,17 @@ const MARKS_QUESTION := "What do the marks on the map mean?"
 static func sections(game: RefCounted) -> Array[Dictionary]:
 	var names := TurnHint.biome_names()
 	var rising: bool = game.last_population_change >= 0
+	# Once for the page: it plays the next skip for every trait it weighs.
+	var danger := Remedies.for_species(game)
 	var all: Array[Dictionary] = [
-		_section("now", "Right now", _now_lines(game, names)),
+		_section("now", "Right now", _now_lines(game, names, danger)),
 		_section(
 			"why",
 			"Why is my life rising?" if rising else "Why is my life falling?",
 			_why_lines(game, names)
 		),
 		_section("coming", "What's coming?", _coming_lines(game, names)),
-		_section("do", "What can I do?", _do_lines(game, names)),
+		_section("do", "What can I do?", _do_lines(game, names, danger)),
 	]
 	return all.filter(func(section: Dictionary) -> bool: return not section["lines"].is_empty())
 
@@ -176,7 +179,9 @@ static func answer(game: RefCounted, region_id: int) -> Dictionary:
 	for count: int in deaths.values():
 		died += count
 	var change: int = game.last_births.get(region_id, 0) - died
-	var helps := _trait_helps(game, region_id)
+	var helps := _remedy_helps(game, region_id)
+	if helps.is_empty():
+		helps = _trait_helps(game, region_id)
 	if game.populations.has(region_id):
 		helps.append_array(_neighbor_helps(game, region_id, names))
 	var land := TurnHint.region_name(game, region_id, names)
@@ -248,6 +253,19 @@ static func _causes(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	return causes
 
 
+## The traits of Remedies.for_region() while the region is in trouble, else none.
+static func _remedy_helps(game: RefCounted, region_id: int) -> Array[Dictionary]:
+	var helps: Array[Dictionary] = []
+	for remedy: Dictionary in Remedies.for_region(game, region_id):
+		helps.append(_remedy_line(game, remedy, GOOD))
+	return helps
+
+
+static func _remedy_line(game: RefCounted, remedy: Dictionary, kind: String) -> Dictionary:
+	var line := Remedies.answer_line(game, remedy)
+	return _line(line["text"], line["why"], kind, {"trait": remedy["entry"]["id"]})
+
+
 ## Up to MAX_TRAIT_LINES traits to unlock now that lift the region's fit, the biggest
 ## lift first, then tree order.
 static func _trait_helps(game: RefCounted, region_id: int) -> Array[Dictionary]:
@@ -315,8 +333,24 @@ static func _line(text: String, why: String, kind: String, target: Dictionary) -
 	return {"text": text, "why": why, "kind": kind, "target": target}
 
 
-static func _now_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
+## The danger of Remedies.for_species() first, then the event and the evolve hint.
+static func _now_lines(
+	game: RefCounted, names: Dictionary, danger: Dictionary
+) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
+	if not danger.is_empty():
+		var remedy: Dictionary = danger["remedies"][0]
+		lines.append(
+			_line(
+				TurnHint.danger_hint(game, danger, names),
+				(
+					"It costs %d EP, and you hold %d."
+					% [game.cost(remedy["entry"]["id"]), game.evolution_points]
+				),
+				URGENT,
+				{"trait": remedy["entry"]["id"]}
+			)
+		)
 	var found := TurnHint.held_event(game)
 	if not found.is_empty():
 		var event: Dictionary = found["event"]
@@ -477,8 +511,9 @@ static func _rival_regions_next_to_held(game: RefCounted) -> Dictionary:
 	return found
 
 
-## The better neighbour, then the traits to unlock now that lift the fit most.
-static func _do_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
+## The better neighbour, then the traits of the danger, then the traits to unlock now that
+## lift the fit most: each trait once, MAX_TRAIT_LINES of them in all.
+static func _do_lines(game: RefCounted, names: Dictionary, danger: Dictionary) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	var neighbor := TurnHint.better_neighbor(game)
 	if not neighbor.is_empty():
@@ -496,8 +531,17 @@ static func _do_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
 				{"region": neighbor["region_id"]}
 			)
 		)
-	for gain: Dictionary in _trait_gains(game).slice(0, MAX_TRAIT_LINES):
-		lines.append(_trait_line(game, gain, names))
+	var named := {}
+	for remedy: Dictionary in danger.get("remedies", []):
+		if named.size() < MAX_TRAIT_LINES:
+			named[remedy["entry"]["id"]] = true
+			lines.append(_remedy_line(game, remedy, GOOD))
+	for gain: Dictionary in _trait_gains(game):
+		if named.size() >= MAX_TRAIT_LINES:
+			break
+		if not named.has(gain["entry"]["id"]):
+			named[gain["entry"]["id"]] = true
+			lines.append(_trait_line(game, gain, names))
 	return lines
 
 

@@ -9,6 +9,8 @@ const TurnHint := preload("res://src/game/turn_hint.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const TreeFocus := preload("res://tests/game/tree_focus.gd")
+const DangerGame := preload("res://tests/game/danger_game.gd")
+const HexBoard := preload("res://src/game/hex_board.gd")
 
 ## Seeds whose home touches only other biomes: the hint shows only while every neighbour
 ## is closed.
@@ -68,6 +70,39 @@ func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
 	var problems := TreeFocus.card_problems(tree, named["id"])
 	assert_true(problems.is_empty(), "; ".join(problems))
 	phone.free()
+
+
+func test_tapping_the_remedy_of_a_region_in_trouble_opens_the_tree_on_it() -> void:
+	var game := DangerGame.make()
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var map := Phone.screen_of(phone)
+	var dot: Control = map.get_node("%HintDot")
+	assert_true(dot.visible, "the hint dot shows the danger")
+	assert_eq(dot.get_theme_stylebox("panel").bg_color, HexBoard.SHRINK_COLOR)
+	_tap(map, 0)
+	var hint: Button = map.get_node("%WayOutHint")
+	assert_true(hint.visible, "the region info names the remedy")
+	assert_true(hint.text.begins_with("Evolve Shield: about "), hint.text)
+	hint.pressed.emit()
+	await phone.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+	var tree: Control = map.shown_screen()
+	assert_true(tree is TreeScreen, "the tree screen opened")
+	assert_eq((tree.get_node("%Title") as Label).text, "Shield")
+	phone.free()
+
+
+func test_the_way_out_wins_over_the_remedy_on_the_map() -> void:
+	var game := DangerGame.make()
+	var opener := {"id": "opener", "name": "Opener", "tier": 1, "requires": {}}
+	game.tree.append(opener)
+	for neighbor: int in game.region_map.regions[0]["neighbors"]:
+		game.opened_by[game.region_map.regions[neighbor]["biome"]] = ["opener"]
+	var screen := _open_screen(game)
+	_tap(screen, 0)
+	var hint: Button = screen.get_node("%WayOutHint")
+	assert_true(hint.text.contains("Evolve Opener to open a land"), hint.text)
+	screen.free()
 
 
 ## The tree entry whose name the text holds, that opens a neighbour of home. Empty if none.

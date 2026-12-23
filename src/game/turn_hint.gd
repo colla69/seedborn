@@ -7,6 +7,7 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const LandFits := preload("res://src/game/land_fits.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const Remedies := preload("res://src/game/remedies.gd")
 
 ## The name of each biome by its id, read from the file once.
 static var _names_by_biome: Dictionary = {}
@@ -16,7 +17,10 @@ static var _names_by_biome: Dictionary = {}
 static func all(game: RefCounted) -> Array[String]:
 	var names := _biome_names()
 	var hints: Array[String] = []
-	for check: Callable in [_event_hint, _shrink_hint, _evolve_hint, _neighbor_hint]:
+	var checks: Array[Callable] = [
+		_danger_check, _event_hint, _shrink_hint, _evolve_hint, _neighbor_hint
+	]
+	for check: Callable in checks:
 		var hint: String = check.call(game, names)
 		if not hint.is_empty():
 			hints.append(hint)
@@ -29,7 +33,37 @@ static func text(game: RefCounted) -> String:
 	return "" if hints.is_empty() else hints[0]
 
 
-## Whether all() has a hint, for a caller that knows can_evolve() already.
+## The hint while the species is in danger, for Remedies.for_species() as found; "" for {}.
+static func danger_hint(game: RefCounted, found: Dictionary, names: Dictionary) -> String:
+	if found.is_empty():
+		return ""
+	var land := _region_name(game, found["region_id"], names)
+	return Remedies.danger_text(found["remedies"][0], land)
+
+
+## The button of the region info for the selected region, as {"trait", "text"}, or {}: the
+## way out while every neighbour is closed, else the first trait of Remedies.for_region().
+static func region_hint(game: RefCounted, region_id: int) -> Dictionary:
+	if region_id < 0:
+		return {}
+	var entry := way_out(game, region_id)
+	if not entry.is_empty():
+		return {
+			"trait": entry["id"],
+			"text":
+			(
+				"Your species can't leave here yet. Evolve %s to open a land next to it."
+				% entry["name"]
+			),
+		}
+	var remedies := Remedies.for_region(game, region_id)
+	if remedies.is_empty():
+		return {}
+	return {"trait": remedies[0]["entry"]["id"], "text": Remedies.region_text(remedies[0])}
+
+
+## Whether all() has a hint other than danger_hint(), for a caller that knows can_evolve()
+## and Remedies.for_species() already.
 static func any(game: RefCounted, evolvable: bool) -> bool:
 	return (
 		evolvable
@@ -117,6 +151,10 @@ static func region_name(game: RefCounted, region_id: int, names: Dictionary) -> 
 ## Biome id → its name, for region_name().
 static func biome_names() -> Dictionary:
 	return _biome_names()
+
+
+static func _danger_check(game: RefCounted, names: Dictionary) -> String:
+	return danger_hint(game, Remedies.for_species(game), names)
 
 
 static func _event_hint(game: RefCounted, names: Dictionary) -> String:
