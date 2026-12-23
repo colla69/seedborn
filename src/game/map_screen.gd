@@ -160,8 +160,6 @@ func _ready() -> void:
 	PlanetPalette.apply_game(_game)
 	# A dark dot, since the Evolve button under it is the yellow action fill.
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]
-	# The Hint button is glass, so its dot keeps the accent, as before.
-	%HintDot.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["accent"]
 	_clock = GameClock.new(_game)
 	add_child(_story_fade)
 	if _game.has_meta(CLOCK_META):
@@ -763,7 +761,11 @@ func _show_game(animate: bool) -> void:
 func _show_hints() -> void:
 	var evolvable := TurnHint.can_evolve(_game)
 	%EvolveBadge.visible = evolvable
-	%HintDot.visible = TurnHint.any(_game, evolvable)
+	var danger := not TurnHint.Remedies.for_species(_game).is_empty()
+	%HintDot.visible = danger or TurnHint.any(_game, evolvable)
+	# The Hint button is glass, so its dot has the accent, or the warning of a shrinking hex.
+	var dot_color: Color = _board.SHRINK_COLOR if danger else PlanetPalette.current()["accent"]
+	%HintDot.get_theme_stylebox("panel").bg_color = dot_color
 	_hints.show_game(_game)
 
 
@@ -933,18 +935,14 @@ func _show_selection() -> void:
 	_place_menu()
 
 
-## While the selected region has no open neighbour, a hint names a trait to evolve now
-## that opens one. Without it, a new player taps closed lands and thinks the taps fail.
+## The selected region's TurnHint.region_hint(): the trait that opens a closed home, or
+## the one that keeps the most alive in trouble. Without the first, a new player taps
+## closed lands and thinks the taps fail.
 func _show_way_out() -> void:
-	var entry: Dictionary = {} if _selected < 0 else TurnHint.way_out(_game, _selected)
-	_way_out_trait = entry.get("id", "")
-	var hint: Button = %WayOutHint
-	hint.visible = not entry.is_empty()
-	if hint.visible:
-		hint.text = (
-			"Your species can't leave here yet. Evolve %s to open a land next to it."
-			% entry["name"]
-		)
+	var found := TurnHint.region_hint(_game, _selected)
+	_way_out_trait = found.get("trait", "")
+	%WayOutHint.visible = not found.is_empty()
+	%WayOutHint.text = found.get("text", "")
 
 
 func _place_menu() -> void:

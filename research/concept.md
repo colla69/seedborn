@@ -463,6 +463,11 @@ of this section, they win.
     - At the bottom, "How it works": short answers to the rules (EP, fit, why regions
       shrink, rivals, events, the way off the planet), filled with the game's own
       numbers. The question about map marks opens the Map guide.
+    - Decided on 23 Dec 2026: when the species is about to lose a fifth of its life or
+      more, the first hint **names the trait that keeps the most alive**, with the
+      numbers, and a tap opens the tree on it. The same link stands on the region's info
+      and its answer page. Why: the owner died in an event without seeing what could have
+      helped.
   - A choice (an event, a rival meeting, a fight) docks as a card just above the bottom
     bar, not as a popup over the screen (decided 12 Dec 2026). Time stays stopped until
     the player answers, but the map, the hex info, Evolve and the tree all still work, so

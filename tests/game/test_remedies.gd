@@ -1,0 +1,154 @@
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const Remedies := preload("res://src/game/remedies.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
+const DangerGame := preload("res://tests/game/danger_game.gd")
+
+
+func test_under_a_planet_event_the_named_trait_really_keeps_more_alive() -> void:
+	var game := DangerGame.make()
+	var found := Remedies.for_region(game, 0)
+	assert_eq(found.size(), 1, "only the shield helps: %s" % [found])
+	if found.is_empty():
+		return
+	assert_eq(found[0]["entry"]["id"], DangerGame.SHIELD)
+	assert_eq(found[0]["short"], 0)
+	var without_it := DangerGame.make()
+	without_it.end_turn()
+	var with_it := DangerGame.make()
+	assert_true(with_it.unlock(DangerGame.SHIELD), "the shield unlocks")
+	with_it.end_turn()
+	# The last inner step, before the instinct moves anyone in or out.
+	var left_without: int = without_it.last_steps[-1].get(0, 0)
+	var left_with: int = with_it.last_steps[-1].get(0, 0)
+	assert_eq(left_without, found[0]["without"], "ahead() is the skip without the trait")
+	assert_eq(left_with, found[0]["left"], "ahead() is the skip with the trait")
+	assert_true(left_with > left_without, "%d > %d" % [left_with, left_without])
+
+
+func test_a_region_not_in_trouble_gives_nothing() -> void:
+	var game := DangerGame.make()
+	game.events = []
+	game.unlocked = [DangerGame.SHIELD] as Array[String]
+	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary])
+	assert_eq(Remedies.for_species(game), {})
+
+
+func test_a_region_the_species_does_not_hold_gives_nothing() -> void:
+	var game := DangerGame.make()
+	assert_eq(Remedies.for_region(game, 1), [] as Array[Dictionary])
+
+
+func test_with_too_few_ep_one_trait_comes_back_with_the_ep_missing() -> void:
+	var game := DangerGame.make()
+	game.evolution_points = 2
+	var found := Remedies.for_region(game, 0)
+	assert_eq(found.size(), 1, "%s" % [found])
+	if found.is_empty():
+		return
+	assert_eq(found[0]["entry"]["id"], DangerGame.SHIELD)
+	assert_eq(found[0]["short"], game.cost(DangerGame.SHIELD) - 2)
+
+
+func test_a_closed_trait_or_one_without_its_parents_is_never_named() -> void:
+	var game := DangerGame.make()
+	game.tree.remove_at(1)
+	assert_eq(game.tree.size(), 4, "fixture, parent, closed, orphan")
+	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary])
+	game.evolution_points = 0
+	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary], "not even to save for")
+
+
+func test_more_left_comes_first_and_at_most_two() -> void:
+	var game := DangerGame.make()
+	for index: int in 3:
+		DangerGame.add_trait(game, FitTraits.at(60 + index * 10), "more_%d" % index)
+	var found := Remedies.for_region(game, 0)
+	var ids: Array = found.map(func(remedy: Dictionary) -> String: return remedy["entry"]["id"])
+	assert_eq(ids, [DangerGame.SHIELD, "more_2"])
+
+
+func test_for_species_takes_the_region_with_the_most_life() -> void:
+	var game := DangerGame.make()
+	var neighbor: int = game.region_map.regions[0]["neighbors"][0]
+	game.populations[neighbor] = DangerGame.LIFE * 2
+	assert_eq(Remedies.for_species(game).get("region_id"), neighbor)
+
+
+func test_the_calculation_changes_nothing() -> void:
+	var game := DangerGame.make()
+	var unlocked: Array = game.unlocked.duplicate()
+	var populations: Dictionary = game.populations.duplicate()
+	Remedies.for_species(game)
+	assert_eq(game.unlocked, unlocked)
+	assert_eq(game.populations, populations)
+	game.end_turn()
+	var untouched := DangerGame.make()
+	untouched.end_turn()
+	assert_eq(game.populations, untouched.populations, "the next turn is the same")
+	assert_eq(game.last_steps, untouched.last_steps)
+
+
+func test_the_texts_say_how_many_live_on() -> void:
+	var remedy := {
+		"entry": {"id": "basalt", "name": "Basalt Scraps"},
+		"left": 2600,
+		"without": 1100,
+		"short": 0
+	}
+	var years := GameState.years_text(1)
+	assert_eq(
+		Remedies.danger_text(remedy, "Plains"),
+		(
+			"Your species is in danger. Evolve Basalt Scraps: about 2,600 live through the next "
+			+ "%s in the Plains, not 1,100." % years
+		)
+	)
+	assert_eq(
+		Remedies.region_text(remedy), "Evolve Basalt Scraps: about 2,600 live on here, not 1,100."
+	)
+	remedy["short"] = 6
+	assert_eq(
+		Remedies.danger_text(remedy, "Plains"),
+		(
+			"Your species is in danger. Save 6 more EP for Basalt Scraps: about 2,600 would live "
+			+ "through the next %s in the Plains, not 1,100." % years
+		)
+	)
+	assert_eq(
+		Remedies.region_text(remedy),
+		"Save 6 more EP for Basalt Scraps: about 2,600 live on here, not 1,100."
+	)
+
+
+## The issue asks for below 10 ms on a late game of about 60 regions. Here a looser bound,
+## so a slow CI machine does not fail it; the PR states the time measured.
+func test_for_species_is_quick_in_a_big_game() -> void:
+	var game := GameState.new_game(3, true)
+	for region_id: int in mini(60, game.region_map.regions.size()):
+		game.populations[region_id] = DangerGame.LIFE
+	game.evolution_points = 200
+	game.events = DangerGame.make().events
+	var started := Time.get_ticks_usec()
+	var found := Remedies.for_species(game)
+	var took := (Time.get_ticks_usec() - started) / 1000.0
+	started = Time.get_ticks_usec()
+	Remedies.for_species(game)
+	var again := (Time.get_ticks_usec() - started) / 1000.0
+	print("Remedies.for_species: %.1f ms, %.2f ms asked again" % [took, again])
+	assert_true(not found.is_empty(), "the time is of a region in trouble, every trait weighed")
+	assert_true(took < 100.0, "%.1f ms" % took)
+	assert_true(again < took / 4.0, "the same state is worked out once: %.2f ms" % again)
+
+
+func test_a_change_to_the_game_is_worked_out_anew() -> void:
+	var game := DangerGame.make()
+	assert_eq(Remedies.for_region(game, 0)[0]["short"], 0)
+	game.evolution_points = 2
+	assert_eq(Remedies.for_region(game, 0)[0]["short"], 3, "fewer EP")
+	game.evolution_points = 12
+	game.unlocked.append(DangerGame.SHIELD)
+	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary], "the shield is held now")
+	var other := DangerGame.make()
+	assert_eq(Remedies.for_region(other, 0).size(), 1, "another game")
