@@ -46,8 +46,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 24
 
-[node name="NewGameButton" type="Button" parent="Margin/Column"]
+[node name="NewGameButton" type="Button" parent="Margin/Column/BookScroll/Pages"]
 unique_name_in_owner = true
+disabled = true
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "New game"

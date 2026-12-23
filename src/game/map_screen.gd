@@ -35,6 +35,7 @@ const StoryFade := preload("res://src/game/story_fade.gd")
 const VOICE_AUTOLOAD := "Voice"
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PointFly := preload("res://src/ui/point_fly.gd")
+const TapGuard := preload("res://src/ui/tap_guard.gd")
 const CLOCK_META := GameClock.META
 ## The most real time one frame passes on. A phone that wakes, or a browser tab that comes
 ## back, sends one long frame, and the years it missed are not played at once.
@@ -133,6 +134,7 @@ var _map_globe: Control
 @onready var _burger_menu: PanelContainer = %BurgerMenu
 @onready var _head_choice: Button = %HeadChoice
 @onready var _fight_choice: Button = %FightChoice
+@onready var _end_panel: ColorRect = %EndPanel
 
 
 ## Call before the screen enters the tree; without it the screen starts a new game.
@@ -178,13 +180,16 @@ func _ready() -> void:
 	%DebugButton.pressed.connect(_on_debug_pressed)
 	_head_choice.pressed.connect(_on_head_pressed)
 	_fight_choice.pressed.connect(_on_fight_pressed)
-	for panel: Control in [%AttackConfirm.get_node("Center/Panel"), %ChoiceCard]:
+	for panel: Control in [
+		%AttackConfirm.get_node("Center/Panel"), %ChoiceCard, %EndPanel.get_node("Center/Panel")
+	]:
 		var glass := FullScreenSheet.glass()
 		glass.set_content_margin_all(FullScreenSheet.GAP)
 		panel.add_theme_stylebox_override("panel", glass)
 	%StoryStrip.add_theme_stylebox_override("panel", FullScreenSheet.strip_glass())
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
+	%EndBookButton.pressed.connect(_open_book)
 	%EvolveButton.pressed.connect(_open_tree.bind(""))
 	%WayOutHint.pressed.connect(func() -> void: _open_tree(_way_out_trait))
 	%HistoryButton.pressed.connect(_on_history_pressed)
@@ -234,6 +239,8 @@ func _ready() -> void:
 	_show_story()
 	# Back from another screen, the player knows this story and does not say it again.
 	_say(_game.last_story)
+	if _game.populations.is_empty():
+		_show_end()
 
 
 ## The next screen on this game picks the clock up where it stopped.
@@ -272,9 +279,11 @@ func pass_time(delta: float) -> void:
 ## a split or the attack confirmation), or the first-time intro is open. No other panel or
 ## page holds it, such as the history, the globe or the tree; but a split, made on the
 ## tree, holds it at once. A held clock goes on at its old speed once the choice is
-## answered or the intro closes.
+## answered or the intro closes. Once the species has died out and its skip has ended, the
+## end panel shows and time never runs again. A species that dies at an inner step still
+## lives out its skip, so the skip's end tells the last passage.
 func clock_runs() -> bool:
-	if _clock.speed == GameClock.SPEED_PAUSED:
+	if _clock.speed == GameClock.SPEED_PAUSED or _end_panel.visible:
 		return false
 	if _choice_waits or _game.split.waits() or %AttackConfirm.visible:
 		return false
@@ -382,16 +391,17 @@ func _on_step_ran() -> void:
 	_point_fly.fly_step()
 
 
-## When the species dies out, or wakes with the Spark of Mind, the book of the game opens in
-## place of the map.
+## When the species dies out, the map stays and the end panel says so. When it wakes with
+## the Spark of Mind, the book of the game opens at once in place of the map.
 func _on_skip_ended() -> void:
 	var new_story := _has_new_story()
 	if new_story:
 		_say(_game.last_story)
-	if _game.populations.is_empty() or _game.chapter_done():
-		var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
-		book.start_with(_game)
-		ScreenSwap.replace(self, book)
+	if _game.populations.is_empty():
+		_show_end()
+		return
+	if _game.chapter_done():
+		_open_book()
 		return
 	_forget_lost_selection()
 	_show_game(false)
@@ -401,6 +411,37 @@ func _on_skip_ended() -> void:
 		_show_story()
 	else:
 		_show_choice()
+
+
+## The end panel on the bare map: every page, menu and cover closes first, wherever the
+## player was. The panel's button is the only way on, to the book.
+func _show_end() -> void:
+	if _tree_screen != null:
+		_on_tree_closed()
+	if _globe_page != null:
+		_close_globe()
+	_selected = -1
+	_lifted = -1
+	_target = -1
+	_burger_menu.hide()
+	%AttackConfirm.hide()
+	for cover: Control in _covers():
+		cover.hide()
+	_show_game(false)
+	%StoryStrip.hide()
+	%ChoiceCard.hide()
+	%EndTitle.text = "The %s have died out" % _game.species_name
+	%EndStory.text = Narration.text_of(_game.last_story)
+	%EndStory.visible = not %EndStory.text.is_empty()
+	move_child(_end_panel, -1)
+	_end_panel.show()
+	TapGuard.hold(%EndBookButton)
+
+
+func _open_book() -> void:
+	var book: Control = (load(BOOK_SCREEN_PATH) as PackedScene).instantiate()
+	book.start_with(_game)
+	ScreenSwap.replace(self, book)
 
 
 func _has_new_story() -> bool:
