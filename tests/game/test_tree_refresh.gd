@@ -6,6 +6,7 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TreeCard := preload("res://src/game/tree_card.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const WideWindow := preload("res://tests/game/wide_window.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 
 
 func test_a_refresh_with_no_change_in_the_game_restyles_no_card() -> void:
@@ -31,7 +32,7 @@ func test_a_tap_restyles_only_the_tapped_cards() -> void:
 	both.sort()
 	assert_eq(_restyled(screen, before), both)
 	assert_eq(_border(screen, ids[1]), TreeScreen.SELECTED_BORDER)
-	var look: Dictionary = TreeScreen.LOOKS[game.node_state(ids[0])]
+	var look: Dictionary = screen.look_of(_entry(game, ids[0]), game.node_state(ids[0]))
 	var outline: int = look["outline_width"]
 	assert_eq(_border(screen, ids[0]), outline, "the look's own outline again")
 	screen.free()
@@ -80,14 +81,12 @@ func _states(game: RefCounted) -> Dictionary:
 ## What a card shows that a refresh can change.
 func _looks(screen: Control, id: String) -> Array:
 	var card := _card(screen, id)
-	var style := card.get_theme_stylebox("normal") as StyleBoxFlat
+	var style := card.get_theme_stylebox("normal") as TideBox
 	return [
-		style.bg_color,
-		style.border_width_left,
-		style.border_width_top,
-		style.border_color,
-		style.shadow_color,
-		style.shadow_size,
+		style.fill,
+		style.line_width,
+		style.line,
+		style.radius,
 		card.get_theme_color("font_color"),
 		card.medallion_color(),
 		card.shown_top(),
@@ -99,8 +98,15 @@ func _looks(screen: Control, id: String) -> Array:
 	]
 
 
+func _entry(game: RefCounted, id: String) -> Dictionary:
+	for entry: Dictionary in game.tree:
+		if entry["id"] == id:
+			return entry
+	return {}
+
+
 func _border(screen: Control, id: String) -> int:
-	return (_card(screen, id).get_theme_stylebox("normal") as StyleBoxFlat).border_width_left
+	return (_card(screen, id).get_theme_stylebox("normal") as TideBox).line_width
 
 
 func _restyles(screen: Control) -> Dictionary:

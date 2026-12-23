@@ -8,6 +8,8 @@ const TreeScreen := preload("res://src/game/tree_screen.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
+const TierTabs := preload("res://src/game/tier_tabs.gd")
 
 
 func test_evolve_opens_the_tree_over_the_map_and_back_closes_it() -> void:
@@ -105,9 +107,8 @@ func test_the_tree_shows_new_ep_and_what_the_species_can_afford() -> void:
 	var points: Label = tree.get_node("%TopBar/%Points")
 	assert_eq(points.text, "%d EP" % game.evolution_points)
 	var button: Button = tree.get_node("%Canvas").get_node(NodePath(id))
-	var style := button.get_theme_stylebox("normal") as StyleBoxFlat
-	var can_unlock: Dictionary = TreeScreen.LOOKS[GameState.NodeState.CAN_UNLOCK]
-	assert_eq(style.border_color, can_unlock["outline"], "the tree marks it affordable")
+	var style := button.get_theme_stylebox("normal") as TideBox
+	assert_eq(style.line, TierTabs.DOT_COLOR, "the tree marks it affordable in gold")
 	map.free()
 
 

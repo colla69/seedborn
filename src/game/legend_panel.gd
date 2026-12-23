@@ -239,13 +239,12 @@ class Swatch:
 			_draw_shared(center, radius)
 		elif circle.a > 0.0:
 			var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.7
-			draw_circle(center, circle_radius, circle)
-			draw_arc(center, circle_radius, 0.0, TAU, 24, circle_edge, HexBoard.EDGE_WIDTH)
+			HexBoard.draw_ringed(self, center, circle_radius, circle, circle_edge)
 			_draw_number(center, roundi(HexBoard.NUMBER_SIZE * 0.8))
 		if badge.a > 0.0:
 			var badge_center := center - Vector2(0, radius * HexBoard.PREDATOR_LIFT)
 			var half := Vector2.ONE * radius * HexBoard.PREDATOR_BADGE
-			draw_rect(Rect2(badge_center - half, half * 2.0), badge)
+			HexBoard.draw_ringed(self, badge_center, half.x, badge, HexBoard.RIVAL_EDGE_COLOR)
 			_draw_number(badge_center, roundi(HexBoard.PREDATOR_NUMBER_SIZE * 0.8))
 		if icon != null:
 			var icon_center := center + Vector2(0, radius * HexBoard.PREDATOR_LIFT)
@@ -272,16 +271,9 @@ class Swatch:
 		var shift := Vector2(radius * HexBoard.SHARED_SHIFT, 0)
 		var circle_radius := radius * HexBoard.MAX_CIRCLE * 0.5
 		var font_size := roundi(HexBoard.NUMBER_SIZE * 0.6)
-		draw_circle(center - shift, circle_radius, circle)
-		draw_circle(center + shift, circle_radius, side_circle)
-		draw_arc(
-			center + shift,
-			circle_radius,
-			0.0,
-			TAU,
-			24,
-			HexBoard.RIVAL_EDGE_COLOR,
-			HexBoard.EDGE_WIDTH
+		HexBoard.draw_ringed(self, center - shift, circle_radius, circle, HexBoard.POPULATION_RING)
+		HexBoard.draw_ringed(
+			self, center + shift, circle_radius, side_circle, HexBoard.RIVAL_EDGE_COLOR
 		)
 		_draw_number(center - shift, font_size)
 		_draw_number(center + shift, font_size)
