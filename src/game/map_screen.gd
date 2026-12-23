@@ -134,6 +134,7 @@ var _map_globe: Control
 @onready var _burger_menu: PanelContainer = %BurgerMenu
 @onready var _head_choice: Button = %HeadChoice
 @onready var _fight_choice: Button = %FightChoice
+@onready var _end_panel: ColorRect = %EndPanel
 
 
 ## Call before the screen enters the tree; without it the screen starts a new game.
@@ -282,7 +283,7 @@ func pass_time(delta: float) -> void:
 ## end panel shows and time never runs again. A species that dies at an inner step still
 ## lives out its skip, so the skip's end tells the last passage.
 func clock_runs() -> bool:
-	if _clock.speed == GameClock.SPEED_PAUSED or %EndPanel.visible:
+	if _clock.speed == GameClock.SPEED_PAUSED or _end_panel.visible:
 		return false
 	if _choice_waits or _game.split.waits() or %AttackConfirm.visible:
 		return false
@@ -432,8 +433,8 @@ func _show_end() -> void:
 	%EndTitle.text = "The %s have died out" % _game.species_name
 	%EndStory.text = Narration.text_of(_game.last_story)
 	%EndStory.visible = not %EndStory.text.is_empty()
-	move_child(%EndPanel, -1)
-	%EndPanel.show()
+	move_child(_end_panel, -1)
+	_end_panel.show()
 	TapGuard.hold(%EndBookButton)
 
 
