@@ -180,6 +180,7 @@ func test_the_map_holds_the_clock_while_a_mutation_waits() -> void:
 	var id: String = game.mutation.pending
 	screen.get_node("%FleeButton").pressed.emit()
 	assert_true(game.unlocked.has(id), "kept")
+	_close_moment(screen)
 	assert_true(not screen.get_node("%ChoiceCard").visible)
 	assert_true(screen.clock_runs(), "the clock runs again")
 	assert_true(screen.get_node("%Story").text.contains(game.mutation.passage), "the kept line")
@@ -195,6 +196,7 @@ func test_the_answer_line_leaves_with_the_next_passage() -> void:
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
 	screen.get_node("%FleeButton").pressed.emit()
+	_close_moment(screen)
 	var kept_line: String = game.mutation.passage
 	assert_eq(game.mutation.shown(game).size(), 1, "the kept line follows its story")
 	game.story.tell(game, game.turn)
@@ -202,6 +204,13 @@ func test_the_answer_line_leaves_with_the_next_passage() -> void:
 	screen._show_story()
 	assert_true(not screen.get_node("%Story").text.contains(kept_line), kept_line)
 	screen.free()
+
+
+## Taps the evolution moment a kept mutation plays to its end, and closes it.
+func _close_moment(screen: Control) -> void:
+	var moment: Control = screen.get_node("EvolutionMoment")
+	moment.tap()
+	moment.tap()
 
 
 ## The skip numbers that offered a mutation, with the trait, over SKIPS skips.

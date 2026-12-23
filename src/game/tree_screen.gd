@@ -510,7 +510,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 ## closes. The Spark of Mind has its own ending, so its card plays a burst and no moment. A
 ## step that splits the species goes back to the map after that, where the split's card waits.
 func _on_unlock_pressed() -> void:
-	var before := _form()
+	var before := CreatureForm.of_game(_game)
 	if not _game.unlock(_selected):
 		return
 	_show_nodes()
@@ -519,21 +519,7 @@ func _on_unlock_pressed() -> void:
 	if _selected == TraitCatalog.SPARK_ID:
 		_card.burst().finished.connect(then)
 		return
-	var trait_name := String(_entries[_selected]["name"])
-	_play_moment(before, _form(), trait_name, then)
-
-
-func _form() -> RefCounted:
-	return CreatureForm.of(_game.world_seed, _game.planet, _game.species_traits())
-
-
-func _play_moment(
-	before: RefCounted, after: RefCounted, trait_name: String, then: Callable
-) -> void:
-	var moment := EvolutionMoment.new()
-	add_child(moment)
-	moment.finished.connect(then)
-	moment.play(before, after, trait_name)
+	EvolutionMoment.play_over(self, before, _game, _selected).finished.connect(then)
 
 
 func _on_shed_pressed() -> void:
