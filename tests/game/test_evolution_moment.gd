@@ -1,5 +1,5 @@
-## The evolution moment on the tree: after the card's burst, the old form turns into the new
-## one, full screen, until the player taps through it.
+## The evolution moment on the tree: the old form turns into the new one, full screen,
+## until the player taps through it.
 extends "res://tests/test_case.gd"
 
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
@@ -13,10 +13,9 @@ func test_evolving_plays_the_moment_from_the_old_form_to_the_new_one() -> void:
 	var game := _game_with("tusks")
 	var screen := _open_screen(game)
 	_evolve(screen, "tusks")
-	assert_eq(_moment(screen), null, "the burst plays first")
-	_end_burst(screen)
+	assert_true(not screen.get_node("%SheetColumn").is_bursting(), "no burst before the moment")
 	var moment := _moment(screen)
-	assert_true(moment != null, "the moment plays after the burst")
+	assert_true(moment != null, "the moment plays at once")
 	assert_eq(_part_ids(moment.before_form), ["root"])
 	assert_eq(_part_ids(moment.after_form), ["root", "tusks"])
 	var title: Label = moment.get_node("TraitName")
@@ -30,7 +29,6 @@ func test_a_tap_during_the_moment_shows_the_new_form_and_a_second_tap_closes_it(
 	var game := _game_with("tusks")
 	var screen := _open_screen(game)
 	_evolve(screen, "tusks")
-	_end_burst(screen)
 	var moment := _moment(screen)
 	assert_true(not moment.is_at_rest(), "it plays")
 	assert_true(not screen.get_node("%ShedButton").visible, "the card waits for the moment")
@@ -51,7 +49,6 @@ func test_escape_taps_the_moment() -> void:
 	var game := _game_with("tusks")
 	var screen := _open_screen(game)
 	_evolve(screen, "tusks")
-	_end_burst(screen)
 	var moment := _moment(screen)
 	var escape := InputEventAction.new()
 	escape.action = &"ui_cancel"
@@ -67,7 +64,6 @@ func test_the_moment_ends_on_its_own_at_rest_and_waits_for_a_tap() -> void:
 	var game := _game_with("tusks")
 	var screen := _open_screen(game)
 	_evolve(screen, "tusks")
-	_end_burst(screen)
 	var moment := _moment(screen)
 	var wait := EvolutionMoment.TOTAL_SECONDS + EvolutionMoment.HINT_FADE_SECONDS + 0.1
 	await screen.get_tree().create_timer(wait).timeout
@@ -85,7 +81,6 @@ func test_after_a_split_the_map_opens_only_once_the_moment_has_ended() -> void:
 	screen.closed.connect(func() -> void: closings[0] += 1)
 	_evolve(screen, "plates")
 	assert_true(game.split.waits(), "the step splits")
-	_end_burst(screen)
 	assert_eq(closings[0], 0, "the moment plays first")
 	var moment := _moment(screen)
 	_click(moment)

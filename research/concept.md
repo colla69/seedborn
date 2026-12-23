@@ -948,7 +948,10 @@ with an older point of this section, they win.
     cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
     shows the cost. The button shows on every trait not yet evolved or closed, greyed out
     while a need is missing, and the gem's number turns red when the points fall short.
-  - Evolving it plays a short burst: the icon cracks open and glows.
+  - Evolving it goes straight to the full-screen moment of the creature (see "The
+    creature"). Changed on 23 Dec 2026: the icon's burst before it is gone, since two
+    animations in a row were one too many. Only the Spark of Mind, which has no such
+    moment, still plays the burst: the icon grows in a soft round glow, with no rays.
   - Gone: the kind and tier line, fit percentages and the line about where it came from.
 - **Sub-species:** a population that lives apart long enough splits off. Iron life that
   spreads into lava regions grows into its own lava branch. The evolution tree grows out
