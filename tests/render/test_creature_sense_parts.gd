@@ -3,12 +3,13 @@ extends "res://tests/test_case.gd"
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreaturePainter := preload("res://src/render/creature_painter.gd")
 const SenseParts := preload("res://src/render/creature_sense_parts.gd")
-const CreatureView := preload("res://src/ui/creature_view.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 
 const SEED := 42
 const BODY := {"id": "made_up_fins", "kind": "body", "tier": 1, "part": "fins", "material": "frost"}
-const VIEW_SIZE := Vector2(720, 420)
+## The painter's space with a margin: 330 wide, from above the bell's top to under the side
+## of the ground's hex.
+const FRAME := Rect2(-50, -50, 430, 360)
 const SENSE_PARTS: Array[String] = [
 	"eyes",
 	"compound_eyes",
@@ -48,13 +49,9 @@ func test_every_sense_part_has_a_drawer() -> void:
 
 
 ## Every part at every tier, on each bare plan and on each drop, adds shapes and keeps
-## every point inside the view.
+## every point inside the view. CreatureView fits itself to whatever is drawn, so the check
+## uses the painter's own space, the sketch's 330 wide with the ground under GROUND_Y.
 func test_every_part_draws_inside_the_view_on_every_plan_and_drop() -> void:
-	var tree := Engine.get_main_loop() as SceneTree
-	var view := CreatureView.new()
-	view.size = VIEW_SIZE
-	tree.root.add_child(view)
-	var view_rect := Rect2(Vector2.ZERO, VIEW_SIZE)
 	for plan: String in CreatureForm.PLANS:
 		for is_drop: bool in [false, true]:
 			var bare := CreaturePainter.paint(_form([], plan, is_drop, 0)).all_points().size()
@@ -66,12 +63,10 @@ func test_every_part_draws_inside_the_view_on_every_plan_and_drop() -> void:
 					)
 					var picture := CreaturePainter.paint(form)
 					assert_true(picture.all_points().size() > bare, label + " draws")
-					view.show_form(form)
-					var outside := Array(view.drawn_points()).filter(
-						func(point: Vector2) -> bool: return not view_rect.has_point(point)
+					var outside := Array(picture.all_points()).filter(
+						func(point: Vector2) -> bool: return not FRAME.has_point(point)
 					)
-					assert_eq(outside.size(), 0, label)
-	view.free()
+					assert_eq(outside, [], label)
 
 
 func test_tier_one_and_tier_five_differ() -> void:
