@@ -87,20 +87,32 @@ static func why_text(game: GameState) -> String:
 		return ""
 	var key: String = causes[0]["key"]
 	if key.begins_with(Decline.EVENT_PREFIX):
-		return EVENT_WHY % _event_type(game, key)["name"]
+		return EVENT_WHY % event_type(game, key)["name"]
 	return WHY.get(key, "")
 
 
-## The name of a loss key of decline.gd, as the player reads it.
+## The name of a loss key of decline.gd, as the end panel shows it: a whole-planet event
+## says so.
 static func cause_name(game: GameState, key: String) -> String:
-	if not key.begins_with(Decline.EVENT_PREFIX):
-		return NAMES.get(key, key.capitalize())
-	var event_type := _event_type(game, key)
-	var name: String = event_type["name"]
-	if event_type.get("scope", "") == GLOBAL_SCOPE:
+	var name := loss_name(game, key)
+	if is_global_event(game, key):
 		name += ", over the whole planet"
 	return name
 
 
-static func _event_type(game: GameState, key: String) -> Dictionary:
+## The name of a loss key of decline.gd, as the player reads it: "Hunger", "Ice Age".
+static func loss_name(game: GameState, key: String) -> String:
+	if key.begins_with(Decline.EVENT_PREFIX):
+		return event_type(game, key)["name"]
+	return NAMES.get(key, key.capitalize())
+
+
+static func is_global_event(game: GameState, key: String) -> bool:
+	if not key.begins_with(Decline.EVENT_PREFIX):
+		return false
+	return event_type(game, key).get("scope", "") == GLOBAL_SCOPE
+
+
+## The event type of a loss key that begins with Decline.EVENT_PREFIX.
+static func event_type(game: GameState, key: String) -> Dictionary:
 	return game.event_types[key.trim_prefix(Decline.EVENT_PREFIX)]
