@@ -626,7 +626,7 @@ func _on_attack_cancelled() -> void:
 ## so the clock holds, until the moment closes and the answer shows.
 func _on_choice_pressed(answer: Callable) -> void:
 	var kept: String = _game.mutation.pending if _game.mutation.waits(_game) else ""
-	var before := CreatureForm.of_game(_game)
+	var before: RefCounted = CreatureForm.of_game(_game) if kept != "" else null
 	if not answer.call():
 		return
 	if not _game.unlocked.has(kept):

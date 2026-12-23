@@ -149,6 +149,18 @@ func test_letting_a_mutation_go_and_an_event_answer_play_no_moment() -> void:
 	screen.free()
 
 
+## Only a waiting mutation reads the creature's form. Some test games hold made-up traits
+## with no look, which CreatureForm cannot read: there, reading it fails the run.
+func test_an_answer_with_no_mutation_reads_no_creature_form() -> void:
+	var game := ChoiceGame.new_game()
+	game.tree = [{"id": "plain", "name": "Plain", "tier": 1, "after": []}]
+	game.unlocked = ["plain"] as Array[String]
+	var screen := _open_map(game)
+	screen.get_node("%StayButton").pressed.emit()
+	assert_true(not game.choices.is_empty(), "stayed")
+	screen.free()
+
+
 func test_the_clock_holds_until_the_moment_over_the_map_closes() -> void:
 	var game := _offered()
 	var turn: int = game.turn
