@@ -26,11 +26,14 @@ var colors := PackedColorArray()
 
 ## The shapes go through draw_set_transform(), which the caller sets on canvas first.
 func draw_on(canvas: CanvasItem) -> void:
+	draw_on_item(canvas.get_canvas_item())
+
+
+## The same, on a canvas item of the RenderingServer.
+func draw_on_item(item: RID) -> void:
 	if points.is_empty():
 		return
-	RenderingServer.canvas_item_add_triangle_array(
-		canvas.get_canvas_item(), PackedInt32Array(), points, colors
-	)
+	RenderingServer.canvas_item_add_triangle_array(item, PackedInt32Array(), points, colors)
 
 
 func is_empty() -> bool:

@@ -23,6 +23,7 @@ func test_a_zoom_and_a_pan_build_each_hexs_art_once() -> void:
 		board.pan(Vector2(board.zoom_radius * 0.7, board.zoom_radius * 0.4))
 		await tree.process_frame
 		_note_shown(board, shown)
+	await _land_drawn(board)
 	assert_true(board.detail_alpha() > 0.0, "the detail shows")
 	assert_true(shown.size() > 20, "%d hexes shown" % shown.size())
 	for id: int in shown:
@@ -33,7 +34,6 @@ func test_a_zoom_and_a_pan_build_each_hexs_art_once() -> void:
 ## An event that changes a hex's biome changes its props and its borders, and the borders
 ## of the hexes around it: their art is built again, and no other hex's.
 func test_a_hex_whose_biome_changes_gets_its_art_built_again() -> void:
-	var tree := Engine.get_main_loop() as SceneTree
 	var board: HexBoard = await _board()
 	var id: int = board.region_at(board.size / 2.0)
 	var neighbour := MapPlane.neighbour_across(id, 1)
@@ -42,7 +42,7 @@ func test_a_hex_whose_biome_changes_gets_its_art_built_again() -> void:
 	board._biomes[id] = "lava_field" if board._biomes[id] != "lava_field" else "ice_sheet"
 	# A change of the biomes draws the land again; a pan only moves it.
 	board._redraw()
-	await tree.process_frame
+	await _land_drawn(board)
 	assert_eq(board.art_builds[id], 2, "the changed hex")
 	assert_eq(board.art_builds[neighbour], 2, "its neighbour, whose border changed")
 	for other: int in builds:
@@ -59,8 +59,15 @@ func _board() -> HexBoard:
 	(Engine.get_main_loop() as SceneTree).root.add_child(board)
 	board.focus(RegionMap.columns * floori(RegionMap.rows / 2.0) + 2)
 	board.zoom_to(HexBoard.DETAIL_RADIUS * 1.3, board.size / 2.0)
-	await (Engine.get_main_loop() as SceneTree).process_frame
+	await _land_drawn(board)
 	return board
+
+
+## Until every strip of the land is drawn: the art of a strip is built when it draws.
+func _land_drawn(board: HexBoard) -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	while board.land_waiting() > 0:
+		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
 func _note_shown(board: HexBoard, shown: Dictionary) -> void:
