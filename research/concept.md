@@ -524,7 +524,7 @@ of this section, they win.
     globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
     words Back and Close. A "‹" stays only where it goes one step back inside a panel.
   - The mockup shows the direction, not exact sizes.
-- **Report** (decided 23 Dec 2026): the burger menu has a Report entry, so a player can
+- **Report** (decided 23 Dec 2026): the Debug screen has a Report button, so a player can
   send what the game is doing straight from the phone. It opens a filled-in GitHub issue
   in the public repository, and nothing is sent until the player submits it there. A
   report holds only data about the game and the device, no personal data.
