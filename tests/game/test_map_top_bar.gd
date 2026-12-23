@@ -58,10 +58,10 @@ func test_a_long_info_scrolls_inside_its_area() -> void:
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	var area: ScrollContainer = screen.get_node("%InfoScroll")
-	var height := area.size.y
 	(screen.get_node("%Info") as RichTextLabel).text = "a line\n".repeat(20)
 	await Phone.lay_out()
-	assert_eq(area.size.y, height, "the area keeps its height")
+	var height: float = screen.INFO_HEIGHT
+	assert_eq(area.size.y, height, "the area stops at INFO_HEIGHT")
 	assert_true(area.get_v_scroll_bar().max_value > height, "the text is taller than its area")
 	phone.free()
 
@@ -82,17 +82,27 @@ func test_a_drag_scrolls_the_info() -> void:
 	screen.free()
 
 
-## Every top bar button is 68 px wide, so six of them leave the stats beside them their
-## room, and 76 px high, the least an icon button may be. The buttons keep that height
-## when the stats wrap and make the bar taller.
-func test_every_top_bar_button_is_68_by_76_px() -> void:
+## Every button of the rail is a round 76 px button, the least an icon button may be, and
+## they stand top down along the right edge.
+func test_every_rail_button_is_76_px_round_at_the_right_edge() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
-	var bar: Node = Phone.screen_of(phone).get_node("Margin/Column/TopBar")
-	for child: Node in bar.get_children():
-		if child is Button:
-			assert_eq((child as Button).size, Vector2(68, 76), child.name)
+	var screen := Phone.screen_of(phone)
+	var rail: Node = screen.get_node("%Rail")
+	var above := 0.0
+	for child: Node in rail.get_children():
+		var button := child as Button
+		assert_eq(button.size, Vector2(76, 76), child.name)
+		var rect := button.get_global_rect()
+		assert_true(
+			is_equal_approx(rect.end.x, screen.size.x - 16.0), "%s at the edge" % child.name
+		)
+		assert_true(rect.position.y > above, "%s below the one before" % child.name)
+		above = rect.position.y
+		var style: StyleBoxFlat = button.get_theme_stylebox("normal") as StyleBoxFlat
+		if style != null:
+			assert_eq(style.corner_radius_top_left, 38, "%s is round" % child.name)
 	phone.free()
 
 

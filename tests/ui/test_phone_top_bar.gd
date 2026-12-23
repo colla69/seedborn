@@ -8,23 +8,24 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const MapClock := preload("res://tests/game/map_clock.gd")
 
 
-## The six icon buttons of the top bar lie beside the year and EP on one row.
-func test_six_top_bar_buttons_fit_beside_the_year_and_ep() -> void:
+## The six icon buttons stand in a column on the right edge, the values panel top left is
+## only as wide as its text and never reaches under the rail.
+func test_six_rail_buttons_stand_right_of_the_values() -> void:
 	var phone := _map_after_a_turn()
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	var icons: Array[Node] = (screen.get_node("%TopBar") as Control).get_children().filter(
-		func(node: Node) -> bool: return node is Button
-	)
+	var icons: Array[Node] = screen.get_node("%Rail").get_children()
 	assert_eq(icons.size(), 6, "six icon buttons")
-	var values: Rect2 = (screen.get_node("%TopBar/%Values") as Control).get_global_rect()
-	var row_y: float = (icons[0] as Control).get_global_rect().position.y
+	var values: Rect2 = (screen.get_node("%ValuesPanel") as Control).get_global_rect()
+	var column_x: float = (icons[0] as Control).get_global_rect().position.x
 	for icon: Control in icons:
 		var rect := icon.get_global_rect()
 		assert_true(icon.visible, icon.name)
-		assert_eq(rect.position.y, row_y, "%s on the row" % icon.name)
-		assert_true(rect.position.x >= values.end.x, "%s beside the year" % icon.name)
+		assert_eq(rect.position.x, column_x, "%s in the column" % icon.name)
+		assert_true(rect.position.x > values.end.x, "%s right of the values" % icon.name)
 		assert_true(rect.end.x <= Phone.SIZE.x + Phone.SLACK, "%s on the screen" % icon.name)
+	var text: float = (screen.get_node("%TopBar") as Control).get_combined_minimum_size().x
+	assert_true(values.size.x <= text + 40.0, "the values panel is as wide as its text")
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	phone.free()
 

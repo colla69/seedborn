@@ -1,15 +1,17 @@
 ## The "my location" button of the map: a dot in a ring. A tap brings the map, or turns
-## the globe, back to the region where most of the player's species lives.
+## the globe, back to the region where most of the player's species lives, north up.
 ##
 ##   var find := FindSpeciesButton.new()
 ##   find.pressed.connect(func() -> void: board.find_species())
+##   find.place_at_bottom_right(Vector2(704, 900))
 ##   var home := FindSpeciesButton.home_of(game.populations)
 extends Button
 
-const CompassButton := preload("res://src/game/compass_button.gd")
-
 const RING_COLOR := Color("f2f2f2")
 const DOT_COLOR := Color("0a84ff")
+const BACK_COLOR := Color(0, 0, 0, 0.55)
+## The button's side, in px: the size of the round buttons on the map's rail.
+const SIDE := 76.0
 ## Seconds the map glides, or the globe turns, to the species.
 const GLIDE_SECONDS := 0.4
 
@@ -19,25 +21,19 @@ func _init() -> void:
 	tooltip_text = "Your species: tap to find it"
 	focus_mode = Control.FOCUS_NONE
 	flat = true
-	custom_minimum_size = Vector2(CompassButton.SIDE, CompassButton.SIDE)
+	custom_minimum_size = Vector2(SIDE, SIDE)
 	size = custom_minimum_size
 
 
-## Places the button under the compass at its parent's top right, gap px from the corner and
-## from the compass.
-func place_under_compass(gap: float) -> void:
-	var side := CompassButton.SIDE
-	set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	offset_left = -side - gap
-	offset_right = -gap
-	offset_top = gap * 2.0 + side
-	offset_bottom = (gap + side) * 2.0
+## Places the button with its bottom right corner at corner, in px in its parent.
+func place_at_bottom_right(corner: Vector2) -> void:
+	position = corner - Vector2(SIDE, SIDE)
 
 
 func _draw() -> void:
 	var center := size / 2.0
-	draw_circle(center, size.x * 0.42, CompassButton.BACK_COLOR)
-	draw_mark(self, center, size.x * 0.3)
+	draw_circle(center, size.x * 0.48, BACK_COLOR)
+	draw_mark(self, center, size.x * 0.32)
 
 
 ## The mark around center, reach the ring's radius: a dot in a ring.

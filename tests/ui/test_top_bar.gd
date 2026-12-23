@@ -131,9 +131,9 @@ func test_with_the_species_sheet_open_the_tree_bar_shows_above_it() -> void:
 	phone.free()
 
 
-## A tap on the bar reaches its buttons while a cover is open: Stats opens the Species
-## sheet in place of History.
-func test_the_bar_buttons_work_while_a_cover_is_open() -> void:
+## On the map a sheet covers the rail, but the values stay visible above it: a tap on them
+## opens the Species sheet in place of History, and a second tap closes it.
+func test_the_values_work_while_a_cover_is_open() -> void:
 	var phone := _open(MapScreenScene)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -141,26 +141,32 @@ func test_the_bar_buttons_work_while_a_cover_is_open() -> void:
 	screen.get_node("%StayButton").pressed.emit()
 	screen.get_node("%HistoryButton").pressed.emit()
 	await Phone.lay_out()
-	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
-	assert_true(screen.get_node("SpeciesSheet").visible, "Stats opens the Species sheet")
-	assert_true(not screen.get_node("HistoryPanel").visible, "History closes")
-	_tap_on(phone, screen.get_node("%TopBar/%StatsButton"))
+	var history: Control = screen.get_node("HistoryPanel")
+	var globe: Control = screen.get_node("%GlobeButton")
+	assert_true(history.get_global_rect().encloses(globe.get_global_rect()), "it covers the rail")
+	_tap_on(phone, screen.get_node("%TopBar/%Values"))
+	assert_true(screen.get_node("SpeciesSheet").visible, "the values open the Species sheet")
+	assert_true(not history.visible, "History closes")
+	_tap_on(phone, screen.get_node("%TopBar/%Values"))
 	assert_true(not screen.get_node("SpeciesSheet").visible, "a second tap closes it")
 	phone.free()
 
 
-## The Menu would open hidden under an open cover, so the cover closes first.
-func test_the_menu_opens_over_history() -> void:
+## The Menu opens beside its button, its top level with the button's, on the screen.
+func test_the_menu_opens_beside_its_button() -> void:
 	var phone := _open(MapScreenScene)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	screen.get_node("%StayButton").pressed.emit()
-	screen.get_node("%HistoryButton").pressed.emit()
 	await Phone.lay_out()
-	_tap_on(phone, screen.get_node("%TopBar/%BurgerButton"))
+	var button: Control = screen.get_node("%BurgerButton")
+	_tap_on(phone, button)
 	await Phone.lay_out()
-	assert_true(screen.get_node("%BurgerMenu").visible, "the Menu opens")
-	assert_true(not screen.get_node("HistoryPanel").visible, "History closes")
+	var menu: Control = screen.get_node("%BurgerMenu")
+	assert_true(menu.visible, "the Menu opens")
+	var rect := menu.get_global_rect()
+	assert_true(rect.end.x <= button.get_global_rect().position.x, "left of the button")
+	assert_true(Rect2(Vector2.ZERO, Vector2(Phone.SIZE)).encloses(rect), "on the screen")
 	phone.free()
 
 

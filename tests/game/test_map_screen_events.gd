@@ -44,13 +44,14 @@ func test_the_info_area_has_no_idle_hint_before_a_tap() -> void:
 ## 11 Dec 2026).
 func test_the_notifications_sit_between_the_top_bar_and_the_board() -> void:
 	var screen := _open_screen(_game_with_quake_on_region_0(2, 3))
-	var column: Node = screen.get_node("%Board").get_parent()
-	var top_bar_index: int = screen.get_node("%BurgerButton").get_parent().get_index()
-	var order: Array[String] = ["%FightNews", "%EventNews", "%EventBanners", "%Board"]
+	var stack: Node = screen.get_node("%TopLeft")
+	var values_index: int = screen.get_node("%ValuesPanel").get_index()
+	var order: Array[String] = ["%FightNews", "%EventNews", "%EventBanners"]
 	for step: int in order.size():
 		var node: Node = screen.get_node(order[step])
-		assert_eq(node.get_parent(), column, order[step])
-		assert_eq(node.get_index(), top_bar_index + 1 + step, order[step])
+		assert_eq(node.get_parent(), stack, order[step])
+		assert_eq(node.get_index(), values_index + 1 + step, order[step])
+	assert_eq(screen.get_node("%Board").get_index(), 0, "the board lies under everything")
 	screen.free()
 
 

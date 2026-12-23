@@ -49,11 +49,8 @@ const SPEED_BUTTONS := {
 ## The 88 px a thumb needs, about 48 dp on a phone.
 const TAP_SIZE := 88
 const NEWS_FADE_SECONDS := 0.5
-## The info box's height on an ordinary turn, and the least it shrinks to when a long
-## story and the news would push the screen past the bottom. It scrolls, so its text
-## stays reachable.
+## The info box's greatest height. A longer text scrolls, so it stays reachable.
 const INFO_HEIGHT := 160.0
-const INFO_LEAST_HEIGHT := 96.0
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
@@ -66,6 +63,7 @@ const FIRST_GAME_MILD := true
 const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const MapGlass := preload("res://src/game/map_glass.gd")
 const MapGlobe := preload("res://src/game/map_globe.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 ## Each mood button's node name and text, in the order they stand.
@@ -124,6 +122,10 @@ var _choice_waits := false
 var _point_fly: Control
 ## The globe the board turns into, zoomed out past its farthest zoom.
 var _map_globe: Control
+## The info box's glass, swapped for nothing while the box is empty, since its margins alone
+## would hold the box open.
+var _info_glass: StyleBox = FullScreenSheet.strip_glass()
+var _no_glass := StyleBoxEmpty.new()
 
 @onready var _story_fade: Node = StoryFade.new(%StoryStrip, NEWS_FADE_SECONDS, _voice)
 @onready var _top_bar: Control = %TopBar
@@ -168,11 +170,8 @@ func _ready() -> void:
 	_board.focus(_home_region())
 	_board.region_tapped.connect(_on_region_tapped)
 	DragScroll.attach(%InfoScroll)
-	%Column.minimum_size_changed.connect(_fit_info_box)
-	resized.connect(_fit_info_box)
-	# The story strip and its answers take room from the board, which moves the hexes
-	# away from under the menu.
-	_board.resized.connect(_place_menu)
+	%InfoColumn.minimum_size_changed.connect(_fit_info_box)
+	_float_on_board()
 	_add_speed_buttons()
 	_add_mood_buttons()
 	%DebugButton.pressed.connect(_on_debug_pressed)
@@ -183,6 +182,7 @@ func _ready() -> void:
 		glass.set_content_margin_all(FullScreenSheet.GAP)
 		panel.add_theme_stylebox_override("panel", glass)
 	%StoryStrip.add_theme_stylebox_override("panel", FullScreenSheet.strip_glass())
+	%InfoScroll.add_theme_stylebox_override("panel", _info_glass)
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	%EvolveButton.pressed.connect(_open_tree.bind(""))
@@ -220,12 +220,12 @@ func _ready() -> void:
 	%BurgerButton.pressed.connect(_on_burger_pressed)
 	for entry: Button in [%IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
-	FullScreenSheet.keep_below(_top_bar, _covers())
+	FullScreenSheet.keep_below(%ValuesPanel, _covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
-	# Over the board, below the points flying, the menus and the covers.
+	# Over the board, below the glass panels, the points flying, the menus and the covers.
 	_map_globe = MapGlobe.new(_board, _game)
-	$Margin.add_sibling(_map_globe)
+	_board.add_sibling(_map_globe)
 	_map_globe.opened.connect(_close_menu)
 	move_child(_intro, -1)
 	if launched and not IntroPanel.was_seen(intro_settings_path):
@@ -295,6 +295,38 @@ func _make_room_for_cover() -> void:
 		cover.hide()
 
 
+## The board fills the screen, and the rest floats on it as glass: the values top left,
+## the rail of round buttons on the right, the bottom stack at most MAX_WIDTH wide. The
+## board keeps its clear_area, the part no panel covers, up to date.
+func _float_on_board() -> void:
+	var bars: Array[Control] = [%MoodBar, %SpeedBar.get_parent()]
+	MapGlass.dress(_top_bar, %Rail, %ValuesPanel, bars)
+	%Column.resized.connect(_fit_bottom)
+	for part: Control in [%TopLeft, %Rail, %Bottom, %FindSpot]:
+		part.item_rect_changed.connect(_update_clear_area)
+	_board.resized.connect(_update_clear_area)
+	_fit_bottom()
+
+
+func _fit_bottom() -> void:
+	%Bottom.custom_minimum_size.x = minf(%Column.size.x, FullScreenSheet.MAX_WIDTH)
+
+
+## The board's clear_area lies below the values and the news, left of the rail and above
+## the bottom stack, each with a GAP. The find button sits in the bottom stack's corner.
+func _update_clear_area() -> void:
+	var gap := float(FullScreenSheet.GAP)
+	var origin := _board.global_position
+	var left: float = %Column.global_position.x
+	var top: float = %TopLeft.get_global_rect().end.y + gap
+	var right: float = %Rail.global_position.x - gap
+	var bottom: float = %Bottom.global_position.y - gap
+	var room := Vector2(maxf(right - left, 0.0), maxf(bottom - top, 0.0))
+	_board.clear_area = Rect2(Vector2(left, top) - origin, room)
+	_board.place_find_button(%FindSpot.get_global_rect().end - origin)
+	_place_menu()
+
+
 ## The chosen speed is marked; the others are not.
 func _add_speed_buttons() -> void:
 	var group := ButtonGroup.new()
@@ -306,6 +338,7 @@ func _add_speed_buttons() -> void:
 		button.button_group = group
 		# Square, so a thumb hits "1×" as easily as "Pause".
 		button.custom_minimum_size = Vector2(TAP_SIZE, TAP_SIZE)
+		MapGlass.make_segment(button)
 		button.button_pressed = speed == _clock.speed
 		button.pressed.connect(_on_speed_pressed.bind(speed))
 		%SpeedBar.add_child(button)
@@ -323,6 +356,7 @@ func _add_mood_buttons() -> void:
 		button.button_group = group
 		button.custom_minimum_size = Vector2(0, TAP_SIZE)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MapGlass.make_segment(button)
 		button.button_pressed = mood == _game.mood
 		button.toggled.connect(_on_mood_toggled.bind(mood))
 		%MoodButtons.add_child(button)
@@ -479,17 +513,18 @@ func _on_stats_pressed() -> void:
 	_species_sheet.open(_game)
 
 
-## The menu opens below the burger button, its right edge under the button's. An open cover
-## closes first: the covers lie above the menu in the tree and would hide it.
+## The menu opens left of the burger button, its top level with the button's, and stays on
+## the screen. An open cover closes first: the covers lie above the menu in the tree and
+## would hide it.
 func _on_burger_pressed() -> void:
 	if _burger_menu.visible:
 		_burger_menu.hide()
 		return
 	_make_room_for_cover()
-	var button: Control = %BurgerButton
+	var button: Rect2 = %BurgerButton.get_global_rect()
 	_burger_menu.reset_size()
-	var corner := button.get_global_rect().end
-	_burger_menu.global_position = Vector2(corner.x - _burger_menu.size.x, corner.y + 8)
+	var top := minf(button.position.y, get_global_rect().end.y - _burger_menu.size.y)
+	_burger_menu.global_position = Vector2(button.position.x - 8 - _burger_menu.size.x, top)
 	_burger_menu.show()
 
 
@@ -652,6 +687,7 @@ func _open_tree(focus: String) -> void:
 ## no empty frame shows, and a Container that shows again lays itself out after a resize.
 func _cover_map(covered: bool) -> void:
 	$Margin.visible = not covered
+	_board.visible = not covered
 	_map_globe.visible = _map_globe.shown and not covered
 
 
@@ -770,20 +806,20 @@ func _show_new_fights() -> void:
 	_board.show_fights(regions)
 
 
-## The info box keeps INFO_HEIGHT, and gives up only what the rest of the column needs
-## to fit on the screen, down to INFO_LEAST_HEIGHT.
+## The info box is only as tall as its text, up to INFO_HEIGHT, and then scrolls. With
+## nothing to say it shrinks to nothing and turns see-through, but stays in the tree, so
+## its text still reports its height when it changes.
 func _fit_info_box() -> void:
-	var info: Control = %InfoScroll
-	var margin: MarginContainer = $Margin
-	var room := (
-		size.y
-		- margin.get_theme_constant("margin_top")
-		- margin.get_theme_constant("margin_bottom")
-	)
-	var rest: float = %Column.get_combined_minimum_size().y - info.custom_minimum_size.y
-	var height := clampf(room - rest, INFO_LEAST_HEIGHT, INFO_HEIGHT)
+	var info: ScrollContainer = %InfoScroll
+	var empty: bool = _info.text.is_empty() and not %WayOutHint.visible
+	var style: StyleBox = _no_glass if empty else _info_glass
+	if info.get_theme_stylebox("panel") != style:
+		info.add_theme_stylebox_override("panel", style)
+	var text_height: float = %InfoColumn.get_combined_minimum_size().y
+	var height := 0.0 if empty else minf(text_height + style.get_minimum_size().y, INFO_HEIGHT)
 	if info.custom_minimum_size.y != height:
 		info.custom_minimum_size.y = height
+	info.self_modulate.a = 0.0 if empty else 1.0
 
 
 ## The narrator's text of the last turn, faded in as the turn resolves. Its strip has its
@@ -811,7 +847,12 @@ func _show_choice() -> void:
 		_on_tree_closed()
 		return
 	%ChoiceCard.visible = _choice_waits and _tree_screen == null
+	# The card takes the place of the story, the info, the moods and the bottom row.
 	%StoryStrip.visible = not _choice_waits and not _story_fade.faded and not %Story.text.is_empty()
+	for part: Control in [%StoryRow, %MoodBar, %BottomBar]:
+		part.visible = not _choice_waits
+	_board.find_hidden = _choice_waits
+	_fit_info_box()
 	if answers.is_empty():
 		return
 	var card := ChoiceAnswers.card(_game)
@@ -882,7 +923,9 @@ func _place_menu() -> void:
 	var offset := _board.global_position - global_position
 	var field: Rect2 = _board.hex_rect(_target)
 	field.position += offset
-	var areas: Array[Rect2] = [Rect2(offset, _board.size), Rect2(Vector2.ZERO, size)]
+	var clear: Rect2 = _board.clear_area
+	clear.position += offset
+	var areas: Array[Rect2] = [clear, Rect2(Vector2.ZERO, size)]
 	_menu.open_at(field, areas)
 
 

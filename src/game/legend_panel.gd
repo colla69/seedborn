@@ -207,8 +207,6 @@ class Swatch:
 	var shadow := CLEAR
 	## The dot the board draws far out where the species lives.
 	var dot := CLEAR
-	## The compass needle over the hex, its north half in this color.
-	var compass := CLEAR
 	## The find-species mark over the hex, a dot in a ring, its dot in this color.
 	var find_species := CLEAR
 
@@ -263,8 +261,6 @@ class Swatch:
 			HexBoard.draw_shrink(self, Rect2(shrink_center - shrink_half, shrink_half * 2.0))
 		if dot.a > 0.0:
 			draw_circle(center, radius * HexBoard.DOT_SIZE, dot)
-		if compass.a > 0.0:
-			HexBoard.CompassButton.draw_needle(self, center, radius * 0.8, true)
 		if find_species.a > 0.0:
 			HexBoard.FindSpeciesButton.draw_mark(self, center, radius * 0.6)
 

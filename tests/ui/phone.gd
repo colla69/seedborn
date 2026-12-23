@@ -71,26 +71,43 @@ static func problems(viewport: SubViewport) -> Array[String]:
 	return found
 
 
-## The regions whose hex the map screen's story strip or choice card covers, even in part.
-static func hexes_under_the_story(screen: Control, game: RefCounted) -> Array[int]:
-	var board: Control = screen.get_node("%Board")
-	var covered: Array[int] = []
-	for path: String in ["%StoryStrip", "%ChoiceCard"]:
-		var panel: Control = screen.get_node(path)
-		if not panel.visible:
-			continue
-		for region_id: int in game.region_map.regions.size():
-			var hex: Rect2 = board.hex_rect(region_id)
-			hex.position += board.global_position
-			# The board clips its hexes, so only the part on it shows.
-			hex = hex.intersection(board.get_global_rect())
-			if (
-				hex.has_area()
-				and hex.intersects(panel.get_global_rect())
-				and not covered.has(region_id)
-			):
-				covered.append(region_id)
-	return covered
+## The map screen's pieces that float on the board as glass, each visible one.
+static func floating_pieces(screen: Control) -> Array[Control]:
+	var pieces: Array[Control] = []
+	var paths: Array[String] = [
+		"%ValuesPanel",
+		"%FightNews",
+		"%EventNews",
+		"%StoryStrip",
+		"%InfoScroll",
+		"%ChoiceCard",
+		"%MoodBar",
+		"%EvolveButton",
+		"%SpeedBar",
+		"%ActionMenu",
+		"%Board/FindSpeciesButton",
+	]
+	for path: String in paths:
+		pieces.append(screen.get_node(path))
+	pieces.append_array(screen.get_node("%Rail").get_children())
+	pieces.append_array(screen.get_node("%EventBanners").get_children())
+	return pieces.filter(func(piece: Control) -> bool: return piece.is_visible_in_tree())
+
+
+## Each two floating pieces of the map screen that overlap, one line each.
+static func overlaps(screen: Control) -> Array[String]:
+	var found: Array[String] = []
+	var pieces := floating_pieces(screen)
+	for first: int in pieces.size():
+		for second: int in range(first + 1, pieces.size()):
+			var a := pieces[first].get_global_rect().grow(-SLACK)
+			var b := pieces[second].get_global_rect().grow(-SLACK)
+			# A piece shrunk to nothing, such as the empty info box, covers nothing.
+			if a.size.x <= 0.0 or a.size.y <= 0.0 or b.size.x <= 0.0 or b.size.y <= 0.0:
+				continue
+			if a.intersects(b):
+				found.append("%s overlaps %s" % [pieces[first].name, pieces[second].name])
+	return found
 
 
 ## The least height a player can tap this button at.
@@ -98,7 +115,10 @@ static func tap_height(button: BaseButton) -> float:
 	if button.get_meta(NOTICE_META, false):
 		return NOTICE_TAP_HEIGHT
 	var plain := button as Button
-	if plain != null and plain.text == "" and plain.icon != null:
+	# A button that draws its own mark and names itself in a tooltip, such as the map's
+	# find button, is an icon button too.
+	var drawn_mark := plain != null and plain.icon == null and plain.tooltip_text != ""
+	if plain != null and plain.text == "" and (plain.icon != null or drawn_mark):
 		return ICON_TAP_HEIGHT
 	return MIN_TAP_HEIGHT
 

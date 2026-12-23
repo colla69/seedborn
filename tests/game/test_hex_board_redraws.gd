@@ -6,6 +6,10 @@ const RegionMap := preload("res://src/world/region_map.gd")
 
 const FRAMES := 4
 
+## The game's map: far out fits the map's height to the board, and on the small test map that
+## is still close enough for the detail.
+const FULL_MAP := true
+
 ## [layer, the counter connected to its draw signal], for _stop_counting().
 var _counters: Array[Array] = []
 

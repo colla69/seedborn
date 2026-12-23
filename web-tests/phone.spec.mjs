@@ -42,9 +42,8 @@ test("two fingers pinching together zoom the map out", async ({ page }, info) =>
   const before = (await state(page)).zoom;
   expect(before).toBeGreaterThan(0);
   const viewport = page.viewportSize();
-  const compass = await buttonCenter(page, "CompassButton");
-  // On the board, below the compass in its top right corner.
-  const center = { x: viewport.width / 2, y: compass.y + viewport.height * 0.15 };
+  // The map fills the screen, and its middle is clear of the floating panels.
+  const center = { x: viewport.width / 2, y: viewport.height / 2 };
   await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
   await expect.poll(async () => (await state(page)).zoom).toBeLessThan(before);
   await page.screenshot({ path: info.outputPath("map-far.png") });
@@ -53,8 +52,7 @@ test("two fingers pinching together zoom the map out", async ({ page }, info) =>
 test("pinching out past the farthest zoom shows the globe, and pinching in the map", async ({ page }, info) => {
   await openGame(page);
   const viewport = page.viewportSize();
-  const compass = await buttonCenter(page, "CompassButton");
-  const center = { x: viewport.width / 2, y: compass.y + viewport.height * 0.15 };
+  const center = { x: viewport.width / 2, y: viewport.height / 2 };
   // Each pinch zooms out three times; a few reach the farthest zoom and go past it.
   for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
     await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
@@ -115,9 +113,8 @@ test("frames per second during a steady pinch on the map and on the globe", asyn
   test.setTimeout(PINCH_FPS_TIMEOUT_MS);
   await openGame(page);
   const viewport = page.viewportSize();
-  const compass = await buttonCenter(page, "CompassButton");
-  const center = { x: viewport.width / 2, y: compass.y + viewport.height * 0.15 };
-  const map = await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.4);
+  const center = { x: viewport.width / 2, y: viewport.height / 2 };
+  const map =await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.4);
   for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
     await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
   }

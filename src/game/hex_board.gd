@@ -117,7 +117,6 @@ const SHRINK_SIZE := 0.16
 ## rival lives, as shares of the hex radius.
 const SPECIES_DOT_COLOR := Color("ffffff")
 const DOT_SIZE := 0.5
-const CompassButton := preload("res://src/game/compass_button.gd")
 const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const MapPlane := preload("res://src/game/map_plane.gd")
 const MapGestures := preload("res://src/game/map_gestures.gd")
@@ -220,15 +219,9 @@ const MARKS: Array[Dictionary] = [
 		"swatch": {"dot": SPECIES_DOT_COLOR},
 	},
 	{
-		"id": "Compass",
-		"title": "Compass",
-		"line": "Points north. Past a pole the map turns upside down: tap it to turn north up.",
-		"swatch": {"compass": CompassButton.NORTH_COLOR},
-	},
-	{
 		"id": "FindSpecies",
 		"title": "Your species",
-		"line": "Brings the map back to where most of your species lives.",
+		"line": "Brings the map back, north up, to where most of your species lives.",
 		"swatch": {"find_species": FindSpeciesButton.DOT_COLOR},
 	},
 ]
@@ -240,16 +233,14 @@ const MAX_CIRCLE := 0.8
 const SHARED_SHIFT := 0.42
 const SHARED_SCALE := 0.5
 
-## The hex radius in px, center to corner, close in. Far out, the whole map's width fills
-## the board: min_radius().
+## The hex radius in px, center to corner, close in. Far out, the map fills the board's
+## width or its height, whichever needs more: min_radius().
 const ZOOM_MAX_RADIUS := 70.0
 ## Around this hex radius the detail fades in: textures, edges, numbers and every mark, over
 ## the far map's flat colours, dots and event marks. It fades over DETAIL_RADIUS × (1 ±
 ## DETAIL_BAND), driven by the zoom.
 const DETAIL_RADIUS := 28.0
 const DETAIL_BAND := 0.2
-## The compass button's gap to the board's top right corner, in px.
-const COMPASS_GAP := 8.0
 ## The drawn hexes cover the board and this share of its size on each side, so a short pan
 ## draws nothing.
 const COVER_MARGIN := 0.25
@@ -298,6 +289,14 @@ var lift: float = 1.0:
 var time_flows: bool = true
 ## The hex radius in px, from min_radius() to ZOOM_MAX_RADIUS.
 var zoom_radius: float = ZOOM_MAX_RADIUS
+## The part of the board no panel covers, in px on the board, which the map screen keeps up
+## to date. focus() and find_species() bring their hex to its middle. Empty: the whole board.
+var clear_area := Rect2()
+## True while the screen hides the find-species button, such as while a choice waits.
+var find_hidden := false:
+	set(value):
+		find_hidden = value
+		_show_find_button()
 ## True while the globe shows: the board passes the pinch still on it to the globe.
 var globe_shown := false
 ## Region id → how often its art was built (see _art_of()). Only a change of biome builds
@@ -374,7 +373,6 @@ var _land := Node2D.new()
 var _marks := Node2D.new()
 var _sparks := Node2D.new()
 var _gestures := MapGestures.new()
-var _compass: Button = CompassButton.new()
 var _find_species: Button = FindSpeciesButton.new()
 ## The glide find_species() starts. A drag or pinch stops it where it is.
 var _glide: Tween
@@ -409,18 +407,10 @@ func _init() -> void:
 	_lifted.add_child(_lifted_sparks)
 	add_child(_detail)
 	add_child(_lifted)
-	_compass.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_compass.offset_left = -CompassButton.SIDE - COMPASS_GAP
-	_compass.offset_right = -COMPASS_GAP
-	_compass.offset_top = COMPASS_GAP
-	_compass.offset_bottom = COMPASS_GAP + CompassButton.SIDE
-	_compass.pressed.connect(turn_north_up)
 	_gestures.panned.connect(pan)
 	_gestures.zoomed.connect(zoom_by)
 	_gestures.tapped.connect(_tap)
 	_gestures.released.connect(released.emit)
-	add_child(_compass)
-	_find_species.place_under_compass(COMPASS_GAP)
 	_find_species.visible = false
 	_find_species.pressed.connect(find_species)
 	add_child(_find_species)
@@ -454,20 +444,26 @@ func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -
 	_show_detail()
 
 
-## Centers the hex on the board, at the zoom and turn it has now: its copy nearest the
-## board's center.
+## Brings the hex to the middle of clear_area, at the zoom and turn it has now: its copy
+## nearest the board's center.
 func focus(region_id: int) -> void:
 	if size.y <= 0.0:
 		_pending_focus = region_id
 		return
 	_pending_focus = -1
-	_center_on(_to_plane(center_of(region_id)))
+	_clear_on(_to_plane(center_of(region_id)))
 
 
-## Turns the view north up, with the hex in the board's center staying there.
-func turn_north_up() -> void:
-	var middle := view_center()
-	_center_on(MapPlane.from_sheet(MapPlane.sheet_of(middle.y), middle))
+## Puts the find-species button with its bottom right corner at corner, in px on the board.
+func place_find_button(corner: Vector2) -> void:
+	_find_species.place_at_bottom_right(corner)
+
+
+## The middle of clear_area, or of the board while clear_area is empty.
+func clear_middle() -> Vector2:
+	if clear_area.has_area():
+		return clear_area.get_center()
+	return size / 2.0
 
 
 ## Glides the view, north up, to the region where most of the species lives, close enough
@@ -476,7 +472,7 @@ func find_species() -> void:
 	var home := FindSpeciesButton.home_of(_to)
 	if home < 0:
 		return
-	var middle := view_center()
+	var middle := _to_plane(clear_middle())
 	var start := MapPlane.from_sheet(MapPlane.sheet_of(middle.y), middle)
 	# The copy on the map itself, north up, the nearest east or west.
 	var end := MapPlane.hex_center(home)
@@ -516,9 +512,12 @@ func detail_alpha() -> float:
 	return clampf((zoom_radius - low) / (high - low), 0.0, 1.0)
 
 
-## The far zoom: the whole map's width fills the board. Never above ZOOM_MAX_RADIUS.
+## The far zoom: the map fills the board's width or its height, whichever needs the bigger
+## hexes, so the board never shows the planet more than once across or down. Never above
+## ZOOM_MAX_RADIUS.
 func min_radius() -> float:
-	return minf(size.x / MapPlane.map_width(), ZOOM_MAX_RADIUS)
+	var fit := maxf(size.x / MapPlane.map_width(), size.y / MapPlane.sheet_height())
+	return minf(fit, ZOOM_MAX_RADIUS)
 
 
 ## Zooms to radius, as far as the zoom range lets it, with the point under at staying.
@@ -622,7 +621,7 @@ func _process(delta: float) -> void:
 func show_populations(populations: Dictionary, animate: bool) -> void:
 	_from = drawn_populations()
 	_to = populations.duplicate()
-	_find_species.visible = FindSpeciesButton.home_of(_to) >= 0
+	_show_find_button()
 	if _tween != null:
 		_tween.kill()
 	if animate and is_inside_tree():
@@ -862,6 +861,18 @@ func _center_on(plane_point: Vector2) -> void:
 	_view_changed()
 
 
+## Puts the point of the plane, in hex radii, in the middle of clear_area.
+func _clear_on(plane_point: Vector2) -> void:
+	var middle := clear_middle()
+	_view = plane_point - Vector2(middle.x - size.x / 2.0, middle.y) / zoom_radius
+	_view_changed()
+
+
+## The find-species button shows while some of the species lives and the screen lets it.
+func _show_find_button() -> void:
+	_find_species.visible = not find_hidden and FindSpeciesButton.home_of(_to) >= 0
+
+
 ## The plane repeats every map width east and west, so the view stays in one, and the
 ## anchor moves with it: the wrap draws nothing. The layers are drawn again only when they
 ## no longer fit the board (see _cover_fits()), and those in px on a zoom step.
@@ -871,7 +882,6 @@ func _view_changed() -> void:
 		_anchor.x += wrapped - _view.x
 		_view.x = wrapped
 		_tiles().set_shader_parameter("anchor", _anchor)
-	_compass.north_up = not is_flipped()
 	if not _cover_fits():
 		_redraw()
 	elif zoom_radius != _marks_zoom:
@@ -993,7 +1003,7 @@ func zoom_by(factor: float, at: Vector2) -> void:
 ## at radius to.
 func _glide_step(done: float, start: Vector2, end: Vector2, from: float, to: float) -> void:
 	zoom_radius = clampf(lerpf(from, to, done), min_radius(), ZOOM_MAX_RADIUS)
-	_center_on(start.lerp(end, done))
+	_clear_on(start.lerp(end, done))
 
 
 func _stop_glide() -> void:

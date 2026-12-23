@@ -10,7 +10,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 
 
-## The map opens close up on the home region, with fewer than 60 hexes drawn, and fits the
+## The map opens close up on the home region, with fewer than 100 hexes drawn on a board that
+## fills the whole screen, and fits the
 ## phone zoomed close and far out.
 func test_the_map_screen_fits_a_phone_at_both_zoom_levels() -> void:
 	var game := GameState.new_game(5, true)
@@ -21,7 +22,7 @@ func test_the_map_screen_fits_a_phone_at_both_zoom_levels() -> void:
 	var home: Vector2 = board.center_of(game.start_region)
 	assert_true(Rect2(Vector2.ZERO, board.size).has_point(home), "on the home region")
 	var drawn: int = board.visible_hexes().size()
-	assert_true(drawn < 60, "%d hexes drawn on a %s board" % [drawn, board.size])
+	assert_true(drawn < 100, "%d hexes drawn on a %s board" % [drawn, board.size])
 	assert_eq(Phone.problems(phone), [] as Array[String])
 	board.zoom_to(0.0, board.size / 2.0)
 	await Phone.lay_out()

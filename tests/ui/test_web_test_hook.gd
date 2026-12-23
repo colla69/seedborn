@@ -14,6 +14,8 @@ const FULL_MAP := true
 func test_the_state_names_the_screen_and_its_visible_buttons() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	# Seed 42 opens on a choice, whose card hides Evolve until it is answered.
+	Phone.screen_of(phone).get_node("%StayButton").pressed.emit()
 	await Phone.lay_out()
 	var state := WebTestHook.state_of(Phone.screen_of(phone))
 	assert_eq(state["screen"], "MapScreen")

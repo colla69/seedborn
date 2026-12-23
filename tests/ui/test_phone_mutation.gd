@@ -28,7 +28,7 @@ func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
 		assert_true(not screen.clock_runs(), label)
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-		assert_eq(Phone.hexes_under_the_story(screen, game), [] as Array[int], label)
+		assert_eq(Phone.overlaps(screen), [] as Array[String], label)
 		_assert_the_card_holds_only_the_choice(screen, game, label)
 		phone.free()
 
