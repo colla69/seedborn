@@ -38,8 +38,12 @@ var _planet: RefCounted = PlanetGenerator.generate(SEED, true)
 
 
 func test_every_part_of_the_issue_and_of_the_words_has_a_drawer() -> void:
-	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/trait_words.json"))
-	var ids: Array = words["parts"]["metabolism"].map(func(part: Dictionary) -> String: return part["id"])
+	var words: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/trait_words.json")
+	)
+	var ids: Array = words["parts"]["metabolism"].map(
+		func(part: Dictionary) -> String: return part["id"]
+	)
 	var drawn: Array = MetabolismParts.drawers().keys()
 	ids.sort()
 	drawn.sort()
@@ -108,7 +112,10 @@ func test_of_three_metabolisms_only_the_leading_one_draws_in_full() -> void:
 
 func test_the_same_part_twice_draws_once_and_a_fusion_never_leads() -> void:
 	var parts: Array[Dictionary] = [
-		_part("gut", 2), _part("gut", 1), _part("cells", 1), _part("blood", 5).merged({"fusion": true}, true)
+		_part("gut", 2),
+		_part("gut", 1),
+		_part("cells", 1),
+		_part("blood", 5).merged({"fusion": true}, true)
 	]
 	var lead := MetabolismParts.leading(parts)
 	assert_eq([lead["part"], lead["tier"]], ["gut", 2])
@@ -142,14 +149,18 @@ func test_every_part_changes_the_core_of_every_drop() -> void:
 
 
 func test_every_handwritten_metabolism_has_a_look_of_known_words() -> void:
-	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/trait_words.json"))
+	var words: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/trait_words.json")
+	)
 	var parts: Array[String] = []
 	for kind: String in words["parts"]:
 		for part: Dictionary in words["parts"][kind]:
 			parts.append(part["id"])
 	for fusion: Dictionary in words["fusions"]:
 		parts.append(fusion["id"])
-	var materials: Array = words["materials"].map(func(material: Dictionary) -> String: return material["id"])
+	var materials: Array = words["materials"].map(
+		func(material: Dictionary) -> String: return material["id"]
+	)
 	var looks := CreatureForm.looks()
 	var traits: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/traits.json"))
 	for entry: Dictionary in traits:
@@ -157,7 +168,9 @@ func test_every_handwritten_metabolism_has_a_look_of_known_words() -> void:
 			assert_true(looks.has(entry["id"]), "%s has no look" % entry["id"])
 	for id: String in looks:
 		assert_true(parts.has(looks[id]["part"]), "%s part %s" % [id, looks[id]["part"]])
-		assert_true(materials.has(looks[id]["material"]), "%s material %s" % [id, looks[id]["material"]])
+		assert_true(
+			materials.has(looks[id]["material"]), "%s material %s" % [id, looks[id]["material"]]
+		)
 
 
 func _form(plan: String, is_drop: bool, traits: Array) -> RefCounted:
@@ -167,7 +180,13 @@ func _form(plan: String, is_drop: bool, traits: Array) -> RefCounted:
 
 
 func _trait(part: String, tier: int) -> Dictionary:
-	return {"id": "made_up_" + part, "kind": "metabolism", "tier": tier, "part": part, "material": "copper"}
+	return {
+		"id": "made_up_" + part,
+		"kind": "metabolism",
+		"tier": tier,
+		"part": part,
+		"material": "copper"
+	}
 
 
 func _part(part: String, tier: int) -> Dictionary:
