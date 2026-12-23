@@ -246,6 +246,7 @@ func _move_mouse(gestures: RefCounted, at: Vector2, relative: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
 	motion.relative = relative
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 	gestures.handle(motion)
 
 

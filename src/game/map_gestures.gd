@@ -10,6 +10,10 @@
 ## A drag that lets go while it moves rolls on in advance(), slower and slower, at the speed
 ## it had over its last ROLL_SAMPLE_SECONDS. A press, the wheel or a pinch stops the roll,
 ## and the press that caught it does not tap when it lifts.
+## A release can get lost: the control the finger went down on was freed, the board left
+## the tree, or the phone took the finger for a system gesture. So only a press adds a
+## finger, the release of a finger it does not know does nothing, a finger silent for
+## STALE_FINGER_SECONDS is forgotten when a new one goes down, and reset() forgets all.
 ##
 ## Usage:
 ##     var gestures := MapGestures.new()
@@ -50,9 +54,14 @@ const ROLL_MAX_SPEED := 4000.0
 const ROLL_EASE_SECONDS := 0.5
 ## px/s: below it the roll ends.
 const ROLL_STOP_SPEED := 15.0
+## A finger with no event for this long is taken as lifted when a new finger goes down,
+## since its release may have been lost.
+const STALE_FINGER_SECONDS := 3.0
 
 ## Finger index → position, for the fingers down.
 var _fingers: Dictionary = {}
+## Finger index → seconds since its last event, for the fingers down.
+var _finger_silence: Dictionary = {}
 var _press_at := Vector2.ZERO
 var _dragged := false
 ## A second finger went down since the first one did.
@@ -91,7 +100,11 @@ func handle(event: InputEvent) -> bool:
 		_on_mouse_button(event as InputEventMouseButton)
 	elif event is InputEventMouseMotion and _mouse_down:
 		var motion := event as InputEventMouseMotion
-		_drag_to(motion.position, motion.relative)
+		if motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_drag_to(motion.position, motion.relative)
+		else:
+			# The button's release got lost: the drag ends here, without a tap or a roll.
+			_end_mouse_drag()
 	else:
 		return false
 	return true
@@ -99,6 +112,8 @@ func handle(event: InputEvent) -> bool:
 
 ## Moves the roll and the wheel's glide on by delta seconds.
 func advance(delta: float) -> void:
+	for finger: int in _finger_silence:
+		_finger_silence[finger] = float(_finger_silence[finger]) + delta
 	if _dragging():
 		_sample(delta)
 	_roll(delta)
@@ -108,6 +123,28 @@ func advance(delta: float) -> void:
 ## Ends the roll where the map is now.
 func stop_roll() -> void:
 	_roll_velocity = Vector2.ZERO
+
+
+func holds_finger(index: int) -> bool:
+	return _fingers.has(index)
+
+
+## Forgets every finger, the pinch, the drag and the mouse button, and stops the roll and
+## the wheel's glide, without a tap. For when releases can no longer arrive, such as when
+## the board leaves the tree.
+func reset() -> void:
+	_fingers.clear()
+	_finger_silence.clear()
+	_pinched = false
+	_pinch_distance = 0.0
+	_dragged = false
+	_caught = false
+	_mouse_down = false
+	_samples.clear()
+	_frame_shift = Vector2.ZERO
+	stop_roll()
+	_wheel_left = 0.0
+	_wheel_seconds_left = 0.0
 
 
 func _dragging() -> bool:
@@ -180,7 +217,9 @@ func _release_drag() -> void:
 
 func _on_touch(touch: InputEventScreenTouch) -> void:
 	if touch.pressed:
+		_forget_stale_fingers()
 		_fingers[touch.index] = touch.position
+		_finger_silence[touch.index] = 0.0
 		if _fingers.size() == 1:
 			_press(touch.position)
 		else:
@@ -190,10 +229,15 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 			_pinched = true
 			_start_pinch()
 		return
+	if not _fingers.has(touch.index):
+		# A finger pressed elsewhere, or one that reset() forgot, or a release that
+		# hex_board's _input() passed on already.
+		return
 	var lone := _fingers.size() == 1 and not _pinched
 	var was_tap := lone and not _dragged and not _caught
 	var was_drag := lone and _dragged and not touch.canceled
 	_fingers.erase(touch.index)
+	_finger_silence.erase(touch.index)
 	if _fingers.size() >= 2:
 		_start_pinch()
 	if was_tap:
@@ -204,8 +248,13 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 		_pinched = false
 
 
+## The engine sends the board the drags of a finger that went down on a control above it
+## once that control is freed, but never its release, so only a press adds a finger.
 func _on_finger_drag(drag: InputEventScreenDrag) -> void:
+	if not _fingers.has(drag.index):
+		return
 	_fingers[drag.index] = drag.position
+	_finger_silence[drag.index] = 0.0
 	if _fingers.size() < 2:
 		if not _pinched:
 			_drag_to(drag.position, drag.relative)
@@ -220,6 +269,15 @@ func _on_finger_drag(drag: InputEventScreenDrag) -> void:
 		panned.emit(middle - _pinch_middle)
 	_pinch_distance = distance
 	_pinch_middle = middle
+
+
+func _forget_stale_fingers() -> void:
+	for finger: int in _finger_silence.keys():
+		if float(_finger_silence[finger]) >= STALE_FINGER_SECONDS:
+			_fingers.erase(finger)
+			_finger_silence.erase(finger)
+	if _fingers.is_empty():
+		_pinched = false
 
 
 func _start_pinch() -> void:
@@ -246,6 +304,12 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 			tapped.emit(button.position)
 	elif button.pressed:
 		stop_roll()
+
+
+func _end_mouse_drag() -> void:
+	_mouse_down = false
+	_samples.clear()
+	_frame_shift = Vector2.ZERO
 
 
 ## The log of the zoom one wheel event adds: its share of a step, by how far it scrolled.
