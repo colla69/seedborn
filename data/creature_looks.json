@@ -76,7 +76,7 @@
   "stink_belly": {"part": "scavenger_stomach", "material": "sulfur"},
   "stone_stomach": {"part": "ore_gut", "material": "stone"},
   "storm_feeder": {"part": "electric_organ", "material": "gale"},
-  "sun_sail": {"part": "sun_skin", "material": "sap"},
+  "sun_sail": {"part": "sun_skin", "material": "sap", "outside": "sail"},
   "vent_garden": {"part": "vent_gills", "material": "sulfur"},
   "glow_eyes": {"part": "eyes", "material": "sun"},
   "tremor_whiskers": {"part": "whiskers", "material": "silk"},
