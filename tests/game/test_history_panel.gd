@@ -5,143 +5,75 @@ const GameState := preload("res://src/game/game_state.gd")
 const HistoryPanel := preload("res://src/game/history_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const Narration := preload("res://src/story/narration.gd")
-const TraitLands := preload("res://src/story/trait_lands.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 
+const Book := preload("res://src/story/book.gd")
+
 const STORY_TURNS := 20
+const BOOK_TURNS := 40
 ## Enough story to scroll in the wide headless window.
 const LONG_TURNS := 60
 const PLENTY_OF_POINTS := 1000
 
 
-## The narrator's beats and the evolved traits, in the order of the narrator's record.
-func test_the_panel_holds_every_turns_story_in_order_and_nothing_else() -> void:
+## History shows the end book written up to now, in the book's paragraphs. Before
+## 23 Dec 2026 it told every beat and its own line for each trait, and most traits twice.
+func test_the_panel_shows_the_book_so_far() -> void:
+	for world_seed: int in [5, 38, 42]:
+		var game := GameState.new_game(world_seed, true)
+		for turn: int in BOOK_TURNS:
+			ScriptedPlay.play_turn(game)
+		var panel := _opened_panel(game)
+		var shown: Array[String] = []
+		for node: Node in panel.find_child("HistoryList", true, false).get_children():
+			assert_true(node is RichTextLabel, "only story paragraphs: %s" % node)
+			shown.append((node as RichTextLabel).get_parsed_text())
+		assert_eq(shown, Book.chapter_one(game), "seed %d" % world_seed)
+		panel.free()
+
+
+func test_a_new_game_shows_its_arrival() -> void:
 	var game := GameState.new_game(42, true)
-	for turn: int in STORY_TURNS:
-		ScriptedPlay.play_turn(game)
-	var told: Array[String] = []
-	var told_turns := {}
-	var first_line := HistoryPanel.first_unlock_line(game.world_seed)
-	var unlocks := 0
-	for entry: Dictionary in game.narration.record:
-		if entry["kind"] == Narration.RECORD_BEAT:
-			told.append(entry.get("told", entry["text"]))
-		elif entry["kind"] == Narration.RECORD_CHOICE and entry["choice"] == "unlock":
-			var slots := HistoryPanel.told_slots(game.narration.record, entry)
-			told.append(HistoryPanel.unlock_line(slots, first_line + unlocks))
-			unlocks += 1
-		else:
-			continue
-		told_turns[entry["turn"]] = true
-	assert_true(unlocks > 0, "the scripted play evolves traits")
-	var screen := await _open_history(game)
-	var shown: Array[String] = []
-	for node: Node in _list(screen).get_children():
-		assert_true(node is RichTextLabel, "only story paragraphs: %s" % node)
-		shown.append((node as RichTextLabel).get_parsed_text())
-	assert_eq(" ".join(shown), " ".join(told))
-	# The turns as the narrator's record, and so the book, files them.
-	assert_eq(shown.size(), told_turns.size(), "one paragraph for each turn")
-	screen.free()
+	var panel := _opened_panel(game)
+	var paragraphs := panel.find_child("HistoryList", true, false).get_children()
+	assert_eq(paragraphs.size(), 1, "one paragraph")
+	var text := (paragraphs[0] as RichTextLabel).get_parsed_text()
+	assert_true(not text.is_empty(), "the arrival is told")
+	assert_eq(text, Book.chapter_one(game)[0])
+	panel.free()
 
 
-func test_the_first_unlock_line_comes_from_the_seed() -> void:
-	var firsts := {}
-	for world_seed: int in 20:
-		var first := HistoryPanel.first_unlock_line(world_seed)
-		assert_eq(first, HistoryPanel.first_unlock_line(world_seed), "the same seed, the same line")
-		firsts[first % 3] = true
-	assert_true(firsts.size() > 1, "games do not all start on one line")
+func test_only_the_region_name_of_a_sentence_is_a_link() -> void:
+	var color := HistoryPanel.LINK_COLOR.to_html(false)
+	var sentence := {"text": "They reached the Deep Caves at last.", "region_id": 7}
+	sentence["region_name"] = "Deep Caves"
+	assert_eq(
+		HistoryPanel._sentence(sentence),
+		"They reached the [url=7][color=#%s]Deep Caves[/color][/url] at last." % color
+	)
+	sentence["region_name"] = "Highlands"
+	assert_eq(HistoryPanel._sentence(sentence), sentence["text"], "no name, no link")
+	assert_eq(HistoryPanel._sentence({"text": "A [b] stays text."}), "A [lb]b] stays text.")
 
 
-## Most games evolve more than three traits: six lines keep them from repeating soon.
-func test_six_unlocks_in_a_row_tell_six_different_lines() -> void:
-	for lands: String in ["", "the Deep Caves"]:
-		var lines := {}
-		for index: int in 6:
-			lines[HistoryPanel.unlock_line({"trait": "Glow Eyes", "lands": lands}, index)] = true
-		assert_eq(lines.size(), 6, "lands: '%s'" % lands)
-
-
-## The want thread's beat in the same stretch already tells the land as opened, so the
-## trait's line leaves the land out; in another stretch it names it.
-func test_a_land_the_stretch_tells_as_opened_is_not_told_twice() -> void:
-	var unlock := {
-		"kind": Narration.RECORD_CHOICE,
-		"turn": 5,
-		"choice": "unlock",
-		"slots": {"trait": "Burrow Claws", "lands": "the Deep Caves and the Open Sea"},
-	}
-	for fact: String in HistoryPanel.LAND_OPENED_FACTS:
-		var beat := {
-			"kind": Narration.RECORD_BEAT,
-			"turn": 5,
-			"fact": fact,
-			"slots": {"region": "Deep Caves"}
-		}
-		var told := HistoryPanel.told_slots([unlock, beat], unlock)
-		assert_eq(told, {"trait": "Burrow Claws"}, fact)
-		assert_true(HistoryPanel.unlock_line(told, 0).contains("Burrow Claws"))
-		assert_true(not HistoryPanel.unlock_line(told, 0).contains("Deep Caves"), fact)
-		beat["turn"] = 6
-		assert_eq(HistoryPanel.told_slots([unlock, beat], unlock), unlock["slots"], "next stretch")
-	var other_land := {
-		"kind": Narration.RECORD_BEAT,
-		"turn": 5,
-		"fact": "region_opened",
-		"slots": {"region": "Highlands"},
-	}
-	assert_eq(HistoryPanel.told_slots([unlock, other_land], unlock), unlock["slots"])
-
-
-## Before this, the History told only the narrator's beats, and an evolved trait was
-## in the book alone.
-func test_an_evolved_trait_is_told_in_the_stretch_it_was_chosen() -> void:
+## Seed 5 once read "Over many lives, Brine Tail became part of them. In time, all the
+## Kirola were born with Brine Tail.": the panel told the trait a second time.
+func test_an_evolved_trait_is_told_once_in_the_newest_paragraph() -> void:
 	var game := GameState.new_game(42, true)
 	game.evolution_points = PLENTY_OF_POINTS
 	var trait_name := _unlock_first(game, func(_id: String) -> bool: return true)
 	assert_true(not trait_name.is_empty(), "a trait to evolve")
 	game.end_turn()
-	var stretch_text := Narration.text_of(game.last_story)
-	assert_true(not stretch_text.is_empty(), "the stretch told something")
 	var screen := await _open_history(game)
 	var paragraphs := _list(screen).get_children()
 	var last := (paragraphs.back() as RichTextLabel).get_parsed_text()
-	assert_true(last.contains(trait_name), "the trait in its stretch: %s" % last)
-	assert_true(last.ends_with(stretch_text), "with the stretch's story: %s" % last)
+	assert_eq(last.count(trait_name), 1, "the trait once: %s" % last)
 	for node: Node in paragraphs.slice(0, -1):
 		var earlier := (node as RichTextLabel).get_parsed_text()
 		assert_true(not earlier.contains(trait_name), "not before: %s" % earlier)
-	screen.free()
-
-
-func test_a_trait_that_opens_a_land_names_it() -> void:
-	var game := GameState.new_game(42, true)
-	game.evolution_points = PLENTY_OF_POINTS
-	var lands: Array[String] = []
-	var opens_land := func(trait_id: String) -> bool:
-		lands.assign(TraitLands.names(game, trait_id))
-		return not lands.is_empty()
-	var trait_name := _unlock_first(game, opens_land)
-	assert_true(not trait_name.is_empty(), "a trait that opens a land")
-	# Before the stretch is told, nothing else in the paragraph names the land.
-	var screen := await _open_history(game)
-	var text := (_list(screen).get_children().back() as RichTextLabel).get_parsed_text()
-	var at := text.find(trait_name)
-	assert_true(at >= 0, "the trait is told: %s" % text)
-	var sentence := text.substr(at).get_slice(".", 0)
-	for land: String in lands:
-		assert_true(sentence.contains(land), "%s in: %s" % [land, sentence])
-	screen.free()
-	# After it, the land is still told in the paragraph, by the trait or by the narrator.
-	game.end_turn()
-	screen = await _open_history(game)
-	text = (_list(screen).get_children().back() as RichTextLabel).get_parsed_text()
-	for land: String in lands:
-		assert_true(text.contains(land), "%s in: %s" % [land, text])
 	screen.free()
 
 
@@ -169,6 +101,8 @@ func test_only_region_names_are_quiet_links() -> void:
 		for found: RegExMatch in link.search_all(paragraph.text):
 			links += 1
 			assert_true(region_names.has(found.get_string(2)), found.get_string())
+			var region_id := int(found.get_string(1))
+			assert_eq(game._region_names[region_id], found.get_string(2), "the link's region")
 	assert_true(links > 0, "the story names a region")
 	screen.free()
 
@@ -284,6 +218,14 @@ static func _unlock_first(game: RefCounted, wanted: Callable) -> String:
 			game.unlock(entry["id"])
 			return entry["name"]
 	return ""
+
+
+## A History panel opened on game, in the tree but not laid out on a screen.
+func _opened_panel(game: RefCounted) -> Control:
+	var panel: Control = HistoryPanel.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(panel)
+	panel.open(game)
+	return panel
 
 
 ## The map screen with the History panel open and slid in.
