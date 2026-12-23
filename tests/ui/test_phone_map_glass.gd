@@ -25,7 +25,9 @@ func test_nothing_overlaps_after_a_turn_with_a_tapped_region() -> void:
 			screen.get_node("StoryFade").set_process(false)
 			MapClock.run_skip(screen)
 			var game: RefCounted = screen.get("_game")
-			screen.get_node("%Board").region_tapped.emit(FindSpeciesButton.home_of(game.populations))
+			screen.get_node("%Board").region_tapped.emit(
+				FindSpeciesButton.home_of(game.populations)
+			)
 			await Phone.lay_out()
 			var label := "seed %d at %s" % [seed_value, screen_size]
 			assert_eq(Phone.overlaps(screen), [] as Array[String], label)
@@ -81,6 +83,9 @@ func test_a_found_or_focused_hex_lies_in_the_clear_area() -> void:
 		var home := FindSpeciesButton.home_of(game.populations)
 		var clear: Rect2 = board.clear_area
 		assert_true(clear.has_area(), "a clear area at %s" % screen_size)
+		# The first view centered on the board's middle before the panels were placed.
+		var start: int = game.start_region
+		assert_eq(board.region_at(clear.get_center()), start, "opens on home at %s" % screen_size)
 		var values: Rect2 = screen.get_node("%ValuesPanel").get_global_rect()
 		assert_true(clear.position.y + board.global_position.y >= values.end.y, "below the values")
 		board.pan(Vector2(400, 900))

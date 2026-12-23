@@ -106,7 +106,10 @@ static func keep_below(bar: Control, covers: Array[Control]) -> void:
 	var fit := func() -> void:
 		for cover: Control in covers:
 			var top := cover.get_parent_control().get_global_rect().position.y
-			cover.offset_top = bar.get_global_rect().end.y - top
+			# Only a change is written, so a cover that moves its siblings cannot refit forever.
+			var offset := bar.get_global_rect().end.y - top
+			if cover.offset_top != offset:
+				cover.offset_top = offset
 	var moving := bar
 	while moving != null:
 		moving.item_rect_changed.connect(fit)

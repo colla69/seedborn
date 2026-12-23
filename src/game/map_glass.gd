@@ -7,6 +7,9 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
+## The look of an empty scroll for fit_scroll: none.
+static var _no_glass: StyleBox
+
 
 ## Moves Stats from the top bar to the top of the rail, rounds every rail button, and gives
 ## the values and the bars their glass.
@@ -32,6 +35,60 @@ static func dress(top_bar: Control, rail: Control, values: Control, bars: Array[
 		var glass := FullScreenSheet.glass()
 		glass.set_content_margin_all(0)
 		bar.add_theme_stylebox_override("panel", glass)
+
+
+## On a wide screen the bottom stack is at most MAX_WIDTH wide; its container centers it.
+static func fit_bottom(bottom: Control, column: Control) -> void:
+	bottom.custom_minimum_size.x = minf(column.size.x, FullScreenSheet.MAX_WIDTH)
+
+
+## The part of the board no panel covers, in the board's own space: below the top-left stack,
+## left of the rail and above the bottom stack, each with a GAP.
+static func clear_area(top_left: Control, rail: Control, bottom: Control, board: Control) -> Rect2:
+	var gap := float(FullScreenSheet.GAP)
+	var left := top_left.global_position.x
+	var top := top_left.get_global_rect().end.y + gap
+	var right := rail.global_position.x - gap
+	var lowest := bottom.global_position.y - gap
+	var room := Vector2(maxf(right - left, 0.0), maxf(lowest - top, 0.0))
+	return Rect2(Vector2(left, top) - board.global_position, room)
+
+
+## The scroll in glass is only as tall as its content, up to most, and then scrolls. At most
+## 0 it takes no room and turns see-through, without the glass, whose margins alone would hold
+## it open, but stays in the tree, so its content still reports its height when it changes.
+static func fit_scroll(scroll: ScrollContainer, glass: StyleBox, most: float) -> void:
+	if _no_glass == null:
+		_no_glass = StyleBoxEmpty.new()
+	var style: StyleBox = glass if most > 0.0 else _no_glass
+	if scroll.get_theme_stylebox("panel") != style:
+		scroll.add_theme_stylebox_override("panel", style)
+	var content: Control = scroll.get_child(0)
+	var height := content.get_combined_minimum_size().y + style.get_minimum_size().y
+	height = minf(height, most)
+	if scroll.custom_minimum_size.y != height:
+		scroll.custom_minimum_size.y = height
+	scroll.self_modulate.a = 1.0 if most > 0.0 else 0.0
+
+
+## menu left of the button, top level with it, and kept on the screen.
+static func place_beside(menu: Control, button: Rect2, screen: Rect2) -> void:
+	menu.reset_size()
+	var top := minf(button.position.y, screen.end.y - menu.size.y)
+	menu.global_position = Vector2(button.position.x - FullScreenSheet.GAP - menu.size.x, top)
+
+
+## A toggle button of a segmented bar, named and labelled from item, added to bar.
+static func segment(bar: Control, item: Dictionary, group: ButtonGroup, least: Vector2) -> Button:
+	var button := Button.new()
+	button.name = item["name"]
+	button.text = item["text"]
+	button.toggle_mode = true
+	button.button_group = group
+	button.custom_minimum_size = least
+	make_segment(button)
+	bar.add_child(button)
+	return button
 
 
 static func make_round(button: Button) -> void:
