@@ -8,8 +8,12 @@ extends RefCounted
 ##   OS.shell_open(GameReport.url(report))
 ##   DisplayServer.clipboard_set(GameReport.text(report))
 
+## The parts left out of the link while it is too long, in this order.
+enum Cut { NONE, REGION_IDS, SMALL_RIVALS, TRAIT_IDS }
+
 const GameState := preload("res://src/game/game_state.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
+const FrameLog := preload("res://src/ui/frame_log.gd")
 
 const NEW_ISSUE_URL := "https://github.com/colla69/seedborn/issues/new?title=%s&body=%s"
 ## Longer links fail in some browsers and on GitHub.
@@ -19,13 +23,9 @@ const LOCAL_BUILD := "local"
 const LEFT_OUT := "(left out)"
 ## The rivals kept when the link is too long: the biggest ones.
 const KEPT_RIVALS := 5
-## A frame longer than this misses 30 frames a second.
-const SLOW_FRAME_MS := 33.0
+const SLOW_FRAME_MS := FrameLog.SLOW_FRAME_MS
 const QUESTION := "## What went wrong?"
 const NO_CHOICE := "none"
-
-## The parts left out of the link while it is too long, in this order.
-enum Cut { NONE, REGION_IDS, SMALL_RIVALS, TRAIT_IDS }
 
 
 ## The report of game, as plain values. place holds what the game alone does not know:
@@ -112,9 +112,7 @@ static func _rivals(game: RefCounted) -> Array[Dictionary]:
 		var total := 0
 		for size: int in populations.values():
 			total += size
-		rivals.append(
-			{"name": rival["name"], "regions": populations.size(), "population": total}
-		)
+		rivals.append({"name": rival["name"], "regions": populations.size(), "population": total})
 	rivals.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool: return a["population"] > b["population"]
 	)
@@ -125,13 +123,16 @@ static func _rivals(game: RefCounted) -> Array[Dictionary]:
 static func _events(game: RefCounted) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	for event: Dictionary in game.active_at(game.turn) + game.upcoming(GameState.ANNOUNCE_TURNS):
-		events.append(
-			{
-				"id": event["event_id"],
-				"first_turn": event["start_turn"],
-				"last_turn": event["end_turn"],
-				"regions": event["regions"].size(),
-			}
+		(
+			events
+			. append(
+				{
+					"id": event["event_id"],
+					"first_turn": event["start_turn"],
+					"last_turn": event["end_turn"],
+					"regions": event["regions"].size(),
+				}
+			)
 		)
 	return events
 
@@ -178,8 +179,10 @@ static func _text(report: Dictionary, cut: int) -> String:
 	lines.append("- waiting choice: %s" % report["choice"])
 	lines.append(
 		(
-			"- frames in the last 10 s: median %.1f ms, slowest %.1f ms, %d over %d ms;"
-			% [frames["median_ms"], frames["slowest_ms"], frames["slow_count"], SLOW_FRAME_MS]
+			(
+				"- frames in the last 10 s: median %.1f ms, slowest %.1f ms, %d over %d ms;"
+				% [frames["median_ms"], frames["slowest_ms"], frames["slow_count"], SLOW_FRAME_MS]
+			)
 			+ " draw calls of the last frame: %d" % report["draw_calls"]
 		)
 	)
@@ -191,9 +194,7 @@ static func _text(report: Dictionary, cut: int) -> String:
 	)
 	lines.append(_device_line(device_info))
 	var ids: Array = report["regions_held"].map(func(id: int) -> String: return str(id))
-	lines.append(
-		"- regions held: %s" % (LEFT_OUT if cut >= Cut.REGION_IDS else ".".join(ids))
-	)
+	lines.append("- regions held: %s" % (LEFT_OUT if cut >= Cut.REGION_IDS else ".".join(ids)))
 	return "\n".join(lines) + "\n"
 
 

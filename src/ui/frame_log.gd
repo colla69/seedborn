@@ -26,6 +26,7 @@ var _ends := PackedFloat64Array()
 var _next := 0
 var _count := 0
 var _now := 0.0
+var _entered := false
 
 
 ## game gives the turn of the slowest frame, and keeps the slowest frame from one map
@@ -45,7 +46,15 @@ func _exit_tree() -> void:
 		_game.set_meta(SLOWEST_META, [slowest_ever_ms, slowest_ever_turn])
 
 
+func _enter_tree() -> void:
+	_entered = true
+
+
 func _process(delta: float) -> void:
+	# The first frame holds the build of the screen, not the game.
+	if _entered:
+		_entered = false
+		return
 	add(delta, 0 if _game == null else _game.turn)
 
 

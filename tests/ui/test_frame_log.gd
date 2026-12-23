@@ -29,6 +29,18 @@ func test_times_older_than_ten_seconds_drop_out() -> void:
 	frames.free()
 
 
+## The first frame on the map holds the build of the screen, which is not the game.
+func test_the_first_frame_after_entering_the_tree_does_not_count() -> void:
+	var frames := FrameLog.new()
+	var root := (Engine.get_main_loop() as SceneTree).root
+	root.add_child(frames)
+	frames._process(0.5)
+	frames._process(0.016)
+	var stats := frames.stats()
+	assert_true(is_equal_approx(stats["slowest_ever_ms"], 16.0), str(stats))
+	frames.free()
+
+
 func test_an_empty_log_gives_zeros() -> void:
 	var frames := FrameLog.new()
 	assert_eq(

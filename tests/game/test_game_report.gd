@@ -79,9 +79,7 @@ func test_the_copied_text_is_complete() -> void:
 	var text := GameReport.text(GameReport.take(game, _place(500000)))
 	assert_true(not text.contains(GameReport.LEFT_OUT), "nothing left out")
 	assert_eq(text.count("- rival "), game.rivals.size())
-	assert_true(
-		text.contains("regions held: %s" % _ids(game.populations.keys())), "all region ids"
-	)
+	assert_true(text.contains("regions held: %s" % _ids(game.populations.keys())), "all region ids")
 	assert_true(text.contains(", ".join(game.unlocked)), "all trait ids")
 
 
@@ -113,13 +111,17 @@ func _big_game() -> RefCounted:
 		game.unlocked.append(entry["id"])
 	game.rivals.clear()
 	for index: int in 40:
-		game.rivals.append(
-			{
-				"name": "Made-up rival number %d" % index,
-				"traits": [],
-				"home": index,
-				"populations": {index: 100 + index},
-			}
+		(
+			game
+			. rivals
+			. append(
+				{
+					"name": "Made-up rival number %d" % index,
+					"traits": [],
+					"home": index,
+					"populations": {index: 100 + index},
+				}
+			)
 		)
 	return game
 
