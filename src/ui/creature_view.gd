@@ -33,6 +33,9 @@ class Layer:
 		shapes.draw_on(self)
 
 
+## How bright the core shines: a modulate on each colour channel, 1 for its own colours.
+var core_light := 1.0
+
 var _layers: Array[Layer] = []
 var _body: Layer
 var _core: Layer
@@ -113,4 +116,5 @@ func _move() -> void:
 	_body.scale = body_scale * _fit_scale
 	_front.scale = body_scale * _fit_scale
 	_core.scale = Vector2.ONE * (1.0 + PULSE * pulse) * _fit_scale
-	_core.modulate.a = 1.0 - PULSE_FADE * (1.0 - pulse) / 2.0
+	var alpha := 1.0 - PULSE_FADE * (1.0 - pulse) / 2.0
+	_core.modulate = Color(core_light, core_light, core_light, alpha)
