@@ -1,0 +1,250 @@
+extends "res://tests/test_case.gd"
+
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+
+const PATH_TRAITS := 45
+const ANSWERS := 30
+const ABILITIES: Array[String] = [
+	"walk",
+	"climb",
+	"swim",
+	"glide",
+	"fly_few",
+	"fly_far",
+	"dark",
+	"light",
+	"frugal",
+	"warm",
+	"heatproof",
+	"thin_air",
+]
+const ORDERS_OF_THREE := 6
+const SEEDS := 50
+const MANY_SEEDS := 200
+const WATER_WORLD := {
+	"temperature": 2,
+	"light": 2,
+	"gravity": 3,
+	"radiation": 2,
+	"atmosphere": 2,
+	"liquid": "water",
+	"geology": ["iron", "carbon"],
+}
+
+
+func test_counts_of_traits_and_answers() -> void:
+	assert_eq(_path_traits().size(), PATH_TRAITS)
+	assert_eq(ThreeTrees.answers().size(), ANSWERS)
+
+
+func test_names_and_ids_all_differ_and_ids_are_snake_case_names() -> void:
+	var everything: Array = _path_traits() + ThreeTrees.answers()
+	var ids := {}
+	var names := {}
+	for entry: Dictionary in everything:
+		ids[entry["id"]] = true
+		names[entry["name"]] = true
+		assert_eq(entry["id"], String(entry["name"]).to_lower().replace(" ", "_"))
+	assert_eq(ids.size(), PATH_TRAITS + ANSWERS)
+	assert_eq(names.size(), PATH_TRAITS + ANSWERS)
+
+
+func test_stats_and_abilities_are_known() -> void:
+	var stats := _ids_in("res://data/stats.json")
+	for entry: Dictionary in _path_traits():
+		for key: String in ["up", "also", "down"]:
+			assert_true(stats.has(entry[key]), "%s: %s" % [entry["id"], entry[key]])
+		_assert_abilities(entry["id"], entry["abilities"])
+	for entry: Dictionary in ThreeTrees.answers():
+		assert_true(stats.has(entry["up"]), "%s: %s" % [entry["id"], entry["up"]])
+		_assert_abilities(entry["id"], entry["abilities"])
+	for entry: Dictionary in ThreeTrees.lands():
+		_assert_abilities(entry["biome"], entry["reach"])
+		_assert_abilities(entry["biome"], entry["live"])
+
+
+func test_every_biome_has_one_land_and_every_danger_is_known() -> void:
+	var biomes := _ids_in("res://data/biomes.json")
+	var lands := {}
+	for entry: Dictionary in ThreeTrees.lands():
+		assert_true(biomes.has(entry["biome"]), entry["biome"])
+		lands[entry["biome"]] = true
+		assert_true(
+			entry["danger"] == ThreeTrees.NO_DANGER or _danger_ids().has(entry["danger"]),
+			entry["biome"]
+		)
+	assert_eq(lands.size(), biomes.size())
+	for entry: Dictionary in ThreeTrees.answers():
+		assert_true(_danger_ids().has(entry["danger"]), entry["id"])
+
+
+func test_every_event_belongs_to_one_known_danger() -> void:
+	var events := _ids_in("res://data/events.json")
+	var seen := {}
+	for entry: Dictionary in ThreeTrees.dangers():
+		for event_id: String in entry["events"]:
+			assert_true(events.has(event_id), event_id)
+			assert_true(not seen.has(event_id), "%s is in two dangers" % event_id)
+			seen[event_id] = true
+
+
+func test_planet_needs_are_valid_conditions() -> void:
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			if path.has("planet"):
+				assert_eq(
+					TraitCatalog.check_requires(path["id"], path["planet"]), [] as Array[String]
+				)
+			for entry: Dictionary in path["traits"]:
+				if entry.has("planet"):
+					assert_eq(
+						TraitCatalog.check_requires(entry["id"], entry["planet"]),
+						[] as Array[String]
+					)
+
+
+func test_lookups() -> void:
+	var hands: Dictionary = ThreeTrees.trait_by_id("tool_hands")
+	assert_eq([hands["tree"], hands["path"], hands["step"]], ["body", "hands", 4])
+	assert_eq(ThreeTrees.trait_at("body", "water_and_air", 5)["id"], "sky_wings")
+	assert_eq(ThreeTrees.trait_at("metabolism", "stores", 1)["id"], "stone_gut")
+	assert_eq(ThreeTrees.answer("cold", "metabolism", 2)["id"], "lava_belly")
+	assert_eq(ThreeTrees.trait_by_id("lava_belly")["level"], 2)
+	assert_eq(ThreeTrees.land("deep_caves")["danger"], "hunters")
+	assert_eq(ThreeTrees.danger_of_event("quake"), "storm")
+	assert_eq(ThreeTrees.danger_of_event("no_such_event"), ThreeTrees.NO_DANGER)
+
+
+func test_stat_numbers_follow_the_step() -> void:
+	assert_eq(ThreeTrees.stats("strong_legs"), {"speed": 2, "strength": 1, "hardiness": -2})
+	assert_eq(ThreeTrees.stats("tool_hands"), {"cunning": 5, "strength": 1, "toughness": -5})
+	assert_eq(ThreeTrees.stats("woolly_coat"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
+	assert_eq(ThreeTrees.stats("ever_fur"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
+
+
+func test_trait_needs_decide_what_grows() -> void:
+	var dry := WATER_WORLD.duplicate()
+	dry["liquid"] = "none"
+	assert_true(ThreeTrees.can_grow("fins", WATER_WORLD))
+	assert_true(not ThreeTrees.can_grow("fins", dry))
+	assert_true(ThreeTrees.can_grow("four_wings", WATER_WORLD))
+	assert_true(not ThreeTrees.can_grow("sky_wings", WATER_WORLD), "gravity 3 is too strong")
+	assert_true(ThreeTrees.can_grow("strong_legs", dry))
+
+
+func test_sight_sun_and_wings_are_useless_in_deep_caves() -> void:
+	for id: String in [
+		"big_eyes", "star_sight", "sun_skin", "gliding_fins", "four_wings", "sky_wings"
+	]:
+		assert_true(ThreeTrees.is_useless_in(id, "deep_caves"), id)
+		assert_true(not ThreeTrees.is_useless_in(id, "plains"), id)
+	for id: String in ["fins", "sucker_arms", "big_ears", "hunter_gut"]:
+		assert_true(not ThreeTrees.is_useless_in(id, "deep_caves"), id)
+
+
+## Only a pool of exactly three paths always deals the same three, so only such a tree
+## must show all six orders. The made-up tree keeps the check once the pools grow.
+func test_seeds_give_every_order_of_the_paths() -> void:
+	var tree_list: Array = [_tree(["n1"], ["a1", "a2"], [])]
+	for tree: Dictionary in ThreeTrees.trees():
+		if tree["paths"].size() == ThreeTrees.PATHS_PER_TREE:
+			tree_list.append(tree)
+	var orders := {}
+	for paths_seed: int in range(1, SEEDS + 1):
+		var dealt := ThreeTrees.deal_from(tree_list, paths_seed, WATER_WORLD)
+		for tree: Dictionary in tree_list:
+			var order: Array = dealt[tree["id"]]
+			assert_eq(order.size(), ThreeTrees.PATHS_PER_TREE)
+			orders["%s:%s" % [tree["id"], ",".join(order)]] = true
+	assert_eq(orders.size(), tree_list.size() * ORDERS_OF_THREE)
+
+
+func test_every_tree_deals_three_paths_of_its_pool() -> void:
+	for paths_seed: int in range(1, SEEDS + 1):
+		var dealt := ThreeTrees.deal(paths_seed, WATER_WORLD)
+		for tree: Dictionary in ThreeTrees.trees():
+			var pool: Array = tree["paths"].map(func(path: Dictionary) -> String: return path["id"])
+			var order: Array = dealt[tree["id"]]
+			assert_eq(order.size(), ThreeTrees.PATHS_PER_TREE)
+			for id: String in order:
+				assert_true(pool.has(id) and order.count(id) == 1, "%s: %s" % [tree["id"], order])
+
+
+func test_the_same_seed_deals_the_same_paths() -> void:
+	assert_eq(ThreeTrees.deal(7, WATER_WORLD), ThreeTrees.deal(7, WATER_WORLD))
+
+
+func test_two_paths_that_need_the_planet_come_first() -> void:
+	var tree := _tree(["n1", "n2", "n3"], ["a1", "a2"], ["u1"])
+	var seen := {}
+	for paths_seed: int in range(1, MANY_SEEDS + 1):
+		var order: Array = ThreeTrees.deal_from([tree], paths_seed, WATER_WORLD)["test"]
+		assert_eq(order.size(), ThreeTrees.PATHS_PER_TREE)
+		assert_true(_count_starting(order, "n") >= ThreeTrees.NATIVE_PATHS, str(order))
+		assert_true(not order.has("u1"), str(order))
+		for id: String in order:
+			seen[id] = true
+	for id: String in ["n1", "n2", "n3", "a1", "a2"]:
+		assert_true(seen.has(id), "%s is never dealt" % id)
+
+
+func test_paths_that_grow_anywhere_fill_up_when_few_need_the_planet() -> void:
+	var tree := _tree(["n1"], ["a1", "a2", "a3"], ["u1", "u2"])
+	for paths_seed: int in range(1, MANY_SEEDS + 1):
+		var order: Array = ThreeTrees.deal_from([tree], paths_seed, WATER_WORLD)["test"]
+		assert_true(order.has("n1"), str(order))
+		assert_eq(_count_starting(order, "a"), 2, str(order))
+
+
+func test_paths_whose_need_is_not_met_fill_up_when_few_fit() -> void:
+	var tree := _tree([], ["a1"], ["u1", "u2", "u3"])
+	for paths_seed: int in range(1, MANY_SEEDS + 1):
+		var order: Array = ThreeTrees.deal_from([tree], paths_seed, WATER_WORLD)["test"]
+		assert_true(order.has("a1"), str(order))
+		assert_eq(_count_starting(order, "u"), 2, str(order))
+
+
+## A tree of the given paths: "native" ones need gravity at least 3, "unmet" ones need
+## gravity 0, and the others grow anywhere.
+func _tree(native: Array[String], anywhere: Array[String], unmet: Array[String]) -> Dictionary:
+	var paths: Array = []
+	for id: String in native:
+		paths.append({"id": id, "planet": {"gravity": {"min": 3}}, "traits": []})
+	for id: String in anywhere:
+		paths.append({"id": id, "traits": []})
+	for id: String in unmet:
+		paths.append({"id": id, "planet": {"gravity": {"max": 0}}, "traits": []})
+	return {"id": "test", "paths": paths}
+
+
+func _count_starting(order: Array, prefix: String) -> int:
+	return order.filter(func(id: String) -> bool: return id.begins_with(prefix)).size()
+
+
+func _path_traits() -> Array:
+	var found: Array = []
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			assert_eq(path["traits"].size(), ThreeTrees.STEPS, path["id"])
+			found.append_array(path["traits"])
+	return found
+
+
+func _danger_ids() -> Dictionary:
+	var ids := {}
+	for entry: Dictionary in ThreeTrees.dangers():
+		ids[entry["id"]] = true
+	return ids
+
+
+func _ids_in(path: String) -> Dictionary:
+	var ids := {}
+	for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(path)):
+		ids[entry["id"]] = true
+	return ids
+
+
+func _assert_abilities(label: String, abilities: Array) -> void:
+	for ability: String in abilities:
+		assert_true(ABILITIES.has(ability), "%s: %s" % [label, ability])
