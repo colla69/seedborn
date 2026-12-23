@@ -530,6 +530,19 @@ layout_mode = 2
 theme_type_variation = &"SmallLabel"
 autowrap_mode = 3
 
+[node name="EndMissedTitle" type="Label" parent="EndPanel/Center/Panel/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "What could have helped"
+autowrap_mode = 3
+
+[node name="EndMissed" type="VBoxContainer" parent="EndPanel/Center/Panel/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
 [node name="EndBookButton" type="Button" parent="EndPanel/Center/Panel/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 88)

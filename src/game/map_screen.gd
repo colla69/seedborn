@@ -193,6 +193,7 @@ func _ready() -> void:
 	%AttackButton.pressed.connect(_on_attack_confirmed)
 	%CancelAttackButton.pressed.connect(_on_attack_cancelled)
 	%EndBookButton.pressed.connect(_open_book)
+	_end_panel.trait_tapped.connect(_open_tree)
 	%EvolveButton.pressed.connect(_open_tree.bind(""))
 	%WayOutHint.pressed.connect(func() -> void: _open_tree(_way_out_trait))
 	%HistoryButton.pressed.connect(_on_history_pressed)
@@ -733,14 +734,18 @@ func shown_screen() -> Control:
 	return _tree_screen if _tree_screen != null else self
 
 
-## The map shows what the player evolved on the tree, such as land a trait opened.
+## The map shows what the player evolved on the tree, such as land a trait opened. After
+## the end, the end panel stays alone on the map.
 func _on_tree_closed() -> void:
 	_cover_map(false)
 	remove_child(_tree_screen)
 	_tree_screen.queue_free()
 	_tree_screen = null
 	_show_game(false)
-	_show_choice()
+	if _end_panel.visible:
+		move_child(_end_panel, -1)
+	else:
+		_show_choice()
 
 
 func _show_game(animate: bool) -> void:

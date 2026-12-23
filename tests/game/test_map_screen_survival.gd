@@ -97,6 +97,45 @@ func test_a_species_that_dies_out_keeps_the_map_until_the_book_is_asked_for() ->
 	screen.free()
 
 
+func test_a_trait_that_could_have_helped_opens_the_tree_over_the_end_panel() -> void:
+	var game := _dying_game()
+	game.tree.append(_fits())
+	var remedy := {"entry": _fits(), "left": 2600, "without": 1100, "short": 0}
+	game.decline.remedies[0] = {"region_id": 0, "remedies": [remedy]}
+	var screen := _open_screen(game)
+	_end_turn(screen)
+	assert_true(screen.get_node("%EndMissedTitle").visible, "the heading shows")
+	var buttons: Array[Node] = screen.get_node("%EndMissed").get_children()
+	assert_eq(buttons.size(), 1)
+	var button: Button = buttons[0]
+	assert_eq(button.text, EndInfo.missed_text(game, game.decline.missed(game)[0]))
+	assert_true(button.text.begins_with("Fits: 2,600 alive in place of 1,100 in the "), button.text)
+	assert_true(button.disabled, "held by the tap guard as it shows")
+	button.pressed.emit()
+	var tree: Control = screen.get("_tree_screen")
+	assert_true(tree != null, "the tree opens")
+	assert_eq(tree.get("_focus"), "fits")
+	var panel: Control = screen.get_node("%EndPanel")
+	assert_true(tree.get_index() > panel.get_index(), "over the panel")
+	tree.closed.emit()
+	assert_eq(screen.get("_tree_screen"), null, "the tree closed")
+	_assert_end_panel(screen, "after the tree")
+	var root := (Engine.get_main_loop() as SceneTree).root
+	screen.get_node("%EndBookButton").pressed.emit()
+	var book: Control = root.get_child(root.get_child_count() - 1)
+	assert_eq(book.scene_file_path, BOOK_SCREEN_PATH)
+	book.free()
+	screen.free()
+
+
+func test_without_a_trait_that_could_have_helped_the_heading_hides() -> void:
+	var screen := _open_screen(_dying_game())
+	_end_turn(screen)
+	assert_true(not screen.get_node("%EndMissedTitle").visible, "no heading")
+	assert_true(not screen.get_node("%EndMissed").visible, "no buttons")
+	screen.free()
+
+
 ## Wherever the player was, the end closes it and the panel lies on the bare map.
 func test_the_end_closes_the_tree_the_globe_and_history() -> void:
 	var cases: Dictionary = {
