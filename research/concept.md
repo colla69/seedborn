@@ -34,7 +34,7 @@ story and not as a list. At some moments it stops and hands the player a choice.
 choices come only from moments the game already has, so each one changes the game as
 well as the story:
 - a planet event is announced: flee, or stay and harden;
-- a population splits off into a sub-species;
+- a mutation appears in one group: keep it, or let it go;
 - the species meets a rival: fight, or move away.
 
 The story should flow, not come in chunks. It flows through **story threads** that run
@@ -286,8 +286,8 @@ be bad. Seedborn solves both with seeds.
 - **Handmade parts, seeded routes.** The team designs the building blocks by hand:
   traits, body parts, biomes, techs and the tags that link them. The seed only picks
   and combines them. Every branch can still be tested and balanced by hand. Traits are
-  the exception: the seed builds most of them from parts (see "Skill tree"), so the tree
-  feels endless. Decided on 6 Dec 2026.
+  handmade too since 23 Dec 2026 (see "Evolution: three trees"); from 6 Dec 2026 until then
+  the seed built most of them from parts.
 - **A chain of generators.** Each layer is generated from the seed plus the layer
   before it, the same way the chain works in play:
   1. Seed → planet and biomes (the easier part).
@@ -320,8 +320,9 @@ map at all.
   ice; a frozen one has ice down to the equator. The player can read it and plan
   ("toward the equator for warmth"). Logic for the player, not realism for its own sake.
 - The globe draws the same layers, so the globe page shows the world the player plays on.
-- **Where life starts** (decided 13 Dec 2026, on PR #434): among the biomes whose
-  tier 1 traits fit best, the seed picks one, each with the same chance. Then it picks a
+- **Where life starts** (decided 13 Dec 2026, on PR #434): among the biomes with
+  at least one inner hex, the seed picks one, each with the same chance (changed on 23 Dec
+  2026; before, only the biomes whose tier 1 traits fit best). Then it picks a
   hex inside that biome, whose neighbours all share it, or any hex of it if none is
   inside. So starts vary across biomes, and the species never starts squeezed against a
   pole. Picking among inner hexes of all tied biomes at once made nearly every start
@@ -424,20 +425,17 @@ of this section, they win.
     the same choices give the same game. The clock only decides when the next step runs,
     and the map shows the numbers moving between steps.
 - **The seed of life.** The species starts with one trait, the seed of life, and lives in
-  a single region. It is the root of the skill tree. The seed no longer hands out three
+  a single region. It is the ground all three trees grow from. The seed no longer hands out three
   starting traits. The game also starts with enough evolution points for the first trait,
   so the first act is a choice and not a skip.
-- **Traits open the map.** Each kind of region is closed until the species has a trait
-  that lets it get there and live there: fins for the seas, legs for land, and later
-  traits for ice, lava, vents and the rest. The whole home biome is open from the start:
-  the species can move, spread and osmose through every region of the biome where life
-  began, and the first trait opens a second biome. On the 30-hex map a region was one
-  biome area; on the big map that area is many hexes, and all of them are open (made
-  clear on 13 Dec 2026; the rule of 2 Dec 2026 meant the same). Rivals get the
-  same: their home biome is open to them. Every region of another biome is closed, and
-  every biome has a tier 1 trait that opens it. The map shows each closed region with
-  the trait that opens it, and the skill tree marks the traits that open new ground, so
-  the tree has a visible goal. Expanding is hard on purpose.
+- **Traits open the map.** Each kind of region is closed until the species can get there:
+  fins for the seas, legs or wings for land. Whether it can live there is a second question
+  (decided 23 Dec 2026, see "Getting there and living there"; before, one trait answered
+  both). The whole home biome is open from the start: the species can spread and osmose
+  through every region of the biome where life began (made clear on 13 Dec 2026). Rivals get
+  the same: their home biome is open to them. The map shows each closed region with the
+  traits that open it, and the trees mark the traits that open new ground, so the trees have
+  a visible goal. Expanding is hard on purpose.
 - **The map screen's look** (decided 11 Dec 2026, after the owner played it on a
   computer).
   - Decided on 23 Dec 2026: the bar fills the top of the screen up to the rail. The menu
@@ -533,8 +531,8 @@ of this section, they win.
     asks to turn the phone back, and time stands still. Desktops and tablets are not
     affected.
   - The main action is the same gold on every planet.
-  - The skill tree keeps its layout and the trait cards their approved parts. Only their
-    skin changes.
+  - The trait cards keep their approved parts. The layout of the trees is in "Evolution:
+    three trees".
   - The numbers on the map are white with a dark outline, so they read on every ground,
     ice included, and on every rival's colour (decided 23 Dec 2026).
   - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
@@ -713,17 +711,12 @@ with an older point of this section, they win.
 - **Ways out of a bad trade**, so a big downside is hard but never a trap:
   - **Shedding:** the player can drop a trait, which the narrator tells ("they lost the
     shell"). Shedding gives back half the EP paid for the trait, rounded down (decided 13
-    Dec 2026). Traits the species started with and kept mutations cost nothing, so they
-    give nothing back. A trait lost to drift gives nothing back either: drift is free and
-    happens by itself, so the refund rewards choosing to shed.
-  - **Softening branches:** a higher tier of a branch can soften its parent's downside.
-  - **Drift:** a trait the land does not need fades by itself, slowly and for free, as
-    cave life loses its eyes. Drift is announced before it happens ("their eyes grow
-    dim"), so the player can keep the trait by evolving or by moving.
-  - **Mutation:** now and then a trait the player did not pick appears, seeded like
-    everything else, and is offered as a choice: keep it or let it go. The clock pauses
-    for it as for any other choice. A kept mutation plays the full-screen moment of the
-    creature (decided 23 Dec 2026, see "The creature").
+    Dec 2026). Kept mutations cost nothing, so they give nothing back, and neither does a
+    branch that faded.
+  - **Fading and mutations** belong to the side branches since 23 Dec 2026, see "Groups and
+    dangers". The traits of the three trees no longer drift. A mutation is seeded like
+    everything else, and the clock pauses for it as for any other choice. A kept mutation
+    plays the full-screen moment of the creature (decided 23 Dec 2026, see "The creature").
 - **Spread and Move cost no evolution points.** Evolution points are only for evolving,
   so every point is a step on the tree. Spreading is paced by population instead: a
   spread takes part of the source region's population, so a region must grow before it
@@ -759,7 +752,7 @@ with an older point of this section, they win.
   - **Move:** the whole population leaves a region for a neighbour no rival holds.
     The empty region gives no base point and can be lost to others. Spread and Move
     cost no evolution points (10 Dec 2026).
-  - **Evolve:** unlock a trait in the skill tree (see below).
+  - **Evolve:** unlock a trait in one of the three trees (see below).
 - **Pressure:** seeded planet events (an ice age, a radiation storm, a volcano) change
   the dials of regions for a few turns, so the fit there drops. Native rival species,
   grown from the same seed, compete for space.
@@ -833,193 +826,454 @@ with an older point of this section, they win.
   - **Points fly to the bar.** When a region earns points, the number floats from it to
     the points on the top bar, with a colour for each source (base, pressure, event,
     record, spark), so the player sees where the points come from.
-- **Skill tree:** traits are the nodes, in tiers. The seed of life is the root, and
-  tier 1 grows from it; higher tiers build on lower ones. The tree must never feel the
-  same twice: two games share almost no traits, so the player has the feeling of an
-  endless tree (decided 6 Dec 2026, replacing the single handwritten tree):
-  - **50 traits per game**, in the three kinds Body, Senses and Metabolism.
-  - **Most traits are generated** from a part (by kind: legs, fins, shell, eyes,
-    whiskers, gut, lungs …), a material taken from the planet's biomes, chemistry and
-    dials (basalt, frost, rust, glass, brine …) and an effect from the game's rules
-    (opens a biome, shields from an event, changes stats, gives EP; since 10 Dec 2026
-    "changes stats" replaces "raises fit"). The name and the
-    description come from the parts, through word lists and sentence patterns the
-    narrator writes. A higher tier makes its parent's effect stronger and keeps its
-    material, so a branch reads as one line of growth (Basalt Fins → Basalt Rudder →
-    Magma Diver). Tier 1 follows the planet, so an ice planet's tree looks unlike a
-    lava planet's.
-  - **A generated description pictures the trait** (decided 14 Dec 2026, after the
-    owner found them plain and alike). Each part has its own image for each tier, and
-    every tier is written as boldly as the last, with only the size growing: "Thin fins
-    that flutter like torn leaves" → "Wide fins that slice the water like blades" →
-    "Great fins that ring like bells at each stroke". Each material adds its own touch
-    ("rimed white with frozen dew"), and the effect closes the sentence. One long
-    sentence is fine: the trait card has room for it. This replaces "shorter" from
-    12 Dec 2026 for generated traits; vivid still holds.
-  - **Handwritten traits are rarities.** The seed mixes a few into each game, and none
-    is in every game. The pool of rarities keeps growing: new handwritten traits are
-    added over time.
-  - **Shared seeds may break** with this change; a seed still gives the same tree on
-    every device.
-  - **How the seed builds it** (decided 6 Dec 2026): the seed of life and 49 generated
-    traits, in branches of three tiers. The first branches each open one biome on the
-    map at tier 1, so every biome has a way in. A few branches fork at tier 3 into two
-    traits that close each other: these are the tree's "or" choices. The seed then
-    mixes in up to two lines of
-    handwritten rarities (7 Dec 2026): a tier 3 trait that fits the planet, the
-    chemistry and the map, with one line of its parents down to tier 1, so a new rarity
-    is only an entry in `data/traits.json`. A rarity has a small diamond on its node
-    and "Rare" on its sheet. Over 40 seeds, two games share about 9% of their traits on
-    average; single pairs share up to a third, because the word lists give only so many
-    part and material pairs.
-  - **A trait that opens a land fits it** in its part as well as its material: fins
-    or gills for water, not for dry plains (decided 7 Dec 2026, issue #225).
-  - **Chemistry belongs in the generated traits** (decided 7 Dec 2026, issue #226).
-    The first generated trees ignore it; that was a gap, not a choice.
-  - **Evolution changes form** (decided 14 Dec 2026, after the owner found that a
-    branch is only a stronger version of the same thing, which is not how evolution
-    works, and that the tree has too few tiers and too few choices). This replaces
-    "branches of three tiers", "a higher tier makes its parent's effect stronger" and
-    "a few branches fork at tier 3" above:
-    - **Five tiers**, with the Spark of Mind on top as the capstone that opens
-      chapter 2.
-    - **A choice at every step.** Every branch forks at each tier into several forms,
-      and each form says why the player would want it: the lands it fits and the stats
-      it pushes. Metabolism, for example, asks at tier 1 how the species eats (vent
-      chemistry, light, eating others, scavenging), and the answer shapes which forms
-      come next.
-    - **Many forms, and not human ones** (owner, 14 Dec 2026, after the first examples
-      read like the road from fish to people). A step offers more than two or three
-      forms, and the forms are made up: the arcade rule holds, so the tree does not
-      retrace one real lineage such as fins to legs to hands.
-    - **Forms combine; every choice weighs** (owner, 14 Dec 2026). Forms do not close
-      each other just because two of them would be odd together: legs and wings can
-      grow on one body, like a pegasus. But every choice must carry weight and
-      consequences. How the weight works is still open.
-    - **A part changes into another part.** A step gives the part a new form with its
-      own name, look and ability, such as fins into flippers, legs or wings, or gills
-      into lungs, not a bigger number for the same part.
-    - **Fusion traits.** Some nodes need two parents of different kinds and grow into
-      something new, such as hooks and heat sense into an ambush hunter, or light-eating
-      and a shell into a crystal shell that stores sunlight. The tree becomes a web,
-      not separate columns.
-    - **A split species: the player leads one line** (decided 14 Dec 2026, from an
-      example game the owner compared). When part of the species can no longer live
-      the way the rest evolves, such as the ones in the water when the rest grows legs,
-      it splits off as a sub-species. A card asks whom the player follows. The other
-      line becomes kin, run by the game's instinct and its own tree choices, like the
-      rivals but related, as chapter 2 runs the other kin peoples. The controls stay one
-      line deep. The player's line must fight for its own survival: kin are no free
-      safety net. **When the player's line dies, the game ends** (decided 14 Dec 2026),
-      even while kin live. The book closes, and the kin live on only in its last line,
-      such as "The Drifters lived on in the deep."
-    - **The body pays for every form** (decided 14 Dec 2026). Each form raises the
-      body's upkeep: a richer body needs more food, has fewer young and grows slower.
-      Only true opposites close each other, such as a gas bladder and a heavy shell.
-      A body is also only as able as its parts: a pegasus of legs and wings goes almost
-      anywhere, but it is fragile, costly to keep, hard put to hunt, and in chapter 2
-      it struggles with tools, since hooves and wings cannot hold one (see "Tech from
-      biology"). So every form has a price beyond its points: in food, in young, and in
-      what the body can never do.
-    - **Grow or reshape** (decided 14 Dec 2026). A step is one of two kinds. *Grow*
-      adds a new part on top (legs, then wings as well): both abilities stay, and the
-      upkeep rises. *Reshape* turns a part into another (fins into a jet sac): the old
-      ability goes, and the upkeep stays as it was. The trait card says which kind a
-      step is and shows what is lost in red.
-    - **About 90 traits** (decided 14 Dec 2026, replacing 50): about 12 at tier 1, 24
-      at tier 2, 24 at tier 3, 18 at tier 4 (most fusions sit here) and 10 at tier 5,
-      plus the Spark of Mind.
-    - **The tree reads one tier at a time** (decided 22 Dec 2026, replacing the map that
-      pans freely both ways). The owner could not read the big tree on a phone. Each tier
-      is a page: a swipe left or right moves to the next tier, and up and down scrolls
-      inside it. A card is narrower than the screen, so the lines and the edges of the
-      neighbouring tiers stay in view. Every window has this one layout: the seed stands
-      on the tier 1 page and the Spark of Mind on the last. A row of
-      small dots joined by a line, between the top bar and the map, opens a page (decided
-      22 Dec 2026, replacing the big tabs "1" to "5" and "Mind"): the open tier's dot
-      grows into a small label with its name, such as "Tier 2", a gold dot marks a tier
-      with a trait to evolve now, and the Spark of Mind is a diamond. The tree opens on
-      the lowest tier with a trait to evolve now (issue #493).
-    - **A card says in words what it is tied to** (decided 22 Dec 2026). The round "or"
-      and "+" marks go, since nobody could tell what they were an alternative to. The two
-      traits of a pair often stand on different tiers and far apart, so each card names
-      its opposite, and a fusion names both parents. A card with several opposites says
-      "Either this or 2 others", and the tapped card names them.
-      A closed trait says "Closed by" and the other's name, never "for good", since
-      shedding opens it again. Hovering over a card with an opposite on a computer, or
-      pressing and holding it on a phone, shows a bubble that names every opposite and,
-      on a closed trait, says which one to shed.
-    - **The trait cards get a richer look** (decided 22 Dec 2026), since the plain boxes
-      looked cheap: a round medallion with the trait's strongest stat and one dot per
-      tier, and the cost on the card's top edge.
-    - **Tier costs 5, 10, 20, 35 and 60, the Spark of Mind 100** (decided 14 Dec 2026,
-      as a start), with the step cost per extra trait of a tier as before. These are
-      measured over many seeds and tuned so that a good game reaches tier 5 late and
-      the Spark of Mind near its end.
-    - **How the rules settle it** (14 Dec 2026, technical choices made for issues
-      #473–#481; the owner may overturn any):
-      - A reshaped part loses its stats, its guard against predators and its points,
-        but the lands it opened stay open: the body changed, the species already lives
-        there.
-      - Only a reshape can split the species: right after it, the held regions whose
-        fit falls by a quarter or more are the old line. At most two kin lines per game.
-        Following the old line takes the step back, and its points stay with the kin.
-      - Kin draw a mark in a lighter tint of the species' colour, act as rivals in every
-        rule (meeting, fights, bonds) and evolve one trait every six turns.
-      - Upkeep slows growth: each point of it takes about 1% off (15 Dec 2026,
-        lowered from 5% after measuring 30 seeds for #481). A grow step adds
-        `floor(tier / 2)` upkeep, so 1, 1, 2 and 2 for tiers 2 to 5; a fusion adds 2
-        and a reshape 0.
-      - The Spark of Mind needs one tier 5 trait and two sense traits of tier 3 or
-        higher, since the tree has no brain kind. Until chapter 2 is built, evolving it
-        ends chapter 1 with the book.
-
-  Each game shows only the part its planet and chemistry allow. The player sees the whole tree from the
-  start, so they can plan. Every game's tree is full: each tier 1 trait in it leads to
-  at least one tier 2 trait, and each tier 2 trait to at least one tier 3 trait, so no
-  branch stops before tier 3 (decided 29 Nov 2026). Points unlock a node once its parent is unlocked. Some
-  nodes also need the population to live in a kind of region, such as Lava Lungs on a
-  lava field. Some choices close other branches while the species holds them (armoured or fast, never
-  both), so no game gets everything, and every game ends up specialized. Costs grow per
-  tier (decided 12 Dec 2026, replacing +1 on every later trait): the first 3 traits of a
-  tier cost its base price (5, 10, 20), and every further trait of that tier costs 2, 4
-  or 8 more than the one before. The start is cheap, and filling one tier gets
-  expensive, so a large species still has to choose.
-  **The trait card** (decided 11 Dec 2026, replacing the text sheet): a tapped node
-  opens a card, drawn with the feel of a collectible card or a page of a field journal,
-  and it shows only what the player needs. Why: the owner found the old sheet's lines
-  ("Sense, tier 1", fit percentages, where the trait came from) unreadable and asked for
-  more fantasy.
-  - A frame and gem in the colour of the trait's kind, a large icon of its kind, and the
-    name. A rare trait shimmers.
-  - The description as an italic journal note.
-  - Each stat it changes as a chip with the species' value now and after, such as
-    "💪 Strength 4 → 6", green when it rises and red when it falls.
-  - Up to three lines with icons: the lands it thrives in, the land it opens, and, as a
-    warning, the traits it closes while held. Changed on 12 Dec 2026: no "Leads to" line,
-    since the tree already shows what a trait leads to.
-  - What is missing to evolve it, with a ✓ or ✗ per need, and the Evolve button with its
-    cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
-    shows the cost. The button shows on every trait not yet evolved or closed, greyed out
-    while a need is missing, and the gem's number turns red when the points fall short.
-  - Evolving it goes straight to the full-screen moment of the creature (see "The
-    creature"). Changed on 23 Dec 2026: the icon's burst before it is gone, since two
-    animations in a row were one too many. Only the Spark of Mind, which has no such
-    moment, still plays the burst: the icon grows in a soft round glow, with no rays.
-  - Gone: the kind and tier line, fit percentages and the line about where it came from.
-- **Sub-species:** a population that lives apart long enough splits off. Iron life that
-  spreads into lava regions grows into its own lava branch. The evolution tree grows out
-  of play instead of a menu.
-- **Meeting again:** when branches meet, they act as in nature. Branches that are still
-  alike merge and share their traits. Branches that grew apart compete for the same
-  regions and fight, until one dominates and the others die out or hold on in a niche.
+- **Skill tree:** evolution happens on three trees, see "Evolution: three trees" below
+  (decided 23 Dec 2026).
 - **Goal:** survive. Chapter 1 has no target to reach; the game shows how the species
   is doing and ends when its life dies out. The end goal of the whole game is to
   dominate the universe. How chapter 2 opens is still open (decided 29 Nov 2026).
   Chapter 1 keeps running afterwards.
-- **Into chapter 2:** the branches alive at that point become the peoples of chapter 2,
-  each with its own body and so its own tech. Two peoples from one seed may work
+- **Into chapter 2:** the groups alive at that point that differ most become the peoples of
+  chapter 2, each with its own answers and so its own tech. Two peoples from one seed may work
   together or fight.
+
+## Evolution: three trees
+
+Decided on 23 Dec 2026, after the owner found that "the whole evolution had become a true
+mess": about 90 generated traits on five pages, with fusions, reshapes, opposites and upkeep.
+Nobody could follow it, and nobody could say what opens the Spark of Mind. The sketch the
+owner approved, playable: https://claude.ai/artifact/M4JYUoKG1E3ec2ikGrtrFj, with a copy in
+`research/evolution-sketch.html`.
+
+This replaces: the generated tree of 50 traits (6 Dec 2026) and of about 90 (14 Dec 2026),
+fusions, grow or reshape, upkeep, opposites, more than three forms at a step, the old
+way a species split into kin (14 Dec 2026; the groups below take its place), one tier per page (22 Dec 2026), rarities (6 Dec 2026), and
+"every biome has a tier 1 trait that opens it" (2 Dec 2026).
+
+### How a tree grows
+
+- **Three trees: Body, Senses and Metabolism.** Each has three paths side by side and five
+  steps from the ground up. The player builds each tree by choosing, so the grown tree is
+  the story of the species.
+- **One choice per step.** From a trait the player goes on along its path or crosses to a
+  neighbouring one. The Hands path can be left, but not joined after step 1 before step 5.
+  The traits not chosen at a step stay closed while the chosen one is held.
+- **Everything below stays.** A species keeps the traits and abilities of its lower steps,
+  so it can have legs and wings.
+- **Costs:** steps cost 5, 10, 20, 35 and 60 EP. A side branch costs 10 EP, and 25 more for
+  its second level.
+- **Shedding** the topmost trait of a tree gives back half its EP, rounded down, and opens
+  the other choices of that step again. A side branch can be shed the same way.
+- **The trees do not fade.** Only side branches do.
+- **The Spark of Mind** needs Senses at step 4, and either Tool Hands or any tree grown to
+  step 5, and costs 100 EP. It has its own tab, which lists these three needs and how far
+  the species is, so the player always knows what opens it. Until chapter 2 is built,
+  evolving it ends chapter 1 with the book.
+- **The planet decides what can grow.** Some traits need the right planet, such as no wings
+  in thin air or strong gravity. A trait that cannot grow here says why. At least one trait
+  can always grow at the next step.
+- **The planet and the seed deal the paths** (decided 24 Dec 2026: the owner does not want the
+  same paths in every game, and wants them tied to what makes the planet special). Each tree
+  has a pool of paths. Six of the 36 paths grow anywhere: Hands, Crawler, Sight, Hearing,
+  Touch and Hunter. The others need something of the
+  planet: its gravity, air, light, temperature, radiation, sea or rock (see "The paths of the
+  planets").
+  - A species gets three paths per tree: first two drawn from those that need this planet, then
+    a third drawn from all others that fit. When fewer than two need this planet, the paths
+    that grow anywhere fill up.
+  - The seed also draws the order they stand in, which decides who can cross to whom.
+  - Each rival gets its own deal.
+  - When no step is open on the path or beside it, the path on the far side opens too, so a
+    species never gets stuck.
+  - The three trees become the normal game only when all 36 paths are in it.
+
+### Groups and dangers
+
+- **A group is everyone of the species in one biome.** All groups share the three trees.
+  Each group has its own side branches, so its stats are the trees' plus its own.
+- **The groups are the kin split** (owner, 24 Dec 2026). Each land's dangers call for other
+  answers, so the groups grow apart region by region. No card asks the player to choose one
+  line and lose the other.
+- **A danger opens gold branches.** When a danger comes to a group, each tree sprouts one
+  gold side branch: an answer to it. The player may take one, two or all three, or none. An
+  answer counts only for that group. Branches not taken wither when the danger has passed.
+- **An answer has two levels.** The second opens when the same danger comes again. Each
+  level cuts the harm of that danger by 20%, up to 80%.
+- **Room is limited.** A side branch grows on a step the tree has taken, one per step. The
+  groups share these places, so a low tree can answer little.
+  The same answer in two groups is one branch and takes one place, but each group pays for it.
+- **Which danger is which:**
+
+  | Danger | Comes from |
+  |---|---|
+  | Hunters | a predator that eats from the group three stretches in a row |
+  | Storm | Dust Storm, Quake |
+  | Cold | Ice Age, Methane Rain, or living where it is too cold |
+  | Heat | Volcano, Solar Flare, Radiation Storm, or living where it is too hot |
+  | Famine | Drought, or living where there is too little food |
+
+- **Fading:** when its danger has stayed away for three stretches, a side branch fades. The
+  story and the tree announce it one stretch before. A branch never fades while the group
+  needs it to live in its land.
+- **Mutations** offer a group an answer for free, also one that no danger called for: Keep
+  it or Let it go.
+- **Moving:** whoever joins another group takes on that group's answers. The first ones in
+  an empty biome bring the answers of the group they left. A group with nobody left loses
+  its answers.
+- **Into chapter 2:** the groups that differ most can become different peoples. Until then
+  they are one species.
+- **Rivals** grow on the same trees, and dangers open branches in their groups too. They
+  have no points: a rival takes one step or one answer every six stretches. Before, a rival
+  never evolved.
+- **A stretch** is one skip of 1,000 years.
+- **The game ends** when the last group dies.
+
+### Getting there and living there
+
+A land asks two questions, and different traits answer them. So wings open many lands, but
+they do not make a species at home there.
+
+| Land | To get there | To live there | The branch its hardship opens |
+|---|---|---|---|
+| Plains | walk, climb, glide or fly | anyone | — |
+| Highlands | climb, glide or fly | stays warm or stands thin air | Cold |
+| Dust Desert | walk, climb, glide or fly | lives on little | Famine |
+| Shallows | swim | anyone | — |
+| Open Sea | swim | anyone | — |
+| Ice Sheet | walk, climb, glide or fly | stays warm | Cold |
+| Volcanic Vents | walk, climb, glide or fly | stands heat | Heat |
+| Lava Field | walk, climb, glide or fly | stands heat | Heat |
+| Deep Caves | climb | finds its way in the dark | Hunters |
+| Crystal Spires | climb, glide or fly | stands heat or eats light | Heat |
+
+- **They may go where they cannot live.** They arrive, no young are born, and the group
+  slowly dies back. The hardship opens the gold branches that would let them stay.
+  On their own they only go where they can live; the player can send them further.
+- **The home biome is always open,** and life can always live there.
+- **Water between lands:** Gliding Fins cross one hex of it, Four Wings up to three, Sky
+  Wings any distance. When the species loses its wings, the groups across the sea live on,
+  and nobody new crosses.
+- **A trait can be useless in a land.** In the Deep Caves the Sun, Sight and Prism paths
+  and all wings change no stat and give no ability.
+- **A test walks every path** of every tree on every kind of planet, in every deal. It fails when a species
+  has no next step, when a harsh land has no branch that lets a group stay, or when a flyer
+  is stopped by land.
+
+### The traits
+
+Each trait raises one stat most, raises a second a little and lowers a third. Higher steps
+change more. The first numbers are step + 1, 1 and step + 1. An answer raises its stat by 2
+per level and lowers nothing. All numbers are first guesses: the game is simulated over many
+seeds before they are settled. Below, "raises" and "lowers" name the stats.
+
+**Body**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Hands | 1 | Strong Legs | Walks far | Speed, Strength / Hardiness | walk, climb |
+| Hands | 2 | Knuckle Walk | Leans on its fists | Strength, Toughness / Speed | – |
+| Hands | 3 | Upright Walk | Stands and frees its hands | Cunning, Speed / Stealth | – |
+| Hands | 4 | Tool Hands | Makes tools; can wake the mind | Cunning, Strength / Toughness | – |
+| Hands | 5 | Giant Body | Too big to be prey | Toughness, Strength / Stealth | – |
+| Water and air | 1 | Fins | Swims to new shores | Speed, Fertility / Strength | swim |
+| Water and air | 2 | Gliding Fins | Sails from trees and cliffs | Speed, Stealth / Toughness | walk, glide |
+| Water and air | 3 | Sucker Arms | Never lets go | Strength, Stealth / Speed | walk, climb |
+| Water and air | 4 | Four Wings | Hovers and turns fast | Speed, Stealth / Toughness | fly a few hexes |
+| Water and air | 5 | Sky Wings | Crosses any land | Speed, Strength / Hardiness | fly any distance |
+| Crawler | 1 | Eight Legs | Walks over anything | Stealth, Speed / Strength | walk, climb |
+| Crawler | 2 | Pincers | Cracks shells | Strength, Toughness / Speed | – |
+| Crawler | 3 | Quills | Nobody bites twice | Toughness, Stealth / Fertility | – |
+| Crawler | 4 | Sting Tail | Strikes over its back | Strength, Cunning / Fertility | – |
+| Crawler | 5 | Great Horns | Pushes rivals away | Strength, Toughness / Speed | – |
+
+**Senses**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Sight | 1 | Big Eyes | Finds food sooner | Senses, Cunning / Toughness | – |
+| Sight | 2 | Eight Eyes | Sees behind itself | Senses, Stealth / Strength | – |
+| Sight | 3 | Hawk Sight | Sees prey from far away | Senses, Speed / Hardiness | – |
+| Sight | 4 | Third Eye | Sees what hides | Cunning, Senses / Toughness | – |
+| Sight | 5 | Star Sight | Reads the sky | Cunning, Senses / Strength | – |
+| Hearing | 1 | Big Ears | Hears steps early | Senses, Stealth / Toughness | finds its way in the dark |
+| Hearing | 2 | Turning Ears | Hears all around | Stealth, Senses / Strength | finds its way in the dark |
+| Hearing | 3 | Sound Map | Sees with sound | Senses, Cunning / Fertility | finds its way in the dark |
+| Hearing | 4 | Deep Call | Talks across valleys | Cunning, Fertility / Stealth | finds its way in the dark |
+| Hearing | 5 | World Hearing | Hears the ground move | Senses, Cunning / Hardiness | finds its way in the dark |
+| Touch | 1 | Long Whiskers | Feels its way | Stealth, Senses / Strength | finds its way in the dark |
+| Touch | 2 | Long Feelers | Tastes the air | Senses, Fertility / Toughness | finds its way in the dark |
+| Touch | 3 | Smell Horn | Smells water and prey | Senses, Strength / Hardiness | finds its way in the dark |
+| Touch | 4 | Spark Sense | Feels living bodies | Senses, Cunning / Fertility | finds its way in the dark |
+| Touch | 5 | Mind Touch | Shares a thought | Cunning, Fertility / Strength | finds its way in the dark |
+
+**Metabolism**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Sun | 1 | Sun Skin | Eats light | Fertility, Hardiness / Strength | eats light |
+| Sun | 2 | Leaf Skin | Needs less food | Hardiness, Fertility / Speed | eats light, lives on little |
+| Sun | 3 | Sun Sail | Catches more light | Fertility, Senses / Speed | eats light |
+| Sun | 4 | Light Store | Keeps light for the night | Hardiness, Fertility / Speed | eats light, lives on little |
+| Sun | 5 | Star Blood | Burns like a small sun | Hardiness, Strength / Stealth | eats light, stays warm, stands heat |
+| Hunter | 1 | Hunter Gut | Lives on meat | Strength, Speed / Fertility | – |
+| Hunter | 2 | Big Jaws | Takes bigger prey | Strength, Fertility / Hardiness | – |
+| Hunter | 3 | Blood Rush | Runs on fury | Speed, Strength / Hardiness | stays warm |
+| Hunter | 4 | Glow Veins | Heals at night | Hardiness, Toughness / Stealth | stays warm |
+| Hunter | 5 | Eat Anything | Never picky | Fertility, Hardiness / Speed | lives on little |
+| Stores | 1 | Stone Gut | Digests rock | Hardiness, Toughness / Speed | lives on little |
+| Stores | 2 | Twin Humps | Carries food and water | Hardiness, Fertility / Speed | lives on little |
+| Stores | 3 | Brood Pouch | Keeps the young safe | Fertility, Toughness / Speed | – |
+| Stores | 4 | Slow Burn | Lives on little | Hardiness, Stealth / Fertility | lives on little, stands thin air |
+| Stores | 5 | Ageless Blood | Hardly grows old | Toughness, Hardiness / Fertility | lives on little |
+
+### The paths of the planets
+
+Decided on 24 Dec 2026. These paths join the nine above. A path is dealt only on a planet that
+meets its need. Levels go from 0 to 4. Of the nine above, Water and air needs a sea of water,
+ammonia or methane, Sun needs light of at least 2, and Stores needs a planet with no sea.
+
+| Tree | Path | Needs | Step 1 | Step 5 |
+|---|---|---|---|---|
+| Body | Drifter | gravity at most 1 | Float Bladder | Living Island |
+| Body | Crust | gravity at least 3 | Low Legs | Living Rock |
+| Body | Regrower | radiation at least 3 | Quick Skin | Endless Body |
+| Body | Slider | temperature at most 1 | Belly Slide | Ice Breaker |
+| Body | Skimmer | a sea of methane | Thin Legs | Sea Strider |
+| Body | Lava swimmer | a sea of molten rock | Slag Fins | Lava Whale |
+| Body | Digger | no sea | Digging Claws | Great Burrower |
+| Body | Shards | crystal in the rock | Shard Feet | Facet Body |
+| Body | Roots | carbon in the rock | Clinging Roots | Walking Tree |
+| Body | Weaver | silicon in the rock | Glass Threads | Great Web |
+| Senses | Tremor | gravity at least 3 | Listening Feet | Land Feeler |
+| Senses | Scent | atmosphere at least 3 | Wide Nostrils | Weather Nose |
+| Senses | Glow | light at most 1 | Glow Spots | Light Speech |
+| Senses | Prism | light at least 3 | Shaded Eyes | Light Weaver |
+| Senses | Swarm | temperature at most 1 | Soft Hum | One Mind |
+| Senses | Heat sight | temperature at least 3 | Warm Spots | Stone Sight |
+| Senses | Current | any sea, lava too | Flow Line | Sea Reader |
+| Senses | Compass | iron in the rock | Iron Nose | Field Sight |
+| Metabolism | Breath | atmosphere at most 1 | Big Lungs | Breathless |
+| Metabolism | Rot | light at most 1 | Rot Gut | Fungus Garden |
+| Metabolism | Ray eater | radiation at least 3 | Ray Skin | Inner Sun |
+| Metabolism | Frost | temperature at most 1 | Slow Blood | Frozen Sleep |
+| Metabolism | Ember | temperature at least 3 | Warm Belly | Fire Breath |
+| Metabolism | Sieve | a sea of water | Sieve Mouth | Swarm Gulp |
+| Metabolism | Bitter blood | a sea of ammonia | Bitter Blood | Burning Sweat |
+| Metabolism | Spark | copper in the rock | Copper Blood | Living Lightning |
+| Metabolism | Brew | sulphur in the rock | Yellow Gut | Acid Heart |
+
+**Body, paths of the planets**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Drifter | 1 | Float Bladder | Bobs over the ground | Speed, Stealth / Strength | walk, glide |
+| Drifter | 2 | Trailing Threads | Fishes from above | Stealth, Strength / Toughness | glide |
+| Drifter | 3 | Wind Sail | Rides the wind | Speed, Senses / Toughness | fly a few hexes |
+| Drifter | 4 | Cloud Body | Looks like a cloud | Stealth, Hardiness / Strength | fly a few hexes |
+| Drifter | 5 | Living Island | Carries its young on its back | Fertility, Toughness / Speed | fly a few hexes |
+| Crust | 1 | Low Legs | Stands firm on short legs | Toughness, Strength / Speed | walk, climb |
+| Crust | 2 | Thick Plates | Shrugs off bites | Toughness, Hardiness / Stealth | – |
+| Crust | 3 | Ram Head | Breaks what is in its way | Strength, Toughness / Senses | – |
+| Crust | 4 | Rolling Shell | Rolls down on its enemies | Speed, Toughness / Cunning | – |
+| Crust | 5 | Living Rock | Nothing can move it | Toughness, Stealth / Fertility | stands heat |
+| Regrower | 1 | Quick Skin | Its wounds close fast | Toughness, Speed / Senses | walk, climb |
+| Regrower | 2 | Spare Limbs | Has one leg too many | Speed, Strength / Stealth | – |
+| Regrower | 3 | Lost Tail | Leaves its tail to the hunter | Stealth, Speed / Strength | – |
+| Regrower | 4 | Twin Heads | One sleeps, one watches | Cunning, Senses / Speed | – |
+| Regrower | 5 | Endless Body | Grows back from one piece | Toughness, Fertility / Cunning | – |
+| Slider | 1 | Belly Slide | Slides on its belly | Speed, Toughness / Cunning | walk, climb |
+| Slider | 2 | Ice Hooks | Never slips | Strength, Speed / Fertility | – |
+| Slider | 3 | Snow Paddles | Digs and swims through snow | Speed, Stealth / Strength | swim |
+| Slider | 4 | Long Tusks | Opens the ice | Strength, Senses / Stealth | – |
+| Slider | 5 | Ice Breaker | Goes straight through | Strength, Toughness / Stealth | stays warm |
+| Skimmer | 1 | Thin Legs | Stands on the oily sea | Speed, Stealth / Strength | walk, swim |
+| Skimmer | 2 | Oil Feet | Leaves no ripple | Stealth, Speed / Toughness | swim |
+| Skimmer | 3 | Stilt Legs | Looks over everything | Senses, Speed / Stealth | swim |
+| Skimmer | 4 | Skate Fins | Glides over the sea | Speed, Strength / Hardiness | swim, glide |
+| Skimmer | 5 | Sea Strider | Walks from shore to shore | Speed, Toughness / Stealth | swim, glide |
+| Lava swimmer | 1 | Slag Fins | Paddles through lava | Toughness, Speed / Senses | swim, stands heat |
+| Lava swimmer | 2 | Crust Feet | Climbs out and cools down | Strength, Speed / Stealth | walk, climb, stands heat |
+| Lava swimmer | 3 | Fire Mane | Trails flames behind it | Strength, Fertility / Stealth | stands heat |
+| Lava swimmer | 4 | Glass Hide | Wears what the lava left | Toughness, Stealth / Speed | stands heat |
+| Lava swimmer | 5 | Lava Whale | The fire sea carries it | Toughness, Fertility / Speed | swim, stands heat |
+| Digger | 1 | Digging Claws | Digs for water | Strength, Hardiness / Speed | walk, climb |
+| Digger | 2 | Drill Nose | Goes down head first | Strength, Senses / Fertility | finds its way in the dark |
+| Digger | 3 | Ring Body | Squeezes through the ground | Stealth, Speed / Senses | finds its way in the dark |
+| Digger | 4 | Tunnel Builder | Raises its young below | Fertility, Cunning / Speed | finds its way in the dark |
+| Digger | 5 | Great Burrower | The ground moves with it | Toughness, Strength / Senses | finds its way in the dark |
+| Shards | 1 | Shard Feet | Holds on to smooth stone | Toughness, Speed / Fertility | walk, climb |
+| Shards | 2 | Crystal Spikes | Hurts to touch | Strength, Toughness / Stealth | – |
+| Shards | 3 | Clear Skin | Can hardly be seen | Stealth, Senses / Strength | – |
+| Shards | 4 | Ringing Plates | Rings when danger is near | Senses, Toughness / Stealth | – |
+| Shards | 5 | Facet Body | Throws the light back | Toughness, Cunning / Fertility | stands heat |
+| Roots | 1 | Clinging Roots | Holds on to any slope | Toughness, Hardiness / Speed | walk, climb |
+| Roots | 2 | Bark Hide | Looks like an old stump | Toughness, Stealth / Speed | – |
+| Roots | 3 | Branch Arms | Reaches high and far | Strength, Senses / Speed | – |
+| Roots | 4 | Seed Pods | Throws its young far away | Fertility, Speed / Stealth | – |
+| Roots | 5 | Walking Tree | A forest that moves | Hardiness, Fertility / Speed | lives on little |
+| Weaver | 1 | Glass Threads | Climbs on its own thread | Speed, Cunning / Toughness | walk, climb |
+| Weaver | 2 | Trip Lines | Knows who touched them | Cunning, Senses / Strength | – |
+| Weaver | 3 | Snare Net | Lets the food come to it | Cunning, Strength / Speed | – |
+| Weaver | 4 | Thread Wings | Flies on a sheet of threads | Speed, Stealth / Toughness | glide |
+| Weaver | 5 | Great Web | Lives in what it wove | Cunning, Toughness / Speed | glide |
+
+**Senses, paths of the planets**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Tremor | 1 | Listening Feet | Feels steps in the ground | Senses, Toughness / Speed | finds its way in the dark |
+| Tremor | 2 | Drum Belly | Answers with a thump | Senses, Fertility / Stealth | finds its way in the dark |
+| Tremor | 3 | Ground Map | Knows the land by its echo | Senses, Cunning / Speed | finds its way in the dark |
+| Tremor | 4 | Step Reader | Knows who is coming | Cunning, Stealth / Fertility | finds its way in the dark |
+| Tremor | 5 | Land Feeler | Feels the whole land at once | Senses, Hardiness / Speed | finds its way in the dark |
+| Scent | 1 | Wide Nostrils | Tastes the wind | Senses, Speed / Toughness | finds its way in the dark |
+| Scent | 2 | Forked Tongue | Knows where a smell comes from | Senses, Stealth / Strength | finds its way in the dark |
+| Scent | 3 | Scent Trail | Marks the way home | Fertility, Cunning / Stealth | finds its way in the dark |
+| Scent | 4 | Scent Mask | Smells like nothing at all | Stealth, Cunning / Strength | finds its way in the dark |
+| Scent | 5 | Weather Nose | Smells tomorrow's storm | Cunning, Hardiness / Strength | finds its way in the dark |
+| Glow | 1 | Glow Spots | Makes a little light | Senses, Fertility / Stealth | finds its way in the dark |
+| Glow | 2 | Lure Lamp | Lets the food come closer | Cunning, Strength / Speed | finds its way in the dark |
+| Glow | 3 | Light Beam | Lights up what it looks at | Senses, Speed / Stealth | finds its way in the dark |
+| Glow | 4 | Flash Burst | Blinds a hunter | Stealth, Toughness / Fertility | finds its way in the dark |
+| Glow | 5 | Light Speech | Talks in light | Cunning, Fertility / Stealth | finds its way in the dark |
+| Prism | 1 | Shaded Eyes | Sees through the glare | Senses, Hardiness / Stealth | – |
+| Prism | 2 | Prism Eyes | Sees more colours | Senses, Cunning / Toughness | – |
+| Prism | 3 | Bent Sight | Sees around corners | Senses, Stealth / Strength | – |
+| Prism | 4 | Mirror Eyes | Dazzles who looks at it | Stealth, Senses / Fertility | – |
+| Prism | 5 | Light Weaver | Paints pictures in the air | Cunning, Stealth / Toughness | – |
+| Swarm | 1 | Soft Hum | Hums to its own kind | Fertility, Senses / Stealth | – |
+| Swarm | 2 | Huddle Call | Calls all to one warm heap | Fertility, Toughness / Speed | stays warm |
+| Swarm | 3 | Shared Alarm | One sees it, all know it | Senses, Fertility / Strength | stays warm |
+| Swarm | 4 | Joined Feelers | Passes on what it learned | Cunning, Senses / Toughness | stays warm |
+| Swarm | 5 | One Mind | Many bodies, one thought | Cunning, Fertility / Stealth | stays warm |
+| Heat sight | 1 | Warm Spots | Feels warmth on its face | Senses, Strength / Hardiness | finds its way in the dark |
+| Heat sight | 2 | Heat Eyes | Sees who is warm | Senses, Stealth / Toughness | finds its way in the dark |
+| Heat sight | 3 | Track Sight | Sees where feet have been | Cunning, Senses / Fertility | finds its way in the dark |
+| Heat sight | 4 | Ember Sight | Sees the fire in the rock | Senses, Hardiness / Stealth | finds its way in the dark, stands heat |
+| Heat sight | 5 | Stone Sight | Sees through stone | Senses, Cunning / Fertility | finds its way in the dark, stands heat |
+| Current | 1 | Flow Line | Feels the flow on its sides | Senses, Speed / Toughness | finds its way in the dark |
+| Current | 2 | Ripple Sense | Feels who swims where | Senses, Stealth / Strength | finds its way in the dark |
+| Current | 3 | Tide Clock | Knows when the sea turns | Cunning, Hardiness / Strength | finds its way in the dark |
+| Current | 4 | Deep Ear | Hears the bottom of the sea | Senses, Fertility / Speed | finds its way in the dark |
+| Current | 5 | Sea Reader | Reads the whole sea | Cunning, Senses / Strength | finds its way in the dark |
+| Compass | 1 | Iron Nose | Feels where north is | Senses, Hardiness / Stealth | finds its way in the dark |
+| Compass | 2 | Rust Whorls | Feels iron in the ground | Senses, Toughness / Speed | finds its way in the dark |
+| Compass | 3 | Path Memory | Never gets lost | Cunning, Speed / Fertility | finds its way in the dark |
+| Compass | 4 | Pull Sense | Feels bodies move nearby | Senses, Stealth / Strength | finds its way in the dark |
+| Compass | 5 | Field Sight | Sees the lines around the world | Cunning, Senses / Toughness | finds its way in the dark |
+
+**Metabolism, paths of the planets**
+
+| Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
+|---|---|---|---|---|---|
+| Breath | 1 | Big Lungs | Needs few breaths | Hardiness, Speed / Stealth | stands thin air |
+| Breath | 2 | Air Sacs | Carries air along | Hardiness, Toughness / Strength | stands thin air |
+| Breath | 3 | Breathing Skin | Breathes all over | Speed, Hardiness / Toughness | stands thin air |
+| Breath | 4 | Air Garden | Grows its own air | Fertility, Hardiness / Strength | stands thin air |
+| Breath | 5 | Breathless | Lives without air | Hardiness, Stealth / Fertility | stands thin air, lives on little |
+| Rot | 1 | Rot Gut | Eats what is dead | Hardiness, Stealth / Speed | lives on little |
+| Rot | 2 | Mould Skin | Wears a soft green fur | Stealth, Hardiness / Senses | lives on little |
+| Rot | 3 | Spore Cloud | Hides in its own dust | Stealth, Fertility / Strength | – |
+| Rot | 4 | Root Threads | Feeds through the ground | Fertility, Hardiness / Speed | lives on little |
+| Rot | 5 | Fungus Garden | Grows food on its back | Fertility, Toughness / Speed | lives on little |
+| Ray eater | 1 | Ray Skin | Feeds on the rays | Hardiness, Toughness / Fertility | eats light |
+| Ray eater | 2 | Dark Coat | Drinks in every ray | Hardiness, Stealth / Speed | eats light |
+| Ray eater | 3 | Ray Sacs | Saves rays for bad days | Hardiness, Fertility / Stealth | eats light, lives on little |
+| Ray eater | 4 | Burning Touch | Nobody holds it for long | Strength, Toughness / Fertility | eats light, stays warm |
+| Ray eater | 5 | Inner Sun | Glows with all it has eaten | Strength, Hardiness / Stealth | eats light, stays warm, stands heat |
+| Frost | 1 | Slow Blood | Hardly feels the cold | Hardiness, Stealth / Speed | stays warm |
+| Frost | 2 | Frost Crystals | Wears the frost as armour | Toughness, Hardiness / Fertility | stays warm |
+| Frost | 3 | Cold Breath | Freezes its prey | Strength, Stealth / Speed | stays warm |
+| Frost | 4 | Ice Heart | Rests between two beats | Hardiness, Toughness / Speed | stays warm, lives on little |
+| Frost | 5 | Frozen Sleep | Freezes and wakes again | Hardiness, Fertility / Speed | stays warm, lives on little |
+| Ember | 1 | Warm Belly | Keeps a coal inside | Hardiness, Strength / Stealth | stays warm, stands heat |
+| Ember | 2 | Smoke Vents | Lets the heat out | Hardiness, Stealth / Senses | stands heat |
+| Ember | 3 | Ash Coat | Hides in grey dust | Stealth, Toughness / Speed | stands heat |
+| Ember | 4 | Fire Glands | Spits sparks | Strength, Speed / Fertility | stands heat |
+| Ember | 5 | Fire Breath | Breathes fire | Strength, Cunning / Stealth | stays warm, stands heat |
+| Sieve | 1 | Sieve Mouth | Strains tiny food | Fertility, Hardiness / Strength | lives on little |
+| Sieve | 2 | Comb Gills | Eats while it breathes | Hardiness, Speed / Toughness | lives on little |
+| Sieve | 3 | Throat Pouch | Gulps a whole pond | Fertility, Strength / Speed | – |
+| Sieve | 4 | Food Net | Spreads a net of slime | Cunning, Fertility / Speed | lives on little |
+| Sieve | 5 | Swarm Gulp | Swallows whole swarms | Fertility, Toughness / Stealth | lives on little |
+| Bitter blood | 1 | Bitter Blood | Drinks the stinging sea | Hardiness, Toughness / Fertility | stays warm |
+| Bitter blood | 2 | Salt Beads | Sweats out the sting | Toughness, Hardiness / Stealth | stays warm |
+| Bitter blood | 3 | Sting Mist | Its breath keeps others away | Stealth, Toughness / Speed | stays warm |
+| Bitter blood | 4 | Bitter Milk | Feeds its young the sting | Fertility, Hardiness / Speed | stays warm |
+| Bitter blood | 5 | Burning Sweat | Nobody bites it twice | Toughness, Strength / Fertility | stays warm, lives on little |
+| Spark | 1 | Copper Blood | Tingles to the touch | Speed, Hardiness / Toughness | – |
+| Spark | 2 | Shock Skin | Gives small shocks | Toughness, Speed / Fertility | – |
+| Spark | 3 | Charge Coils | Saves its shocks up | Strength, Hardiness / Stealth | stays warm |
+| Spark | 4 | Arc Spines | Sparks jump between its spines | Strength, Toughness / Stealth | stays warm |
+| Spark | 5 | Living Lightning | Strikes and is gone | Speed, Strength / Hardiness | stays warm |
+| Brew | 1 | Yellow Gut | Eats yellow stone | Hardiness, Strength / Senses | stands heat |
+| Brew | 2 | Gas Bladder | Leaves a stink behind | Stealth, Hardiness / Cunning | stands heat |
+| Brew | 3 | Boiling Belly | Cooks what it swallows | Strength, Fertility / Stealth | stays warm, stands heat |
+| Brew | 4 | Etched Teeth | Bites through rock | Strength, Hardiness / Speed | stands heat, lives on little |
+| Brew | 5 | Acid Heart | Even its blood fights back | Toughness, Strength / Fertility | stays warm, stands heat |
+
+### The answers
+
+| Danger | Tree | Level 1 | Level 2 | Raises | Abilities at level 1 | Abilities at level 2 |
+|---|---|---|---|---|---|---|
+| Hunters | Body | Hard Shell | Spiked Shell | Toughness | – | – |
+| Hunters | Senses | Night Eyes | Echo Clicks | Senses | finds its way in the dark | finds its way in the dark |
+| Hunters | Metabolism | Poison Bite | Acid Spit | Strength | – | – |
+| Storm | Body | Dust Plates | Storm Anchor | Toughness | – | – |
+| Storm | Senses | Storm Sense | Storm Eyes | Senses | – | – |
+| Storm | Metabolism | Dust Filter | Held Breath | Hardiness | stands thin air | stands thin air |
+| Cold | Body | Woolly Coat | Ever Fur | Toughness | stays warm | stays warm |
+| Cold | Senses | Heat Pits | Snow Sight | Senses | – | – |
+| Cold | Metabolism | Hot Blood | Lava Belly | Hardiness | stays warm | stays warm, stands heat |
+| Heat | Body | Mirror Skin | Heat Shield | Toughness | stands heat | stands heat |
+| Heat | Senses | Cooling Ears | Shade Sense | Senses | stands heat | stands heat |
+| Heat | Metabolism | Water Store | Salt Blood | Hardiness | stands heat, lives on little | stands heat, lives on little |
+| Famine | Body | Fat Tail | Store Tail | Toughness | lives on little | lives on little |
+| Famine | Senses | Trail Nose | Far Scent | Senses | – | – |
+| Famine | Metabolism | Long Sleep | Endless Store | Hardiness | lives on little | lives on little |
+
+### The words
+
+- **Every trait has its own handwritten text** (decided 23 Dec 2026, replacing the
+  descriptions put together from a part and a material, 14 Dec 2026). The old texts describe
+  parts the game no longer draws.
+- **Two texts per trait.** The journal note, one or two short sentences in the narrator's
+  voice, tells what the player sees on the creature and why life went that way. The plain
+  line under it says what the trait does, such as "Swims to new shores".
+- **The note matches the picture.** It names only what the creature's drawing shows, on all
+  four body plans: no "four legs" when a coil has a row of little feet.
+- **No game words, no real animals, no real science.** Answers name their danger, since a
+  danger called for them. The note does not repeat the trait's name.
+- Examples of the tone:
+  - Tool Hands: "Their hands had nothing left to carry. One of them picked up a stone and
+    did not put it down."
+  - Sun Sail: "At dawn a great skin opens on their backs and turns with the light. They eat
+    standing still."
+  - Woolly Coat: "The cold took the thin-skinned ones first. What is left wears its winter
+    all year."
+
+### How it looks
+
+The sketch settles how the trees work, not how they look. The game keeps its own look and
+feel (owner, 23 Dec 2026: "don't forget to keep a look and feel of the game").
+
+- **Tide glass and the planet's tint,** as on every other screen: dark glass with two foam
+  lines, Outfit, the X at the top right. The sketch's colours, wobbly lines and fonts are
+  not used.
+- **The branches are painted** like the land on the map: soft light from the top left, no
+  outlines, in the colour of their kind. Traits are glass pills on the branch.
+- **The screen:** the creature of the group on top, the danger under it, then one tree. Three
+  glass tabs with a small picture of each tree switch between them, and so does a swipe to
+  the side. The Spark of Mind is the fourth tab. A tree fits the phone without scrolling
+  sideways.
+- **Gold is a glow** around a branch that a danger opened, and around the tab that has one.
+  Evolve stays the only button filled with gold.
+- **The trait card** keeps its approved look (11 Dec 2026): the frame and icon in the colour
+  of the kind, the journal note in italics, the stat chips with the value now and after, what
+  is missing with ✓ or ✗, and Evolve with the cost in its gem, which turns red when the
+  points fall short. Its lines with icons now say where the trait lets them go and where it
+  lets them live, what it needs from the planet, and which traits it closes while held.
+- **Evolving** goes straight to the full-screen moment of the creature (23 Dec 2026). Only
+  the Spark of Mind plays its soft round glow.
 
 ## The creature
 
@@ -1032,7 +1286,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   holds, with no image files. The same seed and the same traits give the same creature on
   every device. The player never builds or shapes it by hand; they only choose traits.
 - **Style: Painted.** Soft light from the top left, brush marks and no outlines, like the
-  land on the map. The traits' material gives the colours and the texture.
+  land on the map. The planet gives the colours (changed on 23 Dec 2026; before, the traits'
+  material did).
 - **Each trait kind has its own job in the drawing:**
   - Body changes the limbs, the shell and the tail.
   - Senses change the eyes, the ears and the feelers.
@@ -1040,13 +1295,22 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
     lean and striped, an ore gut hangs heavy with metal flecks, hot blood shows as bright
     veins. Metabolism parts that sit on the outside, such as gills, roots or a fat hump,
     are drawn as parts.
-- **A step changes the form, not only the size.** *Grow* makes a part more elaborate, such
-  as stub fins into frilled fans. *Reshape* turns a part into another, and the old one is
-  gone. A *fusion* draws two parts as one that shows both parents, such as a shell full of
-  eyes. A part gets bigger only when the trait is about size.
-- **One metabolism leads.** With several metabolism traits, the strongest shows in full and
-  the others only as a small hint, such as a faint glow, so that they do not pile up.
-
+- **A step changes the form, not only the size.** A higher step makes a part more elaborate
+  or adds a new one. A part gets bigger only when the trait is about size.
+- **One metabolism leads.** The highest Metabolism trait shows in full and the others only as
+  a small hint, such as a faint glow, so that they do not pile up.
+- **New drawings** (decided 23 Dec 2026, after the owner called the old ones "ungodly
+  awful"). The creature becomes one soft body: its parts blend into each other and are lit
+  together, instead of flat shapes laid on top of each other. The approved drawings are in
+  the sketch of "Evolution: three trees".
+  - The style stays Painted, as above, and the planet and the land the group lives in give
+    the colours.
+  - It is painted once for each change and then kept as a picture, so it costs nothing while
+    nothing changes. On the owner's phone one painting took 88 ms in the browser.
+  - Nature lends ideas: a walker rises step by step until it stands upright and its hands are
+    free, humps carry water, a crawler has eight legs. The creatures stay made up.
+  - Each group shows its own answers, so the group in the cold wears its coat and the others
+    do not.
 - **Before any trait it is the seed of life:** a small, clear, wobbling drop with a glowing
   core, with no eyes, limbs or mouth.
   - The seed picks its outline, such as round, long, lobed or flat, and what floats inside.
@@ -1056,8 +1320,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
     belly. A species with no Senses trait stays without eyes.
   - Having no eyes is a normal way to evolve (decided 23 Dec 2026). A Senses trait that is
     not an eye, such as whiskers or a horn, gives no eye on the side. Its own part must be
-    big and bold enough to see at first glance, from tier 1.
-  - The core stays as a faint glow in the chest up to tier 5.
+    big and bold enough to see at first glance, from step 1.
+  - The core stays as a faint glow in the chest up to step 5.
 
 - **The starting drop decides the body plan,** so two species with the same traits still look
   like different animals. Until its first Body trait the species stays a drop; that trait
@@ -1078,18 +1342,21 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
     a star and a bell.
   - The seed also varies the proportions: thick or thin, long or short, one big eye or
     several small ones.
-  - A reshape can bend the plan: a coil that gets wings lifts its front half off the ground.
+  - A trait can bend the plan: a coil that gets wings lifts its front half off the ground.
 - **The game shows it in two places, both as wide as the phone,** so that it never gets too
   small: a picture at the top of the species sheet, and a full-screen moment after each
   evolution, where the old form changes into the new one and a tap continues. A mutation
   the player keeps plays the same moment, over the map (decided 23 Dec 2026). It is not on
   the map and not on the trait cards. The last page of the book may follow later.
+  A tap on the picture in the species sheet shows the creature alone on the full screen,
+  where two fingers zoom in and one moves it (decided 23 Dec 2026).
 
 ## Chapter 2: civilization
 
 Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
-- **The Spark of Mind opens it.** A capstone trait at the top of the chapter 1 tree,
-  the Spark of Mind, needs a few brain and sense traits first. Evolving it opens
+- **The Spark of Mind opens it.** A capstone trait of chapter 1,
+  the Spark of Mind, needs keen senses and hands or a tree grown to its top (23 Dec 2026,
+  see "Evolution: three trees"). Evolving it opens
   chapter 2, so the player chooses when, and evolution stays the way in. This answers
   "how chapter 2 opens" (left open on 29 Nov 2026).
 - **Same map, new layer.** Chapter 2 plays on the chapter 1 hexes, under the same
@@ -1129,17 +1396,17 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
 - **Peoples from one seed meet as kin** (decided 12 Dec 2026). This answers "how peoples
   from one seed meet" (raised 12 Dec 2026).
   - Kinship sets the mood: the more traits two peoples' bodies share, the friendlier they
-    start. Their history counts too: kin that fought over hexes in chapter 1 start wary.
+    start. Groups whose answers to dangers differ most start wary.
   - The first meeting is a choice card with named answers, such as *Welcome them*, *Keep
     apart* or *Drive them out*, and the narrator tells it. There is no diplomacy screen.
   - What follows uses rules the game already has. Ideas cross a border only when the
     other body can use them (a listening people can take forging, never telescopes).
-    Peoples still alike can merge, as branches do in chapter 1, and pool towns and
+    Peoples still alike can merge and pool towns and
     ideas. Peoples at war fight town against town under chapter 1's fight rules.
   - An alliance opens new possibilities: allied peoples get ideas neither could reach
     alone, made from both bodies, up to a shared way off the planet (a sighted and a
     listening people that both see and hear the stars).
-  - The player plays one people: the one whose branch evolved the Spark of Mind. The
+  - The player plays one people and chooses which group that is. The
     other kin peoples are run by the game, like rivals but related. That keeps the
     controls one people deep, which suits a phone.
 
@@ -1184,7 +1451,7 @@ Based on the market research in [market-research.md](market-research.md):
 ## Open questions
 
 - Chapter 1 details: how many regions, how many evolution points per turn, how a fight
-  is decided, and how long apart a population must live before it splits.
+  is decided, and how the groups that become peoples in chapter 2 are chosen.
 - How do war, rivals and the endgame work in chapter 3?
 - Which text-to-speech service and which voice? The Claude app's voice reportedly comes
   from ElevenLabs. The owner picks the voice by ear. Raised on 29 Nov 2026.
