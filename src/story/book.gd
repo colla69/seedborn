@@ -367,7 +367,7 @@ static func _plan_instance(plan: Dictionary, instance: Dictionary, narration: Re
 	match instance["thread"]:
 		EVENT_THREAD:
 			if instance.get("again", false):
-				_plan_event_again(plan, instance, narration)
+				BookOnce.plan_event_again(plan, instance, narration.record)
 			else:
 				_plan_event(plan, instance, narration)
 		RIVAL_THREAD:
@@ -416,24 +416,6 @@ static func _plan_event(plan: Dictionary, instance: Dictionary, narration: RefCo
 		"event_end": instance["subject"],
 		"lead": {"key": "event", "slots": {"event": slots["event"]}},
 	}
-
-
-## A later event of a kind told before, in one sentence at its end from "event_again".
-## Its warning, answer and strike are left out (book_once.gd).
-static func _plan_event_again(
-	plan: Dictionary, instance: Dictionary, narration: RefCounted
-) -> void:
-	var close: int = instance["close"]
-	var slots := {"event": instance["slots"]["event"], "where": instance["slots"]["where"]}
-	var fact: String = narration.record[close]["fact"]
-	plan["texts"][close] = {"list": "event_again", "key": fact, "slots": slots}
-	# The one sentence tells the whole event: it opens and ends it.
-	plan["marks"][close] = {
-		"event_open": instance["subject"],
-		"event_end": instance["subject"],
-		"lead": {"key": "event", "slots": {"event": slots["event"]}},
-	}
-	instance["end"] = close
 
 
 ## A fight in one sentence: the rival's peak, which says who the rival is, in place of the

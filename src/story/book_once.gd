@@ -39,6 +39,24 @@ static func plan(record: Array[Dictionary], instances: Array[Dictionary]) -> Dic
 	return once
 
 
+## Plans, into the book's plan, a later event of a kind told before: one sentence at its
+## close, from "event_again", in place of its warning, answer and strike.
+static func plan_event_again(
+	book_plan: Dictionary, instance: Dictionary, record: Array[Dictionary]
+) -> void:
+	var close: int = instance["close"]
+	var slots := {"event": instance["slots"]["event"], "where": instance["slots"]["where"]}
+	var fact: String = record[close]["fact"]
+	book_plan["texts"][close] = {"list": "event_again", "key": fact, "slots": slots}
+	# The one sentence tells the whole event: it opens and ends it.
+	book_plan["marks"][close] = {
+		"event_open": instance["subject"],
+		"event_end": instance["subject"],
+		"lead": {"key": "event", "slots": {"event": slots["event"]}},
+	}
+	instance["end"] = close
+
+
 ## Of traits, in the order they were gained, the at most MAX_NAMES a sentence names:
 ## first those whose loss the book tells later, then those that opened a land, then the
 ## earliest.
