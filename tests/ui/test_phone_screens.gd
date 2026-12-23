@@ -785,9 +785,10 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	await _press(screen, "%TopBar/%StatsButton", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
 	var list := scroll.get_child(0)
-	assert_eq(list.get_child_count(), 9, "the description and eight stats")
-	assert_eq(list.get_child(0).name, &"About", "the description over the stats")
-	for row: Node in list.get_children().slice(1, 9):
+	assert_eq(list.get_child_count(), 10, "the picture, the description and eight stats")
+	assert_eq(list.get_child(0).name, &"Creature", "the picture on top")
+	assert_eq(list.get_child(1).name, &"About", "the description over the stats")
+	for row: Node in list.get_children().slice(2, 10):
 		var value: Control = row.find_child("Value", true, false)
 		var stat_name: Control = row.find_child("Name", true, false)
 		assert_true(

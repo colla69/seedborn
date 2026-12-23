@@ -17,6 +17,9 @@ const RIVAL_REGION := 1
 const GUARD := "toughness"
 ## A biome no trait opens, for box_in().
 const CLOSED := "test_closed"
+## Every trait has a kind, which the picture of the creature reads. One that no part and
+## no line of the description knows, so the made-up traits add neither.
+const KIND := "test_kind"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
@@ -24,9 +27,9 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true)))
 	var fits := FitTraits.full()
 	fits["stats"][GUARD] = fits["stats"][FitTraits.CARRIER]
-	fits.merge({"id": "fits", "name": "Fits", "tier": 1})
+	fits.merge({"id": "fits", "name": "Fits", "kind": KIND, "tier": 1})
 	var half: int = floori(GameState.FIT_REFERENCE / 2.0)
-	var never := {"id": "never", "name": "Never", "tier": 1, "requires": {}}
+	var never := {"id": "never", "name": "Never", "kind": KIND, "tier": 1, "requires": {}}
 	never["stats"] = {FitTraits.CARRIER: -half, GUARD: -GameState.FIT_REFERENCE}
 	game.tree = [fits, never]
 	game.unlocked = species.duplicate()

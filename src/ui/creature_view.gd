@@ -48,6 +48,8 @@ var _time := 0.0
 
 func _ready() -> void:
 	resized.connect(_fit)
+	visibility_changed.connect(_follow_visibility)
+	_follow_visibility()
 
 
 func show_form(form: RefCounted) -> void:
@@ -86,6 +88,11 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_move()
+
+
+## A hidden view, such as one on a closed sheet, runs no animation.
+func _follow_visibility() -> void:
+	set_process(is_visible_in_tree())
 
 
 func _layer(shapes: RefCounted, pivot: Vector2) -> Layer:
