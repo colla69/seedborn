@@ -41,6 +41,8 @@ const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const TierTabs := preload("res://src/game/tier_tabs.gd")
+const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const SHED_TEXT := "Shed"
 const SHED_BACK_TEXT := "Shed: +%d EP back"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
@@ -516,15 +518,36 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_close_sheet()
 
 
-## Evolves the trait and shows it held on the tree at once. The card plays its burst and
-## shows the trait as held when the burst ends. A step that splits the species goes back
-## to the map after the burst, where the split's card waits.
+## Evolves the trait and shows it held on the tree at once. The card plays its burst, then
+## the evolution moment shows the creature change, and the card shows the trait as held
+## when the moment closes. The Spark of Mind, which has its own ending, plays no moment. A
+## step that splits the species goes back to the map after that, where the split's card waits.
 func _on_unlock_pressed() -> void:
+	var before := _form()
 	if not _game.unlock(_selected):
 		return
 	_show_nodes()
 	_unlock_button.visible = false
-	_card.burst().finished.connect(_on_back_pressed if _game.split.waits() else _show_tree)
+	var then := _on_back_pressed if _game.split.waits() else _show_tree
+	var burst := _card.burst()
+	if _selected == TraitCatalog.SPARK_ID:
+		burst.finished.connect(then)
+		return
+	var trait_name := String(_entries[_selected]["name"])
+	burst.finished.connect(_play_moment.bind(before, _form(), trait_name, then))
+
+
+func _form() -> RefCounted:
+	return CreatureForm.of(_game.world_seed, _game.planet, _game.species_traits())
+
+
+func _play_moment(
+	before: RefCounted, after: RefCounted, trait_name: String, then: Callable
+) -> void:
+	var moment := EvolutionMoment.new()
+	add_child(moment)
+	moment.finished.connect(then)
+	moment.play(before, after, trait_name)
 
 
 func _on_shed_pressed() -> void:
