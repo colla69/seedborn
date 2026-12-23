@@ -1148,6 +1148,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   evolution, where the old form changes into the new one and a tap continues. A mutation
   the player keeps plays the same moment, over the map (decided 23 Dec 2026). It is not on
   the map and not on the trait cards. The last page of the book may follow later.
+  A tap on the picture in the species sheet shows the creature alone on the full screen,
+  where two fingers zoom in and one moves it (decided 23 Dec 2026).
 
 ## Chapter 2: civilization
 
