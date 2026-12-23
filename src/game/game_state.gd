@@ -250,6 +250,8 @@ var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
 var split: RefCounted = preload("res://src/game/split.gd").new()
+## What the species really lost and to what, for the end panel.
+var decline: RefCounted = preload("res://src/game/decline.gd").new()
 ## The kinds of event the species lived through and the rivals it lost to.
 var memory: RefCounted = InstinctMemory.new()
 ## Region id → the steps left before its spark fades, see sparks.gd.
@@ -327,6 +329,7 @@ func start_skip() -> void:
 	drift.count_skip(self)
 	memory.note_skip_start(self)
 	_total_before_skip = total_population()
+	decline.start_skip(_total_before_skip, populations.size())
 	last_births = {}
 	last_deaths = {}
 	# Before the rivals' turns, so a turn to competitors is told before the fight it starts.
@@ -355,6 +358,7 @@ func collect_spark(region_id: int) -> int:
 func finish_skip() -> void:
 	RivalTurn.count_fight_deaths(self)
 	SituationFit.count_travel_deaths(self)
+	decline.finish_skip(last_deaths, total_population())
 	bond.count_turn(self)
 	ties.check(self)
 	SkipEnd.feed_predators(self)
@@ -381,14 +385,16 @@ func finish_skip() -> void:
 
 
 ## One inner step of a skip: each population is born and dies once by the rules above.
-## The births and deaths add up in last_births and last_deaths.
+## The births and deaths add up in last_births and last_deaths, the losses in decline.
 func _live_step(step: int) -> void:
 	var stats := Bond.species_stats(self)
 	var active := active_ids()
+	var hits: Dictionary = decline.hits(active_at(turn))
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
 		var change := _next_size(region_id, size, region_fit, active, stats, step, cap(region_id))
+		decline.count_step(region_id, change, hits.get(region_id, [] as Array[String]))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
 		var deaths: Dictionary = change["deaths"]

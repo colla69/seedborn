@@ -22,11 +22,22 @@ func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
 	# Three passages in one, longer than any real last passage.
 	game.last_story = longest + longest + longest
 	game.populations = {}
+	var losses := {"event:ice_age": 80, GameState.DEATH_HUNGER: 15, GameState.DEATH_RIVALS: 5}
+	game.decline.skips.append({"population": 9_999_999, "regions": 99, "end": 0, "losses": losses})
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	assert_true(screen.get_node("%EndPanel").visible, "the panel shows")
 	assert_true(screen.get_node("%EndStory").visible, "the passage shows")
+	var scroll: ScrollContainer = screen.get_node("%EndStoryScroll")
+	assert_true(screen.get_node("%EndStory").size.y > scroll.size.y, "the long passage scrolls")
+	assert_eq(screen.get_node("%EndCauses").text.count("\n"), 3, "the heading and 3 causes")
+	var viewport := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
+	for path: String in ["%EndFall", "%EndCauses", "%EndWhy"]:
+		var label: Label = screen.get_node(path)
+		assert_true(label.visible, "%s shows" % path)
+		assert_true(viewport.encloses(label.get_global_rect()), "%s fits the screen" % path)
+		assert_true(label.size.y >= label.get_minimum_size().y - Phone.SLACK, "%s is whole" % path)
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
 	var button: Control = screen.get_node("%EndBookButton")

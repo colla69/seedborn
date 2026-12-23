@@ -25,16 +25,24 @@ const ROW_HEIGHT := 41
 const VOICE_AUTOLOAD := "Voice"
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const GameReport := preload("res://src/game/game_report.gd")
+const COPIED_TEXT := "Copied"
 ## The evolution points one press of the test button adds.
 const TEST_POINTS := 500
 
 ## The file the pace of the game clock is saved in. Set it before the screen enters the tree.
 var clock_settings_path := ClockSettings.DEFAULT_PATH
+## Opens the report's link in a new page. Tests set their own, so they never open a
+## browser. Never a navigation of the game's own page: the game has no save file and would
+## be lost.
+var open_url: Callable = OS.shell_open
 var _seed := 0
 var _start_mild := false
 var _seed_given := false
 ## The game the map screen was showing, given back on Back.
 var _kept_game: RefCounted
+## The report the map took as Debug was pressed, from GameReport.take(), or empty.
+var _report: Dictionary = {}
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
@@ -54,7 +62,16 @@ func keep_game(game: RefCounted) -> void:
 	_kept_game = game
 
 
+## Call before the screen enters the tree: the report block shows, for this report. Back to
+## the map drops it.
+func keep_report(report: Dictionary) -> void:
+	_report = report
+
+
 func _ready() -> void:
+	%ReportBlock.visible = not _report.is_empty()
+	%ReportButton.pressed.connect(func() -> void: open_url.call(GameReport.url(_report)))
+	%CopyReportButton.pressed.connect(_on_copy_report_pressed)
 	_mild_toggle.button_pressed = _start_mild
 	DragScroll.attach(%Scroll)
 	%BackButton.pressed.connect(_on_back_pressed)
@@ -80,7 +97,13 @@ func _on_globe_pressed() -> void:
 	var preview: Control = (load(GLOBE_PREVIEW_PATH) as PackedScene).instantiate()
 	preview.start_with(_seed, _mild_toggle.button_pressed)
 	preview.keep_game(_kept_game)
+	preview.keep_report(_report)
 	ScreenSwap.replace(self, preview)
+
+
+func _on_copy_report_pressed() -> void:
+	DisplayServer.clipboard_set(GameReport.text(_report))
+	%CopyReportButton.text = COPIED_TEXT
 
 
 ## Saves the typed pace of the game clock when it is a number above 0. Otherwise the field
