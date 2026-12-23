@@ -5,16 +5,16 @@
 ## creature, and "Tap to continue" fades in below that at the end. A tap before the end
 ## jumps to the new form at rest, a tap after it closes the moment. Back and Escape tap.
 ##
-##   var moment := EvolutionMoment.new()
-##   tree_screen.add_child(moment)
-##   moment.play(before_form, after_form, "Tusks")
-##   moment.finished.connect(_show_tree)
+##   var before := CreatureForm.of_game(game)
+##   game.unlock("tusks")
+##   EvolutionMoment.play_over(tree_screen, before, game, "tusks").finished.connect(_show_tree)
 extends Control
 
 ## The player closed the moment. The moment frees itself.
 signal finished
 
 const CreatureView := preload("res://src/ui/creature_view.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 
 const GLOW_SECONDS := 0.5
 const CHANGE_SECONDS := 0.7
@@ -84,6 +84,18 @@ func _init() -> void:
 		add_child(label)
 	add_child(_stage)
 	resized.connect(_lay_out)
+
+
+## Adds a moment above everything else on screen and plays it: from the form before,
+## read before game's species took the trait, to its form now, with the trait's name.
+static func play_over(
+	screen: Node, before: RefCounted, game: RefCounted, trait_id: String
+) -> Control:
+	var moment := new()
+	screen.add_child(moment)
+	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
+	moment.play(before, CreatureForm.of_game(game), entry["name"])
+	return moment
 
 
 ## Starts the moment from the form before the trait to the form after it.
