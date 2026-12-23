@@ -103,6 +103,8 @@ const PREDATOR_NUMBER_SIZE := 20
 ## hex radius.
 const PREDATOR_BADGE := 0.22
 const PREDATOR_LIFT := 0.6
+## How far the zoom may scale the drawn badges before they draw again at their true size.
+const BADGE_STRETCH := 1.1
 ## A spark to collect: a glowing star at the top right of the hex, clear of the number,
 ## the predator badge and a rival's circle. Its glow pulses once every SPARK_PULSE_SECONDS.
 const SPARK_COLOR := Color("fff6c2")
@@ -375,15 +377,25 @@ var _covered := Rect2()
 ## Each hex drawn around _anchor: {"id": region id, "at": its center less _anchor, "turn":
 ## its SIDE_TURNS index}.
 var _drawn: Array[Dictionary] = []
+## Region id → its hexes of _drawn, so a layer goes only to the regions it shows something on.
+var _copies: Dictionary = {}
 ## The zoom the marks were drawn at: they keep their sizes in px, so a zoom step draws them
 ## again.
 var _marks_zoom: float = 0.0
-## The tints, and the warning and heading outlines, over the far map's dots, at
-## detail_alpha(), in px around _anchor. Its children: behind it _land, the borders and
-## props in hex radii, and over it what changes often, _marks the fight outlines,
-## predators, populations, fight icons and shrink marks, and above it _sparks the sparks.
+## The zoom the badges were drawn at. A zoom scales them, up to BADGE_STRETCH, and they draw
+## again once it rests: there are too many to draw on every step.
+var _badges_zoom: float = 0.0
+## The zoom at the last frame, which tells whether it rests.
+var _last_zoom: float = 0.0
+## The warning and heading outlines, over the far map's dots, at detail_alpha(), in px
+## around _anchor. Its children, from the back: behind it _land, the borders and props, and
+## _tints, both in hex radii; over it _badges, the predators, which many regions have and
+## which change once a step; _marks, the fight outlines, populations, fight icons and shrink
+## marks, which the clock redraws on every frame; and _sparks, the sparks.
 var _detail := Node2D.new()
 var _land := Node2D.new()
+var _tints := Node2D.new()
+var _badges := Node2D.new()
 var _marks := Node2D.new()
 var _sparks := Node2D.new()
 var _gestures := MapGestures.new()
@@ -415,16 +427,21 @@ func _init() -> void:
 	add_child(_dots)
 	_land.show_behind_parent = true
 	_land.draw.connect(_draw_land)
+	_tints.show_behind_parent = true
+	_tints.draw.connect(_draw_tints_layer)
 	_detail.draw.connect(_draw_detail)
+	_badges.draw.connect(_draw_badges_layer)
 	_marks.draw.connect(_draw_marks_layer)
 	_sparks.draw.connect(_draw_sparks)
 	_detail.add_child(_land)
+	_detail.add_child(_tints)
+	_detail.add_child(_badges)
 	_detail.add_child(_marks)
 	_detail.add_child(_sparks)
 	_lifted_fill.material = _tile_material
 	_bend_material.shader = BEND_SHADER
-	var inheriting: Array[Node2D] = [_land, _marks, _sparks, _lifted_marks, _lifted_sparks]
-	for layer: Node2D in inheriting:
+	var in_detail: Array[Node2D] = [_land, _tints, _badges, _marks, _sparks]
+	for layer: Node2D in in_detail + [_lifted_marks, _lifted_sparks]:
 		layer.use_parent_material = true
 	set_notify_transform(true)
 	_lifted.draw.connect(_draw_lift_shadow)
@@ -677,6 +694,9 @@ func _process(delta: float) -> void:
 	if time_flows:
 		_flow_time += delta
 		_tiles().set_shader_parameter("flow_time", _flow_time)
+	if zoom_radius == _last_zoom and zoom_radius != _badges_zoom:
+		_badges.queue_redraw()
+	_last_zoom = zoom_radius
 	if sparks.is_empty():
 		return
 	_pulse_time += delta
@@ -749,6 +769,7 @@ func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 	_warned_set = _as_set(warned)
 	_struck_set = _as_set(struck)
 	_dots.queue_redraw()
+	_tints.queue_redraw()
 	_redraw_detail()
 
 
@@ -757,7 +778,8 @@ func show_closed(closed_ids: Array[int]) -> void:
 		return
 	closed = closed_ids.duplicate()
 	_closed_set = _as_set(closed)
-	_redraw_detail()
+	_tints.queue_redraw()
+	_lifted_marks.queue_redraw()
 
 
 static func _as_set(ids: Array[int]) -> Dictionary:
@@ -827,14 +849,15 @@ func show_sparks(region_ids: Array[int]) -> void:
 
 ## The box around the spark on the hex, on the board.
 func spark_rect(region_id: int) -> Rect2:
-	return _bent_box(_spark_box(region_id))
+	return _bent_box(_spark_box(_flat_center(region_id)))
 
 
-## spark_rect() on the flat board, where the layers draw it before the bend.
-func _spark_box(region_id: int) -> Rect2:
+## The box around the spark of the hex at center on the flat board, where the layers draw it
+## before the bend.
+func _spark_box(center: Vector2) -> Rect2:
 	var radius := _radius()
 	var half := Vector2.ONE * radius * SPARK_SIZE
-	return Rect2(_flat_center(region_id) + SPARK_OFFSET * radius - half, half * 2.0)
+	return Rect2(center + SPARK_OFFSET * radius - half, half * 2.0)
 
 
 ## A four-pointed star in a soft glow in the box, glow from 0 to 1.
@@ -860,14 +883,14 @@ func show_shrinking(region_ids: Array[int]) -> void:
 
 ## The box around the shrink mark on the hex, on the board.
 func shrink_rect(region_id: int) -> Rect2:
-	return _bent_box(_shrink_box(region_id))
+	return _bent_box(_shrink_box(_flat_center(region_id)))
 
 
-## shrink_rect() on the flat board.
-func _shrink_box(region_id: int) -> Rect2:
+## The box around the shrink mark of the hex at center on the flat board.
+func _shrink_box(center: Vector2) -> Rect2:
 	var radius := _radius()
 	var half := Vector2.ONE * radius * SHRINK_SIZE
-	return Rect2(_flat_center(region_id) + SHRINK_OFFSET * radius - half, half * 2.0)
+	return Rect2(center + SHRINK_OFFSET * radius - half, half * 2.0)
 
 
 ## A down-pointing triangle filling the box.
@@ -882,27 +905,26 @@ func show_predators(counts: Dictionary) -> void:
 	if counts == predators:
 		return
 	predators = counts.duplicate()
-	_redraw_marks()
+	_redraw_badges()
 
 
 ## The box of the predator badge on the hex, on the board.
 func predator_rect(region_id: int) -> Rect2:
-	return _bent_box(_badge_box(region_id, -PREDATOR_LIFT))
+	return _bent_box(_badge_box(_flat_center(region_id), -PREDATOR_LIFT))
 
 
 ## The box of the fight icon on the hex, on the board: the predator badge's box mirrored
 ## to the bottom of the hex, so both can show.
 func fight_rect(region_id: int) -> Rect2:
-	return _bent_box(_badge_box(region_id, PREDATOR_LIFT))
+	return _bent_box(_badge_box(_flat_center(region_id), PREDATOR_LIFT))
 
 
-## A badge's box on the flat board. drop is the badge center's height below the hex
-## center, as a share of the hex radius.
-func _badge_box(region_id: int, drop: float) -> Rect2:
+## The box of a badge of the hex at center on the flat board. drop is the badge center's
+## height below the hex center, as a share of the hex radius.
+func _badge_box(center: Vector2, drop: float) -> Rect2:
 	var radius := _radius()
-	var center := _flat_center(region_id) + Vector2(0, radius * drop)
 	var half := Vector2.ONE * radius * PREDATOR_BADGE
-	return Rect2(center - half, half * 2.0)
+	return Rect2(center + Vector2(0, radius * drop) - half, half * 2.0)
 
 
 ## The box of the flat board moved to where the bend draws its center.
@@ -1066,6 +1088,7 @@ func _cover() -> void:
 	_anchor = view_center()
 	_tiles().set_shader_parameter("anchor", _anchor)
 	_drawn = []
+	_copies = {}
 	_covered = Rect2()
 	_covered_bent = _bend.amount > 0.0
 	if _regions.is_empty() or size.x <= 0.0 or size.y <= 0.0:
@@ -1074,7 +1097,9 @@ func _cover() -> void:
 	for hex: Dictionary in MapPlane.hexes_in(area):
 		var center: Vector2 = hex["center"]
 		var turn := posmod(MapPlane.sheet_of(center.y), 2)
-		_drawn.append({"id": hex["id"], "at": center - _anchor, "turn": turn})
+		var drawn := {"id": hex["id"], "at": center - _anchor, "turn": turn}
+		_drawn.append(drawn)
+		_copies.get_or_add(hex["id"], []).append(drawn)
 
 
 ## The area of the plane whose hexes reach onto the board and COVER_MARGIN around it.
@@ -1112,9 +1137,18 @@ func _place_layers() -> void:
 	var moved: Array[Node2D] = [_fills, _dots, _detail, _lifted]
 	for layer: Node2D in moved:
 		layer.position = origin
-	var scaled: Array[Node2D] = [_fills, _dots, _land, _lifted_fill]
+	var scaled: Array[Node2D] = [_fills, _dots, _land, _tints, _lifted_fill]
 	for layer: Node2D in scaled:
 		layer.scale = Vector2.ONE * zoom_radius
+	_stretch_badges()
+
+
+func _stretch_badges() -> void:
+	var stretch := zoom_radius / _badges_zoom if _badges_zoom > 0.0 else INF
+	if maxf(stretch, 1.0 / stretch) > BADGE_STRETCH:
+		_badges.queue_redraw()
+	else:
+		_badges.scale = Vector2.ONE * stretch
 
 
 ## Fades the detail in over the far dots. A layer whose alpha is 0 hides and draws nothing.
@@ -1193,10 +1227,23 @@ func _tap(at: Vector2) -> void:
 		region_tapped.emit(region_id)
 
 
+## The drawn hexes of the regions that any of the sets has, each region once.
+func _drawn_in(sets: Array[Dictionary]) -> Array[Dictionary]:
+	var ids := {}
+	for regions: Dictionary in sets:
+		ids.merge(regions)
+	var hexes: Array[Dictionary] = []
+	for id: int in ids:
+		hexes.append_array(_copies.get(id, []))
+	return hexes
+
+
 ## The far map's dots and event marks, in hex radii.
 func _draw_dots() -> void:
-	for hex: Dictionary in _drawn:
-		_draw_far(_dots, hex["id"], hex["at"], 1.0)
+	var far := HexArt.new()
+	for hex: Dictionary in _drawn_in([_struck_set, _warned_set, rivals, _from, _to]):
+		_add_far(far, hex["id"], hex["at"], 1.0)
+	far.draw_on(_dots)
 
 
 ## The borders and props, in hex radii. Every border first: a border reaches into the hex
@@ -1205,64 +1252,68 @@ func _draw_dots() -> void:
 func _draw_land() -> void:
 	if detail_alpha() <= 0.0:
 		return
+	var land := HexArt.new()
 	for hex: Dictionary in _drawn:
-		_land.draw_set_transform(hex["at"])
-		_border_art(hex["id"], hex["turn"]).draw_on(_land)
+		land.add(_border_art(hex["id"], hex["turn"]), hex["at"])
 	for hex: Dictionary in _drawn:
-		_land.draw_set_transform(hex["at"])
-		_props_art(hex["id"]).draw_on(_land)
-	_land.draw_set_transform(Vector2.ZERO)
+		land.add(_props_art(hex["id"]), hex["at"])
+	land.draw_on(_land)
+
+
+## The tints of closed and struck hexes, in hex radii.
+func _draw_tints_layer() -> void:
+	var tints := HexArt.new()
+	var colors: Array[Color] = [CLOSED_COLOR, STRUCK_COLOR]
+	var sets: Array[Dictionary] = [_closed_set, _struck_set]
+	for index: int in sets.size():
+		var tint := HexArt.new()
+		tint.draw_colored_polygon(MapPlane.corners(Vector2.ZERO, 1.0).slice(0, 6), colors[index])
+		for hex: Dictionary in _drawn_in([sets[index]]):
+			tints.add(tint, hex["at"])
+	tints.draw_on(_tints)
 
 
 func _draw_detail() -> void:
 	if detail_alpha() <= 0.0:
 		return
-	var radius := _radius()
-	for hex: Dictionary in _drawn:
-		var id: int = hex["id"]
-		if not _has_tint_or_outline(id):
-			continue
-		var home := _flat_center(id)
-		_detail.draw_set_transform(_shift_onto(hex, home))
-		_draw_tints(_detail, id, MapPlane.corners(home, radius))
-		_draw_outlines(_detail, id, radius)
-	_detail.draw_set_transform(Vector2.ZERO)
+	for hex: Dictionary in _drawn_in([_warned_set, {heading: true}]):
+		_draw_outlines(_detail, hex["id"], _px_center(hex))
 
 
-func _has_tint_or_outline(id: int) -> bool:
-	return _closed_set.has(id) or _struck_set.has(id) or _warned_set.has(id) or id == heading
-
-
-## The marks place themselves around home, center_of() the hex: the copy nearest the
-## board's center. The shift moves them onto the drawn hex, in px around _anchor.
-func _shift_onto(hex: Dictionary, home: Vector2) -> Vector2:
+## The center of the drawn hex in the layers drawn in px around _anchor.
+func _px_center(hex: Dictionary) -> Vector2:
 	var at: Vector2 = hex["at"]
-	return at * _radius() - home
+	return at * _radius()
+
+
+func _draw_badges_layer() -> void:
+	_badges_zoom = zoom_radius
+	_badges.scale = Vector2.ONE
+	if detail_alpha() > 0.0:
+		_draw_predators(_badges, _in_px(_drawn_in([predators])))
 
 
 func _draw_marks_layer() -> void:
 	if detail_alpha() <= 0.0:
 		return
-	var radius := _radius()
-	var font := get_theme_default_font()
-	for hex: Dictionary in _drawn:
-		var id: int = hex["id"]
-		_marks.draw_set_transform(_shift_onto(hex, _flat_center(id)))
-		_draw_fight_glow(_marks, id, radius)
-		_draw_marks(_marks, id, radius, font)
-	_marks.draw_set_transform(Vector2.ZERO)
+	var listed: Array[int] = fought + _flashed + shrinking
+	_draw_marks(_marks, _in_px(_drawn_in([_from, _to, rivals, _as_set(listed)])))
+
+
+## The drawn hexes as {"id": region id, "center": _px_center()}.
+func _in_px(hexes: Array[Dictionary]) -> Array[Dictionary]:
+	var placed: Array[Dictionary] = []
+	for hex: Dictionary in hexes:
+		placed.append({"id": hex["id"], "center": _px_center(hex)})
+	return placed
 
 
 func _draw_sparks() -> void:
 	if detail_alpha() <= 0.0 or sparks.is_empty():
 		return
 	var glow := _spark_glow()
-	for hex: Dictionary in _drawn:
-		var id: int = hex["id"]
-		if sparks.has(id):
-			_sparks.draw_set_transform(_shift_onto(hex, _flat_center(id)))
-			draw_spark(_sparks, _spark_box(id), glow)
-	_sparks.draw_set_transform(Vector2.ZERO)
+	for hex: Dictionary in _drawn_in([_as_set(sparks)]):
+		draw_spark(_sparks, _spark_box(_px_center(hex)), glow)
 
 
 ## From 0 to 1, how bright the sparks pulse now.
@@ -1380,25 +1431,25 @@ func _leave(id: int, side: int, center: Vector2, points: Array[Vector2], other: 
 ## A hex far out: an event's tint or outline, a white dot where the species lives and a
 ## dot in the rival's color where a rival lives, side by side when both do. The far zoom's
 ## hexes are wide enough that the warning outline stays over a pixel wide.
-func _draw_far(canvas: CanvasItem, id: int, center: Vector2, radius: float) -> void:
+func _add_far(art: HexArt, id: int, center: Vector2, radius: float) -> void:
 	if _struck_set.has(id):
-		canvas.draw_colored_polygon(MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR)
+		art.draw_colored_polygon(MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR)
 	if _warned_set.has(id):
 		var width := radius * 0.2
-		canvas.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR, width)
+		art.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR, width)
 	var species := _drawn_population(id) >= 0.5
 	var shared := species and rivals.has(id)
 	var shift := Vector2(radius * SHARED_SHIFT, 0) if shared else Vector2.ZERO
 	var dot := radius * DOT_SIZE * (SHARED_SCALE * 1.4 if shared else 1.0)
 	if rivals.has(id):
 		var color: Color = rivals[id]["color"]
-		canvas.draw_circle(center + shift, dot, color)
+		art.draw_circle(center + shift, dot, color)
 	if species:
-		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
+		art.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
 
 
-func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
-	var center := _flat_center(id)
+func _draw_outlines(canvas: CanvasItem, id: int, center: Vector2) -> void:
+	var radius := _radius()
 	# Inside the heading outline, so a warned hex can still show as the heading.
 	if _warned_set.has(id):
 		var inset := radius - OUTLINE_WIDTH * 2.0
@@ -1410,10 +1461,10 @@ func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
 
 
 ## The fading outline of a hex of the newest fights.
-func _draw_fight_glow(canvas: CanvasItem, id: int, radius: float) -> void:
+func _draw_fight_glow(canvas: CanvasItem, id: int, center: Vector2) -> void:
 	if fight_glow > 0.0 and _flashed.has(id):
 		var glow := Color(FIGHT_COLOR, fight_glow)
-		var outline := MapPlane.corners(_flat_center(id), radius - OUTLINE_WIDTH)
+		var outline := MapPlane.corners(center, _radius() - OUTLINE_WIDTH)
 		canvas.draw_polyline(outline, glow, OUTLINE_WIDTH)
 
 
@@ -1429,15 +1480,27 @@ func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> vo
 		canvas.draw_colored_polygon(outline.slice(0, 6), STRUCK_COLOR)
 
 
-func _draw_marks(canvas: CanvasItem, id: int, radius: float, font: Font) -> void:
-	if predators.has(id):
-		_draw_predators(canvas, id, font)
-	_draw_population(canvas, id, radius, font)
-	# Over the circle, so a full population cannot hide where a fight happened.
-	if fought.has(id):
-		canvas.draw_texture_rect(FIGHT_ICON, _badge_box(id, PREDATOR_LIFT), false, FIGHT_COLOR)
-	if shrinking.has(id):
-		draw_shrink(canvas, _shrink_box(id))
+## The marks of the hexes, each {"id": region id, "center": its center on canvas}. Every
+## circle goes into one art and the numbers follow in one run, so the renderer gets a few
+## calls and not a few for each hex.
+func _draw_marks(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
+	var font := get_theme_default_font()
+	for hex: Dictionary in hexes:
+		_draw_fight_glow(canvas, hex["id"], hex["center"])
+	var circles := HexArt.new()
+	for hex: Dictionary in hexes:
+		_add_circles(circles, hex["id"], hex["center"])
+	circles.draw_on(canvas)
+	for hex: Dictionary in hexes:
+		_draw_numbers(canvas, hex["id"], hex["center"], font)
+	# Over the circles, so a full population cannot hide where a fight happened.
+	for hex: Dictionary in hexes:
+		if fought.has(hex["id"]):
+			var box := _badge_box(hex["center"], PREDATOR_LIFT)
+			canvas.draw_texture_rect(FIGHT_ICON, box, false, FIGHT_COLOR)
+	for hex: Dictionary in hexes:
+		if shrinking.has(hex["id"]):
+			draw_shrink(canvas, _shrink_box(hex["center"]))
 
 
 func _draw_lift_shadow() -> void:
@@ -1500,7 +1563,9 @@ func _draw_lifted_marks() -> void:
 	var lifted := _from_board() * lift_transform()
 	_lifted_marks.draw_set_transform_matrix(lifted)
 	if not detailed():
-		_draw_far(_lifted_marks, id, center, radius)
+		var far := HexArt.new()
+		_add_far(far, id, center, radius)
+		far.draw_on(_lifted_marks)
 		_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 		return
 	var at_radius := Transform2D(0.0, Vector2.ONE * radius, 0.0, center)
@@ -1509,9 +1574,9 @@ func _draw_lifted_marks() -> void:
 	_lifted_marks.draw_set_transform_matrix(lifted)
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
-	_draw_outlines(_lifted_marks, id, radius)
-	_draw_fight_glow(_lifted_marks, id, radius)
-	_draw_marks(_lifted_marks, id, radius, get_theme_default_font())
+	_draw_outlines(_lifted_marks, id, center)
+	_draw_predators(_lifted_marks, [{"id": id, "center": center}])
+	_draw_marks(_lifted_marks, [{"id": id, "center": center}])
 
 
 ## The lifted hex's spark, grown with it. Far out it shows none, as the board's marks.
@@ -1520,7 +1585,7 @@ func _draw_lifted_spark() -> void:
 	if id < 0 or not detailed() or not sparks.has(id):
 		return
 	_lifted_sparks.draw_set_transform_matrix(_from_board() * lift_transform())
-	draw_spark(_lifted_sparks, _spark_box(id), _spark_glow())
+	draw_spark(_lifted_sparks, _spark_box(_flat_center(id)), _spark_glow())
 
 
 ## Covers the board anew (see _cover()) and redraws every layer of the board and the
@@ -1529,11 +1594,14 @@ func _redraw() -> void:
 	_cover()
 	_fills.queue_redraw()
 	_land.queue_redraw()
+	_badges.queue_redraw()
+	_tints.queue_redraw()
 	_dots.queue_redraw()
 	_redraw_at_zoom()
 
 
-## The layers whose sizes are in px: the tints, outlines, marks, sparks and the lifted hex.
+## The layers whose sizes are in px: the outlines, marks, sparks and the lifted hex. The
+## badges see to themselves: see _badges_zoom.
 func _redraw_at_zoom() -> void:
 	_marks_zoom = zoom_radius
 	_redraw_detail()
@@ -1542,9 +1610,14 @@ func _redraw_at_zoom() -> void:
 	_redraw_lifted()
 
 
-## The layers that show the tints and outlines: the detail and the lifted hex's marks.
+## The layers that show the outlines: the detail and the lifted hex's marks.
 func _redraw_detail() -> void:
 	_detail.queue_redraw()
+	_lifted_marks.queue_redraw()
+
+
+func _redraw_badges() -> void:
+	_badges.queue_redraw()
 	_lifted_marks.queue_redraw()
 
 
@@ -1565,22 +1638,48 @@ func _redraw_lifted() -> void:
 	_lifted_sparks.queue_redraw()
 
 
-## Each fill carries its biome's index in BIOME_COLORS as UV.x, which picks its pattern
-## in the shader.
+## Every fill in one call to the renderer, as HexArt draws the land.
 func _draw_fills() -> void:
+	if _drawn.is_empty():
+		return
+	var outline := MapPlane.corners(Vector2.ZERO, 1.0)
+	var fan := PackedVector2Array()
+	for corner: int in range(1, 5):
+		fan.append_array([outline[0], outline[corner], outline[corner + 1]])
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var paints := {}
 	for hex: Dictionary in _drawn:
-		var shape := MapPlane.corners(hex["at"], 1.0).slice(0, 6)
-		_draw_fill(_fills, shape, _biomes.get(hex["id"], ""))
+		var biome: String = _biomes.get(hex["id"], "")
+		if not paints.has(biome):
+			paints[biome] = _paint_of(biome, fan.size())
+		points.append_array(Transform2D(0.0, hex["at"]) * fan)
+		colors.append_array(paints[biome]["colors"])
+		uvs.append_array(paints[biome]["uvs"])
+	RenderingServer.canvas_item_add_triangle_array(
+		_fills.get_canvas_item(), PackedInt32Array(), points, colors, uvs
+	)
 
 
-func _draw_fill(canvas: CanvasItem, shape: PackedVector2Array, biome: String) -> void:
+## What a fill of the biome carries at each of count points: its colour, and the biome's
+## index in BIOME_COLORS as UV.x, which picks its pattern in the shader.
+func _paint_of(biome: String, count: int) -> Dictionary:
 	var index := BIOME_COLORS.keys().find(biome)
 	if index < 0:
 		index = UNKNOWN_BIOME_INDEX
-	var uv := PackedVector2Array()
-	uv.resize(shape.size())
-	uv.fill(Vector2(index, 0))
-	canvas.draw_polygon(shape, PackedColorArray([fill_color(biome)]), uv)
+	var colors := PackedColorArray()
+	colors.resize(count)
+	colors.fill(fill_color(biome))
+	var uvs := PackedVector2Array()
+	uvs.resize(count)
+	uvs.fill(Vector2(index, 0))
+	return {"colors": colors, "uvs": uvs}
+
+
+func _draw_fill(canvas: CanvasItem, shape: PackedVector2Array, biome: String) -> void:
+	var paint := _paint_of(biome, shape.size())
+	canvas.draw_polygon(shape, paint["colors"], paint["uvs"])
 
 
 ## The flat colour a hex of the biome has on this planet, as the far zoom shows it.
@@ -1588,30 +1687,40 @@ func fill_color(biome: String) -> Color:
 	return _biome_colors.get(biome, UNKNOWN_BIOME_COLOR)
 
 
-## The species' circle and number on the hex, those of the rival that holds it, or both
-## side by side in a shared region. The numbers go on last, so no circle hides one.
-func _draw_population(canvas: CanvasItem, region_id: int, radius: float, font: Font) -> void:
+## The species' circle on the hex, that of the rival that holds it, or both side by side in
+## a shared region.
+func _add_circles(circles: HexArt, region_id: int, center: Vector2) -> void:
 	var population := _drawn_population(region_id)
-	var has_species := population >= 0.5
-	var species_at := _population_at(region_id)
 	var shrink := SHARED_SCALE if is_shared(region_id) else 1.0
-	if has_species:
-		var species_circle := _circle_radius(radius, population) * shrink
-		draw_ringed(
-			canvas,
-			species_at,
-			species_circle,
+	if population >= 0.5:
+		circles.draw_ringed(
+			center + _species_shift(region_id),
+			_circle_radius(_radius(), population) * shrink,
 			_mark_color(POPULATION_COLOR),
-			_mark_color(POPULATION_RING)
+			_mark_color(POPULATION_RING),
+			EDGE_WIDTH
 		)
 	if rivals.has(region_id):
 		var rival: Dictionary = rivals[region_id]
-		var rival_at := _rival_at(region_id)
-		var circle := _circle_radius(radius, rival["size"]) * shrink
-		draw_ringed(canvas, rival_at, circle, rival["color"], _mark_color(RIVAL_EDGE_COLOR))
-		_draw_number(canvas, font, rival_at, rival["size"])
-	if has_species:
-		_draw_number(canvas, font, species_at, roundi(population))
+		circles.draw_ringed(
+			center - _species_shift(region_id),
+			_circle_radius(_radius(), rival["size"]) * shrink,
+			rival["color"],
+			_mark_color(RIVAL_EDGE_COLOR),
+			EDGE_WIDTH
+		)
+
+
+## The numbers in the circles of _add_circles().
+func _draw_numbers(canvas: CanvasItem, region_id: int, center: Vector2, font: Font) -> void:
+	var population := _drawn_population(region_id)
+	if rivals.has(region_id):
+		var size_of: int = rivals[region_id]["size"]
+		var spot := center - _species_shift(region_id)
+		_draw_text(canvas, font, spot, short_number(size_of), NUMBER_SIZE)
+	if population >= 0.5:
+		var spot := center + _species_shift(region_id)
+		_draw_text(canvas, font, spot, short_number(roundi(population)), NUMBER_SIZE)
 
 
 ## Whether the species and a rival both live in the region, as drawn now.
@@ -1621,24 +1730,17 @@ func is_shared(region_id: int) -> bool:
 
 ## The center of the species' circle: the hex center, or its left side in a shared region.
 func population_center(region_id: int) -> Vector2:
-	return _bend.bent(_population_at(region_id))
-
-
-## population_center() on the flat board.
-func _population_at(region_id: int) -> Vector2:
-	var side := -SHARED_SHIFT * _radius() if is_shared(region_id) else 0.0
-	return _flat_center(region_id) + Vector2(side, 0)
+	return _bend.bent(_flat_center(region_id) + _species_shift(region_id))
 
 
 ## The center of the rival's circle: the hex center, or its right side in a shared region.
 func rival_center(region_id: int) -> Vector2:
-	return _bend.bent(_rival_at(region_id))
+	return _bend.bent(_flat_center(region_id) - _species_shift(region_id))
 
 
-## rival_center() on the flat board.
-func _rival_at(region_id: int) -> Vector2:
-	var side := SHARED_SHIFT * _radius() if is_shared(region_id) else 0.0
-	return _flat_center(region_id) + Vector2(side, 0)
+## From the hex center to the species' circle. The rival's lies as far to the other side.
+func _species_shift(region_id: int) -> Vector2:
+	return Vector2(-SHARED_SHIFT * _radius(), 0) if is_shared(region_id) else Vector2.ZERO
 
 
 func _drawn_population(region_id: int) -> float:
@@ -1663,13 +1765,13 @@ static func short_number(number: int) -> String:
 	return "%dk" % floori(number / 1000.0)
 
 
-static func _draw_number(canvas: CanvasItem, font: Font, center: Vector2, number: int) -> void:
-	var text := short_number(number)
-	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
+## The text centered on the spot, in NUMBER_COLOR.
+static func _draw_text(
+	canvas: CanvasItem, font: Font, center: Vector2, text: String, font_size: int
+) -> void:
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
-	canvas.draw_string(
-		font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, NUMBER_COLOR
-	)
+	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, NUMBER_COLOR)
 
 
 ## A mark colour in the planet's own palette: the badge and ring constants are written
@@ -1702,16 +1804,23 @@ static func draw_ringed(
 	canvas.draw_arc(center, radius, 0.0, TAU, 24, ring, EDGE_WIDTH)
 
 
-func _draw_predators(canvas: CanvasItem, region_id: int, font: Font) -> void:
-	var badge := _badge_box(region_id, -PREDATOR_LIFT)
+## The predator badges of the hexes, given as to _draw_marks(). All have one shape.
+func _draw_predators(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
+	var font := get_theme_default_font()
+	var badge := _badge_box(Vector2.ZERO, -PREDATOR_LIFT)
+	var shape := HexArt.new()
 	var edge := _mark_color(RIVAL_EDGE_COLOR)
-	draw_ringed(canvas, badge.get_center(), badge.size.x / 2.0, PREDATOR_COLOR, edge)
-	var text := str(predators[region_id])
-	var size_of := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE)
-	var baseline := badge.get_center() + Vector2(-size_of.x / 2.0, size_of.y / 4.0)
-	canvas.draw_string(
-		font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, PREDATOR_NUMBER_SIZE, NUMBER_COLOR
-	)
+	shape.draw_ringed(badge.get_center(), badge.size.x / 2.0, PREDATOR_COLOR, edge, EDGE_WIDTH)
+	var badges := HexArt.new()
+	var hunted: Array[Dictionary] = []
+	for hex: Dictionary in hexes:
+		if predators.has(hex["id"]):
+			hunted.append(hex)
+			badges.add(shape, hex["center"])
+	badges.draw_on(canvas)
+	for hex: Dictionary in hunted:
+		var center: Vector2 = hex["center"] + badge.get_center()
+		_draw_text(canvas, font, center, str(predators[hex["id"]]), PREDATOR_NUMBER_SIZE)
 
 
 ## Region id → the population the board draws now, mid-animation as well.
