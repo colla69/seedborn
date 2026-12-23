@@ -114,7 +114,7 @@ test("frames per second during a steady pinch on the map and on the globe", asyn
   await openGame(page);
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
-  const map =await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.4);
+  const map = await pinchFps(page, center, viewport.width * 0.6, viewport.width * 0.4);
   for (let i = 0; i < 8 && !(await state(page)).globe; i++) {
     await pinch(page, center, viewport.width * 0.6, viewport.width * 0.2);
   }

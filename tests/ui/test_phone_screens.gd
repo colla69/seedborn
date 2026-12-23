@@ -364,7 +364,7 @@ func test_the_map_screen_shows_its_notifications_above_the_board() -> void:
 
 
 ## The fullest map screen: after a turn, with two banners, Info on any tapped region.
-## Info keeps its height, so a tap moves neither the board nor the buttons below it.
+## Info grows upward with its text, so a tap moves neither the board nor the buttons below it.
 func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> void:
 	var games: Array[RefCounted] = [_game_with_two_events_on_the_held_region()]
 	for seed_value: int in SEEDS:

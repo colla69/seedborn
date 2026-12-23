@@ -35,6 +35,28 @@ func test_nothing_overlaps_after_a_turn_with_a_tapped_region() -> void:
 			phone.free()
 
 
+## The fullest map: two event banners, the story and a tapped region at once.
+func test_the_board_fills_the_screen_and_nothing_overlaps_with_two_banners() -> void:
+	for screen_size: Vector2i in SIZES:
+		var game := _game_with_two_events_on_the_held_region()
+		var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
+		phone.size = screen_size
+		var screen := Phone.screen_of(phone)
+		screen.get_node("StoryFade").set_process(false)
+		MapClock.run_skip(screen)
+		await Phone.lay_out()
+		var label := "at %s" % screen_size
+		assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners %s" % label)
+		var board: Control = screen.get_node("%Board")
+		board.region_tapped.emit(0)
+		await Phone.lay_out()
+		assert_eq(Phone.overlaps(screen), [] as Array[String], label)
+		assert_true(screen.get_node("%Story").is_visible_in_tree(), "the story %s" % label)
+		var whole := Rect2(Vector2.ZERO, Vector2(screen_size))
+		assert_eq(board.get_global_rect(), whole, "the board fills the screen %s" % label)
+		phone.free()
+
+
 func test_every_button_lies_on_the_screen_and_the_bottom_is_at_most_720_wide() -> void:
 	for screen_size: Vector2i in SIZES:
 		var phone := await _open(42, screen_size)
@@ -130,6 +152,22 @@ func _open(seed_value: int, screen_size: Vector2i) -> SubViewport:
 		screen.get_node("%StayButton").pressed.emit()
 		await Phone.lay_out()
 	return phone
+
+
+## The same game as in test_phone_screens.gd: held region 0 has two events announced after
+## the first turn, and the species has several traits, so Info on region 0 is long.
+func _game_with_two_events_on_the_held_region() -> RefCounted:
+	var game := GameState.new_game(3, true)
+	var unlocked: Array[String] = []
+	for entry: Dictionary in game.tree.slice(0, 5):
+		unlocked.append(entry["id"])
+	game.unlocked = unlocked
+	game.populations = {0: 10}
+	game.events = [
+		{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]},
+		{"event_id": "quake", "start_turn": 4, "end_turn": 5, "regions": [0]},
+	]
+	return game
 
 
 static func _drag(phone: SubViewport, from: Vector2, to: Vector2) -> void:
