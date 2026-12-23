@@ -4,6 +4,41 @@ extends "res://tests/test_case.gd"
 const HexBoard := preload("res://src/game/hex_board.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const GameState := preload("res://src/game/game_state.gd")
+const MapPlane := preload("res://src/game/map_plane.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
+
+
+## A coming event has one line around its whole area: a side between two warned hexes
+## gets none. A line around each hex covered the planet when a global event came.
+func test_the_warning_line_runs_only_around_the_area() -> void:
+	var board: HexBoard = HexBoard.new()
+	var game: RefCounted = GameState.new_game(42, false)
+	board.setup(game.region_map, 42, game.planet)
+	var middle := RegionMap.columns * floori(RegionMap.rows / 2.0) + 2
+	board.show_events([middle] as Array[int], [] as Array[int])
+	assert_eq(board.warning_sides(middle).size(), 6, "one hex: all its sides")
+	var next := MapPlane.neighbour_across(middle, 0)
+	board.show_events([middle, next] as Array[int], [] as Array[int])
+	var two := board.warning_sides(middle).size() + board.warning_sides(next).size()
+	assert_eq(two, 10, "two neighbours: not the side between them")
+	var ring: Array[int] = [middle]
+	for side: int in MapPlane.SIDE_NEIGHBOURS.size():
+		ring.append(MapPlane.neighbour_across(middle, side))
+	board.show_events(ring, [] as Array[int])
+	assert_eq(board.warning_sides(middle).size(), 0, "a hex inside the area: none")
+	assert_eq(board.warning_sides(-1).size(), 0, "a hex not warned: none")
+	board.free()
+
+
+func test_the_map_guide_says_the_line_goes_around_the_area() -> void:
+	var rows := HexBoard.MARKS.filter(
+		func(mark: Dictionary) -> bool: return mark["id"] == "Warning"
+	)
+	assert_eq(rows.size(), 1, "one row")
+	assert_eq(rows[0]["title"], "Event coming")
+	assert_eq(rows[0]["line"], "An event will strike inside this line soon.")
+	assert_eq(rows[0]["swatch"], {"inset": HexBoard.WARNING_COLOR})
 
 
 ## The circles and rings follow the planet's palette, not the default one they are
