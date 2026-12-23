@@ -773,6 +773,7 @@ func _show_events() -> void:
 		_add_banner("%s in about %s" % [_event_name(event), GameState.years_text(wait)], event)
 		warned.append_array(event["regions"])
 	_board.show_events(warned, struck)
+	_board.show_weather(BoardMarks.weather(_game))
 	_board.show_closed(BoardMarks.closed_regions(_game))
 
 
