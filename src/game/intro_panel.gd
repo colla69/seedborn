@@ -84,6 +84,7 @@ const PAGES: Array[Dictionary] = [
 			"Events strike the land. A banner warns of each one before it comes. When one "
 			+ "is about to hit your species, a card asks: flee, or stay?\n\n"
 			+ "Predators eat part of your population in their hex. "
+			+ "Tap a hex to see what hunts there. "
 			+ "Rivals are other life on this world, and they take land too. "
 			+ "To fight one, tap your hex next to it, then its hex, then Fight.\n\n"
 			+ "When the last of your species dies, the story ends."
@@ -92,7 +93,6 @@ const PAGES: Array[Dictionary] = [
 		[
 			{"caption": "Event soon", "mark": "Warning"},
 			{"caption": "Event", "mark": "Struck"},
-			{"caption": "Predators", "mark": "Predators"},
 			{"caption": "Rival", "mark": "Rival"},
 		],
 	},

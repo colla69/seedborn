@@ -33,12 +33,12 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, RivalInfo.text(game, rival, region_id))
 		lines.insert(2, RivalInfo.niche_text(game, rival))
+	var predator_text := PredatorInfo.text(game, region_id)
+	if not predator_text.is_empty():
+		lines.insert(1, predator_text)
 	var shrink_text := ShrinkInfo.text(game, region_id)
 	if not shrink_text.is_empty():
 		lines.insert(1, shrink_text)
-	var predator_text := PredatorInfo.text(game, region_id)
-	if not predator_text.is_empty():
-		lines.append(predator_text)
 	for event: Dictionary in _events_hitting(game.upcoming(GameState.ANNOUNCE_TURNS), region_id):
 		var event_type: Dictionary = game.event_types[event["event_id"]]
 		var when := GameState.years_text(event["start_turn"] - game.turn)

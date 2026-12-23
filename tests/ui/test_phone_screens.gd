@@ -525,9 +525,9 @@ func test_the_map_screen_shows_rivals_and_their_traits_on_a_phone() -> void:
 		phone.free()
 
 
-## Every region with predators shows a badge with their number inside its hex and on the
-## screen, and a tap on it names them and what protects against them.
-func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> void:
+## A tap on a hex with predators names them and what protects against them, and the
+## screen still fits the phone.
+func test_a_tapped_hex_on_the_map_screen_names_its_predators_on_a_phone() -> void:
 	var shown := 0
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
@@ -537,22 +537,9 @@ func test_the_map_screen_shows_predators_and_their_protections_on_a_phone() -> v
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
 		var board: Control = screen.get_node("%Board")
-		# Zoomed out, the board fills the screen with the map, so each hex on it shows its
-		# badge.
-		board.zoom_to(0.0, board.size / 2.0)
 		var label := "seed %d" % seed_value
-		var visible := Rect2(Vector2.ZERO, Vector2(Phone.SIZE))
-		assert_eq(board.predators.size(), game.predators.size(), label)
-		for region_id: int in game.predators:
-			assert_eq(board.predators[region_id], game.predators[region_id]["count"], label)
-			var badge: Rect2 = board.predator_rect(region_id)
-			assert_true(board.hex_rect(region_id).encloses(badge), "%s: in its hex" % label)
-			if not Rect2(Vector2.ZERO, board.size).encloses(board.hex_rect(region_id)):
-				continue
-			badge.position += board.global_position
-			assert_true(visible.encloses(badge), "%s: badge %s on screen" % [label, badge])
-			shown += 1
 		if not game.predators.is_empty():
+			shown += 1
 			var region_id: int = game.predators.keys()[0]
 			var kind: Dictionary = game.predator_kinds[game.predators[region_id]["kind"]]
 			board.region_tapped.emit(region_id)

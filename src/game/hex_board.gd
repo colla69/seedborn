@@ -88,7 +88,7 @@ const NUMBER_OUTLINE_COLOR: Color = PlanetPalette.DEFAULT["background"]
 const NUMBER_OUTLINE := 0.3
 ## Each rival's circles, by its index in the game's rivals. Bright, so none hides on a biome.
 const RIVAL_COLORS: Array[Color] = [Color("ff4fa3"), Color("9b5cff"), Color("00e5ff")]
-## The ring around a rival's circle and the predator badge.
+## The ring around a rival's circle.
 const RIVAL_EDGE_COLOR: Color = PlanetPalette.DEFAULT["background"]
 ## Kin's circles, every kin alike: a lighter tint of the species' own dark circle, since
 ## kin are a line of the species that went its own way.
@@ -96,20 +96,12 @@ const KIN_COLOR := Color("a3a9b3")
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
-## A region's predators: a red badge with their number at the top of the hex. The fight
-## icon takes the same box at the bottom of the hex.
-const PREDATOR_COLOR := Color("d8402f")
-const PREDATOR_NUMBER_SIZE := 20
-## The badge's half size and its center's height above the hex center, as shares of the
-## hex radius.
-const PREDATOR_BADGE := 0.22
-const PREDATOR_LIFT := 0.6
-## Below this hex radius in px two digits no longer fit in the badge, so it shows no number.
-const PREDATOR_NUMBER_RADIUS := 54.0
-## How far the zoom may scale the drawn badges before they draw again at their true size.
-const BADGE_STRETCH := 1.1
-## A spark to collect: a glowing star at the top right of the hex, clear of the number,
-## the predator badge and a rival's circle. Its glow pulses once every SPARK_PULSE_SECONDS.
+## The fight icon: a square box at the bottom of the hex. Its half size and its center's
+## drop below the hex center, as shares of the hex radius.
+const FIGHT_ICON_SIZE := 0.22
+const FIGHT_ICON_DROP := 0.6
+## A spark to collect: a glowing star at the top right of the hex, clear of the number
+## and a rival's circle. Its glow pulses once every SPARK_PULSE_SECONDS.
 const SPARK_COLOR := Color("fff6c2")
 const SPARK_GLOW_COLOR := Color("ffd23f")
 ## The spark's center right of and above the hex center, and its half size, as shares of
@@ -118,7 +110,7 @@ const SPARK_OFFSET := Vector2(0.5, -0.42)
 const SPARK_SIZE := 0.2
 const SPARK_PULSE_SECONDS := 1.2
 ## A shrinking region: a down-pointing triangle at the bottom left of the hex, the spark's
-## place mirrored, so it covers neither the predator badge, the fight icon nor the spark.
+## place mirrored, so it covers neither the fight icon nor the spark.
 const SHRINK_COLOR := Color("ff5a4f")
 const SHRINK_OFFSET := Vector2(-0.5, 0.42)
 const SHRINK_SIZE := 0.16
@@ -196,12 +188,6 @@ const MARKS: Array[Dictionary] = [
 			"circle": POPULATION_COLOR,
 			"side_circle": RIVAL_COLORS[0],
 		},
-	},
-	{
-		"id": "Predators",
-		"title": "Predators",
-		"line": "Predators here. Zoom in to see how many.",
-		"swatch": {"badge": PREDATOR_COLOR},
 	},
 	{
 		"id": "Fight",
@@ -288,8 +274,6 @@ var closed: Array[int] = []
 ## Region id → {"rival": index in the game's rivals, "size": int, "color": rival_color()},
 ## for each region a rival holds.
 var rivals: Dictionary = {}
-## Region id → the number of predators there.
-var predators: Dictionary = {}
 ## Hexes where a fight happened in this stretch of time. Each shows the fight icon.
 var fought: Array[int] = []
 ## Hexes with a spark to collect.
@@ -387,16 +371,10 @@ var _copies: Dictionary = {}
 ## The zoom the marks were drawn at: they keep their sizes in px, so a zoom step draws them
 ## again.
 var _marks_zoom: float = 0.0
-## The zoom the badges were drawn at. A zoom scales them, up to BADGE_STRETCH, and they draw
-## again once it rests: there are too many to draw on every step.
-var _badges_zoom: float = 0.0
-## The zoom at the last frame, which tells whether it rests.
-var _last_zoom: float = 0.0
 ## The warning and heading outlines, over the far map's dots, at detail_alpha(), in px
 ## around _anchor. Its children, from the back: behind it _land, the borders and props, and
-## _tints, both in hex radii; over it _badges, the predators, which many regions have and
-## which change once a step; _marks, the fight outlines, populations, fight icons and shrink
-## marks, which the clock redraws on every frame; and _sparks, the sparks.
+## _tints, both in hex radii; over it _marks, the fight outlines, populations, fight icons
+## and shrink marks, which the clock redraws on every frame; and _sparks, the sparks.
 var _detail := Node2D.new()
 ## The land of the cover in strips: each strip's borders in _land_borders, behind every
 ## strip's props in _land_props, so no border covers a prop that reaches over a strip's edge.
@@ -421,14 +399,11 @@ var _land_view: Array = []
 var _land_frame: int = -1
 var _land_frame_strips: int = 0
 var _land_frame_usec: int = 0
-## A canvas → the predator badges it draws: see _badge_copies().
-var _badge_meshes: Dictionary = {}
 ## A strip node → the canvas item that holds its art: see _show_strip().
 var _strip_items: Dictionary = {}
 ## How many times the art of a strip was built.
 var _strip_builds: int = 0
 var _tints := Node2D.new()
-var _badges := Node2D.new()
 var _marks := Node2D.new()
 var _sparks := Node2D.new()
 var _gestures := MapGestures.new()
@@ -462,17 +437,15 @@ func _init() -> void:
 	_tints.show_behind_parent = true
 	_tints.draw.connect(_draw_tints_layer)
 	_detail.draw.connect(_draw_detail)
-	_badges.draw.connect(_draw_badges_layer)
 	_marks.draw.connect(_draw_marks_layer)
 	_sparks.draw.connect(_draw_sparks)
 	_detail.add_child(_land)
 	_detail.add_child(_tints)
-	_detail.add_child(_badges)
 	_detail.add_child(_marks)
 	_detail.add_child(_sparks)
 	_lifted_fill.material = _tile_material
 	_bend_material.shader = BEND_SHADER
-	var in_detail: Array[Node2D] = [_land, _tints, _badges, _marks, _sparks]
+	var in_detail: Array[Node2D] = [_land, _tints, _marks, _sparks]
 	for layer: Node2D in in_detail + [_lifted_marks, _lifted_sparks]:
 		layer.use_parent_material = true
 	set_notify_transform(true)
@@ -718,9 +691,6 @@ func _process(delta: float) -> void:
 	if time_flows:
 		_flow_time += delta
 		_tiles().set_shader_parameter("flow_time", _flow_time)
-	if zoom_radius == _last_zoom and zoom_radius != _badges_zoom:
-		_badges.queue_redraw()
-	_last_zoom = zoom_radius
 	if sparks.is_empty():
 		return
 	_pulse_time += delta
@@ -925,29 +895,16 @@ static func draw_shrink(canvas: CanvasItem, box: Rect2) -> void:
 	canvas.draw_colored_polygon(triangle, SHRINK_COLOR)
 
 
-func show_predators(counts: Dictionary) -> void:
-	if counts == predators:
-		return
-	predators = counts.duplicate()
-	_redraw_badges()
-
-
-## The box of the predator badge on the hex, on the board.
-func predator_rect(region_id: int) -> Rect2:
-	return _bent_box(_badge_box(_flat_center(region_id), -PREDATOR_LIFT))
-
-
-## The box of the fight icon on the hex, on the board: the predator badge's box mirrored
-## to the bottom of the hex, so both can show.
+## The box of the fight icon on the hex, on the board, at the bottom of the hex.
 func fight_rect(region_id: int) -> Rect2:
-	return _bent_box(_badge_box(_flat_center(region_id), PREDATOR_LIFT))
+	return _bent_box(_badge_box(_flat_center(region_id), FIGHT_ICON_DROP))
 
 
 ## The box of a badge of the hex at center on the flat board. drop is the badge center's
 ## height below the hex center, as a share of the hex radius.
 func _badge_box(center: Vector2, drop: float) -> Rect2:
 	var radius := _radius()
-	var half := Vector2.ONE * radius * PREDATOR_BADGE
+	var half := Vector2.ONE * radius * FIGHT_ICON_SIZE
 	return Rect2(center + Vector2(0, radius * drop) - half, half * 2.0)
 
 
@@ -1167,15 +1124,6 @@ func _place_layers() -> void:
 	var scaled: Array[Node2D] = [_fills, _dots, _land, _tints, _lifted_fill]
 	for layer: Node2D in scaled:
 		layer.scale = Vector2.ONE * zoom_radius
-	_stretch_badges()
-
-
-func _stretch_badges() -> void:
-	var stretch := zoom_radius / _badges_zoom if _badges_zoom > 0.0 else INF
-	if maxf(stretch, 1.0 / stretch) > BADGE_STRETCH:
-		_badges.queue_redraw()
-	else:
-		_badges.scale = Vector2.ONE * stretch
 
 
 ## Fades the detail in over the far dots. A layer whose alpha is 0 hides and draws nothing.
@@ -1467,13 +1415,6 @@ func _px_center(hex: Dictionary) -> Vector2:
 	return at * _radius()
 
 
-func _draw_badges_layer() -> void:
-	_badges_zoom = zoom_radius
-	_badges.scale = Vector2.ONE
-	if detail_alpha() > 0.0:
-		_draw_predators(_badges, _in_px(_drawn_in([predators])))
-
-
 func _draw_marks_layer() -> void:
 	if detail_alpha() <= 0.0:
 		return
@@ -1680,7 +1621,7 @@ func _draw_marks(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
 	# Over the circles, so a full population cannot hide where a fight happened.
 	for hex: Dictionary in hexes:
 		if fought.has(hex["id"]):
-			var box := _badge_box(hex["center"], PREDATOR_LIFT)
+			var box := _badge_box(hex["center"], FIGHT_ICON_DROP)
 			canvas.draw_texture_rect(FIGHT_ICON, box, false, FIGHT_COLOR)
 	for hex: Dictionary in hexes:
 		if shrinking.has(hex["id"]):
@@ -1759,7 +1700,6 @@ func _draw_lifted_marks() -> void:
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 	_draw_outlines(_lifted_marks, id, center)
-	_draw_predators(_lifted_marks, [{"id": id, "center": center}])
 	_draw_marks(_lifted_marks, [{"id": id, "center": center}])
 
 
@@ -1778,14 +1718,12 @@ func _redraw() -> void:
 	_cover()
 	_fills.queue_redraw()
 	_queue_land()
-	_badges.queue_redraw()
 	_tints.queue_redraw()
 	_dots.queue_redraw()
 	_redraw_at_zoom()
 
 
-## The layers whose sizes are in px: the outlines, marks, sparks and the lifted hex. The
-## badges see to themselves: see _badges_zoom.
+## The layers whose sizes are in px: the outlines, marks, sparks and the lifted hex.
 func _redraw_at_zoom() -> void:
 	_marks_zoom = zoom_radius
 	_redraw_detail()
@@ -1797,11 +1735,6 @@ func _redraw_at_zoom() -> void:
 ## The layers that show the outlines: the detail and the lifted hex's marks.
 func _redraw_detail() -> void:
 	_detail.queue_redraw()
-	_lifted_marks.queue_redraw()
-
-
-func _redraw_badges() -> void:
-	_badges.queue_redraw()
 	_lifted_marks.queue_redraw()
 
 
@@ -2005,57 +1938,12 @@ func _mark_color(color: Color) -> Color:
 
 
 ## A round mark in fill with a ring of EDGE_WIDTH, as the board and the Map guide draw
-## the population circles and the predator badge.
+## the population circles.
 static func draw_ringed(
 	canvas: CanvasItem, center: Vector2, radius: float, fill: Color, ring: Color
 ) -> void:
 	canvas.draw_circle(center, radius, fill)
 	canvas.draw_arc(center, radius, 0.0, TAU, 24, ring, EDGE_WIDTH)
-
-
-## True while the predator badges show their numbers. Farther out only the badges stay.
-func shows_predator_numbers() -> bool:
-	return zoom_radius >= PREDATOR_NUMBER_RADIUS
-
-
-## The predator badges of the hexes, given as to _draw_marks(). All have one shape.
-func _draw_predators(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
-	var font := get_theme_default_font()
-	var badge := _badge_box(Vector2.ZERO, -PREDATOR_LIFT)
-	var hunted: Array[Dictionary] = []
-	for hex: Dictionary in hexes:
-		if predators.has(hex["id"]):
-			hunted.append(hex)
-	if not hunted.is_empty():
-		canvas.draw_multimesh(_badge_copies(canvas, badge, hunted), null)
-	if not shows_predator_numbers():
-		return
-	for hex: Dictionary in hunted:
-		var center: Vector2 = hex["center"] + badge.get_center()
-		draw_number(canvas, font, center, str(predators[hex["id"]]), PREDATOR_NUMBER_SIZE)
-
-
-## The badge's shape once, set at the center of each hex. Copying the shape into one array
-## for each of the 1,400 hunted hexes of the rolled-up map took 10 ms and more (#559). The
-## canvas draws the copies until it draws again, so they are kept for it.
-func _badge_copies(canvas: CanvasItem, badge: Rect2, hexes: Array[Dictionary]) -> MultiMesh:
-	var shape := HexArt.new()
-	var edge := _mark_color(RIVAL_EDGE_COLOR)
-	shape.draw_ringed(badge.get_center(), badge.size.x / 2.0, PREDATOR_COLOR, edge, EDGE_WIDTH)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = shape.points
-	arrays[Mesh.ARRAY_COLOR] = shape.colors
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var copies := MultiMesh.new()
-	copies.transform_format = MultiMesh.TRANSFORM_2D
-	copies.mesh = mesh
-	copies.instance_count = hexes.size()
-	for index: int in hexes.size():
-		copies.set_instance_transform_2d(index, Transform2D(0.0, hexes[index]["center"]))
-	_badge_meshes[canvas] = copies
-	return copies
 
 
 ## Region id → the population the board draws now, mid-animation as well.
