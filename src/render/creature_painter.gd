@@ -268,6 +268,11 @@ class Picture:
 		return found
 
 
+## The outline of the trunk and its length, once the bare body is drawn: parts keep their
+## patterns inside it and size their hints by it.
+var trunk := PackedVector2Array()
+var body_length := WIDTH
+
 var _form: RefCounted
 var _plan: Dictionary
 var _thickness: float
@@ -276,6 +281,9 @@ var _drop_palette: Dictionary
 var _marks := SeedRng.new(SeedRng.derive(MARK_SEED, "creature_marks"))
 var _axis_from := Vector2.ZERO
 var _axis_to := Vector2.ZERO
+## The Metabolism part that leads, and how thick it makes the trunk (x) and the legs (y).
+var _lead: Dictionary
+var _build := Vector2.ONE
 
 
 func _init(form: RefCounted) -> void:
@@ -287,6 +295,8 @@ func _init(form: RefCounted) -> void:
 	var gradient: Array = _plan["range"]
 	_axis_from = at(Vector2(150, gradient[0]))
 	_axis_to = at(Vector2(185, gradient[1]))
+	_lead = MetabolismParts.leading(form.parts)
+	_build = MetabolismParts.build_of(_lead)
 
 
 static func paint(form: RefCounted) -> Picture:
@@ -354,10 +364,18 @@ func _bare_body(picture: Picture) -> void:
 	var skin := _skin()
 	var outline: PackedVector2Array
 	if _plan.has("spine"):
-		outline = tube(_plan["spine"])
+		var knots: Array = []
+		for knot: Array in _plan["spine"]:
+			knots.append([knot[0], knot[1], float(knot[2]) * _build.x])
+		outline = tube(knots)
 	else:
 		var shape: Array = _plan["dome"]
-		outline = dome(shape[0], shape[1], shape[2], shape[3])
+		outline = dome(shape[0], shape[1], shape[2], float(shape[3]) * _build.x)
+	trunk = outline
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for point: Vector2 in outline:
+		bounds = bounds.expand(point)
+	body_length = bounds.size.x
 	var box: Array = _plan["box"]
 	var corner := at(Vector2(box[0], box[1]))
 	var far_corner := at(Vector2(box[0] + box[2], box[1] + box[3]))
@@ -376,21 +394,41 @@ func _bare_body(picture: Picture) -> void:
 
 
 ## Each part whose drawer is known draws itself in its own tones, leaned toward the skin.
+## Of the Metabolism parts only the leading one draws in full; each other one is a hint.
+## A drop draws no Metabolism part: its lead changes only the core.
 func _parts(picture: Picture) -> void:
 	var skin := _skin()
 	var places := _places()
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
-	for part: Dictionary in _drawn_parts():
+	for drawn: Dictionary in _drawn_parts():
+		var part := drawn
+		if part["kind"] == MetabolismParts.KIND:
+			if _form.is_drop or part["part"] != _lead.get("part", ""):
+				continue
+			# The lead keeps the trait unlocked last at a tie, which may not be the one drawn.
+			part = _lead
 		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
-		var own := CreaturePalettes.of(part["material"])
-		var palette := skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
-		drawer.call(self, behind, front, places, palette, part)
+		drawer.call(self, behind, front, places, _palette_of(part, skin), part)
+	var at_place := {}
+	var hints: Array[Dictionary] = []
+	if not _form.is_drop:
+		hints = MetabolismParts.hinted(_form.parts, _lead)
+	for hinted: Dictionary in hints:
+		var place := MetabolismParts.hint_place(hinted)
+		var index: int = at_place.get(place, 0)
+		at_place[place] = index + 1
+		MetabolismParts.hint(self, front, places, _palette_of(hinted, skin), hinted, index)
 	behind.add_shapes(picture.body)
 	picture.body = behind
 	picture.front.add_shapes(front)
+
+
+func _palette_of(part: Dictionary, skin: Dictionary) -> Dictionary:
+	var own := CreaturePalettes.of(part["material"])
+	return skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
 
 
 ## The parts to draw, in unlock order: no fusion, and of a part held twice only the one
@@ -442,6 +480,8 @@ func _drop(picture: Picture) -> void:
 	picture.core.add_disc(centre, core * 0.5, Color(glow, 0.7), Color(glow, 0.0))
 	picture.core.add_disc(centre, core * 0.24, glow, glow)
 	picture.core.add_disc(centre, core * 0.13, Color("fffdf0"), Color("fffdf0"))
+	if not _lead.is_empty():
+		MetabolismParts.change_core(picture.core, centre, core, _palette_of(_lead, tones), _lead)
 	var shine := _curve(
 		centre + Vector2(-rx * 0.62, -ry * 0.3),
 		centre + Vector2(-rx * 0.5, -ry * 0.62),
@@ -573,7 +613,7 @@ func _plan_places() -> Dictionary:
 				. append(
 					{
 						"at": at(Vector2(spot[0], spot[1])),
-						"size": float(spot[2]) * _thickness,
+						"size": float(spot[2]) * _thickness * (_build.y if name == "legs" else 1.0),
 						"dir": float(spot[3]),
 						"far": int(spot[4]) == 1,
 					}

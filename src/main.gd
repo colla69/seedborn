@@ -24,6 +24,7 @@ const CREDITS_PATH := "res://assets/icons/CREDITS.md"
 const ROW_HEIGHT := 41
 const VOICE_AUTOLOAD := "Voice"
 const ClockSettings := preload("res://src/game/clock_settings.gd")
+const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 ## The file the pace of the game clock is saved in. Set it before the screen enters the tree.
 var clock_settings_path := ClockSettings.DEFAULT_PATH
@@ -211,8 +212,14 @@ func _level_row(dial: String, level: int) -> Control:
 	bar.show_percentage = false
 	bar.custom_minimum_size.y = ROW_HEIGHT
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_theme_stylebox_override("fill", _flat(BAR_COLORS[dial]))
-	bar.add_theme_stylebox_override("background", _flat(Color(1, 1, 1, 0.1)))
+	var palette := PlanetPalette.current()
+	var radius := roundi(ROW_HEIGHT / 2.0)
+	bar.add_theme_stylebox_override(
+		"fill", PlanetPalette.box(BAR_COLORS[dial], Color.TRANSPARENT, radius, 0)
+	)
+	bar.add_theme_stylebox_override(
+		"background", PlanetPalette.box(palette["glass"], palette["foam"], radius, 0)
+	)
 	row.add_child(bar)
 	return row
 
@@ -247,9 +254,3 @@ func _row_icons(dial: String, value: Variant) -> String:
 	if dial == Planet.LIQUID_DIAL or dial == Planet.GEOLOGY_DIAL:
 		return ConditionIcons.value(dial, value)
 	return ConditionIcons.icon(dial)
-
-
-func _flat(color: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	return box

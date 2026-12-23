@@ -5,6 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 
 const TreeScreen := preload("res://src/game/tree_screen.gd")
 const TreeCard := preload("res://src/game/tree_card.gd")
+const TideBox := preload("res://src/ui/tide_box.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -206,12 +207,12 @@ func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
 	assert_true(unlock_button.visible, "enough points")
 	var cost: int = game.cost(id)
 	var button: Button = screen.get_node("%Canvas").get_node(NodePath(id))
-	var locked_fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	var locked_fill := (button.get_theme_stylebox("normal") as TideBox).fill
 	unlock_button.pressed.emit()
 	assert_true(game.unlocked.has(id), id)
 	assert_eq(game.evolution_points, 50 - cost)
 	assert_eq(screen.get_node("%TopBar/%Points").text, "%d EP" % (50 - cost))
-	var fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	var fill := (button.get_theme_stylebox("normal") as TideBox).fill
 	assert_true(fill != locked_fill, "the node shows it")
 	assert_true(not unlock_button.visible, "unlocked once")
 	screen.free()
@@ -337,8 +338,8 @@ func test_each_node_state_has_its_own_text_look() -> void:
 	for id: String in ["rival_a", "open_child", "far_child", "rival_b"]:
 		var button: Button = screen.get_node("%Canvas").get_node(id)
 		var struck: bool = button.get_node("Strike").visible
-		var fill := (button.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
-		looks[[fill, struck]] = id
+		var style := button.get_theme_stylebox("normal") as TideBox
+		looks[[style.fill, style.line, struck]] = id
 	assert_eq(looks.size(), 4, "four looks: %s" % [looks])
 	assert_eq(game.node_state("rival_a"), GameState.NodeState.UNLOCKED)
 	assert_eq(game.node_state("open_child"), GameState.NodeState.CAN_UNLOCK)
