@@ -500,6 +500,8 @@ of this section, they win.
   - The main action is the same gold on every planet.
   - The skill tree keeps its layout and the trait cards their approved parts. Only their
     skin changes.
+  - The numbers on the map are white with a dark outline, so they read on every ground,
+    ice included, and on every rival's colour (decided 23 Dec 2026).
   - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
   - An X at the top right closes everything that opens over the map: the skill tree, the
     globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
@@ -948,7 +950,10 @@ with an older point of this section, they win.
     cost in a gem. Changed on 11 Dec 2026: the needs list has no cost line, since the gem
     shows the cost. The button shows on every trait not yet evolved or closed, greyed out
     while a need is missing, and the gem's number turns red when the points fall short.
-  - Evolving it plays a short burst: the icon cracks open and glows.
+  - Evolving it goes straight to the full-screen moment of the creature (see "The
+    creature"). Changed on 23 Dec 2026: the icon's burst before it is gone, since two
+    animations in a row were one too many. Only the Spark of Mind, which has no such
+    moment, still plays the burst: the icon grows in a soft round glow, with no rays.
   - Gone: the kind and tier line, fit percentages and the line about where it came from.
 - **Sub-species:** a population that lives apart long enough splits off. Iron life that
   spreads into lava regions grows into its own lava branch. The evolution tree grows out

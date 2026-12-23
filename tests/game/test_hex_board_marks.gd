@@ -2,6 +2,7 @@
 extends "res://tests/test_case.gd"
 
 const HexBoard := preload("res://src/game/hex_board.gd")
+const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 
@@ -27,3 +28,22 @@ func test_the_map_guide_has_no_row_about_predators() -> void:
 	for mark: Dictionary in HexBoard.MARKS:
 		var row := "%s %s %s" % [mark["id"], mark["title"], mark["line"]]
 		assert_true(not row.to_lower().contains("predator"), row)
+
+
+## A small circle is narrower than its number, so the number lies on the bare ground: on
+## ice, white alone was unreadable. On every ground and every circle, the number or its
+## outline must stand out.
+func test_the_numbers_read_on_every_ground_and_every_circle() -> void:
+	var grounds: Array[Color] = [HexBoard.KIN_COLOR]
+	grounds.append_array(HexBoard.RIVAL_COLORS)
+	for biome: String in BiomePalettes.PALETTES:
+		for tone: Color in BiomePalettes.PALETTES[biome]:
+			grounds.append(tone)
+	for ground: Color in grounds:
+		var contrast := maxf(
+			PlanetPalette.contrast(HexBoard.NUMBER_COLOR, ground),
+			PlanetPalette.contrast(HexBoard.NUMBER_OUTLINE_COLOR, ground)
+		)
+		assert_true(contrast >= 3.0, "%.1f on %s" % [contrast, ground.to_html(false)])
+	var own := PlanetPalette.contrast(HexBoard.NUMBER_COLOR, HexBoard.NUMBER_OUTLINE_COLOR)
+	assert_true(own >= 4.5, "the number on its outline: %.1f" % own)

@@ -43,11 +43,11 @@ const WHEEL_GLIDE_SECONDS := 0.15
 ## Seconds at the end of a drag whose movement gives the roll's speed.
 const ROLL_SAMPLE_SECONDS := 0.1
 ## px/s: a slower release does not roll.
-const ROLL_MIN_SPEED := 100.0
+const ROLL_MIN_SPEED := 40.0
 ## px/s: the fastest roll.
 const ROLL_MAX_SPEED := 4000.0
 ## Each frame, the roll's speed falls by exp(-delta / ROLL_EASE_SECONDS).
-const ROLL_EASE_SECONDS := 0.25
+const ROLL_EASE_SECONDS := 0.5
 ## px/s: below it the roll ends.
 const ROLL_STOP_SPEED := 15.0
 

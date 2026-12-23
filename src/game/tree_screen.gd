@@ -505,9 +505,9 @@ func _on_canvas_input(event: InputEvent) -> void:
 		_close_sheet()
 
 
-## Evolves the trait and shows it held on the tree at once. The card plays its burst, then
-## the evolution moment shows the creature change, and the card shows the trait as held
-## when the moment closes. The Spark of Mind, which has its own ending, plays no moment. A
+## Evolves the trait and shows it held on the tree at once. The evolution
+## moment shows the creature change, and the card shows the trait as held when the moment
+## closes. The Spark of Mind has its own ending, so its card plays a burst and no moment. A
 ## step that splits the species goes back to the map after that, where the split's card waits.
 func _on_unlock_pressed() -> void:
 	var before := _form()
@@ -516,12 +516,11 @@ func _on_unlock_pressed() -> void:
 	_show_nodes()
 	_unlock_button.visible = false
 	var then := _on_back_pressed if _game.split.waits() else _show_tree
-	var burst := _card.burst()
 	if _selected == TraitCatalog.SPARK_ID:
-		burst.finished.connect(then)
+		_card.burst().finished.connect(then)
 		return
 	var trait_name := String(_entries[_selected]["name"])
-	burst.finished.connect(_play_moment.bind(before, _form(), trait_name, then))
+	_play_moment(before, _form(), trait_name, then)
 
 
 func _form() -> RefCounted:

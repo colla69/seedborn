@@ -95,7 +95,7 @@ theme_override_constants/separation = 16
 
 [node name="Gem" type="Control" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 0)
+custom_minimum_size = Vector2(88, 0)
 layout_mode = 2
 mouse_filter = 2
 

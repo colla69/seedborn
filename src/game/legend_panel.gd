@@ -270,16 +270,5 @@ class Swatch:
 
 	func _draw_number(at: Vector2, font_size: int) -> void:
 		var font := get_theme_default_font()
-		var text_size := font.get_string_size(
-			SAMPLE_NUMBER, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
-		)
-		var baseline := at + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
-		draw_string(
-			font,
-			baseline,
-			SAMPLE_NUMBER,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			font_size,
-			HexBoard.NUMBER_COLOR
-		)
+		HexBoard.draw_number_outline(self, font, at, SAMPLE_NUMBER, font_size)
+		HexBoard.draw_number(self, font, at, SAMPLE_NUMBER, font_size)

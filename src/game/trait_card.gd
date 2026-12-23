@@ -4,9 +4,9 @@
 ## and after and its upkeep, the lifespan now and after when the trait changes it, the
 ## lines on what the trait does, with the kind of step first and what a reshape loses in
 ## red, the needs or, on a reshaped-away trait, what reshaped it, a link to each trait it is
-## tied to, and the Evolve button with its cost in a gem. Evolving plays a burst: the icon
-## cracks open and glows. The tree screen decides which buttons show; the card fills them
-## in and draws everything else.
+## tied to, and the Evolve button with its cost in a gem. Evolving the Spark of Mind plays
+## a burst: the icon grows and glows. The tree screen decides which buttons show; the card
+## fills them in and draws everything else.
 ##
 ##   card.frame = sheet_style
 ##   card.link_pressed.connect(_on_node_pressed)
@@ -74,12 +74,14 @@ const LIFESPAN_AFTER_TEXT := "%s years"
 # back on.
 const MET_MARK := "√"
 const UNMET_MARK := "×"
-const BURST_SECONDS := 0.6
+const BURST_SECONDS := 1.2
 ## The icon's size and brightness at the height of the burst.
 const BURST_SCALE := 1.35
 const BURST_GLOW := Color(2.2, 2.2, 1.8)
-const CRACK_RAYS := 7
-const CRACK_COLOR := Color("fff8d0")
+## Dark, since BURST_GLOW brightens it with the icon: it shows as gold.
+const GLOW_COLOR := Color("735a24")
+## The light behind the icon is this many times as wide as the icon is high.
+const GLOW_WIDTH := 2.2
 const GEM_SIZE := Vector2(40, 52)
 ## The cost gem on the Evolve button.
 const COST_GEM_SIZE := Vector2(76, 76)
@@ -94,8 +96,8 @@ var frame: TideBox
 var _kind_color := DEFAULT_KIND_COLOR
 var _shimmer: Tween
 var _burst: Tween
-## From 0 to 1 while the icon cracks open, then 0.
-var _crack := 0.0
+## The soft light behind the icon, seen only during the burst.
+var _glow := Control.new()
 var _palette: Dictionary
 var _cost := 0
 var _cost_color := COST_TEXT_COLOR
@@ -109,12 +111,12 @@ var _cost_color := COST_TEXT_COLOR
 
 func _ready() -> void:
 	_gem.draw.connect(_draw_gem)
-	var crack := Control.new()
-	crack.name = "Crack"
-	crack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crack.set_anchors_preset(Control.PRESET_FULL_RECT)
-	crack.draw.connect(_draw_crack.bind(crack))
-	_icon.add_child(crack)
+	_glow.name = "Glow"
+	_glow.draw.connect(_draw_glow.bind(_light_texture()))
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.show_behind_parent = true
+	_glow.modulate.a = 0.0
+	_icon.add_child(_glow)
 	_palette = PlanetPalette.current()
 	_evolve_button.text = EVOLVE_TEXT
 	_evolve_button.theme_type_variation = PlanetPalette.ACTION_TYPE
@@ -168,21 +170,22 @@ func clear() -> void:
 	_show_frame(false)
 
 
-## Plays the burst on the icon: it cracks open and glows for BURST_SECONDS. Connect to the
+## Plays the burst on the icon: it grows and glows for BURST_SECONDS. Connect to the
 ## returned tween's finished to show the card again afterwards.
 func burst() -> Tween:
 	if _burst != null:
 		_burst.kill()
 	_icon.pivot_offset = _icon.size / 2
-	_burst = create_tween().set_parallel()
+	_glow.size = Vector2.ONE * _icon.size.y * GLOW_WIDTH
+	_glow.position = (_icon.size - _glow.size) / 2
+	_burst = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	var half := BURST_SECONDS / 2
 	_burst.tween_property(_icon, "scale", Vector2.ONE * BURST_SCALE, half)
 	_burst.tween_property(_icon, "modulate", BURST_GLOW, half)
-	_burst.tween_method(_set_crack, 0.0, 0.5, half)
+	_burst.tween_property(_glow, "modulate:a", 1.0, half)
 	_burst.chain().tween_property(_icon, "scale", Vector2.ONE, half)
-	_burst.parallel().tween_property(_icon, "modulate", Color.WHITE, half)
-	_burst.parallel().tween_method(_set_crack, 0.5, 1.0, half)
-	_burst.chain().tween_callback(_set_crack.bind(0.0))
+	_burst.tween_property(_icon, "modulate", Color.WHITE, half)
+	_burst.tween_property(_glow, "modulate:a", 0.0, half)
 	return _burst
 
 
@@ -595,24 +598,21 @@ func _draw_cost_gem(gem: Control) -> void:
 	)
 
 
-func _set_crack(progress: float) -> void:
-	_crack = progress
-	(_icon.get_node("Crack") as Control).queue_redraw()
+func _draw_glow(light: Texture2D) -> void:
+	_glow.draw_texture_rect(light, Rect2(Vector2.ZERO, _glow.size), false)
 
 
-## Rays of light that break out of the icon's middle while it cracks open.
-func _draw_crack(crack: Control) -> void:
-	if _crack <= 0.0:
-		return
-	var center := crack.size / 2
-	var reach := crack.size.x * 0.6 * _crack
-	var color := CRACK_COLOR
-	color.a = 1.0 - _crack * 0.6
-	for ray: int in CRACK_RAYS:
-		var angle := TAU * ray / CRACK_RAYS
-		var bend := Vector2.from_angle(angle + 0.35) * reach * 0.5
-		var end := Vector2.from_angle(angle) * reach
-		crack.draw_polyline(PackedVector2Array([center, center + bend, center + end]), color, 3)
+## A round light, full in the middle and gone at the edge.
+func _light_texture() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.set_color(0, GLOW_COLOR)
+	fade.set_color(1, Color(GLOW_COLOR, 0.0))
+	var light := GradientTexture2D.new()
+	light.gradient = fade
+	light.fill = GradientTexture2D.FILL_RADIAL
+	light.fill_from = Vector2(0.5, 0.5)
+	light.fill_to = Vector2(1.0, 0.5)
+	return light
 
 
 func _stat_color(stat_id: String) -> Color:

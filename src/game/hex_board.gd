@@ -81,6 +81,11 @@ const EDGE_COLOR := Color(0, 0, 0, 0.4)
 const POPULATION_COLOR := Color(PlanetPalette.DEFAULT["background"], 0.88)
 const POPULATION_RING: Color = PlanetPalette.DEFAULT["foam"]
 const NUMBER_COLOR := Color.WHITE
+## Around each number: a small circle is narrower than its number, which then lies on the
+## bare ground, and white alone vanishes on ice and on a bright rival.
+const NUMBER_OUTLINE_COLOR: Color = PlanetPalette.DEFAULT["background"]
+## The outline's size as a share of the number's font size.
+const NUMBER_OUTLINE := 0.3
 ## Each rival's circles, by its index in the game's rivals. Bright, so none hides on a biome.
 const RIVAL_COLORS: Array[Color] = [Color("ff4fa3"), Color("9b5cff"), Color("00e5ff")]
 ## The ring around a rival's circle.
@@ -1598,7 +1603,7 @@ func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> vo
 
 
 ## The marks of the hexes, each {"id": region id, "center": its center on canvas}. Every
-## circle goes into one art and the numbers follow in one run, so the renderer gets a few
+## circle goes into one art, then all outlines and all numbers follow, so the renderer gets a few
 ## calls and not a few for each hex.
 func _draw_marks(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
 	var font := get_theme_default_font()
@@ -1608,8 +1613,11 @@ func _draw_marks(canvas: CanvasItem, hexes: Array[Dictionary]) -> void:
 	for hex: Dictionary in hexes:
 		_add_circles(circles, hex["id"], hex["center"])
 	circles.draw_on(canvas)
-	for hex: Dictionary in hexes:
-		_draw_numbers(canvas, hex["id"], hex["center"], font)
+	var numbers := _numbers_on(hexes)
+	for number: Dictionary in numbers:
+		draw_number_outline(canvas, font, number["center"], number["text"], NUMBER_SIZE)
+	for number: Dictionary in numbers:
+		draw_number(canvas, font, number["center"], number["text"], NUMBER_SIZE)
 	# Over the circles, so a full population cannot hide where a fight happened.
 	for hex: Dictionary in hexes:
 		if fought.has(hex["id"]):
@@ -1820,16 +1828,20 @@ func _add_circles(circles: HexArt, region_id: int, center: Vector2) -> void:
 		)
 
 
-## The numbers in the circles of _add_circles().
-func _draw_numbers(canvas: CanvasItem, region_id: int, center: Vector2, font: Font) -> void:
-	var population := _drawn_population(region_id)
-	if rivals.has(region_id):
-		var size_of: int = rivals[region_id]["size"]
-		var spot := center - _species_shift(region_id)
-		_draw_text(canvas, font, spot, short_number(size_of), NUMBER_SIZE)
-	if population >= 0.5:
-		var spot := center + _species_shift(region_id)
-		_draw_text(canvas, font, spot, short_number(roundi(population)), NUMBER_SIZE)
+## The numbers in the circles of _add_circles(), each {"text", "center"}.
+func _numbers_on(hexes: Array[Dictionary]) -> Array[Dictionary]:
+	var numbers: Array[Dictionary] = []
+	for hex: Dictionary in hexes:
+		var region_id: int = hex["id"]
+		var center: Vector2 = hex["center"]
+		var shift := _species_shift(region_id)
+		if rivals.has(region_id):
+			var size_of: int = rivals[region_id]["size"]
+			numbers.append({"text": short_number(size_of), "center": center - shift})
+		var population := _drawn_population(region_id)
+		if population >= 0.5:
+			numbers.append({"text": short_number(roundi(population)), "center": center + shift})
+	return numbers
 
 
 ## Whether the species and a rival both live in the region, as drawn now.
@@ -1875,12 +1887,33 @@ static func short_number(number: int) -> String:
 
 
 ## The text centered on the spot, in NUMBER_COLOR.
-static func _draw_text(
+static func draw_number(
 	canvas: CanvasItem, font: Font, center: Vector2, text: String, font_size: int
 ) -> void:
-	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var baseline := center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
+	var baseline := _baseline(font, center, text, font_size)
 	canvas.draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, NUMBER_COLOR)
+
+
+## The outline of draw_number() with the same arguments. Draw it first.
+static func draw_number_outline(
+	canvas: CanvasItem, font: Font, center: Vector2, text: String, font_size: int
+) -> void:
+	canvas.draw_string_outline(
+		font,
+		_baseline(font, center, text, font_size),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		font_size,
+		roundi(font_size * NUMBER_OUTLINE),
+		NUMBER_OUTLINE_COLOR
+	)
+
+
+## Where the text starts so that it stands centered on the spot.
+static func _baseline(font: Font, center: Vector2, text: String, font_size: int) -> Vector2:
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	return center + Vector2(-text_size.x / 2.0, text_size.y / 4.0)
 
 
 ## A mark colour in the planet's own palette: the badge and ring constants are written
