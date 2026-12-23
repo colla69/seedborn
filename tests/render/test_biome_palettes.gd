@@ -53,7 +53,7 @@ func test_the_board_hands_the_shader_every_palette() -> void:
 	map.regions.append({"id": 0, "biome": "plains"})
 	var board: Control = HexBoard.new()
 	board.setup(map, 42)
-	var fills: Control = board.get_child(0)
+	var fills: Node2D = board.get_child(0)
 	var tones: PackedColorArray = fills.material.get_shader_parameter("palettes")
 	assert_eq(tones.size(), SHADER_TONES)
 	var slots := BiomePalettes.MAX_TONES

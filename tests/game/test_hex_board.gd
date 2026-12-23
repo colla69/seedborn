@@ -198,13 +198,13 @@ func test_the_texture_pattern_stays_on_its_hex_when_zooming() -> void:
 	board.free()
 
 
-## Where the biome shader lays out the pattern for a point on the board.
+## Where the biome shader lays out the pattern for a point on the board: the fills draw
+## in hex radii around the anchor.
 func _pattern_position(board: Control, point: Vector2) -> Vector2:
-	var fills: Control = board.get_child(0)
+	var fills: Node2D = board.get_child(0)
 	var tiles: ShaderMaterial = fills.material
-	var offset: Vector2 = tiles.get_shader_parameter("view_offset")
-	var radius: float = tiles.get_shader_parameter("zoom_radius")
-	return (point + offset) / radius
+	var anchor: Vector2 = tiles.get_shader_parameter("anchor")
+	return fills.transform.affine_inverse() * point + anchor
 
 
 ## The detail fades in with the zoom, over the band around DETAIL_RADIUS, with no step.
@@ -224,7 +224,7 @@ func test_the_detail_fades_in_over_a_band_of_zoom() -> void:
 		var alpha: float = board.detail_alpha()
 		assert_true(alpha > last and alpha < 1.0, "inside the band it grows: %f" % alpha)
 		last = alpha
-	var fills: Control = board.get_child(0)
+	var fills: Node2D = board.get_child(0)
 	assert_true(fills.material != null, "inside the band the texture shows in part")
 	var texture: float = fills.material.get_shader_parameter("detail")
 	assert_eq(texture, last, "as strong as the detail")

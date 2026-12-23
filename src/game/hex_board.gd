@@ -8,7 +8,9 @@
 ## The player pinches to zoom and drags to pan. The map wraps east to west, and past a pole
 ## it goes on down the far side of the planet, drawn upside down (flipped). Far out, the
 ## board draws only biome colours, dots for the species and the rivals, and event marks.
-## Only the hexes on the board, and a margin, are drawn.
+## The land, the fills and the far dots are drawn once in hex radii around an anchor, over
+## the board and a margin, and a pan or a zoom only moves and scales them. The marks keep
+## their sizes in px: a pan moves them, and a zoom step draws them again. See _cover().
 ##
 ##   board.setup(game.region_map, game.world_seed, game.planet)
 ##   board.show_populations(game.populations, true)
@@ -252,6 +254,12 @@ const DETAIL_RADIUS := 28.0
 const DETAIL_BAND := 0.2
 ## The compass button's gap to the board's top right corner, in px.
 const COMPASS_GAP := 8.0
+## The drawn hexes cover the board and this share of its size on each side, so a short pan
+## draws nothing.
+const COVER_MARGIN := 0.25
+## Zoomed in so far that the drawn hexes cover more than this many times the area a new
+## cover would, they are drawn again, fewer of them.
+const COVER_MAX_AREA := 4.0
 
 ## From 0 to 1, how far the drawing has moved from the old populations to the new ones.
 var blend: float = 1.0:
@@ -259,7 +267,7 @@ var blend: float = 1.0:
 		blend = value
 		_redraw_marks()
 		if detail_alpha() < 1.0:
-			queue_redraw()
+			_dots.queue_redraw()
 var selected: int = -1
 ## The hex the species heads for, or GameState.NO_REGION.
 var heading: int = GameState.NO_REGION
@@ -321,17 +329,19 @@ var _palettes: Dictionary = {}
 ## Region id → its HexArt, built in hex radii so a zoom or a pan only draws it: see _art_of().
 var _art: Dictionary = {}
 ## The hex fills, drawn behind the board with the biome shader, so the board's overlays,
-## lines and marks stay above the texture.
-var _fills := Control.new()
+## lines and marks stay above the texture. In hex radii around _anchor.
+var _fills := Node2D.new()
+## The far map's dots and event marks, in hex radii around _anchor, at 1 - detail_alpha().
+var _dots := Node2D.new()
 ## The selected hex, lifted above the board in three layers: _lifted draws the shadow,
-## its child _lifted_fill the biome fill with the shader, and its child _lifted_marks the
-## hex's marks. The shadow and the marks get no shader, which would put a biome's pattern
-## on them.
-var _lifted := Control.new()
-var _lifted_fill := Control.new()
-var _lifted_marks := Control.new()
+## its child _lifted_fill the biome fill with the shader, in hex radii, and its child
+## _lifted_marks the hex's marks. The shadow and the marks get no shader, which would put
+## a biome's pattern on them.
+var _lifted := Node2D.new()
+var _lifted_fill := Node2D.new()
+var _lifted_marks := Node2D.new()
 ## The lifted hex's spark, above _lifted_marks, so the pulse redraws only the spark.
-var _lifted_sparks := Control.new()
+var _lifted_sparks := Node2D.new()
 ## warned, struck and closed as sets, region id → true, for the look-ups while drawing.
 var _warned_set: Dictionary = {}
 var _struck_set: Dictionary = {}
@@ -348,12 +358,25 @@ var _pulse_time: float = 0.0
 var _view := Vector2.ZERO
 ## A hex focus() could not center yet, since the board had no size: it does on resize.
 var _pending_focus: int = -1
-## Edges, props, tints, and the warning and heading outlines, over the far map's dots, at
-## detail_alpha(). Its children draw what changes often: _marks the fight outlines,
+## The point of the plane, in hex radii, that every layer is drawn around: the board's
+## center when _cover() last ran. A wrap of _view.x moves it by the map's width too.
+var _anchor := Vector2.ZERO
+## The part of the plane, around _anchor, that the drawn hexes cover.
+var _covered := Rect2()
+## Each hex drawn around _anchor: {"id": region id, "at": its center less _anchor, "turn":
+## its SIDE_TURNS index}.
+var _drawn: Array[Dictionary] = []
+## The zoom the marks were drawn at: they keep their sizes in px, so a zoom step draws them
+## again.
+var _marks_zoom: float = 0.0
+## The tints, and the warning and heading outlines, over the far map's dots, at
+## detail_alpha(), in px around _anchor. Its children: behind it _land, the borders and
+## props in hex radii, and over it what changes often, _marks the fight outlines,
 ## predators, populations, fight icons and shrink marks, and above it _sparks the sparks.
-var _detail := Control.new()
-var _marks := Control.new()
-var _sparks := Control.new()
+var _detail := Node2D.new()
+var _land := Node2D.new()
+var _marks := Node2D.new()
+var _sparks := Node2D.new()
 var _gestures := MapGestures.new()
 var _compass: Button = CompassButton.new()
 var _find_species: Button = FindSpeciesButton.new()
@@ -366,23 +389,20 @@ var _tile_material := ShaderMaterial.new()
 
 func _init() -> void:
 	_fills.show_behind_parent = true
-	_fills.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fills.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_tile_material.shader = BIOME_TILES
 	_fills.material = _tile_material
 	_fills.draw.connect(_draw_fills)
 	add_child(_fills)
+	_dots.draw.connect(_draw_dots)
+	add_child(_dots)
+	_land.show_behind_parent = true
+	_land.draw.connect(_draw_land)
 	_detail.draw.connect(_draw_detail)
 	_marks.draw.connect(_draw_marks_layer)
 	_sparks.draw.connect(_draw_sparks)
+	_detail.add_child(_land)
 	_detail.add_child(_marks)
 	_detail.add_child(_sparks)
-	var layers: Array[Control] = [
-		_detail, _marks, _sparks, _lifted, _lifted_fill, _lifted_marks, _lifted_sparks
-	]
-	for layer: Control in layers:
-		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_lifted_fill.material = _tile_material
 	_lifted.draw.connect(_draw_lift_shadow)
 	_lifted_fill.draw.connect(_draw_lifted_fill)
@@ -434,6 +454,8 @@ func setup(region_map: RefCounted, world_seed: int, planet: RefCounted = null) -
 		"palettes", BiomePalettes.shader_tones(BIOME_COLORS.keys(), palettes)
 	)
 	_redraw()
+	_place_layers()
+	_show_detail()
 
 
 ## Centers the hex on the board, at the zoom and turn it has now: its copy nearest the
@@ -619,7 +641,7 @@ func show_populations(populations: Dictionary, animate: bool) -> void:
 func show_selection(selected_id: int) -> void:
 	var newly := selected_id >= 0 and selected_id != selected
 	selected = selected_id
-	_redraw()
+	_redraw_lifted()
 	if not newly:
 		return
 	if _lift_tween != null:
@@ -664,7 +686,7 @@ func show_events(warned_ids: Array[int], struck_ids: Array[int]) -> void:
 	struck = struck_ids.duplicate()
 	_warned_set = _as_set(warned)
 	_struck_set = _as_set(struck)
-	queue_redraw()
+	_dots.queue_redraw()
 	_redraw_detail()
 
 
@@ -694,7 +716,7 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	if shown == rivals:
 		return
 	rivals = shown
-	queue_redraw()
+	_dots.queue_redraw()
 	_redraw_marks()
 
 
@@ -820,7 +842,12 @@ func region_at(point: Vector2) -> int:
 ## The hex's center on the board: of the copy nearest the board's center, which may lie
 ## off the board.
 func center_of(region_id: int) -> Vector2:
-	return _to_board(MapPlane.nearest_copy(MapPlane.hex_center(region_id), view_center()))
+	return _to_board(_nearest_copy(region_id))
+
+
+## The hex's copy nearest the board's center, on the plane.
+func _nearest_copy(region_id: int) -> Vector2:
+	return MapPlane.nearest_copy(MapPlane.hex_center(region_id), view_center())
 
 
 ## A point on the board to a point of the plane, in hex radii.
@@ -839,20 +866,93 @@ func _center_on(plane_point: Vector2) -> void:
 	_view_changed()
 
 
-## The plane repeats every map width east and west, so the view stays in one.
+## The plane repeats every map width east and west, so the view stays in one, and the
+## anchor moves with it: the wrap draws nothing. The layers are drawn again only when they
+## no longer fit the board (see _cover_fits()), and those in px on a zoom step.
 func _view_changed() -> void:
-	_view.x = fposmod(_view.x, MapPlane.map_width())
+	var wrapped := fposmod(_view.x, MapPlane.map_width())
+	if wrapped != _view.x:
+		_anchor.x += wrapped - _view.x
+		_view.x = wrapped
+		_tiles().set_shader_parameter("anchor", _anchor)
 	_compass.north_up = not is_flipped()
-	_tiles().set_shader_parameter("view_offset", _view * zoom_radius - Vector2(size.x / 2.0, 0))
-	_tiles().set_shader_parameter("zoom_radius", zoom_radius)
+	if not _cover_fits():
+		_redraw()
+	elif zoom_radius != _marks_zoom:
+		_redraw_at_zoom()
+	_place_layers()
+	_show_detail()
+
+
+## Whether the drawn hexes still cover the board, and no more than COVER_MAX_AREA times
+## what a new cover would.
+func _cover_fits() -> bool:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return true
+	var board := Rect2(_to_plane(Vector2.ZERO) - _anchor, size / zoom_radius)
+	var needed := _cover_span()
+	var small_enough := _covered.get_area() <= COVER_MAX_AREA * needed.x * needed.y
+	return small_enough and _covered.encloses(board)
+
+
+## The size, in hex radii, of the board with COVER_MARGIN of it on each side.
+func _cover_span() -> Vector2:
+	return size * (1.0 + 2.0 * COVER_MARGIN) / zoom_radius
+
+
+## Anchors the layers at the board's center, and picks the hexes that cover the board and
+## COVER_MARGIN of its size on each side: each one that reaches into that area, even in part.
+func _cover() -> void:
+	_anchor = view_center()
+	_tiles().set_shader_parameter("anchor", _anchor)
+	_drawn = []
+	_covered = Rect2()
+	if _regions.is_empty() or size.x <= 0.0 or size.y <= 0.0:
+		return
+	var span := _cover_span()
+	_covered = Rect2(-span / 2.0, span)
+	var reach := Vector2(MapPlane.SQRT3 / 2.0, 1.0)
+	var area := Rect2(_anchor + _covered.position - reach, span + reach * 2.0)
+	for hex: Dictionary in MapPlane.hexes_in(area):
+		var center: Vector2 = hex["center"]
+		var turn := posmod(MapPlane.sheet_of(center.y), 2)
+		_drawn.append({"id": hex["id"], "at": center - _anchor, "turn": turn})
+
+
+## Each hex drawn now, as visible_hexes() gives them: {"id": region id, "center": its
+## center on the board}. They cover the board and a margin: see _cover().
+func drawn_hexes() -> Array[Dictionary]:
+	var origin := _to_board(_anchor)
+	var hexes: Array[Dictionary] = []
+	for hex: Dictionary in _drawn:
+		var at: Vector2 = hex["at"]
+		hexes.append({"id": hex["id"], "center": origin + at * zoom_radius})
+	return hexes
+
+
+## Moves the layers with the view, and scales those in hex radii by zoom_radius.
+func _place_layers() -> void:
+	var origin := _to_board(_anchor)
+	var moved: Array[Node2D] = [_fills, _dots, _detail, _lifted]
+	for layer: Node2D in moved:
+		layer.position = origin
+	var scaled: Array[Node2D] = [_fills, _dots, _land, _lifted_fill]
+	for layer: Node2D in scaled:
+		layer.scale = Vector2.ONE * zoom_radius
+
+
+## Fades the detail in over the far dots. A layer whose alpha is 0 hides and draws nothing.
+func _show_detail() -> void:
 	var detail := detail_alpha()
 	_tiles().set_shader_parameter("detail", detail)
 	_detail.modulate.a = detail
+	_detail.visible = detail > 0.0
+	_dots.modulate.a = 1.0 - detail
+	_dots.visible = detail < 1.0
 	var tiles := _tiles() if detail > 0.0 else null
-	_fills.material = tiles
-	_lifted_fill.material = tiles
-	_fills.queue_redraw()
-	_redraw()
+	if _fills.material != tiles:
+		_fills.material = tiles
+		_lifted_fill.material = tiles
 
 
 ## The biome shader, which draws the textures. Far out the fills go without it.
@@ -912,39 +1012,51 @@ func _tap(at: Vector2) -> void:
 		region_tapped.emit(region_id)
 
 
-## The far map's dots and event marks, faded out as the detail fades in.
-func _draw() -> void:
-	var far := 1.0 - detail_alpha()
-	if far <= 0.0:
+## The far map's dots and event marks, in hex radii.
+func _draw_dots() -> void:
+	for hex: Dictionary in _drawn:
+		_draw_far(_dots, hex["id"], hex["at"], 1.0)
+
+
+## The borders and props, in hex radii. Every border first: a border reaches into the hex
+## across, and at the map's seam that hex comes earlier in the list, so its props would end
+## up under the border.
+func _draw_land() -> void:
+	if detail_alpha() <= 0.0:
 		return
-	var radius := _radius()
-	for hex: Dictionary in visible_hexes():
-		_draw_far(self, hex["id"], hex["center"], radius, far)
+	for hex: Dictionary in _drawn:
+		_land.draw_set_transform(hex["at"])
+		_border_art(hex["id"], hex["turn"]).draw_on(_land)
+	for hex: Dictionary in _drawn:
+		_land.draw_set_transform(hex["at"])
+		_props_art(hex["id"]).draw_on(_land)
+	_land.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_detail() -> void:
 	if detail_alpha() <= 0.0:
 		return
 	var radius := _radius()
-	var hexes := visible_hexes()
-	# Every border first: a border reaches into the hex across, and at the map's seam that
-	# hex comes earlier in the list, so its marks would end up under the border.
-	for hex: Dictionary in hexes:
-		var center: Vector2 = hex["center"]
-		_detail.draw_set_transform(center, 0.0, Vector2.ONE * radius)
-		_border_art(hex["id"], _turn_index(center)).draw_on(_detail)
-	for hex: Dictionary in hexes:
+	for hex: Dictionary in _drawn:
 		var id: int = hex["id"]
-		var center: Vector2 = hex["center"]
-		_detail.draw_set_transform(center, 0.0, Vector2.ONE * radius)
-		_props_art(id).draw_on(_detail)
-		# The marks place themselves around center_of(id), the copy nearest the board's
-		# center; the shift moves them onto this copy.
+		if not _has_tint_or_outline(id):
+			continue
 		var home := center_of(id)
-		_detail.draw_set_transform(center - home)
+		_detail.draw_set_transform(_shift_onto(hex, home))
 		_draw_tints(_detail, id, MapPlane.corners(home, radius))
 		_draw_outlines(_detail, id, radius)
 	_detail.draw_set_transform(Vector2.ZERO)
+
+
+func _has_tint_or_outline(id: int) -> bool:
+	return _closed_set.has(id) or _struck_set.has(id) or _warned_set.has(id) or id == heading
+
+
+## The marks place themselves around home, center_of() the hex: the copy nearest the
+## board's center. The shift moves them onto the drawn hex, in px around _anchor.
+func _shift_onto(hex: Dictionary, home: Vector2) -> Vector2:
+	var at: Vector2 = hex["at"]
+	return at * _radius() - home
 
 
 func _draw_marks_layer() -> void:
@@ -952,9 +1064,9 @@ func _draw_marks_layer() -> void:
 		return
 	var radius := _radius()
 	var font := get_theme_default_font()
-	for hex: Dictionary in visible_hexes():
+	for hex: Dictionary in _drawn:
 		var id: int = hex["id"]
-		_marks.draw_set_transform(hex["center"] - center_of(id))
+		_marks.draw_set_transform(_shift_onto(hex, center_of(id)))
 		_draw_fight_glow(_marks, id, radius)
 		_draw_marks(_marks, id, radius, font)
 	_marks.draw_set_transform(Vector2.ZERO)
@@ -964,10 +1076,10 @@ func _draw_sparks() -> void:
 	if detail_alpha() <= 0.0 or sparks.is_empty():
 		return
 	var glow := _spark_glow()
-	for hex: Dictionary in visible_hexes():
+	for hex: Dictionary in _drawn:
 		var id: int = hex["id"]
 		if sparks.has(id):
-			_sparks.draw_set_transform(hex["center"] - center_of(id))
+			_sparks.draw_set_transform(_shift_onto(hex, center_of(id)))
 			draw_spark(_sparks, spark_rect(id), glow)
 	_sparks.draw_set_transform(Vector2.ZERO)
 
@@ -1085,27 +1197,23 @@ func _leave(id: int, side: int, center: Vector2, points: Array[Vector2], other: 
 
 
 ## A hex far out: an event's tint or outline, a white dot where the species lives and a
-## dot in the rival's color where a rival lives, side by side when both do. All at alpha.
-func _draw_far(
-	canvas: CanvasItem, id: int, center: Vector2, radius: float, alpha: float = 1.0
-) -> void:
-	var fade := Color(1, 1, 1, alpha)
+## dot in the rival's color where a rival lives, side by side when both do. The far zoom's
+## hexes are wide enough that the warning outline stays over a pixel wide.
+func _draw_far(canvas: CanvasItem, id: int, center: Vector2, radius: float) -> void:
 	if _struck_set.has(id):
-		canvas.draw_colored_polygon(
-			MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR * fade
-		)
+		canvas.draw_colored_polygon(MapPlane.corners(center, radius).slice(0, 6), STRUCK_COLOR)
 	if _warned_set.has(id):
-		var width := maxf(radius * 0.2, 1.0)
-		canvas.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR * fade, width)
+		var width := radius * 0.2
+		canvas.draw_polyline(MapPlane.corners(center, radius * 0.85), WARNING_COLOR, width)
 	var species := _drawn_population(id) >= 0.5
 	var shared := species and rivals.has(id)
 	var shift := Vector2(radius * SHARED_SHIFT, 0) if shared else Vector2.ZERO
 	var dot := radius * DOT_SIZE * (SHARED_SCALE * 1.4 if shared else 1.0)
 	if rivals.has(id):
 		var color: Color = rivals[id]["color"]
-		canvas.draw_circle(center + shift, dot, color * fade)
+		canvas.draw_circle(center + shift, dot, color)
 	if species:
-		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR * fade)
+		canvas.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
 
 
 func _draw_outlines(canvas: CanvasItem, id: int, radius: float) -> void:
@@ -1152,6 +1260,7 @@ func _draw_marks(canvas: CanvasItem, id: int, radius: float, font: Font) -> void
 
 
 func _draw_lift_shadow() -> void:
+	_lifted.draw_set_transform_matrix(_from_board())
 	var shadow := lift_shadow_color()
 	for shape: PackedVector2Array in lift_shadow_shapes():
 		_lifted.draw_colored_polygon(shape, shadow)
@@ -1179,17 +1288,23 @@ func lift_shadow_color() -> Color:
 	return Color(LIFT_SHADOW_COLOR, alpha)
 
 
-## The lifted hex's biome, as _draw_fills draws it, grown by lift_transform(). The shader
-## lays out the pattern before the transform, so the texture grows with the hex and stands
-## apart from neighbours of the same biome. It covers the hex, its outlines and its marks
-## on the board, so _draw_lifted_marks draws them again.
+## The lifted hex's biome, as _draw_fills draws it in hex radii, grown by lifted_scale().
+## The shader lays out the pattern before the transform, so the texture grows with the hex
+## and stands apart from neighbours of the same biome. It covers the hex, its outlines and
+## its marks on the board, so _draw_lifted_marks draws them again.
 func _draw_lifted_fill() -> void:
 	var id := lifted_region()
 	if id < 0:
 		return
-	_lifted_fill.draw_set_transform_matrix(lift_transform())
-	var shape := MapPlane.corners(center_of(id), _radius()).slice(0, 6)
-	_draw_fill(_lifted_fill, shape, _biomes.get(id, ""))
+	var at := _nearest_copy(id) - _anchor
+	var grow := lifted_scale()
+	_lifted_fill.draw_set_transform(at * (1.0 - grow), 0.0, Vector2.ONE * grow)
+	_draw_fill(_lifted_fill, MapPlane.corners(at, 1.0).slice(0, 6), _biomes.get(id, ""))
+
+
+## From the board to the layers drawn in px around _anchor.
+func _from_board() -> Transform2D:
+	return Transform2D(0.0, -_to_board(_anchor))
 
 
 ## The lifted hex's tints, edge, outlines and marks, grown with it. The edge goes all
@@ -1200,15 +1315,16 @@ func _draw_lifted_marks() -> void:
 		return
 	var radius := _radius()
 	var outline := MapPlane.corners(center_of(id), radius)
-	_lifted_marks.draw_set_transform_matrix(lift_transform())
+	var lifted := _from_board() * lift_transform()
+	_lifted_marks.draw_set_transform_matrix(lifted)
 	if not detailed():
 		_draw_far(_lifted_marks, id, center_of(id), radius)
 		_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 		return
 	var at_radius := Transform2D(0.0, Vector2.ONE * radius, 0.0, center_of(id))
-	_lifted_marks.draw_set_transform_matrix(lift_transform() * at_radius)
+	_lifted_marks.draw_set_transform_matrix(lifted * at_radius)
 	_props_art(id).draw_on(_lifted_marks)
-	_lifted_marks.draw_set_transform_matrix(lift_transform())
+	_lifted_marks.draw_set_transform_matrix(lifted)
 	_draw_tints(_lifted_marks, id, outline)
 	_lifted_marks.draw_polyline(outline, EDGE_COLOR, EDGE_WIDTH)
 	_draw_outlines(_lifted_marks, id, radius)
@@ -1221,13 +1337,23 @@ func _draw_lifted_spark() -> void:
 	var id := lifted_region()
 	if id < 0 or not detailed() or not sparks.has(id):
 		return
-	_lifted_sparks.draw_set_transform_matrix(lift_transform())
+	_lifted_sparks.draw_set_transform_matrix(_from_board() * lift_transform())
 	draw_spark(_lifted_sparks, spark_rect(id), _spark_glow())
 
 
-## Redraws every layer of the board and the lifted hex, which shows the board's marks too.
+## Covers the board anew (see _cover()) and redraws every layer of the board and the
+## lifted hex, which shows the board's marks too.
 func _redraw() -> void:
-	queue_redraw()
+	_cover()
+	_fills.queue_redraw()
+	_land.queue_redraw()
+	_dots.queue_redraw()
+	_redraw_at_zoom()
+
+
+## The layers whose sizes are in px: the tints, outlines, marks, sparks and the lifted hex.
+func _redraw_at_zoom() -> void:
+	_marks_zoom = zoom_radius
 	_redraw_detail()
 	_redraw_marks()
 	_redraw_sparks()
@@ -1260,9 +1386,8 @@ func _redraw_lifted() -> void:
 ## Each fill carries its biome's index in BIOME_COLORS as UV.x, which picks its pattern
 ## in the shader.
 func _draw_fills() -> void:
-	var radius := _radius()
-	for hex: Dictionary in visible_hexes():
-		var shape := MapPlane.corners(hex["center"], radius).slice(0, 6)
+	for hex: Dictionary in _drawn:
+		var shape := MapPlane.corners(hex["at"], 1.0).slice(0, 6)
 		_draw_fill(_fills, shape, _biomes.get(hex["id"], ""))
 
 
