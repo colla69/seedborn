@@ -2,6 +2,8 @@ extends "res://tests/test_case.gd"
 
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreaturePainter := preload("res://src/render/creature_painter.gd")
+const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
+const CreatureShapes := preload("res://src/render/creature_shapes.gd")
 const SenseParts := preload("res://src/render/creature_sense_parts.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 
@@ -32,6 +34,9 @@ const SENSE_PARTS: Array[String] = [
 	"pressure_lines",
 	"tremor_pads",
 ]
+## The least area, in the painter's units, that a part draws at Tier 1, so the first
+## Senses trait shows at first glance.
+const MIN_TIER_ONE_AREA := 300.0
 const TRAITS_PATH := "res://data/traits.json"
 const WORDS_PATH := "res://data/trait_words.json"
 
@@ -67,6 +72,25 @@ func test_every_part_draws_inside_the_view_on_every_plan_and_drop() -> void:
 						func(point: Vector2) -> bool: return not FRAME.has_point(point)
 					)
 					assert_eq(outside, [], label)
+
+
+## Measures the drawer alone, not a whole creature, so nothing else can move the number.
+func test_every_part_draws_enough_at_tier_one() -> void:
+	var palette := CreaturePalettes.of(BODY["material"])
+	var drawers := SenseParts.drawers()
+	for plan: String in CreatureForm.PLANS:
+		for is_drop: bool in [false, true]:
+			var form := _form([], plan, is_drop, 0)
+			var painter: RefCounted = CreaturePainter.new(form)
+			var places := CreaturePainter.places_of(form)
+			for part: String in SENSE_PARTS:
+				var behind: RefCounted = CreatureShapes.new()
+				var front: RefCounted = CreatureShapes.new()
+				var drawer: Callable = drawers[part]
+				drawer.call(painter, behind, front, places, palette, _sense(part, 1))
+				var area := _drawn_area(behind) + _drawn_area(front)
+				var label := "%s %s %s: %.0f" % [part, plan, "drop" if is_drop else "body", area]
+				assert_true(area >= MIN_TIER_ONE_AREA, label)
 
 
 func test_tier_one_and_tier_five_differ() -> void:
@@ -190,6 +214,21 @@ func _sense(part: String, tier: int) -> Dictionary:
 		"part": part,
 		"material": "frost"
 	}
+
+
+## The sum over the triangles of their area times their mean alpha.
+func _drawn_area(shapes: RefCounted) -> float:
+	var points: PackedVector2Array = shapes.points
+	var colors: PackedColorArray = shapes.colors
+	var indices: PackedInt32Array = shapes.indices
+	var total := 0.0
+	for i: int in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		var alpha := (colors[a].a + colors[b].a + colors[c].a) / 3.0
+		total += absf((points[b] - points[a]).cross(points[c] - points[a])) / 2.0 * alpha
+	return total
 
 
 func _json(path: String) -> Variant:
