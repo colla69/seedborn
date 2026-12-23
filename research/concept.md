@@ -304,7 +304,8 @@ map at all.
   the Plains, the largest land biome.
 - The map zooms with a pinch. Far out it shows only biome colours and where the species
   lives; closer in, textures, numbers and marks as before; closest, later, chapter 2's
-  towns. Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
+  towns. The predator badges show their numbers only close in, where the number fits in
+  the badge; farther out the badge stays without it (decided 23 Dec 2026). Close in, hexes are bigger than they were on the 30-hex map. Only the hexes on
   screen are drawn. Zoomed out all the way, the map turns into the 3D globe, which the
   player can spin; pinching in lands on the map where the globe was turned to.
 - **Zooming is continuous** (decided 13 Dec 2026, after the owner found it chunky and
