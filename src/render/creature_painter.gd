@@ -237,6 +237,9 @@ const DROPS := {
 	"floating": {"rx": 46.0, "ry": 46.0, "lobes": 0, "amp": 0.0, "turn": 0.0, "lift": 40.0},
 }
 const DROP_SHADE := 50.0
+## The places on a drop: how many on its flank and the size of its eye.
+const DROP_FLANKS := 5
+const DROP_EYE := 13.0
 const DROP_POINTS := 90
 ## The ground: a hex seen from the side, the sketch's ground().
 const GROUND := {"land_y": 256.0, "water_y": 262.0, "rx": 140.0, "ry": 27.0, "side": 13.0}
@@ -265,6 +268,11 @@ class Picture:
 		return found
 
 
+## The outline of the trunk and its length, once the bare body is drawn: parts keep their
+## patterns inside it and size their hints by it.
+var trunk := PackedVector2Array()
+var body_length := WIDTH
+
 var _form: RefCounted
 var _plan: Dictionary
 var _thickness: float
@@ -273,6 +281,9 @@ var _drop_palette: Dictionary
 var _marks := SeedRng.new(SeedRng.derive(MARK_SEED, "creature_marks"))
 var _axis_from := Vector2.ZERO
 var _axis_to := Vector2.ZERO
+## The Metabolism part that leads, and how thick it makes the trunk (x) and the legs (y).
+var _lead: Dictionary
+var _build := Vector2.ONE
 
 
 func _init(form: RefCounted) -> void:
@@ -284,6 +295,8 @@ func _init(form: RefCounted) -> void:
 	var gradient: Array = _plan["range"]
 	_axis_from = at(Vector2(150, gradient[0]))
 	_axis_to = at(Vector2(185, gradient[1]))
+	_lead = MetabolismParts.leading(form.parts)
+	_build = MetabolismParts.build_of(_lead)
 
 
 static func paint(form: RefCounted) -> Picture:
@@ -331,6 +344,11 @@ func paint_part(
 	_rim(shapes, outline, tones[2])
 
 
+## True when the form holds a part with one of part_ids.
+func holds_any(part_ids: Array[String]) -> bool:
+	return _form.parts.any(func(part: Dictionary) -> bool: return part_ids.has(part["part"]))
+
+
 func _picture() -> Picture:
 	var picture := Picture.new()
 	_ground(picture.ground)
@@ -338,7 +356,7 @@ func _picture() -> Picture:
 		_drop(picture)
 	else:
 		_bare_body(picture)
-		_parts(picture)
+	_parts(picture)
 	return picture
 
 
@@ -346,10 +364,18 @@ func _bare_body(picture: Picture) -> void:
 	var skin := _skin()
 	var outline: PackedVector2Array
 	if _plan.has("spine"):
-		outline = tube(_plan["spine"])
+		var knots: Array = []
+		for knot: Array in _plan["spine"]:
+			knots.append([knot[0], knot[1], float(knot[2]) * _build.x])
+		outline = tube(knots)
 	else:
 		var shape: Array = _plan["dome"]
-		outline = dome(shape[0], shape[1], shape[2], shape[3])
+		outline = dome(shape[0], shape[1], shape[2], float(shape[3]) * _build.x)
+	trunk = outline
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for point: Vector2 in outline:
+		bounds = bounds.expand(point)
+	body_length = bounds.size.x
 	var box: Array = _plan["box"]
 	var corner := at(Vector2(box[0], box[1]))
 	var far_corner := at(Vector2(box[0] + box[2], box[1] + box[3]))
@@ -368,28 +394,72 @@ func _bare_body(picture: Picture) -> void:
 
 
 ## Each part whose drawer is known draws itself in its own tones, leaned toward the skin.
+## Of the Metabolism parts only the leading one draws in full; each other one is a hint.
+## A drop draws no Metabolism part: its lead changes only the core.
 func _parts(picture: Picture) -> void:
 	var skin := _skin()
 	var places := _places()
 	var behind: RefCounted = CreatureShapes.new()
 	var front: RefCounted = CreatureShapes.new()
-	for part: Dictionary in _form.parts:
+	for drawn: Dictionary in _drawn_parts():
+		var part := drawn
+		if part["kind"] == MetabolismParts.KIND:
+			if _form.is_drop or part["part"] != _lead.get("part", ""):
+				continue
+			# The lead keeps the trait unlocked last at a tie, which may not be the one drawn.
+			part = _lead
 		var drawer: Callable = _drawers(part["kind"]).get(part["part"], Callable())
 		if not drawer.is_valid():
 			continue
-		var own := CreaturePalettes.of(part["material"])
-		var palette := skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
-		drawer.call(self, behind, front, places, palette, part)
+		drawer.call(self, behind, front, places, _palette_of(part, skin), part)
+	var at_place := {}
+	var hints: Array[Dictionary] = []
+	if not _form.is_drop:
+		hints = MetabolismParts.hinted(_form.parts, _lead)
+	for hinted: Dictionary in hints:
+		var place := MetabolismParts.hint_place(hinted)
+		var index: int = at_place.get(place, 0)
+		at_place[place] = index + 1
+		MetabolismParts.hint(self, front, places, _palette_of(hinted, skin), hinted, index)
 	behind.add_shapes(picture.body)
 	picture.body = behind
 	picture.front.add_shapes(front)
+
+
+func _palette_of(part: Dictionary, skin: Dictionary) -> Dictionary:
+	var own := CreaturePalettes.of(part["material"])
+	return skin if own.is_empty() else CreaturePalettes.mixed(own, skin, PART_MIX)
+
+
+## The parts to draw, in unlock order: no fusion, and of a part held twice only the one
+## with the higher tier. Each eye part gets "eye_rank": 0 for the highest tier, which
+## takes the eyes, 1 and up for the others, which each add a small pair beside them.
+func _drawn_parts() -> Array[Dictionary]:
+	var best := {}
+	for part: Dictionary in _form.parts:
+		if part["fusion"]:
+			continue
+		var held: Dictionary = best.get(part["part"], {})
+		if held.is_empty() or part["tier"] > held["tier"]:
+			best[part["part"]] = part
+	var drawn: Array[Dictionary] = []
+	for part: Dictionary in _form.parts:
+		if is_same(best.get(part["part"]), part):
+			drawn.append(part.duplicate())
+	var eyes := drawn.filter(
+		func(part: Dictionary) -> bool: return SenseParts.EYE_PARTS.has(part["part"])
+	)
+	eyes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["tier"] > b["tier"])
+	for rank: int in eyes.size():
+		eyes[rank]["eye_rank"] = rank
+	return drawn
 
 
 func _drop(picture: Picture) -> void:
 	var shape: Dictionary = DROPS[_form.drop]
 	var rx: float = shape["rx"] * _length
 	var ry: float = shape["ry"] * _thickness
-	var centre := Vector2(CENTRE_X, GROUND_Y + 4.0 - ry * 0.8 - float(shape["lift"]))
+	var centre := _drop_centre()
 	var tones := _drop_palette
 	var outline := _drop_ring(centre, rx, ry, shape, 1.0)
 	var inner := _drop_ring(centre, rx, ry, shape, 0.6)
@@ -410,6 +480,8 @@ func _drop(picture: Picture) -> void:
 	picture.core.add_disc(centre, core * 0.5, Color(glow, 0.7), Color(glow, 0.0))
 	picture.core.add_disc(centre, core * 0.24, glow, glow)
 	picture.core.add_disc(centre, core * 0.13, Color("fffdf0"), Color("fffdf0"))
+	if not _lead.is_empty():
+		MetabolismParts.change_core(picture.core, centre, core, _palette_of(_lead, tones), _lead)
 	var shine := _curve(
 		centre + Vector2(-rx * 0.62, -ry * 0.3),
 		centre + Vector2(-rx * 0.5, -ry * 0.62),
@@ -526,6 +598,12 @@ func _hex(y: float) -> PackedVector2Array:
 
 
 func _places() -> Dictionary:
+	var found := _drop_places() if _form.is_drop else _plan_places()
+	found["eyes"] = _eye_places(found["eyes"])
+	return found
+
+
+func _plan_places() -> Dictionary:
 	var found := {}
 	for name: String in PLACES:
 		var spots: Array[Dictionary] = []
@@ -535,15 +613,55 @@ func _places() -> Dictionary:
 				. append(
 					{
 						"at": at(Vector2(spot[0], spot[1])),
-						"size": float(spot[2]) * _thickness,
+						"size": float(spot[2]) * _thickness * (_build.y if name == "legs" else 1.0),
 						"dir": float(spot[3]),
 						"far": int(spot[4]) == 1,
 					}
 				)
 			)
 		found[name] = spots
-	found["eyes"] = _eye_places(found["eyes"])
 	return found
+
+
+## The places on the drop, which has no head: the eye where the sketch's drop has it, the
+## head parts on its top front, the flanks along its lower side and the legs under it.
+func _drop_places() -> Dictionary:
+	var shape: Dictionary = DROPS[_form.drop]
+	var rx: float = shape["rx"] * _length
+	var ry: float = shape["ry"] * _thickness
+	var centre := _drop_centre()
+	var bottom := centre.y + ry * 0.8
+	var flanks: Array[Dictionary] = []
+	for i: int in DROP_FLANKS:
+		var angle := PI * (0.85 - 0.7 * i / (DROP_FLANKS - 1.0))
+		flanks.append(_spot(_drop_point(centre, rx, ry, shape, angle, 0.72), 6.0, 0.0, false))
+	var legs: Array[Dictionary] = []
+	for side: float in [-0.45, 0.45, -0.2, 0.2]:
+		legs.append(_spot(Vector2(centre.x + rx * side, bottom), 8.0, PI / 2, absf(side) < 0.3))
+	var head := minf(rx, ry) * 0.5
+	var eyes: Array[Dictionary] = [
+		_spot(centre + Vector2(rx * 0.5, -ry * 0.22), DROP_EYE, 0.0, false)
+	]
+	return {
+		"legs": legs,
+		"back": [_spot(centre - Vector2(0, ry), rx * 0.6, -PI / 2, false)],
+		"tail": [_spot(centre - Vector2(rx, 0), 6.0, PI, false)],
+		"flanks": flanks,
+		"head": [_spot(centre + Vector2(rx * 0.3, -ry * 0.55), head, -0.9, false)],
+		"eyes": eyes,
+		"belly": [_spot(Vector2(centre.x, bottom - ry * 0.1), rx * 0.5, PI / 2, false)],
+		"skin": [_spot(centre, rx, 0.0, false)],
+	}
+
+
+func _drop_centre() -> Vector2:
+	var shape: Dictionary = DROPS[_form.drop]
+	var ry: float = shape["ry"] * _thickness
+	return Vector2(CENTRE_X, GROUND_Y + 4.0 - ry * 0.8 - float(shape["lift"]))
+
+
+func _spot(spot_at: Vector2, size: float, dir: float, far: bool) -> Dictionary:
+	return {"at": spot_at, "size": size, "dir": dir, "far": far}
 
 
 ## The eyes of the form's eye setting, from the plan's eye anchors: the first anchor is the
@@ -570,7 +688,7 @@ func _eye_places(anchors: Array[Dictionary]) -> Array[Dictionary]:
 
 
 func _eye(eye_at: Vector2, size: float, far: bool) -> Dictionary:
-	return {"at": eye_at, "size": size, "dir": 0.0, "far": far}
+	return _spot(eye_at, size, 0.0, far)
 
 
 ## The palette of the skin: the material of the Body part with the highest tier, or the
