@@ -26,7 +26,9 @@ static func legs(
 			spot, painter.limb_reach(spot), size, ceili(tier / 2.0), size * 0.8
 		)
 		var foot := Kit.end(knots)
-		Kit.add_toes(painter, shapes, foot, Kit.start(knots), size, 1 + tier, Kit.fin_tones(palette, far))
+		Kit.add_toes(
+			painter, shapes, foot, Kit.start(knots), size, 1 + tier, Kit.fin_tones(palette, far)
+		)
 		Kit.paint(painter, shapes, painter.tube_outline(knots), Kit.skin_tones(palette, far))
 		if tier >= 3:
 			Kit.knobs(shapes, knots, size * 0.45, Kit.skin_tones(palette, far)[0])
@@ -136,7 +138,9 @@ static func limb_pair(
 				shifted, painter.limb_reach(shifted), size * 0.6, 1, size * 0.4
 			)
 			Kit.paint(painter, shapes, painter.tube_outline(knots), Kit.skin_tones(palette, far))
-			shapes.add_disc(Kit.end(knots), size * 0.4, Kit.fin_tones(palette, far)[0], palette["dark"])
+			shapes.add_disc(
+				Kit.end(knots), size * 0.4, Kit.fin_tones(palette, far)[0], palette["dark"]
+			)
 
 
 ## Wavy tentacles, with more waves each tier, sucker dots from Tier 4 and a curled tip at
@@ -328,5 +332,3 @@ static func pincers(
 				]
 			)
 			shapes.add_polygon(tri, Kit.flat_colors(tri.size(), Kit.CLAW[0]))
-
-

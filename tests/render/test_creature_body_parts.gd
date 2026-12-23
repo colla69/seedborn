@@ -9,6 +9,8 @@ const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const SEED := 42
 const VIEW_SIZE := Vector2(720, 420)
 const TIERS: Array[int] = [1, 2, 3, 4, 5]
+## How far a part may reach past the bare body, in the painter's space: a third of its width.
+const PART_MARGIN := CreaturePainter.WIDTH / 3.0
 
 
 func test_every_body_part_has_a_drawer_and_a_place() -> void:
@@ -32,12 +34,23 @@ func test_every_part_draws_inside_the_view_on_every_plan_and_tier() -> void:
 	tree.root.add_child(view)
 	var view_box := Rect2(Vector2.ZERO, VIEW_SIZE)
 	for plan: String in CreatureForm.PLANS:
-		var bare := CreaturePainter.paint(_form("no_such_part", 1, plan)).all_points().size()
+		var bare_points := CreaturePainter.paint(_form("no_such_part", 1, plan)).all_points()
+		var bare := bare_points.size()
+		var near_body := Rect2(bare_points[0], Vector2.ZERO)
+		for point: Vector2 in bare_points:
+			near_body = near_body.expand(point)
+		near_body = near_body.grow(PART_MARGIN)
 		for id: String in BodyParts.drawers():
 			for tier: int in TIERS:
 				var form := _form(id, tier, plan)
 				var label := "%s %s %d" % [id, plan, tier]
-				assert_true(CreaturePainter.paint(form).all_points().size() > bare, label)
+				var points := CreaturePainter.paint(form).all_points()
+				assert_true(points.size() > bare, label)
+				# The view fits any picture, so a part must also stay near the body it grows on.
+				var astray := Array(points).filter(
+					func(point: Vector2) -> bool: return not near_body.has_point(point)
+				)
+				assert_eq(astray.slice(0, 3), [], label)
 				view.show_form(form)
 				var outside := Array(view.drawn_points()).filter(
 					func(point: Vector2) -> bool: return not view_box.has_point(point)
@@ -68,12 +81,17 @@ func test_limbs_sharing_the_legs_take_their_own_spots() -> void:
 	for plan: String in CreatureForm.PLANS:
 		var places := CreaturePainter.places_of(_form("legs", 1, plan))
 		var parts: Array[Dictionary] = [
-			_part("claws", 1), _part("legs", 4), _part("arms", 2), _part("hooks", 3), _part("fins", 2)
+			_part("claws", 1),
+			_part("legs", 4),
+			_part("arms", 2),
+			_part("hooks", 3),
+			_part("fins", 2)
 		]
 		parts.append(_part("stilts", 1))
 		var arranged := BodyParts.arranged(parts, places)
 		var limbs := arranged.filter(
-			func(entry: Dictionary) -> bool: return BodyParts.PLACE_OF[entry["part"]["part"]] == "legs"
+			func(entry: Dictionary) -> bool:
+				return BodyParts.PLACE_OF[entry["part"]["part"]] == "legs"
 		)
 		var order := limbs.map(func(entry: Dictionary) -> String: return entry["part"]["part"])
 		# At a tie the part unlocked later ranks first, so stilts goes before claws.
@@ -91,7 +109,9 @@ func test_a_part_held_twice_draws_only_its_higher_tier() -> void:
 	var parts: Array[Dictionary] = [_part("fins", 4), _part("fins", 2), _part("shell", 1)]
 	var arranged := BodyParts.arranged(parts, places)
 	assert_eq(arranged.size(), 2)
-	var fins := arranged.filter(func(entry: Dictionary) -> bool: return entry["part"]["part"] == "fins")
+	var fins := arranged.filter(
+		func(entry: Dictionary) -> bool: return entry["part"]["part"] == "fins"
+	)
 	assert_eq(fins.size(), 1)
 	assert_eq(fins[0]["part"]["tier"], 4)
 
@@ -113,7 +133,9 @@ func test_giant_growth_draws_a_quarter_larger() -> void:
 	var giant := CreaturePainter.paint(CreatureForm.of(SEED, planet, [_trait("giant_growth")]))
 	var normal_reach := normal.core_pivot.distance_to(normal.body_pivot)
 	var giant_reach := giant.core_pivot.distance_to(giant.body_pivot)
-	assert_true(is_equal_approx(giant_reach, normal_reach * 1.25), "%f %f" % [giant_reach, normal_reach])
+	assert_true(
+		is_equal_approx(giant_reach, normal_reach * 1.25), "%f %f" % [giant_reach, normal_reach]
+	)
 
 
 func _form(id: String, tier: int, plan: String) -> RefCounted:
