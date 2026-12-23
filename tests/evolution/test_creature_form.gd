@@ -76,10 +76,13 @@ func test_each_trait_gives_one_part_but_the_origin_and_the_spark() -> void:
 			"tier": 1,
 			"part": "fins",
 			"material": "frost",
+			"outside": "",
 			"fusion": false,
 			"after": [],
 		}
 	)
+	var sail := {"id": "sun_sail", "kind": "metabolism", "tier": 1}
+	assert_eq(CreatureForm.of(SEED, planet, [sail]).parts[0]["outside"], "sail")
 	assert_true(form.parts[2]["fusion"], "fusion")
 	assert_eq(form.parts[2]["after"], ["made_up_fins", "glow_eyes"])
 

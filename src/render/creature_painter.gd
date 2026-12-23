@@ -16,6 +16,7 @@ const BodyParts := preload("res://src/render/creature_body_parts.gd")
 const SenseParts := preload("res://src/render/creature_sense_parts.gd")
 const MetabolismParts := preload("res://src/render/creature_metabolism_parts.gd")
 const FusionParts := preload("res://src/render/creature_fusion_parts.gd")
+const CreatureDrop := preload("res://src/render/creature_drop.gd")
 
 const WIDTH := 330.0
 const CENTRE_X := 165.0
@@ -50,6 +51,8 @@ const LIMB_MAX_REACH := 12.0
 const LIMB_TRAIL := 0.75
 const WINGS := "wings"
 const FUSION := "fusion"
+## A Metabolism part that does not lead draws its outside part at this share of its size.
+const OUTSIDE_HINT_SCALE := 0.5
 
 ## The trunk of each bare plan, the sketch's PLANS without their parts. "spine" is a tube
 ## of [x, y, radius]; "dome" is [x, y, rx, ry]. "range" is the top and bottom of the
@@ -291,7 +294,6 @@ const DROP_SHADE := 50.0
 ## The places on a drop: how many on its flank and the size of its eye.
 const DROP_FLANKS := 5
 const DROP_EYE := 13.0
-const DROP_POINTS := 90
 ## The ground: a hex seen from the side, the sketch's ground().
 const GROUND := {"land_y": 256.0, "water_y": 262.0, "rx": 140.0, "ry": 27.0, "side": 13.0}
 const GROUND_MARKS := 26
@@ -462,8 +464,9 @@ func _bare_body(picture: Picture) -> void:
 
 ## Each part whose drawer is known draws itself in its own tones, leaned toward the skin,
 ## at the places BodyParts gives it. Of the Metabolism parts only the leading one draws in
-## full; each other one is a hint. A drop draws no Metabolism part: its lead changes only
-## the core.
+## full; each other one is a hint. A Metabolism part with a Body part on the outside, such
+## as a sail, draws it last on the back, at half its size when it does not lead, in place of
+## its hint. A drop draws no Metabolism part: its lead changes only the core.
 func _parts(picture: Picture) -> void:
 	var skin := _skin()
 	var behind: RefCounted = CreatureShapes.new()
@@ -489,13 +492,26 @@ func _parts(picture: Picture) -> void:
 		drawer.call(self, behind, front, entry["places"], _palette_of(part, skin), part)
 	var at_place := {}
 	var hints: Array[Dictionary] = []
+	var outsides: Array[Dictionary] = []
 	if not _form.is_drop:
 		hints = MetabolismParts.hinted(_shown, _lead)
+		var metabolisms: Array[Dictionary] = [_lead]
+		metabolisms.append_array(hints)
+		outsides = _outsides(metabolisms)
 	for hinted: Dictionary in hints:
+		if outsides.has(hinted):
+			continue
 		var place := MetabolismParts.hint_place(hinted)
 		var index: int = at_place.get(place, 0)
 		at_place[place] = index + 1
 		MetabolismParts.hint(self, front, places, _palette_of(hinted, skin), hinted, index)
+	for part: Dictionary in outsides:
+		var scale := 1.0 if part["part"] == _lead["part"] else OUTSIDE_HINT_SCALE
+		var back: Array[Dictionary] = []
+		for spot: Dictionary in places["back"]:
+			back.append(spot.merged({"size": float(spot["size"]) * scale}, true))
+		var drawer: Callable = BodyParts.drawers()[part["outside"]]
+		drawer.call(self, behind, front, {"back": back}, _palette_of(part, skin), part)
 	behind.add_shapes(picture.body)
 	picture.body = behind
 	picture.front.add_shapes(front)
@@ -523,6 +539,21 @@ func _reshape(picture: Picture) -> void:
 			moved.append(reshaped.call(point))
 		shapes.points = moved
 	picture.core_pivot = reshaped.call(picture.core_pivot)
+
+
+## The Metabolism parts of metabolisms that draw a Body part on the outside, such as a
+## sail: each one whose Body part the form does not hold already.
+func _outsides(metabolisms: Array[Dictionary]) -> Array[Dictionary]:
+	var held_body: Array[String] = []
+	for held: Dictionary in _shown:
+		if held["kind"] == BodyParts.BODY_KIND:
+			held_body.append(held["part"])
+	var found: Array[Dictionary] = []
+	for part: Dictionary in metabolisms:
+		var outside: String = part.get("outside", "")
+		if outside != "" and not held_body.has(outside):
+			found.append(part)
+	return found
 
 
 func _palette_of(part: Dictionary, skin: Dictionary) -> Dictionary:
@@ -560,9 +591,9 @@ func _drop(picture: Picture) -> void:
 	var ry: float = shape["ry"] * _thickness
 	var centre := _drop_centre()
 	var tones := _drop_palette
-	var outline := _drop_ring(centre, rx, ry, shape, 1.0)
+	var outline := CreatureDrop.ring(centre, rx, ry, shape, 1.0)
 	trunk = outline
-	var inner := _drop_ring(centre, rx, ry, shape, 0.6)
+	var inner := CreatureDrop.ring(centre, rx, ry, shape, 0.6)
 	var dark: Color = tones[CreaturePalettes.DARK]
 	var middle := Color(tones[CreaturePalettes.BASE], 0.72)
 	var edge_colors := PackedColorArray()
@@ -574,7 +605,7 @@ func _drop(picture: Picture) -> void:
 	picture.body.add_fan(centre + Vector2(0, ry * 0.1), light, inner, middle)
 	picture.body.add_band(outline, edge_colors, inner, inner_colors)
 	_rim(picture.body, outline, dark)
-	_contents(picture.body, centre, rx, ry, shape)
+	CreatureDrop.contents(self, picture.body, _form.contents, tones, centre, rx, ry, shape)
 	var glow: Color = tones[CreaturePalettes.GLOW]
 	var core := minf(rx, ry)
 	picture.core.add_disc(centre, core * 0.5, Color(glow, 0.7), Color(glow, 0.0))
@@ -590,63 +621,6 @@ func _drop(picture: Picture) -> void:
 	picture.front.add_stroke(shine, Color(1, 1, 1, 0.7), 5.0)
 	picture.core_pivot = centre
 	picture.body_pivot = Vector2(centre.x, centre.y + ry)
-
-
-## What floats inside the drop: beads, rings, threads or sparks.
-func _contents(
-	shapes: RefCounted, centre: Vector2, rx: float, ry: float, shape: Dictionary
-) -> void:
-	var tones := _drop_palette
-	var light: Color = tones[CreaturePalettes.LIGHT]
-	var glow: Color = tones[CreaturePalettes.GLOW]
-	match _form.contents:
-		"beads":
-			var rng := SeedRng.new(SeedRng.derive(9, "creature_beads"))
-			for i: int in 16:
-				var bead_at := _drop_point(
-					centre, rx, ry, shape, i * 2.4, 0.5 + _fraction(rng) * 0.32
-				)
-				var radius := 2.0 + _fraction(rng) * 3.0
-				shapes.add_disc(bead_at, radius, Color(light, 0.85), Color(light, 0.85))
-		"rings":
-			for scale: float in [0.42, 0.6, 0.78]:
-				var ring := _drop_ring(centre, rx, ry, shape, scale)
-				ring.append(ring[0])
-				shapes.add_stroke(ring, Color(light, 0.6), 2.6)
-		"threads":
-			for i: int in 9:
-				var angle := i * TAU / 9.0
-				var bend := _drop_point(centre, rx, ry, shape, angle + 0.35, 0.5)
-				var tip := _drop_point(centre, rx, ry, shape, angle, 0.86)
-				shapes.add_stroke(curve(centre, bend, tip), Color(glow, 0.7), 2.4)
-		_:
-			for i: int in 5:
-				var angle := (i * TAU - PI / 2) / 5.0
-				var spark := _drop_point(centre, rx, ry, shape, angle, 0.62)
-				shapes.add_disc(spark, 10.0, Color(glow, 0.75), Color(glow, 0.0))
-				shapes.add_disc(spark, 4.0, light, light)
-
-
-func _drop_ring(
-	centre: Vector2, rx: float, ry: float, shape: Dictionary, scale: float
-) -> PackedVector2Array:
-	var ring := PackedVector2Array()
-	for i: int in DROP_POINTS:
-		ring.append(_drop_point(centre, rx, ry, shape, i * TAU / DROP_POINTS, scale))
-	return ring
-
-
-## The point at angle t on the drop's outline, scaled by scale toward the centre; the lower
-## half is flatter, as a drop sitting on the ground.
-func _drop_point(
-	centre: Vector2, rx: float, ry: float, shape: Dictionary, t: float, scale: float
-) -> Vector2:
-	var reach := (
-		scale * (1.0 + float(shape["amp"]) * cos(int(shape["lobes"]) * t + float(shape["turn"])))
-	)
-	var down := sin(t)
-	var squash := 0.8 if down > 0 else 1.0
-	return centre + Vector2(cos(t) * rx * reach, down * ry * reach * squash)
 
 
 func _ground(shapes: RefCounted) -> void:
@@ -734,7 +708,9 @@ func _drop_places() -> Dictionary:
 	var flanks: Array[Dictionary] = []
 	for i: int in DROP_FLANKS:
 		var angle := PI * (0.85 - 0.7 * i / (DROP_FLANKS - 1.0))
-		flanks.append(_spot(_drop_point(centre, rx, ry, shape, angle, 0.72), 6.0, 0.0, false))
+		flanks.append(
+			_spot(CreatureDrop.point(centre, rx, ry, shape, angle, 0.72), 6.0, 0.0, false)
+		)
 	var legs: Array[Dictionary] = []
 	for side: float in [-0.45, 0.45, -0.2, 0.2]:
 		legs.append(_spot(Vector2(centre.x + rx * side, bottom), 8.0, PI / 2, absf(side) < 0.3))
