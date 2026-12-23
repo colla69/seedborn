@@ -4,7 +4,8 @@
 ##
 ##   ./scripts/screenshot.sh build/shots/guide.png map 42 press=LegendButton scroll=LegendScroll
 ##
-## Arguments after "--": the PNG path, the screen (debug, map, tree or book), the seed, then
+## Arguments after "--": the PNG path, the screen (debug, map, tree, book, or creature for
+## the drop and the bare plans of the seed's creature), the seed, then
 ## steps in order:
 ## - turns=N: play N turns with ScriptedPlay before the screen opens;
 ## - press=Name: press the button with this node name (unique names work without the %);
@@ -31,6 +32,7 @@ const SCENES := {
 	"map": "res://src/game/map_screen.tscn",
 	"tree": "res://src/game/tree_screen.tscn",
 	"book": "res://src/story/book_screen.tscn",
+	"creature": "res://tools/creature_steps.tscn",
 }
 ## Long enough for the slide of a panel after a press.
 const SETTLE_SECONDS := 0.6
