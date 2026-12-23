@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
 const BodyParts := preload("res://src/render/creature_body_parts.gd")
@@ -37,6 +38,12 @@ const PARTS: Array[String] = [
 	"ore_gut",
 	"sleep_heart",
 ]
+
+## The parts that sit on the outside and once hardly showed at Tier 1 (issue #581).
+const FAINT_PARTS: Array[String] = [
+	"gills", "vent_gills", "roots", "venom_glands", "spore_sacs", "ink_sac", "blood"
+]
+const SHOWN_AREA := 400.0
 
 var _planet: RefCounted = PlanetGenerator.generate(SEED, true)
 
@@ -195,6 +202,31 @@ func test_every_part_changes_the_core_of_every_drop() -> void:
 			assert_eq(
 				drop.front.points, bare.front.points, "%s %s draws no hint on a drop" % [plan, part]
 			)
+
+
+## Each part that once drew too faint shows at Tier 1: its drawer adds a drawn area of at
+## least SHOWN_AREA, as area × mean alpha, on every plan. Roots count only below the trunk,
+## since the trunk covers the rest.
+func test_faint_parts_show_at_tier_one_on_every_plan() -> void:
+	for plan: String in CreatureForm.PLANS:
+		for part: String in FAINT_PARTS:
+			var form := _form(plan, false, [_trait(part, 1)])
+			var painter := CreaturePainter.new(form)
+			painter._picture()
+			var behind := CreatureShapes.new()
+			var front := CreatureShapes.new()
+			var drawer: Callable = MetabolismParts.drawers()[part]
+			drawer.call(
+				painter,
+				behind,
+				front,
+				CreaturePainter.places_of(form),
+				CreaturePalettes.of("copper"),
+				_part(part, 1)
+			)
+			var trunk: PackedVector2Array = painter.trunk if part == "roots" else []
+			var area := _drawn_area(behind, trunk) + _drawn_area(front, trunk)
+			assert_true(area >= SHOWN_AREA, "%s %s draws %.0f" % [plan, part, area])
 
 
 func test_every_handwritten_metabolism_has_a_look_of_known_words() -> void:
@@ -404,6 +436,41 @@ func _trait(part: String, tier: int) -> Dictionary:
 
 func _part(part: String, tier: int) -> Dictionary:
 	return _trait(part, tier).merged({"fusion": false}, true)
+
+
+## The sum over the triangles of shapes of area × mean alpha. With a trunk, only the
+## triangles whose centre lies below the trunk's lower edge at the same x count.
+func _drawn_area(shapes: RefCounted, trunk: PackedVector2Array) -> float:
+	var total := 0.0
+	for i: int in range(0, shapes.indices.size(), 3):
+		var a: Vector2 = shapes.points[shapes.indices[i]]
+		var b: Vector2 = shapes.points[shapes.indices[i + 1]]
+		var c: Vector2 = shapes.points[shapes.indices[i + 2]]
+		var centre := (a + b + c) / 3.0
+		if not trunk.is_empty() and centre.y <= _lower_edge(trunk, centre.x):
+			continue
+		var alpha: float = (
+			(
+				shapes.colors[shapes.indices[i]].a
+				+ shapes.colors[shapes.indices[i + 1]].a
+				+ shapes.colors[shapes.indices[i + 2]].a
+			)
+			/ 3.0
+		)
+		total += absf((b - a).cross(c - a)) / 2.0 * alpha
+	return total
+
+
+## The lowest y of the outline at x, or -INF where the outline does not reach x.
+func _lower_edge(outline: PackedVector2Array, x: float) -> float:
+	var lowest := -INF
+	for i: int in outline.size():
+		var from := outline[i]
+		var to := outline[(i + 1) % outline.size()]
+		if (from.x - x) * (to.x - x) > 0.0 or is_equal_approx(from.x, to.x):
+			continue
+		lowest = maxf(lowest, lerpf(from.y, to.y, (x - from.x) / (to.x - from.x)))
+	return lowest
 
 
 func _bounds(points: PackedVector2Array) -> Rect2:
