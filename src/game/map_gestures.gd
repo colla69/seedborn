@@ -2,8 +2,9 @@
 ##
 ## One finger drags the map, two pinch it, and a finger that lifts without a drag taps.
 ## After a pinch, the map stays still until every finger has lifted.
-## On a computer the mouse does the same, and its wheel zooms: each notch adds to a target
-## zoom, and the zoom glides there over WHEEL_GLIDE_SECONDS, frame by frame in advance().
+## On a computer the mouse does the same, and its wheel zooms: each wheel event adds its
+## share of a step to a target zoom, by how far the player scrolled. The zoom eases there
+## frame by frame in advance(): it goes most of the way at once and slows as it arrives.
 ##
 ## Usage:
 ##     var gestures := MapGestures.new()
@@ -26,8 +27,14 @@ signal released
 ## How far, in px, a finger or the mouse moves before a press drags instead of taps.
 const DRAG_THRESHOLD := 12.0
 ## How much one wheel step zooms.
-const WHEEL_STEP := 1.15
-## Seconds the zoom takes to glide to the wheel's target, counted from the last notch.
+const WHEEL_STEP := 1.10
+## The factor of a wheel event that counts as one whole step. A trackpad sends many events
+## with a small factor, and each zooms by its share. No event zooms by more than a step.
+const WHEEL_NOTCH_FACTOR := 2.0
+## Each frame, the zoom goes the share 1 - exp(-delta / WHEEL_EASE_SECONDS) of the way left.
+const WHEEL_EASE_SECONDS := 0.04
+## Seconds the glide lasts, counted from the last wheel event. When it ends, the gestures
+## emit released and the globe settles, so it must outlast the gap between two events.
 const WHEEL_GLIDE_SECONDS := 0.15
 
 ## Finger index → position, for the fingers down.
@@ -71,7 +78,9 @@ func handle(event: InputEvent) -> bool:
 func advance(delta: float) -> void:
 	if _wheel_seconds_left <= 0.0:
 		return
-	var share := minf(delta / _wheel_seconds_left, 1.0)
+	var share := 1.0
+	if delta < _wheel_seconds_left:
+		share = 1.0 - exp(-delta / WHEEL_EASE_SECONDS)
 	var step := _wheel_left * share
 	_wheel_left -= step
 	_wheel_seconds_left -= delta
@@ -132,9 +141,9 @@ func _start_pinch() -> void:
 
 func _on_mouse_button(button: InputEventMouseButton) -> void:
 	if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
-		_wheel(log(WHEEL_STEP), button.position)
+		_wheel(_wheel_notch(button), button.position)
 	elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:
-		_wheel(-log(WHEEL_STEP), button.position)
+		_wheel(-_wheel_notch(button), button.position)
 	elif button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
 		_mouse_down = true
 		_press_at = button.position
@@ -143,6 +152,11 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 		_mouse_down = false
 		if not _dragged:
 			tapped.emit(button.position)
+
+
+## The log of the zoom one wheel event adds: its share of a step, by how far it scrolled.
+func _wheel_notch(button: InputEventMouseButton) -> float:
+	return log(WHEEL_STEP) * minf(button.factor / WHEEL_NOTCH_FACTOR, 1.0)
 
 
 func _wheel(notch: float, at: Vector2) -> void:
