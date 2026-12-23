@@ -79,6 +79,11 @@ static func state_of(screen: Control) -> Dictionary:
 	var stars := screen.find_child("Starfield", true, false) as Control
 	if stars != null and stars.is_visible_in_tree():
 		state["stars"] = stars.call("star_count")
+	# The creature speed test of Debug: the milliseconds of each drawing so far.
+	var speed_test := screen.find_child("CreatureSpeedTest", false, false)
+	if speed_test != null:
+		state["creature_ms"] = speed_test.call("times")
+		state["creature_cannot_draw"] = speed_test.call("cannot_draw")
 	return state
 
 

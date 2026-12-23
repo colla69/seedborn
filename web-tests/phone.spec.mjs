@@ -186,6 +186,46 @@ test("Report on GitHub in Debug opens a new issue page and the game stays", asyn
   expect((await state(page)).screen).toBe("Main");
 });
 
+// The CI runner draws on the processor, so a ray-marched creature may take seconds there.
+const CREATURE_TIMEOUT_MS = 240_000;
+
+// The new creature drawing (src/render/creature_volume.gdshader) in the web build's
+// gl_compatibility renderer: the page draws the three samples, and the browser logs no
+// shader error. The milliseconds go to the report; the owner measures on a phone.
+test("the creature speed test in Debug draws the three samples without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()) && /shader/i.test(message.text())) {
+      shaderErrors.push(message.text());
+    }
+  });
+  await openGame(page);
+  await tapButton(page, "BurgerButton");
+  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
+  // The menu may still slide in.
+  await page.waitForTimeout(500);
+  await tapButton(page, "DebugButton");
+  await expect.poll(async () => "CreatureSpeedButton" in (await state(page)).buttons).toBe(true);
+  await tapButton(page, "CreatureSpeedButton");
+  await expect
+    .poll(
+      async () => {
+        const now = await state(page);
+        return now.creature_cannot_draw || (now.creature_ms ?? []).length === 3;
+      },
+      { timeout: CREATURE_TIMEOUT_MS - 30_000 },
+    )
+    .toBe(true);
+  const { creature_ms: ms, creature_cannot_draw: cannotDraw } = await state(page);
+  const times = ms.map((v) => `${Math.round(v)} ms`).join(", ");
+  info.annotations.push({ type: "creature ms", description: times });
+  console.log(`${info.project.name}: creature drawings ${times}`);
+  await page.screenshot({ path: info.outputPath("creature-speed-test.png") });
+  expect(cannotDraw).toBe(false);
+  expect(shaderErrors).toEqual([]);
+});
+
 // A browser cannot lock a phone upright, so the page script in export_presets.cfg keeps
 // the upright size while the phone is sideways, covers the game and holds its time
 // ("On a phone the game is upright only" in research/concept.md, 23 Dec 2026).
