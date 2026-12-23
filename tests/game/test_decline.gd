@@ -133,6 +133,41 @@ func test_seed_6_dies_out_of_the_ice_age() -> void:
 	assert_true(game.populations.is_empty(), "died out")
 	var causes: Array = game.decline.fall()["causes"]
 	assert_eq(causes[0]["key"], ICE)
+	assert_true(not game.decline.missed(game).is_empty(), "names a trait that could have helped")
+
+
+## The fall begins at the second skip: the result kept before it counts, the one kept
+## before the first skip does not.
+func test_missed_names_what_could_be_bought_in_the_fall_once_and_at_most_two() -> void:
+	var game := GameState.new_game(42, true)
+	game.unlocked.append("bought")
+	var decline := Decline.new()
+	for population: int in [1000, 600, 200]:
+		decline.skips.append({"population": population, "regions": 1, "end": 0, "losses": {}})
+	decline.remedies[0] = _found(3, [_remedy("before", 0)])
+	decline.remedies[1] = _found(4, [_remedy("costly", 6), _remedy("first", 0, 2600)])
+	decline.remedies[2] = _found(5, [_remedy("bought", 0), _remedy("first", 0, 900)])
+	decline.remedies[3] = _found(6, [_remedy("second", 0), _remedy("third", 0)])
+	var missed := decline.missed(game)
+	var ids: Array[String] = []
+	for remedy: Dictionary in missed:
+		ids.append(remedy["entry"]["id"])
+	assert_eq(ids, ["first", "second"] as Array[String])
+	assert_eq(missed[0]["left"], 2600, "the numbers of its first appearance")
+	assert_eq(missed[0]["region_id"], 4)
+	assert_eq(missed[1]["region_id"], 6)
+
+
+func test_a_game_without_skips_misses_nothing() -> void:
+	assert_eq(Decline.new().missed(GameState.new_game(42, true)), [] as Array[Dictionary])
+
+
+static func _found(region_id: int, remedies: Array[Dictionary]) -> Dictionary:
+	return {"region_id": region_id, "remedies": remedies}
+
+
+static func _remedy(id: String, short: int, left: int = 2000) -> Dictionary:
+	return {"entry": {"id": id, "name": id}, "left": left, "without": 100, "short": short}
 
 
 static func _change(births: int, age: int, events: int) -> Dictionary:

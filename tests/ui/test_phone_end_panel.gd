@@ -24,6 +24,10 @@ func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
 	game.populations = {}
 	var losses := {"event:ice_age": 80, GameState.DEATH_HUNGER: 15, GameState.DEATH_RIVALS: 5}
 	game.decline.skips.append({"population": 9_999_999, "regions": 99, "end": 0, "losses": losses})
+	var remedies: Array[Dictionary] = []
+	for entry: Dictionary in game.tree.filter(_not_held.bind(game)).slice(0, 2):
+		remedies.append({"entry": entry, "left": 9_999_999, "without": 9_999_999, "short": 0})
+	game.decline.remedies[game.decline.skips.size() - 1] = {"region_id": 0, "remedies": remedies}
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -40,6 +44,17 @@ func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
 		assert_true(label.size.y >= label.get_minimum_size().y - Phone.SLACK, "%s is whole" % path)
 	var found := Phone.problems(phone)
 	assert_true(found.is_empty(), "; ".join(found.slice(0, 3)))
-	var button: Control = screen.get_node("%EndBookButton")
-	assert_true(button.size.y >= Phone.MIN_TAP_HEIGHT, "the button is %.0f high" % button.size.y)
+	assert_true(screen.get_node("%EndMissedTitle").visible, "the heading of the traits shows")
+	var buttons: Array[Control] = [screen.get_node("%EndBookButton")]
+	buttons.append_array(screen.get_node("%EndMissed").get_children())
+	assert_eq(buttons.size(), 3, "the book and 2 traits")
+	for button: Control in buttons:
+		assert_true(
+			button.size.y >= Phone.MIN_TAP_HEIGHT, "%s is %.0f high" % [button, button.size.y]
+		)
+		assert_true(viewport.encloses(button.get_global_rect()), "%s fits the screen" % button)
 	phone.free()
+
+
+static func _not_held(entry: Dictionary, game: RefCounted) -> bool:
+	return not game.unlocked.has(entry["id"])
