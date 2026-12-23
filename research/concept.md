@@ -1145,15 +1145,6 @@ Based on the market research in [market-research.md](market-research.md):
 - Deep strategy evolution games are on PC. Mobile evolution games are mostly idle
   games (Cell to Singularity) or narrow in scope (Plague Inc.).
 
-## Report
-
-Decided 23 Dec 2026, so a problem seen on a phone reaches us with its seed, build and
-frame times, not only as a screenshot. The report sits in the Debug screen, which the
-burger menu's Debug entry opens; the burger menu gets no new entry. "Report on GitHub"
-opens a filled-in issue in the public repository on a new page. Nothing is sent until the
-player submits it there. "Copy report" copies the same text. A report holds only data
-about the game and the device, no personal data.
-
 ## Risks
 
 - **Scope.** Three GUIs are close to three games. Thrive has been in development for
