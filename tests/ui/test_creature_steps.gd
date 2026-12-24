@@ -12,7 +12,7 @@ var _drawn: Array[Dictionary] = []
 
 func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 125, "95 path traits and 30 answers")
+	assert_eq(steps.size(), 155, "125 path traits and 30 answers")
 	var ids := {}
 	var names := {}
 	for step: Dictionary in steps:
@@ -20,8 +20,8 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 		names[step["name"]] = true
 		var traits: Array = step["traits"]
 		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 125, "each trait once")
-	assert_eq(names.size(), 125, "each with its own name")
+	assert_eq(ids.size(), 155, "each trait once")
+	assert_eq(names.size(), 155, "each with its own name")
 	assert_eq(_step("light_speech")["name"], "Glow 5: Light Speech", "the planet paths too")
 	assert_eq(_step("fire_breath")["name"], "Ember 5: Fire Breath", "cold and heat too")
 	var knuckle := _step("knuckle_walk")
@@ -64,18 +64,19 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 	page.free()
 
 
-## The browser test draws the last step of each planet path this way, one after another.
+## The browser tests draw the last step of each planet path and each sea path this way,
+## one after another.
 func test_queued_steps_are_drawn_one_after_another() -> void:
 	_drawn.clear()
 	var page := CreatureSteps.new()
 	page.start_with(GameState.new_game(3, true, true))
 	page.drawer = _slow_draw
-	var queued: Array[String] = ["inner_sun", "no_such_trait", "light_weaver"]
+	var queued: Array[String] = ["inner_sun", "no_such_trait", "lava_whale"]
 	page.queue_steps(queued)
 	(Engine.get_main_loop() as SceneTree).root.add_child(page)
 	await _frames(8)
 	var first: String = CreatureSteps.steps()[0]["id"]
-	assert_eq(page.drawn_steps(), [first, "inner_sun", "light_weaver"])
+	assert_eq(page.drawn_steps(), [first, "inner_sun", "lava_whale"])
 	page.free()
 
 
