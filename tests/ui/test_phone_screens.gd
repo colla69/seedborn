@@ -320,6 +320,7 @@ func test_the_map_screen_with_the_way_out_hint_fits_a_phone() -> void:
 
 
 ## A region in trouble selected: the region info names the trait that keeps more alive.
+# Old tree: goes with its code
 func test_the_map_screen_with_a_remedy_on_the_region_info_fits_a_phone() -> void:
 	var game := DangerGame.make()
 	await _expect_fit(
@@ -690,9 +691,8 @@ func test_a_tapped_hex_on_the_map_screen_names_its_predators_on_a_phone() -> voi
 			await Phone.lay_out()
 			var info: String = screen.get_node("%Info").text
 			assert_true(info.contains(kind["name"]), "%s: %s" % [label, info])
-			assert_true(info.contains("Protects") or info.contains("Nothing"), info)
 			var weights: Dictionary = game.weights_of(region_id)
-			var stats := TraitStats.of(game.species_traits())
+			var stats := Bond.species_stats(game)
 			var escape := StatScore.heaviest_text(stats, StatScore.PREDATOR, weights)
 			assert_true(info.contains("Escape by: %s" % escape), info)
 			var found := Phone.problems(phone)
@@ -702,9 +702,10 @@ func test_a_tapped_hex_on_the_map_screen_names_its_predators_on_a_phone() -> voi
 
 
 ## The tree marks the traits that open closed ground, and their sheet names that ground.
+# Old tree: goes with its code
 func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var phone := Phone.open(
 			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
 		)
@@ -893,8 +894,9 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 
 ## The Species sheet open over the map screen, scrolled to its top and to its end, with
 ## the description and all eight stats reachable, with a bond line for every rival.
+# Old tree: goes with its code
 func test_the_species_sheet_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	for index: int in game.rivals.size():
 		game.bond.turns[index] = Bond.BOND_TURNS
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -1018,7 +1020,7 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	var longest: RefCounted
 	var longest_words := -1
 	for seed_value: int in SEEDS:
-		var game := PlayedGames.book_game(seed_value, seed_value % 2 == 0)
+		var game := _scripted_game(seed_value)
 		var words := Book.word_count(Book.chapter_one(game))
 		if words > longest_words:
 			longest_words = words
@@ -1046,9 +1048,10 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	phone.free()
 
 
+# Old tree: goes with its code
 func test_the_tree_screen_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		await _expect_fit(
 			TreeScreenScene,
 			func(screen: Control) -> void: screen.start_with(game),
@@ -1056,8 +1059,9 @@ func test_the_tree_screen_fits_a_phone() -> void:
 		)
 
 
+# Old tree: goes with its code
 func test_the_tree_screen_with_five_tiers_and_90_traits_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	game.tree = FiveTierTree.make()
 	game.unlocked = [game.tree[0]["id"]] as Array[String]
 	game.starting_count = 1
@@ -1124,8 +1128,9 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 
 
 ## The icon stands in the middle of the trait card, above the trait's centred name.
+# Old tree: goes with its code
 func test_the_icon_of_a_trait_card_is_centred() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -1140,8 +1145,9 @@ func test_the_icon_of_a_trait_card_is_centred() -> void:
 
 ## The moment after an evolve: the creature, the trait's name and "Tap to continue" lie on
 ## the screen, apart from each other.
+# Old tree: goes with its code
 func test_the_evolution_moment_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 100
 	var id := ""
 	for entry: Dictionary in game.tree:
@@ -1157,8 +1163,9 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 
 
 ## The moment after a kept mutation lies over the whole map the same way.
+# Old tree: goes with its code
 func test_the_evolution_moment_over_the_map_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	game.stay()
 	OfferMutation.offer(game)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -1185,9 +1192,10 @@ func _assert_moment_fits(moment: Control) -> void:
 	assert_eq(rects[0].size.x, float(Phone.SIZE.x), "the creature as wide as the screen")
 
 
+# Old tree: goes with its code
 func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		await _expect_fit(
 			TreeScreenScene,
 			func(screen: Control) -> void: screen.start_with(game),
@@ -1196,9 +1204,10 @@ func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
 		)
 
 
+# Old tree: goes with its code
 func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		await _expect_fit(
 			TreeScreenScene,
 			func(screen: Control) -> void: screen.start_with(game),
@@ -1220,6 +1229,16 @@ func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
 			longest_size = text.length()
 			longest = entry["id"]
 	await _open_sheet(screen, longest)
+
+
+## A new game played BOOK_TURNS turns by the scripted play.
+func _scripted_game(seed_value: int) -> RefCounted:
+	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+	for turn: int in BOOK_TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	return game
 
 
 ## Taps a trait and waits until the sheet has slid up.

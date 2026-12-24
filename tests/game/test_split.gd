@@ -171,7 +171,9 @@ func test_the_split_draws_nothing() -> void:
 ## it to fit 20, and Thorn Spikes grow on it to fit 20. Its species holds one region of a
 ## land that does not weigh the carrier, and two of level land. No rivals, no predators.
 func _world() -> Dictionary:
-	var game: RefCounted = FitTraits.without_drift(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(3, true, false)
+	var game: RefCounted = FitTraits.without_drift(plain)
 	game.rivals.clear()
 	game.predators = {}
 	var high: Dictionary = FitTraits.at(60)["stats"]

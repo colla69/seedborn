@@ -19,7 +19,8 @@ func test_the_trait_payoff_thread_opens_in_some_game() -> void:
 
 
 static func _opens_trait_payoff(seed_value: int) -> bool:
-	var game := PlayedGames.new_game(seed_value, seed_value % 2 == 0)
+	# Old tree: goes with its code
+	var game := PlayedGames.new_game(seed_value, seed_value % 2 == 0, false)
 	for _turn: int in TURNS:
 		ScriptedPlay.play_turn(game)
 		for passage: Array[Dictionary] in game.story.last_turn_passages(game):

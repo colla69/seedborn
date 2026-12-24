@@ -13,7 +13,8 @@ const MIN_CONTRAST := 4.5
 
 
 func test_evolved_affordable_waiting_and_closed_cards_each_look_different() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open_screen(game)
 	var entry: Dictionary = game.tree[1]
 	var looks: Array[Dictionary] = []
@@ -38,7 +39,8 @@ func test_evolved_affordable_waiting_and_closed_cards_each_look_different() -> v
 
 
 func test_text_reads_on_every_evolved_fill_and_on_a_closed_card() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var screen := _open_screen(GameState.new_game(42, true, false))
 	var background: Color = screen._palette["background"]
 	var fills: Array[Color] = []
 	fills.append_array(TreeScreen.BAND_COLORS.values())
@@ -53,7 +55,8 @@ func test_text_reads_on_every_evolved_fill_and_on_a_closed_card() -> void:
 
 
 func test_a_medallion_shows_its_band_colour_while_open_and_grey_otherwise() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open_screen(game)
 	var canvas: Control = screen.get_node("%Canvas")
 	var banded := {}
@@ -76,7 +79,8 @@ func test_a_medallion_shows_its_band_colour_while_open_and_grey_otherwise() -> v
 
 
 func test_each_band_banner_is_glass_with_readable_foam_text() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var screen := _open_screen(GameState.new_game(42, true, false))
 	var palette: Dictionary = screen._palette
 	for kind: String in TreeScreen.BAND_COLORS:
 		var banner: Label = screen.band_heading(kind)
@@ -92,7 +96,8 @@ func test_each_band_banner_is_glass_with_readable_foam_text() -> void:
 ## The tree sits on the planet's tinted background, like every screen, with no box of
 ## its own colour behind it.
 func test_the_tree_draws_no_background_of_its_own() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var screen := _open_screen(GameState.new_game(42, true, false))
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
 	var flat := scroll.get_theme_stylebox("panel") as StyleBoxFlat
 	var fills := flat != null and flat.draw_center and flat.bg_color.a > 0.0
@@ -103,7 +108,8 @@ func test_the_tree_draws_no_background_of_its_own() -> void:
 func test_every_traits_stats_fit_one_line_in_its_card_for_10_seeds() -> void:
 	assert_eq(TreeCard.STATS_FONT_SIZE, 18)
 	for seed_value: int in 10:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		for entry: Dictionary in game.tree:
@@ -118,7 +124,8 @@ func test_every_traits_stats_fit_one_line_in_its_card_for_10_seeds() -> void:
 
 ## The stat icons carry their own tint, so only a fade of the whole row reaches them.
 func test_a_locked_traits_stats_row_fades_icons_included_and_an_owned_one_does_not() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 1000
 	for entry: Dictionary in game.tree:
 		if game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:

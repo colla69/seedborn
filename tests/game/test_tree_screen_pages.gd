@@ -18,7 +18,8 @@ const MIN_TAB_HEIGHT := 72.0
 
 func test_on_every_page_its_cards_fit_the_width_and_a_neighbour_shows() -> void:
 	for seed_value: int in SEEDS:
-		var phone := _open_phone(GameState.new_game(seed_value, true))
+		# Old tree: goes with its code
+		var phone := _open_phone(GameState.new_game(seed_value, true, false))
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
 		var area := _area(screen)
@@ -47,7 +48,8 @@ func test_on_every_page_its_cards_fit_the_width_and_a_neighbour_shows() -> void:
 
 func test_a_swipe_moves_one_page_and_a_short_slow_drag_slides_back() -> void:
 	for seed_value: int in SEEDS:
-		var screen := _open_phone_sized(GameState.new_game(seed_value, true))
+		# Old tree: goes with its code
+		var screen := _open_phone_sized(GameState.new_game(seed_value, true, false))
 		await Phone.lay_out()
 		screen.go_to_page(0)
 		await Phone.settle()
@@ -77,7 +79,8 @@ func test_a_swipe_moves_one_page_and_a_short_slow_drag_slides_back() -> void:
 
 func test_a_tab_opens_its_page_and_its_dot_follows_can_unlock() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		var phone := _open_phone(game)
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
@@ -119,7 +122,8 @@ func test_a_tab_opens_its_page_and_its_dot_follows_can_unlock() -> void:
 
 func test_focus_on_opens_the_page_of_its_trait() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		var focus := ""
 		for entry: Dictionary in game.tree:
 			if int(entry["tier"]) == 3:
@@ -148,7 +152,8 @@ func test_focus_on_opens_the_page_of_its_trait() -> void:
 ## the layout, or the card of a trait far down the map lies above the screen.
 func test_focus_on_shows_the_card_above_the_sheet() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		var pages := _open_phone(game)
 		await Phone.lay_out()
 		var page_count: int = Phone.screen_of(pages).page_count()
@@ -176,7 +181,8 @@ func test_focus_on_shows_the_card_above_the_sheet() -> void:
 
 
 func test_the_tree_opens_on_the_lowest_tier_with_a_trait_to_evolve() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	for entry: Dictionary in game.tree:
 		if int(entry["tier"]) == 1:
 			game.unlocked.append(entry["id"])
@@ -197,7 +203,8 @@ func test_the_tree_opens_on_the_lowest_tier_with_a_trait_to_evolve() -> void:
 ## After a tap, a move to a page that holds a lit parent or child of the trait lands on it.
 func test_with_a_trait_tapped_a_new_page_shows_its_lit_kin() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		var phone := _open_phone(game)
 		await Phone.lay_out()
 		var screen := Phone.screen_of(phone)
@@ -225,7 +232,8 @@ func test_with_a_trait_tapped_a_new_page_shows_its_lit_kin() -> void:
 
 
 func test_the_arrow_keys_change_the_page() -> void:
-	var screen := _open_phone_sized(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var screen := _open_phone_sized(GameState.new_game(42, true, false))
 	await Phone.lay_out()
 	screen.go_to_page(0)
 	await Phone.settle()
@@ -242,7 +250,8 @@ func test_the_arrow_keys_change_the_page() -> void:
 
 
 func test_after_a_resize_the_page_still_centers_its_column() -> void:
-	var phone := _open_phone(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var phone := _open_phone(GameState.new_game(42, true, false))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	screen.go_to_page(2)
@@ -260,7 +269,8 @@ func test_after_a_resize_the_page_still_centers_its_column() -> void:
 
 ## Five tiers are wider than a phone, so the canvas is too, though it moves a page at a time.
 func test_the_canvas_is_wider_than_a_phone_and_marked_as_a_map_that_pans() -> void:
-	var phone := _open_phone(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var phone := _open_phone(GameState.new_game(42, true, false))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	var scroll: ScrollContainer = screen.get_node("%Scroll")
@@ -270,7 +280,8 @@ func test_the_canvas_is_wider_than_a_phone_and_marked_as_a_map_that_pans() -> vo
 
 
 func test_on_a_phone_the_seed_stands_in_a_row_above_the_tier_1_traits() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var phone := _open_phone(game)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -292,7 +303,8 @@ func test_on_a_phone_the_seed_stands_in_a_row_above_the_tier_1_traits() -> void:
 
 
 func test_on_a_wide_screen_the_seed_stands_above_the_tier_1_traits_too() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := WideWindow.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
 	var canvas: Control = screen.get_node("%Canvas")
 	var root := (canvas.get_node(ROOT) as Button).get_rect()
@@ -304,7 +316,8 @@ func test_on_a_wide_screen_the_seed_stands_above_the_tier_1_traits_too() -> void
 
 
 func test_on_a_phone_each_band_has_a_heading_that_hides_no_trait_or_line() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var phone := _open_phone(game)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -317,7 +330,8 @@ func test_on_a_phone_each_band_has_a_heading_that_hides_no_trait_or_line() -> vo
 
 
 func test_on_a_wide_screen_each_band_has_a_heading_that_hides_no_trait_or_line() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := WideWindow.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
 	_expect_clear_headings(screen, game)
 	screen.free()
@@ -370,7 +384,8 @@ func _expect_clear_headings(screen: Control, game: RefCounted) -> void:
 
 
 func test_on_a_phone_each_tier_dot_is_a_wide_tap_and_only_the_open_one_is_named() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var phone := _open_phone(game)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -391,7 +406,8 @@ func test_on_a_phone_each_tier_dot_is_a_wide_tap_and_only_the_open_one_is_named(
 
 
 func test_a_tier_with_a_trait_to_evolve_is_gold_open_or_not() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var phone := _open_phone(game)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -411,7 +427,8 @@ func test_a_tier_with_a_trait_to_evolve_is_gold_open_or_not() -> void:
 
 
 func test_the_open_tier_is_a_foam_pill() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var phone := _open_phone(game)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

@@ -110,7 +110,8 @@ func test_can_evolve_with_enough_ep_for_a_tier_1_trait() -> void:
 ## A game on seed 3 on level lands with fixture, a trait of FitTraits, as the species'
 ## only trait, in region 0 alone, and no events.
 func _game_on_region_0(fixture: Dictionary) -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var game := FitTraits.level_lands(GameState.new_game(3, true, false))
 	var entry := fixture.duplicate()
 	entry.merge({"id": "fixture", "name": "Fixture", "tier": 1})
 	game.tree = [entry]

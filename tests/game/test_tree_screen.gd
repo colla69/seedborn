@@ -31,7 +31,8 @@ const OLD_TRAIT_COUNT := 50
 
 func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		assert_eq(canvas.get_child_count(), game.tree.size(), "seed %d" % seed_value)
@@ -45,7 +46,8 @@ func test_screen_opens_with_a_node_for_every_trait_for_20_seeds() -> void:
 
 func test_every_child_stands_right_of_its_parents_for_20_seeds() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		for entry: Dictionary in game.tree:
@@ -67,7 +69,8 @@ func test_every_child_stands_right_of_its_parents_for_20_seeds() -> void:
 
 func test_nodes_keep_16_px_apart_for_20_seeds() -> void:
 	for seed_value: int in 20:
-		var screen := _open_screen(GameState.new_game(seed_value, seed_value % 2 == 1))
+		# Old tree: goes with its code
+		var screen := _open_screen(GameState.new_game(seed_value, seed_value % 2 == 1, false))
 		var buttons: Array[Node] = screen.get_node("%Canvas").get_children()
 		for first: int in buttons.size():
 			for second: int in range(first + 1, buttons.size()):
@@ -80,7 +83,8 @@ func test_nodes_keep_16_px_apart_for_20_seeds() -> void:
 
 
 func test_the_tree_on_seed_42_takes_at_most_half_the_old_height() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var screen := _open_screen(GameState.new_game(42, true, false))
 	var lowest := 0.0
 	for button: Button in screen.get_node("%Canvas").get_children():
 		lowest = maxf(lowest, button.get_rect().end.y)
@@ -92,7 +96,8 @@ func test_the_tree_on_seed_42_takes_at_most_half_the_old_height() -> void:
 
 func test_lines_run_over_no_other_trait_for_20_seeds() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		for entry: Dictionary in game.tree:
@@ -107,7 +112,8 @@ func test_lines_run_over_no_other_trait_for_20_seeds() -> void:
 
 func test_lanes_stay_apart_and_inside_their_gap_for_20_seeds() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var screen := _open_screen(game)
 		var canvas: Control = screen.get_node("%Canvas")
 		var xs := {}
@@ -129,7 +135,8 @@ func test_lanes_stay_apart_and_inside_their_gap_for_20_seeds() -> void:
 
 func test_names_are_readable_and_fit_their_card_for_20_seeds() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var screen := _open_screen(game)
 		for button: Button in screen.get_node("%Canvas").get_children():
 			var font_size := button.get_theme_font_size("font_size")
@@ -149,7 +156,8 @@ func test_every_name_the_trait_words_can_make_fits_a_card() -> void:
 	var words: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH)
 	)
-	var screen := _open_screen(GameState.new_game(1, false))
+	# Old tree: goes with its code
+	var screen := _open_screen(GameState.new_game(1, false, false))
 	var button: Button = screen.get_node("%Canvas").get_child(0)
 	var font := button.get_theme_font("font")
 	var font_size := button.get_theme_font_size("font_size")
@@ -167,7 +175,8 @@ func test_every_name_the_trait_words_can_make_fits_a_card() -> void:
 
 
 func test_panel_shows_one_checklist_line_per_requirement() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var home_biome: String = game.region_map.regions[0]["biome"]
 	var picky := _entry("picky", 2, [])
 	picky["needs_region"] = [home_biome]
@@ -185,7 +194,8 @@ func test_panel_shows_one_checklist_line_per_requirement() -> void:
 
 
 func test_panel_shows_the_trait_conditions_as_icons() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var lit := _entry("lit", 1, [])
 	lit["requires"] = {"light": {"min": 0}}
 	game.tree.append(lit)
@@ -198,7 +208,8 @@ func test_panel_shows_the_trait_conditions_as_icons() -> void:
 
 
 func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var id := _first_locked_tier_one(game)
 	game.evolution_points = 50
 	var screen := _open_screen(game)
@@ -219,7 +230,8 @@ func test_unlocking_from_the_screen_unlocks_the_trait() -> void:
 
 
 func test_panel_names_the_traits_an_unlock_closes() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.tree = [
 		_entry("root", 1, []),
 		_entry("rival_a", 2, ["rival_b"]),
@@ -238,7 +250,8 @@ func test_panel_names_the_traits_an_unlock_closes() -> void:
 
 
 func test_card_of_a_locked_trait_on_seed_42_tells_what_it_does() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var id := _first_locked_tier_one(game)
 	var screen := _open_screen(game)
 	_tap(screen, id)
@@ -253,7 +266,8 @@ func test_card_of_a_locked_trait_on_seed_42_tells_what_it_does() -> void:
 
 
 func test_card_names_the_lands_a_trait_thrives_in_without_numbers() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var game := FitTraits.level_lands(GameState.new_game(42, true, false))
 	game.events = []
 	game.tree = [_entry("root", 1, []), _entry("better", 1, []), _entry("rival_a", 2, ["rival_b"])]
 	game.tree.append(_entry("rival_b", 3, ["rival_a"]))
@@ -278,7 +292,8 @@ func test_card_names_the_lands_a_trait_thrives_in_without_numbers() -> void:
 
 
 func test_panel_of_a_closed_trait_tells_nothing_it_would_give() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.tree = [_entry("root", 1, []), _entry("rival_a", 2, ["rival_b"])]
 	game.tree.append(_entry("rival_b", 2, ["rival_a"]))
 	game.unlocked = ["root", "rival_a"] as Array[String]
@@ -293,7 +308,8 @@ func test_panel_of_a_closed_trait_tells_nothing_it_would_give() -> void:
 
 func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.end_turn()
 	game.end_turn()
 	var id := _first_locked_tier_one(game)
@@ -321,7 +337,8 @@ func test_back_returns_to_the_same_game_at_the_same_turn() -> void:
 
 
 func test_each_node_state_has_its_own_text_look() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.tree = [
 		_entry("root", 1, []),
 		_entry("open_child", 2, []),
@@ -351,7 +368,8 @@ func test_each_node_state_has_its_own_text_look() -> void:
 
 
 func test_the_round_or_and_plus_marks_are_gone() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var screen := _open_screen(GameState.new_game(42, true, false))
 	assert_true(not screen.get_node("%Canvas").has_node("Pairs"), "no layer of marks")
 	assert_true(not screen.has_method("or_mark_center"), "no or mark")
 	assert_true(not screen.has_method("fusion_mark_center"), "no plus mark")

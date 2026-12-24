@@ -57,7 +57,8 @@ func test_the_species_spreads_into_its_home_biome_without_a_trait() -> void:
 
 
 func test_after_unlocking_an_opener_the_species_can_spread_into_that_biome() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.pending_choice = GameState.NO_CHOICE
 	var start: int = game.start_region
 	var neighbor := _foreign_neighbor(game)
@@ -81,7 +82,8 @@ func test_openers_of_names_the_tree_traits_that_open_a_region() -> void:
 
 
 func test_opens_ground_names_closed_biomes_and_forgets_them_once_open() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.pending_choice = GameState.NO_CHOICE
 	var neighbor := _foreign_neighbor(game)
 	var opener := _tier_one_opener(game, neighbor)

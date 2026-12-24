@@ -2,13 +2,14 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 
 func test_new_game_has_ten_in_the_start_region() -> void:
 	var game := GameState.new_game(42, true)
-	var start := RegionMap.start_region(42, game.planet, game.region_map)
+	var start := ThreeTreeGame.start_region(42, game.region_map)
 	assert_eq(game.populations, {start: 1000})
 	assert_eq(game.turn, 1)
 	assert_eq(game.evolution_points, GameState.START_POINTS)
@@ -177,7 +178,8 @@ func test_same_seed_and_same_moves_give_the_same_game() -> void:
 
 ## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	game.tree = []
 	game.unlocked = [] as Array[String]
 	for index: int in traits.size():

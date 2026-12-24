@@ -10,7 +10,7 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
 func test_a_waiting_mutation_names_its_trait_on_the_card_and_the_buttons() -> void:
-	var game := _game_with_a_mutation()
+	var game := _old_game_with_a_mutation()
 	var entry: Dictionary = game.tree_index.entry(game.tree, game.mutation.pending)
 	var trait_name: String = entry["name"]
 	var answers := ChoiceAnswers.buttons(game)
@@ -23,8 +23,7 @@ func test_a_waiting_mutation_names_its_trait_on_the_card_and_the_buttons() -> vo
 
 ## On the three trees a mutation is an answer, which the old tree does not hold.
 func test_on_the_three_trees_the_card_names_the_answer_of_the_mutation() -> void:
-	var game := OfferMutation.on_three_trees(GameState.new_game(3, true, true))
-	assert_true(game.mutation.waits(game), "a mutation waits")
+	var game := _game_with_a_mutation()
 	var trait_name: String = game.three.name_of(game.mutation.pending)
 	assert_eq(ChoiceAnswers.buttons(game)["first"], "Keep %s" % trait_name)
 	var card := ChoiceAnswers.card(game)
@@ -88,9 +87,16 @@ func test_no_choice_gives_no_card() -> void:
 	assert_eq(ChoiceAnswers.card(game), {})
 
 
-func _game_with_a_mutation() -> RefCounted:
-	var game := GameState.new_game(42, true)
+func _old_game_with_a_mutation() -> RefCounted:
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.stay()
 	OfferMutation.offer(game)
+	assert_true(game.mutation.waits(game), "a mutation waits")
+	return game
+
+
+func _game_with_a_mutation() -> RefCounted:
+	var game := OfferMutation.on_three_trees(GameState.new_game(3, true))
 	assert_true(game.mutation.waits(game), "a mutation waits")
 	return game

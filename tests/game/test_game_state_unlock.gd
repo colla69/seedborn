@@ -126,7 +126,8 @@ func test_excluded_trait_can_never_be_unlocked() -> void:
 
 func test_new_game_holds_only_the_seed_of_life_in_one_region() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		var label := "seed %d" % seed_value
 		assert_eq(game.unlocked, ["seed_of_life"] as Array[String], label)
 		assert_eq(game.starting_count, 1, label)
@@ -135,7 +136,8 @@ func test_new_game_holds_only_the_seed_of_life_in_one_region() -> void:
 
 func test_the_first_turn_can_unlock_any_tier_one_trait() -> void:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, false)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, false, false)
 		var open: Array[String] = []
 		for entry: Dictionary in game.tree:
 			if int(entry["tier"]) != 1:
@@ -151,8 +153,10 @@ func test_the_first_turn_can_unlock_any_tier_one_trait() -> void:
 
 
 func test_same_seed_and_same_unlocks_stay_equal() -> void:
-	var first := GameState.new_game(7, false)
-	var second := GameState.new_game(7, false)
+	# Old tree: goes with its code
+	var first := GameState.new_game(7, false, false)
+	# Old tree: goes with its code
+	var second := GameState.new_game(7, false, false)
 	var choice := _first_lockable_tier_one(first)
 	assert_true(choice != "", "seed 7 has a tier 1 trait left")
 	for game: RefCounted in [first, second]:
@@ -182,7 +186,8 @@ func test_node_state_tells_each_state_apart() -> void:
 # the tree's gold cards and the Evolve badge in step when a rule changes in one place only.
 func test_the_tree_offers_a_trait_exactly_when_it_can_be_unlocked() -> void:
 	for seed_value: int in 4:
-		var game := GameState.new_game(seed_value, false)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, false, false)
 		for _turn: int in 6:
 			var points: int = game.evolution_points
 			for given: int in [0, 999]:
@@ -223,7 +228,8 @@ func _first_lockable_tier_one(game: RefCounted) -> String:
 ## Starts with never (fits nowhere) and root (fits everywhere). picky lives in region 0's
 ## biome, rival_a and rival_b close each other.
 func _game_with_tree() -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	var home_biome: String = game.region_map.regions[0]["biome"]
 	game.tree = [
 		{"id": "never", "name": "Never", "tier": 1, "requires": NEVER_MET},

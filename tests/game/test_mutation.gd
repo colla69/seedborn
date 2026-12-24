@@ -13,18 +13,23 @@ const SKIPS := 100
 
 
 func test_the_same_seed_offers_the_same_mutations() -> void:
-	var first := _offers(GameState.new_game(42, true))
-	assert_eq(first, _offers(GameState.new_game(42, true)))
+	# Old tree: goes with its code
+	var first := _offers(GameState.new_game(42, true, false))
+	# Old tree: goes with its code
+	assert_eq(first, _offers(GameState.new_game(42, true, false)))
 	assert_true(first.size() > 0, "seed 42 offers a mutation in %d skips" % SKIPS)
 	assert_true(first.size() * 2 < SKIPS, "about one skip in ten offers one: %d" % first.size())
-	assert_true(first != _offers(GameState.new_game(43, false)), "another seed, other mutations")
+	# Old tree: goes with its code
+	var other := _offers(GameState.new_game(43, false, false))
+	assert_true(first != other, "another seed, other mutations")
 
 
 ## The drawn trait is one the species could unlock next: not its own, not closed, and its
 ## parent unlocked.
 func test_a_mutation_is_a_trait_the_species_could_unlock_next() -> void:
 	for seed_value: int in 6:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		OfferMutation.offer(game)
 		var id: String = game.mutation.pending
 		assert_true(Mutation.candidates_of(game).has(id), "seed %d" % seed_value)
@@ -35,7 +40,8 @@ func test_a_mutation_is_a_trait_the_species_could_unlock_next() -> void:
 
 
 func test_candidates_leave_out_closed_traits_and_those_without_a_parent() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var candidates := Mutation.candidates_of(game)
 	for entry: Dictionary in game.tree:
 		var id: String = entry["id"]
@@ -50,7 +56,8 @@ func test_candidates_leave_out_closed_traits_and_those_without_a_parent() -> voi
 ## The Spark of Mind ends chapter 1, so only the player chooses it: a mutation never offers
 ## it, not even once a tier 5 parent is held.
 func test_a_mutation_never_offers_the_spark_of_mind() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	for entry: Dictionary in game.tree:
 		if entry["tier"] == TraitGenerator.TOP_TIER:
 			game.unlocked.append(entry["id"])
@@ -153,7 +160,8 @@ func test_the_story_follows_the_answer() -> void:
 
 ## ChoiceGame's seed announces an event before the first turn: its choice comes first.
 func test_a_mutation_waits_while_an_event_choice_waits() -> void:
-	var game := ChoiceGame.new_game()
+	# Old tree: goes with its code
+	var game := ChoiceGame.new_game(false)
 	OfferMutation.offer(game)
 	assert_true(game.pending_choice != GameState.NO_CHOICE, "the game waits on its event")
 	assert_true(not game.mutation.waits(game))
@@ -228,7 +236,8 @@ func _offers(game: RefCounted) -> Dictionary:
 ## skips. Every mutation that does not fit is kept.
 func _offered_where(found: Callable) -> RefCounted:
 	for seed_value: int in 20:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		if game.pending_choice != GameState.NO_CHOICE:
 			game.stay()
 		game.evolution_points = 9999
@@ -254,7 +263,8 @@ func _rival_of(game: RefCounted) -> String:
 
 ## Seed 42 with its volcano answered and a mutation waiting.
 func _offered() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.stay()
 	OfferMutation.offer(game)
 	return game

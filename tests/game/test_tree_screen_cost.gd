@@ -7,7 +7,8 @@ const TraitCard := preload("res://src/game/trait_card.gd")
 
 
 func test_a_trait_the_points_do_not_cover_draws_its_cost_in_red() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 0
 	var id := _first_locked_tier_one(game)
 	var screen := _open_screen(game)
@@ -24,7 +25,8 @@ func test_a_trait_the_points_do_not_cover_draws_its_cost_in_red() -> void:
 
 
 func test_a_trait_that_can_be_evolved_shows_its_cost_only_in_the_gem() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 50
 	var id := _first_locked_tier_one(game)
 	var screen := _open_screen(game)
@@ -40,7 +42,8 @@ func test_a_trait_that_can_be_evolved_shows_its_cost_only_in_the_gem() -> void:
 
 
 func test_a_trait_with_a_missing_need_shows_the_button_greyed_out_with_its_cost() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var child := _entry("child", 2, [])
 	child["after"] = ["other"]
 	game.tree = [_entry("root", 1, []), _entry("other", 1, []), child]
@@ -60,7 +63,8 @@ func test_a_trait_with_a_missing_need_shows_the_button_greyed_out_with_its_cost(
 
 
 func test_an_unlocked_or_closed_trait_shows_no_evolve_button() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.tree = [_entry("root", 1, []), _entry("rival_a", 2, ["rival_b"])]
 	game.tree.append(_entry("rival_b", 2, ["rival_a"]))
 	game.unlocked = ["root", "rival_a"] as Array[String]
@@ -74,7 +78,8 @@ func test_an_unlocked_or_closed_trait_shows_no_evolve_button() -> void:
 
 
 func test_a_trait_with_no_need_left_but_the_cost_hides_the_empty_needs() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.tree = [_entry("root", 1, []), _entry("plain", 1, [])]
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1

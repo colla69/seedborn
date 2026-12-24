@@ -143,8 +143,9 @@ func test_tapping_a_warned_hex_shows_what_the_event_will_change() -> void:
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
-	var game := _game_with_quake_on_region_0(2, 2)
+	var game := _game_with_quake_on_region_0(2, 2, false)
 	var screen := _open_screen(game)
 	var news: Label = screen.get_node("%EventNews")
 	assert_true(not news.visible, "no news before a turn")
@@ -165,8 +166,9 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
-	var game := _game_with_quake_on_region_0(2, 3)
+	var game := _game_with_quake_on_region_0(2, 3, false)
 	# A low fit makes region 0 shrink, so the turn has a hint.
 	game.tree[0].merge(FitTraits.at(25), true)
 	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
@@ -223,9 +225,13 @@ func test_screen_plays_twenty_turns_on_five_seeds() -> void:
 
 ## A game whose species fits every level land fully, with gravity 2 in region 0 and a
 ## single quake (gravity +1) on region 0 from start_turn to end_turn.
-func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
+func _game_with_quake_on_region_0(
+	start_turn: int, end_turn: int, three_trees := true
+) -> RefCounted:
 	# Without drift, which would take the one trait away on the tests' small map.
-	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true)))
+	var game := FitTraits.without_drift(
+		FitTraits.level_lands(GameState.new_game(3, true, three_trees))
+	)
 	var full := FitTraits.full()
 	full.merge({"id": "full", "name": "Full", "tier": 1})
 	game.tree = [full]

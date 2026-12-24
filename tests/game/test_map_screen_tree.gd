@@ -16,7 +16,7 @@ func test_evolve_opens_the_tree_over_the_map_and_back_closes_it() -> void:
 	var game := GameState.new_game(42, true)
 	var map := _open_answered(game)
 	var tree := _open_tree(map)
-	assert_true(tree is TreeScreen, "the tree opened")
+	assert_true(tree != map and tree.has_node("%BackButton"), "the tree opened")
 	assert_eq(tree.get_parent(), map, "over the map, not in its place")
 	assert_true(map.is_inside_tree(), "the map stays")
 	tree.get_node("%BackButton").pressed.emit()
@@ -82,7 +82,7 @@ func test_evolve_opens_the_tree_while_a_choice_waits() -> void:
 	assert_true(card.visible, "the game opens on a choice")
 	var text := (map.get_node("%ChoiceText") as Label).text
 	var tree := _open_tree(map)
-	assert_true(tree is TreeScreen, "Evolve opened the tree")
+	assert_true(tree != map and tree.has_node("%BackButton"), "Evolve opened the tree")
 	assert_true(not card.visible, "the card hides under the tree")
 	assert_true(not map.clock_runs(), "the choice still holds the clock")
 	tree.get_node("%BackButton").pressed.emit()
@@ -93,8 +93,9 @@ func test_evolve_opens_the_tree_while_a_choice_waits() -> void:
 	map.free()
 
 
+# Old tree: goes with its code
 func test_the_tree_shows_new_ep_and_what_the_species_can_afford() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	var map := _open_answered(game)
 	var id := _trait_only_ep_holds_back(game)
 	assert_true(id != "", "seed 42 has a trait only EP holds back")
@@ -112,8 +113,9 @@ func test_the_tree_shows_new_ep_and_what_the_species_can_afford() -> void:
 	map.free()
 
 
+# Old tree: goes with its code
 func test_a_trait_evolved_on_the_open_tree_shows_on_the_map_after_back() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	var map := _open_answered(game)
 	var id := _trait_only_ep_holds_back(game)
 	var tree := _open_tree(map)

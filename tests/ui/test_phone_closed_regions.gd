@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const RegionInfo := preload("res://src/game/region_info.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
 const SEEDS := 6
@@ -31,12 +32,15 @@ func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> 
 		assert_eq(board.closed.size(), foreign.size(), label)
 		assert_true(not board.closed.has(start), "%s: the first region is open" % label)
 		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
-		var openers: String = ", ".join(game.openers_of(neighbor))
+		var openers := RegionInfo.three_openers(game, game.region_map.regions[neighbor]["biome"])
+		var told := RegionInfo.CLOSED_TEXT % ", ".join(openers)
+		if openers.is_empty():
+			told = RegionInfo.UNREACHABLE
 		board.region_tapped.emit(start)
 		board.region_tapped.emit(neighbor)
 		await Phone.lay_out()
 		var info: String = screen.get_node("%Info").text
-		assert_true(info.contains("Opened by: %s" % openers), "%s: %s" % [label, info])
+		assert_true(info.contains(told), "%s: %s" % [label, info])
 		var found := Phone.problems(phone)
 		assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
 		phone.free()

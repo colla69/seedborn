@@ -41,8 +41,9 @@ func test_show_on_map_closes_the_page_and_selects_the_region() -> void:
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_open_tree_closes_the_page_and_opens_the_tree() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
 	page.show_answer(game.populations.keys()[0])
@@ -68,8 +69,9 @@ func test_the_page_opens_again_on_the_list() -> void:
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_a_line_on_a_trait_closes_the_page_and_opens_the_tree_on_it() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	var screen := _open_screen(game)
 	var trait_id: String = game.tree[0]["id"]
 	var page := _open_page(screen)

@@ -49,7 +49,8 @@ func test_an_event_on_a_held_region_is_a_now_line() -> void:
 
 
 func test_a_hungry_region_below_growth_fit_is_a_why_line_with_its_fit() -> void:
-	var game := _game_of_seed_42()
+	# Old tree: goes with its code
+	var game := _game_of_seed_42(false)
 	game.tree[0].merge(FitTraits.at(25), true)
 	# A tree does not change during a game: only another array tells the stat sheets.
 	game.tree = game.tree.duplicate()
@@ -78,7 +79,8 @@ func test_a_region_the_species_does_not_hold_is_no_why_line() -> void:
 
 
 func test_a_trait_to_unlock_now_is_a_do_line_on_that_trait() -> void:
-	var game := _game_of_seed_42()
+	# Old tree: goes with its code
+	var game := _game_of_seed_42(false)
 	game.evolution_points = 100
 	var can_unlock: Array[String] = []
 	for entry: Dictionary in game.tree:
@@ -250,7 +252,8 @@ func test_a_region_shrinking_without_an_event_reads_too_few_births() -> void:
 
 
 func test_an_answer_helps_with_traits_that_lift_the_fit_and_a_better_neighbour() -> void:
-	var game := _game_of_seed_42()
+	# Old tree: goes with its code
+	var game := _game_of_seed_42(false)
 	game.evolution_points = 100
 	var region := _held(game)
 	var now: int = game.fit(region)
@@ -283,8 +286,8 @@ func test_an_answer_helps_with_traits_that_lift_the_fit_and_a_better_neighbour()
 
 
 ## Seed 42 with no events and no births or deaths yet, so each test sets what it needs.
-func _game_of_seed_42() -> RefCounted:
-	var game := GameState.new_game(42, true)
+func _game_of_seed_42(three_trees: bool = true) -> RefCounted:
+	var game := GameState.new_game(42, true, three_trees)
 	game.events = []
 	game.pending_choice = -1
 	game.last_births = {}

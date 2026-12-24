@@ -70,9 +70,21 @@ func test_same_seed_and_actions_give_the_same_rivals_and_fights() -> void:
 		for _turn: int in 30:
 			ScriptedPlay.play_turn(first)
 			ScriptedPlay.play_turn(second)
-		assert_eq(first.rivals, second.rivals, "seed %d" % seed_value)
+		assert_eq(_rivals_as_data(first), _rivals_as_data(second), "seed %d" % seed_value)
 		assert_eq(first.history, second.history, "seed %d" % seed_value)
 		assert_eq(first.last_deaths, second.last_deaths, "seed %d" % seed_value)
+
+
+## A rival on the three trees holds its trees as an object, which two games never share, so
+## its places stand for it.
+func _rivals_as_data(game: RefCounted) -> Array[Dictionary]:
+	var data: Array[Dictionary] = []
+	for rival: Dictionary in game.rivals:
+		var plain := rival.duplicate()
+		var trees: RefCounted = plain.get("three", null)
+		plain["three"] = null if trees == null else trees.places()
+		data.append(plain)
+	return data
 
 
 ## Predators eat a rival by its own protections, not by the species' traits.

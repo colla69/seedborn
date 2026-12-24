@@ -15,7 +15,9 @@ const SHIELD := "shield"
 ## with its 12 EP, a parent that helps nothing, a trait closed by the fixture and one
 ## whose parent is missing, both of full fit.
 static func make() -> RefCounted:
-	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true)))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(3, true, false)
+	var game := FitTraits.without_drift(FitTraits.level_lands(plain))
 	game.tree = [
 		_entry(FitTraits.at(30), "fixture", {}),
 		_entry(FitTraits.full(), SHIELD, {}),

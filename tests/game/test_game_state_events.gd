@@ -154,7 +154,9 @@ func test_same_seed_stays_equal_over_sixty_turns() -> void:
 ## A game whose species fits every level land fully, with gravity 2 in regions 0 and 1 and
 ## a single quake on region 0 from start_turn to end_turn, on a map with every region open.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(3, true, false)
+	var game := FitTraits.level_lands(plain)
 	_give_species(game, FitTraits.full())
 	game.starting_count = 1
 	game.populations = {0: 1000}

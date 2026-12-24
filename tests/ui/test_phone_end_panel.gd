@@ -13,7 +13,8 @@ const STORY_TURNS := 20
 
 ## The panel after the species died out, with a long last passage, on the map.
 func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
-	var game := GameState.new_game(5, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(5, true, false)
 	var longest: Array[Dictionary] = []
 	for turn: int in STORY_TURNS:
 		ScriptedPlay.play_turn(game)

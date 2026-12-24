@@ -64,7 +64,7 @@ func test_only_the_region_name_of_a_sentence_is_a_link() -> void:
 func test_an_evolved_trait_is_told_once_in_the_newest_paragraph() -> void:
 	var game := GameState.new_game(42, true)
 	game.evolution_points = PLENTY_OF_POINTS
-	var trait_name := _unlock_first(game, func(_id: String) -> bool: return true)
+	var trait_name := _unlock_first(game)
 	assert_true(not trait_name.is_empty(), "a trait to evolve")
 	game.end_turn()
 	var screen := await _open_history(game)
@@ -120,9 +120,7 @@ func test_the_panel_has_no_turn_headings() -> void:
 
 
 func test_the_panel_opens_at_the_newest_text_at_the_bottom() -> void:
-	var game := GameState.new_game(42, true)
-	for turn: int in LONG_TURNS:
-		ScriptedPlay.play_turn(game)
+	var game := _long_story_game()
 	var screen := await _open_history(game)
 	var scroll := _scroll(screen)
 	var bar := scroll.get_v_scroll_bar()
@@ -192,9 +190,7 @@ func test_close_closes_the_panel() -> void:
 
 
 func test_a_drag_scrolls_the_story_back() -> void:
-	var game := GameState.new_game(42, true)
-	for turn: int in LONG_TURNS:
-		ScriptedPlay.play_turn(game)
+	var game := _long_story_game()
 	var screen := await _open_history(game)
 	var scroll := _scroll(screen)
 	var bottom := scroll.scroll_vertical
@@ -210,13 +206,23 @@ func test_the_history_button_is_big_enough_to_tap() -> void:
 	screen.free()
 
 
-## Unlocks the first trait of the tree that can be unlocked and that wanted accepts, and
+## A game on seed 42 that the scripted play played for LONG_TURNS turns, so the story is
+## longer than the panel.
+static func _long_story_game() -> RefCounted:
+	var game := GameState.new_game(42, true)
+	for turn: int in LONG_TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	return game
+
+
+## Evolves the first step of the three trees that is open to the whole species, and
 ## returns its name, or "" when there is none.
-static func _unlock_first(game: RefCounted, wanted: Callable) -> String:
-	for entry: Dictionary in game.tree:
-		if game.can_unlock(entry["id"]) == "" and wanted.call(entry["id"]):
-			game.unlock(entry["id"])
-			return entry["name"]
+static func _unlock_first(game: RefCounted) -> String:
+	for offer: Dictionary in game.three.open_now(game):
+		if offer["biome"] == "" and game.unlock(offer["id"], ""):
+			return game.three.name_of(offer["id"])
 	return ""
 
 

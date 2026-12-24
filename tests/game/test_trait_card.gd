@@ -32,7 +32,8 @@ func test_chips_of_a_held_trait_show_the_change_it_made() -> void:
 
 
 func test_the_card_has_no_tier_no_percent_and_no_cause_line() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.populations[1] = 10
 	var screen := _open_screen(game)
 	var card: Control = screen.get_node("%SheetColumn")
@@ -228,7 +229,8 @@ func _expect_chip(chip: Control, now: String, after: String, color: Color) -> vo
 
 
 func _game_with_tusks() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var root := _entry("root", 1, [])
 	root["stats"] = {"strength": 1}
 	var tusks := _entry("tusks", 2, ["root"])
@@ -242,7 +244,8 @@ func _game_with_tusks() -> RefCounted:
 ## Root; shell grows from it and guards against PREDATOR; plates reshape the shell with
 ## upkeep 2; eye grows from root; the armored eye fuses shell and eye.
 func _game_with_forms() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var root := _entry("root", 1, [])
 	var shell := _entry("shell", 2, ["root"])
 	shell["stats"] = {"toughness": 3, "speed": 2}

@@ -7,7 +7,8 @@ const TraitDrift := preload("res://src/game/trait_drift.gd")
 
 
 func test_a_fading_trait_has_the_drift_mark_and_says_when_it_is_lost() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var id := _first_tier_one(game)
 	game.evolution_points = 50
 	game.unlock(id)

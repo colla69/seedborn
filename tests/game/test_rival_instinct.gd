@@ -165,7 +165,9 @@ func test_a_neighbour_that_meets_the_species_shares_its_hex() -> void:
 ## A game with every biome open and one trait that fits every land POOR_FIT, for the
 ## species and its one rival, which holds no land. No events or predators.
 func _game() -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(3, true, false)
+	var game := FitTraits.level_lands(plain)
 	game.tree = [FitTraits.at(POOR_FIT).merged({"id": "trait_0", "tier": 1})]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1

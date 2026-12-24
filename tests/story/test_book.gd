@@ -11,6 +11,8 @@ const PlayedGames := preload("res://tests/played_games.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 const SEEDS := 20
+## How the history begins the line of a kept mutation, in Mutation.keep().
+const KEPT_MUTATION := "Kept a mutation"
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const Instinct := preload("res://src/game/instinct.gd")
@@ -28,12 +30,14 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 		var choices := sentences.filter(
 			func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
 		)
-		# The instinct claims and moves with no tap, so its history lines are no choice of the player.
+		# The instinct claims and moves with no tap, so its history lines are no choice of the
+		# player. A kept mutation is told as a beat, not as a choice.
 		var made: Array = game.history.filter(
 			func(h: Dictionary) -> bool:
 				return (
 					(h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE)
 					and not h.get(Instinct.BY_INSTINCT, false)
+					and not h["text"].begins_with(KEPT_MUTATION)
 				)
 		)
 		var noted: Array = game.narration.record.filter(
@@ -210,7 +214,8 @@ func test_every_kept_event_beat_follows_the_warning_of_its_own_event() -> void:
 
 
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var sentences := Book.sentences(game)
 	assert_eq(sentences[0]["kind"], Narration.RECORD_ARRIVAL)
 	# new_game() also tells the beats of an event announced before the first turn.
@@ -287,7 +292,8 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 ## so it told the volcano finding none of them there and then them meeting the next event
 ## there. A return into a land the book named is told.
 func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
-	var game := OpenMap.all_open(GameState.new_game(42, true))
+	# Old tree: goes with its code
+	var game := OpenMap.all_open(GameState.new_game(42, true, false))
 	var start: int = game.populations.keys()[0]
 	var home: String = game.narration._region_names[start]
 	var away := -1
@@ -435,10 +441,12 @@ func test_the_book_tells_an_answer_to_an_event_once() -> void:
 				stays_told_by_strike += 1
 				var event: String = entry["slots"]["event"]
 				for sentence: Dictionary in sentences:
+					# A lead such as "Years after the solar flare, " names an earlier event
+					# of the same kind, not this stay.
 					var stay_told: bool = (
 						sentence["kind"] == Narration.RECORD_CHOICE
 						and sentence["turn"] == entry["turn"]
-						and (sentence["text"] as String).contains(event)
+						and _without_event_lead(sentence["text"], event).contains(event)
 					)
 					assert_true(not stay_told, "%s: %s" % [label, sentence["text"]])
 	assert_true(flee_opens > 0, "no flee reached a new land")
@@ -503,7 +511,8 @@ func test_a_flee_into_land_of_the_same_name_does_not_name_it() -> void:
 ## rare: seed 222 is the first.
 static func _fleeing_at_once(same_name: bool) -> RefCounted:
 	for seed_value: int in 300:
-		var game := OpenMap.all_open(GameState.new_game(seed_value, seed_value % 2 == 0))
+		# Old tree: goes with its code
+		var game := OpenMap.all_open(GameState.new_game(seed_value, seed_value % 2 == 0, false))
 		if not game.can_flee():
 			continue
 		var event: Dictionary = game.events[game.pending_choice]
@@ -592,6 +601,15 @@ static func _event_open_line(game: RefCounted) -> String:
 
 static func _book_data() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(Book.DEFAULT_PATH))
+
+
+## text without the lead of data/book.json that names event at its start, if it has one.
+static func _without_event_lead(text: String, event: String) -> String:
+	for lead: String in _book_data()["leads"]["event"]:
+		var named := lead.format({"event": event})
+		if text.begins_with(named):
+			return text.substr(named.length())
+	return text
 
 
 ## TURNS turns of the scripted play, or fewer when the species dies out before, shared

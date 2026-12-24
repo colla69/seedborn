@@ -55,8 +55,9 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_survival_line_is_red_after_a_loss_only() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	var game := FitTraits.level_lands(GameState.new_game(42, true, false))
 	game.tree = [_fits(), _poor()]
 	game.unlocked = ["fits"] as Array[String]
 	game.populations = {0: 5000}
@@ -97,8 +98,9 @@ func test_a_species_that_dies_out_keeps_the_map_until_the_book_is_asked_for() ->
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_a_trait_that_could_have_helped_opens_the_tree_over_the_end_panel() -> void:
-	var game := _dying_game()
+	var game := _dying_game(false)
 	game.tree.append(_fits())
 	var remedy := {"entry": _fits(), "left": 2600, "without": 1100, "short": 0}
 	game.decline.remedies[0] = {"region_id": 0, "remedies": [remedy]}
@@ -336,8 +338,8 @@ func _end_turn(screen: Control) -> void:
 
 
 ## A species of one on lands it never fits: it dies out on its next turn.
-func _dying_game() -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(42, true))
+func _dying_game(three_trees := true) -> RefCounted:
+	var game := FitTraits.level_lands(GameState.new_game(42, true, three_trees))
 	game.tree = [_never()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {0: 1}

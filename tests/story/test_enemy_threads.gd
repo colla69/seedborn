@@ -244,7 +244,8 @@ func test_no_fight_again_line_says_who_attacked() -> void:
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits
 ## better: on level lands "fits" gives full fit and "never" takes it down.
 func _game_meeting_a_rival() -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var game := FitTraits.level_lands(GameState.new_game(3, true, false))
 	game.tree = [
 		FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}),
 		FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1}),

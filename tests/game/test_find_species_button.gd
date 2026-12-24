@@ -7,6 +7,7 @@ const HexBoard := preload("res://src/game/hex_board.gd")
 const FindSpeciesButton := preload("res://src/game/find_species_button.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 ## Longer than the glide, so it has ended.
 const GLIDE_WAIT := 0.6
@@ -183,12 +184,12 @@ func _open(game: RefCounted) -> SubViewport:
 
 
 func test_the_button_hides_while_a_choice_waits() -> void:
-	var game := GameState.new_game(42, true)
+	var game := ChoiceGame.new_game()
 	var phone := Phone.open(MapScreenScene, func(s: Control) -> void: s.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	var button: Button = screen.get_node("%Board/FindSpeciesButton")
-	assert_true(screen.get_node("%ChoiceCard").visible, "seed 42 opens on a choice")
+	assert_true(screen.get_node("%ChoiceCard").visible, "the game opens on a choice")
 	assert_true(not button.visible, "hidden under the card's turn")
 	screen.get_node("%StayButton").pressed.emit()
 	await Phone.lay_out()

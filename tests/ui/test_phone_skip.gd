@@ -20,8 +20,9 @@ const SLICES := 16
 ## only on them, and stop at the skip's result.
 ## Seed 42 starts near GROWTH_FIT, where its numbers hardly move, so the species gets a
 ## trait of full fit and grows.
+# Old tree: goes with its code
 func test_the_numbers_move_smoothly_during_a_skip_on_a_phone() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	var game := FitTraits.level_lands(GameState.new_game(42, true, false))
 	game.tree.append(FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}))
 	game.unlocked.append("fits")
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))

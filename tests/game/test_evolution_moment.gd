@@ -155,7 +155,8 @@ func test_letting_a_mutation_go_and_an_event_answer_play_no_moment() -> void:
 ## Only a waiting mutation reads the creature's form. Some test games hold made-up traits
 ## with no look, which CreatureForm cannot read: there, reading it fails the run.
 func test_an_answer_with_no_mutation_reads_no_creature_form() -> void:
-	var game := ChoiceGame.new_game()
+	# Old tree: goes with its code
+	var game := ChoiceGame.new_game(false)
 	game.tree = [{"id": "plain", "name": "Plain", "tier": 1, "after": []}]
 	game.unlocked = ["plain"] as Array[String]
 	var screen := _open_map(game)
@@ -197,7 +198,8 @@ func test_the_kept_line_follows_the_moment() -> void:
 
 ## Seed 42 with its volcano answered and a mutation waiting.
 func _offered() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.stay()
 	OfferMutation.offer(game)
 	return game
@@ -217,7 +219,8 @@ func _close(moment: Control) -> void:
 
 ## Root, and the trait after it, which the species can evolve.
 func _game_with(trait_id: String) -> RefCounted:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.tree = [_entry("root", 1, []), _entry(trait_id, 2, ["root"])]
 	game.unlocked = ["root"] as Array[String]
 	game.starting_count = 1
@@ -279,7 +282,7 @@ func _open_screen(game: RefCounted) -> Control:
 
 
 func test_on_the_three_trees_the_moment_draws_both_creatures_before_it_starts() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var before: Dictionary = EvolutionMoment.before_of(game)
 	game.evolution_points = 1000
 	var step := ""
@@ -311,7 +314,7 @@ func test_on_the_three_trees_the_moment_draws_both_creatures_before_it_starts() 
 ## On the three trees a kept mutation is an answer of the group, which never goes into
 ## game.unlocked: the moment plays all the same, from the creature without it to the one with.
 func test_on_the_three_trees_keeping_a_mutation_plays_the_moment_over_the_map() -> void:
-	var game := OfferMutation.on_three_trees(GameState.new_game(3, true, true))
+	var game := OfferMutation.on_three_trees(GameState.new_game(3, true))
 	assert_true(game.mutation.waits(game), "a mutation waits")
 	var id: String = game.mutation.pending
 	var biome: String = game.mutation.pending_biome

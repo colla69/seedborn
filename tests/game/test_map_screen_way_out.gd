@@ -5,6 +5,8 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
@@ -25,10 +27,11 @@ func test_selecting_home_in_a_new_game_names_a_trait_to_evolve_now() -> void:
 		_tap(screen, game.start_region)
 		var hint: Button = screen.get_node("%WayOutHint")
 		assert_true(hint.visible, label)
-		var named := _named_opener(game, hint.text)
+		var named: Dictionary = TurnHint.way_out(game, game.start_region)
 		assert_true(not named.is_empty(), "%s: %s" % [label, hint.text])
 		if not named.is_empty():
-			assert_eq(game.can_unlock(named["id"]), "", label)
+			assert_true(hint.text.contains(named["name"]), "%s: %s" % [label, hint.text])
+			assert_eq(game.three.can_unlock(game, named["id"], named["biome"]), "", label)
 		screen.free()
 
 
@@ -36,7 +39,7 @@ func test_the_hint_is_gone_once_a_neighbour_is_open() -> void:
 	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var screen := _open_screen(game)
 	var named: Dictionary = TurnHint.way_out(game, game.start_region)
-	assert_true(game.unlock(named["id"]), "the named trait unlocks")
+	assert_true(game.unlock(named["id"], named["biome"]), "the named trait unlocks")
 	_tap(screen, game.start_region)
 	assert_true(not screen.get_node("%WayOutHint").visible, "a neighbour is open")
 	screen.free()
@@ -63,15 +66,14 @@ func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
 	map.get_node("%WayOutHint").pressed.emit()
 	await phone.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
 	var tree: Control = map.shown_screen()
-	assert_true(tree is TreeScreen, "the tree screen opened")
-	assert_true(tree.get_node("%Sheet").visible, "its sheet is open")
-	assert_eq((tree.get_node("%Title") as Label).text, named["name"])
-	await Phone.settle()
-	var problems := TreeFocus.card_problems(tree, named["id"])
-	assert_true(problems.is_empty(), "; ".join(problems))
+	assert_true(tree is ThreeTreeScreen, "the tree screen opened")
+	var found := ThreeTrees.trait_by_id(named["id"])
+	assert_eq(tree.tab(), found["tree"], "on the tree of the named trait")
+	assert_true(tree.pill(named["id"]) != null, "its step shows")
 	phone.free()
 
 
+# Old tree: goes with its code
 func test_tapping_the_remedy_of_a_region_in_trouble_opens_the_tree_on_it() -> void:
 	var game := DangerGame.make()
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -92,6 +94,7 @@ func test_tapping_the_remedy_of_a_region_in_trouble_opens_the_tree_on_it() -> vo
 	phone.free()
 
 
+# Old tree: goes with its code
 func test_the_way_out_wins_over_the_remedy_on_the_map() -> void:
 	var game := DangerGame.make()
 	var opener := {"id": "opener", "name": "Opener", "tier": 1, "requires": {}}

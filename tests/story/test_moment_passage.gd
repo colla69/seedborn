@@ -37,7 +37,8 @@ func test_one_skip_never_tells_the_same_line_twice() -> void:
 func test_a_trait_evolved_is_named_with_the_species_and_a_passage_has_one_hook_at_most() -> void:
 	var evolved := 0
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		for turn: int in STRETCHES:
 			ScriptedPlay.play_turn(game)
 			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
@@ -128,7 +129,8 @@ func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
 func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause() -> void:
 	var followed := 0
 	for seed_value: int in SEEDS + FOLLOWS_SEEDS:
-		var game: RefCounted = PlayedGames.played(seed_value)
+		# Old tree: goes with its code
+		var game: RefCounted = PlayedGames.played_old_tree(seed_value)
 		for passage: Array in _passages_of(game):
 			for index: int in range(1, passage.size()):
 				var entry: Dictionary = passage[index]

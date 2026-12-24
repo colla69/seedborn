@@ -149,5 +149,17 @@ func _assert_same_game(actual: RefCounted, expected: RefCounted) -> void:
 	assert_eq(actual.evolution_points, expected.evolution_points)
 	assert_eq(actual.last_steps, expected.last_steps)
 	assert_eq(actual.last_population_change, expected.last_population_change)
-	assert_eq(actual.rivals, expected.rivals)
+	assert_eq(_rivals_as_data(actual), _rivals_as_data(expected))
 	assert_eq(actual.history, expected.history)
+
+
+## A rival on the three trees holds its trees as an object, which two games never share, so
+## its places stand for it.
+func _rivals_as_data(game: RefCounted) -> Array[Dictionary]:
+	var data: Array[Dictionary] = []
+	for rival: Dictionary in game.rivals:
+		var plain := rival.duplicate()
+		var trees: RefCounted = plain.get("three", null)
+		plain["three"] = null if trees == null else trees.places()
+		data.append(plain)
+	return data

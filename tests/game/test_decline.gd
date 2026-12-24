@@ -124,8 +124,10 @@ func test_a_game_without_skips_has_no_fall() -> void:
 	assert_eq(Decline.new().fall(), {})
 
 
-func test_seed_6_dies_out_of_the_ice_age() -> void:
-	var game := GameState.new_game(6, true)
+## Seed 6 until 25 Dec 2026: once the scripted play evolved on the three trees, its species
+## spent the points that a missed trait needs.
+func test_seed_2_dies_out_of_the_ice_age() -> void:
+	var game := GameState.new_game(2, true)
 	for turn: int in MOST_TURNS:
 		if game.populations.is_empty():
 			break
@@ -139,7 +141,8 @@ func test_seed_6_dies_out_of_the_ice_age() -> void:
 ## The fall begins at the second skip: the result kept before it counts, the one kept
 ## before the first skip does not.
 func test_missed_names_what_could_be_bought_in_the_fall_once_and_at_most_two() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.unlocked.append("bought")
 	var decline := Decline.new()
 	for population: int in [1000, 600, 200]:

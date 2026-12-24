@@ -38,6 +38,15 @@ static func played(seed_value: int) -> RefCounted:
 	return _cache[key]
 
 
+## played() on the old skill tree, for a test of what only that tree tells, such as the
+## traits it unlocks. Shared like played().
+static func played_old_tree(seed_value: int) -> RefCounted:
+	var key := "old:" + _key(seed_value, seed_value % 2 == 0)
+	if not _cache.has(key):
+		_cache[key] = play(seed_value, false)
+	return _cache[key]
+
+
 ## Every beat told in each of STORY_TURNS turns of the scripted play, in all its
 ## passages, oldest first, played on after the species dies out, as the narration tests
 ## read them turn by turn. Shared like played(): a test must only read them.
@@ -85,8 +94,8 @@ static func died_on(seed_value: int) -> int:
 
 
 ## A new game of the seed, played as played() plays it.
-static func play(seed_value: int) -> RefCounted:
-	var game := new_game(seed_value, seed_value % 2 == 0)
+static func play(seed_value: int, three_trees := true) -> RefCounted:
+	var game := new_game(seed_value, seed_value % 2 == 0, three_trees)
 	for turn: int in TURNS:
 		if game.populations.is_empty():
 			break
@@ -100,8 +109,8 @@ static func play(seed_value: int) -> RefCounted:
 ## never closes, seed 42 tells short passages in stretches 6 and 10, `trait_payoff` never
 ## opens, and the book misses a flee that reached a new land. Remove the line that pays the
 ## records once the narrator handles those games.
-static func new_game(seed_value: int, mild: bool) -> RefCounted:
-	var game: RefCounted = GameState.new_game(seed_value, mild)
+static func new_game(seed_value: int, mild: bool, three_trees := true) -> RefCounted:
+	var game: RefCounted = GameState.new_game(seed_value, mild, three_trees)
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
 	return game
 

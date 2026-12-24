@@ -12,7 +12,8 @@ const WARM := 1
 
 func test_fit_with_trait_gives_what_fit_gives_after_the_unlock_for_20_seeds() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		game.evolution_points = 1000
 		game.populations = {}
 		for region: Dictionary in game.region_map.regions:
@@ -68,7 +69,9 @@ func test_opens_and_closes_name_the_right_traits_on_a_handmade_tree() -> void:
 ## Starts with never (no stats) and root (fit 50 on a level land). Region COLD is a cold
 ## land that weighs Toughness double and region WARM a warm, level land, with no events.
 func _handmade_game() -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(3, true, false)
+	var game := FitTraits.level_lands(plain)
 	game.events = []
 	game.region_map.regions[COLD]["dials"]["temperature"] = 1
 	game.region_map.regions[WARM]["dials"]["temperature"] = 4

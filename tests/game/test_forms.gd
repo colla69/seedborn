@@ -238,7 +238,8 @@ func _catalog_entry(fields: Dictionary) -> Dictionary:
 ## A handmade tree: Shell opens the first biome away from home, protects against PREDATOR
 ## and gives points; Plates reshape it, Spikes grow on it, and Armored Eye fuses it with Eye.
 func _game_with_tree() -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	var stat: String = TraitStats.ids()[0]
 	var away: String = game.region_map.regions[_region_away_from_home(game)]["biome"]
 	game.tree = [
