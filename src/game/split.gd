@@ -42,6 +42,8 @@ var pending: Dictionary = {}
 ## Opens the split of the reshape step trait_id, just added to game.unlocked, when it
 ## parts the species' land into two lines and the game has fewer than MAX_KIN kin.
 func open(game: RefCounted, trait_id: String) -> void:
+	if game.three != null:
+		return
 	var old_id: String = game.tree_index.entry(game.tree, trait_id).get(TraitCatalog.RESHAPES, "")
 	if waits() or old_id == "" or kin_count(game) >= MAX_KIN:
 		return

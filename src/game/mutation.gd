@@ -28,6 +28,9 @@ const NONE := ""
 
 ## The id of the trait offered and not answered yet, or NONE.
 var pending: String = NONE
+## In a game on the three trees, the biome of the group that pending is offered to: there
+## a mutation is a free level 1 answer, the group drawn first, then the answer.
+var pending_biome: String = ""
 ## The narrator's line on this skip's mutation, its trait's name filled in: the offer
 ## while it waits, then the line that follows the answer. "" with none.
 var passage: String = ""
@@ -54,7 +57,12 @@ func open(game: RefCounted) -> void:
 	var rng := SeedRng.new(SeedRng.derive(game.world_seed, "mutation:%d" % skip))
 	if rng.next_range(1, 100) > MUTATION_PERCENT:
 		return
-	var candidates := candidates_of(game)
+	if game.three != null:
+		var biomes: Array[String] = game.three.mutable_biomes(game)
+		if biomes.is_empty():
+			return
+		pending_biome = biomes[rng.next_int(biomes.size())]
+	var candidates := _offered(game)
 	if candidates.is_empty():
 		return
 	pending = candidates[rng.next_int(candidates.size())]
@@ -71,7 +79,7 @@ func open(game: RefCounted) -> void:
 func waits(game: RefCounted) -> bool:
 	return (
 		pending != NONE
-		and candidates_of(game).has(pending)
+		and _offered(game).has(pending)
 		and game.pending_choice == game.NO_CHOICE
 		and not game.contact.can_fight(game)
 		and not game.contact.can_move_away(game)
@@ -94,12 +102,23 @@ static func candidates_of(game: RefCounted) -> Array[String]:
 	return ids
 
 
+## What a mutation can offer now: candidates_of(), or on the three trees the free level 1
+## answers of the group in pending_biome.
+func _offered(game: RefCounted) -> Array[String]:
+	if game.three != null:
+		return game.three.groups.free_answers(pending_biome)
+	return candidates_of(game)
+
+
 ## The species keeps the mutation: the trait is unlocked at no cost, and counts for the
 ## next trait's cost as any unlock does. Returns false when no mutation waits.
 func keep(game: RefCounted) -> bool:
 	if not waits(game):
 		return false
-	game.unlocked.append(pending)
+	if game.three != null:
+		game.three.give(pending_biome, pending)
+	else:
+		game.unlocked.append(pending)
 	game._log(game.HISTORY_EVOLVE, "Kept a mutation: %s" % _name(game, pending))
 	_answer(game, KEPT)
 	return true
@@ -157,6 +176,8 @@ func _beat(kind: String, rng: SeedRng, trait_name: String) -> Dictionary:
 
 
 func _name(game: RefCounted, trait_id: String) -> String:
+	if game.three != null:
+		return game.three.name_of(trait_id)
 	return game.tree_index.entry(game.tree, trait_id)["name"]
 
 

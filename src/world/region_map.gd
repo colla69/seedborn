@@ -108,6 +108,11 @@ static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> in
 			tied_biomes.append(region["biome"])
 	tied_biomes.sort()
 	var biome: String = SeedRng.new(SeedRng.derive(world_seed, START_BIOME_LABEL)).pick(tied_biomes)
+	return start_region_in(world_seed, map, biome)
+
+
+## The start region within the biome: an inner hex when the biome has one, drawn by the seed.
+static func start_region_in(world_seed: int, map: RefCounted, biome: String) -> int:
 	var candidates: Array[int] = []
 	var inner: Array[int] = []
 	for region: Dictionary in map.regions:

@@ -126,6 +126,15 @@ func _big_game() -> RefCounted:
 	return game
 
 
+func test_the_report_names_the_kind_of_game() -> void:
+	var three := GameReport.take(GameState.new_game(4, true, true), _place(10))
+	var old := GameReport.take(GameState.new_game(4, true), _place(10))
+	assert_eq(three["evolution"], GameReport.THREE_TREES)
+	assert_eq(old["evolution"], GameReport.OLD_TREE)
+	assert_true(GameReport.text(three).contains("- evolution: three trees"))
+	assert_true(GameReport.text(old).contains("- evolution: old tree"))
+
+
 func _place(year: int) -> Dictionary:
 	return {
 		"year": year,
