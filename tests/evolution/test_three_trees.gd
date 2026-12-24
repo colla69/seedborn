@@ -1,10 +1,11 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-const PATH_TRAITS := 120
+const PATH_TRAITS := 150
 const ANSWERS := 30
 const ABILITIES: Array[String] = [
 	"walk",
@@ -275,6 +276,39 @@ func _ever_dealt(tree_id: String, path_id: String, planet: Dictionary) -> bool:
 		if order.has(path_id):
 			return true
 	return false
+
+
+## Each sea path is dealt on a planet with its sea, and kept out where enough others fit.
+func test_each_sea_path_is_dealt_only_where_its_sea_is() -> void:
+	var checked := {}
+	for liquid: String in ["water", "ammonia", "methane", "molten_rock", "none"]:
+		var planet := WATER_WORLD.duplicate()
+		planet["liquid"] = liquid
+		planet["gravity"] = 2
+		var seen := {}
+		for paths_seed: int in range(1, SEEDS + 1):
+			var dealt := ThreeTrees.deal(paths_seed, planet)
+			for tree_id: String in dealt:
+				for id: String in dealt[tree_id]:
+					seen[id] = true
+		for tree: Dictionary in ThreeTrees.trees():
+			var fitting := 0
+			for path: Dictionary in tree["paths"]:
+				if Conditions.meets(planet, path.get("planet", {})):
+					fitting += 1
+			for path: Dictionary in tree["paths"]:
+				if not path.has("planet"):
+					continue
+				var id: String = path["id"]
+				if Conditions.meets(planet, path["planet"]):
+					assert_true(seen.has(id), "%s is never dealt on %s" % [id, liquid])
+					checked[id + "/met"] = true
+				elif fitting >= ThreeTrees.PATHS_PER_TREE:
+					assert_true(not seen.has(id), "%s is dealt on %s" % [id, liquid])
+					checked[id + "/unmet"] = true
+	for id: String in ["current", "sieve", "bitter_blood", "skimmer", "lava_swimmer", "digger"]:
+		assert_true(checked.has(id + "/met"), "%s is dealt where it fits" % id)
+		assert_true(checked.has(id + "/unmet"), "%s is kept out where it does not" % id)
 
 
 ## Each path of cold and heat comes on a planet that meets its need, and never on one

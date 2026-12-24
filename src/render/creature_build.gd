@@ -2,9 +2,9 @@
 ## CreatureVolume draws, for every trait the creature holds on any of the four body plans.
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
 ## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
-## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd and
-## volume_gravity_air_paths.gd. Before
-## any Body trait the creature is still the drop.
+## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd,
+## volume_gravity_air_paths.gd and, for each kind of sea, volume_sea_paths.gd.
+## Before any Body trait the creature is still the drop.
 ##
 ##   var look := {"plan": "walker", "traits": ["strong_legs", "big_eyes"],
 ##       "thickness": 100, "length": 100, "eyes": "pair"}
@@ -20,6 +20,7 @@ const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
 const VolumeGravityAirPaths := preload("res://src/render/volume_gravity_air_paths.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
+const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
 const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
@@ -226,6 +227,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeColdHeat.add_parts(s)
 	VolumePlanetPaths.add_paths(s, top)
 	VolumeGravityAirPaths.add_paths(s, top)
+	VolumeSeaPaths.add_sea_paths(s)
 	_set_features(s)
 
 

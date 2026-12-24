@@ -310,6 +310,32 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   expect(shaderErrors).toEqual([]);
 });
 
+// The last step of each path of a kind of sea (issue 637), drawn one after the other on
+// the seed's plan by ?creature_steps=, with no shader error.
+const SEA_PATH_ENDS = ["sea_reader", "swarm_gulp", "burning_sweat", "sea_strider", "lava_whale", "great_burrower"];
+
+test("the creature steps in Debug draw the end of each sea path without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()) && /shader/i.test(message.text())) {
+      shaderErrors.push(message.text());
+    }
+  });
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${SEA_PATH_ENDS.join(",")}`;
+  await openCreatureSteps(page, query);
+  const done = async () => {
+    const now = await state(page);
+    const drawn = now.creature_steps_drawn ?? [];
+    return now.creature_cannot_draw === true || SEA_PATH_ENDS.every((id) => drawn.includes(id));
+  };
+  await expect.poll(done, { timeout: CREATURE_TIMEOUT_MS - 30_000 }).toBe(true);
+  const now = await state(page);
+  console.log(`${info.project.name}: sea path ends drawn ${JSON.stringify(now.creature_steps_drawn)}`);
+  expect(now.creature_cannot_draw).toBe(false);
+  expect(shaderErrors).toEqual([]);
+});
+
 // The last step of each path of cold and heat, whose fire glows in the air around it
 // (the halo in creature_volume.gdshader), drawn one after the other through the hook's
 // creature_steps query, with no shader error.

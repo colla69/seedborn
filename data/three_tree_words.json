@@ -129,6 +129,42 @@
 		"long_sleep": {"note": "Their eyelids hang heavy and half shut. When food runs out, they sleep the hunger through.", "does": "Sleeps through the hunger"},
 		"endless_store": {"note": "The belly swelled low and round. Hunger came and went, and they carried enough to wait it out.", "does": "Hardly feels the hunger"},
 
+		"flow_line": {"note": "A pale dotted line runs along each flank. In the black water they feel the pull of the sea against it.", "does": "Feels the flow on its sides"},
+		"ripple_sense": {"note": "Three arcs mark their sides, like rings on water. In the dark they know who swims near, and which way.", "does": "Feels who swims where"},
+		"tide_clock": {"note": "A round shell grew on their backs, marked all around its rim. Before the sea turned, they had already turned with it.", "does": "Knows when the sea turns"},
+		"deep_ear": {"note": "Broad flaps hang down from their heads. Far below them the sea floor creaks, and they hear it.", "does": "Hears the bottom of the sea"},
+		"sea_reader": {"note": "Long feelers trail back from their heads, with fronds on top. Without a single glance, the whole sea speaks to them.", "does": "Reads the whole sea"},
+
+		"sieve_mouth": {"note": "A fringe of bristles hangs from the jaw. The water was thick with tiny food, and they strained it as it passed.", "does": "Strains tiny food"},
+		"comb_gills": {"note": "Red combs run down their necks. Every breath they draw brings food in with it.", "does": "Eats while it breathes"},
+		"throat_pouch": {"note": "A soft pouch under the jaw fills like a bag. They take in a whole pond at one gulp and sort it later.", "does": "Gulps a whole pond"},
+		"food_net": {"note": "A web of slime spreads before the mouth. Whatever drifts into it stays there until they eat.", "does": "Spreads a net of slime"},
+		"swarm_gulp": {"note": "A curtain of bristles falls from the jaw, over a huge full pouch. When a swarm comes by, they take all of it at once.", "does": "Swallows whole swarms"},
+
+		"bitter_blood": {"note": "Green veins show through the skin of their flanks. The sea stung everything else that drank it, and they drank it anyway.", "does": "Drinks the stinging sea"},
+		"salt_beads": {"note": "White crystals came up through the skin of their backs. The sting left the body a little at a time.", "does": "Sweats out the sting"},
+		"sting_mist": {"note": "Spouts on their backs blow pale clouds into the air. Others breathe it once and keep away.", "does": "Its breath keeps others away"},
+		"bitter_milk": {"note": "Yellow sacs of milk hang under their bellies. The young drink the sting with it and grow up without fear of the sea.", "does": "Feeds its young the sting"},
+		"burning_sweat": {"note": "Glowing drops bead all over their bodies. A hunter that tried a bite spat it out and left them alone.", "does": "Nobody bites it twice"},
+
+		"thin_legs": {"note": "Two long bent legs grew out from their sides, far over the oily sea. They stood on it as on a floor.", "does": "Stands on the oily sea"},
+		"oil_feet": {"note": "Dark shining pads grew under the tips of their long legs. They crossed the sea, and it did not move under them.", "does": "Leaves no ripple"},
+		"stilt_legs": {"note": "One tall pair rises high over their backs and comes down far ahead. From up there they see the whole shore.", "does": "Looks over everything"},
+		"skate_fins": {"note": "A wide pale fin spreads flat along each flank. Over the slick sea they no longer walk, they slide.", "does": "Glides over the sea"},
+		"sea_strider": {"note": "A pale raft of shell rides on their backs, and long oars reach ahead. No sea is too wide to cross now.", "does": "Walks from shore to shore"},
+
+		"slag_fins": {"note": "Black stone fins grew on their hind backs, the edges still glowing. They pushed through the lava as through mud.", "does": "Paddles through lava"},
+		"crust_feet": {"note": "Their feet wear stone boots, thick and cracked. They climbed out onto the cooling rock and stood there.", "does": "Climbs out and cools down"},
+		"fire_mane": {"note": "Flames run along their necks and backs and do not burn them. Where they go, a line of smoke follows.", "does": "Trails flames behind it"},
+		"glass_hide": {"note": "Dark glass plates set hard on their flanks, left there by the lava. The heat slides off them, and so do teeth.", "does": "Wears what the lava left"},
+		"lava_whale": {"note": "A crusted hump, split by a glowing seam, blows fire from their backs. A stone tail fluke drives them through the burning sea.", "does": "The fire sea carries it"},
+
+		"digging_claws": {"note": "Long shovel claws grew on their front feet. The ground on top was dry, and the water was further down.", "does": "Digs for water"},
+		"drill_nose": {"note": "A ridged cone grew over the snout. They turned it into the soil, and the soil gave way.", "does": "Goes down head first"},
+		"ring_body": {"note": "Hard hoops close round their trunks, one behind the other. Through the narrowest cracks, they pull themselves along.", "does": "Squeezes through the ground"},
+		"tunnel_builder": {"note": "A flat spade ends the tail, and clods of earth ride on their backs. Their young are born below, where nothing finds them.", "does": "Raises its young below"},
+		"great_burrower": {"note": "A wide shield spreads over the head. They push it forward, and the hills shift around them.", "does": "The ground moves with it"},
+
 		"belly_slide": {"note": "A pale keel grew under them, with long runners along each side that curl up at the front. On the ice they lay down and glided.", "does": "Slides on its belly"},
 		"ice_hooks": {"note": "Dark metal claws hang from the runners and bite into the ground. On the steepest glare they held, and none were carried off.", "does": "Never slips"},
 		"snow_paddles": {"note": "Broad flat white blades grew from both flanks. Where the drifts lay deep, they dug in and swam through them.", "does": "Digs and swims through snow"},
