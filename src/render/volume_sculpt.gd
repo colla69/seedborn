@@ -41,6 +41,8 @@ const BODY_RADIUS := 0.47
 const FEATURES := 16
 ## How many points highest_on() looks at along a curve.
 const HIGHEST_SAMPLES := 32
+## The place in a row that holds the halo's strength: the alpha of the colour texel.
+const ROW_HALO := 19
 
 var rows: Array = []
 var features := PackedFloat32Array()
@@ -224,6 +226,12 @@ func triangle(
 	stuff: int = MEMBRANE
 ) -> void:
 	add(TRIANGLE, [a, b, c], Vector2(thickness, 0), colour, blend, stuff)
+
+
+## Gives the last primitive a soft glow of its colour in the air around it, for light, fire
+## and lightning. The shader draws it once with the picture.
+func halo_last(strength: float = 1.0) -> void:
+	rows.back()[ROW_HALO] = strength
 
 
 ## An ellipsoid cut off below the height cut_y, such as a shell.
