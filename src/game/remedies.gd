@@ -10,6 +10,8 @@ extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const Bond := preload("res://src/game/bond.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 ## A region is in trouble when fewer than this percent of its life would be left after the
 ## next skip.
@@ -64,6 +66,9 @@ static func _worked_out(game: RefCounted, region_id: int) -> Array[Dictionary]:
 		return []
 	var ready: Array[Dictionary] = []
 	var saving: Array[Dictionary] = []
+	if game.three != null:
+		_add_three_trees(game, region_id, without, ready, saving)
+		return _sorted(ready, MAX_REMEDIES) if not ready.is_empty() else _sorted(saving, 1)
 	for entry: Dictionary in game.tree:
 		var id: String = entry["id"]
 		var state: GameState.NodeState = game.node_state(id)
@@ -82,18 +87,69 @@ static func _worked_out(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	return _sorted(ready, MAX_REMEDIES) if not ready.is_empty() else _sorted(saving, 1)
 
 
+## On the three trees, each open step of the trees and each open offer of the region's
+## group, by the same measure as the traits of the old tree.
+static func _add_three_trees(
+	game: RefCounted,
+	region_id: int,
+	without: int,
+	ready: Array[Dictionary],
+	saving: Array[Dictionary],
+) -> void:
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	for entry: Dictionary in three_candidates(game, biome):
+		var left: int = ThreeTreeGame.try_with(
+			game.three, entry["id"], entry["biome"], func() -> int: return ahead(game, region_id)
+		)
+		if left * 100 < without * (100 + HELP_PERCENT) or left <= without:
+			continue
+		var short: int = entry["short"]
+		var remedy := {"entry": entry, "left": left, "without": without, "short": short}
+		remedy["order"] = ready.size() + saving.size()
+		(ready if short == 0 else saving).append(remedy)
+
+
+## What could help the group in the biome: each open step of the trees, then each open
+## offer of the group, as {"id", "name", "biome", "short"}, short the EP still missing and
+## biome NO_BIOME for a step. Nothing while the species has died out.
+static func three_candidates(game: RefCounted, biome: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	if game.populations.is_empty():
+		return found
+	for tree: Dictionary in ThreeTrees.trees():
+		for choice: Dictionary in game.three.growth.choices(tree["id"]):
+			if choice["open"]:
+				found.append(_candidate(game, choice["id"], ThreeTreeGame.NO_BIOME))
+	for offer: Dictionary in game.three.groups.offers(biome):
+		if offer["open"]:
+			found.append(_candidate(game, offer["trait"], biome))
+	return found
+
+
+static func _candidate(game: RefCounted, trait_id: String, biome: String) -> Dictionary:
+	var short := maxi(game.three.cost(trait_id) - game.evolution_points, 0)
+	return {"id": trait_id, "name": game.three.name_of(trait_id), "biome": biome, "short": short}
+
+
 ## How many live in the region after the next skip if nothing changes: SKIP_STEPS inner
-## steps by GameState's rules from the present population, no one moving in or out.
+## steps by GameState's rules from the present population, no one moving in or out. The
+## group's answers soften the dangers, and a harsh land lets nobody be born, as in a skip.
 static func ahead(game: RefCounted, region_id: int) -> int:
 	var size: int = game.populations.get(region_id, 0)
 	var region_fit: int = game.fit(region_id)
 	var traits: Array = game.active_ids()
 	var stats := Bond.species_stats(game)
+	var group := Bond.group_stats(game, region_id)
 	var most: int = game.cap(region_id)
 	for step: int in GameState.SKIP_STEPS:
 		if size <= 0:
 			return 0
-		size = game._next_size(region_id, size, region_fit, traits, stats, step, most)["next"]
+		var change: Dictionary = game._next_size(
+			region_id, size, region_fit, traits, stats, step, most, group
+		)
+		if game.three != null:
+			game.three.harsh_land(game, region_id, size, change)
+		size = change["next"]
 	return maxi(size, 0)
 
 
@@ -169,6 +225,9 @@ static func _key_of(game: RefCounted) -> int:
 			game.opened_by,
 			game.land_weights,
 			game.split.waits(),
+			[] if game.three == null else game.three.growth.held(),
+			# All fields of the groups, since gdlint allows that class no more public methods.
+			{} if game.three == null else inst_to_dict(game.three.groups),
 		]
 	)
 

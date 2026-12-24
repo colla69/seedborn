@@ -59,6 +59,9 @@ var crossings: Dictionary = {}
 ## Water hex id → the open land on the shore of its body of water, one shared list per body,
 ## as MoveRange.crossings() works them out for fly_far. Emptied with every change.
 var shores: Dictionary = {}
+## What the groups' answers did in the last skip, as GroupAnswers.end_stretch() returns it:
+## each of "sprouted", "withered", "fading" and "faded" holds {"biome", "danger", "trait"}.
+var last_stretch: Dictionary = {}
 ## Biome → the dangers present in that group at the end of the last skip.
 var _present: Dictionary = {}
 ## Biome → the skips in a row in which predators ate from that group.
@@ -228,6 +231,38 @@ func open_now(game: RefCounted) -> Array[Dictionary]:
 	return found
 
 
+## Whether three holds the step of a tree, or its group in biome the answer, at least at
+## its level. Static, as the script is at its limit of public methods.
+static func holds(three: RefCounted, trait_id: String, biome: String) -> bool:
+	var found := ThreeTrees.trait_by_id(trait_id)
+	if not found.has("level"):
+		return three.growth.held().has(trait_id)
+	return three.groups.held_level(biome, found["danger"], found["tree"]) >= int(found["level"])
+
+
+## measure's result with the trait taken in three for the group in biome, for the one
+## call, without paying for it; then everything is as before. The trait must be an open
+## step of a tree or an open offer of the group.
+static func try_with(
+	three: RefCounted, trait_id: String, biome: String, measure: Callable
+) -> Variant:
+	var found := ThreeTrees.trait_by_id(trait_id)
+	var kept: RefCounted = three.groups
+	if found.has("level"):
+		three.groups = kept.copy()
+		three.groups.take(biome, found["danger"], found["tree"])
+	else:
+		three.growth.take(trait_id, 0)
+	three._changed()
+	var result: Variant = measure.call()
+	if found.has("level"):
+		three.groups = kept
+	else:
+		three.growth.shed(found["tree"])
+	three._changed()
+	return result
+
+
 ## Tree id → the number of steps it has taken.
 func places() -> Dictionary:
 	var counted := {}
@@ -346,7 +381,7 @@ func end_stretch(game: RefCounted) -> void:
 	for biome: String in held_biomes(game):
 		needed[biome] = _needs(game, biome)
 		given[biome] = growth.abilities(biome)
-	groups.end_stretch(present, came, places(), needed, given)
+	last_stretch = groups.end_stretch(present, came, places(), needed, given)
 	_changed()
 
 
