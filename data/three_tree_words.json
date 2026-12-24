@@ -147,7 +147,7 @@
 		"mutation_offer": [
 			{"text": "In {land}, a few young were born with {trait}. They were few, and they were odd.", "spoken": "In {land}, a few young were born with {trait}. They were few, and they were odd."},
 			{"text": "A strange brood in {land} came out with {trait}. {trait} might spread, or die with them.", "spoken": "A strange brood in {land} came out with {trait}. {trait} might spread, or die with them."},
-			{"text": "Now and then a newborn in {land} showed {trait}. The group there had never carried {trait} before.", "spoken": "Now and then a newborn in {land} showed {trait}. The group there had never carried {trait} before."}
+			{"text": "Now and then a newborn in {land} showed {trait}.", "spoken": "Now and then a newborn in {land} showed {trait}."}
 		],
 		"mutation_kept": [
 			{"text": "The few with {trait} bred well in {land}. In a few lifetimes, most of the group there carried {trait}.", "spoken": "The few with {trait} bred well in {land}. In a few lifetimes, most of the group there carried {trait}."},

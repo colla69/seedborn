@@ -245,7 +245,7 @@ func test_no_line_makes_a_word_agree_with_the_trait() -> void:
 ## danger did call for, so a line speaks only of its own group.
 func test_no_line_claims_what_other_groups_or_dangers_did() -> void:
 	for text: String in _line_texts():
-		for phrase: String in ["the others", "the rest", "nothing had asked"]:
+		for phrase: String in ["the others", "the rest", "nothing had asked", "never carried"]:
 			assert_true(not text.to_lower().contains(phrase), "%s: %s" % [phrase, text])
 
 
