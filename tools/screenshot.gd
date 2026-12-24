@@ -17,7 +17,9 @@
 ## - fight=win or fight=lose: instead of the seed's world, open the species next to one
 ##   rival it would beat or lose to, from tests/game/fight_game.gd: the species is in
 ##   region 0, the rival in region 1;
-## - tap=N: tap region N on the map, such as tap=0 tap=1 to open the menu on region 1.
+## - tap=N: tap region N on the map, such as tap=0 tap=1 to open the menu on region 1;
+## - trait=Id: on the screen creature, show the step of this trait on a walker; a press=
+##   of a plan's button after it shows another plan.
 ##
 ##   ./scripts/screenshot.sh build/shots/attack.png map 3 fight=lose tap=0 tap=1
 extends SceneTree
@@ -26,6 +28,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 
 const SCENES := {
 	"debug": "res://src/main.tscn",
@@ -139,6 +142,12 @@ static func _do(screen: Control, step: String) -> String:
 		)
 		await tree.process_frame
 		await tree.process_frame
+	elif step.begins_with("trait="):
+		var page := screen.find_child("CreatureSteps", true, false)
+		if page == null or page.call("index_of", value) < 0:
+			return "no creature step for the trait %s" % value
+		page.call("choose", page.call("index_of", value), CreatureForm.PLANS[0])
+		await tree.create_timer(SETTLE_SECONDS).timeout
 	elif step.begins_with("wait="):
 		await tree.create_timer(float(value)).timeout
 	elif step.begins_with("tap="):

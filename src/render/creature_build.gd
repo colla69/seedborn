@@ -15,6 +15,7 @@ const VolumeTrunk := preload("res://src/render/volume_trunk.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSenses := preload("res://src/render/volume_senses.gd")
 const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
+const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
@@ -205,6 +206,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeLimbs.add_back(s, top)
 	VolumeMetabolism.add_metabolism(s, top)
 	VolumeSenses.add_senses(s)
+	VolumePlanetPaths.add_paths(s, top)
 	_set_features(s)
 
 

@@ -57,28 +57,32 @@ func _assert_reaches_dry_lands(trait_id: String, ability: String) -> void:
 		assert_true(reach.has(ability), "%s cannot get to %s" % [trait_id, land["biome"]])
 
 
-## A planet for each combination of liquid, atmosphere and gravity; the other dials sit
-## in the middle.
+## A planet for each combination of liquid, atmosphere and gravity, and for each of liquid,
+## light and radiation; the other dials sit in the middle.
 func _planets() -> Array[Dictionary]:
 	var planets: Array[Dictionary] = []
 	for liquid: String in Planet.LIQUIDS:
 		for atmosphere: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
 			for gravity: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
-				(
-					planets
-					. append(
-						{
-							"temperature": MIDDLE,
-							"light": MIDDLE,
-							"gravity": gravity,
-							"radiation": MIDDLE,
-							"atmosphere": atmosphere,
-							"liquid": liquid,
-							"geology": Planet.MATERIALS.slice(0, Planet.GEOLOGY_MIN),
-						}
-					)
-				)
+				planets.append(_planet(liquid, atmosphere, gravity, MIDDLE, MIDDLE))
+		for light: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
+			for radiation: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
+				planets.append(_planet(liquid, MIDDLE, MIDDLE, light, radiation))
 	return planets
+
+
+func _planet(
+	liquid: String, atmosphere: int, gravity: int, light: int, radiation: int
+) -> Dictionary:
+	return {
+		"temperature": MIDDLE,
+		"light": light,
+		"gravity": gravity,
+		"radiation": radiation,
+		"atmosphere": atmosphere,
+		"liquid": liquid,
+		"geology": Planet.MATERIALS.slice(0, Planet.GEOLOGY_MIN),
+	}
 
 
 ## Every order of every set of paths that the rule of ThreeTrees.deal can give this tree
