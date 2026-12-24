@@ -11,6 +11,7 @@ extends RefCounted
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const Forms := preload("res://src/game/forms.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
 ## The chance, in percent, that a skip ends with a mutation.
 const MUTATION_PERCENT := 10
@@ -23,6 +24,10 @@ const BEAT := "close"
 ## The answers, as answers stores them.
 const KEPT := "kept"
 const LET_GO := "let_go"
+## On the three trees, each kind of beat → its line in ThreeTreeWords.
+const THREE_TREE_LINES := {
+	OFFER: "mutation_offer", KEPT: "mutation_kept", LET_GO: "mutation_let_go"
+}
 ## pending when no mutation waits.
 const NONE := ""
 
@@ -68,6 +73,9 @@ func open(game: RefCounted) -> void:
 	pending = candidates[rng.next_int(candidates.size())]
 	offers[skip] = {"trait": pending, "answer": NONE}
 	var trait_name := _name(game, pending)
+	if game.three != null:
+		_tell_three_trees(game, trait_name)
+		return
 	var offer := _beat(OFFER, rng, trait_name)
 	_answers = {KEPT: _beat(KEPT, rng, trait_name), LET_GO: _beat(LET_GO, rng, trait_name)}
 	_tell(offer)
@@ -158,6 +166,28 @@ func _tell(beat: Dictionary) -> void:
 	told = []
 	if not beat.is_empty():
 		told.append(beat)
+
+
+## On the three trees, the lines of ThreeTreeWords that name the group's land, each
+## variant drawn with the label of its line and the turn.
+func _tell_three_trees(game: RefCounted, trait_name: String) -> void:
+	var filled := {"trait": trait_name, "land": "the " + game.biome_name(pending_biome)}
+	for kind: String in THREE_TREE_LINES:
+		var variants := ThreeTreeWords.variants(THREE_TREE_LINES[kind])
+		var label := "three_tree_line:%s:%d" % [THREE_TREE_LINES[kind], game.turn]
+		var index := SeedRng.new(SeedRng.derive(game.world_seed, label)).next_int(variants.size())
+		var beat := {
+			"thread": THREAD,
+			"beat": BEAT,
+			"fact": kind,
+			"line": index,
+			"text": (variants[index]["text"] as String).format(filled),
+			"spoken": (variants[index]["spoken"] as String).format(filled),
+		}
+		if kind == OFFER:
+			_tell(beat)
+		else:
+			_answers[kind] = beat
 
 
 ## A line of kind, OFFER, KEPT or LET_GO, drawn from rng, as a beat the voice can say.

@@ -26,6 +26,30 @@ func test_the_map_opens_the_three_trees_when_the_game_plays_them() -> void:
 		phone.free()
 
 
+## A remedy on the map names a trait: the three-tree screen opens on that trait's tree,
+## not on the tab it would open on by itself.
+func test_the_map_opens_the_three_trees_on_the_tree_of_the_focused_trait() -> void:
+	var game: RefCounted = Games.GameState.new_game(Games.SEED, true, true)
+	var phone := Phone.open(MapScene, func(map: Control) -> void: map.start_with(game))
+	await Phone.lay_out()
+	var map := Phone.screen_of(phone)
+	map.call("_open_tree", "")
+	var unfocused: String = map.get("_tree_screen").tab()
+	map.call("_on_tree_closed")
+	var other := "senses" if unfocused != "senses" else "metabolism"
+	var trait_id: String = ThreeTrees.trait_at(other, _first_path(other), 1)["id"]
+	map.call("_open_tree", trait_id)
+	assert_eq(map.get("_tree_screen").tab(), other, "opens on the tree of %s" % trait_id)
+	phone.free()
+
+
+func _first_path(tree_id: String) -> String:
+	for tree: Dictionary in ThreeTrees.trees():
+		if tree["id"] == tree_id:
+			return tree["paths"][0]["id"]
+	return ""
+
+
 func test_every_pill_lies_inside_the_tree_and_none_overlaps_another() -> void:
 	for game: RefCounted in [Games.fresh(), Games.grown(), Games.offered()]:
 		for tab_id: String in ["body", "senses", "metabolism"]:
