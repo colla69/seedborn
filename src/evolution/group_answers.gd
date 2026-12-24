@@ -128,13 +128,17 @@ func take(biome: String, danger: String, tree_id: String) -> int:
 	return cost
 
 
-## Sheds the side branch of the group, both levels, and returns half of what it paid.
+## Sheds the side branch of the group, both levels, and returns half of what it paid. An
+## open offer for it goes back to level 1, since the danger is still there.
 func shed(biome: String, danger: String, tree_id: String) -> int:
 	var key := _key(danger, tree_id)
 	var held: Dictionary = _answers.get(biome, {}).get(key, {})
 	if held.is_empty():
 		return 0
 	_drop(biome, key)
+	var open: Dictionary = _offers[biome]
+	if open.has(key):
+		open[key]["level"] = 1
 	return floori(held["paid"] / 2.0)
 
 

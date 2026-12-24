@@ -96,6 +96,22 @@ func test_level_1_costs_10_level_2_25_more_and_shedding_gives_back_half() -> voi
 	assert_eq(groups.branch_step("body", "cold"), GroupAnswers.NO_STEP)
 
 
+func test_shedding_level_1_sets_an_open_level_2_offer_back_to_level_1() -> void:
+	var groups := _group_at(ICE)
+	var one_step := {"body": 1, "senses": 1, "metabolism": 1}
+	_cold_comes(groups, one_step)
+	groups.take(ICE, "cold", "body")
+	_cold_comes(groups, one_step)
+	assert_eq(_offer(groups, ICE, "body")["level"], 2)
+	assert_eq(groups.shed(ICE, "cold", "body"), 5)
+	var offer := _offer(groups, ICE, "body")
+	assert_eq(offer["level"], 1, "cold is still there, so level 1 is offered again")
+	assert_eq(offer["cost"], 10)
+	assert_eq(groups.take(ICE, "cold", "body"), 10)
+	assert_eq(groups.held_level(ICE, "cold", "body"), 1)
+	assert_eq(groups.branch_step("body", "cold"), 1, "the new branch grows on a real step")
+
+
 func test_harm_falls_by_20_per_level_down_to_20() -> void:
 	var groups := _group_at(ICE)
 	assert_eq(groups.harm_percent(ICE, "cold"), 100)
