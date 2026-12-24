@@ -63,6 +63,25 @@ func test_the_whole_species_shows_the_home_group_or_else_the_first() -> void:
 	assert_eq(GroupCreature.shown_biome(game), home, "no group at all")
 
 
+## The map plays the evolution moment when the creature holds the kept trait, and on the
+## three trees neither a step nor an answer goes into game.unlocked.
+func test_the_creature_holds_a_new_step_and_a_new_answer_of_its_group() -> void:
+	var game := GameState.new_game(3, true, true)
+	var home := _home(game)
+	var other := _settle_elsewhere(game)
+	var step := _grow_one_step(game)
+	assert_true(GroupCreature.holds(game, home, step), "a step, at home")
+	assert_true(GroupCreature.holds(game, other, step), "a step, in every group")
+	assert_true(GroupCreature.holds(game, "", step), "a step, in the shown group")
+	assert_true(not game.unlocked.has(step))
+	var answer := _free_answer(game, home)
+	assert_true(not GroupCreature.holds(game, home, answer), "not before it is given")
+	game.three.give(home, answer)
+	assert_true(GroupCreature.holds(game, home, answer), "an answer, in its group")
+	assert_true(not GroupCreature.holds(game, other, answer), "and not in another")
+	assert_true(not game.unlocked.has(answer))
+
+
 func test_only_a_game_on_the_three_trees_has_the_new_creature() -> void:
 	assert_true(GroupCreature.is_new(GameState.new_game(3, true, true)))
 	assert_true(not GroupCreature.is_new(GameState.new_game(3, true)))
@@ -72,12 +91,14 @@ func _home(game: RefCounted) -> String:
 	return game.region_map.regions[game.start_region]["biome"]
 
 
-func _grow_one_step(game: RefCounted) -> void:
+## Takes the first path step the species can take now and gives its id.
+func _grow_one_step(game: RefCounted) -> String:
 	game.evolution_points = RICH
 	for offer: Dictionary in game.three.open_now(game):
 		if ThreeTrees.trait_by_id(offer["id"]).has("path"):
 			assert_true(game.unlock(offer["id"], offer["biome"]), offer["id"])
-			return
+			return offer["id"]
+	return ""
 
 
 ## A level 1 answer a mutation could give the group in biome, once the trees have grown
