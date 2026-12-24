@@ -39,6 +39,8 @@ const GAMMA := 2.2
 const BALL_LENGTH := 0.0001
 const BODY_RADIUS := 0.47
 const FEATURES := 16
+## How many points highest_on() looks at along a curve.
+const HIGHEST_SAMPLES := 32
 
 var rows: Array = []
 var features := PackedFloat32Array()
@@ -261,6 +263,16 @@ static func mix(from: Color, to: Color, amount: float) -> Color:
 		var value := lerpf(pow(from[channel], GAMMA), pow(to[channel], GAMMA), amount)
 		mixed[channel] = pow(value, 1.0 / GAMMA)
 	return mixed
+
+
+## The highest point of the Bézier curve through points, such as the knee of a leg.
+static func highest_on(points: Array[Vector3]) -> Vector3:
+	var top := points[0]
+	for i: int in range(1, HIGHEST_SAMPLES + 1):
+		var at := _bezier(points, float(i) / HIGHEST_SAMPLES)
+		if at.y > top.y:
+			top = at
+	return top
 
 
 ## A point on the Bézier curve through any number of control points, by de Casteljau.

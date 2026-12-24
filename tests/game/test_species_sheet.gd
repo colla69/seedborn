@@ -12,6 +12,9 @@ const SpeciesDescription := preload("res://src/game/species_description.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
+const SpeciesSheetScript := preload("res://src/game/species_sheet.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
+const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
 ## The words a stat's line must hold, one of them, for each situation where it weighs most.
 const SITUATION_WORDS := {
 	"growth": ["grow"],
@@ -22,6 +25,9 @@ const SITUATION_WORDS := {
 	"spread": ["spread"],
 	"move": ["moving", "moves", "way"],
 }
+
+var _drawn: Array[Dictionary] = []
+var _sides: Array[int] = []
 
 
 func test_the_sheet_lists_the_eight_stats_in_order() -> void:
@@ -248,3 +254,47 @@ func _open(game: RefCounted) -> Control:
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
 	return screen
+
+
+func test_on_the_three_trees_the_sheet_shows_the_new_creature_and_keeps_its_pictures() -> void:
+	var game := GameState.new_game(42, true, true)
+	var sheet: Control = SpeciesSheetScript.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(sheet)
+	sheet.open(game)
+	var picture: CreatureView = sheet.find_child("Creature", true, false)
+	_drawn.clear()
+	picture.drawer = _fake_draw
+	sheet.close()
+	sheet.open(game)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_true(picture.layers().is_empty(), "no layers of the old drawing")
+	var biome := GroupCreature.shown_biome(game)
+	assert_eq(_drawn, [GroupCreature.of(game, biome)] as Array[Dictionary])
+	assert_true(picture.shown_picture().visible)
+	sheet.close()
+	sheet.open(game)
+	assert_eq(sheet.find_child("Creature", true, false), picture, "the same view")
+	assert_eq(_drawn.size(), 1, "opening the sheet again draws nothing")
+	var full: Control = sheet.full_view()
+	full.creature().drawer = _fake_draw
+	_tap(picture)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_true(sheet.shows_full_view(), "a tap opens the full view")
+	assert_eq(_drawn.size(), 2, "the full view draws its own picture")
+	assert_eq(_sides[-1], CreatureFullView.PICTURE_SIDE, "large enough to zoom in")
+	sheet.free()
+
+
+func _fake_draw(_parent: Node, creature: Dictionary, side: int) -> Texture2D:
+	_drawn.append(creature)
+	_sides.append(side)
+	return ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+
+
+func _tap(picture: Control) -> void:
+	for pressed: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = pressed
+		press.global_position = picture.get_global_rect().get_center()
+		picture.gui_input.emit(press)

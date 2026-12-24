@@ -5,7 +5,7 @@
 ## creature, and "Tap to continue" fades in below that at the end. A tap before the end
 ## jumps to the new form at rest, a tap after it closes the moment. Back and Escape tap.
 ##
-##   var before := CreatureForm.of_game(game)
+##   var before: Variant = EvolutionMoment.before_of(game)
 ##   game.unlock("tusks")
 ##   EvolutionMoment.play_over(tree_screen, before, game, "tusks").finished.connect(_show_tree)
 extends Control
@@ -15,6 +15,7 @@ signal finished
 
 const CreatureView := preload("res://src/ui/creature_view.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 
 const GLOW_SECONDS := 0.5
 const CHANGE_SECONDS := 0.7
@@ -48,6 +49,9 @@ class Light:
 
 var before_form: RefCounted
 var after_form: RefCounted
+## On the three trees, the creatures of play_creatures() in place of the forms.
+var before_creature: Dictionary = {}
+var after_creature: Dictionary = {}
 
 var _stage := Control.new()
 var _old := CreatureView.new()
@@ -86,16 +90,32 @@ func _init() -> void:
 	resized.connect(_lay_out)
 
 
-## Adds a moment above everything else on screen and plays it: from the form before,
-## read before game's species took the trait, to its form now, with the trait's name.
+## What the moment of game turns from, read before its species takes the trait: the form
+## of the old tree, or the new creature of the group in biome on the three trees.
+static func before_of(game: RefCounted, biome: String = "") -> Variant:
+	if GroupCreature.is_new(game):
+		return GroupCreature.of(game, _biome_or_shown(game, biome))
+	return CreatureForm.of_game(game)
+
+
+## Adds a moment above everything else on screen and plays it: from before, as before_of()
+## read it with the same biome, to game's species now, with the trait's name.
 static func play_over(
-	screen: Node, before: RefCounted, game: RefCounted, trait_id: String
+	screen: Node, before: Variant, game: RefCounted, trait_id: String, biome: String = ""
 ) -> Control:
 	var moment := new()
 	screen.add_child(moment)
-	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
-	moment.play(before, CreatureForm.of_game(game), entry["name"])
+	if GroupCreature.is_new(game):
+		var after := GroupCreature.of(game, _biome_or_shown(game, biome))
+		moment.play_creatures(before, after, game.three.name_of(trait_id))
+	else:
+		var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
+		moment.play(before, CreatureForm.of_game(game), entry["name"])
 	return moment
+
+
+static func _biome_or_shown(game: RefCounted, biome: String) -> String:
+	return biome if biome != "" else GroupCreature.shown_biome(game)
 
 
 ## Starts the moment from the form before the trait to the form after it.
@@ -105,6 +125,31 @@ func play(before: RefCounted, after: RefCounted, trait_name: String) -> void:
 	_old.show_form(before)
 	_new.show_form(after)
 	_name.text = trait_name
+	_start()
+
+
+## The moment of a game on the three trees, from the creature before the trait to the one
+## after it, as GroupCreature.of() builds them. Both pictures are drawn before the moment
+## starts, so it does not stutter.
+func play_creatures(before: Dictionary, after: Dictionary, trait_name: String) -> void:
+	before_creature = before
+	after_creature = after
+	_name.text = trait_name
+	_old.modulate.a = 0.0
+	_new.modulate.a = 0.0
+	_hint.modulate.a = 0.0
+	await _old.show_creature(before)
+	await _new.show_creature(after)
+	if not _at_rest:
+		_start()
+
+
+## Whether the moment has started to move, once its pictures are drawn.
+func has_started() -> bool:
+	return _tween != null
+
+
+func _start() -> void:
 	_old.modulate.a = 1.0
 	_new.modulate.a = 0.0
 	_light.modulate.a = 0.0
@@ -145,7 +190,8 @@ func tap() -> void:
 
 
 func _rest() -> void:
-	_tween.kill()
+	if _tween != null:
+		_tween.kill()
 	_old.core_light = 1.0
 	_old.modulate.a = 0.0
 	_new.modulate.a = 1.0
