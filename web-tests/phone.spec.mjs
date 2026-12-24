@@ -41,6 +41,8 @@ test("with Three trees on, Evolve opens the three-tree screen and Back returns t
   await dragUntilShown(page, "BackButton");
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
+  // The new map can name its screen before its buttons are laid out.
+  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons).toBe(true);
   await tapButton(page, "EvolveButton");
   await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
   await page.screenshot({ path: info.outputPath("three-trees.png") });
