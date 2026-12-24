@@ -83,7 +83,7 @@
 		"ripple_sense": {"note": "Three arcs mark their sides, like rings on water. In the dark they know who swims near, and which way.", "does": "Feels who swims where"},
 		"tide_clock": {"note": "A round shell grew on their backs, marked all around its rim. Before the sea turned, they had already turned with it.", "does": "Knows when the sea turns"},
 		"deep_ear": {"note": "Broad flaps hang down from their heads. Far below them the sea floor creaks, and they hear it.", "does": "Hears the bottom of the sea"},
-		"sea_reader": {"note": "Long feelers trail back from their heads, with fronds on top. They have no eyes and need none: the whole sea speaks to them.", "does": "Reads the whole sea"},
+		"sea_reader": {"note": "Long feelers trail back from their heads, with fronds on top. Without a single glance, the whole sea speaks to them.", "does": "Reads the whole sea"},
 
 		"sieve_mouth": {"note": "A fringe of bristles hangs from the jaw. The water was thick with tiny food, and they strained it as it passed.", "does": "Strains tiny food"},
 		"comb_gills": {"note": "Red combs run down their necks. Every breath they draw brings food in with it.", "does": "Eats while it breathes"},
