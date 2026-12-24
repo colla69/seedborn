@@ -60,6 +60,9 @@ const MAX_SHEET_HEIGHT := 900.0
 const CLOSED_ALPHA := 0.45
 const TWIG_ALPHA := 0.7
 const FADING_ALPHA := 0.6
+## How far a taken step's fill leans from the glass toward its tree's colour.
+const HELD_TINT := 0.35
+const GOLD_LINE_WIDTH := 4
 const FADES_TEXT := "%s\nFades soon"
 const OTHERS_TEXT := "%s · %s"
 const NO_DANGER_TEXT := "No danger here"
@@ -333,9 +336,20 @@ func _show_tabs() -> void:
 				PlanetPalette.BUTTON_RADIUS,
 				PlanetPalette.BUTTON_MARGIN
 			)
-			gold.line_width = 4
-			for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			gold.line_width = GOLD_LINE_WIDTH
+			# The open tab keeps the pale fill of a selected tab, so its dark name stays
+			# readable and it still looks selected.
+			var gold_open := PlanetPalette.box(
+				_palette["foam"],
+				PlanetPalette.ACTION,
+				PlanetPalette.BUTTON_RADIUS,
+				PlanetPalette.BUTTON_MARGIN
+			)
+			gold_open.line_width = GOLD_LINE_WIDTH
+			for state: StringName in [&"normal", &"hover"]:
 				tab_button.add_theme_stylebox_override(state, gold)
+			for state: StringName in [&"pressed", &"hover_pressed"]:
+				tab_button.add_theme_stylebox_override(state, gold_open)
 		else:
 			tab_button.remove_meta(&"glows")
 			for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
@@ -393,6 +407,8 @@ func _add_pill(look: Dictionary) -> void:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.clip_text = true
+	if look["role"] == ThreeTreeCard.HELD:
+		_tint_held(button, kind)
 	if not look.get("open", true):
 		button.modulate.a = CLOSED_ALPHA
 	if look.get("fades", false):
@@ -401,6 +417,21 @@ func _add_pill(look: Dictionary) -> void:
 	button.pressed.connect(_on_pill_pressed.bind(look["id"]))
 	_looks[look["id"]] = look
 	_tree_area.add_child(button)
+
+
+## A taken step has a fill lightly tinted in its tree's colour, so it does not look like
+## an open choice.
+func _tint_held(button: Button, kind: String) -> void:
+	var glass: Color = _palette["glass"]
+	var color: Color = ThreeTreeCard.KIND_COLORS.get(kind, ThreeTreeCard.DEFAULT_KIND_COLOR)
+	var fill := glass.lerp(color, HELD_TINT)
+	fill.a = glass.a
+	var looks := {&"normal": fill, &"hover": fill.lightened(PlanetPalette.HOVER_LIGHTEN)}
+	for state: StringName in looks:
+		var box := PlanetPalette.box(
+			looks[state], _palette["foam"], PlanetPalette.BUTTON_RADIUS, PlanetPalette.BUTTON_MARGIN
+		)
+		button.add_theme_stylebox_override(state, box)
 
 
 func _add_others_label(step: int, text: String) -> void:

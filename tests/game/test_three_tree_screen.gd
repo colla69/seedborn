@@ -146,6 +146,39 @@ func test_a_tab_with_an_offer_glows_gold_and_the_screen_opens_on_it() -> void:
 	phone.free()
 
 
+func test_the_open_gold_tab_stays_readable_and_looks_selected() -> void:
+	var phone := await _open(Games.offered())
+	var screen := Phone.screen_of(phone)
+	var body_tab: Button = screen.get_node("%Tabs/BodyTab")
+	assert_true(body_tab.button_pressed, "the screen opens on the tab with the offer")
+	var open_box := body_tab.get_theme_stylebox("pressed")
+	var fill: Color = open_box.get("fill")
+	assert_eq(fill, PlanetPalette.current()["foam"], "the fill of a selected tab")
+	assert_eq(open_box.get("line"), PlanetPalette.ACTION, "still gold")
+	var text := body_tab.get_theme_color("font_pressed_color")
+	assert_true(absf(text.get_luminance() - fill.get_luminance()) > 0.4, "the name reads")
+	phone.free()
+
+
+func test_a_taken_step_is_tinted_unlike_an_open_choice() -> void:
+	var game := Games.fresh()
+	Games.grow(game, "body", 1)
+	game.set_meta(&"three_tree_tab", "body")
+	var phone := await _open(game)
+	var screen := Phone.screen_of(phone)
+	var held_id := ""
+	var choice_id := ""
+	for row: Dictionary in screen.tree_model():
+		if not row["held"].is_empty():
+			held_id = row["held"]["id"]
+		if not row["choices"].is_empty():
+			choice_id = row["choices"][0]["id"]
+	var held: Color = screen.pill(held_id).get_theme_stylebox("normal").get("fill")
+	var choice: Color = screen.pill(choice_id).get_theme_stylebox("normal").get("fill")
+	assert_true(held != choice, "a taken step does not look like an open choice")
+	phone.free()
+
+
 func test_evolve_plays_the_moment_and_the_new_branch_is_there_after_it() -> void:
 	var game := Games.fresh()
 	game.evolution_points = Games.RICH
