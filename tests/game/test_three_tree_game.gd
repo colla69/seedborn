@@ -10,6 +10,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const DebugScene := preload("res://src/main.tscn")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const SETTINGS_PATH := "user://test_three_trees_settings.cfg"
 const TURNS := 60
@@ -45,6 +46,15 @@ func test_the_home_biome_is_drawn_with_its_label() -> void:
 	var rng := SeedRng.new(SeedRng.derive(11, ThreeTreeGame.START_BIOME_LABEL))
 	var biome: String = rng.pick(biomes)
 	assert_eq(game.start_region, RegionMap.start_region_in(11, game.region_map, biome))
+
+
+func test_the_spark_of_mind_is_evolved_only_once() -> void:
+	var game := GameState.new_game(6, true, true)
+	game.unlocked.append(TraitCatalog.SPARK_ID)
+	game.evolution_points = RICH
+	assert_eq(game.can_unlock(TraitCatalog.SPARK_ID), ThreeTreeGame.HAS_SPARK)
+	for offer: Dictionary in game.three.open_now(game):
+		assert_true(offer["id"] != TraitCatalog.SPARK_ID, "not offered again")
 
 
 func test_the_old_tree_game_has_no_three_trees() -> void:

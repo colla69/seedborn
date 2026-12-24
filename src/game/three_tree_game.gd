@@ -38,6 +38,7 @@ const NO_GROUP := "Nobody of the species lives in %s."
 const NOT_OFFERED := "No danger calls for %s here."
 const POINTS_TEXT := "Costs %d evolution points (you have %d)"
 const NOT_HELD := "They do not have it."
+const HAS_SPARK := "The Spark of Mind is already unlocked."
 const NOT_TOP := "Only the top step of a tree can be shed."
 
 var growth: TreeGrowth
@@ -377,8 +378,10 @@ func _missing(found: Dictionary, biome: String) -> String:
 	return NOT_OFFERED % found["name"]
 
 
-## The first need of the Spark of Mind that is not met, or "".
+## The first need of the Spark of Mind that is not met, or "". Once held, it stays held.
 func _spark_missing(game: RefCounted) -> String:
+	if game.unlocked.has(TraitCatalog.SPARK_ID):
+		return HAS_SPARK
 	for need: Dictionary in growth.spark_needs(game.evolution_points):
 		if not need["met"]:
 			return need["text"]
