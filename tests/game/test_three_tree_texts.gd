@@ -13,6 +13,9 @@ const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
 const SEED := 5
+## A world whose deal holds a path to every land closed off at the start. Seed 5 deals
+## rock paths and no swimmer, so the shallows stay closed with nothing to name.
+const CLOSED_SEED := 6
 const RICH := 10000
 const SIZE := 5000
 
@@ -87,7 +90,7 @@ func test_the_evolve_badge_counts_the_three_trees() -> void:
 
 
 func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() -> void:
-	var game := GameState.new_game(SEED, true, true)
+	var game := GameState.new_game(CLOSED_SEED, true, true)
 	var biomes := _biomes()
 	var names := _trait_names()
 	var checked := 0
