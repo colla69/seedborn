@@ -92,23 +92,27 @@ static func active_ids(game: RefCounted, held: Array) -> Array[String]:
 static func requirements(game: RefCounted, entry: Dictionary) -> Array:
 	for other: String in entry.get("excludes", []):
 		if game.unlocked.has(other):
-			return [game._requirement("Closed by %s" % game._tree_entry(other)["name"], false)]
+			return [_requirement("Closed by %s" % game._tree_entry(other)["name"], false)]
 	var lines: Array = []
 	var parents: Array = entry.get("after", [])
 	if not parents.is_empty():
 		var parents_text := parent_line(entry, game._names_in_tree(parents))
-		lines.append(game._requirement(parents_text, parents_met(entry, game.unlocked)))
+		lines.append(_requirement(parents_text, parents_met(entry, game.unlocked)))
 	var biomes: Array = entry.get("needs_region", [])
 	if not biomes.is_empty():
 		var region_text := "Live in a region of: %s" % game._biome_names(biomes)
-		lines.append(game._requirement(region_text, game._lives_in_any(biomes)))
+		lines.append(_requirement(region_text, game._lives_in_any(biomes)))
 	lines.append_array(kind_needs(game, entry))
 	var price: int = game.cost(entry["id"])
 	var points: int = game.evolution_points
 	var points_text := "Costs %d evolution points (you have %d)" % [price, points]
-	var points_line: Dictionary = game._requirement(points_text, points >= price)
+	var points_line: Dictionary = _requirement(points_text, points >= price)
 	lines.append(points_line.merged({game.POINTS_REQUIREMENT: true}))
 	return lines
+
+
+static func _requirement(text: String, met: bool) -> Dictionary:
+	return {"text": text, "met": met}
 
 
 ## The sum of the upkeep of the active traits of held.

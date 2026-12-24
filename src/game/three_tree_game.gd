@@ -33,6 +33,8 @@ const DEATH_PREDATORS := "predators"
 const UNLIVABLE_DEATH_PERCENT := 3
 ## The biome of open_now() for what is not an answer of one group.
 const NO_BIOME := ""
+## The owner of the player's species' trees; a rival's trees are owned by its index.
+const SPECIES := -1
 
 const DIED_OUT := "Your species has died out."
 const NOT_HERE := "This trait is not on this world's trees."
@@ -46,6 +48,11 @@ const NOT_TOP := "Only the top step of a tree can be shed."
 
 var growth: TreeGrowth
 var groups: GroupAnswers
+## Whose trees these are: SPECIES, or the index of a rival in game.rivals.
+var owner: int = SPECIES
+## For a rival: biome → true for each biome where predators ate from it in this skip, as
+## RivalTurn notes them. The species' come from game.last_deaths.
+var eaten: Dictionary = {}
 ## Region id → the land hexes a move or a spread from it reaches over water, as
 ## MoveRange.crossings() works them out. Emptied with every change, so at least once a turn.
 var crossings: Dictionary = {}
@@ -80,9 +87,10 @@ static func begin(game: RefCounted) -> void:
 	game.three._eaten_streak[home] = 0
 
 
-static func create(world_seed: int, dials: Dictionary) -> RefCounted:
+## The trees of a new species, its paths dealt with the label paths_label.
+static func create(world_seed: int, dials: Dictionary, paths_label := PATHS_LABEL) -> RefCounted:
 	var three: RefCounted = load("res://src/game/three_tree_game.gd").new()
-	var paths := ThreeTrees.deal(SeedRng.derive(world_seed, PATHS_LABEL), dials)
+	var paths := ThreeTrees.deal(SeedRng.derive(world_seed, paths_label), dials)
 	three.growth = TreeGrowth.new(paths, dials)
 	three.groups = GroupAnswers.new()
 	return three
@@ -141,23 +149,36 @@ func cost(trait_id: String) -> int:
 
 
 ## Pays cost() and evolves the trait, or returns false when can_unlock() gives a reason.
+## A rival has no points: it takes an open step or answer, which RivalTrees picks, for
+## free and logs nothing.
 func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
+	if owner != SPECIES:
+		_grow(trait_id, biome, 0)
+		return true
 	if can_unlock(game, trait_id, biome) != "":
 		return false
 	var price := cost(trait_id)
-	var found := ThreeTrees.trait_by_id(trait_id)
 	if trait_id == TraitCatalog.SPARK_ID:
 		game.unlocked.append(trait_id)
-	elif found.has("level"):
-		groups.take(biome, found["danger"], found["tree"])
 	else:
-		growth.take(trait_id, price)
-		groups.set_places(places())
+		_grow(trait_id, biome, price)
 	game.evolution_points -= price
 	game._log(game.HISTORY_EVOLVE, "Unlocked %s for %d EP" % [name_of(trait_id), price])
 	game.story.after_action(game)
 	_changed()
 	return true
+
+
+## Takes an open step of a tree, or an open answer for the group in biome, and logs
+## nothing. paid is what was paid for a step: 0 for a rival, which takes it for free.
+func _grow(trait_id: String, biome: String, paid: int) -> void:
+	var found := ThreeTrees.trait_by_id(trait_id)
+	if found.has("level"):
+		groups.take(biome, found["danger"], found["tree"])
+	else:
+		growth.take(trait_id, paid)
+		groups.set_places(places())
+	_changed()
 
 
 ## "" when the species can shed the trait, for the group in biome when it is an answer:
@@ -215,10 +236,10 @@ func places() -> Dictionary:
 	return counted
 
 
-## The biomes the species lives in, each once, sorted.
+## The biomes the owner lives in, each once, sorted.
 func held_biomes(game: RefCounted) -> Array[String]:
 	var biomes: Array[String] = []
-	for region_id: int in game.populations:
+	for region_id: int in _populations_of(game):
 		var biome: String = game.region_map.regions[region_id]["biome"]
 		if not biomes.has(biome):
 			biomes.append(biome)
@@ -271,7 +292,9 @@ func harsh_land(game: RefCounted, region_id: int, size: int, change: Dictionary)
 ## seed of life, and of its trees, without answers or bonds. Read-only.
 func species_stats(game: RefCounted) -> Dictionary:
 	if _species_stats.is_empty():
-		_species_stats = _summed(game.sheets.of(game, game.unlocked).stats, growth.stats(NO_BIOME))
+		_species_stats = _summed(
+			game.sheets.of(game, _base_ids(game)).stats, growth.stats(NO_BIOME)
+		)
 		_species_stats.make_read_only()
 	return _species_stats
 
@@ -288,7 +311,7 @@ func niche(game: RefCounted) -> Array[String]:
 ## answers, without bonds. Read-only.
 func group_stats(game: RefCounted, biome: String) -> Dictionary:
 	if not _group_stats.has(biome):
-		var stats := _summed(game.sheets.of(game, game.unlocked).stats, growth.stats(biome))
+		var stats := _summed(game.sheets.of(game, _base_ids(game)).stats, growth.stats(biome))
 		for found: Dictionary in ThreeTrees.answers():
 			var level := groups.held_level(biome, found["danger"], found["tree"])
 			if int(found["level"]) <= level:
@@ -298,7 +321,7 @@ func group_stats(game: RefCounted, biome: String) -> Dictionary:
 	return _group_stats[biome]
 
 
-## How much of the danger's harm reaches the species in the region, in percent.
+## How much of the danger's harm reaches the owner in the region, in percent.
 func harm(game: RefCounted, region_id: int, danger: String) -> int:
 	if danger == ThreeTrees.NO_DANGER:
 		return FULL_HARM
@@ -334,7 +357,7 @@ func sync_groups(game: RefCounted) -> void:
 	for biome: String in _present.keys():
 		if not biomes.has(biome):
 			_present.erase(biome)
-	for region_id: int in game.populations:
+	for region_id: int in _populations_of(game):
 		var biome: String = game.region_map.regions[region_id]["biome"]
 		if not groups.has_group(biome):
 			groups.join(_neighbour_group(game, region_id, biome), biome)
@@ -372,12 +395,9 @@ func _dangers_now(game: RefCounted) -> Dictionary:
 		if danger == ThreeTrees.NO_DANGER:
 			continue
 		for region_id: int in event["regions"]:
-			if game.populations.has(region_id):
+			if _populations_of(game).has(region_id):
 				_add(now, game.region_map.regions[region_id]["biome"], danger)
-	var ate := {}
-	for region_id: int in game.last_deaths:
-		if game.last_deaths[region_id].get(DEATH_PREDATORS, 0) > 0:
-			ate[game.region_map.regions[region_id]["biome"]] = true
+	var ate := _eaten_from(game)
 	for biome: String in _eaten_streak:
 		_eaten_streak[biome] = _eaten_streak[biome] + 1 if ate.has(biome) else 0
 		if _eaten_streak[biome] >= HUNTERS_AFTER:
@@ -396,7 +416,36 @@ func _needs(game: RefCounted, biome: String) -> Array:
 
 
 func _is_home(game: RefCounted, biome: String) -> bool:
-	return biome == game.region_map.regions[game.start_region]["biome"]
+	return biome == game.region_map.regions[_home_region(game)]["biome"]
+
+
+## Region id → size, for each population of the owner.
+func _populations_of(game: RefCounted) -> Dictionary:
+	return game.populations if owner == SPECIES else game.rivals[owner]["populations"]
+
+
+## The region where the owner's life began.
+func _home_region(game: RefCounted) -> int:
+	return game.start_region if owner == SPECIES else game.rivals[owner]["home"]
+
+
+## The owner's traits of the old tree, such as the seed of life.
+func _base_ids(game: RefCounted) -> Array:
+	return game.unlocked if owner == SPECIES else game.rivals[owner]["traits"]
+
+
+## Biome → true for each biome where predators ate from the owner in the last skip. A
+## rival's are taken out of eaten, so its next skip starts empty.
+func _eaten_from(game: RefCounted) -> Dictionary:
+	if owner != SPECIES:
+		var noted := eaten
+		eaten = {}
+		return noted
+	var ate := {}
+	for region_id: int in game.last_deaths:
+		if game.last_deaths[region_id].get(DEATH_PREDATORS, 0) > 0:
+			ate[game.region_map.regions[region_id]["biome"]] = true
+	return ate
 
 
 ## The biome of a group next to the region that the new group came from, or the biome
@@ -404,7 +453,7 @@ func _is_home(game: RefCounted, biome: String) -> bool:
 func _neighbour_group(game: RefCounted, region_id: int, biome: String) -> String:
 	for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
 		var other: String = game.region_map.regions[neighbor]["biome"]
-		if other != biome and game.populations.has(neighbor) and groups.has_group(other):
+		if other != biome and _populations_of(game).has(neighbor) and groups.has_group(other):
 			return other
 	return biome
 
