@@ -46,6 +46,9 @@ var _step := 0
 var _plan: String = CreatureForm.PLANS[0]
 var _choice: OptionButton
 var _plan_buttons: Dictionary = {}
+## The indexes of the steps still to draw in turn, and the ids of the steps drawn.
+var _queue: Array[int] = []
+var _drawn_ids: Array[String] = []
 var _picture: TextureRect
 var _time: Label
 var _status: Label
@@ -114,9 +117,26 @@ func choose(index: int, plan: String) -> void:
 	_redraw()
 
 
+## Draws the steps of these ids one after the other, on the chosen plan, for a browser test.
+## An id the page does not list is left out.
+func draw_in_turn(ids: Array[String]) -> void:
+	_queue.clear()
+	for id: String in ids:
+		for index: int in _steps.size():
+			if _steps[index]["id"] == id:
+				_queue.append(index)
+	if not _queue.is_empty():
+		choose(int(_queue.pop_front()), _plan)
+
+
 ## The drawn plan → the milliseconds of its last drawing.
 func times() -> Dictionary:
 	return _times.duplicate()
+
+
+## The ids of the steps drawn so far, in order, the shader's warm-up left out.
+func drawn_steps() -> Array[String]:
+	return _drawn_ids.duplicate()
 
 
 ## Whether the renderer could not draw the creature.
@@ -165,6 +185,7 @@ func _ready() -> void:
 	resized.connect(_fit_picture)
 	FullScreenSheet.fade_in(self)
 	choose(0, _plan)
+	draw_in_turn(WebTestHook.requested_creature_steps())
 
 
 func _trait_choice() -> OptionButton:
@@ -238,6 +259,10 @@ func _draw_chosen() -> void:
 			return
 		_picture.texture = picture
 		_times[drawn[1]] = ms
+		_drawn_ids.append(_steps[drawn[0]]["id"])
+		if drawn == [_step, _plan] and not _queue.is_empty():
+			_step = int(_queue.pop_front())
+			_choice.select(_step)
 		_time.text = "%s on %s: %d ms" % [_steps[drawn[0]]["name"], drawn[1], roundi(ms)]
 
 
