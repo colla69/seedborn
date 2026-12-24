@@ -1,10 +1,11 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-const PATH_TRAITS := 125
+const PATH_TRAITS := 150
 const ANSWERS := 30
 const ABILITIES: Array[String] = [
 	"walk",
@@ -215,6 +216,68 @@ func test_paths_whose_need_is_not_met_fill_up_when_few_fit() -> void:
 		assert_eq(_count_starting(order, "u"), 2, str(order))
 
 
+## Every path with a planet need, such as Drifter or Breath, is dealt on a planet that
+## meets the need, and never on one that does not while three other paths fit it. Wet and
+## dry worlds with normal and thin air are tried, so that each path has a planet of the
+## second kind: in the Metabolism tree, few paths fit any one world.
+func test_a_path_with_a_planet_need_is_dealt_only_where_the_need_is_met() -> void:
+	var worlds: Array[Dictionary] = []
+	for liquid: String in ["water", "none"]:
+		for atmosphere: int in [2, 1]:
+			var world := WATER_WORLD.duplicate()
+			world["liquid"] = liquid
+			world["atmosphere"] = atmosphere
+			worlds.append(world)
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			if not path.has("planet"):
+				continue
+			var met := _planet_for(WATER_WORLD, path["planet"], true)
+			assert_true(Conditions.meets(met, path["planet"]), "%s: met" % path["id"])
+			assert_true(_ever_dealt(tree["id"], path["id"], met), "%s is never dealt" % path["id"])
+			var checked := false
+			for world: Dictionary in worlds:
+				var unmet := _planet_for(world, path["planet"], false)
+				assert_true(not Conditions.meets(unmet, path["planet"]), "%s: unmet" % path["id"])
+				if _fitting_paths(tree, unmet) >= ThreeTrees.PATHS_PER_TREE:
+					checked = true
+					assert_true(
+						not _ever_dealt(tree["id"], path["id"], unmet),
+						"%s is dealt where it cannot live" % path["id"]
+					)
+			assert_true(checked, "%s has no planet without it where enough fit" % path["id"])
+
+
+## world with each dial of the need set to just meet it, or to just miss it.
+func _planet_for(world: Dictionary, need: Dictionary, meet: bool) -> Dictionary:
+	var planet := world.duplicate()
+	for dial: String in need:
+		var condition: Dictionary = need[dial]
+		if condition.has("in"):
+			var options: Array = condition["in"]
+			planet[dial] = options[0] if meet else _liquid_not_in(options)
+		elif condition.has("min"):
+			planet[dial] = int(condition["min"]) - (0 if meet else 1)
+		elif condition.has("max"):
+			planet[dial] = int(condition["max"]) + (0 if meet else 1)
+	return planet
+
+
+func _liquid_not_in(options: Array) -> String:
+	for liquid: String in ["water", "ammonia", "methane", "molten_rock", "none"]:
+		if not options.has(liquid):
+			return liquid
+	return ""
+
+
+func _ever_dealt(tree_id: String, path_id: String, planet: Dictionary) -> bool:
+	for paths_seed: int in range(1, SEEDS + 1):
+		var order: Array = ThreeTrees.deal(paths_seed, planet)[tree_id]
+		if order.has(path_id):
+			return true
+	return false
+
+
 ## Each sea path is dealt on a planet with its sea, and kept out where enough others fit.
 func test_each_sea_path_is_dealt_only_where_its_sea_is() -> void:
 	var checked := {}
@@ -281,6 +344,14 @@ func _dealt(path_id: String, dealt: Dictionary) -> bool:
 		if order.has(path_id):
 			return true
 	return false
+
+
+func _fitting_paths(tree: Dictionary, planet: Dictionary) -> int:
+	var count := 0
+	for path: Dictionary in tree["paths"]:
+		if Conditions.meets(planet, path.get("planet", {})):
+			count += 1
+	return count
 
 
 func test_a_planet_path_is_dealt_only_on_a_planet_that_meets_its_need() -> void:

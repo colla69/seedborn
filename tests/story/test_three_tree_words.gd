@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
-## The 125 path traits of "The traits" in research/concept.md, name → "What it does".
+## The 150 path traits of "The traits" in research/concept.md, name → "What it does".
 const PATH_TRAITS := {
 	"Strong Legs": "Walks far",
 	"Knuckle Walk": "Leans on its fists",
@@ -49,6 +49,31 @@ const PATH_TRAITS := {
 	"Brood Pouch": "Keeps the young safe",
 	"Slow Burn": "Lives on little",
 	"Ageless Blood": "Hardly grows old",
+	"Float Bladder": "Bobs over the ground",
+	"Trailing Threads": "Fishes from above",
+	"Wind Sail": "Rides the wind",
+	"Cloud Body": "Looks like a cloud",
+	"Living Island": "Carries its young on its back",
+	"Low Legs": "Stands firm on short legs",
+	"Thick Plates": "Shrugs off bites",
+	"Ram Head": "Breaks what is in its way",
+	"Rolling Shell": "Rolls down on its enemies",
+	"Living Rock": "Nothing can move it",
+	"Listening Feet": "Feels steps in the ground",
+	"Drum Belly": "Answers with a thump",
+	"Ground Map": "Knows the land by its echo",
+	"Step Reader": "Knows who is coming",
+	"Land Feeler": "Feels the whole land at once",
+	"Wide Nostrils": "Tastes the wind",
+	"Forked Tongue": "Knows where a smell comes from",
+	"Scent Trail": "Marks the way home",
+	"Scent Mask": "Smells like nothing at all",
+	"Weather Nose": "Smells tomorrow's storm",
+	"Big Lungs": "Needs few breaths",
+	"Air Sacs": "Carries air along",
+	"Breathing Skin": "Breathes all over",
+	"Air Garden": "Grows its own air",
+	"Breathless": "Lives without air",
 	"Thin Legs": "Stands on the oily sea",
 	"Oil Feet": "Leaves no ripple",
 	"Stilt Legs": "Looks over everything",
@@ -225,7 +250,7 @@ const PLAIN_LINES: Array[String] = [
 
 func test_every_trait_has_a_note_and_a_does_line() -> void:
 	var names := _all_names()
-	assert_eq(names.size(), 155)
+	assert_eq(names.size(), 180)
 	for name: String in names:
 		var id := _id(name)
 		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)

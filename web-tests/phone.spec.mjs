@@ -26,6 +26,7 @@ test("Evolve opens the skill tree and Back returns to the map", async ({ page },
 });
 
 test("with Three trees on, Evolve opens the three-tree screen and Back returns to the map", async ({ page }, info) => {
+  test.setTimeout(150_000);
   await openGame(page);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
@@ -35,16 +36,20 @@ test("with Three trees on, Evolve opens the three-tree screen and Back returns t
   await expect.poll(async () => "ThreeTreesToggle" in (await state(page)).buttons).toBe(true);
   await dragUntilShown(page, "ThreeTreesToggle");
   await tapButton(page, "ThreeTreesToggle");
-  // A new seed, so Back starts a new game, and the new game plays the three trees.
-  await dragUntilShown(page, "NewSeedButton");
-  await tapButton(page, "NewSeedButton");
+  // Mild on, so Mild no longer matches the kept game, and Back starts a new game that
+  // plays the three trees. A new seed would be a random planet, which can open with an
+  // event choice over the Evolve button; the seed stays TEST_SEED.
+  await dragUntilShown(page, "MildToggle");
+  await tapButton(page, "MildToggle");
   await dragUntilShown(page, "BackButton");
   await tapButton(page, "BackButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
-  // The new game may report the map before its Evolve button.
-  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons).toBe(true);
+  // The new game and its three-tree screen are slow to draw on CI's processor.
+  const slow = { timeout: 20_000 };
+  await expect.poll(async () => (await state(page)).screen, slow).toBe("MapScreen");
+  // The new map can name its screen before its buttons are laid out.
+  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons, slow).toBe(true);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
+  await expect.poll(async () => (await state(page)).screen, slow).toBe("ThreeTreeScreen");
   await page.screenshot({ path: info.outputPath("three-trees.png") });
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
@@ -217,9 +222,21 @@ const CREATURE_TIMEOUT_MS = 240_000;
 // seconds and hold up the page. There the test draws 96 × 96 pictures; iphone-safari keeps
 // 720 and gives the milliseconds.
 const SMALL_CREATURE = { "small-android": "&creature_size=96" };
-// The last step of each path that only some planets grow (Glow, Prism, Regrower, Rot and
-// Ray eater). The page draws them one after another after its first drawing.
-const PLANET_PATH_ENDS = ["light_speech", "light_weaver", "endless_body", "fungus_garden", "inner_sun"];
+// The last step of each path that only some planets grow (Glow, Prism, Regrower, Rot,
+// Ray eater, Drifter, Crust, Tremor, Scent and Breath). The page draws them one after
+// another after its first drawing.
+const PLANET_PATH_ENDS = [
+  "light_speech",
+  "light_weaver",
+  "endless_body",
+  "fungus_garden",
+  "living_island",
+  "living_rock",
+  "land_feeler",
+  "weather_nose",
+  "breathless",
+  "inner_sun",
+];
 
 // The new creature drawing (src/render/creature_volume.gdshader) in the web build's
 // gl_compatibility renderer: the creature steps page in Debug draws one creature of each
@@ -256,8 +273,9 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     const drawn = Object.keys(now.creature_ms ?? {});
     return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
   };
-  // One wait for the seed's plan, one for the queued path ends, and one for each other plan.
-  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 6 };
+  // One wait for the seed's plan, two for the ten queued path ends, and one for each other
+  // plan.
+  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 7 };
   try {
     await expect.poll(() => drawnOr(null), each).toBe(true);
     // The queued path ends draw on the seed's plan first. The plans after them then all
@@ -267,7 +285,7 @@ test("the creature steps in Debug draw every body plan without a shader error", 
         const now = await state(page);
         const drawn = now.creature_steps_drawn ?? [];
         return now.creature_cannot_draw === true || PLANET_PATH_ENDS.every((id) => drawn.includes(id));
-      }, each)
+      }, { timeout: each.timeout * 2 })
       .toBe(true);
     for (const [plan, button] of Object.entries(PLANS)) {
       const now = await state(page);
