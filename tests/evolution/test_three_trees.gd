@@ -2,8 +2,9 @@ extends "res://tests/test_case.gd"
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
 
-const PATH_TRAITS := 45
+const PATH_TRAITS := 75
 const ANSWERS := 30
 const ABILITIES: Array[String] = [
 	"walk",
@@ -203,6 +204,39 @@ func test_paths_whose_need_is_not_met_fill_up_when_few_fit() -> void:
 		var order: Array = ThreeTrees.deal_from([tree], paths_seed, WATER_WORLD)["test"]
 		assert_true(order.has("a1"), str(order))
 		assert_eq(_count_starting(order, "u"), 2, str(order))
+
+
+## Each sea path is dealt on a planet with its sea, and kept out where enough others fit.
+func test_each_sea_path_is_dealt_only_where_its_sea_is() -> void:
+	var checked := {}
+	for liquid: String in ["water", "ammonia", "methane", "molten_rock", "none"]:
+		var planet := WATER_WORLD.duplicate()
+		planet["liquid"] = liquid
+		planet["gravity"] = 2
+		var seen := {}
+		for paths_seed: int in range(1, SEEDS + 1):
+			var dealt := ThreeTrees.deal(paths_seed, planet)
+			for tree_id: String in dealt:
+				for id: String in dealt[tree_id]:
+					seen[id] = true
+		for tree: Dictionary in ThreeTrees.trees():
+			var fitting := 0
+			for path: Dictionary in tree["paths"]:
+				if Conditions.meets(planet, path.get("planet", {})):
+					fitting += 1
+			for path: Dictionary in tree["paths"]:
+				if not path.has("planet"):
+					continue
+				var id: String = path["id"]
+				if Conditions.meets(planet, path["planet"]):
+					assert_true(seen.has(id), "%s is never dealt on %s" % [id, liquid])
+					checked[id + "/met"] = true
+				elif fitting >= ThreeTrees.PATHS_PER_TREE:
+					assert_true(not seen.has(id), "%s is dealt on %s" % [id, liquid])
+					checked[id + "/unmet"] = true
+	for id: String in ["current", "sieve", "bitter_blood", "skimmer", "lava_swimmer", "digger"]:
+		assert_true(checked.has(id + "/met"), "%s is dealt where it fits" % id)
+		assert_true(checked.has(id + "/unmet"), "%s is kept out where it does not" % id)
 
 
 ## A tree of the given paths: "native" ones need gravity at least 3, "unmet" ones need

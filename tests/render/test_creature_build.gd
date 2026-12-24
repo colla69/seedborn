@@ -55,7 +55,7 @@ func _differs(a: Dictionary, b: Dictionary) -> bool:
 
 func test_every_trait_and_answer_changes_every_plan() -> void:
 	var ids := _all_ids()
-	assert_eq(ids.size(), 75, "45 path traits and 30 answers")
+	assert_eq(ids.size(), 105, "75 path traits and 30 answers")
 	var unchanged: Array[String] = []
 	var broken: Array[String] = []
 	for plan: String in CreatureForm.PLANS:

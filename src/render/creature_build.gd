@@ -1,8 +1,9 @@
 ## Builds the new creature of a game with three trees: the list of primitives that
 ## CreatureVolume draws, for every trait the creature holds on any of the four body plans.
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
-## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd and
-## volume_answers.gd. Before any Body trait the creature is still the drop.
+## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
+## volume_answers.gd and, for the paths of each kind of sea, volume_sea_paths.gd.
+## Before any Body trait the creature is still the drop.
 ##
 ##   var look := {"plan": "walker", "traits": ["strong_legs", "big_eyes"],
 ##       "thickness": 100, "length": 100, "eyes": "pair"}
@@ -16,6 +17,7 @@ const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSenses := preload("res://src/render/volume_senses.gd")
 const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
+const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
@@ -205,6 +207,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeLimbs.add_back(s, top)
 	VolumeMetabolism.add_metabolism(s, top)
 	VolumeSenses.add_senses(s)
+	VolumeSeaPaths.add_sea_paths(s)
 	_set_features(s)
 
 
