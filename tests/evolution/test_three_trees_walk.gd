@@ -57,22 +57,35 @@ func _assert_reaches_dry_lands(trait_id: String, ability: String) -> void:
 		assert_true(reach.has(ability), "%s cannot get to %s" % [trait_id, land["biome"]])
 
 
+## The rocks of the planet at index: every pair of materials in turn, so each path that
+## needs a rock is native on some planets, and two rock paths of one tree meet on others.
+func _rocks(index: int) -> Array:
+	var pairs: Array[Array] = []
+	for a: int in Planet.MATERIALS.size():
+		for b: int in range(a + 1, Planet.MATERIALS.size()):
+			pairs.append([Planet.MATERIALS[a], Planet.MATERIALS[b]])
+	return pairs[index % pairs.size()]
+
+
 ## A planet for each combination of liquid, atmosphere and gravity, and for each of liquid,
-## light and radiation; the other dials sit in the middle.
+## light and radiation, each with the next rocks from _rocks(); the other dials sit in the
+## middle.
 func _planets() -> Array[Dictionary]:
 	var planets: Array[Dictionary] = []
 	for liquid: String in Planet.LIQUIDS:
 		for atmosphere: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
 			for gravity: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
-				planets.append(_planet(liquid, atmosphere, gravity, MIDDLE, MIDDLE))
+				var rocks := _rocks(planets.size())
+				planets.append(_planet(liquid, atmosphere, gravity, MIDDLE, MIDDLE, rocks))
 		for light: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
 			for radiation: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
-				planets.append(_planet(liquid, MIDDLE, MIDDLE, light, radiation))
+				var rocks := _rocks(planets.size())
+				planets.append(_planet(liquid, MIDDLE, MIDDLE, light, radiation, rocks))
 	return planets
 
 
 func _planet(
-	liquid: String, atmosphere: int, gravity: int, light: int, radiation: int
+	liquid: String, atmosphere: int, gravity: int, light: int, radiation: int, rocks: Array
 ) -> Dictionary:
 	return {
 		"temperature": MIDDLE,
@@ -81,7 +94,7 @@ func _planet(
 		"radiation": radiation,
 		"atmosphere": atmosphere,
 		"liquid": liquid,
-		"geology": Planet.MATERIALS.slice(0, Planet.GEOLOGY_MIN),
+		"geology": rocks,
 	}
 
 

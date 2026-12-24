@@ -20,6 +20,7 @@ const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
 const VolumeGravityAirPaths := preload("res://src/render/volume_gravity_air_paths.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
+const VolumeRockPaths := preload("res://src/render/volume_rock_paths.gd")
 const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
 const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
@@ -223,6 +224,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeAnswers.add_answers(s, VolumeTrunk.tail_end(s))
 	VolumeLimbs.add_back(s, top)
 	VolumeMetabolism.add_metabolism(s, top)
+	VolumeRockPaths.add_rock_paths(s, top)
 	VolumeSenses.add_senses(s)
 	VolumeColdHeat.add_parts(s)
 	VolumePlanetPaths.add_paths(s, top)
@@ -298,6 +300,9 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 		zoom += 0.35
 		cy += 0.16
 		cx -= 0.1
+	var rock := VolumeRockPaths.camera_lift(s)
+	zoom += rock.x
+	cy += rock.y
 	if s.eight_legs:
 		zoom += 0.2
 		cx = 0.0

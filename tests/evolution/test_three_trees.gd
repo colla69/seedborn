@@ -5,7 +5,18 @@ const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-const PATH_TRAITS := 150
+const Planet := preload("res://src/world/planet.gd")
+
+const PATH_TRAITS := 180
+## The paths that need a rock in the ground: tree, path, rock.
+const ROCK_PATHS: Array = [
+	["body", "shards", "crystal"],
+	["body", "roots", "carbon"],
+	["body", "weaver", "silicon"],
+	["senses", "compass", "iron"],
+	["metabolism", "spark", "copper"],
+	["metabolism", "brew", "sulfur"],
+]
 const ANSWERS := 30
 const ABILITIES: Array[String] = [
 	"walk",
@@ -216,6 +227,35 @@ func test_paths_whose_need_is_not_met_fill_up_when_few_fit() -> void:
 		assert_eq(_count_starting(order, "u"), 2, str(order))
 
 
+func test_each_rock_path_is_dealt_where_its_rock_lies_and_not_elsewhere() -> void:
+	for path: Array in ROCK_PATHS:
+		var tree_id: String = path[0]
+		var path_id: String = path[1]
+		var rock: String = path[2]
+		var home := WATER_WORLD.duplicate()
+		home["light"] = 1
+		home["geology"] = [rock]
+		# At home, no other planet path of the tree may fit too: heavy gravity lets Crust and
+		# Tremor fit, Current and Sieve need water, and for Metabolism a dry land would let
+		# the stores fit.
+		home["gravity"] = 2
+		if tree_id == "senses":
+			home["liquid"] = "none"
+		elif tree_id == "metabolism":
+			home["liquid"] = "methane"
+		# Elsewhere, three other paths of the tree fit: the sea for Body, the sun and the
+		# dry land for Metabolism, and Senses has three that grow anywhere.
+		var elsewhere := WATER_WORLD.duplicate()
+		elsewhere["geology"] = Planet.MATERIALS.filter(func(m: String) -> bool: return m != rock)
+		if tree_id == "metabolism":
+			elsewhere["liquid"] = "none"
+		for paths_seed: int in range(1, SEEDS + 1):
+			var at_home: Array = ThreeTrees.deal(paths_seed, home)[tree_id]
+			assert_true(at_home.has(path_id), "%s on %s: %s" % [path_id, rock, at_home])
+			var away: Array = ThreeTrees.deal(paths_seed, elsewhere)[tree_id]
+			assert_true(not away.has(path_id), "%s without %s: %s" % [path_id, rock, away])
+
+
 ## Every path with a planet need, such as Drifter or Breath, is dealt on a planet that
 ## meets the need, and never on one that does not while three other paths fit it. Wet and
 ## dry worlds with normal and thin air are tried, so that each path has a planet of the
@@ -256,6 +296,13 @@ func _planet_for(world: Dictionary, need: Dictionary, meet: bool) -> Dictionary:
 		if condition.has("in"):
 			var options: Array = condition["in"]
 			planet[dial] = options[0] if meet else _liquid_not_in(options)
+		elif condition.has("any"):
+			var rocks: Array = condition["any"]
+			planet[dial] = (
+				[rocks[0]]
+				if meet
+				else Planet.MATERIALS.filter(func(m: String) -> bool: return not rocks.has(m))
+			)
 		elif condition.has("min"):
 			planet[dial] = int(condition["min"]) - (0 if meet else 1)
 		elif condition.has("max"):

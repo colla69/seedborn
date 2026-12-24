@@ -39,6 +39,42 @@
           ]
         },
         {
+          "id": "shards",
+          "name": "Shards",
+          "planet": {"geology": {"any": ["crystal"]}},
+          "traits": [
+            {"id": "shard_feet", "name": "Shard Feet", "up": "toughness", "also": "speed", "down": "fertility", "abilities": ["walk", "climb"]},
+            {"id": "crystal_spikes", "name": "Crystal Spikes", "up": "strength", "also": "toughness", "down": "stealth", "abilities": []},
+            {"id": "clear_skin", "name": "Clear Skin", "up": "stealth", "also": "senses", "down": "strength", "abilities": []},
+            {"id": "ringing_plates", "name": "Ringing Plates", "up": "senses", "also": "toughness", "down": "stealth", "abilities": []},
+            {"id": "facet_body", "name": "Facet Body", "up": "toughness", "also": "cunning", "down": "fertility", "abilities": ["heatproof"]}
+          ]
+        },
+        {
+          "id": "roots",
+          "name": "Roots",
+          "planet": {"geology": {"any": ["carbon"]}},
+          "traits": [
+            {"id": "clinging_roots", "name": "Clinging Roots", "up": "toughness", "also": "hardiness", "down": "speed", "abilities": ["walk", "climb"]},
+            {"id": "bark_hide", "name": "Bark Hide", "up": "toughness", "also": "stealth", "down": "speed", "abilities": []},
+            {"id": "branch_arms", "name": "Branch Arms", "up": "strength", "also": "senses", "down": "speed", "abilities": []},
+            {"id": "seed_pods", "name": "Seed Pods", "up": "fertility", "also": "speed", "down": "stealth", "abilities": []},
+            {"id": "walking_tree", "name": "Walking Tree", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "weaver",
+          "name": "Weaver",
+          "planet": {"geology": {"any": ["silicon"]}},
+          "traits": [
+            {"id": "glass_threads", "name": "Glass Threads", "up": "speed", "also": "cunning", "down": "toughness", "abilities": ["walk", "climb"]},
+            {"id": "trip_lines", "name": "Trip Lines", "up": "cunning", "also": "senses", "down": "strength", "abilities": []},
+            {"id": "snare_net", "name": "Snare Net", "up": "cunning", "also": "strength", "down": "speed", "abilities": []},
+            {"id": "thread_wings", "name": "Thread Wings", "up": "speed", "also": "stealth", "down": "toughness", "abilities": ["glide"]},
+            {"id": "great_web", "name": "Great Web", "up": "cunning", "also": "toughness", "down": "speed", "abilities": ["glide"]}
+          ]
+        },
+        {
           "id": "drifter",
           "name": "Drifter",
           "planet": {"gravity": {"max": 1}},
@@ -160,6 +196,18 @@
             {"id": "smell_horn", "name": "Smell Horn", "up": "senses", "also": "strength", "down": "hardiness", "abilities": ["dark"]},
             {"id": "spark_sense", "name": "Spark Sense", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark"]},
             {"id": "mind_touch", "name": "Mind Touch", "up": "cunning", "also": "fertility", "down": "strength", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "compass",
+          "name": "Compass",
+          "planet": {"geology": {"any": ["iron"]}},
+          "traits": [
+            {"id": "iron_nose", "name": "Iron Nose", "up": "senses", "also": "hardiness", "down": "stealth", "abilities": ["dark"]},
+            {"id": "rust_whorls", "name": "Rust Whorls", "up": "senses", "also": "toughness", "down": "speed", "abilities": ["dark"]},
+            {"id": "path_memory", "name": "Path Memory", "up": "cunning", "also": "speed", "down": "fertility", "abilities": ["dark"]},
+            {"id": "pull_sense", "name": "Pull Sense", "up": "senses", "also": "stealth", "down": "strength", "abilities": ["dark"]},
+            {"id": "field_sight", "name": "Field Sight", "up": "cunning", "also": "senses", "down": "toughness", "abilities": ["dark"]}
           ]
         },
         {
@@ -287,6 +335,30 @@
             {"id": "brood_pouch", "name": "Brood Pouch", "up": "fertility", "also": "toughness", "down": "speed", "abilities": []},
             {"id": "slow_burn", "name": "Slow Burn", "up": "hardiness", "also": "stealth", "down": "fertility", "abilities": ["frugal", "thin_air"]},
             {"id": "ageless_blood", "name": "Ageless Blood", "up": "toughness", "also": "hardiness", "down": "fertility", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "spark",
+          "name": "Spark",
+          "planet": {"geology": {"any": ["copper"]}},
+          "traits": [
+            {"id": "copper_blood", "name": "Copper Blood", "up": "speed", "also": "hardiness", "down": "toughness", "abilities": []},
+            {"id": "shock_skin", "name": "Shock Skin", "up": "toughness", "also": "speed", "down": "fertility", "abilities": []},
+            {"id": "charge_coils", "name": "Charge Coils", "up": "strength", "also": "hardiness", "down": "stealth", "abilities": ["warm"]},
+            {"id": "arc_spines", "name": "Arc Spines", "up": "strength", "also": "toughness", "down": "stealth", "abilities": ["warm"]},
+            {"id": "living_lightning", "name": "Living Lightning", "up": "speed", "also": "strength", "down": "hardiness", "abilities": ["warm"]}
+          ]
+        },
+        {
+          "id": "brew",
+          "name": "Brew",
+          "planet": {"geology": {"any": ["sulfur"]}},
+          "traits": [
+            {"id": "yellow_gut", "name": "Yellow Gut", "up": "hardiness", "also": "strength", "down": "senses", "abilities": ["heatproof"]},
+            {"id": "gas_bladder", "name": "Gas Bladder", "up": "stealth", "also": "hardiness", "down": "cunning", "abilities": ["heatproof"]},
+            {"id": "boiling_belly", "name": "Boiling Belly", "up": "strength", "also": "fertility", "down": "stealth", "abilities": ["warm", "heatproof"]},
+            {"id": "etched_teeth", "name": "Etched Teeth", "up": "strength", "also": "hardiness", "down": "speed", "abilities": ["heatproof", "frugal"]},
+            {"id": "acid_heart", "name": "Acid Heart", "up": "toughness", "also": "strength", "down": "fertility", "abilities": ["warm", "heatproof"]}
           ]
         },
         {

@@ -243,9 +243,12 @@ const PLANET_PATH_ENDS = [
 // body plan, and the browser logs no shader error. The milliseconds go to the report; the
 // owner measures on a phone.
 const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
+// Step 5 of each path that needs a rock in the ground (issue #638).
+const ROCK_ENDS = ["facet_body", "walking_tree", "great_web", "field_sight", "living_lightning", "acid_heart"];
+const QUEUED_ENDS = [...PLANET_PATH_ENDS, ...ROCK_ENDS];
 
 test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
-  test.setTimeout(CREATURE_TIMEOUT_MS);
+  test.setTimeout(CREATURE_TIMEOUT_MS * 2);
   const shaderErrors = [];
   const problems = [];
   page.on("console", (message) => {
@@ -257,7 +260,7 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     }
   });
   page.on("crash", () => problems.push("the page crashed"));
-  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${PLANET_PATH_ENDS.join(",")}`;
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${QUEUED_ENDS.join(",")}`;
   await openCreatureSteps(page, query);
   const started = Date.now();
   let seen = "";
@@ -273,8 +276,8 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     const drawn = Object.keys(now.creature_ms ?? {});
     return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
   };
-  // One wait for the seed's plan, two for the ten queued path ends, and one for each other
-  // plan.
+  // One wait for the seed's plan, one for each other plan, and the sixteen queued path ends
+  // get the whole creature timeout, which the test doubles.
   const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 7 };
   try {
     await expect.poll(() => drawnOr(null), each).toBe(true);
@@ -284,8 +287,8 @@ test("the creature steps in Debug draw every body plan without a shader error", 
       .poll(async () => {
         const now = await state(page);
         const drawn = now.creature_steps_drawn ?? [];
-        return now.creature_cannot_draw === true || PLANET_PATH_ENDS.every((id) => drawn.includes(id));
-      }, { timeout: each.timeout * 2 })
+        return now.creature_cannot_draw === true || QUEUED_ENDS.every((id) => drawn.includes(id));
+      }, { timeout: CREATURE_TIMEOUT_MS })
       .toBe(true);
     for (const [plan, button] of Object.entries(PLANS)) {
       const now = await state(page);
