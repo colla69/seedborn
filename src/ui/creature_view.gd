@@ -8,6 +8,10 @@
 extends Control
 
 const CreaturePainter := preload("res://src/render/creature_painter.gd")
+const CreatureVolume := preload("res://src/render/creature_volume.gd")
+
+## How many pictures of show_creature() the view keeps.
+const CACHED := 8
 
 ## The share of the control the picture fills, which leaves room for the motion.
 const FILL := 0.9
@@ -18,6 +22,8 @@ const WOBBLE := 0.04
 const PULSE_SECONDS := 1.4
 const PULSE := 0.12
 const PULSE_FADE := 0.25
+## How much the light of a finished picture dims at the low of its pulse.
+const PICTURE_PULSE := 0.04
 
 
 ## One layer of the picture, drawn around its pivot, so it scales from there.
@@ -35,6 +41,8 @@ class Layer:
 
 ## How bright the core shines: a modulate on each colour channel, 1 for its own colours.
 var core_light := 1.0
+## Draws a creature of show_creature() into a picture; a test can count the draws.
+var drawer: Callable = CreatureVolume.draw
 
 var _layers: Array[Layer] = []
 var _body: Layer
@@ -44,6 +52,11 @@ var _is_drop := false
 var _bounds := Rect2()
 var _fit_scale := 1.0
 var _time := 0.0
+var _picture: TextureRect
+var _cache: Dictionary = {}
+var _cache_order: Array[int] = []
+## Counts the creatures asked for, so a slow draw cannot replace a newer one.
+var _shown := 0
 
 
 func _ready() -> void:
@@ -52,9 +65,46 @@ func _ready() -> void:
 	_follow_visibility()
 
 
+## Shows the new creature of a game with three trees, from CreatureBuild.build(). The
+## shader draws each creature once: the view keeps the last CACHED pictures, and the
+## breathing and the pulse only scale and fade the finished picture.
+func show_creature(creature: Dictionary) -> void:
+	_clear_layers()
+	_shown += 1
+	var shown := _shown
+	var key := creature.hash()
+	var picture: Texture2D = _cache.get(key)
+	if picture == null:
+		picture = await drawer.call(self, creature)
+		if picture == null or shown != _shown:
+			return
+		_cache[key] = picture
+		_cache_order.append(key)
+		if _cache_order.size() > CACHED:
+			_cache.erase(_cache_order.pop_front())
+	if _picture == null:
+		_picture = TextureRect.new()
+		_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_picture)
+	_picture.texture = picture
+	_picture.visible = true
+	_time = 0.0
+	_fit()
+
+
+## The picture that show_creature() shows, or null.
+func shown_picture() -> TextureRect:
+	return _picture
+
+
 func show_form(form: RefCounted) -> void:
-	for layer: Layer in _layers:
-		layer.free()
+	_clear_layers()
+	_shown += 1
+	if _picture != null:
+		_picture.visible = false
 	var picture := CreaturePainter.paint(form)
 	_is_drop = form.is_drop
 	_layers = [_layer(picture.ground, Vector2.ZERO)]
@@ -84,10 +134,30 @@ func drawn_points() -> PackedVector2Array:
 
 
 func _process(delta: float) -> void:
-	if _layers.is_empty():
-		return
 	_time += delta
-	_move()
+	if not _layers.is_empty():
+		_move()
+	elif _showing_picture():
+		_move_picture()
+
+
+func _clear_layers() -> void:
+	for layer: Layer in _layers:
+		layer.free()
+	_layers.clear()
+
+
+func _showing_picture() -> bool:
+	return _picture != null and _picture.visible
+
+
+## The picture breathes from its foot and its light pulses softly.
+func _move_picture() -> void:
+	_picture.pivot_offset = Vector2(size.x / 2, size.y)
+	_picture.scale = Vector2(1.0, 1.0 + BREATH * sin(TAU * _time / BREATH_SECONDS))
+	var pulse := sin(TAU * _time / PULSE_SECONDS)
+	var light := 1.0 - PICTURE_PULSE * (1.0 - pulse) / 2.0
+	_picture.modulate = Color(light, light, light)
 
 
 ## A hidden view, such as one on a closed sheet, runs no animation.
@@ -104,6 +174,8 @@ func _layer(shapes: RefCounted, pivot: Vector2) -> Layer:
 
 
 func _fit() -> void:
+	if _showing_picture():
+		_move_picture()
 	if _layers.is_empty() or _bounds.size.x <= 0.0 or _bounds.size.y <= 0.0:
 		return
 	_fit_scale = minf(size.x / _bounds.size.x, size.y / _bounds.size.y) * FILL
