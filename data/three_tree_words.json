@@ -1,0 +1,168 @@
+{
+	"traits": {
+		"strong_legs": {"note": "Their limbs grew firm under them, with toes spread wide. The good ground was always a little further on.", "does": "Walks far"},
+		"knuckle_walk": {"note": "Their front limbs ended in thick fingers now. They curled them shut and leaned on the knuckles.", "does": "Leans on its fists"},
+		"upright_walk": {"note": "They lifted the front of the body and held it there. The hands hung free, with nothing yet to do.", "does": "Stands and frees its hands"},
+		"tool_hands": {"note": "Their hands had nothing left to carry. One of them picked up a stone and did not put it down.", "does": "Makes tools; can wake the mind"},
+		"giant_body": {"note": "The trees at their feet look like grass beside them. Nothing on this world could carry one of them off.", "does": "Too big to be prey"},
+		"fins": {"note": "Their limbs flattened into broad webs of skin. The shore was crowded, and the water was not.", "does": "Swims to new shores"},
+		"gliding_fins": {"note": "A wide sheet of skin stretches from their sides. From a high place they open it and come down slowly, where they choose.", "does": "Sails from trees and cliffs"},
+		"sucker_arms": {"note": "Long arms curl out in front, lined with pale cups. Whatever they take hold of, they keep.", "does": "Never lets go"},
+		"four_wings": {"note": "Thin clear wings lie along their backs, two to a side. They lift off the ground and hang there, turning.", "does": "Hovers and turns fast"},
+		"sky_wings": {"note": "Great wings of skin spread from their backs, wider than the body. Seas and mountains no longer held them in.", "does": "Crosses any land"},
+		"eight_legs": {"note": "Long jointed legs rise high around the body and come down far out. No ground was too steep or too broken for them.", "does": "Walks over anything"},
+		"pincers": {"note": "Their front arms end in heavy two-part claws. The shells on the shore had kept their meat from them for too long.", "does": "Cracks shells"},
+		"quills": {"note": "Dark spines with pale tips stand all over their backs. A hunter that tried once did not try again.", "does": "Nobody bites twice"},
+		"sting_tail": {"note": "A tail of hard rings arches over the back and ends in a dark hook. They strike forward, over their own heads.", "does": "Strikes over its back"},
+		"great_horns": {"note": "Branching horns grow from the top of the head. Rivals that see them coming step aside.", "does": "Pushes rivals away"},
+
+		"big_eyes": {"note": "Their eyes grew wide and pale. Whoever saw the ripe food first got to eat it.", "does": "Finds food sooner"},
+		"eight_eyes": {"note": "Small dark eyes crowd the head, some of them facing back. Nothing came up behind them unseen any more.", "does": "Sees behind itself"},
+		"hawk_sight": {"note": "Their eyes turned gold and narrow under heavy lids. Prey far across the land looked close.", "does": "Sees prey from far away"},
+		"third_eye": {"note": "A single violet eye opened high on the head. It sees what lies still and hopes to be missed.", "does": "Sees what hides"},
+		"star_sight": {"note": "Their eyes went dark blue, with small specks of light inside. At night they look up and keep looking.", "does": "Reads the sky"},
+		"big_ears": {"note": "Tall ears stand up from the head, pink inside. They heard the hunter's steps before they saw it.", "does": "Hears steps early"},
+		"turning_ears": {"note": "Broad ears face different ways and swivel. No sound comes from a side they are not facing.", "does": "Hears all around"},
+		"sound_map": {"note": "Blue ripples rise from the head as they listen. In the dark they knew every wall by its answer.", "does": "Sees with sound"},
+		"deep_call": {"note": "A pink sac swells under the mouth and booms. The call carries over the hills to the next group.", "does": "Talks across valleys"},
+		"world_hearing": {"note": "A crown of ears stands around the head. They hear the ground shift long before it breaks.", "does": "Hears the ground move"},
+		"long_whiskers": {"note": "Pale whiskers fan out from the face. Where the eyes were no use, the whiskers led them.", "does": "Feels its way"},
+		"long_feelers": {"note": "Long orange feelers arch from the head, their tips glowing yellow. They wave and taste what the wind brings.", "does": "Tastes the air"},
+		"smell_horn": {"note": "A pale curved horn grows from the face, ringed in orange. The smell of water and prey gathers in it.", "does": "Smells water and prey"},
+		"spark_sense": {"note": "Yellow sparks dance on the face and over the head. Anything alive nearby makes them jump.", "does": "Feels living bodies"},
+		"mind_touch": {"note": "A ring of violet lights circles the head. When two of them stand close, one knows what the other thinks.", "does": "Shares a thought"},
+
+		"sun_skin": {"note": "Gold patches spread over their backs and glow faintly. Light falls on them, and it feeds them.", "does": "Eats light"},
+		"leaf_skin": {"note": "Rows of green leaves grow along their backs. On a bright day they hardly need to eat.", "does": "Needs less food"},
+		"sun_sail": {"note": "At dawn a great skin opens on their backs and turns with the light. They eat standing still.", "does": "Catches more light"},
+		"light_store": {"note": "A row of pale yellow beads glows along their sides. They fill by day and are still lit at midnight.", "does": "Keeps light for the night"},
+		"star_blood": {"note": "Deep in the belly, small lights burn through dark skin. Their heat never goes out, in snow or in fire.", "does": "Burns like a small sun"},
+		"hunter_gut": {"note": "Dark stripes run across their backs. Leaves no longer fed them, but others did.", "does": "Lives on meat"},
+		"big_jaws": {"note": "A wide dark jaw hangs open, set with pale teeth. Small prey was no longer worth the chase.", "does": "Takes bigger prey"},
+		"blood_rush": {"note": "Red veins stand out all over the skin. When they run, they run hot, and they do not tire for a long time.", "does": "Runs on fury"},
+		"glow_veins": {"note": "Blue-green light runs through veins under the skin. At night the wounds of the day close.", "does": "Heals at night"},
+		"eat_anything": {"note": "A second mouth opened across the belly, ringed in pale teeth. Whatever lay in front of them became food.", "does": "Never picky"},
+		"stone_gut": {"note": "Grey stones show through the skin of the belly. They swallowed gravel, and the gravel fed them.", "does": "Digests rock"},
+		"twin_humps": {"note": "Two round humps rise on their backs, dark at the top. Each holds food and water for a long dry spell.", "does": "Carries food and water"},
+		"brood_pouch": {"note": "A pouch hangs from the belly, and a small face looks out of it. Fewer of their young were eaten now.", "does": "Keeps the young safe"},
+		"slow_burn": {"note": "An orange glow smoulders low in the belly, like coals under ash. It burns a little food for a long time.", "does": "Lives on little"},
+		"ageless_blood": {"note": "Their skin went pale and lined, like old stone. The old ones did not die, and the young grew up beside them.", "does": "Hardly grows old"},
+
+		"hard_shell": {"note": "A brown shell grew over the back. The hunters broke their teeth on it and went for softer prey.", "does": "Hunters cannot bite through"},
+		"spiked_shell": {"note": "The hunters came back, so the shell grew spikes. Now nothing that bites wants to come near.", "does": "Hurts any hunter that bites"},
+		"night_eyes": {"note": "Their eyes grew large and green, with narrow slits. Now they see the hunters that come at night.", "does": "Sees hunters in the dark"},
+		"echo_clicks": {"note": "Blue rings pulse from the mouth as they click. In the blackest night, no hunter reaches them unheard.", "does": "Clicks to find hunters in the dark"},
+		"poison_bite": {"note": "Fangs grew in the mouth, each with a violet drop. A hunter bitten once learned to stay away.", "does": "Bites back with poison"},
+		"acid_spit": {"note": "Green drops spray from between the fangs. The hunters learned to fear them from far off.", "does": "Spits at hunters from afar"},
+		"dust_plates": {"note": "Sandy plates grew along the back and sides. The storm throws grit at them, and it falls off.", "does": "Shrugs off the storm's grit"},
+		"storm_anchor": {"note": "Grey hooks reach down from the body into the ground. When the storm comes, they hold, and others are blown away.", "does": "Holds fast in the storm"},
+		"storm_sense": {"note": "Feathered feelers rise from the head. They shiver long before the storm arrives, and they take cover.", "does": "Feels a storm coming"},
+		"storm_eyes": {"note": "Sandy lids slide down over the eyes. Through the worst of the storm they still see the way.", "does": "Sees through the storm"},
+		"dust_filter": {"note": "A fringe of pale bristles hangs at the mouth. The storm fills the air with dust, and the bristles keep it out.", "does": "Breathes clean air in the storm"},
+		"held_breath": {"note": "The front of the body swelled into a pale bag of air. In the storm they close up and live on what is inside.", "does": "Holds its breath through storms"},
+		"woolly_coat": {"note": "The cold took the thin-skinned ones first. What is left wears its winter all year.", "does": "Keeps warm in the cold"},
+		"ever_fur": {"note": "The cold came back, and the fur grew thick and shaggy. Snow settles on them and never reaches the skin.", "does": "Never feels the cold"},
+		"heat_pits": {"note": "Small red pits glow on the face. In the cold they find the warm bodies of prey.", "does": "Finds warm prey in the cold"},
+		"snow_sight": {"note": "A white mask grew above the eyes. On snow that blinds the others in the cold, they see clearly.", "does": "Sees clearly on the snow"},
+		"hot_blood": {"note": "A red glow shows through the skin of the flank. Their blood runs hot, and the cold cannot get in.", "does": "Stays warm in the cold"},
+		"lava_belly": {"note": "The red glow turned dark, cracked with orange light. The cold could not reach them, and neither could the fire.", "does": "Warm in cold, safe in heat"},
+		"mirror_skin": {"note": "Their skin turned bright and shining, like still water. The heat strikes it and bounces away.", "does": "Throws the heat back"},
+		"heat_shield": {"note": "A fan of pale orange skin opens behind the head. It throws shade over the body when the heat is worst.", "does": "Shades itself from the heat"},
+		"cooling_ears": {"note": "Wide, thin ears fan out, pink with blood. The heat runs out of them into the air.", "does": "Cools off in the heat"},
+		"shade_sense": {"note": "A dark brim grew over the head. Under it they always know where the shade is, even in the worst heat.", "does": "Finds shade in the heat"},
+		"water_store": {"note": "A round bump on the back holds water that shows blue through the skin. The heat dries the land, not them.", "does": "Carries water through the heat"},
+		"salt_blood": {"note": "The heat drew white crystals out along their backs. Inside, their blood stays wet in the driest land.", "does": "Keeps its water in the heat"},
+		"fat_tail": {"note": "The tail grew thick and heavy. When hunger came, they lived off it.", "does": "Stores food for hungry years"},
+		"store_tail": {"note": "Hunger came again, and the tail swelled further, with a pale lump at its root. A whole bad year is packed in it.", "does": "Outlasts a long hunger"},
+		"trail_nose": {"note": "The snout grew long and curved down to the ground. In hunger they follow the faint smell of food.", "does": "Finds food in hungry times"},
+		"far_scent": {"note": "The tip of the snout flared open, pink and wide. Hungry, they smell a meal from a valley away.", "does": "Smells food from far away"},
+		"long_sleep": {"note": "Their eyelids hang heavy and half shut. When food runs out, they sleep the hunger through.", "does": "Sleeps through the hunger"},
+		"endless_store": {"note": "The belly swelled low and round. Hunger came and went, and they carried enough to wait it out.", "does": "Hardly feels the hunger"}
+	},
+	"lines": {
+		"danger_came": {
+			"hunters": [
+				{"text": "Something began to hunt them in {land}. Each year a few more were missing.", "spoken": "Something began to hunt them in {land}. Each year a few more were missing."},
+				{"text": "In {land}, a hunter learned where they slept. It came back, and back again.", "spoken": "In {land}, a hunter learned where they slept. It came back, and back again."},
+				{"text": "The group in {land} was being eaten. The hunter never took many, but it never stopped.", "spoken": "The group in {land} was being eaten. The hunter never took many, but it never stopped."}
+			],
+			"storm": [
+				{"text": "Wild years came to {land}. Nothing there stayed still for long.", "spoken": "Wild years came to {land}. Nothing there stayed still for long."},
+				{"text": "Rough years came to {land}. When one blow passed, the next was already coming.", "spoken": "Rough years came to {land}. When one blow passed, the next was already coming."},
+				{"text": "In {land}, the world would not hold still. The young were the first to be lost.", "spoken": "In {land}, the world would not hold still. The young were the first to be lost."}
+			],
+			"cold": [
+				{"text": "The cold came down on {land}. The ones there huddled and waited.", "spoken": "The cold came down on {land}. The ones there huddled and waited."},
+				{"text": "In {land}, the warm days grew short and then stopped. Frost stayed on the ground at noon.", "spoken": "In {land}, the warm days grew short and then stopped. Frost stayed on the ground at noon."},
+				{"text": "A long cold settled over {land}. Those who could not keep warm did not wake.", "spoken": "A long cold settled over {land}. Those who could not keep warm did not wake."}
+			],
+			"heat": [
+				{"text": "Heat rolled over {land}. The air shook above the ground.", "spoken": "Heat rolled over {land}. The air shook above the ground."},
+				{"text": "In {land}, the ground grew too hot to stand on. The ones there looked for any shade.", "spoken": "In {land}, the ground grew too hot to stand on. The ones there looked for any shade."},
+				{"text": "A burning time came to {land}. Some of them lay down in it and did not get up.", "spoken": "A burning time came to {land}. Some of them lay down in it and did not get up."}
+			],
+			"famine": [
+				{"text": "Food grew scarce in {land}. They searched longer each day and found less.", "spoken": "Food grew scarce in {land}. They searched longer each day and found less."},
+				{"text": "In {land}, the hungry years began. The young were born thin.", "spoken": "In {land}, the hungry years began. The young were born thin."},
+				{"text": "Little was left to eat in {land}. Fewer young came each year, and fewer lived.", "spoken": "Little was left to eat in {land}. Fewer young came each year, and fewer lived."}
+			]
+		},
+		"arrived_harsh": {
+			"cold": [
+				{"text": "Some of them reached {land}, but it was too cold to stay. No young were born there.", "spoken": "Some of them reached {land}, but it was too cold to stay. No young were born there."},
+				{"text": "The first ones crossed into {land} and began to freeze. Each year there were fewer.", "spoken": "The first ones crossed into {land} and began to freeze. Each year there were fewer."},
+				{"text": "They had got into {land}, but not into its cold. The group there shrank, winter by winter.", "spoken": "They had got into {land}, but not into its cold. The group there shrank, winter by winter."}
+			],
+			"famine": [
+				{"text": "Some of them reached {land}, but it held too little food. No young were born there.", "spoken": "Some of them reached {land}, but it held too little food. No young were born there."},
+				{"text": "The first ones crossed into {land} and found it bare. Each year there were fewer.", "spoken": "The first ones crossed into {land} and found it bare. Each year there were fewer."},
+				{"text": "They had got into {land}, but it could not feed them. The group there grew thin and small.", "spoken": "They had got into {land}, but it could not feed them. The group there grew thin and small."}
+			],
+			"heat": [
+				{"text": "Some of them reached {land}, but it was too hot to stay. No young were born there.", "spoken": "Some of them reached {land}, but it was too hot to stay. No young were born there."},
+				{"text": "The first ones crossed into {land} and began to burn. Each year there were fewer.", "spoken": "The first ones crossed into {land} and began to burn. Each year there were fewer."},
+				{"text": "They had got into {land}, but not into its heat. The group there withered, year by year.", "spoken": "They had got into {land}, but not into its heat. The group there withered, year by year."}
+			],
+			"hunters": [
+				{"text": "Some of them reached {land}, but they could not find their way in the dark. Things there found them first.", "spoken": "Some of them reached {land}, but they could not find their way in the dark. Things there found them first."},
+				{"text": "The first ones crossed into {land} and were hunted from the dark. Each year there were fewer.", "spoken": "The first ones crossed into {land} and were hunted from the dark. Each year there were fewer."},
+				{"text": "They had got into {land}, but they were blind in it. No young were born there.", "spoken": "They had got into {land}, but they were blind in it. No young were born there."}
+			]
+		},
+		"answer_taken": [
+			{"text": "In {land}, the ones with {trait} lived and bred. Before long, the whole group there carried {trait}.", "spoken": "In {land}, the ones with {trait} lived and bred. Before long, the whole group there carried {trait}."},
+			{"text": "{trait} spread through the group in {land}. The ones born without {trait} did not last.", "spoken": "{trait} spread through the group in {land}. The ones born without {trait} did not last."},
+			{"text": "The group in {land} answered with {trait}. Parents passed {trait} on to their young.", "spoken": "The group in {land} answered with {trait}. Parents passed {trait} on to their young."}
+		],
+		"answer_fading": [
+			{"text": "The danger had stayed away from {land} for years. Fewer young there were born with {trait}.", "spoken": "The danger had stayed away from {land} for years. Fewer young there were born with {trait}."},
+			{"text": "In {land}, nothing called for {trait} any more. Each brood there had fewer ones with {trait}.", "spoken": "In {land}, nothing called for {trait} any more. Each brood there had fewer ones with {trait}."},
+			{"text": "The calm held in {land}. Only the old ones there still carried {trait}.", "spoken": "The calm held in {land}. Only the old ones there still carried {trait}."}
+		],
+		"answer_faded": [
+			{"text": "The ones with {trait} were gone from {land}. The danger had not come back to call for {trait}.", "spoken": "The ones with {trait} were gone from {land}. The danger had not come back to call for {trait}."},
+			{"text": "The last of them with {trait} died in {land}. None of their young carried {trait}.", "spoken": "The last of them with {trait} died in {land}. None of their young carried {trait}."},
+			{"text": "In {land}, the body forgot {trait}. If the danger came back, they would have no answer.", "spoken": "In {land}, the body forgot {trait}. If the danger came back, they would have no answer."}
+		],
+		"mutation_offer": [
+			{"text": "In {land}, a few young were born with {trait}. They were few, and they were odd.", "spoken": "In {land}, a few young were born with {trait}. They were few, and they were odd."},
+			{"text": "A strange brood in {land} came out with {trait}. {trait} might spread, or die with them.", "spoken": "A strange brood in {land} came out with {trait}. {trait} might spread, or die with them."},
+			{"text": "Now and then a newborn in {land} showed {trait}.", "spoken": "Now and then a newborn in {land} showed {trait}."}
+		],
+		"mutation_kept": [
+			{"text": "The few with {trait} bred well in {land}. In a few lifetimes, most of the group there carried {trait}.", "spoken": "The few with {trait} bred well in {land}. In a few lifetimes, most of the group there carried {trait}."},
+			{"text": "{trait} held in {land}. Within a few broods nobody there was born without {trait}.", "spoken": "{trait} held in {land}. Within a few broods nobody there was born without {trait}."},
+			{"text": "In {land}, the odd ones with {trait} did not die out. Their young carried {trait} on.", "spoken": "In {land}, the odd ones with {trait} did not die out. Their young carried {trait} on."}
+		],
+		"mutation_let_go": [
+			{"text": "The few with {trait} left no young in {land}. {trait} died with them.", "spoken": "The few with {trait} left no young in {land}. {trait} died with them."},
+			{"text": "{trait} turned up in {land} for a while and then stopped. Nobody missed the change.", "spoken": "{trait} turned up in {land} for a while and then stopped. Nobody missed the change."},
+			{"text": "In {land}, the broods came out plain again. No young there carried {trait}.", "spoken": "In {land}, the broods came out plain again. No young there carried {trait}."}
+		],
+		"step_shed": [
+			{"text": "{trait} grew rarer with each brood. In time none were born with {trait}.", "spoken": "{trait} grew rarer with each brood. In time none were born with {trait}."},
+			{"text": "They gave up {trait}. What {trait} had cost them went back into the young.", "spoken": "They gave up {trait}. What {trait} had cost them went back into the young."},
+			{"text": "Over the years {trait} faded from all of them. The body found other ways.", "spoken": "Over the years {trait} faded from all of them. The body found other ways."}
+		]
+	}
+}
