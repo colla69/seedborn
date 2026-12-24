@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Remedies := preload("res://src/game/remedies.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 const TOO_FEW_BIRTHS := "births"
 const EVENT_PREFIX := "event:"
@@ -150,13 +151,20 @@ func missed(game: RefCounted) -> Array[Dictionary]:
 		var found: Dictionary = remedies.get(done, {})
 		for remedy: Dictionary in found.get("remedies", []):
 			var id: String = remedy["entry"]["id"]
-			if remedy["short"] != 0 or seen.has(id) or game.unlocked.has(id):
+			if remedy["short"] != 0 or seen.has(id) or _holds(game, remedy["entry"]):
 				continue
 			seen[id] = true
 			named.append(remedy.merged({"region_id": found["region_id"]}))
 			if named.size() == MAX_MISSED:
 				return named
 	return named
+
+
+## On the three trees, an answer is held by the group it was found for.
+static func _holds(game: RefCounted, entry: Dictionary) -> bool:
+	if game.three == null:
+		return game.unlocked.has(entry["id"])
+	return ThreeTreeGame.holds(game.three, entry["id"], entry["biome"])
 
 
 ## The index of the fall's first skip in skips, as fall() describes it. skips is not empty.

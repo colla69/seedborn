@@ -27,6 +27,8 @@ const HANDS_TEXT := "The Hands path can only be joined at step 5"
 const SENSES_NEED_TEXT := "Senses at step 4"
 const MIND_NEED_TEXT := "Tool Hands, or any tree at step 5"
 const POINTS_NEED_TEXT := "100 EP"
+## The path index before step 1, where no path is taken yet.
+const NO_PATH := -1
 const PROGRESS_TEXT := "%d of %d"
 const TOOL_HANDS_PROGRESS := "Tool Hands held"
 
@@ -55,11 +57,12 @@ func choices(tree_id: String) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	if step > ThreeTrees.STEPS:
 		return found
-	var near_open := _near_is_open(tree_id, step)
+	var current := _current(tree_id, step)
+	var near_open := _near_is_open(tree_id, current, step)
 	var order: Array = _paths[tree_id]
 	for index: int in order.size():
 		var choice := ThreeTrees.trait_at(tree_id, order[index], step).duplicate()
-		choice["reason"] = _closed_because(tree_id, index, step, near_open)
+		choice["reason"] = _closed_because(tree_id, index, step, current, near_open)
 		choice["open"] = choice["reason"] == ""
 		found.append(choice)
 	return found
@@ -115,6 +118,29 @@ func held() -> Array[String]:
 	return ids
 
 
+## The names of the traits above each tree's top step that the species can still reach
+## without shedding, by the crossing rules of choices(), that can grow on this planet,
+## that work in the biome and that give one of the abilities: lowest step first, then the
+## trees and their paths in the order of the deal.
+func names_giving(wanted: Array, biome: String) -> Array[String]:
+	var names: Array[String] = []
+	var reach := {}
+	for tree_id: String in _paths:
+		reach[tree_id] = _reachable(tree_id)
+	for step: int in range(1, ThreeTrees.STEPS + 1):
+		for tree_id: String in _paths:
+			for index: int in reach[tree_id].get(step, [] as Array[int]):
+				var found := ThreeTrees.trait_at(tree_id, _paths[tree_id][index], step)
+				var trait_id: String = found["id"]
+				if not ThreeTrees.can_grow(trait_id, _dials):
+					continue
+				if ThreeTrees.is_useless_in(trait_id, biome):
+					continue
+				if (found["abilities"] as Array).any(wanted.has):
+					names.append(found["name"])
+	return names
+
+
 ## The abilities of all held traits that are not useless in the biome, each once.
 func abilities(biome: String) -> Array[String]:
 	var found: Array[String] = []
@@ -161,41 +187,67 @@ func spark_needs(points: int) -> Array[Dictionary]:
 	]
 
 
-## "" when the path at index can be chosen at step, or the reason it cannot.
-func _closed_because(tree_id: String, index: int, step: int, near_open: bool) -> String:
+## Step to the path indexes the species can reach at that step from the tree's top, for
+## every step above the top.
+func _reachable(tree_id: String) -> Dictionary:
+	var found := {}
+	var at: Array[int] = [_current(tree_id, height(tree_id) + 1)]
+	for step: int in range(height(tree_id) + 1, ThreeTrees.STEPS + 1):
+		var next: Array[int] = []
+		for current: int in at:
+			var near_open := _near_is_open(tree_id, current, step)
+			for index: int in (_paths[tree_id] as Array).size():
+				var open := _closed_because(tree_id, index, step, current, near_open) == ""
+				if open and not next.has(index):
+					next.append(index)
+		found[step] = next
+		at = next
+	return found
+
+
+## The index of the path taken at the step below, NO_PATH at step 1.
+func _current(tree_id: String, step: int) -> int:
+	if step == 1:
+		return NO_PATH
+	return _taken[tree_id][step - 2]
+
+
+## "" when the path at index can be chosen at step after the path at current, or the
+## reason it cannot.
+func _closed_because(
+	tree_id: String, index: int, step: int, current: int, near_open: bool
+) -> String:
 	var path_id: String = _paths[tree_id][index]
 	var needs: Dictionary = ThreeTrees.trait_at(tree_id, path_id, step).get("planet", {})
 	if not ThreeTrees.Conditions.meets(_dials, needs):
 		return NEEDS_TEXT % ConditionIcons.requires(needs)
 	if step == 1:
 		return ""
-	var current: int = _taken[tree_id][step - 2]
 	if absi(index - current) > 1 and near_open:
 		return TOO_FAR_TEXT % _path_name(tree_id, _paths[tree_id][current])
-	if _joins_hands_too_early(tree_id, index, step):
+	if _joins_hands_too_early(tree_id, index, step, current):
 		return HANDS_TEXT
 	return ""
 
 
 ## Whether the path just taken or a path beside it can grow at step.
-func _near_is_open(tree_id: String, step: int) -> bool:
+func _near_is_open(tree_id: String, current: int, step: int) -> bool:
 	if step == 1:
 		return true
-	var current: int = _taken[tree_id][step - 2]
 	var order: Array = _paths[tree_id]
 	for index: int in range(maxi(current - 1, 0), mini(current + 2, order.size())):
 		var grows := ThreeTrees.can_grow(
 			ThreeTrees.trait_at(tree_id, order[index], step)["id"], _dials
 		)
-		if grows and not _joins_hands_too_early(tree_id, index, step):
+		if grows and not _joins_hands_too_early(tree_id, index, step, current):
 			return true
 	return false
 
 
-func _joins_hands_too_early(tree_id: String, index: int, step: int) -> bool:
+func _joins_hands_too_early(tree_id: String, index: int, step: int, current: int) -> bool:
 	if step == 1 or step >= HANDS_JOINED_AT or _paths[tree_id][index] != HANDS:
 		return false
-	return index != _taken[tree_id][step - 2]
+	return index != current
 
 
 func _is_open_choice(tree_id: String, trait_id: String) -> bool:
