@@ -139,8 +139,8 @@ func test_lookups() -> void:
 
 
 func test_stat_numbers_follow_the_step() -> void:
-	assert_eq(ThreeTrees.stats("strong_legs"), {"speed": 2, "strength": 1, "hardiness": -2})
-	assert_eq(ThreeTrees.stats("tool_hands"), {"cunning": 5, "strength": 1, "toughness": -5})
+	assert_eq(ThreeTrees.stats("strong_legs"), {"speed": 2, "strength": 1, "hardiness": -1})
+	assert_eq(ThreeTrees.stats("tool_hands"), {"cunning": 5, "strength": 1, "toughness": -4})
 	assert_eq(ThreeTrees.stats("woolly_coat"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
 	assert_eq(ThreeTrees.stats("ever_fur"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
 
