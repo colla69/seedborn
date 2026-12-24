@@ -195,11 +195,16 @@ const CREATURE_TIMEOUT_MS = 240_000;
 test("the creature speed test in Debug draws the three samples without a shader error", async ({ page }, info) => {
   test.setTimeout(CREATURE_TIMEOUT_MS);
   const shaderErrors = [];
+  const problems = [];
   page.on("console", (message) => {
-    if (["error", "warning"].includes(message.type()) && /shader/i.test(message.text())) {
-      shaderErrors.push(message.text());
+    if (["error", "warning"].includes(message.type())) {
+      problems.push(message.text());
+      if (/shader/i.test(message.text())) {
+        shaderErrors.push(message.text());
+      }
     }
   });
+  page.on("crash", () => problems.push("the page crashed"));
   await openGame(page);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
@@ -208,15 +213,26 @@ test("the creature speed test in Debug draws the three samples without a shader 
   await tapButton(page, "DebugButton");
   await expect.poll(async () => "CreatureSpeedButton" in (await state(page)).buttons).toBe(true);
   await tapButton(page, "CreatureSpeedButton");
-  await expect
-    .poll(
-      async () => {
-        const now = await state(page);
-        return now.creature_cannot_draw || (now.creature_ms ?? []).length === 3;
-      },
-      { timeout: CREATURE_TIMEOUT_MS - 30_000 },
-    )
-    .toBe(true);
+  const started = Date.now();
+  let seen = "";
+  try {
+    await expect
+      .poll(
+        async () => {
+          const now = await state(page);
+          const progress = `${JSON.stringify(now.creature_ms)} cannot draw ${now.creature_cannot_draw}`;
+          if (progress !== seen) {
+            seen = progress;
+            console.log(`${info.project.name}: after ${Date.now() - started} ms: ${progress}`);
+          }
+          return now.creature_cannot_draw || (now.creature_ms ?? []).length === 3;
+        },
+        { timeout: CREATURE_TIMEOUT_MS - 30_000 },
+      )
+      .toBe(true);
+  } finally {
+    console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
+  }
   const { creature_ms: ms, creature_cannot_draw: cannotDraw } = await state(page);
   const times = ms.map((v) => `${Math.round(v)} ms`).join(", ");
   info.annotations.push({ type: "creature ms", description: times });
