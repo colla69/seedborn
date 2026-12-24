@@ -531,6 +531,7 @@ func spread(from_id: int, to_id: int) -> bool:
 	narration.note_choice(self, "spread", {"region": _region_names[to_id]}, {"to": to_id})
 	var moving: int = PopulationScale.round_down(populations[from_id] / 2.0)
 	SpreadPatch.settle(self, from_id, to_id, moving)
+	_settled()
 	story.after_action(self)
 	return true
 
@@ -558,8 +559,16 @@ func move(from_id: int, to_id: int) -> bool:
 	_log(
 		HISTORY_ACTION, SituationFit.told(self, "Moved", _region_names[to_id], moving, died), to_id
 	)
+	_settled()
 	story.after_action(self)
 	return true
+
+
+## A new land's group joins at once, with the answers it brings, so they count in the
+## inner steps of this skip already.
+func _settled() -> void:
+	if three != null:
+		three.sync_groups(self)
 
 
 ## MoveRange.reachable() refuses a full region, which would take nobody, and a

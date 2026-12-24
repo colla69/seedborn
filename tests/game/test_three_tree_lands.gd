@@ -13,6 +13,7 @@ const Osmosis := preload("res://src/game/osmosis.gd")
 const Flight := preload("res://src/game/flight.gd")
 const BoardMarks := preload("res://src/game/board_marks.gd")
 const HexBoard := preload("res://src/game/hex_board.gd")
+const LegendPanel := preload("res://src/game/legend_panel.gd")
 
 const SEED := 42
 const HOME := "test_home"
@@ -211,6 +212,28 @@ func test_the_map_marks_land_they_can_get_to_but_not_live_in() -> void:
 	assert_eq(BoardMarks.harsh_regions(GameState.new_game(SEED, true)), [] as Array[int])
 
 
+func test_the_map_guide_shows_the_harsh_row_only_on_the_three_trees() -> void:
+	var panel: Control = LegendPanel.new()
+	var row: Control = panel.find_child("Mark_Harsh", true, false)
+	assert_true(not row.visible, "hidden with the switch off")
+	panel.show_three_trees(true)
+	assert_true(row.visible, "shown with the switch on")
+	panel.free()
+
+
+func test_a_spread_brings_the_answers_that_let_them_live_there_at_once() -> void:
+	var game := _line_game()
+	var home := _line(game, 0)
+	var ice := _line(game, 1)
+	game.region_map.regions[ice]["biome"] = ICE
+	_give(game, ["walk"] as Array[String])
+	_grow_a_step(game, "body")
+	game.three.groups.give(HOME, "woolly_coat")
+	assert_true(not game.lives_in(ice), "nobody holds the ice yet")
+	assert_true(game.spread(home, ice))
+	assert_true(game.lives_in(ice), "the new group brought Woolly Coat")
+
+
 func test_without_the_three_trees_lives_in_is_is_open() -> void:
 	var game := GameState.new_game(SEED, true)
 	for region: Dictionary in game.region_map.regions:
@@ -238,7 +261,7 @@ func _line_game() -> RefCounted:
 		game.region_map.regions[id]["neighbors"] = neighbors
 		game.region_map.regions[id]["biome"] = HOME
 	game.populations = {game.start_region: 2000}
-	game.three._changed()
+	game.three.sync_groups(game)
 	return game
 
 

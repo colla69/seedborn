@@ -214,6 +214,7 @@ func _ready() -> void:
 	_legend = LegendPanel.new(_game.planet)
 	add_child(_legend)
 	_legend.show_rivals(_game.rivals)
+	_legend.show_three_trees(_game.three != null)
 	%LegendButton.pressed.connect(_toggle_cover.bind(_legend))
 	_hints = HintPanel.new()
 	add_child(_hints)
