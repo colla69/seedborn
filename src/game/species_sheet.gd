@@ -39,6 +39,8 @@ const NO_ANSWERS := "No answers here yet."
 const TRAITS_TEXT := "Traits of the trees, shared by every group: %s"
 const NO_TRAITS := "The trees have no traits yet."
 const TAB_GAP := 8
+## A group's tab is as tall as a finger needs.
+const TAB_HEIGHT := 88
 
 var _sheet: PanelContainer
 var _list: VBoxContainer
@@ -227,6 +229,7 @@ func _group_tabs() -> HFlowContainer:
 		tab.name = "Group_" + biome
 		tab.text = _game.biome_name(biome)
 		tab.theme_type_variation = &"SmallButton"
+		tab.custom_minimum_size.y = TAB_HEIGHT
 		tab.disabled = biome == _group
 		tab.pressed.connect(show_group.bind(biome))
 		row.add_child(tab)
