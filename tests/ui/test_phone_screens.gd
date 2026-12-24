@@ -96,6 +96,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"after": _press.bind("%TopBar", FullScreenSheet.FADE_SECONDS)
 		},
 		{
+			"name": "species creature",
+			"scene": MapScreenScene,
+			"setup": on_game,
+			"after": _tap_creature
+		},
+		{
 			"name": "map guide",
 			"scene": MapScreenScene,
 			"setup": on_game,
@@ -191,6 +197,21 @@ func _press(screen: Control, button: String, slide_seconds: float) -> void:
 	var node: Node = screen.get_node(button)
 	node.emit_signal("stats_pressed" if node.has_signal("stats_pressed") else "pressed")
 	await screen.get_tree().create_timer(slide_seconds + 0.1).timeout
+
+
+## Opens the Species sheet and taps its creature, which then fills the screen.
+func _tap_creature(screen: Control) -> void:
+	await _press(screen, "%TopBar", FullScreenSheet.FADE_SECONDS)
+	var picture: Control = screen.find_child("Creature", true, false)
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.global_position = picture.get_global_rect().get_center()
+		picture.gui_input.emit(click)
+	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
+	var full: Control = screen.find_child("CreatureFullView", true, false)
+	assert_eq(full.get_global_rect(), Rect2(Vector2.ZERO, Vector2(Phone.SIZE)), "fills the screen")
 
 
 func test_the_debug_screen_fits_a_phone() -> void:
