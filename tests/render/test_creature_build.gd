@@ -3,6 +3,12 @@ extends "res://tests/test_case.gd"
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const Planet := preload("res://src/world/planet.gd")
+const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
+const CreatureVolume := preload("res://src/render/creature_volume.gd")
+const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
+const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 
 const PAINT := {
 	"skin": Color(0.5, 0.6, 0.4),
@@ -125,3 +131,129 @@ func _wet_count(creature: Dictionary) -> int:
 		if int(row[2]) == 2:
 			count += 1
 	return count
+
+
+func _made_up_planet(liquid: String, geology: Array[String]) -> Planet:
+	var planet := Planet.new()
+	planet.temperature = 2
+	planet.light = 2
+	planet.gravity = 2
+	planet.radiation = 1
+	planet.atmosphere = 2
+	planet.liquid = liquid
+	planet.geology = geology
+	return planet
+
+
+func test_colours_take_the_skin_from_the_planet_and_the_land_from_the_biome() -> void:
+	var planet := _made_up_planet("water", ["iron", "carbon"] as Array[String])
+	var paint := CreatureBuild.colours(planet, "plains")
+	var drop := CreaturePalettes.for_drop(planet)
+	assert_eq(paint["skin"], drop[CreaturePalettes.BASE])
+	assert_eq(paint["belly"], drop[CreaturePalettes.LIGHT])
+	assert_eq(paint["dark"], drop[CreaturePalettes.DARK])
+	var tones: Array = PlanetPalettes.for_planet(planet)["plains"]
+	assert_eq(paint["land"], [tones[4], tones[3], tones[2]] as Array[Color], "sky down to ground")
+	var desert := CreatureBuild.colours(planet, "dust_desert")
+	assert_true(desert["land"] != paint["land"], "another biome, another land")
+	assert_eq(desert["skin"], paint["skin"], "the skin is the planet's in every biome")
+	var other := _made_up_planet("ammonia", ["sulfur", "crystal"] as Array[String])
+	assert_true(CreatureBuild.colours(other, "plains")["skin"] != paint["skin"])
+
+
+func test_each_step_and_level_changes_against_the_one_before() -> void:
+	var same: Array[String] = []
+	for plan: String in CreatureForm.PLANS:
+		for tree: Dictionary in ThreeTrees.trees():
+			for path: Dictionary in tree["paths"]:
+				# The hands path starts at Strong Legs, the first Body trait; the others on it.
+				var traits: Array = [] if path["id"] == "hands" else ["strong_legs"]
+				var before := _build(plan, traits)
+				for entry: Dictionary in path["traits"]:
+					traits.append(entry["id"])
+					var after := _build(plan, traits)
+					if not _differs(after, before):
+						same.append(plan + "/" + entry["id"])
+					before = after
+		for entry: Dictionary in ThreeTrees.answers():
+			if int(entry["level"]) == 1:
+				continue
+			var first: Dictionary = ThreeTrees.answer(entry["danger"], entry["tree"], 1)
+			var one := _build(plan, ["strong_legs", first["id"]])
+			if not _differs(_build(plan, ["strong_legs", first["id"], entry["id"]]), one):
+				same.append(plan + "/" + entry["id"])
+	assert_eq(same, [] as Array[String], "each step looks different from the step before")
+
+
+func test_every_trait_lies_inside_the_picture() -> void:
+	var outside: Array[String] = []
+	for plan: String in CreatureForm.PLANS:
+		for id: String in _all_ids():
+			var base: Array = [] if id == "strong_legs" else ["strong_legs"]
+			var creature := _build(plan, base + [id])
+			for end: Vector3 in _ends(creature["primitives"]):
+				var at := _project(end, creature["camera"])
+				if absf(at.x) > 0.5 or absf(at.y) > 0.5:
+					outside.append("%s/%s %s" % [plan, id, at])
+					break
+	assert_eq(outside, [] as Array[String], "every part lies inside the square picture")
+
+
+func test_the_knee_balls_of_eight_legs_sit_on_the_legs() -> void:
+	var knee := CreatureVolume.linear(VolumeSculpt.mix(PAINT["skin"], PAINT["dark"], 0.55))
+	var skin := CreatureVolume.linear(PAINT["skin"])
+	for plan: String in CreatureForm.PLANS:
+		var rows: Array = _build(plan, ["strong_legs", "eight_legs"])["primitives"]
+		var balls := 0
+		for ball: Array in rows:
+			if Vector3(ball[16], ball[17], ball[18]) != knee:
+				continue
+			balls += 1
+			var centre := Vector3(ball[4], ball[5], ball[6])
+			var nearest := INF
+			for leg: Array in rows:
+				if (
+					int(leg[0]) == VolumeSculpt.CAPSULE
+					and Vector3(leg[16], leg[17], leg[18]) == skin
+				):
+					var a := Vector3(leg[4], leg[5], leg[6])
+					var b := Vector3(leg[8], leg[9], leg[10])
+					var t := clampf(
+						(centre - a).dot(b - a) / maxf((b - a).length_squared(), 1e-9), 0, 1
+					)
+					nearest = minf(nearest, centre.distance_to(a.lerp(b, t)))
+			assert_true(nearest < 0.02, "%s: a knee ball %.2f off its leg" % [plan, nearest])
+		assert_eq(balls, 4, plan + ": one ball on each leg")
+
+
+## The ends of the primitives, on both sides, since the shader mirrors z. The scenery,
+## such as the trees of Giant Body, is left out.
+func _ends(rows: Array) -> Array[Vector3]:
+	var scenery: Array[Vector3] = [
+		CreatureVolume.linear(VolumeLimbs.TREE_TRUNK), CreatureVolume.linear(VolumeLimbs.TREE_TOP)
+	]
+	var ends: Array[Vector3] = []
+	for row: Array in rows:
+		if scenery.has(Vector3(row[16], row[17], row[18])):
+			continue
+		var shape: int = row[0]
+		var points: Array[Vector3] = [Vector3(row[4], row[5], row[6])]
+		if shape == VolumeSculpt.CAPSULE or shape == VolumeSculpt.TRIANGLE:
+			points.append(Vector3(row[8], row[9], row[10]))
+		if shape == VolumeSculpt.TRIANGLE:
+			points.append(Vector3(row[12], row[13], row[14]))
+		for point: Vector3 in points:
+			ends.append(point)
+			ends.append(Vector3(point.x, point.y, -point.z))
+	return ends
+
+
+## Where point lands on the picture as creature_volume.gdshader casts its rays, from -0.5
+## to 0.5 across and up.
+func _project(point: Vector3, camera: Vector3) -> Vector2:
+	var view := Vector3(0.62, 0.2, 1.0).normalized()
+	var across := Vector3.UP.cross(view).normalized()
+	var up := view.cross(across)
+	var p := point - Vector3(camera.x, camera.y, 0.0)
+	var spread := camera.z * 1.35 * (7.0 - p.dot(view)) / 7.0
+	return Vector2(p.dot(across), p.dot(up)) / spread

@@ -22,6 +22,7 @@ const SpeciesDescription := preload("res://src/game/species_description.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 
 const ROW_GAP := 16
 const VALUE_WIDTH := 64
@@ -31,8 +32,11 @@ const LIFESPAN_LINE := "Short lives grow and fall fast. Long lives hold on, but 
 var _sheet: PanelContainer
 var _list: VBoxContainer
 var _full_view: Control
-## The form the sheet shows, for the full view.
+var _creature: CreatureView
+## The form the sheet shows, for the full view, in a game of the old tree.
 var _form: RefCounted
+## The creature the sheet shows, for the full view, in a game on the three trees.
+var _new_creature: Dictionary = {}
 var _press_at := Vector2.INF
 
 
@@ -55,6 +59,7 @@ func _init() -> void:
 	scroll.add_child(_list)
 	# A press that became a drag is no tap, even if it comes back to where it went down.
 	DragScroll.attach(scroll).drag_started.connect(func() -> void: _press_at = Vector2.INF)
+	_creature = _creature_view()
 	# Last, so it covers the sheet, its dim and the top bar.
 	_full_view = CreatureFullView.new()
 	add_child(_full_view)
@@ -74,10 +79,17 @@ func open(game: RefCounted) -> void:
 	var about := _about_block(SpeciesDescription.of(game))
 	_list.add_child(about)
 	_list.move_child(about, 0)
-	_form = CreatureForm.of(game.world_seed, game.planet, game.species_traits())
-	var creature := _creature(_form)
-	_list.add_child(creature)
-	_list.move_child(creature, 0)
+	if _creature.get_parent() == null:
+		_list.add_child(_creature)
+	_list.move_child(_creature, 0)
+	_form = null
+	_new_creature = {}
+	if GroupCreature.is_new(game):
+		_new_creature = GroupCreature.of(game, GroupCreature.shown_biome(game))
+		_creature.show_creature(_new_creature)
+	else:
+		_form = CreatureForm.of(game.world_seed, game.planet, game.species_traits())
+		_creature.show_form(_form)
 	_full_view.close()
 	show()
 	FullScreenSheet.fade_in(self)
@@ -85,6 +97,12 @@ func open(game: RefCounted) -> void:
 
 func close() -> void:
 	hide()
+
+
+## A sheet that never opened still holds its creature outside the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _creature.get_parent() == null:
+		_creature.free()
 
 
 ## The creature over the whole screen, open after a tap on the picture.
@@ -126,6 +144,9 @@ func bond_lines(stat_id: String) -> Array[String]:
 
 func _fill(values: Dictionary, bonuses: Array[Dictionary]) -> void:
 	for old: Node in _list.get_children():
+		# The creature stays, and keeps its pictures, see CreatureView.CACHED.
+		if old == _creature:
+			continue
 		_list.remove_child(old)
 		old.queue_free()
 	for stat: Dictionary in TraitStats.all():
@@ -182,14 +203,13 @@ func _row(stat: Dictionary, value: int) -> VBoxContainer:
 	return row
 
 
-func _creature(form: RefCounted) -> Control:
+func _creature_view() -> CreatureView:
 	var view := CreatureView.new()
 	view.name = "Creature"
 	# PASS, so the scroll around it still gets the drag.
 	view.mouse_filter = Control.MOUSE_FILTER_PASS
 	view.custom_minimum_size.y = CREATURE_HEIGHT
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	view.show_form(form)
 	view.gui_input.connect(_on_creature_input)
 	return view
 
@@ -202,7 +222,10 @@ func _on_creature_input(event: InputEvent) -> void:
 		_press_at = button.global_position
 	elif button.global_position.distance_to(_press_at) <= DragScroll.DRAG_THRESHOLD:
 		_press_at = Vector2.INF
-		_full_view.open(_form)
+		if _new_creature.is_empty():
+			_full_view.open(_form)
+		else:
+			_full_view.open_creature(_new_creature)
 
 
 func _about_block(description: String) -> VBoxContainer:

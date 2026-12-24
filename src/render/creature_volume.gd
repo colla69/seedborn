@@ -70,6 +70,9 @@ static func draw(parent: Node, creature: Dictionary, side: int = SIZE.x) -> Text
 	viewport.add_child(canvas)
 	parent.add_child(viewport)
 	await RenderingServer.frame_post_draw
+	# The parent may have been freed during the frame, and the viewport with it.
+	if not is_instance_valid(viewport):
+		return null
 	var image := viewport.get_texture().get_image()
 	viewport.queue_free()
 	if not drew_something(image):
