@@ -104,6 +104,14 @@ static func is_useless_in(trait_id: String, biome: String) -> bool:
 	return trait_by_id(trait_id).get("useless_in", []).has(biome)
 
 
+## Whether the trait gives one of the wanted abilities in the biome: the one rule by which
+## the region info and the turn hint name a trait that gets the species into a land.
+static func gives_in(trait_id: String, wanted: Array, biome: String) -> bool:
+	if is_useless_in(trait_id, biome):
+		return false
+	return (trait_by_id(trait_id).get("abilities", []) as Array).any(wanted.has)
+
+
 ## For each tree, the ids of three paths of its pool in the order they stand in.
 ## paths_seed must already be derived for the deal.
 static func deal(paths_seed: int, dials: Dictionary) -> Dictionary:

@@ -11,6 +11,11 @@ const RegionInfo := preload("res://src/game/region_info.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const Narration := preload("res://src/story/narration.gd")
+const Book := preload("res://src/story/book.gd")
+const EndInfo := preload("res://src/game/end_info.gd")
+const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 
 ## A seed whose deal of paths opens every closed land with some trait. The deal decides
 ## it, so a new path in data/three_trees.json can need another seed.
@@ -18,6 +23,13 @@ const SEED := 6
 const HARSH_SEEDS := 20
 const RICH := 10000
 const SIZE := 5000
+
+## An id as the data files write it, such as "tool_hands".
+static var id_pattern := RegEx.create_from_string("\\b[a-z]+_[a-z_]+\\b")
+## What an empty name leaves behind: two spaces, or a space before "." or ",".
+static var empty_name := RegEx.create_from_string("  | [.,]")
+## The markup of an icon, with its path, or of a hint.
+static var markup := RegEx.create_from_string("\\[[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
 
 
 func test_remedies_try_the_steps_and_answers_of_the_three_trees_and_put_them_back() -> void:
@@ -175,6 +187,132 @@ func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_labe
 	assert_eq(told["spoken"], (variants[index]["spoken"] as String).format(filled), "voiced")
 	assert_true(game.mutation.keep(game), "kept")
 	assert_true(game.mutation.told[0]["text"].contains(filled["land"]), "the kept line")
+
+
+func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	game.evolution_points = RICH
+	var checked := 0
+	for region: Dictionary in game.region_map.regions:
+		var neighbors: Array = region["neighbors"]
+		if neighbors.any(game.is_open):
+			continue
+		var found := TurnHint.way_out(game, region["id"])
+		var openers: Array[String] = []
+		for neighbor: int in neighbors:
+			openers.append_array(RegionInfo.three_openers(game, _biome(game, neighbor)))
+		if found.is_empty():
+			continue
+		checked += 1
+		assert_eq(found["biome"], ThreeTreeGame.NO_BIOME, "a step of a tree")
+		assert_true(openers.has(found["name"]), "the region info names %s too" % found["name"])
+		assert_true(game.can_unlock(found["id"]) == "", "%s can be taken now" % found["id"])
+	assert_true(checked > 0, "some region is closed in and has a way out")
+	game.evolution_points = 0
+	for region: Dictionary in game.region_map.regions:
+		assert_eq(TurnHint.way_out(game, region["id"]), {}, "no step can be taken")
+
+
+func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	var last := _biome(game, game.start_region)
+	game.last_deaths = {game.start_region: {}}
+	var answers: Array = ThreeTrees.answers()
+	var step: Dictionary = game.three.growth.choices(ThreeTrees.trees()[0]["id"])[0]
+	var entries: Array[Dictionary] = [
+		{"id": step["id"], "name": "test step", "biome": ThreeTreeGame.NO_BIOME},
+		{"id": answers[0]["id"], "name": "test elsewhere", "biome": "test_elsewhere"},
+		{"id": answers[1]["id"], "name": "test last", "biome": last},
+	]
+	var remedies: Array[Dictionary] = []
+	for entry: Dictionary in entries:
+		remedies.append({"entry": entry, "left": 20, "without": 10, "short": 0})
+	game.decline.skips.append({"population": SIZE, "regions": 1, "end": 0, "losses": {}})
+	game.decline.remedies[0] = {"region_id": game.start_region, "remedies": remedies}
+	var missed: Array[Dictionary] = game.decline.missed(game)
+	assert_eq(missed.size(), game.decline.MAX_MISSED, "as many as before")
+	assert_eq(missed[0]["entry"]["name"], "test last", "the last group's answer first")
+	assert_eq(missed[1]["entry"]["name"], "test step", "then the rest in their order")
+
+
+## The texts the player reads on the three trees, over seeds 1 to 5 and 60 turns of a
+## species that takes the first open trait each turn: the hints, the region info, the
+## story strip with its three-tree lines, the book and the end panel. None shows an id,
+## an empty name or the name of a trait of the old tree.
+func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> void:
+	var old_names := _old_tree_names()
+	var biomes := _biomes()
+	for world_seed: int in range(1, 6):
+		var game := GameState.new_game(world_seed, true, true)
+		var texts: Array[String] = []
+		for turn: int in 60:
+			if game.populations.is_empty():
+				break
+			var open: Array[Dictionary] = game.three.open_now(game)
+			if not open.is_empty():
+				game.unlock(open[0]["id"], open[0]["biome"])
+			game.end_turn()
+			texts.append_array(TurnHint.all(game))
+			for region_id: int in game.populations:
+				texts.append(RegionInfo.text(game, biomes, region_id))
+				for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+					texts.append(RegionInfo.text(game, biomes, neighbor))
+			texts.append(Narration.text_of(game.last_story))
+			for beat: Dictionary in game.three.lines.told:
+				texts.append(beat["text"])
+				texts.append(beat["spoken"])
+		texts.append_array(Book.chapter_one(game))
+		texts.append_array(_sheet_texts(game))
+		if game.populations.is_empty():
+			for remedy: Dictionary in game.decline.missed(game):
+				texts.append(EndInfo.missed_text(game, remedy))
+		for shown: String in texts:
+			# The markup of the icons is not read.
+			var text := markup.sub(shown, "", true)
+			var label := "seed %d: %s" % [world_seed, text.replace("\n", " / ")]
+			var found := id_pattern.search(text)
+			assert_true(
+				found == null, "shows %s: %s" % [found.get_string() if found else "", label]
+			)
+			assert_true(not text.contains("{"), label)
+			# An empty name leaves two spaces, or a space before the stop or the comma. A
+			# line of icons is left out: it spaces its icons with two spaces.
+			for line: String in shown.split("\n"):
+				if markup.search(line) == null:
+					assert_true(empty_name.search(line) == null, "an empty name: %s" % label)
+			for old: String in old_names:
+				assert_true(not text.contains(old), "names %s: %s" % [old, label])
+
+
+## The people, answers and traits lines of the species sheet, for each land the species
+## holds.
+func _sheet_texts(game: RefCounted) -> Array[String]:
+	var sheet := SpeciesSheet.new()
+	sheet.set("_game", game)
+	var texts: Array[String] = [sheet.traits_text()]
+	var held := {}
+	for region_id: int in game.populations:
+		held[_biome(game, region_id)] = true
+	for biome: String in held:
+		var region_ids: Array[int] = sheet.call("_regions_of", biome)
+		texts.append(sheet.call("_people_text", biome, region_ids))
+		texts.append(sheet.answers_text(biome))
+	sheet.free()
+	return texts
+
+
+## The names of the old tree's traits that no trait of the three trees shares.
+func _old_tree_names() -> Array[String]:
+	var three_names := _trait_names()
+	three_names.append(TraitCatalog.SPARK_NAME)
+	for answer: Dictionary in ThreeTrees.answers():
+		three_names.append(answer["name"])
+	var names: Array[String] = []
+	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
+		# The seed of life is the root of both.
+		if entry["id"] != ThreeTreeGame.ROOT_ID and not three_names.has(entry["name"]):
+			names.append(entry["name"])
+	return names
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a

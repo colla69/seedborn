@@ -141,23 +141,45 @@ func keep_remedies(game: RefCounted) -> void:
 
 ## The traits the species could buy in its fall and did not hold at the end, oldest first,
 ## each once with the numbers of its first appearance, at most MAX_MISSED: Remedies'
-## {"entry", "left", "without", "short"} with the "region_id" they were found for.
+## {"entry", "left", "without", "short"} with the "region_id" they were found for. On the
+## three trees, the answers that could have helped the last group come first.
 func missed(game: RefCounted) -> Array[Dictionary]:
 	var named: Array[Dictionary] = []
 	if skips.is_empty():
 		return named
-	var seen: Dictionary = {}
+	if game.three != null:
+		var last := _last_biomes(game)
+		_add_missed(game, named, func(entry: Dictionary) -> bool: return last.has(entry["biome"]))
+	_add_missed(game, named, func(_entry: Dictionary) -> bool: return true)
+	return named
+
+
+## Adds to named the remedies of the fall that pass the test, as missed() takes them,
+## until it holds MAX_MISSED.
+func _add_missed(game: RefCounted, named: Array[Dictionary], test: Callable) -> void:
 	for done: int in range(_fall_start(), skips.size() + 1):
 		var found: Dictionary = remedies.get(done, {})
 		for remedy: Dictionary in found.get("remedies", []):
-			var id: String = remedy["entry"]["id"]
-			if remedy["short"] != 0 or seen.has(id) or _holds(game, remedy["entry"]):
-				continue
-			seen[id] = true
-			named.append(remedy.merged({"region_id": found["region_id"]}))
 			if named.size() == MAX_MISSED:
-				return named
-	return named
+				return
+			var entry: Dictionary = remedy["entry"]
+			if remedy["short"] != 0 or _holds(game, entry) or not test.call(entry):
+				continue
+			if named.any(
+				func(other: Dictionary) -> bool: return other["entry"]["id"] == entry["id"]
+			):
+				continue
+			named.append(remedy.merged({"region_id": found["region_id"]}))
+
+
+## The biomes of the regions the species held in the last skip: its last groups.
+static func _last_biomes(game: RefCounted) -> Array[String]:
+	var biomes: Array[String] = []
+	for region_id: int in game.last_deaths:
+		var biome: String = game.region_map.regions[region_id]["biome"]
+		if not biomes.has(biome):
+			biomes.append(biome)
+	return biomes
 
 
 ## On the three trees, an answer is held by the group it was found for.
