@@ -117,7 +117,11 @@ func shown_population(region_id: int) -> int:
 ## it. Only a step, or the player between two steps, changes what it is worked out from.
 func _next_population(region_id: int, size: int) -> int:
 	var cap: int = _game.cap(region_id)
-	var from: Array = [_game.turn, _next_step, size, cap, _game.sheets.of(_game, _game.unlocked)]
+	# The group's stats change with each answer it holds, so a kept mutation renews it.
+	var group := GameState.Bond.group_stats(_game, region_id)
+	var from: Array = [
+		_game.turn, _next_step, size, cap, _game.sheets.of(_game, _game.unlocked), group
+	]
 	if not _foreseen.has(region_id) or _foreseen[region_id]["from"] != from:
 		forecasts += 1
 		var change: Dictionary = _game._next_size(
@@ -127,7 +131,8 @@ func _next_population(region_id: int, size: int) -> int:
 			_game.active_ids(),
 			GameState.Bond.species_stats(_game),
 			_next_step,
-			cap
+			cap,
+			group
 		)
 		_foreseen[region_id] = {"from": from, "next": change["next"]}
 	return _foreseen[region_id]["next"]

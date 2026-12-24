@@ -11,6 +11,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const DebugScene := preload("res://src/main.tscn")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const GameClock := preload("res://src/game/game_clock.gd")
 
 const SETTINGS_PATH := "user://test_three_trees_settings.cfg"
 const TURNS := 60
@@ -87,6 +88,33 @@ func test_an_answer_lowers_the_harm_of_its_own_danger_and_of_no_other() -> void:
 			assert_true(after[other] < before[other], "%s lowers %s" % [answer, other])
 		else:
 			assert_eq(after[other], before[other], "%s leaves %s" % [answer, other])
+
+
+func test_the_map_forecast_counts_the_group_and_its_answers_as_the_step_does() -> void:
+	var game := GameState.new_game(5, true, true)
+	var home := _biome(game, game.start_region)
+	var clock: RefCounted = GameClock.new(game)
+	var step_seconds: float = GameClock.YEARS_PER_STEP / GameClock.YEARS_PER_SECOND
+	var misses: Array[String] = []
+	clock.advance(step_seconds * 0.5)
+	for step: int in GameState.SKIP_STEPS * 3:
+		var forecasts := _forecasts(clock, game)
+		if step == 1:
+			# A kept mutation between two steps must renew the forecast.
+			game.three.give(home, _free_answer(game, home))
+			forecasts = _forecasts(clock, game)
+		var inner: bool = clock._next_step != 0 and clock._next_step != GameState.SKIP_STEPS - 1
+		clock.advance(step_seconds)
+		# Fights at the start of a skip and the moves at its end are not foreseen.
+		if not inner:
+			continue
+		for region_id: int in forecasts:
+			var after: int = game.populations.get(region_id, 0)
+			if after != forecasts[region_id]:
+				misses.append(
+					"step %d region %d: %d, %d" % [step, region_id, forecasts[region_id], after]
+				)
+	assert_eq(misses, [] as Array[String], "forecast, then the population after the step")
 
 
 func test_hunters_come_after_three_skips_of_eating_and_need_a_skip_off_to_come_again() -> void:
@@ -178,6 +206,14 @@ func _free_answer(game: RefCounted, biome: String) -> String:
 				break
 	assert_true(false, "no free answer in %s" % biome)
 	return ""
+
+
+## Region → the population the map shows it heading for at the next step.
+func _forecasts(clock: RefCounted, game: RefCounted) -> Dictionary:
+	var forecasts := {}
+	for region_id: int in game.populations:
+		forecasts[region_id] = clock._next_population(region_id, game.populations[region_id])
+	return forecasts
 
 
 func _harms(game: RefCounted) -> Dictionary:
