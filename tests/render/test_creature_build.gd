@@ -55,7 +55,7 @@ func _differs(a: Dictionary, b: Dictionary) -> bool:
 
 func test_every_trait_and_answer_changes_every_plan() -> void:
 	var ids := _all_ids()
-	assert_eq(ids.size(), 100, "70 path traits and 30 answers")
+	assert_eq(ids.size(), 125, "95 path traits and 30 answers")
 	var unchanged: Array[String] = []
 	var broken: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
@@ -142,6 +142,58 @@ func _halo_count(creature: Dictionary) -> int:
 		if float(row[19]) > 0.0:
 			count += 1
 	return count
+
+
+func test_glow_gives_no_eye_and_prism_does() -> void:
+	var glow: Array[String] = ["glow_spots", "lure_lamp", "light_beam", "flash_burst"]
+	glow.append("light_speech")
+	var prism: Array[String] = ["shaded_eyes", "prism_eyes", "bent_sight", "mirror_eyes"]
+	prism.append("light_weaver")
+	for plan: String in CreatureForm.PLANS:
+		var plain := _wet_count(_build(plan, ["strong_legs"]))
+		for i: int in glow.size():
+			var lit: Array[String] = ["strong_legs"]
+			lit.append_array(glow.slice(0, i + 1))
+			assert_eq(_wet_count(_build(plan, lit)), plain, "%s on a %s" % [glow[i], plan])
+		for i: int in prism.size():
+			var seen: Array[String] = ["strong_legs"]
+			seen.append_array(prism.slice(0, i + 1))
+			var wet := _wet_count(_build(plan, seen))
+			assert_true(wet > plain, "%s on a %s has eyes" % [prism[i], plan])
+
+
+func test_prism_glints_sit_on_the_eye_for_every_eye_look() -> void:
+	for plan: String in CreatureForm.PLANS:
+		for eyes: String in ["pair", "one_big", "many_small"]:
+			var plain_look := _look(plan, ["strong_legs"])
+			plain_look["eyes"] = eyes
+			var look := _look(plan, ["strong_legs", "prism_eyes"])
+			look["eyes"] = eyes
+			var creature := CreatureBuild.build(look, PAINT)
+			var wet := _balls_of(creature, VolumeSculpt.WET)
+			var lit_before := _balls_of(
+				CreatureBuild.build(plain_look, PAINT), VolumeSculpt.GLOWING
+			)
+			var glints := _balls_of(creature, VolumeSculpt.GLOWING).filter(
+				func(ball: Array) -> bool: return not lit_before.has(ball)
+			)
+			assert_true(glints.size() >= 3, "a %s with %s eyes has glints" % [plan, eyes])
+			for glint: Array in glints:
+				var on_eye := wet.any(
+					func(eye: Array) -> bool:
+						var gap: float = (glint[0] as Vector3).distance_to(eye[0]) - eye[1]
+						return absf(gap) < glint[1]
+				)
+				assert_true(on_eye, "a glint sits on the eye of a %s with %s eyes" % [plan, eyes])
+
+
+## The balls of one material, each as [centre, radius].
+func _balls_of(creature: Dictionary, stuff: int) -> Array[Array]:
+	var balls: Array[Array] = []
+	for row: Array in creature["primitives"]:
+		if int(row[2]) == stuff:
+			balls.append([Vector3(row[4], row[5], row[6]), float(row[3])])
+	return balls
 
 
 ## Eyes are wet: the count of primitives of the wet material.

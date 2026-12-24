@@ -12,7 +12,9 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
-const SEED := 5
+## A seed whose first open steps reach a harsh land. The deal of paths decides it, so a
+## new path in data/three_trees.json can need another seed.
+const SEED := 6
 const RICH := 10000
 const SIZE := 5000
 

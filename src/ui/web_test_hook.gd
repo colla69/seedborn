@@ -5,7 +5,8 @@
 ## every other build it does nothing. With ?test=1&seed=42 the first game plays that seed,
 ## so a test does not depend on a random planet. With ?test=1&creature_size=96 the creature
 ## steps page of Debug draws pictures of 96 × 96 pixels, for a browser that draws on the
-## processor. With ?test=1&creature_steps=fins,quills that page draws those steps in turn.
+## processor. With ?test=1&creature_steps=a,b that page draws the steps a and b after the
+## first one, one after another.
 ##
 ##   window.__seedborn = {"screen": "TreeScreen", "scroll": [0, 120],
 ##       "buttons": {"BackButton": [24, 64, 200, 96]}}
@@ -47,15 +48,15 @@ static func creature_size_in_query(query: String) -> int:
 	return size if size > 0 else NO_SIZE
 
 
-## The steps the test page asks the creature steps page to draw in turn with
-## creature_steps=id,id, or none.
+## The steps the test page asks the creature steps page to draw, one after another, with
+## creature_steps=a,b: trait ids, in order.
 static func requested_creature_steps() -> Array[String]:
 	if not _is_test_page():
 		return []
 	return creature_steps_in_query(str(JavaScriptBridge.eval("window.location.search")))
 
 
-## The ids of creature_steps=id,id in a query such as "?test=1&creature_steps=fins,quills".
+## The ids of creature_steps=a,b in a query such as "?test=1&creature_steps=a,b".
 static func creature_steps_in_query(query: String) -> Array[String]:
 	var ids: Array[String] = []
 	for pair: String in query.trim_prefix("?").split("&"):

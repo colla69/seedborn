@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
-## The 70 path traits of "The traits" in research/concept.md, name → "What it does".
+## The 95 path traits of "The traits" in research/concept.md, name → "What it does".
 const PATH_TRAITS := {
 	"Strong Legs": "Walks far",
 	"Knuckle Walk": "Leans on its fists",
@@ -74,6 +74,31 @@ const PATH_TRAITS := {
 	"Ash Coat": "Hides in grey dust",
 	"Fire Glands": "Spits sparks",
 	"Fire Breath": "Breathes fire",
+	"Quick Skin": "Its wounds close fast",
+	"Spare Limbs": "Has one leg too many",
+	"Lost Tail": "Leaves its tail to the hunter",
+	"Twin Heads": "One sleeps, one watches",
+	"Endless Body": "Grows back from one piece",
+	"Glow Spots": "Makes a little light",
+	"Lure Lamp": "Lets the food come closer",
+	"Light Beam": "Lights up what it looks at",
+	"Flash Burst": "Blinds a hunter",
+	"Light Speech": "Talks in light",
+	"Shaded Eyes": "Sees through the glare",
+	"Prism Eyes": "Sees more colours",
+	"Bent Sight": "Sees around corners",
+	"Mirror Eyes": "Dazzles who looks at it",
+	"Light Weaver": "Paints pictures in the air",
+	"Rot Gut": "Eats what is dead",
+	"Mould Skin": "Wears a soft green fur",
+	"Spore Cloud": "Hides in its own dust",
+	"Root Threads": "Feeds through the ground",
+	"Fungus Garden": "Grows food on its back",
+	"Ray Skin": "Feeds on the rays",
+	"Dark Coat": "Drinks in every ray",
+	"Ray Sacs": "Saves rays for bad days",
+	"Burning Touch": "Nobody holds it for long",
+	"Inner Sun": "Glows with all it has eaten",
 }
 
 ## The 30 answers of "The answers" in research/concept.md, name → the danger that calls them.
@@ -170,7 +195,7 @@ const PLAIN_LINES: Array[String] = [
 
 func test_every_trait_has_a_note_and_a_does_line() -> void:
 	var names := _all_names()
-	assert_eq(names.size(), 100)
+	assert_eq(names.size(), 125)
 	for name: String in names:
 		var id := _id(name)
 		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)

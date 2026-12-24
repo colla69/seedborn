@@ -49,6 +49,18 @@
             {"id": "long_tusks", "name": "Long Tusks", "up": "strength", "also": "senses", "down": "stealth", "abilities": []},
             {"id": "ice_breaker", "name": "Ice Breaker", "up": "strength", "also": "toughness", "down": "stealth", "abilities": ["warm"]}
           ]
+        },
+        {
+          "id": "regrower",
+          "name": "Regrower",
+          "planet": {"radiation": {"min": 3}},
+          "traits": [
+            {"id": "quick_skin", "name": "Quick Skin", "up": "toughness", "also": "speed", "down": "senses", "abilities": ["walk", "climb"]},
+            {"id": "spare_limbs", "name": "Spare Limbs", "up": "speed", "also": "strength", "down": "stealth", "abilities": []},
+            {"id": "lost_tail", "name": "Lost Tail", "up": "stealth", "also": "speed", "down": "strength", "abilities": []},
+            {"id": "twin_heads", "name": "Twin Heads", "up": "cunning", "also": "senses", "down": "speed", "abilities": []},
+            {"id": "endless_body", "name": "Endless Body", "up": "toughness", "also": "fertility", "down": "cunning", "abilities": []}
+          ]
         }
       ]
     },
@@ -112,6 +124,31 @@
             {"id": "track_sight", "name": "Track Sight", "up": "cunning", "also": "senses", "down": "fertility", "abilities": ["dark"]},
             {"id": "ember_sight", "name": "Ember Sight", "up": "senses", "also": "hardiness", "down": "stealth", "abilities": ["dark", "heatproof"]},
             {"id": "stone_sight", "name": "Stone Sight", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark", "heatproof"]}
+          ]
+        },
+        {
+          "id": "glow",
+          "name": "Glow",
+          "planet": {"light": {"max": 1}},
+          "traits": [
+            {"id": "glow_spots", "name": "Glow Spots", "up": "senses", "also": "fertility", "down": "stealth", "abilities": ["dark"]},
+            {"id": "lure_lamp", "name": "Lure Lamp", "up": "cunning", "also": "strength", "down": "speed", "abilities": ["dark"]},
+            {"id": "light_beam", "name": "Light Beam", "up": "senses", "also": "speed", "down": "stealth", "abilities": ["dark"]},
+            {"id": "flash_burst", "name": "Flash Burst", "up": "stealth", "also": "toughness", "down": "fertility", "abilities": ["dark"]},
+            {"id": "light_speech", "name": "Light Speech", "up": "cunning", "also": "fertility", "down": "stealth", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "prism",
+          "name": "Prism",
+          "planet": {"light": {"min": 3}},
+          "useless_in": ["deep_caves"],
+          "traits": [
+            {"id": "shaded_eyes", "name": "Shaded Eyes", "up": "senses", "also": "hardiness", "down": "stealth", "abilities": []},
+            {"id": "prism_eyes", "name": "Prism Eyes", "up": "senses", "also": "cunning", "down": "toughness", "abilities": []},
+            {"id": "bent_sight", "name": "Bent Sight", "up": "senses", "also": "stealth", "down": "strength", "abilities": []},
+            {"id": "mirror_eyes", "name": "Mirror Eyes", "up": "stealth", "also": "senses", "down": "fertility", "abilities": []},
+            {"id": "light_weaver", "name": "Light Weaver", "up": "cunning", "also": "stealth", "down": "toughness", "abilities": []}
           ]
         }
       ]
@@ -178,6 +215,30 @@
             {"id": "ash_coat", "name": "Ash Coat", "up": "stealth", "also": "toughness", "down": "speed", "abilities": ["heatproof"]},
             {"id": "fire_glands", "name": "Fire Glands", "up": "strength", "also": "speed", "down": "fertility", "abilities": ["heatproof"]},
             {"id": "fire_breath", "name": "Fire Breath", "up": "strength", "also": "cunning", "down": "stealth", "abilities": ["warm", "heatproof"]}
+          ]
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "planet": {"light": {"max": 1}},
+          "traits": [
+            {"id": "rot_gut", "name": "Rot Gut", "up": "hardiness", "also": "stealth", "down": "speed", "abilities": ["frugal"]},
+            {"id": "mould_skin", "name": "Mould Skin", "up": "stealth", "also": "hardiness", "down": "senses", "abilities": ["frugal"]},
+            {"id": "spore_cloud", "name": "Spore Cloud", "up": "stealth", "also": "fertility", "down": "strength", "abilities": []},
+            {"id": "root_threads", "name": "Root Threads", "up": "fertility", "also": "hardiness", "down": "speed", "abilities": ["frugal"]},
+            {"id": "fungus_garden", "name": "Fungus Garden", "up": "fertility", "also": "toughness", "down": "speed", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "ray_eater",
+          "name": "Ray eater",
+          "planet": {"radiation": {"min": 3}},
+          "traits": [
+            {"id": "ray_skin", "name": "Ray Skin", "up": "hardiness", "also": "toughness", "down": "fertility", "abilities": ["light"]},
+            {"id": "dark_coat", "name": "Dark Coat", "up": "hardiness", "also": "stealth", "down": "speed", "abilities": ["light"]},
+            {"id": "ray_sacs", "name": "Ray Sacs", "up": "hardiness", "also": "fertility", "down": "stealth", "abilities": ["light", "frugal"]},
+            {"id": "burning_touch", "name": "Burning Touch", "up": "strength", "also": "toughness", "down": "fertility", "abilities": ["light", "warm"]},
+            {"id": "inner_sun", "name": "Inner Sun", "up": "strength", "also": "hardiness", "down": "stealth", "abilities": ["light", "warm", "heatproof"]}
           ]
         }
       ]

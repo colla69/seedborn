@@ -215,6 +215,9 @@ const CREATURE_TIMEOUT_MS = 240_000;
 // seconds and hold up the page. There the test draws 96 × 96 pictures; iphone-safari keeps
 // 720 and gives the milliseconds.
 const SMALL_CREATURE = { "small-android": "&creature_size=96" };
+// The last step of each path that only some planets grow (Glow, Prism, Regrower, Rot and
+// Ray eater). The page draws them one after another after its first drawing.
+const PLANET_PATH_ENDS = ["light_speech", "light_weaver", "endless_body", "fungus_garden", "inner_sun"];
 
 // The new creature drawing (src/render/creature_volume.gdshader) in the web build's
 // gl_compatibility renderer: the creature steps page in Debug draws one creature of each
@@ -235,7 +238,8 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     }
   });
   page.on("crash", () => problems.push("the page crashed"));
-  await openCreatureSteps(page, SMALL_CREATURE[info.project.name] ?? "");
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${PLANET_PATH_ENDS.join(",")}`;
+  await openCreatureSteps(page, query);
   const started = Date.now();
   let seen = "";
   // The page draws the seed's plan when it opens. A tap during a drawing shows only the
@@ -250,9 +254,19 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     const drawn = Object.keys(now.creature_ms ?? {});
     return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
   };
-  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 5 };
+  // One wait for the seed's plan, one for the queued path ends, and one for each other plan.
+  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 6 };
   try {
     await expect.poll(() => drawnOr(null), each).toBe(true);
+    // The queued path ends draw on the seed's plan first. The plans after them then all
+    // draw the last one, so their milliseconds measure the same creature.
+    await expect
+      .poll(async () => {
+        const now = await state(page);
+        const drawn = now.creature_steps_drawn ?? [];
+        return now.creature_cannot_draw === true || PLANET_PATH_ENDS.every((id) => drawn.includes(id));
+      }, each)
+      .toBe(true);
     for (const [plan, button] of Object.entries(PLANS)) {
       const now = await state(page);
       if (now.creature_cannot_draw === true || plan in (now.creature_ms ?? {})) {
