@@ -67,8 +67,7 @@ func show_three(game: RefCounted, look: Dictionary) -> void:
 		needs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		needs.text = (
-			NEEDS_PLANET_TEXT
-			% [MET_MARK if met else UNMET_MARK, ConditionIcons.requires(planet)]
+			NEEDS_PLANET_TEXT % [MET_MARK if met else UNMET_MARK, ConditionIcons.requires(planet)]
 		)
 		_body.add_child(needs)
 	if String(look.get("reason", "")) != "":
@@ -98,12 +97,7 @@ static func stat_chips(
 			continue
 		var value := int(stats.get(stat["id"], 0))
 		var now := value - change if held else value
-		(
-			found
-			. append(
-				{"id": stat["id"], "name": stat["name"], "now": now, "after": now + change}
-			)
-		)
+		found.append({"id": stat["id"], "name": stat["name"], "now": now, "after": now + change})
 	return found
 
 

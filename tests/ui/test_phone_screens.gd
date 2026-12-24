@@ -286,7 +286,7 @@ func test_the_debug_screen_with_a_running_game_fits_a_phone() -> void:
 	await _expect_fit(MainScene, setup, "seed 5 with a game")
 
 
-## The list of what a game on the three trees can take now fits too.
+## Debug with a game on the three trees, and its switch "Three trees", fits too.
 func test_the_debug_screen_with_a_three_trees_game_fits_a_phone() -> void:
 	var game := GameState.new_game(5, true, true)
 	game.evolution_points = 10000

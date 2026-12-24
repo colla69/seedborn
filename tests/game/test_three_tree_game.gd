@@ -156,7 +156,9 @@ func test_debug_keeps_the_switch_and_has_no_testing_list() -> void:
 	debug.keep_game(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(debug)
 	assert_true(debug.find_child("ThreeTreesToggle", true, false) != null, "the switch stays")
-	assert_true(debug.find_child("ThreeTreesList", true, false) == null, "the tree screen took over")
+	assert_true(
+		debug.find_child("ThreeTreesList", true, false) == null, "the tree screen took over"
+	)
 	debug.free()
 
 

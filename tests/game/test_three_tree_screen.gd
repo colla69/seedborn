@@ -39,7 +39,8 @@ func test_every_pill_lies_inside_the_tree_and_none_overlaps_another() -> void:
 					pills.append(child)
 			assert_true(not pills.is_empty(), "%s has pills" % tab_id)
 			for index: int in pills.size():
-				var rect := pills[index].get_rect()				assert_true(
+				var rect := pills[index].get_rect()
+				assert_true(
 					Rect2(Vector2.ZERO, area.size).grow(1).encloses(rect),
 					"%s %s inside the tree" % [tab_id, pills[index].name]
 				)
@@ -159,9 +160,8 @@ func test_evolve_plays_the_moment_and_the_new_branch_is_there_after_it() -> void
 	assert_eq(card.shown_cost(), game.three.cost(choice), "the cost in the gem")
 	(screen.get_node("%UnlockButton") as Button).pressed.emit()
 	assert_eq(game.three.growth.height("body"), 1, "evolved")
-	var moment: EvolutionMoment = screen.find_children("*", "", false, false).filter(
-		func(child: Node) -> bool: return child is EvolutionMoment
-	)[0]
+	var moments := screen.find_children("*", "", false, false).filter(_is_moment)
+	var moment: EvolutionMoment = moments[0]
 	moment.tap()
 	moment.tap()
 	await Phone.lay_out()
@@ -241,9 +241,7 @@ func test_the_spark_tab_lists_its_needs_and_evolving_it_plays_the_glow() -> void
 	assert_true(game.unlocked.has(TraitCatalog.SPARK_ID))
 	var card: Control = screen.get_node("%SheetColumn")
 	assert_true(card.is_bursting(), "the soft round glow")
-	var moments := screen.find_children("*", "", false, false).filter(
-		func(child: Node) -> bool: return child is EvolutionMoment
-	)
+	var moments := screen.find_children("*", "", false, false).filter(_is_moment)
 	assert_true(moments.is_empty(), "no creature moment for the Spark")
 	phone.free()
 
@@ -266,10 +264,46 @@ func test_the_tree_draws_nothing_while_nothing_changes() -> void:
 	phone.free()
 
 
+func test_the_spark_tab_builds_nothing_while_nothing_changes() -> void:
+	var game := Games.grown()
+	var phone := await _open(game)
+	var screen := Phone.screen_of(phone)
+	screen.show_tab("spark")
+	await Phone.lay_out()
+	var evolve: Button = screen.get_node("%TreeArea/SparkBox/SparkEvolveButton")
+	screen.show_changes(0.0)
+	assert_true(
+		screen.get_node("%TreeArea/SparkBox/SparkEvolveButton") == evolve, "the same button"
+	)
+	phone.free()
+
+
+func test_an_open_card_follows_its_trait_when_the_tree_changes() -> void:
+	var game := Games.fresh()
+	game.evolution_points = Games.RICH
+	Games.grow(game, "body", 1)
+	var top: String = game.three.growth.held_at("body", 1)
+	var phone := await _open(game)
+	var screen := Phone.screen_of(phone)
+	screen.show_tab("body")
+	await Phone.lay_out()
+	screen.pill(top).pressed.emit()
+	var taken: bool = game.three.shed(game, top, "")
+	assert_true(taken, "shed")
+	screen.show_changes(0.0)
+	assert_true((screen.get_node("%UnlockButton") as Button).visible, "a choice again: Evolve")
+	assert_true(not (screen.get_node("%ShedButton") as Button).visible, "nothing to shed")
+	phone.free()
+
+
 func _open(game: RefCounted) -> SubViewport:
 	var phone := Phone.open(Screen, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	return phone
+
+
+func _is_moment(child: Node) -> bool:
+	return child is EvolutionMoment
 
 
 func _swipe(phone: SubViewport, from: Vector2, to: Vector2) -> void:

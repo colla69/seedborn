@@ -109,6 +109,8 @@ var _species_sheet: SpeciesSheet
 var _creature := CreatureView.new()
 var _branches := Control.new()
 var _spark_box := VBoxContainer.new()
+## What the Spark tab shows now, so a refresh with no change builds nothing.
+var _spark_key := ""
 
 @onready var _tree_area: Control = %TreeArea
 @onready var _sheet: Control = %Sheet
@@ -277,7 +279,12 @@ func show_changes(years_into_skip: float) -> void:
 	if not _biomes.has(_biome):
 		_biome = _opening_biome()
 	_show_all()
-	if not _selected.is_empty() and not _card.is_bursting():
+	if _selected.is_empty() or _card.is_bursting():
+		return
+	# Time can take the pill away, such as an offer that faded: its card closes.
+	if _selected["role"] != ThreeTreeCard.SPARK and not _looks.has(_selected["id"]):
+		_close_sheet()
+	else:
 		_show_details()
 
 
@@ -442,10 +449,7 @@ func _place_pills() -> void:
 			trunk_points.append(held_center)
 			for twig_index: int in row["twigs"].size():
 				var twig_rect := Rect2(
-					twig_x + twig_step * twig_index,
-					middle - TWIG_SIZE / 2,
-					TWIG_SIZE,
-					TWIG_SIZE
+					twig_x + twig_step * twig_index, middle - TWIG_SIZE / 2, TWIG_SIZE, TWIG_SIZE
 				)
 				var twig_center := _put(row["twigs"][twig_index]["id"], twig_rect)
 				_stroke(held_center, twig_center, TWIG_WIDTH)
@@ -468,9 +472,7 @@ func _place_pills() -> void:
 			var pill_width := (width - GAP * (looks.size() - 1)) / looks.size()
 			var from: Vector2 = trunk_points[trunk_points.size() - 1]
 			for look_index: int in looks.size():
-				var rect := Rect2(
-					(pill_width + GAP) * look_index, top, pill_width, PILL_HEIGHT
-				)
+				var rect := Rect2((pill_width + GAP) * look_index, top, pill_width, PILL_HEIGHT)
 				var center := _put(looks[look_index]["id"], rect)
 				if line_name == "choices":
 					_stroke(from, center, SIDE_WIDTH_LINE)
@@ -537,7 +539,15 @@ func _build_spark_box() -> void:
 	_tree_area.add_child(_spark_box)
 
 
+## Builds the Spark tab again only when its needs or the Evolve button changed.
 func _fill_spark_box() -> void:
+	var needs: Array[Dictionary] = _game.three.growth.spark_needs(_game.evolution_points)
+	var held: bool = _game.unlocked.has(TraitCatalog.SPARK_ID)
+	var why_not: String = _game.three.can_unlock(_game, TraitCatalog.SPARK_ID, "")
+	var key := var_to_str([held, why_not, needs])
+	if key == _spark_key:
+		return
+	_spark_key = key
 	for child: Node in _spark_box.get_children():
 		_spark_box.remove_child(child)
 		child.queue_free()
@@ -546,11 +556,9 @@ func _fill_spark_box() -> void:
 	title.theme_type_variation = &"TitleLabel"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_spark_box.add_child(title)
-	var held: bool = _game.unlocked.has(TraitCatalog.SPARK_ID)
 	if held:
 		_spark_box.add_child(_spark_line(SPARK_HELD_TEXT))
 		return
-	var needs: Array[Dictionary] = _game.three.growth.spark_needs(_game.evolution_points)
 	for need: Dictionary in needs:
 		var mark := ThreeTreeCard.MET_MARK if need["met"] else ThreeTreeCard.UNMET_MARK
 		var progress: String = need.get("progress", "")
@@ -565,7 +573,7 @@ func _fill_spark_box() -> void:
 	evolve.text = ThreeTreeCard.EVOLVE_TEXT
 	evolve.theme_type_variation = PlanetPalette.ACTION_TYPE
 	evolve.custom_minimum_size.y = PILL_HEIGHT
-	evolve.disabled = _game.three.can_unlock(_game, TraitCatalog.SPARK_ID, "") != ""
+	evolve.disabled = why_not != ""
 	evolve.pressed.connect(_on_spark_pressed)
 	_spark_box.add_child(evolve)
 
@@ -818,9 +826,10 @@ func _look(id: String, role: String) -> Dictionary:
 		"open": true,
 		"reason": "",
 	}
-	if role == ThreeTreeCard.HELD and _game.three.growth.height(_tab) == ThreeTrees.trait_by_id(
-		id
-	)["step"]:
+	if (
+		role == ThreeTreeCard.HELD
+		and _game.three.growth.height(_tab) == ThreeTrees.trait_by_id(id)["step"]
+	):
 		look["shed_id"] = id
 	return look
 
