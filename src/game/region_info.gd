@@ -85,13 +85,14 @@ static func three_openers(game: GameState, biome: String) -> Array[String]:
 
 
 ## The names of the traits the species could still take that would let it live in the
-## biome, then the names of the answers that would. Not for the home biome, where life can
-## always live.
+## biome, then the names of the open offers of the group there that would. Not for the
+## home biome, where life can always live.
 static func three_settlers(game: GameState, biome: String) -> Array[String]:
 	var needs: Array = ThreeTrees.land(biome).get("live", [])
 	var names: Array[String] = game.three.growth.names_giving(needs, biome)
-	for found: Dictionary in ThreeTrees.answers():
-		if int(found["level"]) == 1 and (found["abilities"] as Array).any(needs.has):
+	for offer: Dictionary in game.three.groups.offers(biome):
+		var found := ThreeTrees.answer(offer["danger"], offer["tree"], offer["level"])
+		if offer["open"] and (found["abilities"] as Array).any(needs.has):
 			names.append(found["name"])
 	return names
 

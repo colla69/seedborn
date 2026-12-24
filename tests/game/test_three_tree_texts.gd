@@ -115,6 +115,31 @@ func test_a_harsh_land_names_what_lets_them_live_there() -> void:
 	assert_true(not text.contains("Here you can evolve"), "no trait of the old tree")
 
 
+func test_the_region_info_names_no_step_below_the_top_of_a_tree() -> void:
+	var game := _harsh_game()
+	var below: Array[String] = []
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			below.append(ThreeTrees.trait_by_id(path["traits"][0]["id"])["name"])
+	for region: Dictionary in game.region_map.regions:
+		var biome: String = region["biome"]
+		var named: Array[String] = RegionInfo.three_openers(game, biome)
+		named.append_array(RegionInfo.three_settlers(game, biome))
+		for name: String in named:
+			assert_true(not below.has(name), "%s needs a shed first" % name)
+
+
+func test_a_harsh_land_names_only_answers_its_group_is_offered() -> void:
+	var game := _harsh_game()
+	var biome := _biome(game, _only_region(game))
+	var offered: Array[String] = []
+	for offer: Dictionary in game.three.groups.offers(biome):
+		offered.append(ThreeTrees.answer(offer["danger"], offer["tree"], offer["level"])["name"])
+	var steps := _trait_names()
+	for name: String in RegionInfo.three_settlers(game, biome):
+		assert_true(steps.has(name) or offered.has(name), "%s is on offer there" % name)
+
+
 func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
 	var game := GameState.new_game(SEED, true, true)
 	var home := _biome(game, game.start_region)
