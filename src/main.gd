@@ -45,8 +45,6 @@ var _seed_given := false
 var _kept_game: RefCounted
 ## The report the map took as Debug was pressed, from GameReport.take(), or empty.
 var _report: Dictionary = {}
-## What the kept game can take now on the three trees, one button each.
-var _three_list := VBoxContainer.new()
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
@@ -99,8 +97,7 @@ func _ready() -> void:
 		_on_new_seed_pressed()
 
 
-## Puts the switch "Three trees" under the button that adds points, and under it the list
-## of what the kept game can take now, when it runs on the three trees.
+## Puts the switch "Three trees" under the button that adds points.
 func _add_three_trees() -> void:
 	var holder: Node = %AddPointsButton.get_parent()
 	var toggle := CheckButton.new()
@@ -113,31 +110,6 @@ func _add_three_trees() -> void:
 	)
 	holder.add_child(toggle)
 	holder.move_child(toggle, %AddPointsButton.get_index() + 1)
-	_three_list.name = "ThreeTreesList"
-	holder.add_child(_three_list)
-	holder.move_child(_three_list, toggle.get_index() + 1)
-	_fill_three_list()
-
-
-## One button for each trait or answer the kept game can take now. A press takes it.
-func _fill_three_list() -> void:
-	for old: Node in _three_list.get_children():
-		_three_list.remove_child(old)
-		old.queue_free()
-	if _kept_game == null or _kept_game.three == null:
-		return
-	for entry: Dictionary in _kept_game.three.open_now(_kept_game):
-		var button := Button.new()
-		var place: String = entry["biome"] if entry["biome"] != "" else "species"
-		button.text = "%s (%s), %d EP" % [entry["name"], place, entry["cost"]]
-		button.clip_text = true
-		button.custom_minimum_size = %AddPointsButton.custom_minimum_size
-		button.pressed.connect(
-			func() -> void:
-				_kept_game.unlock(entry["id"], entry["biome"])
-				_fill_three_list()
-		)
-		_three_list.add_child(button)
 
 
 func _on_globe_pressed() -> void:

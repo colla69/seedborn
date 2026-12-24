@@ -159,6 +159,21 @@ func branch_step(tree_id: String, danger: String) -> int:
 	return branch.get("step", NO_STEP)
 
 
+## Danger → the step of the tree each held side branch grows on, NO_STEP when it has none.
+func branch_steps(tree_id: String) -> Dictionary:
+	var steps := {}
+	for danger: String in _branches[tree_id]:
+		steps[danger] = _branches[tree_id][danger]["step"]
+	return steps
+
+
+## Whether the group's answer to the danger on the tree has gone unused so long that it
+## fades soon. False when the group holds none.
+func fades_soon(biome: String, danger: String, tree_id: String) -> bool:
+	var held: Dictionary = _answers.get(biome, {}).get(_key(danger, tree_id), {})
+	return int(held.get("calm", 0)) >= WARN_AFTER
+
+
 ## How many stretches ago the danger was last in the biome, -1 when never.
 func stretches_away(biome: String, danger: String) -> int:
 	return _away.get(biome, {}).get(danger, -1)

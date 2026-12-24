@@ -59,6 +59,8 @@ const INFO_HEIGHT := 160.0
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
+## The game plays the three trees: research/concept.md, "Evolution: three trees".
+const THREE_TREE_SCREEN_PATH := "res://src/game/three_tree_screen.tscn"
 const GLOBE_SCREEN_PATH := "res://src/render/globe_preview.tscn"
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
@@ -712,7 +714,8 @@ func _open_tree(focus: String) -> void:
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
 	_game.set_meta(CLOCK_META, _clock.saved())
-	_tree_screen = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
+	var path := THREE_TREE_SCREEN_PATH if _game.three != null else TREE_SCREEN_PATH
+	_tree_screen = (load(path) as PackedScene).instantiate()
 	_tree_screen.start_with(_game)
 	if focus != "":
 		_tree_screen.focus_on(focus)

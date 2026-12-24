@@ -148,20 +148,17 @@ func test_the_switch_is_saved_and_a_running_game_keeps_its_kind() -> void:
 	DirAccess.remove_absolute(SETTINGS_PATH)
 
 
-func test_the_debug_list_takes_what_the_game_can_take_now() -> void:
+func test_debug_keeps_the_switch_and_has_no_testing_list() -> void:
 	var game := GameState.new_game(42, true, true)
-	game.evolution_points = RICH
-	var open: Array[Dictionary] = game.three.open_now(game)
-	assert_true(not open.is_empty(), "something is open")
 	var debug: Control = DebugScene.instantiate()
 	debug.clock_settings_path = SETTINGS_PATH
 	debug.start_with(42, true)
 	debug.keep_game(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(debug)
-	var list: VBoxContainer = debug.find_child("ThreeTreesList", true, false)
-	assert_eq(list.get_child_count(), open.size())
-	(list.get_child(0) as Button).pressed.emit()
-	assert_eq(game.evolution_points, RICH - int(open[0]["cost"]), "the press took it")
+	assert_true(debug.find_child("ThreeTreesToggle", true, false) != null, "the switch stays")
+	assert_true(
+		debug.find_child("ThreeTreesList", true, false) == null, "the tree screen took over"
+	)
 	debug.free()
 
 

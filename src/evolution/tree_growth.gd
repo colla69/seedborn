@@ -111,7 +111,7 @@ func held() -> Array[String]:
 		for tree: Dictionary in ThreeTrees.trees():
 			var tree_id: String = tree["id"]
 			if _taken.has(tree_id) and height(tree_id) >= step:
-				ids.append(_held_at(tree_id, step))
+				ids.append(held_at(tree_id, step))
 	return ids
 
 
@@ -205,7 +205,13 @@ func _is_open_choice(tree_id: String, trait_id: String) -> bool:
 	return false
 
 
-func _held_at(tree_id: String, step: int) -> String:
+## The ids of the tree's three paths in the order of the deal. Read it, do not change it.
+func path_ids(tree_id: String) -> Array:
+	return _paths[tree_id]
+
+
+## The id of the trait held at the step, which must be at most height(tree_id).
+func held_at(tree_id: String, step: int) -> String:
 	var path_id: String = _paths[tree_id][_taken[tree_id][step - 1]]
 	return ThreeTrees.trait_at(tree_id, path_id, step)["id"]
 
