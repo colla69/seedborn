@@ -917,6 +917,45 @@ func test_the_species_sheet_fits_a_phone() -> void:
 	phone.free()
 
 
+## On the three trees, the sheet's page of a group, with a tab for each group, fits a phone.
+func test_the_species_sheet_of_the_three_trees_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true, true)
+	var home: String = game.region_map.regions[game.start_region]["biome"]
+	for region: Dictionary in game.region_map.regions:
+		if region["biome"] != home:
+			game.populations[region["id"]] = 1000
+			break
+	game.three.sync_groups(game)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	await _press(screen, "%TopBar", FullScreenSheet.FADE_SECONDS)
+	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
+	var tabs: Array[Button] = screen.find_child("SpeciesSheet", true, false).group_tabs()
+	assert_eq(tabs.size(), 2, "a tab for each group")
+	for tab: Button in tabs:
+		assert_true(tab.size.y >= TAP_HEIGHT, "%s can be tapped" % tab.text)
+	await _expect_fit_scrolled_to_both_ends(phone, scroll)
+	tabs[1].pressed.emit()
+	await _expect_fit_scrolled_to_both_ends(phone, scroll)
+	phone.free()
+
+
+## On the three trees, the intro's page on evolving fits a phone.
+func test_the_three_trees_page_of_the_intro_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%IntroButton").pressed.emit()
+	var intro: Control = screen.get_node("IntroPanel")
+	while IntroPanel.PAGES[intro.page]["title"] != "Evolving":
+		intro.find_child("IntroNextButton", true, false).pressed.emit()
+	var text: Label = intro.find_child("IntroText", true, false)
+	assert_true(text.text.contains(IntroPanel.THREE_TREES_TEXT), "the three trees' text")
+	await _expect_fit_scrolled_to_both_ends(phone, intro.find_child("IntroScroll", true, false))
+	phone.free()
+
+
 ## The Map guide open over the map screen, scrolled to its top and to its end.
 func test_the_map_guide_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)

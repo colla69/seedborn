@@ -18,6 +18,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const ThreeTreeStory := preload("res://src/story/three_tree_story.gd")
 
 const PATHS_LABEL := "three_trees_paths"
 const START_BIOME_LABEL := "three_trees_start_biome"
@@ -62,6 +63,10 @@ var shores: Dictionary = {}
 ## What the groups' answers did in the last skip, as GroupAnswers.end_stretch() returns it:
 ## each of "sprouted", "withered", "fading" and "faded" holds {"biome", "danger", "trait"}.
 var last_stretch: Dictionary = {}
+## The story lines of the last skip or action, for the player's species only.
+var lines: ThreeTreeStory = ThreeTreeStory.new()
+## Biome → true for each group whose first answer the book has noted.
+var _answered: Dictionary = {}
 ## Biome → the dangers present in that group at the end of the last skip.
 var _present: Dictionary = {}
 ## Biome → the skips in a row in which predators ate from that group.
@@ -161,12 +166,22 @@ func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
 	if can_unlock(game, trait_id, biome) != "":
 		return false
 	var price := cost(trait_id)
+	var is_answer := ThreeTrees.trait_by_id(trait_id).has("level")
+	var first_answer := is_answer and not _answered.has(biome)
+	if is_answer:
+		_answered[biome] = true
 	if trait_id == TraitCatalog.SPARK_ID:
 		game.unlocked.append(trait_id)
 	else:
 		_grow(trait_id, biome, price)
 	game.evolution_points -= price
 	game._log(game.HISTORY_EVOLVE, "Unlocked %s for %d EP" % [name_of(trait_id), price])
+	# The book names the steps and the Spark, and the first answer of each group.
+	if not is_answer or first_answer:
+		var slots := {"trait": name_of(trait_id), "lands": ""}
+		game.narration.note_choice(game, "unlock", slots, {"why": {}, "id": trait_id})
+	if is_answer:
+		lines.after_action(game, ThreeTreeStory.ANSWER_TAKEN, trait_id, biome)
 	game.story.after_action(game)
 	_changed()
 	return true
@@ -210,6 +225,9 @@ func shed(game: RefCounted, trait_id: String, biome: String) -> bool:
 	else:
 		back = growth.shed(found["tree"])
 		groups.set_places(places())
+		# Only the strip tells it: a note for the book would tell it again in the next
+		# passage.
+		lines.after_action(game, ThreeTreeStory.STEP_SHED, trait_id, NO_BIOME)
 	game.evolution_points += back
 	game._log(game.HISTORY_EVOLVE, "Shed %s for %d EP" % [name_of(trait_id), back])
 	_changed()
@@ -382,6 +400,8 @@ func end_stretch(game: RefCounted) -> void:
 		needed[biome] = _needs(game, biome)
 		given[biome] = growth.abilities(biome)
 	last_stretch = groups.end_stretch(present, came, places(), needed, given)
+	if owner == SPECIES:
+		lines.after_stretch(game, came, last_stretch)
 	_changed()
 
 

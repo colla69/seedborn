@@ -127,6 +127,9 @@ var _tree_screen: Control
 var _globe_page: Control
 ## A choice waits for an answer. The clock waits too, also while the tree hides its card.
 var _choice_waits := false
+## The three-tree lines last seen, and the count of passages when they came.
+var _three_lines: Array[Dictionary] = []
+var _three_story := -1
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
 var _info_glass: StyleBox = FullScreenSheet.strip_glass()
@@ -228,6 +231,7 @@ func _ready() -> void:
 	_hints.map_guide_chosen.connect(_toggle_cover.bind(_legend))
 	_intro = IntroPanel.new(_game.planet)
 	_intro.settings_path = intro_settings_path
+	_intro.three_trees = _game.three != null
 	add_child(_intro)
 	%IntroButton.pressed.connect(_toggle_cover.bind(_intro))
 	%BurgerButton.pressed.connect(_on_burger_pressed)
@@ -925,14 +929,27 @@ func _show_choice() -> void:
 
 ## The voice says the mutation's offer or the line after the answer. The answer's line
 ## also follows the story on the strip; the offer does not, since the card asks it. Built
-## from the story each time, so a second call does not add the line twice.
+## from the story each time, so a second call does not add the line twice. On the three
+## trees, the lines of the last skip or action follow too, see three_tree_story.gd.
 func _show_mutation() -> void:
+	var parts: Array[String] = [Narration.text_of(_game.last_story)]
 	var told: Array[Dictionary] = _game.mutation.shown(_game)
-	if told.is_empty():
-		return
-	_say(told)
-	if not _game.mutation.waits(_game):
-		_story_fade.tell(%Story, " ".join([Narration.text_of(_game.last_story), told[0]["text"]]))
+	if not told.is_empty():
+		_say(told)
+		if not _game.mutation.waits(_game):
+			parts.append(told[0]["text"])
+	if _game.three != null and not is_same(_game.three.lines.told, _three_lines):
+		_three_lines = _game.three.lines.told
+		_three_story = _game.story.count
+	# The lines follow only the passage they came with, not the next one.
+	if not _three_lines.is_empty() and _game.story.count == _three_story:
+		_say(_game.three.lines.told)
+		# Beside a mutation's line, one line keeps the strip short enough for a phone.
+		var room: int = 1 if parts.size() > 1 else _game.three.lines.told.size()
+		for beat: Dictionary in _game.three.lines.told.slice(0, room):
+			parts.append(beat["text"])
+	if parts.size() > 1:
+		_story_fade.tell(%Story, " ".join(parts))
 
 
 func _event_name(event: Dictionary) -> String:

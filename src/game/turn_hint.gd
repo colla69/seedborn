@@ -8,6 +8,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const LandFits := preload("res://src/game/land_fits.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const Remedies := preload("res://src/game/remedies.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 ## On the three trees, the first sentence of the hint when a danger opened answers in a
 ## group, by danger id, with the land's name.
@@ -128,7 +129,8 @@ static func can_evolve(game: RefCounted) -> bool:
 
 ## While every neighbour of the region is closed: the tree entry of the first trait, in
 ## tree order, that opens one of them and that the species can unlock now. Empty once a
-## neighbour is open, or when no such trait can be unlocked yet.
+## neighbour is open, or when no such trait can be unlocked yet. On the three trees, the
+## first step of open_now() that gets the species into a neighbour's land.
 static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 	var neighbors: Array = game.region_map.regions[region_id]["neighbors"]
 	if neighbors.any(game.is_open):
@@ -136,6 +138,8 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 	var biomes := {}
 	for neighbor: int in neighbors:
 		biomes[game.region_map.regions[neighbor]["biome"]] = true
+	if game.three != null:
+		return _three_way_out(game, biomes.keys())
 	for entry: Dictionary in game.tree:
 		var opens_one := biomes.keys().any(
 			func(biome_id: String) -> bool:
@@ -143,6 +147,20 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 		)
 		if opens_one and game.can_unlock(entry["id"]) == "":
 			return entry
+	return {}
+
+
+## The first step of a tree in open_now() that gives an ability the land of one of the
+## biomes asks to get there, by ThreeTrees.gives_in() as the region info names them; {}
+## without one.
+static func _three_way_out(game: RefCounted, biomes: Array) -> Dictionary:
+	for offer: Dictionary in game.three.open_now(game):
+		if offer["biome"] != Remedies.ThreeTreeGame.NO_BIOME:
+			continue
+		for biome: String in biomes:
+			var reach: Array = ThreeTrees.land(biome).get("reach", [])
+			if ThreeTrees.gives_in(offer["id"], reach, biome):
+				return offer
 	return {}
 
 

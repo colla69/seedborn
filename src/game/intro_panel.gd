@@ -24,6 +24,19 @@ const SEEN_KEY := "seen"
 const NEXT_TEXT := "Next"
 const LAST_NEXT_TEXT := "Play"
 
+const EARNING := (
+	"You earn evolution points, EP, as time runs. A little comes from your land, "
+	+ "more from hard places. Each event you live through adds more, and each new "
+	+ "record in your numbers adds a few.\n\n"
+	+ "Now and then a spark shines on your land. Tap it for EP.\n\n"
+)
+## How evolving works on the three trees, in at most four short sentences.
+const THREE_TREES_TEXT := (
+	"Tap Evolve to spend EP on three trees. At each step of a tree you choose one trait. "
+	+ "A danger opens a gold branch of answers to it. An answer helps only the group in "
+	+ "the land where you take it."
+)
+
 ## One idea a page. Each hex has a caption and the id of the HexBoard.MARKS entry it
 ## shows, and is drawn from that entry, so the intro and the Map guide draw it alike.
 const PAGES: Array[Dictionary] = [
@@ -68,13 +81,11 @@ const PAGES: Array[Dictionary] = [
 		"title": "Evolving",
 		"text":
 		(
-			"You earn evolution points, EP, as time runs. A little comes from your land, "
-			+ "more from hard places. Each event you live through adds more, and each new "
-			+ "record in your numbers adds a few.\n\n"
-			+ "Now and then a spark shines on your land. Tap it for EP.\n\n"
+			EARNING
 			+ "Tap Evolve to spend EP in the skill tree. Each trait helps in some lands, "
 			+ "and some traits open closed ones."
 		),
+		"three_trees": EARNING + THREE_TREES_TEXT,
 		"hexes": [{"caption": "Spark", "mark": "Spark"}],
 	},
 	{
@@ -116,6 +127,9 @@ const MARK_GROUND := "plains"
 
 ## The file where the panel marks the intro as seen. Set it before the panel opens.
 var settings_path := SETTINGS_PATH
+## Whether the game runs on the three trees: then a page that has a "three_trees" text
+## shows it instead of its "text". Set it before the panel opens.
+var three_trees := false
 var page := 0
 
 var _title: Label
@@ -207,7 +221,7 @@ func _show_page(index: int) -> void:
 	page = index
 	var shown: Dictionary = PAGES[index]
 	_title.text = shown["title"]
-	_text.text = shown["text"]
+	_text.text = shown.get("three_trees", shown["text"]) if three_trees else shown["text"]
 	for old: Node in _hexes.get_children():
 		_hexes.remove_child(old)
 		old.free()
