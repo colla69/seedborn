@@ -172,7 +172,7 @@ static func _add_glow(s: VolumeSculpt) -> void:
 
 static func _add_prism(s: VolumeSculpt, top: float) -> void:
 	var eyes := VolumeSenses.eye_places(s)
-	var r := 0.1 * s.head_scale
+	var r := VolumeSenses.eye_radius(s)
 	for eye: Array in eyes:
 		var c: Vector3 = eye[0]
 		var d: Vector3 = eye[1]

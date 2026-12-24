@@ -62,8 +62,7 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 			)
 		return
 	var eyes := eye_places(s)
-	var r := 0.074 * 1.38 if s.is_round else (0.105 if hawk else 0.1) * s.head_scale
-	r *= (1.3 if night else 1.0) * s.eye_scale
+	var r := eye_radius(s)
 	var iris := EYE_WHITE
 	if star:
 		iris = STAR_EYE
@@ -119,6 +118,13 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 		s.dome(top, Vector3.ONE * r * 1.2, top.y + r * lid, STORM_LID if lids else s.skin, 0.01)
 		if hawk and not s.is_round:
 			s.cap(s.on_head(-0.02, 0.27, 0.2), s.on_head(0.3, 0.13, 0.23), 0.05, 0.03, s.dark, 0.02)
+
+
+## How big each eye of the pair is. Every part drawn on an eye takes its size from here.
+static func eye_radius(s: VolumeSculpt) -> float:
+	var r := 0.074 * 1.38 if s.is_round else (0.105 if s.has("hawk_sight") else 0.1) * s.head_scale
+	var night := s.answer("hunters", "senses") > 0
+	return r * (1.3 if night else 1.0) * s.eye_scale
 
 
 ## Where the pair of eyes sits, each as [centre, the way it looks].

@@ -274,7 +274,8 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     const drawn = Object.keys(now.creature_ms ?? {});
     return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
   };
-  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 5 };
+  // One wait for the seed's plan, one for the queued path ends, and one for each other plan.
+  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 6 };
   try {
     await expect.poll(() => drawnOr(null), each).toBe(true);
     // The queued path ends draw on the seed's plan first. The plans after them then all
