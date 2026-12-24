@@ -35,6 +35,8 @@ var skips: int = 0
 ## drift that stops while the trait is held is told too, so the story closes what it opened.
 ## A trait reshaped away is not held: its part became another.
 func count_skip(game: RefCounted) -> void:
+	if game.three != null:
+		return
 	var drifting := _first_drifting(game)
 	if drifting != trait_id:
 		if skips >= DRIFT_WARN_SKIPS and game.active_ids().has(trait_id):

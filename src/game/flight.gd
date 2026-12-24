@@ -106,3 +106,21 @@ static func _close(game: RefCounted, flight: Dictionary) -> void:
 	game.choices[game.pending_choice] = game.FLED
 	game.pending_choice = game.NO_CHOICE
 	game.story.after_action(game)
+
+
+## The refuges a flight from the event would fill, each once, in the order flee() fills
+## them, and NO_REGION last when some would find no room. Changes nothing.
+static func refuges(game: RefCounted, event: Dictionary) -> Array[int]:
+	var found: Array[int] = []
+	var sizes: Dictionary = game.populations.duplicate()
+	for region_id: int in event["regions"]:
+		while sizes.get(region_id, 0) > 0:
+			var refuge: int = game._refuge_in(sizes, region_id, event)
+			if not found.has(refuge):
+				found.append(refuge)
+			if refuge == game.NO_REGION:
+				return found
+			var moving := mini(sizes[region_id], game.cap(refuge) - sizes.get(refuge, 0))
+			sizes[refuge] = sizes.get(refuge, 0) + moving
+			sizes[region_id] -= moving
+	return found

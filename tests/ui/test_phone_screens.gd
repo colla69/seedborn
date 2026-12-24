@@ -284,6 +284,16 @@ func test_the_debug_screen_with_a_running_game_fits_a_phone() -> void:
 	await _expect_fit(MainScene, setup, "seed 5 with a game")
 
 
+## The list of what a game on the three trees can take now fits too.
+func test_the_debug_screen_with_a_three_trees_game_fits_a_phone() -> void:
+	var game := GameState.new_game(5, true, true)
+	game.evolution_points = 10000
+	var setup := func(screen: Control) -> void:
+		screen.start_with(5, true)
+		screen.keep_game(game)
+	await _expect_fit(MainScene, setup, "seed 5 on the three trees")
+
+
 func test_the_map_screen_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)

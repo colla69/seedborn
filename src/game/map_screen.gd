@@ -156,7 +156,8 @@ func _ready() -> void:
 		var start_seed := WebTestHook.requested_seed()
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
-		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
+		var three := ClockSettings.three_trees(clock_settings_path)
+		_game = GameState.new_game(start_seed, FIRST_GAME_MILD, three)
 	PlanetPalette.apply_game(_game)
 	# A dark dot, since the Evolve button under it is the yellow action fill.
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]

@@ -26,6 +26,9 @@ const KEPT_RIVALS := 5
 const SLOW_FRAME_MS := FrameLog.SLOW_FRAME_MS
 const QUESTION := "## What went wrong?"
 const NO_CHOICE := "none"
+## The kinds of evolution a game runs on, as the report names them.
+const OLD_TREE := "old tree"
+const THREE_TREES := "three trees"
 
 
 ## The report of game, as plain values. place holds what the game alone does not know:
@@ -40,6 +43,7 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 	var report := {
 		"seed": game.world_seed,
 		"mild": game.mild,
+		"evolution": OLD_TREE if game.three == null else THREE_TREES,
 		"turn": game.turn,
 		"population": game.total_population(),
 		"points": game.evolution_points,
@@ -157,6 +161,7 @@ static func _text(report: Dictionary, cut: int) -> String:
 				report["speed"],
 			]
 		),
+		"- evolution: %s" % report.get("evolution", OLD_TREE),
 		"- zoom: hex radius %d px, middle hex: %d" % [report["zoom"], report["middle_hex"]],
 		(
 			"- species: %d regions, population %s, %d evolution points"
