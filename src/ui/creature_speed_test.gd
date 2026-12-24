@@ -34,7 +34,7 @@ var _running := false
 var _warmed := false
 var _closing := false
 ## The side of each picture in pixels. A browser test that draws on the processor asks for
-## less with creature_size=N, since 720 × 720 takes minutes there.
+## less with creature_size=N, since 720 × 720 takes seconds there.
 var _side := CreatureVolume.SIZE.x
 var _pictures: Array[TextureRect] = []
 var _labels: Array[Label] = []
@@ -126,9 +126,6 @@ func _draw_all() -> void:
 	# shader on its first use, and that would land in the first time.
 	if not _warmed:
 		_labels[0].text = WARMING
-		# One frame of the open page first: a browser that compiles the shader on the
-		# processor stalls for minutes, and the browser test must see the page open.
-		await RenderingServer.frame_post_draw
 		var warm_up: Texture2D = await CreatureVolume.draw(self, _creatures[0], _side)
 		if warm_up == null:
 			_labels[0].text = FAILED
