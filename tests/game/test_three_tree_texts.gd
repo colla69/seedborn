@@ -174,6 +174,30 @@ func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_labe
 	assert_true(game.mutation.told[0]["text"].contains(filled["land"]), "the kept line")
 
 
+func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	game.evolution_points = RICH
+	var checked := 0
+	for region: Dictionary in game.region_map.regions:
+		var neighbors: Array = region["neighbors"]
+		if neighbors.any(game.is_open):
+			continue
+		var found := TurnHint.way_out(game, region["id"])
+		var openers: Array[String] = []
+		for neighbor: int in neighbors:
+			openers.append_array(RegionInfo.three_openers(game, _biome(game, neighbor)))
+		if found.is_empty():
+			continue
+		checked += 1
+		assert_eq(found["biome"], ThreeTreeGame.NO_BIOME, "a step of a tree")
+		assert_true(openers.has(found["name"]), "the region info names %s too" % found["name"])
+		assert_true(game.can_unlock(found["id"]) == "", "%s can be taken now" % found["id"])
+	assert_true(checked > 0, "some region is closed in and has a way out")
+	game.evolution_points = 0
+	for region: Dictionary in game.region_map.regions:
+		assert_eq(TurnHint.way_out(game, region["id"]), {}, "no step can be taken")
+
+
 ## A game whose whole species lives in one region of a land it cannot live in, after a
 ## skip end that opened the answers to that land's hardship, with a step on each tree.
 func _harsh_game() -> RefCounted:

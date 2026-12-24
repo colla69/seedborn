@@ -132,11 +132,9 @@ func names_giving(wanted: Array, biome: String) -> Array[String]:
 			for index: int in reach[tree_id].get(step, [] as Array[int]):
 				var found := ThreeTrees.trait_at(tree_id, _paths[tree_id][index], step)
 				var trait_id: String = found["id"]
-				if not ThreeTrees.can_grow(trait_id, _dials):
-					continue
-				if ThreeTrees.is_useless_in(trait_id, biome):
-					continue
-				if (found["abilities"] as Array).any(wanted.has):
+				if ThreeTrees.can_grow(trait_id, _dials) and ThreeTrees.gives_in(
+					trait_id, wanted, biome
+				):
 					names.append(found["name"])
 	return names
 
