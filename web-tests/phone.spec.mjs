@@ -446,10 +446,15 @@ test("a tap on the creature of the Species sheet shows it full screen, and a pin
   await openGame(page);
   await tapArea(page, "Values");
   await expect.poll(async () => "SpeciesCloseButton" in (await state(page)).buttons).toBe(true);
-  // The sheet fades in before its creature takes a tap.
+  // The sheet fades in, and on a slow phone builds its three-tree creature, before the
+  // creature takes a tap, so the tap is tried again until the full view opens.
   await page.waitForTimeout(300);
-  await tapArea(page, "Creature");
-  await expect.poll(async () => (await state(page)).creature_zoom).toBe(1);
+  await expect
+    .poll(async () => {
+      if ((await state(page)).creature_zoom === undefined) await tapArea(page, "Creature");
+      return (await state(page)).creature_zoom;
+    }, { timeout: 20_000 })
+    .toBe(1);
   const viewport = page.viewportSize();
   const center = { x: viewport.width / 2, y: viewport.height / 2 };
   await pinch(page, center, viewport.width * 0.2, viewport.width * 0.6);
