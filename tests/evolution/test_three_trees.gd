@@ -3,7 +3,18 @@ extends "res://tests/test_case.gd"
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
-const PATH_TRAITS := 45
+const Planet := preload("res://src/world/planet.gd")
+
+const PATH_TRAITS := 75
+## The paths that need a rock in the ground: tree, path, rock.
+const ROCK_PATHS: Array = [
+	["body", "shards", "crystal"],
+	["body", "roots", "carbon"],
+	["body", "weaver", "silicon"],
+	["senses", "compass", "iron"],
+	["metabolism", "spark", "copper"],
+	["metabolism", "brew", "sulfur"],
+]
 const ANSWERS := 30
 const ABILITIES: Array[String] = [
 	"walk",
@@ -203,6 +214,27 @@ func test_paths_whose_need_is_not_met_fill_up_when_few_fit() -> void:
 		var order: Array = ThreeTrees.deal_from([tree], paths_seed, WATER_WORLD)["test"]
 		assert_true(order.has("a1"), str(order))
 		assert_eq(_count_starting(order, "u"), 2, str(order))
+
+
+func test_each_rock_path_is_dealt_where_its_rock_lies_and_not_elsewhere() -> void:
+	for path: Array in ROCK_PATHS:
+		var tree_id: String = path[0]
+		var path_id: String = path[1]
+		var rock: String = path[2]
+		var home := WATER_WORLD.duplicate()
+		home["light"] = 1
+		home["geology"] = [rock]
+		# Elsewhere, three other paths of the tree fit: the sea for Body, the sun and the
+		# dry land for Metabolism, and Senses has three that grow anywhere.
+		var elsewhere := WATER_WORLD.duplicate()
+		elsewhere["geology"] = Planet.MATERIALS.filter(func(m: String) -> bool: return m != rock)
+		if tree_id == "metabolism":
+			elsewhere["liquid"] = "none"
+		for paths_seed: int in range(1, SEEDS + 1):
+			var at_home: Array = ThreeTrees.deal(paths_seed, home)[tree_id]
+			assert_true(at_home.has(path_id), "%s on %s: %s" % [path_id, rock, at_home])
+			var away: Array = ThreeTrees.deal(paths_seed, elsewhere)[tree_id]
+			assert_true(not away.has(path_id), "%s without %s: %s" % [path_id, rock, away])
 
 
 ## A tree of the given paths: "native" ones need gravity at least 3, "unmet" ones need

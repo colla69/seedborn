@@ -12,7 +12,7 @@ var _drawn: Array[Dictionary] = []
 
 func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 75, "45 path traits and 30 answers")
+	assert_eq(steps.size(), 105, "75 path traits and 30 answers")
 	var ids := {}
 	var names := {}
 	for step: Dictionary in steps:
@@ -20,8 +20,8 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 		names[step["name"]] = true
 		var traits: Array = step["traits"]
 		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 75, "each trait once")
-	assert_eq(names.size(), 75, "each with its own name")
+	assert_eq(ids.size(), 105, "each trait once")
+	assert_eq(names.size(), 105, "each with its own name")
 	var knuckle := _step("knuckle_walk")
 	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
 	var second := _step("ever_fur")
@@ -59,6 +59,21 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 	assert_eq(shown, page.creature_of(4, "bell"), "the latest choice")
 	assert_true(not _drawn.has(page.creature_of(3, "coil")), "never the one in between")
 	assert_true(page.times().has("bell"), "its milliseconds")
+	page.free()
+
+
+## A browser test asks for steps by id, and the page draws each in turn after the first.
+func test_queued_steps_are_drawn_one_after_the_other() -> void:
+	_drawn.clear()
+	var page := CreatureSteps.new()
+	page.start_with(GameState.new_game(3, true, true))
+	page.drawer = _slow_draw
+	var ids: Array[String] = ["field_sight", "no_such_trait", "great_web"]
+	page.start_queue(ids)
+	(Engine.get_main_loop() as SceneTree).root.add_child(page)
+	await _frames(8)
+	var first: String = CreatureSteps.steps()[0]["id"]
+	assert_eq(page.drawn_steps(), [first, "field_sight", "great_web"])
 	page.free()
 
 

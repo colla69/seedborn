@@ -221,9 +221,12 @@ const SMALL_CREATURE = { "small-android": "&creature_size=96" };
 // body plan, and the browser logs no shader error. The milliseconds go to the report; the
 // owner measures on a phone.
 const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
+// Step 5 of each path that needs a rock in the ground (issue #638). The page draws them one
+// after the other, after its first drawing, on the plan it shows.
+const ROCK_ENDS = ["facet_body", "walking_tree", "great_web", "field_sight", "living_lightning", "acid_heart"];
 
 test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
-  test.setTimeout(CREATURE_TIMEOUT_MS);
+  test.setTimeout(CREATURE_TIMEOUT_MS * 2);
   const shaderErrors = [];
   const problems = [];
   page.on("console", (message) => {
@@ -235,7 +238,7 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     }
   });
   page.on("crash", () => problems.push("the page crashed"));
-  await openGame(page, SMALL_CREATURE[info.project.name] ?? "");
+  await openGame(page, (SMALL_CREATURE[info.project.name] ?? "") + `&creature_steps=${ROCK_ENDS.join(",")}`);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
   // The menu may still slide in.
@@ -281,6 +284,13 @@ test("the creature steps in Debug draw every body plan without a shader error", 
       await tapButton(page, button);
       await expect.poll(() => drawnOr(plan), each).toBe(true);
     }
+    await expect
+      .poll(async () => {
+        const now = await state(page);
+        const drawn = now.creature_steps_drawn ?? [];
+        return now.creature_cannot_draw === true || ROCK_ENDS.every((id) => drawn.includes(id));
+      }, { timeout: CREATURE_TIMEOUT_MS })
+      .toBe(true);
   } finally {
     console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
   }

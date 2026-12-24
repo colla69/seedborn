@@ -2,7 +2,8 @@ extends "res://tests/test_case.gd"
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
-## The 45 path traits of "The traits" in research/concept.md, name → "What it does".
+## The 75 path traits of "The traits" and "The paths of the planets" in
+## research/concept.md, name → "What it does".
 const PATH_TRAITS := {
 	"Strong Legs": "Walks far",
 	"Knuckle Walk": "Leans on its fists",
@@ -49,6 +50,36 @@ const PATH_TRAITS := {
 	"Brood Pouch": "Keeps the young safe",
 	"Slow Burn": "Lives on little",
 	"Ageless Blood": "Hardly grows old",
+	"Shard Feet": "Holds on to smooth stone",
+	"Crystal Spikes": "Hurts to touch",
+	"Clear Skin": "Can hardly be seen",
+	"Ringing Plates": "Rings when danger is near",
+	"Facet Body": "Throws the light back",
+	"Clinging Roots": "Holds on to any slope",
+	"Bark Hide": "Looks like an old stump",
+	"Branch Arms": "Reaches high and far",
+	"Seed Pods": "Throws its young far away",
+	"Walking Tree": "A forest that moves",
+	"Glass Threads": "Climbs on its own thread",
+	"Trip Lines": "Knows who touched them",
+	"Snare Net": "Lets the food come to it",
+	"Thread Wings": "Flies on a sheet of threads",
+	"Great Web": "Lives in what it wove",
+	"Iron Nose": "Feels where north is",
+	"Rust Whorls": "Feels iron in the ground",
+	"Path Memory": "Never gets lost",
+	"Pull Sense": "Feels bodies move nearby",
+	"Field Sight": "Sees the lines around the world",
+	"Copper Blood": "Tingles to the touch",
+	"Shock Skin": "Gives small shocks",
+	"Charge Coils": "Saves its shocks up",
+	"Arc Spines": "Sparks jump between its spines",
+	"Living Lightning": "Strikes and is gone",
+	"Yellow Gut": "Eats yellow stone",
+	"Gas Bladder": "Leaves a stink behind",
+	"Boiling Belly": "Cooks what it swallows",
+	"Etched Teeth": "Bites through rock",
+	"Acid Heart": "Even its blood fights back",
 }
 
 ## The 30 answers of "The answers" in research/concept.md, name → the danger that calls them.
@@ -145,7 +176,7 @@ const PLAIN_LINES: Array[String] = [
 
 func test_every_trait_has_a_note_and_a_does_line() -> void:
 	var names := _all_names()
-	assert_eq(names.size(), 75)
+	assert_eq(names.size(), 105)
 	for name: String in names:
 		var id := _id(name)
 		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)

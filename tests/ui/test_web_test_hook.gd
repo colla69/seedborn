@@ -72,6 +72,13 @@ func test_a_creature_size_in_the_query_is_read() -> void:
 	assert_eq(WebTestHook.creature_size_in_query("?test=1&creature_size=x"), WebTestHook.NO_SIZE)
 
 
+func test_creature_steps_in_the_query_are_read() -> void:
+	var query := "?test=1&creature_size=96&creature_steps=field_sight,great_web"
+	assert_eq(WebTestHook.creature_steps_in_query(query), ["field_sight", "great_web"])
+	assert_eq(WebTestHook.creature_steps_in_query("?test=1&seed=43"), [])
+	assert_eq(WebTestHook.creature_steps_in_query("?test=1&creature_steps="), [])
+
+
 ## The browser drag tests play WEB_TEST_SEED. A tree that fits the screen cannot scroll,
 ## and those tests then fail, as they did at random while each test played a random seed.
 ## The tree shows one tier per page (research/concept.md, 22 Dec 2026), so its canvas is

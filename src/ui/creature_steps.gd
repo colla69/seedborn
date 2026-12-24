@@ -40,6 +40,10 @@ var _closing := false
 ## less with creature_size=N, since 720 × 720 takes seconds there.
 var _side := CreatureVolume.SIZE.x
 var _steps: Array[Dictionary] = []
+## The step indices still to draw in turn, from start_queue().
+var _queue: Array[int] = []
+## The trait ids drawn so far, in order.
+var _drawn: Array[String] = []
 var _seed_look: Dictionary = {}
 var _paint: Dictionary = {}
 var _step := 0
@@ -114,6 +118,20 @@ func choose(index: int, plan: String) -> void:
 	_redraw()
 
 
+## Call before the page enters the tree: after its first drawing, the page draws the steps
+## of these trait ids one after the other. Unknown ids are left out.
+func start_queue(trait_ids: Array[String]) -> void:
+	for id: String in trait_ids:
+		for index: int in _steps.size():
+			if _steps[index]["id"] == id:
+				_queue.append(index)
+
+
+## The trait ids of the steps drawn so far, in order.
+func drawn_steps() -> Array[String]:
+	return _drawn.duplicate()
+
+
 ## The drawn plan → the milliseconds of its last drawing.
 func times() -> Dictionary:
 	return _times.duplicate()
@@ -135,6 +153,7 @@ func close() -> void:
 func _ready() -> void:
 	if WebTestHook.requested_creature_size() != WebTestHook.NO_SIZE:
 		_side = WebTestHook.requested_creature_size()
+	start_queue(WebTestHook.requested_creature_steps())
 	var column := FullScreenSheet.build(self, TITLE, "CreatureCloseButton", close)
 	var scroll := ScrollContainer.new()
 	scroll.name = "StepsScroll"
@@ -238,7 +257,11 @@ func _draw_chosen() -> void:
 			return
 		_picture.texture = picture
 		_times[drawn[1]] = ms
+		_drawn.append(_steps[drawn[0]]["id"])
 		_time.text = "%s on %s: %d ms" % [_steps[drawn[0]]["name"], drawn[1], roundi(ms)]
+		if drawn == [_step, _plan] and not _queue.is_empty():
+			_step = _queue.pop_front()
+			_choice.select(_step)
 
 
 func _show_cannot_draw() -> void:

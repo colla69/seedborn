@@ -57,8 +57,18 @@ func _assert_reaches_dry_lands(trait_id: String, ability: String) -> void:
 		assert_true(reach.has(ability), "%s cannot get to %s" % [trait_id, land["biome"]])
 
 
-## A planet for each combination of liquid, atmosphere and gravity; the other dials sit
-## in the middle.
+## The rocks of the planet at index: every pair of materials in turn, so each path that
+## needs a rock is native on some planets, and two rock paths of one tree meet on others.
+func _rocks(index: int) -> Array:
+	var pairs: Array[Array] = []
+	for a: int in Planet.MATERIALS.size():
+		for b: int in range(a + 1, Planet.MATERIALS.size()):
+			pairs.append([Planet.MATERIALS[a], Planet.MATERIALS[b]])
+	return pairs[index % pairs.size()]
+
+
+## A planet for each combination of liquid, atmosphere and gravity, with rocks from
+## _rocks(); the other dials sit in the middle.
 func _planets() -> Array[Dictionary]:
 	var planets: Array[Dictionary] = []
 	for liquid: String in Planet.LIQUIDS:
@@ -74,7 +84,7 @@ func _planets() -> Array[Dictionary]:
 							"radiation": MIDDLE,
 							"atmosphere": atmosphere,
 							"liquid": liquid,
-							"geology": Planet.MATERIALS.slice(0, Planet.GEOLOGY_MIN),
+							"geology": _rocks(planets.size()),
 						}
 					)
 				)
