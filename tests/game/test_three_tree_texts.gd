@@ -198,6 +198,28 @@ func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -
 		assert_eq(TurnHint.way_out(game, region["id"]), {}, "no step can be taken")
 
 
+func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	var last := _biome(game, game.start_region)
+	game.last_deaths = {game.start_region: {}}
+	var answers: Array = ThreeTrees.answers()
+	var step: Dictionary = game.three.growth.choices(ThreeTrees.trees()[0]["id"])[0]
+	var entries: Array[Dictionary] = [
+		{"id": step["id"], "name": "test step", "biome": ThreeTreeGame.NO_BIOME},
+		{"id": answers[0]["id"], "name": "test elsewhere", "biome": "test_elsewhere"},
+		{"id": answers[1]["id"], "name": "test last", "biome": last},
+	]
+	var remedies: Array[Dictionary] = []
+	for entry: Dictionary in entries:
+		remedies.append({"entry": entry, "left": 20, "without": 10, "short": 0})
+	game.decline.skips.append({"population": SIZE, "regions": 1, "end": 0, "losses": {}})
+	game.decline.remedies[0] = {"region_id": game.start_region, "remedies": remedies}
+	var missed: Array[Dictionary] = game.decline.missed(game)
+	assert_eq(missed.size(), game.decline.MAX_MISSED, "as many as before")
+	assert_eq(missed[0]["entry"]["name"], "test last", "the last group's answer first")
+	assert_eq(missed[1]["entry"]["name"], "test step", "then the rest in their order")
+
+
 ## A game whose whole species lives in one region of a land it cannot live in, after a
 ## skip end that opened the answers to that land's hardship, with a step on each tree.
 func _harsh_game() -> RefCounted:

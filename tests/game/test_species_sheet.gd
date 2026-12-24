@@ -285,6 +285,60 @@ func test_on_the_three_trees_the_sheet_shows_the_new_creature_and_keeps_its_pict
 	sheet.free()
 
 
+func test_on_the_three_trees_the_sheet_has_a_page_for_each_group() -> void:
+	var game := GameState.new_game(42, true, true)
+	var home: String = game.region_map.regions[game.start_region]["biome"]
+	var other := -1
+	for region: Dictionary in game.region_map.regions:
+		if region["biome"] != home:
+			other = region["id"]
+			break
+	game.populations[other] = 1234
+	game.three.sync_groups(game)
+	var answer := _give_an_answer(game, home)
+	var sheet: Control = SpeciesSheetScript.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(sheet)
+	sheet.open(game)
+	assert_eq(sheet.shown_group(), home, "the group at home first")
+	var tabs: Array[Button] = sheet.group_tabs()
+	assert_eq(tabs.size(), 2, "a tab per group")
+	var answer_name: String = game.three.name_of(answer)
+	var answers: Label = sheet.find_child("Answers", true, false)
+	assert_true(answers.text.contains(answer_name), answers.text)
+	var traits: Label = sheet.find_child("Traits", true, false)
+	for trait_id: String in game.three.growth.held():
+		assert_true(traits.text.contains(game.three.name_of(trait_id)), traits.text)
+	var other_biome: String = game.region_map.regions[other]["biome"]
+	for tab: Button in tabs:
+		if tab.text == game.biome_name(other_biome):
+			tab.pressed.emit()
+	assert_eq(sheet.shown_group(), other_biome, "the tab opens the other group's page")
+	answers = sheet.find_child("Answers", true, false)
+	assert_eq(answers.text, SpeciesSheetScript.NO_ANSWERS, "its answers are its own")
+	var people: Label = sheet.find_child("People", true, false)
+	assert_true(people.text.contains("1,234"), people.text)
+	assert_eq(sheet.find_children("Traits", "Label", true, false).size(), 1, "listed once")
+	assert_eq(sheet.group_tabs().size(), 2, "the tabs stay")
+	sheet.free()
+
+
+## Takes steps until the group in biome can be given a free answer, gives it, and returns
+## its id.
+func _give_an_answer(game: RefCounted, biome: String) -> String:
+	game.evolution_points = 10000
+	for i: int in 10:
+		var free: Array[String] = game.three.groups.free_answers(biome)
+		if not free.is_empty():
+			game.three.give(biome, free[0])
+			return free[0]
+		for offer: Dictionary in game.three.open_now(game):
+			if offer["biome"] == "":
+				game.unlock(offer["id"], offer["biome"])
+				break
+	assert_true(false, "no free answer in %s" % biome)
+	return ""
+
+
 func _fake_draw(_parent: Node, creature: Dictionary, side: int) -> Texture2D:
 	_drawn.append(creature)
 	_sides.append(side)

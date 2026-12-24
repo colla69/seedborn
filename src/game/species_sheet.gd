@@ -8,6 +8,10 @@
 ## went down, opens the creature over the whole screen, in CreatureFullView; a drag on it
 ## scrolls the sheet.
 ##
+## On the three trees the sheet has a page for each group, one tab per land it lives in:
+## the group's creature, its people, its stats and its answers. The traits of the trees,
+## which all groups share, are listed once under the page.
+##
 ##   var sheet: Control = SpeciesSheet.new()
 ##   add_child(sheet)
 ##   sheet.open(game)
@@ -23,11 +27,18 @@ const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const ROW_GAP := 16
 const VALUE_WIDTH := 64
 const CREATURE_HEIGHT := 360
 const LIFESPAN_LINE := "Short lives grow and fall fast. Long lives hold on, but grow slowly."
+const PEOPLE_TEXT := "%s of them live in the %s."
+const ANSWERS_TEXT := "Answers here: %s"
+const NO_ANSWERS := "No answers here yet."
+const TRAITS_TEXT := "Traits of the trees, shared by every group: %s"
+const NO_TRAITS := "The trees have no traits yet."
+const TAB_GAP := 8
 
 var _sheet: PanelContainer
 var _list: VBoxContainer
@@ -38,6 +49,10 @@ var _form: RefCounted
 ## The creature the sheet shows, for the full view, in a game on the three trees.
 var _new_creature: Dictionary = {}
 var _press_at := Vector2.INF
+## The game the sheet last opened on, for the tab of a group.
+var _game: RefCounted
+## The biome of the group whose page shows, on the three trees.
+var _group: String = ""
 
 
 func _init() -> void:
@@ -71,28 +86,81 @@ func _init() -> void:
 	)
 
 
-## Fills the sheet with the stats of the species of game now, and fades in.
+## Fills the sheet with the stats of the species of game now, and fades in. On the three
+## trees it shows the page of the group that GroupCreature.shown_biome() names.
 func open(game: RefCounted) -> void:
 	title().text = game.species_name
-	var stats := Bond.species_stats(game)
-	_fill(stats, Bond.species_bonuses(game))
-	var about := _about_block(SpeciesDescription.of(game))
-	_list.add_child(about)
-	_list.move_child(about, 0)
-	if _creature.get_parent() == null:
-		_list.add_child(_creature)
-	_list.move_child(_creature, 0)
+	_game = game
 	_form = null
 	_new_creature = {}
 	if GroupCreature.is_new(game):
-		_new_creature = GroupCreature.of(game, GroupCreature.shown_biome(game))
-		_creature.show_creature(_new_creature)
+		show_group(GroupCreature.shown_biome(game))
 	else:
+		_fill(Bond.species_stats(game), Bond.species_bonuses(game))
+		_put_on_top(_about_block(SpeciesDescription.of(game)))
+		_put_on_top(_creature)
 		_form = CreatureForm.of(game.world_seed, game.planet, game.species_traits())
 		_creature.show_form(_form)
 	_full_view.close()
 	show()
 	FullScreenSheet.fade_in(self)
+
+
+## On the three trees, the page of the group in the biome: the tabs of every group, its
+## creature, who the species is, its people and its answers, its stats, then the traits
+## of the trees.
+func show_group(biome: String) -> void:
+	_group = biome
+	var region_ids := _regions_of(biome)
+	var stats: Dictionary = (
+		Bond.species_stats(_game)
+		if region_ids.is_empty()
+		else Bond.group_stats(_game, region_ids[0])
+	)
+	_fill(stats, Bond.species_bonuses(_game))
+	var about := _about_block(SpeciesDescription.of(_game))
+	about.add_child(_small_line("People", _people_text(biome, region_ids)))
+	about.add_child(_small_line("Answers", answers_text(biome)))
+	_put_on_top(about)
+	_put_on_top(_creature)
+	_put_on_top(_group_tabs())
+	_list.add_child(_small_line("Traits", traits_text()))
+	_new_creature = GroupCreature.of(_game, biome)
+	_creature.show_creature(_new_creature)
+
+
+## The biome of the group whose page shows, on the three trees.
+func shown_group() -> String:
+	return _group
+
+
+## The tab of each group on the three trees, one per land in biome id order; none on the
+## old tree.
+func group_tabs() -> Array[Button]:
+	var tabs: Array[Button] = []
+	var row: Node = _list.get_node_or_null("GroupTabs")
+	if row != null:
+		for tab: Node in row.get_children():
+			tabs.append(tab as Button)
+	return tabs
+
+
+## The answers line of the group in the biome: the answers it holds, at their level.
+func answers_text(biome: String) -> String:
+	var names: Array[String] = []
+	for found: Dictionary in ThreeTrees.answers():
+		var level: int = _game.three.groups.held_level(biome, found["danger"], found["tree"])
+		if int(found["level"]) == level:
+			names.append(found["name"])
+	return ANSWERS_TEXT % ", ".join(names) if not names.is_empty() else NO_ANSWERS
+
+
+## The traits of the trees, each once, in the order the trees hold them.
+func traits_text() -> String:
+	var names: Array[String] = []
+	for trait_id: String in _game.three.growth.held():
+		names.append(ThreeTrees.trait_by_id(trait_id)["name"])
+	return TRAITS_TEXT % ", ".join(names) if not names.is_empty() else NO_TRAITS
 
 
 func close() -> void:
@@ -140,6 +208,55 @@ func bond_lines(stat_id: String) -> Array[String]:
 	for line: Node in _list.get_node(stat_id).find_children("BondLine*", "Label", false, false):
 		lines.append((line as Label).text)
 	return lines
+
+
+## Puts the node at the top of the list, adding it first if it is not in it.
+func _put_on_top(node: Control) -> void:
+	if node.get_parent() == null:
+		_list.add_child(node)
+	_list.move_child(node, 0)
+
+
+func _group_tabs() -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.name = "GroupTabs"
+	row.add_theme_constant_override("h_separation", TAB_GAP)
+	row.add_theme_constant_override("v_separation", TAB_GAP)
+	for biome: String in _game.three.held_biomes(_game):
+		var tab := Button.new()
+		tab.name = "Group_" + biome
+		tab.text = _game.biome_name(biome)
+		tab.theme_type_variation = &"SmallButton"
+		tab.disabled = biome == _group
+		tab.pressed.connect(show_group.bind(biome))
+		row.add_child(tab)
+	return row
+
+
+## The regions of the species in the biome, by id.
+func _regions_of(biome: String) -> Array[int]:
+	var found: Array[int] = []
+	for region_id: int in _game.populations:
+		if _game.region_map.regions[region_id]["biome"] == biome:
+			found.append(region_id)
+	found.sort()
+	return found
+
+
+func _people_text(biome: String, region_ids: Array[int]) -> String:
+	var people := 0
+	for region_id: int in region_ids:
+		people += int(_game.populations[region_id])
+	return PEOPLE_TEXT % [_game.grouped(people), _game.biome_name(biome)]
+
+
+func _small_line(node_name: String, text: String) -> Label:
+	var line := Label.new()
+	line.name = node_name
+	line.text = text
+	line.theme_type_variation = &"SmallLabel"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return line
 
 
 func _fill(values: Dictionary, bonuses: Array[Dictionary]) -> void:
