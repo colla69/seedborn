@@ -228,6 +228,7 @@ func _ready() -> void:
 	_hints.map_guide_chosen.connect(_toggle_cover.bind(_legend))
 	_intro = IntroPanel.new(_game.planet)
 	_intro.settings_path = intro_settings_path
+	_intro.three_trees = _game.three != null
 	add_child(_intro)
 	%IntroButton.pressed.connect(_toggle_cover.bind(_intro))
 	%BurgerButton.pressed.connect(_on_burger_pressed)

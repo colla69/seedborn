@@ -135,6 +135,26 @@ func test_the_report_names_the_kind_of_game() -> void:
 	assert_true(GameReport.text(old).contains("- evolution: old tree"))
 
 
+func test_on_the_three_trees_the_report_shows_the_trees_and_each_group() -> void:
+	var game := GameState.new_game(4, true, true)
+	game.evolution_points = 10000
+	var step := ""
+	for offer: Dictionary in game.three.open_now(game):
+		if offer["biome"] == "" and offer["id"] != "spark_of_mind":
+			step = offer["id"]
+			game.unlock(step, "")
+			break
+	var home: String = game.region_map.regions[game.start_region]["biome"]
+	var answer: String = game.three.groups.free_answers(home)[0]
+	game.three.groups.give(home, answer)
+	var text := GameReport.text(GameReport.take(game, _place(10)))
+	var tree_id: String = preload("res://src/evolution/three_trees.gd").trait_by_id(step)["tree"]
+	assert_true(text.contains("- tree %s: %s" % [tree_id, step]), text)
+	assert_true(text.contains("- group %s: answers %s" % [home, answer]), text)
+	var old := GameReport.text(GameReport.take(GameState.new_game(4, true), _place(10)))
+	assert_true(not old.contains("- tree "), "the old tree has no tree lines")
+
+
 func _place(year: int) -> Dictionary:
 	return {
 		"year": year,

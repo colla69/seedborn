@@ -149,9 +149,7 @@ func missed(game: RefCounted) -> Array[Dictionary]:
 		return named
 	if game.three != null:
 		var last := _last_biomes(game)
-		_add_missed(
-			game, named, func(entry: Dictionary) -> bool: return last.has(entry["biome"])
-		)
+		_add_missed(game, named, func(entry: Dictionary) -> bool: return last.has(entry["biome"]))
 	_add_missed(game, named, func(_entry: Dictionary) -> bool: return true)
 	return named
 
@@ -167,7 +165,9 @@ func _add_missed(game: RefCounted, named: Array[Dictionary], test: Callable) -> 
 			var entry: Dictionary = remedy["entry"]
 			if remedy["short"] != 0 or _holds(game, entry) or not test.call(entry):
 				continue
-			if named.any(func(other: Dictionary) -> bool: return other["entry"]["id"] == entry["id"]):
+			if named.any(
+				func(other: Dictionary) -> bool: return other["entry"]["id"] == entry["id"]
+			):
 				continue
 			named.append(remedy.merged({"region_id": found["region_id"]}))
 

@@ -87,6 +87,26 @@ func test_the_first_page_tells_that_time_runs_and_speaks_of_no_skip() -> void:
 	intro.free()
 
 
+func test_on_the_three_trees_the_evolving_page_tells_the_three_trees_in_four_sentences() -> void:
+	var texts: Array[String] = []
+	for three_trees: bool in [false, true]:
+		var intro: Control = IntroPanel.new()
+		intro.settings_path = SETTINGS_PATH
+		intro.three_trees = three_trees
+		intro.open()
+		while (
+			intro.page + 1 < IntroPanel.PAGES.size()
+			and IntroPanel.PAGES[intro.page]["title"] != "Evolving"
+		):
+			intro._on_next_pressed()
+		texts.append((intro.find_child("IntroText", true, false) as Label).text)
+		intro.free()
+	assert_true(texts[0].contains("skill tree"), "the old tree keeps its text")
+	assert_true(texts[1].contains("three trees"), texts[1])
+	assert_true(not texts[1].contains("skill tree"), texts[1])
+	assert_true(IntroPanel.THREE_TREES_TEXT.split(". ").size() <= 4, "at most four sentences")
+
+
 ## The tutorial names the buttons the map screen shows, so a renamed button shows here.
 func test_the_intro_names_every_mood_and_speed_button_of_the_map() -> void:
 	var text := _all_text()

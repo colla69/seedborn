@@ -14,6 +14,7 @@ enum Cut { NONE, REGION_IDS, SMALL_RIVALS, TRAIT_IDS }
 const GameState := preload("res://src/game/game_state.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const FrameLog := preload("res://src/ui/frame_log.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const NEW_ISSUE_URL := "https://github.com/colla69/seedborn/issues/new?title=%s&body=%s"
 ## Longer links fail in some browsers and on GitHub.
@@ -53,8 +54,40 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 		"choice": card.get("title", NO_CHOICE),
 		"regions_held": held,
 	}
+	if game.three != null:
+		report["trees"] = _trees(game)
+		report["groups"] = _groups(game)
 	report.merge(place)
 	return report
+
+
+## Tree id → the ids of the steps it has taken, in order.
+static func _trees(game: RefCounted) -> Dictionary:
+	var trees := {}
+	for tree: Dictionary in ThreeTrees.trees():
+		trees[tree["id"]] = []
+	for trait_id: String in game.three.growth.held():
+		var tree_id: String = ThreeTrees.trait_by_id(trait_id).get("tree", "")
+		if trees.has(tree_id):
+			trees[tree_id].append(trait_id)
+	return trees
+
+
+## Each group as {"biome", "answers", "offers"}: the ids of the answers it holds, and of
+## those it is offered.
+static func _groups(game: RefCounted) -> Array[Dictionary]:
+	var groups: Array[Dictionary] = []
+	for biome: String in game.three.held_biomes(game):
+		var answers: Array[String] = []
+		for answer: Dictionary in ThreeTrees.answers():
+			var level: int = game.three.groups.held_level(biome, answer["danger"], answer["tree"])
+			if level == int(answer["level"]):
+				answers.append(answer["id"])
+		var offers: Array[String] = []
+		for offer: Dictionary in game.three.groups.offers(biome):
+			offers.append(offer["trait"])
+		groups.append({"biome": biome, "answers": answers, "offers": offers})
+	return groups
 
 
 ## The full text of the report, which Copy report copies.
@@ -173,6 +206,16 @@ static func _text(report: Dictionary, cut: int) -> String:
 		),
 		"- traits: %s" % (LEFT_OUT if cut >= Cut.TRAIT_IDS else ", ".join(report["traits"])),
 	]
+	var trees: Dictionary = report.get("trees", {})
+	for tree_id: String in trees:
+		lines.append("- tree %s: %s" % [tree_id, ", ".join(trees[tree_id])])
+	for group: Dictionary in report.get("groups", []):
+		lines.append(
+			(
+				"- group %s: answers %s; offers %s"
+				% [group["biome"], ", ".join(group["answers"]), ", ".join(group["offers"])]
+			)
+		)
 	lines.append_array(_rival_lines(report["rivals"], cut >= Cut.SMALL_RIVALS))
 	for event: Dictionary in report["events"]:
 		lines.append(
