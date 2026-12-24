@@ -217,6 +217,13 @@ func test_no_note_names_its_own_trait() -> void:
 		assert_true(not note.contains(name.to_lower()), "%s: %s" % [name, note])
 
 
+# A species can cross to the Sight path and keep its eyes, so no note may say it has none.
+func test_no_note_says_the_creature_has_no_eyes() -> void:
+	for name: String in _all_names():
+		var note := ThreeTreeWords.note(_id(name)).to_lower()
+		assert_true(not note.contains("no eyes"), "%s: %s" % [name, note])
+
+
 func test_an_answer_names_its_danger() -> void:
 	for name: String in ANSWERS:
 		var note := ThreeTreeWords.note(_id(name)).to_lower()

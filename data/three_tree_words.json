@@ -50,7 +50,7 @@
 		"rust_whorls": {"note": "Spirals of red-brown dots grew on the flank. They tingle over places where the ground holds metal.", "does": "Feels iron in the ground"},
 		"path_memory": {"note": "A crest of dark metal plates grew on the head. Any way they walked once, they could walk again.", "does": "Never gets lost"},
 		"pull_sense": {"note": "A dark needle stands on the head, red at the tip. It twitches when anything moves close by.", "does": "Feels bodies move nearby"},
-		"field_sight": {"note": "Soft glowing lines arch over the whole body. They have no eyes, but they see the pull that wraps the world.", "does": "Sees the lines around the world"},
+		"field_sight": {"note": "Soft glowing lines arch over the whole body. Through them they see the pull that wraps the world.", "does": "Sees the lines around the world"},
 
 		"sun_skin": {"note": "Gold patches spread over their backs and glow faintly. Light falls on them, and it feeds them.", "does": "Eats light"},
 		"leaf_skin": {"note": "Rows of green leaves grow along their backs. On a bright day they hardly need to eat.", "does": "Needs less food"},
