@@ -16,7 +16,9 @@ const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
 
-const SEED := 5
+## A seed whose first open steps reach a harsh land. The deal of paths decides it, so a
+## new path in data/three_trees.json can need another seed.
+const SEED := 6
 const RICH := 10000
 const SIZE := 5000
 
