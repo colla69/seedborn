@@ -25,6 +25,9 @@ static func text(game: GameState, region_id: int) -> String:
 	var stats := Bond.species_stats(game)
 	var escape := StatScore.heaviest_text(stats, StatScore.PREDATOR, game.weights_of(region_id))
 	line += ". Escape by: %s" % escape
+	# The protectors are traits of the old tree, which the three trees do not grow.
+	if game.three != null:
+		return line
 	var protections: Array[String] = game.protections_against(region_id)
 	if protections.is_empty():
 		return line + ". Nothing this world grows protects against them."

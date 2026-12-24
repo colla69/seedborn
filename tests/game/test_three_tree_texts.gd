@@ -278,6 +278,8 @@ func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> 
 func _old_tree_names() -> Array[String]:
 	var three_names := _trait_names()
 	three_names.append(TraitCatalog.SPARK_NAME)
+	for answer: Dictionary in ThreeTrees.answers():
+		three_names.append(answer["name"])
 	var names: Array[String] = []
 	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
 		# The seed of life is the root of both.
