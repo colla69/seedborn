@@ -67,28 +67,35 @@ func _rocks(index: int) -> Array:
 	return pairs[index % pairs.size()]
 
 
-## A planet for each combination of liquid, atmosphere and gravity, with rocks from
-## _rocks(); the other dials sit in the middle.
+## A planet for each combination of liquid, atmosphere and gravity, and for each of liquid,
+## light and radiation, each with the next rocks from _rocks(); the other dials sit in the
+## middle.
 func _planets() -> Array[Dictionary]:
 	var planets: Array[Dictionary] = []
 	for liquid: String in Planet.LIQUIDS:
 		for atmosphere: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
 			for gravity: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
-				(
-					planets
-					. append(
-						{
-							"temperature": MIDDLE,
-							"light": MIDDLE,
-							"gravity": gravity,
-							"radiation": MIDDLE,
-							"atmosphere": atmosphere,
-							"liquid": liquid,
-							"geology": _rocks(planets.size()),
-						}
-					)
-				)
+				var rocks := _rocks(planets.size())
+				planets.append(_planet(liquid, atmosphere, gravity, MIDDLE, MIDDLE, rocks))
+		for light: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
+			for radiation: int in range(Planet.LEVEL_MIN, Planet.LEVEL_MAX + 1):
+				var rocks := _rocks(planets.size())
+				planets.append(_planet(liquid, MIDDLE, MIDDLE, light, radiation, rocks))
 	return planets
+
+
+func _planet(
+	liquid: String, atmosphere: int, gravity: int, light: int, radiation: int, rocks: Array
+) -> Dictionary:
+	return {
+		"temperature": MIDDLE,
+		"light": light,
+		"gravity": gravity,
+		"radiation": radiation,
+		"atmosphere": atmosphere,
+		"liquid": liquid,
+		"geology": rocks,
+	}
 
 
 ## Every order of every set of paths that the rule of ThreeTrees.deal can give this tree

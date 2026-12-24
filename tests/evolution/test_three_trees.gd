@@ -5,7 +5,7 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const Planet := preload("res://src/world/planet.gd")
 
-const PATH_TRAITS := 75
+const PATH_TRAITS := 100
 ## The paths that need a rock in the ground: tree, path, rock.
 const ROCK_PATHS: Array = [
 	["body", "shards", "crystal"],
@@ -41,6 +41,15 @@ const WATER_WORLD := {
 	"atmosphere": 2,
 	"liquid": "water",
 	"geology": ["iron", "carbon"],
+}
+## The paths of light and radiation: what a planet that meets the need changes in
+## WATER_WORLD, then what one that does not changes, where three other paths still fit.
+const PLANET_PATHS := {
+	"regrower": [{"radiation": 4}, {"radiation": 1}],
+	"glow": [{"light": 0}, {"light": 3}],
+	"prism": [{"light": 4}, {"light": 1}],
+	"rot": [{"light": 1, "liquid": "none"}, {"light": 2, "liquid": "none"}],
+	"ray_eater": [{"radiation": 3, "liquid": "none"}, {"radiation": 2, "liquid": "none"}],
 }
 
 
@@ -235,6 +244,49 @@ func test_each_rock_path_is_dealt_where_its_rock_lies_and_not_elsewhere() -> voi
 			assert_true(at_home.has(path_id), "%s on %s: %s" % [path_id, rock, at_home])
 			var away: Array = ThreeTrees.deal(paths_seed, elsewhere)[tree_id]
 			assert_true(not away.has(path_id), "%s without %s: %s" % [path_id, rock, away])
+
+
+func test_a_planet_path_is_dealt_only_on_a_planet_that_meets_its_need() -> void:
+	for path_id: String in PLANET_PATHS:
+		var tree_id: String = _tree_holding(path_id)["id"]
+		var met := WATER_WORLD.merged(PLANET_PATHS[path_id][0], true)
+		var unmet := WATER_WORLD.merged(PLANET_PATHS[path_id][1], true)
+		assert_true(
+			_fitting(tree_id, unmet) >= ThreeTrees.PATHS_PER_TREE, "%s: others fit" % path_id
+		)
+		var dealt := 0
+		for paths_seed: int in range(1, SEEDS + 1):
+			if ThreeTrees.deal(paths_seed, met)[tree_id].has(path_id):
+				dealt += 1
+			var without: Array = ThreeTrees.deal(paths_seed, unmet)[tree_id]
+			assert_true(not without.has(path_id), "%s on %s" % [path_id, unmet])
+		assert_true(dealt > 0, "%s is never dealt on %s" % [path_id, met])
+
+
+func test_prism_is_useless_in_deep_caves_and_glow_is_not() -> void:
+	assert_true(ThreeTrees.is_useless_in("light_weaver", "deep_caves"))
+	assert_true(not ThreeTrees.is_useless_in("light_weaver", "plains"))
+	assert_true(not ThreeTrees.is_useless_in("light_speech", "deep_caves"))
+
+
+## How many paths of the tree fit the planet: those that need nothing and those it meets.
+func _fitting(tree_id: String, dials: Dictionary) -> int:
+	var count := 0
+	for tree: Dictionary in ThreeTrees.trees():
+		if tree["id"] != tree_id:
+			continue
+		for path: Dictionary in tree["paths"]:
+			if ThreeTrees.Conditions.meets(dials, path.get("planet", {})):
+				count += 1
+	return count
+
+
+func _tree_holding(path_id: String) -> Dictionary:
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			if path["id"] == path_id:
+				return tree
+	return {}
 
 
 ## A tree of the given paths: "native" ones need gravity at least 3, "unmet" ones need

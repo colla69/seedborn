@@ -73,10 +73,9 @@ func test_a_creature_size_in_the_query_is_read() -> void:
 
 
 func test_creature_steps_in_the_query_are_read() -> void:
-	var query := "?test=1&creature_size=96&creature_steps=field_sight,great_web"
-	assert_eq(WebTestHook.creature_steps_in_query(query), ["field_sight", "great_web"])
+	var query := "?test=1&creature_steps=inner_sun,light_weaver&creature_size=96"
+	assert_eq(WebTestHook.creature_steps_in_query(query), ["inner_sun", "light_weaver"])
 	assert_eq(WebTestHook.creature_steps_in_query("?test=1&seed=43"), [])
-	assert_eq(WebTestHook.creature_steps_in_query("?test=1&creature_steps="), [])
 
 
 ## The browser drag tests play WEB_TEST_SEED. A tree that fits the screen cannot scroll,

@@ -12,7 +12,7 @@ var _drawn: Array[Dictionary] = []
 
 func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 105, "75 path traits and 30 answers")
+	assert_eq(steps.size(), 130, "100 path traits and 30 answers")
 	var ids := {}
 	var names := {}
 	for step: Dictionary in steps:
@@ -20,8 +20,9 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 		names[step["name"]] = true
 		var traits: Array = step["traits"]
 		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 105, "each trait once")
-	assert_eq(names.size(), 105, "each with its own name")
+	assert_eq(ids.size(), 130, "each trait once")
+	assert_eq(names.size(), 130, "each with its own name")
+	assert_eq(_step("light_speech")["name"], "Glow 5: Light Speech", "the planet paths too")
 	var knuckle := _step("knuckle_walk")
 	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
 	var second := _step("ever_fur")
@@ -62,18 +63,18 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 	page.free()
 
 
-## A browser test asks for steps by id, and the page draws each in turn after the first.
-func test_queued_steps_are_drawn_one_after_the_other() -> void:
+## The browser test draws the last step of each planet path this way, one after another.
+func test_queued_steps_are_drawn_one_after_another() -> void:
 	_drawn.clear()
 	var page := CreatureSteps.new()
 	page.start_with(GameState.new_game(3, true, true))
 	page.drawer = _slow_draw
-	var ids: Array[String] = ["field_sight", "no_such_trait", "great_web"]
-	page.start_queue(ids)
+	var queued: Array[String] = ["inner_sun", "no_such_trait", "light_weaver"]
+	page.queue_steps(queued)
 	(Engine.get_main_loop() as SceneTree).root.add_child(page)
 	await _frames(8)
 	var first: String = CreatureSteps.steps()[0]["id"]
-	assert_eq(page.drawn_steps(), [first, "field_sight", "great_web"])
+	assert_eq(page.drawn_steps(), [first, "inner_sun", "light_weaver"])
 	page.free()
 
 

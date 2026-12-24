@@ -5,8 +5,8 @@
 ## every other build it does nothing. With ?test=1&seed=42 the first game plays that seed,
 ## so a test does not depend on a random planet. With ?test=1&creature_size=96 the creature
 ## steps page of Debug draws pictures of 96 × 96 pixels, for a browser that draws on the
-## processor. With ?test=1&creature_steps=a,b that page draws the steps of those trait ids
-## one after the other, after its first drawing.
+## processor. With ?test=1&creature_steps=a,b that page draws the steps a and b after the
+## first one, one after another.
 ##
 ##   window.__seedborn = {"screen": "TreeScreen", "scroll": [0, 120],
 ##       "buttons": {"BackButton": [24, 64, 200, 96]}}
@@ -37,8 +37,19 @@ static func requested_creature_size() -> int:
 	return creature_size_in_query(str(JavaScriptBridge.eval("window.location.search")))
 
 
-## The trait ids the test page asks the creature steps page to draw in turn with
-## creature_steps=a,b, or none.
+## The N of seed=N in a query such as "?test=1&seed=42", or NO_SEED.
+static func seed_in_query(query: String) -> int:
+	return _number_in_query(query, "seed", NO_SEED)
+
+
+## The N of creature_size=N in a query such as "?test=1&creature_size=96", or NO_SIZE.
+static func creature_size_in_query(query: String) -> int:
+	var size := _number_in_query(query, "creature_size", NO_SIZE)
+	return size if size > 0 else NO_SIZE
+
+
+## The steps the test page asks the creature steps page to draw, one after another, with
+## creature_steps=a,b: trait ids, in order.
 static func requested_creature_steps() -> Array[String]:
 	if not _is_test_page():
 		return []
@@ -54,17 +65,6 @@ static func creature_steps_in_query(query: String) -> Array[String]:
 			for id: String in value.split(",", false):
 				ids.append(id)
 	return ids
-
-
-## The N of seed=N in a query such as "?test=1&seed=42", or NO_SEED.
-static func seed_in_query(query: String) -> int:
-	return _number_in_query(query, "seed", NO_SEED)
-
-
-## The N of creature_size=N in a query such as "?test=1&creature_size=96", or NO_SIZE.
-static func creature_size_in_query(query: String) -> int:
-	var size := _number_in_query(query, "creature_size", NO_SIZE)
-	return size if size > 0 else NO_SIZE
 
 
 static func _number_in_query(query: String, key: String, missing: int) -> int:

@@ -215,15 +215,18 @@ const CREATURE_TIMEOUT_MS = 240_000;
 // seconds and hold up the page. There the test draws 96 × 96 pictures; iphone-safari keeps
 // 720 and gives the milliseconds.
 const SMALL_CREATURE = { "small-android": "&creature_size=96" };
+// The last step of each path that only some planets grow (Glow, Prism, Regrower, Rot and
+// Ray eater). The page draws them one after another after its first drawing.
+const PLANET_PATH_ENDS = ["light_speech", "light_weaver", "endless_body", "fungus_garden", "inner_sun"];
 
 // The new creature drawing (src/render/creature_volume.gdshader) in the web build's
 // gl_compatibility renderer: the creature steps page in Debug draws one creature of each
 // body plan, and the browser logs no shader error. The milliseconds go to the report; the
 // owner measures on a phone.
 const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
-// Step 5 of each path that needs a rock in the ground (issue #638). The page draws them one
-// after the other, after its first drawing, on the plan it shows.
+// Step 5 of each path that needs a rock in the ground (issue #638).
 const ROCK_ENDS = ["facet_body", "walking_tree", "great_web", "field_sight", "living_lightning", "acid_heart"];
+const QUEUED_ENDS = [...PLANET_PATH_ENDS, ...ROCK_ENDS];
 
 test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
   test.setTimeout(CREATURE_TIMEOUT_MS * 2);
@@ -238,7 +241,8 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     }
   });
   page.on("crash", () => problems.push("the page crashed"));
-  await openGame(page, (SMALL_CREATURE[info.project.name] ?? "") + `&creature_steps=${ROCK_ENDS.join(",")}`);
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${QUEUED_ENDS.join(",")}`;
+  await openGame(page, query);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
   // The menu may still slide in.
@@ -273,9 +277,19 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     const drawn = Object.keys(now.creature_ms ?? {});
     return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
   };
-  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 5 };
+  // One wait for the seed's plan, one for the queued path ends, and one for each other plan.
+  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 6 };
   try {
     await expect.poll(() => drawnOr(null), each).toBe(true);
+    // The queued path ends draw on the seed's plan first. The plans after them then all
+    // draw the last one, so their milliseconds measure the same creature.
+    await expect
+      .poll(async () => {
+        const now = await state(page);
+        const drawn = now.creature_steps_drawn ?? [];
+        return now.creature_cannot_draw === true || QUEUED_ENDS.every((id) => drawn.includes(id));
+      }, { timeout: CREATURE_TIMEOUT_MS })
+      .toBe(true);
     for (const [plan, button] of Object.entries(PLANS)) {
       const now = await state(page);
       if (now.creature_cannot_draw === true || plan in (now.creature_ms ?? {})) {
@@ -284,13 +298,6 @@ test("the creature steps in Debug draw every body plan without a shader error", 
       await tapButton(page, button);
       await expect.poll(() => drawnOr(plan), each).toBe(true);
     }
-    await expect
-      .poll(async () => {
-        const now = await state(page);
-        const drawn = now.creature_steps_drawn ?? [];
-        return now.creature_cannot_draw === true || ROCK_ENDS.every((id) => drawn.includes(id));
-      }, { timeout: CREATURE_TIMEOUT_MS })
-      .toBe(true);
   } finally {
     console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
   }
