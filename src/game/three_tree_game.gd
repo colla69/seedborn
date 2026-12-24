@@ -49,6 +49,9 @@ var groups: GroupAnswers
 ## Region id → the land hexes a move or a spread from it reaches over water, as
 ## MoveRange.crossings() works them out. Emptied with every change, so at least once a turn.
 var crossings: Dictionary = {}
+## Water hex id → the open land on the shore of its body of water, one shared list per body,
+## as MoveRange.crossings() works them out for fly_far. Emptied with every change.
+var shores: Dictionary = {}
 ## Biome → the dangers present in that group at the end of the last skip.
 var _present: Dictionary = {}
 ## Biome → the skips in a row in which predators ate from that group.
@@ -455,6 +458,7 @@ func _changed() -> void:
 	_reach = {}
 	_lives = {}
 	crossings = {}
+	shores = {}
 
 
 func name_of(trait_id: String) -> String:

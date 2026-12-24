@@ -70,6 +70,8 @@ static func _crossed(game: RefCounted, from_id: int) -> Array[int]:
 	var found: Array[int] = []
 	if most == 0:
 		return found
+	if most == regions.size():
+		return _flown_far(game, from_id)
 	var seen: Dictionary = {from_id: true}
 	var frontier: Array[int] = [from_id]
 	for _hex: int in most:
@@ -95,6 +97,48 @@ static func _crossed(game: RefCounted, from_id: int) -> Array[int]:
 				found.append(neighbor)
 	found.sort()
 	return found
+
+
+## fly_far reaches the whole shore of every body of water next to from_id. Each body is
+## walked once per change and its shore shared by all its hexes, so a frontier of coast
+## hexes does not flood the same sea again for each of them.
+static func _flown_far(game: RefCounted, from_id: int) -> Array[int]:
+	var regions: Array = game.region_map.regions
+	var near: Array = regions[from_id]["neighbors"]
+	var picked: Dictionary = {}
+	for neighbor: int in near:
+		if WATER.has(regions[neighbor]["biome"]):
+			for id: int in _shore_of(game, neighbor):
+				picked[id] = true
+	var found: Array[int] = []
+	for id: int in picked:
+		if id != from_id and not near.has(id):
+			found.append(id)
+	found.sort()
+	return found
+
+
+static func _shore_of(game: RefCounted, water_id: int) -> Array[int]:
+	if game.three.shores.has(water_id):
+		return game.three.shores[water_id]
+	var regions: Array = game.region_map.regions
+	var shore: Array[int] = []
+	var seen: Dictionary = {water_id: true}
+	var body: Array[int] = [water_id]
+	var at := 0
+	while at < body.size():
+		for neighbor: int in regions[body[at]]["neighbors"]:
+			if seen.has(neighbor):
+				continue
+			seen[neighbor] = true
+			if WATER.has(regions[neighbor]["biome"]):
+				body.append(neighbor)
+			elif game.is_open(neighbor):
+				shore.append(neighbor)
+		at += 1
+	for id: int in body:
+		game.three.shores[id] = shore
+	return shore
 
 
 static func _water_hexes(abilities: Array[String], any: int) -> int:

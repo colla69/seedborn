@@ -92,6 +92,20 @@ func test_fly_far_crosses_any_water() -> void:
 	assert_true(game.populations.has(beyond), "they landed beyond the sea")
 
 
+## Each body of water is walked once per change, not once for every coast hex a move's
+## frontier holds, so fly_far on a big ocean does not stall a turn.
+func test_fly_far_walks_each_sea_once_and_shares_its_shore() -> void:
+	var game := _sea_game(6, ["fly_far"] as Array[String])
+	var start := _line(game, 0)
+	var beyond := _line(game, 7)
+	MoveRange.crossings(game, start)
+	var shore: Array = game.three.shores[_line(game, 1)]
+	assert_eq(shore, [start, beyond] as Array[int], "both coasts of the sea")
+	for index: int in range(1, 7):
+		assert_true(is_same(game.three.shores[_line(game, index)], shore), "one list per sea")
+	assert_eq(MoveRange.crossings(game, beyond), [start] as Array[int], "back over the same sea")
+
+
 func test_no_wings_cross_no_water() -> void:
 	var game := _sea_game(1, ["walk"] as Array[String])
 	assert_eq(MoveRange.crossings(game, _line(game, 0)), [] as Array[int])
