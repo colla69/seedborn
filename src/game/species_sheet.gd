@@ -4,7 +4,9 @@
 ## a glass popup over the screen that fades in, and closes on Close or a tap beside it.
 ## Over the stats, who the species is, from SpeciesDescription, with its lifespan, and a
 ## line on what the lifespan means. Over all of it, a picture of the creature as wide as
-## the sheet, which takes no taps, so a drag on it scrolls the sheet.
+## the sheet. A tap on it, a press that lifts within DragScroll.DRAG_THRESHOLD of where it
+## went down, opens the creature over the whole screen, in CreatureFullView; a drag on it
+## scrolls the sheet.
 ##
 ##   var sheet: Control = SpeciesSheet.new()
 ##   add_child(sheet)
@@ -19,6 +21,7 @@ const StatIcons := preload("res://src/ui/stat_icons.gd")
 const SpeciesDescription := preload("res://src/game/species_description.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
+const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
 
 const ROW_GAP := 16
 const VALUE_WIDTH := 64
@@ -27,6 +30,10 @@ const LIFESPAN_LINE := "Short lives grow and fall fast. Long lives hold on, but 
 
 var _sheet: PanelContainer
 var _list: VBoxContainer
+var _full_view: Control
+## The form the sheet shows, for the full view.
+var _form: RefCounted
+var _press_at := Vector2.INF
 
 
 func _init() -> void:
@@ -46,7 +53,17 @@ func _init() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", ROW_GAP)
 	scroll.add_child(_list)
-	DragScroll.attach(scroll)
+	# A press that became a drag is no tap, even if it comes back to where it went down.
+	DragScroll.attach(scroll).drag_started.connect(func() -> void: _press_at = Vector2.INF)
+	# Last, so it covers the sheet, its dim and the top bar.
+	_full_view = CreatureFullView.new()
+	add_child(_full_view)
+	# A screen may hide the sheet without close(), such as when another cover opens.
+	visibility_changed.connect(
+		func() -> void:
+			if not visible:
+				_full_view.close()
+	)
 
 
 ## Fills the sheet with the stats of the species of game now, and fades in.
@@ -57,15 +74,27 @@ func open(game: RefCounted) -> void:
 	var about := _about_block(SpeciesDescription.of(game))
 	_list.add_child(about)
 	_list.move_child(about, 0)
-	var creature := _creature(CreatureForm.of(game.world_seed, game.planet, game.species_traits()))
+	_form = CreatureForm.of(game.world_seed, game.planet, game.species_traits())
+	var creature := _creature(_form)
 	_list.add_child(creature)
 	_list.move_child(creature, 0)
+	_full_view.close()
 	show()
 	FullScreenSheet.fade_in(self)
 
 
 func close() -> void:
 	hide()
+
+
+## The creature over the whole screen, open after a tap on the picture.
+func full_view() -> Control:
+	return _full_view
+
+
+## Whether the creature shows over the whole screen.
+func shows_full_view() -> bool:
+	return _full_view.is_visible_in_tree()
 
 
 ## The sheet's title: the species' name once the sheet has opened.
@@ -156,11 +185,24 @@ func _row(stat: Dictionary, value: int) -> VBoxContainer:
 func _creature(form: RefCounted) -> Control:
 	var view := CreatureView.new()
 	view.name = "Creature"
-	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# PASS, so the scroll around it still gets the drag.
+	view.mouse_filter = Control.MOUSE_FILTER_PASS
 	view.custom_minimum_size.y = CREATURE_HEIGHT
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	view.show_form(form)
+	view.gui_input.connect(_on_creature_input)
 	return view
+
+
+func _on_creature_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if button.pressed:
+		_press_at = button.global_position
+	elif button.global_position.distance_to(_press_at) <= DragScroll.DRAG_THRESHOLD:
+		_press_at = Vector2.INF
+		_full_view.open(_form)
 
 
 func _about_block(description: String) -> VBoxContainer:

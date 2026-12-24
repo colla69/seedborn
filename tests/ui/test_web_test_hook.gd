@@ -5,6 +5,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 ## TEST_SEED in web-tests/game.mjs.
 const WEB_TEST_SEED := 43
 ## The browser plays the game's own map, so these tests do too.
@@ -34,6 +35,25 @@ func test_the_state_counts_the_stars_of_the_open_globe_page() -> void:
 	map.get_node("%GlobeButton").pressed.emit()
 	await Phone.lay_out()
 	assert_true(WebTestHook.state_of(map).get("stars", 0) > 0, "the globe page shows stars")
+	phone.free()
+
+
+## The browser test taps the top bar's values and the creature, and reads the full view's
+## zoom.
+func test_the_state_shows_the_tap_areas_and_the_zoom_of_the_creature() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var map := Phone.screen_of(phone)
+	var state := WebTestHook.state_of(map)
+	assert_eq(state["areas"].keys(), ["Values"], "only the values before the sheet opens")
+	assert_true(not state.has("creature_zoom"), "no full view yet")
+	map.get_node("%TopBar").stats_pressed.emit()
+	await Phone.lay_out()
+	assert_true(WebTestHook.state_of(map)["areas"].has("Creature"), "the creature on the sheet")
+	var form := CreatureForm.of(game.world_seed, game.planet, game.species_traits())
+	map.find_child("SpeciesSheet", true, false).call("full_view").call("open", form)
+	assert_eq(WebTestHook.state_of(map)["creature_zoom"], 1.0)
 	phone.free()
 
 
