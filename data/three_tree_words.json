@@ -132,7 +132,37 @@
 		"trail_nose": {"note": "The snout grew long and curved down to the ground. In hunger they follow the faint smell of food.", "does": "Finds food in hungry times"},
 		"far_scent": {"note": "The tip of the snout flared open, pink and wide. Hungry, they smell a meal from a valley away.", "does": "Smells food from far away"},
 		"long_sleep": {"note": "Their eyelids hang heavy and half shut. When food runs out, they sleep the hunger through.", "does": "Sleeps through the hunger"},
-		"endless_store": {"note": "The belly swelled low and round. Hunger came and went, and they carried enough to wait it out.", "does": "Hardly feels the hunger"}
+		"endless_store": {"note": "The belly swelled low and round. Hunger came and went, and they carried enough to wait it out.", "does": "Hardly feels the hunger"},
+
+		"belly_slide": {"note": "A pale keel grew under them, with long runners along each side that curl up at the front. On the ice they lay down and glided.", "does": "Slides on its belly"},
+		"ice_hooks": {"note": "Dark metal claws hang from the runners and bite into the ground. On the steepest glare they held, and none were carried off.", "does": "Never slips"},
+		"snow_paddles": {"note": "Broad flat white blades grew from both flanks. Where the drifts lay deep, they dug in and swam through them.", "does": "Digs and swims through snow"},
+		"long_tusks": {"note": "Two curved ivory teeth grow from the mouth, down and forward. Where a frozen crust closed the way, they cut it open.", "does": "Opens the ice"},
+		"ice_breaker": {"note": "A blue prow of frost grew on the forehead, with blue blades along the back. They no longer went around a frozen sea, but through it.", "does": "Goes straight through"},
+
+		"soft_hum": {"note": "A pink drum of skin swells under the throat. Its low sound carries only to their own kind, and they come close.", "does": "Hums to its own kind"},
+		"huddle_call": {"note": "A thick cream ruff of fluff grew around the neck. When the nights turned bitter, they pressed together into a single warm heap.", "does": "Calls all to one warm heap"},
+		"shared_alarm": {"note": "A crest of orange and black flags stands on the head. When one of them raised it, every other knew the danger at once.", "does": "One sees it, all know it"},
+		"joined_feelers": {"note": "Long green threads sweep back from the head, each tip split in three. Touching tips, the young learned what the old had found.", "does": "Passes on what it learned"},
+		"one_mind": {"note": "An arc of linked pale green beads rose over the head like a crown. Many bodies moved together, as if a single thought ran through them.", "does": "Many bodies, one thought"},
+
+		"warm_spots": {"note": "Rows of dark pits, rimmed in red, grew along the snout. Turned toward a living body, they felt its glow on the face.", "does": "Feels warmth on its face"},
+		"heat_eyes": {"note": "A single red iris opened high on top of the head. It finds the bodies that give off warmth, even where nothing else shows.", "does": "Sees who is warm"},
+		"track_sight": {"note": "Small amber eyes grew low on the snout, looking down. On bare ground they saw where feet had passed, long after.", "does": "Sees where feet have been"},
+		"ember_sight": {"note": "Dark plates closed over their eyes, with a glowing orange slit. Through it, the fire deep in the rock showed plainly.", "does": "Sees the fire in the rock"},
+		"stone_sight": {"note": "A great ringed grey eye opened on the forehead, set among rough plates. Walls of rock no longer hid what moved behind them.", "does": "Sees through stone"},
+
+		"slow_blood": {"note": "A pale frosted patch spread on the belly, laced with blue veins. Inside, everything ran unhurried, and the cold barely reached them.", "does": "Hardly feels the cold"},
+		"frost_crystals": {"note": "Clusters of sharp clear spikes stand on their backs. Teeth and claws that met them broke on the cold.", "does": "Wears the frost as armour"},
+		"cold_breath": {"note": "Their muzzles turned white, and a pale cloud rolls from the mouth. Small prey caught in it went stiff and still.", "does": "Freezes its prey"},
+		"ice_heart": {"note": "A blue faceted gem sits on the chest, clear as frozen water. Between one beat and the next, they rest a long while.", "does": "Rests between two beats"},
+		"frozen_sleep": {"note": "A pale shell of frost closed over the whole back, with icicles hanging from its rim. Inside it they lay still for years, and then woke.", "does": "Freezes and wakes again"},
+
+		"warm_belly": {"note": "A dark crust grew low on the body, cracked with light, and a coal glows inside it. Whatever the weather, they carried their own fire.", "does": "Keeps a coal inside"},
+		"smoke_vents": {"note": "A row of short chimneys rose along the back, their mouths glowing. Grey puffs drift from them, and the heat inside goes with them.", "does": "Lets the heat out"},
+		"ash_coat": {"note": "Grey patches like spent cinders cover the back and flanks. Lying still on burnt ground, they could not be told from it.", "does": "Hides in grey dust"},
+		"fire_glands": {"note": "Glowing orange sacs swelled on the cheeks. When they spat, a spray of sparks flew out in front of them.", "does": "Spits sparks"},
+		"fire_breath": {"note": "A jet of flame roars from the mouth, yellow at the lips and red at the end. What stood in front of them did not stand long.", "does": "Breathes fire"}
 	},
 	"lines": {
 		"danger_came": {

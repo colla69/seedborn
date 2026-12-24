@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
-## The 100 path traits of "The traits" and "The paths of the planets" in
+## The 125 path traits of "The traits" and "The paths of the planets" in
 ## research/concept.md, name → "What it does".
 const PATH_TRAITS := {
 	"Strong Legs": "Walks far",
@@ -80,6 +80,31 @@ const PATH_TRAITS := {
 	"Boiling Belly": "Cooks what it swallows",
 	"Etched Teeth": "Bites through rock",
 	"Acid Heart": "Even its blood fights back",
+	"Belly Slide": "Slides on its belly",
+	"Ice Hooks": "Never slips",
+	"Snow Paddles": "Digs and swims through snow",
+	"Long Tusks": "Opens the ice",
+	"Ice Breaker": "Goes straight through",
+	"Soft Hum": "Hums to its own kind",
+	"Huddle Call": "Calls all to one warm heap",
+	"Shared Alarm": "One sees it, all know it",
+	"Joined Feelers": "Passes on what it learned",
+	"One Mind": "Many bodies, one thought",
+	"Warm Spots": "Feels warmth on its face",
+	"Heat Eyes": "Sees who is warm",
+	"Track Sight": "Sees where feet have been",
+	"Ember Sight": "Sees the fire in the rock",
+	"Stone Sight": "Sees through stone",
+	"Slow Blood": "Hardly feels the cold",
+	"Frost Crystals": "Wears the frost as armour",
+	"Cold Breath": "Freezes its prey",
+	"Ice Heart": "Rests between two beats",
+	"Frozen Sleep": "Freezes and wakes again",
+	"Warm Belly": "Keeps a coal inside",
+	"Smoke Vents": "Lets the heat out",
+	"Ash Coat": "Hides in grey dust",
+	"Fire Glands": "Spits sparks",
+	"Fire Breath": "Breathes fire",
 	"Quick Skin": "Its wounds close fast",
 	"Spare Limbs": "Has one leg too many",
 	"Lost Tail": "Leaves its tail to the hunter",
@@ -201,7 +226,7 @@ const PLAIN_LINES: Array[String] = [
 
 func test_every_trait_has_a_note_and_a_does_line() -> void:
 	var names := _all_names()
-	assert_eq(names.size(), 130)
+	assert_eq(names.size(), 155)
 	for name: String in names:
 		var id := _id(name)
 		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)
