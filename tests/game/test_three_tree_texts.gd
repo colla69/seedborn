@@ -16,9 +16,10 @@ const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
 
-## A seed whose first open steps reach a harsh land. The deal of paths decides it, so a
-## new path in data/three_trees.json can need another seed.
+## A seed whose deal of paths opens every closed land with some trait. The deal decides
+## it, so a new path in data/three_trees.json can need another seed.
 const SEED := 6
+const HARSH_SEEDS := 20
 const RICH := 10000
 const SIZE := 5000
 
@@ -289,25 +290,30 @@ func _old_tree_names() -> Array[String]:
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a
-## skip end that opened the answers to that land's hardship, with a step on each tree.
+## skip end that opened the answers to that land's hardship, with a step on each tree. The
+## land must be open to them, so the first seed from SEED on that has one is taken.
 func _harsh_game() -> RefCounted:
-	var game := GameState.new_game(SEED, true, true)
-	game.evolution_points = RICH
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in game.three.growth.choices(tree["id"]):
-			# Ember's warm, heatproof belly lives in every land of a hot planet like this
-			# seed's, and would leave no harsh land.
-			if choice["open"] and ThreeTrees.trait_by_id(choice["id"]).get("path", "") != "ember":
-				game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
-				break
-	for region: Dictionary in game.region_map.regions:
-		if game.lives_in(region["id"]):
-			continue
-		game.populations = {region["id"]: SIZE}
-		game.three.end_stretch(game)
-		return game
-	assert_true(false, "seed %d has no harsh land" % SEED)
-	return game
+	for world_seed: int in range(SEED, SEED + HARSH_SEEDS):
+		var game := GameState.new_game(world_seed, true, true)
+		game.evolution_points = RICH
+		for tree: Dictionary in ThreeTrees.trees():
+			for choice: Dictionary in game.three.growth.choices(tree["id"]):
+				# Ember's warm, heatproof belly lives in every land of a hot planet, and
+				# would leave no harsh land.
+				if (
+					choice["open"]
+					and ThreeTrees.trait_by_id(choice["id"]).get("path", "") != "ember"
+				):
+					game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
+					break
+		for region: Dictionary in game.region_map.regions:
+			if game.lives_in(region["id"]) or not game.is_open(region["id"]):
+				continue
+			game.populations = {region["id"]: SIZE}
+			game.three.end_stretch(game)
+			return game
+	assert_true(false, "no seed from %d has an open harsh land" % SEED)
+	return GameState.new_game(SEED, true, true)
 
 
 func _only_region(game: RefCounted) -> int:
