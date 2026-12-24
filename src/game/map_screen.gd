@@ -714,7 +714,8 @@ func _open_tree(focus: String) -> void:
 	_game.set_meta(CLOCK_META, _clock.saved())
 	_tree_screen = (load(TREE_SCREEN_PATH) as PackedScene).instantiate()
 	_tree_screen.start_with(_game)
-	if focus != "":
+	# The tree screen does not show the three trees yet, so it opens without a trait chosen.
+	if focus != "" and _game.three == null:
 		_tree_screen.focus_on(focus)
 	_tree_screen.closed.connect(_on_tree_closed)
 	add_child(_tree_screen)

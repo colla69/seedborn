@@ -115,6 +115,26 @@ func held() -> Array[String]:
 	return ids
 
 
+## The names of the traits on the dealt paths that the species does not hold, that can
+## grow on this planet, that work in the biome and that give one of the abilities: lowest
+## step first, then the trees and their paths in the order of the deal.
+func names_giving(wanted: Array, biome: String) -> Array[String]:
+	var owned := held()
+	var names: Array[String] = []
+	for step: int in range(1, ThreeTrees.STEPS + 1):
+		for tree_id: String in _paths:
+			for path_id: String in _paths[tree_id]:
+				var found := ThreeTrees.trait_at(tree_id, path_id, step)
+				var trait_id: String = found["id"]
+				if owned.has(trait_id) or not ThreeTrees.can_grow(trait_id, _dials):
+					continue
+				if ThreeTrees.is_useless_in(trait_id, biome):
+					continue
+				if (found["abilities"] as Array).any(wanted.has):
+					names.append(found["name"])
+	return names
+
+
 ## The abilities of all held traits that are not useless in the biome, each once.
 func abilities(biome: String) -> Array[String]:
 	var found: Array[String] = []

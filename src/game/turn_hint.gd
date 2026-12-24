@@ -9,6 +9,18 @@ const LandFits := preload("res://src/game/land_fits.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const Remedies := preload("res://src/game/remedies.gd")
 
+## On the three trees, the first sentence of the hint when a danger opened answers in a
+## group, by danger id, with the land's name.
+const DANGER_CAME := {
+	"hunters": "Hunters came to the %s.",
+	"storm": "Storms came to the %s.",
+	"cold": "The cold came to the %s.",
+	"heat": "The heat came to the %s.",
+	"famine": "Famine came to the %s.",
+}
+const ANSWER_TEXT := "Your trees have an answer."
+const FADING_TEXT := "%s fades in the %s after the next skip: its danger stayed away."
+
 ## The name of each biome by its id, read from the file once.
 static var _names_by_biome: Dictionary = {}
 
@@ -18,7 +30,13 @@ static func all(game: RefCounted) -> Array[String]:
 	var names := _biome_names()
 	var hints: Array[String] = []
 	var checks: Array[Callable] = [
-		_danger_check, _event_hint, _shrink_hint, _evolve_hint, _neighbor_hint
+		_danger_check,
+		_answer_hint,
+		_fading_hint,
+		_event_hint,
+		_shrink_hint,
+		_evolve_hint,
+		_neighbor_hint
 	]
 	for check: Callable in checks:
 		var hint: String = check.call(game, names)
@@ -67,14 +85,41 @@ static func region_hint(game: RefCounted, region_id: int) -> Dictionary:
 static func any(game: RefCounted, evolvable: bool) -> bool:
 	return (
 		evolvable
+		or not open_answer(game).is_empty()
+		or not fading_answer(game).is_empty()
 		or not held_event(game).is_empty()
 		or _shrinking(game) >= 0
 		or not better_neighbor(game).is_empty()
 	)
 
 
+## On the three trees, the first open offer of a group, its biomes in id order, as
+## GroupAnswers.offers() gives it with the "biome"; {} without one or on the old tree.
+static func open_answer(game: RefCounted) -> Dictionary:
+	if game.three == null:
+		return {}
+	for biome: String in game.three.held_biomes(game):
+		for offer: Dictionary in game.three.groups.offers(biome):
+			if offer["open"]:
+				return offer.merged({"biome": biome})
+	return {}
+
+
+## On the three trees, the first answer that the last skip announced as fading and that
+## its group still holds, as {"biome", "danger", "trait"}; {} without one.
+static func fading_answer(game: RefCounted) -> Dictionary:
+	if game.three == null:
+		return {}
+	for entry: Dictionary in game.three.last_stretch.get("fading", []):
+		if Remedies.ThreeTreeGame.holds(game.three, entry["trait"], entry["biome"]):
+			return entry
+	return {}
+
+
 ## True when the species can unlock at least one tree entry now: the badge on Evolve.
 static func can_evolve(game: RefCounted) -> bool:
+	if game.three != null:
+		return not game.three.open_now(game).is_empty()
 	return game.tree.any(
 		func(entry: Dictionary) -> bool:
 			return game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK
@@ -155,6 +200,22 @@ static func biome_names() -> Dictionary:
 
 static func _danger_check(game: RefCounted, names: Dictionary) -> String:
 	return danger_hint(game, Remedies.for_species(game), names)
+
+
+static func _answer_hint(game: RefCounted, names: Dictionary) -> String:
+	var offer := open_answer(game)
+	if offer.is_empty():
+		return ""
+	var land: String = names.get(offer["biome"], offer["biome"])
+	return DANGER_CAME[offer["danger"]] % land + " " + ANSWER_TEXT
+
+
+static func _fading_hint(game: RefCounted, names: Dictionary) -> String:
+	var entry := fading_answer(game)
+	if entry.is_empty():
+		return ""
+	var land: String = names.get(entry["biome"], entry["biome"])
+	return FADING_TEXT % [game.three.name_of(entry["trait"]), land]
 
 
 static func _event_hint(game: RefCounted, names: Dictionary) -> String:

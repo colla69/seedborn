@@ -9,6 +9,11 @@ const RivalInfo := preload("res://src/game/rival_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+
+const CLOSED_TEXT := "Closed. Opened by: %s"
+const UNREACHABLE := "Closed. Nothing on your trees gets them there."
+const LIVE_BY_TEXT := "They could live here with: %s"
 
 
 ## biomes holds each biome of data/biomes.json by its id.
@@ -28,10 +33,10 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 		"Grows by: %s" % ShrinkInfo.heaviest(game, StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
-	if not game.is_open(region_id):
+	if game.three != null:
+		_add_three_trees(game, region["biome"], region_id, lines)
+	elif not game.is_open(region_id):
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(game.openers_of(region_id)))
-	elif not game.lives_in(region_id):
-		lines.insert(1, BoardMarks.HARSH_TEXT)
 	var rival: int = game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, RivalInfo.text(game, rival, region_id))
@@ -50,11 +55,45 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 		lines.append(
 			"%s in about %s: %s. Endure by: %s" % [event_type["name"], when, changes, endure]
 		)
-	var evolvable: Array[String] = game.traits_evolvable_in(region["biome"])
+	var evolvable: Array[String] = []
+	if game.three == null:
+		evolvable = game.traits_evolvable_in(region["biome"])
 	if not evolvable.is_empty():
 		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
 	lines.insert(1, biome.get("line", ""))  # last, so the lines inserted at 1 stay under it
 	return "\n".join(lines)
+
+
+## On the three trees, a closed land names the traits that get there, and a land they can
+## get to but not live in names the traits and answers that let them live there.
+static func _add_three_trees(
+	game: GameState, biome: String, region_id: int, lines: Array[String]
+) -> void:
+	if not game.is_open(region_id):
+		var openers := three_openers(game, biome)
+		lines.insert(1, CLOSED_TEXT % ", ".join(openers) if not openers.is_empty() else UNREACHABLE)
+	elif not game.lives_in(region_id):
+		var settlers := three_settlers(game, biome)
+		if not settlers.is_empty():
+			lines.insert(1, LIVE_BY_TEXT % ", ".join(settlers))
+		lines.insert(1, BoardMarks.HARSH_TEXT)
+
+
+## The names of the traits the species could still take that would get it into the biome.
+static func three_openers(game: GameState, biome: String) -> Array[String]:
+	return game.three.growth.names_giving(ThreeTrees.land(biome).get("reach", []), biome)
+
+
+## The names of the traits the species could still take that would let it live in the
+## biome, then the names of the answers that would. Not for the home biome, where life can
+## always live.
+static func three_settlers(game: GameState, biome: String) -> Array[String]:
+	var needs: Array = ThreeTrees.land(biome).get("live", [])
+	var names: Array[String] = game.three.growth.names_giving(needs, biome)
+	for found: Dictionary in ThreeTrees.answers():
+		if int(found["level"]) == 1 and (found["abilities"] as Array).any(needs.has):
+			names.append(found["name"])
+	return names
 
 
 static func _events_hitting(candidates: Array, region_id: int) -> Array:

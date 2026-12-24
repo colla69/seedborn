@@ -56,6 +56,22 @@ func has_group(biome: String) -> bool:
 	return _answers.has(biome)
 
 
+## A copy that changes apart from this one, such as to try an answer for one calculation.
+func copy() -> RefCounted:
+	var other: RefCounted = get_script().new()
+	other._places = _places.duplicate(true)
+	other._answers = _answers.duplicate(true)
+	other._offers = _offers.duplicate(true)
+	other._away = _away.duplicate(true)
+	other._branches = _branches.duplicate(true)
+	return other
+
+
+## Everything that a take, a shed or a stretch changes, such as for the key of a cache.
+func state() -> Array:
+	return [_places, _answers, _offers, _away, _branches]
+
+
 ## The abilities the answers of the group in the biome give, each once; none without a
 ## group.
 func abilities(biome: String) -> Array[String]:

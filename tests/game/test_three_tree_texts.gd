@@ -1,0 +1,187 @@
+## The texts outside the tree screen in a game on the three trees: the remedies, the hints
+## and the region info speak of the traits and answers of the three trees.
+extends "res://tests/test_case.gd"
+
+const GameState := preload("res://src/game/game_state.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const Remedies := preload("res://src/game/remedies.gd")
+const TurnHint := preload("res://src/game/turn_hint.gd")
+const RegionInfo := preload("res://src/game/region_info.gd")
+const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+
+const SEED := 5
+const RICH := 10000
+const SIZE := 5000
+
+
+func test_remedies_try_the_steps_and_answers_of_the_three_trees_and_put_them_back() -> void:
+	var game := _harsh_game()
+	var region := _only_region(game)
+	var held: Array[String] = game.three.growth.held()
+	var groups_before: Array = game.three.groups.state().duplicate(true)
+	var remedies := Remedies.for_region(game, region)
+	assert_true(not remedies.is_empty(), "a harsh land is trouble that a trait helps")
+	for remedy: Dictionary in remedies:
+		var id: String = remedy["entry"]["id"]
+		assert_true(ThreeTreeGame.owns(id), "%s is of the three trees" % id)
+		assert_true(remedy["left"] > remedy["without"], "%s leaves more alive" % id)
+	assert_eq(game.three.growth.held(), held, "the trial took no step for good")
+	assert_eq(game.three.groups.state(), groups_before, "the trial took no answer for good")
+
+
+func test_a_remedy_that_is_an_answer_names_its_group() -> void:
+	var game := _harsh_game()
+	var region := _only_region(game)
+	var biome := _biome(game, region)
+	var found := false
+	for entry: Dictionary in Remedies.three_candidates(game, biome):
+		if ThreeTrees.trait_by_id(entry["id"]).has("level"):
+			found = true
+			assert_eq(entry["biome"], biome, "%s is for the group there" % entry["id"])
+		else:
+			assert_eq(entry["biome"], ThreeTreeGame.NO_BIOME, "%s is a step" % entry["id"])
+	assert_true(found, "the harsh land's danger offers answers")
+
+
+func test_a_cached_remedy_is_worked_out_again_after_a_free_answer() -> void:
+	var game := _harsh_game()
+	var region := _only_region(game)
+	var before := Remedies._key_of(game)
+	var biome := _biome(game, region)
+	var free: Array[String] = game.three.groups.free_answers(biome)
+	assert_true(not free.is_empty(), "a mutation could give an answer")
+	game.three.give(biome, free[0])
+	assert_true(Remedies._key_of(game) != before, "a kept mutation changes the key")
+
+
+func test_the_hint_names_the_danger_and_the_land_of_an_open_answer() -> void:
+	var game := _harsh_game()
+	var biome := _biome(game, _only_region(game))
+	var danger: String = ThreeTrees.land(biome)["danger"]
+	var expected: String = (
+		TurnHint.DANGER_CAME[danger] % _names()[biome] + " " + TurnHint.ANSWER_TEXT
+	)
+	assert_true(TurnHint.all(game).has(expected), "hints: %s" % [TurnHint.all(game)])
+
+
+func test_the_hint_says_when_an_answer_is_about_to_fade() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	var home := _biome(game, game.start_region)
+	var answer := _free_answer(game, home)
+	game.three.give(home, answer)
+	game.three.end_stretch(game)
+	game.three.end_stretch(game)
+	var expected: String = TurnHint.FADING_TEXT % [game.three.name_of(answer), _names()[home]]
+	assert_true(TurnHint.all(game).has(expected), "hints: %s" % [TurnHint.all(game)])
+
+
+func test_the_evolve_badge_counts_the_three_trees() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	game.evolution_points = RICH
+	assert_true(TurnHint.can_evolve(game), "a step is open")
+	game.evolution_points = 0
+	assert_true(not TurnHint.can_evolve(game), "nothing is affordable")
+
+
+func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	var biomes := _biomes()
+	var names := _trait_names()
+	var checked := 0
+	for region: Dictionary in game.region_map.regions:
+		if game.is_open(region["id"]):
+			continue
+		checked += 1
+		var text := RegionInfo.text(game, biomes, region["id"])
+		var openers: Array[String] = RegionInfo.three_openers(game, region["biome"])
+		assert_true(not openers.is_empty(), "a trait gets them to %s" % region["biome"])
+		assert_true(text.contains(RegionInfo.CLOSED_TEXT % ", ".join(openers)), text)
+		for opener: String in openers:
+			assert_true(names.has(opener), "%s is a trait of the three trees" % opener)
+	assert_true(checked > 0, "the new species is closed off from some land")
+
+
+func test_a_harsh_land_names_what_lets_them_live_there() -> void:
+	var game := _harsh_game()
+	var region := _only_region(game)
+	var biomes := _biomes()
+	var settlers: Array[String] = RegionInfo.three_settlers(game, _biome(game, region))
+	assert_true(not settlers.is_empty(), "something lets them live there")
+	var text := RegionInfo.text(game, biomes, region)
+	assert_true(text.contains(RegionInfo.LIVE_BY_TEXT % ", ".join(settlers)), text)
+	assert_true(not text.contains("Here you can evolve"), "no trait of the old tree")
+
+
+func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	var home := _biome(game, game.start_region)
+	var answer := _free_answer(game, home)
+	assert_true(not ThreeTreeGame.holds(game.three, answer, home), "not before")
+	game.three.give(home, answer)
+	assert_true(ThreeTreeGame.holds(game.three, answer, home), "the group holds it")
+	assert_true(not ThreeTreeGame.holds(game.three, answer, "test_elsewhere"), "no other group")
+
+
+## A game whose whole species lives in one region of a land it cannot live in, after a
+## skip end that opened the answers to that land's hardship, with a step on each tree.
+func _harsh_game() -> RefCounted:
+	var game := GameState.new_game(SEED, true, true)
+	game.evolution_points = RICH
+	for tree: Dictionary in ThreeTrees.trees():
+		for choice: Dictionary in game.three.growth.choices(tree["id"]):
+			if choice["open"]:
+				game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
+				break
+	for region: Dictionary in game.region_map.regions:
+		if game.lives_in(region["id"]):
+			continue
+		game.populations = {region["id"]: SIZE}
+		game.three.end_stretch(game)
+		return game
+	assert_true(false, "seed %d has no harsh land" % SEED)
+	return game
+
+
+func _only_region(game: RefCounted) -> int:
+	return game.populations.keys()[0]
+
+
+## A level 1 answer a mutation could give the group in biome, once the trees have grown
+## enough steps to give it a place.
+func _free_answer(game: RefCounted, biome: String) -> String:
+	game.evolution_points = RICH
+	for i: int in 10:
+		var free: Array[String] = game.three.groups.free_answers(biome)
+		if not free.is_empty():
+			return free[0]
+		for offer: Dictionary in game.three.open_now(game):
+			if ThreeTrees.trait_by_id(offer["id"]).has("path"):
+				game.unlock(offer["id"], offer["biome"])
+				break
+	assert_true(false, "no free answer in %s" % biome)
+	return ""
+
+
+func _trait_names() -> Array[String]:
+	var names: Array[String] = []
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			for found: Dictionary in path["traits"]:
+				names.append(ThreeTrees.trait_by_id(found["id"])["name"])
+	return names
+
+
+func _names() -> Dictionary:
+	return TurnHint.biome_names()
+
+
+func _biome(game: RefCounted, region_id: int) -> String:
+	return game.region_map.regions[region_id]["biome"]
+
+
+func _biomes() -> Dictionary:
+	var biomes := {}
+	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
+		biomes[biome["id"]] = biome
+	return biomes
