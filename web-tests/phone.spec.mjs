@@ -212,7 +212,21 @@ test("the creature speed test in Debug draws the three samples without a shader 
   await page.waitForTimeout(500);
   await tapButton(page, "DebugButton");
   await expect.poll(async () => "CreatureSpeedButton" in (await state(page)).buttons).toBe(true);
+  // On a small phone the button sits below the fold of the Debug list, so a finger
+  // drags the list up until the button shows. A drag cancels the press of a button
+  // under the finger, so it can start anywhere on the list.
+  const { width, height } = page.viewportSize();
+  for (let tries = 0; tries < 6; tries++) {
+    if ((await buttonCenter(page, "CreatureSpeedButton")).y < height - 60) {
+      break;
+    }
+    await drag(page, { x: width / 2, y: height * 0.8 }, { x: width / 2, y: height * 0.3 });
+    // The list glides on for a moment after the finger lifts.
+    await page.waitForTimeout(1000);
+  }
+  expect((await buttonCenter(page, "CreatureSpeedButton")).y).toBeLessThan(height - 60);
   await tapButton(page, "CreatureSpeedButton");
+  await expect.poll(async () => (await state(page)).creature_cannot_draw !== undefined).toBe(true);
   const started = Date.now();
   let seen = "";
   try {
