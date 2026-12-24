@@ -156,6 +156,12 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Globe"
 
+[node name="CreatureSpeedButton" type="Button" parent="Margin/Scroll/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Creature speed test"
+
 [node name="Dials" type="VBoxContainer" parent="Margin/Scroll/Column"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -26,6 +26,7 @@ const VOICE_AUTOLOAD := "Voice"
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
+const CreatureSpeedTest := preload("res://src/ui/creature_speed_test.gd")
 const COPIED_TEXT := "Copied"
 const THREE_TREES_TEXT := "Three trees (next new game)"
 ## The evolution points one press of the test button adds.
@@ -82,6 +83,7 @@ func _ready() -> void:
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
 	%GlobeButton.pressed.connect(_on_globe_pressed)
+	%CreatureSpeedButton.pressed.connect(func() -> void: add_child(CreatureSpeedTest.new()))
 	%AddPointsButton.pressed.connect(_on_add_points_pressed)
 	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())

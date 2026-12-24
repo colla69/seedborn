@@ -64,6 +64,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"scene": MainScene,
 			"setup": _debug_with_report.bind(5, true),
 		},
+		{
+			"name": "creature speed test",
+			"scene": MainScene,
+			"setup": func(s: Control) -> void: s.start_with(5, true),
+			"after": _press.bind("%CreatureSpeedButton", FullScreenSheet.FADE_SECONDS)
+		},
 		{"name": "map after a turn", "scene": MapScreenScene, "setup": on_game, "after": _end_turn},
 		{
 			"name": "action menu",
@@ -222,6 +228,30 @@ func test_the_debug_screen_fits_a_phone() -> void:
 			func(screen: Control) -> void: screen.start_with(seed_value, mild),
 			"seed %d" % seed_value
 		)
+
+
+## The headless run cannot draw, so the page says so in words, and every row still fits.
+func test_the_creature_speed_test_opens_from_debug_fits_a_phone_and_scrolls_only_down() -> void:
+	var phone := Phone.open(MainScene, func(s: Control) -> void: s.start_with(5, true))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	await _press(screen, "%CreatureSpeedButton", FullScreenSheet.FADE_SECONDS)
+	var page: Control = screen.find_child("CreatureSpeedTest", false, false)
+	assert_true(page != null and page.is_visible_in_tree(), "the page opens from Debug")
+	var close: Control = page.find_child("CreatureCloseButton", true, false)
+	var close_rect := close.get_global_rect()
+	assert_true(
+		close_rect.position.x > Phone.SIZE.x / 2.0 and close_rect.position.y < Phone.SIZE.y / 4.0,
+		"the X is at the top right: %s" % close_rect
+	)
+	var scroll: ScrollContainer = page.find_child("SpeedScroll", true, false)
+	assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
+	await _expect_fit_scrolled_to_both_ends(phone, scroll)
+	assert_true(page.call("cannot_draw"), "the page says the renderer cannot draw")
+	(close as BaseButton).pressed.emit()
+	await Phone.lay_out()
+	assert_true(screen.find_child("CreatureSpeedTest", false, false) == null, "the X closes it")
+	phone.free()
 
 
 func test_the_debug_screen_with_a_report_fits_a_phone() -> void:

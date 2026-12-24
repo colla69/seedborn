@@ -186,6 +186,79 @@ test("Report on GitHub in Debug opens a new issue page and the game stays", asyn
   expect((await state(page)).screen).toBe("Main");
 });
 
+// The CI runner draws on the processor, so a ray-marched creature may take seconds there.
+const CREATURE_TIMEOUT_MS = 240_000;
+// Chromium runs WebGL on the processor with SwiftShader, where the 720 × 720 drawings take
+// seconds and hold up the page. There the test draws 96 × 96 pictures; iphone-safari keeps
+// 720 and gives the milliseconds.
+const SMALL_CREATURE = { "small-android": "&creature_size=96" };
+
+// The new creature drawing (src/render/creature_volume.gdshader) in the web build's
+// gl_compatibility renderer: the page draws the three samples, and the browser logs no
+// shader error. The milliseconds go to the report; the owner measures on a phone.
+test("the creature speed test in Debug draws the three samples without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const shaderErrors = [];
+  const problems = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type())) {
+      problems.push(message.text());
+      if (/shader/i.test(message.text())) {
+        shaderErrors.push(message.text());
+      }
+    }
+  });
+  page.on("crash", () => problems.push("the page crashed"));
+  await openGame(page, SMALL_CREATURE[info.project.name] ?? "");
+  await tapButton(page, "BurgerButton");
+  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
+  // The menu may still slide in.
+  await page.waitForTimeout(500);
+  await tapButton(page, "DebugButton");
+  await expect.poll(async () => "CreatureSpeedButton" in (await state(page)).buttons).toBe(true);
+  // On a small phone the button sits below the fold of the Debug list, so a finger
+  // drags the list up until the button shows. A drag cancels the press of a button
+  // under the finger, so it can start anywhere on the list.
+  const { width, height } = page.viewportSize();
+  for (let tries = 0; tries < 6; tries++) {
+    if ((await buttonCenter(page, "CreatureSpeedButton")).y < height - 60) {
+      break;
+    }
+    await drag(page, { x: width / 2, y: height * 0.8 }, { x: width / 2, y: height * 0.3 });
+    // The list glides on for a moment after the finger lifts.
+    await page.waitForTimeout(1000);
+  }
+  expect((await buttonCenter(page, "CreatureSpeedButton")).y).toBeLessThan(height - 60);
+  await tapButton(page, "CreatureSpeedButton");
+  const started = Date.now();
+  let seen = "";
+  try {
+    await expect
+      .poll(
+        async () => {
+          const now = await state(page);
+          const progress = `${JSON.stringify(now.creature_ms)} cannot draw ${now.creature_cannot_draw}`;
+          if (progress !== seen) {
+            seen = progress;
+            console.log(`${info.project.name}: after ${Date.now() - started} ms: ${progress}`);
+          }
+          return now.creature_cannot_draw || (now.creature_ms ?? []).length === 3;
+        },
+        { timeout: CREATURE_TIMEOUT_MS - 30_000 },
+      )
+      .toBe(true);
+  } finally {
+    console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
+  }
+  const { creature_ms: ms, creature_cannot_draw: cannotDraw } = await state(page);
+  const times = ms.map((v) => `${Math.round(v)} ms`).join(", ");
+  info.annotations.push({ type: "creature ms", description: times });
+  console.log(`${info.project.name}: creature drawings ${times}`);
+  await page.screenshot({ path: info.outputPath("creature-speed-test.png") });
+  expect(cannotDraw).toBe(false);
+  expect(shaderErrors).toEqual([]);
+});
+
 // A browser cannot lock a phone upright, so the page script in export_presets.cfg keeps
 // the upright size while the phone is sideways, covers the game and holds its time
 // ("On a phone the game is upright only" in research/concept.md, 23 Dec 2026).
