@@ -27,6 +27,10 @@ const CREST := Color("f3dcae")
 const HEAT_PIT := Color("5a1420")
 const HEAT_GLOW := Color("ff4a2a")
 const NOSE_TIP := Color("ff8f86")
+## The Prism path sees: each of its steps gives the pair of eyes.
+const PRISM: Array[String] = [
+	"shaded_eyes", "prism_eyes", "bent_sight", "mirror_eyes", "light_weaver"
+]
 
 
 static func add_senses(s: VolumeSculpt) -> void:
@@ -44,7 +48,8 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 	var night := s.answer("hunters", "senses") > 0
 	var lids := s.answer("storm", "senses") > 1
 	var sleepy := s.answer("famine", "metabolism") > 0
-	if not (s.has("big_eyes") or hawk or star or night or lids):
+	var prism := PRISM.any(func(id: String) -> bool: return s.has(id))
+	if not (s.has("big_eyes") or hawk or star or night or lids or prism):
 		if sleepy:
 			s.curve(
 				[s.on_head(0.1, 0.06, 0.28), s.on_head(0.18, 0, 0.3), s.on_head(0.25, 0.07, 0.24)],
@@ -56,13 +61,7 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 				4
 			)
 		return
-	var eyes: Array[Array] = [[s.on_head(0.13, 0.09, 0.235), Vector3(0.6, 0.06, 0.79)]]
-	if s.is_round:
-		var reach := 1.03 if s.is_bell else 0.93
-		eyes = [
-			[s.on_sphere(0.42, 0.38, reach), Vector3(cos(0.55), 0.08, sin(0.55))],
-			[s.on_sphere(1.55, 0.38, reach), Vector3(cos(1.45), 0.08, sin(1.45))]
-		]
+	var eyes := eye_places(s)
 	var r := 0.074 * 1.38 if s.is_round else (0.105 if hawk else 0.1) * s.head_scale
 	r *= (1.3 if night else 1.0) * s.eye_scale
 	var iris := EYE_WHITE
@@ -120,6 +119,17 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 		s.dome(top, Vector3.ONE * r * 1.2, top.y + r * lid, STORM_LID if lids else s.skin, 0.01)
 		if hawk and not s.is_round:
 			s.cap(s.on_head(-0.02, 0.27, 0.2), s.on_head(0.3, 0.13, 0.23), 0.05, 0.03, s.dark, 0.02)
+
+
+## Where the pair of eyes sits, each as [centre, the way it looks].
+static func eye_places(s: VolumeSculpt) -> Array[Array]:
+	if s.is_round:
+		var reach := 1.03 if s.is_bell else 0.93
+		return [
+			[s.on_sphere(0.42, 0.38, reach), Vector3(cos(0.55), 0.08, sin(0.55))],
+			[s.on_sphere(1.55, 0.38, reach), Vector3(cos(1.45), 0.08, sin(1.45))]
+		]
+	return [[s.on_head(0.13, 0.09, 0.235), Vector3(0.6, 0.06, 0.79)]]
 
 
 ## A point on an eye of radius r at c that looks along d: k along the look, up above it.

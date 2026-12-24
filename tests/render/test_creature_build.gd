@@ -55,7 +55,7 @@ func _differs(a: Dictionary, b: Dictionary) -> bool:
 
 func test_every_trait_and_answer_changes_every_plan() -> void:
 	var ids := _all_ids()
-	assert_eq(ids.size(), 75, "45 path traits and 30 answers")
+	assert_eq(ids.size(), 100, "70 path traits and 30 answers")
 	var unchanged: Array[String] = []
 	var broken: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
@@ -122,6 +122,24 @@ func test_a_sense_that_does_not_see_gives_no_eye() -> void:
 	var seeing := _build("walker", ["strong_legs", "big_eyes"])
 	assert_eq(_wet_count(hearing), _wet_count(plain))
 	assert_true(_wet_count(seeing) > _wet_count(plain))
+
+
+func test_glow_gives_no_eye_and_prism_does() -> void:
+	var glow: Array[String] = ["glow_spots", "lure_lamp", "light_beam", "flash_burst"]
+	glow.append("light_speech")
+	var prism: Array[String] = ["shaded_eyes", "prism_eyes", "bent_sight", "mirror_eyes"]
+	prism.append("light_weaver")
+	for plan: String in CreatureForm.PLANS:
+		var plain := _wet_count(_build(plan, ["strong_legs"]))
+		for i: int in glow.size():
+			var lit: Array[String] = ["strong_legs"]
+			lit.append_array(glow.slice(0, i + 1))
+			assert_eq(_wet_count(_build(plan, lit)), plain, "%s on a %s" % [glow[i], plan])
+		for i: int in prism.size():
+			var seen: Array[String] = ["strong_legs"]
+			seen.append_array(prism.slice(0, i + 1))
+			var wet := _wet_count(_build(plan, seen))
+			assert_true(wet > plain, "%s on a %s has eyes" % [prism[i], plan])
 
 
 ## Eyes are wet: the count of primitives of the wet material.
