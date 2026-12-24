@@ -225,8 +225,9 @@ func shed(game: RefCounted, trait_id: String, biome: String) -> bool:
 	else:
 		back = growth.shed(found["tree"])
 		groups.set_places(places())
+		# Only the strip tells it: a note for the book would tell it again in the next
+		# passage.
 		lines.after_action(game, ThreeTreeStory.STEP_SHED, trait_id, NO_BIOME)
-		game.narration.note_choice(game, "shed", {"trait": name_of(trait_id)})
 	game.evolution_points += back
 	game._log(game.HISTORY_EVOLVE, "Shed %s for %d EP" % [name_of(trait_id), back])
 	_changed()

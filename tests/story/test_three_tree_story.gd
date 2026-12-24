@@ -63,7 +63,7 @@ func test_taking_answers_tells_a_line_and_the_book_names_steps_and_first_answers
 	assert_true(not named.is_empty(), "the book names the steps taken: %s" % book)
 
 
-func test_shedding_a_step_tells_a_line_and_notes_it_for_the_book() -> void:
+func test_shedding_a_step_tells_a_line_once() -> void:
 	var game := GameState.new_game(SEED, true, true)
 	game.evolution_points = 10000
 	var taken := ""
@@ -74,4 +74,7 @@ func test_shedding_a_step_tells_a_line_and_notes_it_for_the_book() -> void:
 			break
 	assert_true(game.three.shed(game, taken, ""), "the top step can be shed")
 	assert_eq(game.three.lines.told[0]["beat"], ThreeTreeStory.STEP_SHED, "shed")
-	assert_eq(game.narration.record[-1]["choice"], "shed", "the book knows")
+	var noted: Array = game.narration.record.filter(
+		func(entry: Dictionary) -> bool: return entry.get("choice", "") == "shed"
+	)
+	assert_eq(noted, [], "the next passage does not tell it again")

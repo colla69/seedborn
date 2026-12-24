@@ -127,6 +127,9 @@ var _tree_screen: Control
 var _globe_page: Control
 ## A choice waits for an answer. The clock waits too, also while the tree hides its card.
 var _choice_waits := false
+## The three-tree lines last seen, and the count of passages when they came.
+var _three_lines: Array[Dictionary] = []
+var _three_story := -1
 ## The points of each step on their way to the top bar.
 var _point_fly: Control
 var _info_glass: StyleBox = FullScreenSheet.strip_glass()
@@ -935,7 +938,11 @@ func _show_mutation() -> void:
 		_say(told)
 		if not _game.mutation.waits(_game):
 			parts.append(told[0]["text"])
-	if _game.three != null and not _game.three.lines.told.is_empty():
+	if _game.three != null and not is_same(_game.three.lines.told, _three_lines):
+		_three_lines = _game.three.lines.told
+		_three_story = _game.story.count
+	# The lines follow only the passage they came with, not the next one.
+	if not _three_lines.is_empty() and _game.story.count == _three_story:
 		_say(_game.three.lines.told)
 		# Beside a mutation's line, one line keeps the strip short enough for a phone.
 		var room: int = 1 if parts.size() > 1 else _game.three.lines.told.size()
