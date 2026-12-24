@@ -43,7 +43,6 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const TierTabs := preload("res://src/game/tier_tabs.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const SHED_TEXT := "Shed"
 const SHED_BACK_TEXT := "Shed: +%d EP back"
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
@@ -511,7 +510,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 ## closes. The Spark of Mind has its own ending, so its card plays a burst and no moment. A
 ## step that splits the species goes back to the map after that, where the split's card waits.
 func _on_unlock_pressed() -> void:
-	var before := CreatureForm.of_game(_game)
+	var before: Variant = EvolutionMoment.before_of(_game)
 	if not _game.unlock(_selected):
 		return
 	_show_nodes()
