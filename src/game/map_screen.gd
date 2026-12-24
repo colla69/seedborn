@@ -937,7 +937,9 @@ func _show_mutation() -> void:
 			parts.append(told[0]["text"])
 	if _game.three != null and not _game.three.lines.told.is_empty():
 		_say(_game.three.lines.told)
-		for beat: Dictionary in _game.three.lines.told:
+		# Beside a mutation's line, one line keeps the strip short enough for a phone.
+		var room: int = 1 if parts.size() > 1 else _game.three.lines.told.size()
+		for beat: Dictionary in _game.three.lines.told.slice(0, room):
 			parts.append(beat["text"])
 	if parts.size() > 1:
 		_story_fade.tell(%Story, " ".join(parts))

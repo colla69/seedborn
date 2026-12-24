@@ -35,18 +35,18 @@ func after_stretch(game: RefCounted, came: Dictionary, stretch: Dictionary) -> v
 	biomes.sort()
 	for biome: String in biomes:
 		for danger: String in came[biome]:
-			_add(lines, _beat(game, DANGER_CAME, danger, biome, ""))
+			_add(lines, _beat(game, lines, DANGER_CAME, danger, biome, ""))
 	for entry: Dictionary in stretch.get("faded", []):
-		_add(lines, _beat(game, ANSWER_FADED, "", entry["biome"], _name(entry["trait"])))
+		_add(lines, _beat(game, lines, ANSWER_FADED, "", entry["biome"], _name(entry["trait"])))
 	for entry: Dictionary in stretch.get("fading", []):
-		_add(lines, _beat(game, ANSWER_FADING, "", entry["biome"], _name(entry["trait"])))
+		_add(lines, _beat(game, lines, ANSWER_FADING, "", entry["biome"], _name(entry["trait"])))
 	told = lines
 
 
 ## The line after the species took an answer for the group in biome, or shed a step.
 func after_action(game: RefCounted, line: String, trait_id: String, biome: String) -> void:
 	var lines: Array[Dictionary] = []
-	_add(lines, _beat(game, line, "", biome, _name(trait_id)))
+	_add(lines, _beat(game, lines, line, "", biome, _name(trait_id)))
 	told = lines
 
 
@@ -56,16 +56,26 @@ static func _add(lines: Array[Dictionary], beat: Dictionary) -> void:
 
 
 ## A variant of line, filled with the land of biome and the trait's name, or none when
-## the line has no variants for the danger.
+## the line has no variants for the danger. Each time the line is already in lines, it
+## takes the next variant, so two lands in one batch do not hear the same sentence.
 static func _beat(
-	game: RefCounted, line: String, danger: String, biome: String, trait_name: String
+	game: RefCounted,
+	lines: Array[Dictionary],
+	line: String,
+	danger: String,
+	biome: String,
+	trait_name: String
 ) -> Dictionary:
 	var variants := ThreeTreeWords.variants(line, danger)
 	if variants.is_empty():
 		return {}
 	var label := "three_tree_line:%s:%d" % [line, game.turn]
-	var index := SeedRng.new(SeedRng.derive(game.world_seed, label)).next_int(variants.size())
-	var land: String = "the " + game.biome_name(biome) if biome != "" else "their land"
+	var drawn := SeedRng.new(SeedRng.derive(game.world_seed, label)).next_int(variants.size())
+	var before := lines.filter(
+		func(told_beat: Dictionary) -> bool: return told_beat["beat"] == line
+	)
+	var index := (drawn + before.size()) % variants.size()
+	var land: String = "the " + game.biome_name(biome) if biome != "" else "the land"
 	var filled := {"trait": trait_name, "land": land}
 	return {
 		"thread": THREAD,

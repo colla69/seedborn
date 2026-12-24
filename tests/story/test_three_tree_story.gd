@@ -23,6 +23,9 @@ func test_a_danger_that_came_is_told_once_with_the_variant_of_its_turn() -> void
 	assert_true((beat["text"] as String).contains(game.biome_name(home)), beat["text"])
 	assert_true(not (beat["text"] as String).contains("{"), beat["text"])
 	assert_true(not (beat["spoken"] as String).is_empty(), "the voice has a line to say")
+	lines.after_stretch(game, {home: ["cold"], "test_other": ["cold"]}, {})
+	assert_eq(lines.told.size(), 2, "a line for each land")
+	assert_true(lines.told[0]["line"] != lines.told[1]["line"], "two lands, two variants")
 	lines.after_stretch(game, {}, {})
 	assert_eq(lines.told, [] as Array[Dictionary], "a danger that stays is not told again")
 

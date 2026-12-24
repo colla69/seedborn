@@ -34,7 +34,7 @@ const EARNING := (
 const THREE_TREES_TEXT := (
 	"Tap Evolve to spend EP on three trees. At each step of a tree you choose one trait. "
 	+ "A danger opens a gold branch of answers to it. An answer helps only the group in "
-	+ "one land."
+	+ "the land where you take it."
 )
 
 ## One idea a page. Each hex has a caption and the id of the HexBoard.MARKS entry it
