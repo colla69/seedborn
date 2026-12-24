@@ -97,6 +97,15 @@ static func add_answers(s: VolumeSculpt, tail_end: Vector3) -> void:
 				0.008,
 				VolumeSculpt.METAL
 			)
+	if s.answer("famine", "metabolism") > 1:
+		# Endless Store keeps its food as a soft round belly, so it looks apart from Long Sleep.
+		s.use("belly")
+		s.ellipsoid(
+			Vector3(-0.06, s.y(0.54), 0.2),
+			Vector3(0.36, 0.22, 0.2),
+			VolumeSculpt.mix(s.belly, s.skin, 0.3),
+			0.12
+		)
 	s.use("")
 	if storm > 1:
 		_add_anchor(s, tail_end)

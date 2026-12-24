@@ -33,6 +33,19 @@ const RAISE_HEAD: Array[String] = [
 	"big_ears", "mind_touch", "long_feelers", "sun_sail", "turning_ears", "world_hearing"
 ]
 const DROP_CAMERA := Vector3(0, 0.6, 1.2)
+## The sketch draws on a canvas of 300×212 and the shader measures the camera by the
+## height, so the square picture would show 29 % less width. The zoom grows by this much.
+const SKETCH_ASPECT := 300.0 / 212.0
+## How far right the camera of a walker or a coil moves, so that what these traits put
+## in front of the face stays inside the picture.
+const REACH_FORWARD := {
+	"acid_spit": 0.48,
+	"far_scent": 0.44,
+	"trail_nose": 0.42,
+	"echo_clicks": 0.4,
+	"long_whiskers": 0.32,
+	"pincers": 0.07,
+}
 ## Where the belly sits for the shader's belly colour when no frame moves it.
 const BELLY_FRAME := Vector3(-0.07, 0.58, 1)
 
@@ -67,6 +80,7 @@ static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
 	var thickness: float = look.get("thickness", NORMAL_PROPORTION) / NORMAL_PROPORTION
 	_stretch(s.rows, length, thickness)
 	camera.x *= length
+	camera.z *= SKETCH_ASPECT
 	s.features[11] *= length
 	return {
 		"name": s.plan,
@@ -267,7 +281,21 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 	if s.has("pincers") or s.has("sucker_arms"):
 		zoom += 0.12
 		cx += 0.12
+	if not s.is_round:
+		var shift := 0.0
+		for id: String in REACH_FORWARD:
+			if _holds(s, id):
+				shift = maxf(shift, REACH_FORWARD[id])
+		cx += shift
 	return Vector3(cx, cy, zoom)
+
+
+## Whether s holds the path trait or the answer of that id.
+static func _holds(s: VolumeSculpt, id: String) -> bool:
+	var found := ThreeTrees.trait_by_id(id)
+	if found.has("level"):
+		return s.answer(found["danger"], found["tree"]) >= int(found["level"])
+	return s.has(id)
 
 
 static func _raises_head(s: VolumeSculpt) -> bool:
