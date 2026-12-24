@@ -1,0 +1,305 @@
+extends "res://tests/test_case.gd"
+
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
+
+## The 45 path traits of "The traits" in research/concept.md, name → "What it does".
+const PATH_TRAITS := {
+	"Strong Legs": "Walks far",
+	"Knuckle Walk": "Leans on its fists",
+	"Upright Walk": "Stands and frees its hands",
+	"Tool Hands": "Makes tools; can wake the mind",
+	"Giant Body": "Too big to be prey",
+	"Fins": "Swims to new shores",
+	"Gliding Fins": "Sails from trees and cliffs",
+	"Sucker Arms": "Never lets go",
+	"Four Wings": "Hovers and turns fast",
+	"Sky Wings": "Crosses any land",
+	"Eight Legs": "Walks over anything",
+	"Pincers": "Cracks shells",
+	"Quills": "Nobody bites twice",
+	"Sting Tail": "Strikes over its back",
+	"Great Horns": "Pushes rivals away",
+	"Big Eyes": "Finds food sooner",
+	"Eight Eyes": "Sees behind itself",
+	"Hawk Sight": "Sees prey from far away",
+	"Third Eye": "Sees what hides",
+	"Star Sight": "Reads the sky",
+	"Big Ears": "Hears steps early",
+	"Turning Ears": "Hears all around",
+	"Sound Map": "Sees with sound",
+	"Deep Call": "Talks across valleys",
+	"World Hearing": "Hears the ground move",
+	"Long Whiskers": "Feels its way",
+	"Long Feelers": "Tastes the air",
+	"Smell Horn": "Smells water and prey",
+	"Spark Sense": "Feels living bodies",
+	"Mind Touch": "Shares a thought",
+	"Sun Skin": "Eats light",
+	"Leaf Skin": "Needs less food",
+	"Sun Sail": "Catches more light",
+	"Light Store": "Keeps light for the night",
+	"Star Blood": "Burns like a small sun",
+	"Hunter Gut": "Lives on meat",
+	"Big Jaws": "Takes bigger prey",
+	"Blood Rush": "Runs on fury",
+	"Glow Veins": "Heals at night",
+	"Eat Anything": "Never picky",
+	"Stone Gut": "Digests rock",
+	"Twin Humps": "Carries food and water",
+	"Brood Pouch": "Keeps the young safe",
+	"Slow Burn": "Lives on little",
+	"Ageless Blood": "Hardly grows old",
+}
+
+## The 30 answers of "The answers" in research/concept.md, name → the danger that calls them.
+const ANSWERS := {
+	"Hard Shell": "hunters",
+	"Spiked Shell": "hunters",
+	"Night Eyes": "hunters",
+	"Echo Clicks": "hunters",
+	"Poison Bite": "hunters",
+	"Acid Spit": "hunters",
+	"Dust Plates": "storm",
+	"Storm Anchor": "storm",
+	"Storm Sense": "storm",
+	"Storm Eyes": "storm",
+	"Dust Filter": "storm",
+	"Held Breath": "storm",
+	"Woolly Coat": "cold",
+	"Ever Fur": "cold",
+	"Heat Pits": "cold",
+	"Snow Sight": "cold",
+	"Hot Blood": "cold",
+	"Lava Belly": "cold",
+	"Mirror Skin": "heat",
+	"Heat Shield": "heat",
+	"Cooling Ears": "heat",
+	"Shade Sense": "heat",
+	"Water Store": "heat",
+	"Salt Blood": "heat",
+	"Fat Tail": "famine",
+	"Store Tail": "famine",
+	"Trail Nose": "famine",
+	"Far Scent": "famine",
+	"Long Sleep": "famine",
+	"Endless Store": "famine",
+}
+
+## Words that tell the player about the game instead of the creature.
+const GAME_WORDS: Array[String] = [
+	"point",
+	"points",
+	"stat",
+	"stats",
+	"level",
+	"levels",
+	"ep",
+	"xp",
+	"hp",
+	"ability",
+	"abilities",
+	"skill",
+	"skills",
+	"tier",
+	"unlock",
+	"unlocks",
+	"upgrade",
+	"bonus",
+	"damage",
+	"evolve",
+	"mutation",
+]
+
+## The approved examples of "The words" in research/concept.md, used as they are.
+const APPROVED := {
+	"tool_hands":
+	"Their hands had nothing left to carry. One of them picked up a stone and did not put it down.",
+	"sun_sail":
+	"At dawn a great skin opens on their backs and turns with the light. They eat standing still.",
+	"woolly_coat":
+	"The cold took the thin-skinned ones first. What is left wears its winter all year.",
+}
+
+## Words in a note that name its danger; "famine" may be told as hunger.
+const DANGER_WORDS := {
+	"hunters": ["hunter", "hunted", "hunt"],
+	"storm": ["storm", "quake", "dust", "wind"],
+	"cold": ["cold", "ice", "frost", "snow", "winter", "freez"],
+	"heat": ["heat", "hot", "burn", "fire", "sun", "scorch"],
+	"famine": ["famine", "hunger", "hungry", "starv", "lean"],
+}
+
+const DANGERS: Array[String] = ["hunters", "storm", "cold", "heat", "famine"]
+## The dangers a land's hardship opens, from "Getting there and living there".
+const HARDSHIP_DANGERS: Array[String] = ["cold", "famine", "heat", "hunters"]
+const PLAIN_LINES: Array[String] = [
+	"answer_taken",
+	"answer_fading",
+	"answer_faded",
+	"mutation_offer",
+	"mutation_kept",
+	"mutation_let_go",
+	"step_shed",
+]
+
+
+func test_every_trait_has_a_note_and_a_does_line() -> void:
+	var names := _all_names()
+	assert_eq(names.size(), 75)
+	for name: String in names:
+		var id := _id(name)
+		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)
+		assert_true(not ThreeTreeWords.does(id).is_empty(), "does of " + id)
+
+
+func test_no_two_notes_are_the_same() -> void:
+	var seen := {}
+	for name: String in _all_names():
+		var note := ThreeTreeWords.note(_id(name))
+		assert_true(not seen.has(note), "%s repeats %s" % [name, seen.get(note, "")])
+		seen[note] = name
+
+
+func test_a_note_is_one_or_two_sentences_of_at_most_160_characters() -> void:
+	var sentence_end := RegEx.create_from_string("[.!?](\\s|$)")
+	for name: String in _all_names():
+		var note := ThreeTreeWords.note(_id(name))
+		assert_true(note.length() <= 160, "%s: %d characters" % [name, note.length()])
+		var sentences := sentence_end.search_all(note).size()
+		assert_true(sentences >= 1 and sentences <= 2, "%s: %d sentences" % [name, sentences])
+
+
+func test_a_does_line_is_at_most_40_characters() -> void:
+	for name: String in _all_names():
+		var does := ThreeTreeWords.does(_id(name))
+		assert_true(does.length() <= 40, "%s: %s" % [name, does])
+
+
+func test_a_path_trait_does_what_the_concept_says_word_for_word() -> void:
+	for name: String in PATH_TRAITS:
+		assert_eq(ThreeTreeWords.does(_id(name)), PATH_TRAITS[name], name)
+
+
+func test_no_note_names_its_own_trait() -> void:
+	for name: String in _all_names():
+		var note := ThreeTreeWords.note(_id(name)).to_lower()
+		assert_true(not note.contains(name.to_lower()), "%s: %s" % [name, note])
+
+
+func test_an_answer_names_its_danger() -> void:
+	for name: String in ANSWERS:
+		var note := ThreeTreeWords.note(_id(name)).to_lower()
+		var named := false
+		for word: String in DANGER_WORDS[ANSWERS[name]]:
+			named = named or note.contains(word)
+		assert_true(named, "%s: %s" % [name, note])
+
+
+func test_the_approved_examples_are_used_as_they_are() -> void:
+	for id: String in APPROVED:
+		assert_eq(ThreeTreeWords.note(id), APPROVED[id], id)
+
+
+func test_no_text_uses_a_game_word() -> void:
+	for text: String in _all_texts():
+		var words := _words_of(text)
+		for word: String in GAME_WORDS:
+			assert_true(not words.has(word), "%s: %s" % [word, text])
+
+
+func test_every_line_has_three_variants_with_text_and_spoken() -> void:
+	for line: String in PLAIN_LINES:
+		_assert_three_variants(ThreeTreeWords.variants(line), line)
+	for danger: String in DANGERS:
+		_assert_three_variants(
+			ThreeTreeWords.variants("danger_came", danger), "danger_came " + danger
+		)
+	for danger: String in HARDSHIP_DANGERS:
+		_assert_three_variants(
+			ThreeTreeWords.variants("arrived_harsh", danger), "arrived_harsh " + danger
+		)
+
+
+func test_a_line_uses_only_the_trait_and_land_placeholders() -> void:
+	var brace := RegEx.create_from_string("\\{[^}]*\\}|[{}]")
+	for text: String in _line_texts():
+		for found: RegExMatch in brace.search_all(text):
+			assert_true(
+				found.get_string() in ["{trait}", "{land}"], "%s: %s" % [found.get_string(), text]
+			)
+
+
+## Many trait names are plural (Dust Plates, Heat Pits), so no verb or pronoun may
+## have to agree with {trait}.
+func test_no_line_makes_a_word_agree_with_the_trait() -> void:
+	var singular_verb := RegEx.create_from_string("\\{trait\\} (was|is|has|does)\\b")
+	for text: String in _line_texts():
+		if not text.contains("{trait}"):
+			continue
+		assert_eq(singular_verb.search(text), null, text)
+		for word: String in ["it", "its"]:
+			assert_true(word not in _words_of(text), "%s: %s" % [word, text])
+
+
+## The same answer can grow in two groups, and a mutation can bring an answer that a
+## danger did call for, so a line speaks only of its own group.
+func test_no_line_claims_what_other_groups_or_dangers_did() -> void:
+	for text: String in _line_texts():
+		for phrase: String in ["the others", "the rest", "nothing had asked", "never carried"]:
+			assert_true(not text.to_lower().contains(phrase), "%s: %s" % [phrase, text])
+
+
+func test_an_unknown_id_or_line_is_empty() -> void:
+	assert_eq(ThreeTreeWords.note("no_such_trait"), "")
+	assert_eq(ThreeTreeWords.does("no_such_trait"), "")
+	assert_eq(ThreeTreeWords.variants("no_such_line").size(), 0)
+	assert_eq(ThreeTreeWords.variants("danger_came", "no_such_danger").size(), 0)
+
+
+func _assert_three_variants(variants: Array[Dictionary], label: String) -> void:
+	assert_eq(variants.size(), 3, label)
+	for variant: Dictionary in variants:
+		for key: String in ["text", "spoken"]:
+			var value: Variant = variant.get(key, "")
+			assert_true(
+				value is String and not (value as String).is_empty(), "%s %s" % [label, key]
+			)
+
+
+func _all_names() -> Array[String]:
+	var names: Array[String] = []
+	names.assign(PATH_TRAITS.keys() + ANSWERS.keys())
+	return names
+
+
+func _id(name: String) -> String:
+	return name.to_lower().replace(" ", "_")
+
+
+func _all_texts() -> Array[String]:
+	var texts: Array[String] = _line_texts()
+	for name: String in _all_names():
+		texts.append(ThreeTreeWords.note(_id(name)))
+		texts.append(ThreeTreeWords.does(_id(name)))
+	return texts
+
+
+func _line_texts() -> Array[String]:
+	var all: Array[Dictionary] = []
+	for line: String in PLAIN_LINES:
+		all.append_array(ThreeTreeWords.variants(line))
+	for danger: String in DANGERS:
+		all.append_array(ThreeTreeWords.variants("danger_came", danger))
+		all.append_array(ThreeTreeWords.variants("arrived_harsh", danger))
+	var texts: Array[String] = []
+	for variant: Dictionary in all:
+		texts.append(variant.get("text", ""))
+		texts.append(variant.get("spoken", ""))
+	return texts
+
+
+func _words_of(text: String) -> PackedStringArray:
+	var words := PackedStringArray()
+	for found: RegExMatch in RegEx.create_from_string("[a-z]+").search_all(text.to_lower()):
+		words.append(found.get_string())
+	return words
