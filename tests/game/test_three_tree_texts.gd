@@ -9,6 +9,8 @@ const Remedies := preload("res://src/game/remedies.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const RegionInfo := preload("res://src/game/region_info.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
 
 const SEED := 5
 const RICH := 10000
@@ -121,6 +123,30 @@ func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
 	game.three.give(home, answer)
 	assert_true(ThreeTreeGame.holds(game.three, answer, home), "the group holds it")
 	assert_true(not ThreeTreeGame.holds(game.three, answer, "test_elsewhere"), "no other group")
+
+
+func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_label() -> void:
+	var game := GameState.new_game(SEED, true, true)
+	var home := _biome(game, game.start_region)
+	_free_answer(game, home)
+	var turn := 1
+	while game.mutation.pending == "" and turn < 500:
+		turn += 1
+		game.turn = turn
+		game.mutation.open(game)
+	assert_true(game.mutation.pending != "", "a mutation came")
+	var filled := {
+		"trait": game.three.name_of(game.mutation.pending),
+		"land": "the " + game.biome_name(game.mutation.pending_biome),
+	}
+	var label := "three_tree_line:mutation_offer:%d" % turn
+	var variants := ThreeTreeWords.variants("mutation_offer")
+	var index := SeedRng.new(SeedRng.derive(game.world_seed, label)).next_int(variants.size())
+	var told: Dictionary = game.mutation.told[0]
+	assert_eq(told["text"], (variants[index]["text"] as String).format(filled))
+	assert_eq(told["spoken"], (variants[index]["spoken"] as String).format(filled), "voiced")
+	assert_true(game.mutation.keep(game), "kept")
+	assert_true(game.mutation.told[0]["text"].contains(filled["land"]), "the kept line")
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a

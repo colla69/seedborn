@@ -19,7 +19,7 @@ const DANGER_CAME := {
 	"famine": "Famine came to the %s.",
 }
 const ANSWER_TEXT := "Your trees have an answer."
-const FADING_TEXT := "%s fades in the %s after the next skip: its danger stayed away."
+const FADING_TEXT := "%s fades in the %s after the next skip: its danger has stayed away."
 
 ## The name of each biome by its id, read from the file once.
 static var _names_by_biome: Dictionary = {}
