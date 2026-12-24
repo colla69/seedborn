@@ -3,6 +3,7 @@
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
+const BoardMarks := preload("res://src/game/board_marks.gd")
 const PredatorInfo := preload("res://src/game/predator_info.gd")
 const RivalInfo := preload("res://src/game/rival_info.gd")
 const ShrinkInfo := preload("res://src/game/shrink_info.gd")
@@ -29,6 +30,8 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 	]
 	if not game.is_open(region_id):
 		lines.insert(1, "Closed. Opened by: %s" % ", ".join(game.openers_of(region_id)))
+	elif not game.lives_in(region_id):
+		lines.insert(1, BoardMarks.HARSH_TEXT)
 	var rival: int = game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, RivalInfo.text(game, rival, region_id))

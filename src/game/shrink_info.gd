@@ -90,6 +90,14 @@ static func _cause_line(game: GameState, region_id: int, cause: String, count: i
 				"Fights with rivals: %s. Hold by: %s, or leave the region to them."
 				% [number, heaviest(game, StatScore.DEFENCE, region_id)]
 			)
+		GameState.DEATH_LAND:
+			return (
+				(
+					"The land is too harsh: %s. Nobody is born here."
+					+ " Take an answer it calls for, or move away."
+				)
+				% number
+			)
 		GameState.DEATH_TRAVEL:
 			return (
 				"Lost on the way here: %s. Moving costs fewer with: %s."

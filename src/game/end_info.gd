@@ -14,6 +14,7 @@ const NAMES := {
 	GameState.DEATH_PREDATORS: "Predators",
 	GameState.DEATH_RIVALS: "Fights with rivals",
 	GameState.DEATH_TRAVEL: "Lost on the way",
+	GameState.DEATH_LAND: "The land is too harsh",
 	Decline.TOO_FEW_BIRTHS: "Too few births",
 }
 const EVENT_WHY := (
@@ -40,6 +41,11 @@ const WHY := {
 	(
 		"Too many died on the way to new land."
 		+ " It helps to move less often and to land that is near."
+	),
+	GameState.DEATH_LAND:
+	(
+		"They went where they could not live, and nobody was born there."
+		+ " It helps to take an answer the land calls for, or to go back."
 	),
 	Decline.TOO_FEW_BIRTHS:
 	(
