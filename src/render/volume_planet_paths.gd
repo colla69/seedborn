@@ -1,443 +1,295 @@
-## The paths that grow only on some planets (#634): Drifter and Crust of the Body tree,
-## Tremor and Scent of the Senses tree, and Breath of the Metabolism tree. Each step draws
-## its own part, and step 5 closes its path: the floating body carries its young on a
-## mossy island, the heavy body turns to rock, the ground-listener roots into the land,
-## the nose grows a frilled stalk, and the body seals itself off from the air.
-## Tremor and Scent draw no eye. Nothing here glows.
+## The paths that only some planets grow, on the new creature: Regrower on the Body tree,
+## Glow and Prism on the Senses tree, Rot and Ray eater on the Metabolism tree. A part is
+## placed where it sits on a walker, and the frames of VolumeSculpt move it onto the other
+## body plans. Glow is a sense with no eye, so it draws nothing wet; Prism sees, so
+## VolumeSenses draws its eyes and this file adds what Prism grows on them.
 ##
-##   VolumePlanetPaths.add_planet_paths(sculpt, top)
-##   var room: Vector2 = VolumePlanetPaths.camera_room(sculpt)  # more zoom, higher centre
+##   VolumePlanetPaths.add_paths(sculpt, top)
 extends RefCounted
 
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
-const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
+const VolumeTrunk := preload("res://src/render/volume_trunk.gd")
+const VolumeSenses := preload("res://src/render/volume_senses.gd")
 
-const SKY_SKIN := Color("bfe3f0")
-const CLOUD := Color("f4f6fa")
-const MOSS := Color("6f9e52")
-const MOSS_DARK := Color("4e7d3c")
-const SLATE := Color("6f7480")
-const STONE := Color("948d86")
-const STONE_LIGHT := Color("b5ada2")
-const SOLE := Color("e7a0a8")
-const TONGUE := Color("d9607a")
-const SCENT := Color("cdb8e6")
-const FROND := Color("5fae7a")
-const GLASS := Color("dfe9ee")
-## How much more zoom and how much higher a centre the camera needs for a part that
-## stands above the back, over the head or far over the ground.
-const CAMERA_ROOM := {
-	"float_bladder": Vector2(0.24, 0.12),
-	"wind_sail": Vector2(0.62, 0.3),
-	"cloud_body": Vector2(0.4, 0.2),
-	"living_island": Vector2(0.62, 0.3),
-	"weather_nose": Vector2(0.4, 0.2),
-	"air_garden": Vector2(0.3, 0.14),
-	"ground_map": Vector2(0.2, 0.0),
-	"land_feeler": Vector2(0.36, 0.0),
-	"rolling_shell": Vector2(0.06, 0.0),
-	"living_rock": Vector2(0.14, 0.04),
-}
-## Above the back, where the float bladder and what grows from it sit.
-const FLOAT_RISE := 0.3
-## The island of step 5 sits on top of the cloud.
-const ISLAND_RISE := 0.46
-const GROUND := 0.03
+const REGROW := Color("a8e6b4")
+const SCAR := Color("7a4b55")
+const GLOW_COOL := Color("8ff7e0")
+const GLOW_WARM := Color("ffd36b")
+const GLOW_PINK := Color("ff9ee6")
+const SHADE := Color("2b2433")
+const CRYSTAL := Color("dff6ff")
+const MIRROR := Color("c9d3dc")
+const RAINBOW: Array[Color] = [
+	Color("ff6b8a"), Color("ffd24a"), Color("6be38f"), Color("5fb8ff"), Color("b58cff")
+]
+const ROT := Color("6b7340")
+const MOULD := Color("b9d48a")
+const SPORE := Color("c9b27a")
+const ROOT := Color("e8dcc0")
+const MUSHROOM := Color("b9473a")
+const RAY_SCALE := Color("4e8a6a")
+const DARK_COAT := Color("1d1b24")
+const RAY_GLOW := Color("b8ff6a")
+const EMBER := Color("ff7a1f")
+const SUN := Color("ffe58a")
+
+## Where the spots of Quick Skin sit: along the trunk, height, size.
+const QUICK_SKIN: Array[Vector3] = [
+	Vector3(0.3, 0.2, 0.1), Vector3(-0.05, -0.3, 0.12), Vector3(-0.4, 0.35, 0.09)
+]
+## Where the lights of Glow Spots sit on the side: along the trunk and height.
+const GLOW_SPOTS: Array[Vector2] = [
+	Vector2(0.7, 0.4),
+	Vector2(0.3, 0.55),
+	Vector2(-0.1, 0.45),
+	Vector2(-0.5, 0.5),
+	Vector2(0.5, -0.1),
+	Vector2(0.05, -0.05),
+	Vector2(-0.35, -0.1),
+]
+## The mushrooms of Fungus Garden on the back: along the trunk, stalk, cap.
+const MUSHROOMS: Array[Vector3] = [
+	Vector3(0.24, 0.2, 0.15), Vector3(-0.04, 0.3, 0.19), Vector3(-0.34, 0.18, 0.14)
+]
 
 
-static func add_planet_paths(s: VolumeSculpt, top: float) -> void:
-	_add_drifter(s, top)
-	_add_crust(s, top)
-	_add_tremor(s)
-	_add_scent(s)
-	_add_breath(s, top)
+static func add_paths(s: VolumeSculpt, top: float) -> void:
+	_add_regrower(s, top)
+	_add_glow(s)
+	_add_prism(s, top)
+	_add_rot(s, top)
+	_add_ray_eater(s, top)
 	s.use("")
 
 
-## The most room any held part asks of the camera.
-static func camera_room(s: VolumeSculpt) -> Vector2:
-	var room := Vector2.ZERO
-	for id: String in CAMERA_ROOM:
-		if s.has(id):
-			var asked: Vector2 = CAMERA_ROOM[id]
-			room = Vector2(maxf(room.x, asked.x), maxf(room.y, asked.y))
-	return room
+## A point on the side of the trunk: along runs from the back (-1) to the front (1), and
+## height from the belly (-1) to the back (1). Use it in the frame "back".
+static func side(s: VolumeSculpt, along: float, height: float) -> Vector3:
+	if s.is_round:
+		return s.on_sphere(1.0 - along * 0.9, height * 0.75, 1.0)
+	var across := 0.33 * sqrt(1.0 - height * height * 0.55)
+	return Vector3(along * 0.55, s.y(0.82 + height * 0.27), across)
 
 
-static func _add_drifter(s: VolumeSculpt, top: float) -> void:
-	var float_y := s.y(top + FLOAT_RISE)
-	s.use("back")
-	if s.has("float_bladder"):
-		var skin := VolumeSculpt.mix(s.belly, SKY_SKIN, 0.5)
-		s.cap(Vector3(-0.06, s.y(top - 0.05), 0), Vector3(-0.06, float_y, 0), 0.12, 0.1, s.skin)
-		s.ellipsoid(
-			Vector3(-0.06, float_y, 0), Vector3(0.42, 0.28, 0.3), skin, 0.1, VolumeSculpt.MEMBRANE
-		)
-		s.ball(Vector3(-0.06, float_y + 0.27, 0), 0.05, s.dark, 0.03)
-	if s.has("wind_sail"):
-		var sail_foot := float_y + 0.18
-		s.cap(Vector3(0.0, sail_foot, 0), Vector3(-0.1, sail_foot + 0.78, 0), 0.03, 0.015, s.dark)
-		s.triangle(
-			Vector3(0.0, sail_foot + 0.04, 0),
-			Vector3(-0.1, sail_foot + 0.76, 0),
-			Vector3(-0.62, sail_foot + 0.12, 0),
-			0.018,
-			SKY_SKIN
-		)
-		s.triangle(
-			Vector3(0.0, sail_foot + 0.1, 0),
-			Vector3(-0.08, sail_foot + 0.62, 0),
-			Vector3(0.34, sail_foot + 0.2, 0),
-			0.016,
-			VolumeSculpt.mix(SKY_SKIN, s.belly, 0.4)
-		)
-	if s.has("cloud_body"):
-		for puff: Vector4 in [
-			Vector4(0.3, 0.02, 0.16, 0.2),
-			Vector4(0.12, 0.16, 0.22, 0.22),
-			Vector4(-0.18, 0.2, 0.2, 0.24),
-			Vector4(-0.42, 0.06, 0.18, 0.2),
-			Vector4(-0.02, -0.08, 0.32, 0.18),
-			Vector4(-0.32, -0.1, 0.3, 0.17),
-		]:
-			s.ball(Vector3(puff.x, float_y + puff.y, puff.z), puff.w, CLOUD, 0.14)
-	if s.has("living_island"):
-		_add_island(s, float_y)
-	if s.has("trailing_threads"):
-		s.use("low")
-		var thread := VolumeSculpt.mix(s.skin, s.belly, 0.5)
-		for i: int in 4:
-			var x := 0.24 - i * 0.2
-			var z := 0.18 + (i % 2) * 0.1
-			s.curve(
-				[
-					Vector3(x, s.y(0.46), z),
-					Vector3(x - 0.14, s.y(0.3), z + 0.04),
-					Vector3(x - 0.34, s.y(0.16), z + 0.02)
-				],
-				0.025,
-				0.012,
-				thread,
-				0.03
-			)
-			s.ball(Vector3(x - 0.34, s.y(0.16), z + 0.02), 0.035, VolumeSculpt.HORN, 0.02)
+## Places a point given by side(): a round body has no frame for it.
+static func _use_side(s: VolumeSculpt) -> void:
+	s.use("" if s.is_round else "back")
 
 
-## Step 5 of Drifter: a mossy island on top of the float, with three young sitting on it
-## and a small plant growing between them.
-static func _add_island(s: VolumeSculpt, float_y: float) -> void:
-	var ground := float_y + ISLAND_RISE
-	s.dome(Vector3(-0.08, ground - 0.14, 0), Vector3(0.56, 0.16, 0.4), ground - 0.14, MOSS, 0.04)
-	s.ellipsoid(Vector3(-0.08, ground - 0.16, 0), Vector3(0.5, 0.1, 0.36), MOSS_DARK, 0.06)
-	s.cap(
-		Vector3(-0.1, ground, 0), Vector3(-0.12, ground + 0.32, 0), 0.025, 0.015, VolumeSculpt.WOOD
-	)
-	s.ball(Vector3(-0.12, ground + 0.36, 0), 0.08, MOSS, 0.05)
-	for young: Vector3 in [Vector3(0.18, 0, 0.12), Vector3(-0.34, 0, 0.16), Vector3(-0.1, 0, 0.24)]:
-		var at := Vector3(young.x, ground + 0.06, young.z)
-		s.ellipsoid(at, Vector3(0.09, 0.07, 0.07), s.skin, 0.06)
-		s.ball(at + Vector3(0.09, 0.06, 0), 0.06, s.skin, 0.05)
-		s.ball(at + Vector3(0.13, 0.08, 0.035), 0.014, VolumeSculpt.INK, 0.004)
-
-
-static func _add_crust(s: VolumeSculpt, top: float) -> void:
-	if s.has("low_legs"):
-		var pillar := VolumeSculpt.mix(s.skin, s.dark, 0.35)
-		for foot: Vector3 in _feet(s):
-			s.cap(foot + Vector3(0, 0.24, 0), foot + Vector3(0, 0.02, 0), 0.15, 0.17, pillar, 0.08)
-			s.ellipsoid(foot + Vector3(0.02, -0.01, 0), Vector3(0.2, 0.06, 0.17), s.dark, 0.05)
-	s.use("back")
-	if s.has("thick_plates"):
-		var plate := VolumeSculpt.mix(SLATE, s.skin, 0.25)
-		for i: int in 4:
-			var x := 0.22 - i * 0.24
+static func _add_regrower(s: VolumeSculpt, top: float) -> void:
+	var fresh := VolumeSculpt.mix(s.skin, REGROW, 0.65)
+	_use_side(s)
+	if s.has("quick_skin"):
+		for spot: Vector3 in QUICK_SKIN:
 			s.ellipsoid(
-				Vector3(x, s.y(top - 0.04 - absf(i - 1.5) * 0.04), 0),
-				Vector3(0.17, 0.08, 0.32),
-				plate if i % 2 == 0 else VolumeSculpt.mix(plate, s.dark, 0.3),
-				0.02,
-				VolumeSculpt.SHELL,
-				-0.3
+				side(s, spot.x, spot.y), Vector3(spot.z, spot.z * 0.7, spot.z * 0.6), fresh, 0.03
 			)
-	if s.has("rolling_shell"):
-		var band := VolumeSculpt.mix(s.dark, SLATE, 0.5)
-		s.use("")
+	s.use("back")
+	if s.has("spare_limbs"):
+		var root := Vector3(-0.1, s.y(top - 0.06), 0)
+		var tip := Vector3(0.22, s.y(top + 0.3), 0)
+		s.curve([root, Vector3(-0.02, s.y(top + 0.26), 0), tip], 0.07, 0.045, fresh, 0.05)
+		for toe: int in 3:
+			var reach := Vector3(0.08, 0.03 - toe * 0.04, (toe - 1) * 0.04)
+			s.cap(tip, tip + reach, 0.025, 0.015, s.dark, 0.01, VolumeSculpt.HORNY)
+	if s.has("endless_body"):
 		for i: int in 3:
-			if s.is_round:
-				var cy := s.centre_y
-				s.ellipsoid(
-					Vector3(-0.2 + i * 0.2, cy, 0),
-					Vector3(0.05, 0.5, 0.5),
-					band,
-					0.02,
-					VolumeSculpt.SHELL
-				)
-			else:
-				var at := Vector3(0.14 - i * 0.26, s.y(0.78), 0)
-				if s.stands:
-					at = Vector3(0.1, 1.0 + i * 0.22, 0)
-				s.ellipsoid(at, Vector3(0.05, 0.4, 0.4), band, 0.02, VolumeSculpt.SHELL)
-	if s.has("living_rock"):
-		_add_rock(s, top)
-	s.use("")
-	if s.has("ram_head"):
-		var bone := VolumeSculpt.mix(VolumeSculpt.HORN, s.dark, 0.25)
-		var size := s.head_scale
-		s.ellipsoid(
-			s.on_head(0.18, 0.2), Vector3(0.2, 0.14, 0.27) * size, bone, 0.06, VolumeSculpt.HORNY
-		)
-		s.ellipsoid(
-			s.on_head(0.34, 0.12), Vector3(0.08, 0.12, 0.18) * size, bone, 0.04, VolumeSculpt.HORNY
-		)
-
-
-## Step 5 of Crust: the back has turned to boulders with moss on them, and the body sits
-## on a slab of the same rock.
-static func _add_rock(s: VolumeSculpt, top: float) -> void:
-	for stone: Vector4 in [
-		Vector4(0.24, 0.0, 0.1, 0.2),
-		Vector4(-0.02, 0.06, 0.16, 0.24),
-		Vector4(-0.3, 0.02, 0.12, 0.22),
-		Vector4(-0.5, -0.08, 0.2, 0.16),
-		Vector4(0.06, -0.1, 0.32, 0.15),
-	]:
-		var colour := STONE if stone.y > 0.0 else STONE_LIGHT
-		s.ball(
-			Vector3(stone.x, s.y(top + stone.y), stone.z), stone.w, colour, 0.04, VolumeSculpt.SHELL
-		)
-	for moss: Vector3 in [
-		Vector3(-0.04, 0.28, 0.1), Vector3(-0.3, 0.22, 0.06), Vector3(0.22, 0.18, 0.08)
-	]:
-		s.ball(Vector3(moss.x, s.y(top + moss.y), moss.z), 0.07, MOSS, 0.05)
-	s.use("")
-	var centre := (
-		Vector3(0, 0, 0) if s.is_round else Vector3(-0.06 if not s.is_coil else -0.5, 0, 0)
-	)
-	var width := 0.5 if s.is_round else (1.1 if s.is_coil else 0.7)
-	s.ellipsoid(
-		centre + Vector3(0, 0.08, 0), Vector3(width, 0.1, 0.44), STONE, 0.04, VolumeSculpt.SHELL
-	)
-
-
-static func _add_tremor(s: VolumeSculpt) -> void:
-	var feet := _feet(s)
-	if s.has("listening_feet"):
-		for i: int in mini(feet.size(), 2):
-			var foot := feet[i]
-			s.ellipsoid(foot + Vector3(0.02, -0.02, 0), Vector3(0.15, 0.04, 0.13), SOLE, 0.04)
-			for j: int in 6:
-				var t := PI * (j + 0.5) / 6.0
-				var at := Vector3(foot.x + cos(t) * 0.26, GROUND, foot.z + sin(t) * 0.1)
-				s.ball(at, 0.022, VolumeSculpt.mix(s.dark, SOLE, 0.4), 0.01)
-	if s.has("ground_map"):
-		var centre := Vector3(0.0 if s.is_round else -0.06, GROUND, 0)
-		for ring: int in 3:
-			var reach := 0.5 + ring * 0.18
-			for j: int in 9:
-				var t := PI * j / 8.0
-				var at := centre + Vector3(cos(t) * reach, 0, sin(t) * reach * 0.6)
-				s.ball(
-					at,
-					0.026 - ring * 0.004,
-					VolumeSculpt.mix(s.dark, VolumeSculpt.ACCENT, 0.5),
-					0.01
-				)
-	s.use("belly")
-	if s.has("drum_belly"):
-		var at := Vector3(-0.06, s.y(0.56), 0.36)
-		s.ellipsoid(
-			at,
-			Vector3(0.24, 0.17, 0.05),
-			VolumeSculpt.mix(s.belly, VolumeSculpt.HORN, 0.5),
-			0.03,
-			VolumeSculpt.MEMBRANE
-		)
-		for j: int in 8:
-			var t := TAU * j / 8.0
-			s.ball(at + Vector3(cos(t) * 0.24, sin(t) * 0.17, 0.0), 0.03, s.dark, 0.02)
-	s.use("low")
-	if s.has("step_reader"):
-		for i: int in 6:
-			var x := 0.3 - i * 0.14
-			var z := 0.2 + (i % 2) * 0.08
-			s.cap(
-				Vector3(x, s.y(0.42), z),
-				Vector3(x + 0.04, GROUND, z + 0.08),
-				0.018,
-				0.008,
-				s.dark,
+			s.ellipsoid(
+				Vector3(0.28 - i * 0.3, s.y(0.83), 0),
+				Vector3(0.045, 0.4, 0.4),
+				VolumeSculpt.mix(s.skin, REGROW, 0.9),
 				0.01
 			)
-	if s.has("land_feeler"):
-		var root := VolumeSculpt.mix(s.dark, VolumeSculpt.WOOD, 0.4)
 		for i: int in 4:
-			var x := 0.2 - i * 0.2
-			var out := 0.5 + i * 0.12
-			var reach := Vector3(x + (0.55 if i < 2 else -0.55), GROUND, 0.3 + out * 0.4)
-			s.curve(
-				[Vector3(x, s.y(0.44), 0.2), Vector3(x, GROUND + 0.06, 0.3), reach],
-				0.04,
-				0.012,
-				root,
-				0.04
-			)
-			s.ball(reach, 0.04, VolumeSculpt.HORN, 0.02)
-	s.use("")
-
-
-static func _add_scent(s: VolumeSculpt) -> void:
-	if s.has("wide_nostrils"):
-		var flare := VolumeSculpt.mix(s.skin, s.dark, 0.3)
-		s.ellipsoid(
-			s.on_head(0.36, 0.02, 0.08), Vector3(0.08, 0.07, 0.07) * s.head_scale, flare, 0.04
-		)
-		s.ball(s.on_head(0.42, 0.02, 0.09), 0.03 * s.head_scale, VolumeSculpt.INK, 0.01)
-	if s.has("forked_tongue"):
-		var tip := s.on_head(0.52, -0.2)
-		s.cap(s.on_head(0.3, -0.12), tip, 0.03, 0.022, TONGUE, 0.03)
-		s.cap(tip, s.on_head(0.64, -0.16, 0.07), 0.02, 0.008, TONGUE, 0.02)
-	if s.has("weather_nose"):
-		var stalk := VolumeSculpt.mix(s.skin, s.belly, 0.4)
-		var crown := s.on_head(0.36, 0.86)
-		s.curve([s.on_head(0.34, 0.04), s.on_head(0.56, 0.4), crown], 0.07, 0.04, stalk, 0.06)
-		for lobe: Vector3 in [
-			Vector3(0.1, 0.08, 0.0), Vector3(-0.06, 0.06, 0.1), Vector3(0.02, 0.16, 0.06)
-		]:
-			s.ellipsoid(
-				crown + lobe * s.head_scale,
-				Vector3(0.11, 0.05, 0.08) * s.head_scale,
-				VolumeSculpt.mix(SKY_SKIN, s.belly, 0.3),
-				0.03,
-				VolumeSculpt.MEMBRANE
-			)
+			s.ball(Vector3(0.32 - i * 0.24, s.y(top + 0.02), 0), 0.055, fresh, 0.03)
 	s.use("tail")
-	if s.has("scent_trail"):
-		s.ellipsoid(
-			Vector3(-0.48, s.y(0.84), 0.26), Vector3(0.09, 0.07, 0.06), VolumeSculpt.ACCENT, 0.04
-		)
-		for i: int in 4:
-			var at := Vector3(-0.72 - i * 0.18, s.y(0.6 - i * 0.08), 0.18 + i * 0.03)
-			s.ball(at, 0.07 - i * 0.012, SCENT, 0.03, VolumeSculpt.MEMBRANE)
-	s.use("back")
-	if s.has("scent_mask"):
-		var fringe := VolumeSculpt.mix(s.skin, s.dark, 0.4)
-		for i: int in 7:
-			var x := 0.32 - i * 0.13
-			var z := 0.3 + (i % 2) * 0.03
-			s.cap(
-				Vector3(x, s.y(1.02), z),
-				Vector3(x - 0.04, s.y(0.5), z + 0.06),
-				0.05,
-				0.025,
-				fringe,
-				0.04
-			)
+	if s.has("lost_tail"):
+		s.ellipsoid(Vector3(-0.66, s.y(0.86), 0), Vector3(0.03, 0.15, 0.15), SCAR, 0.01)
 	s.use("")
+	if s.has("lost_tail"):
+		var end := VolumeTrunk.tail_end(s)
+		s.cap(end + Vector3(0.24, -0.14, 0), end, 0.085, 0.06, fresh, 0.03)
+		s.ball(end + Vector3(-0.05, 0.03, 0), 0.06, REGROW, 0.03)
+	if s.has("twin_heads"):
+		_add_second_head(s)
 
 
-## Breath is Metabolism, so only its highest step shows in full, and each step on its own
-## must be clear.
-static func _add_breath(s: VolumeSculpt, top: float) -> void:
-	var chest := _chest(s)
-	var size := 0.8 if s.is_round or s.stands else 1.0
-	if s.has("big_lungs"):
-		s.ellipsoid(chest, Vector3(0.36, 0.4, 0.4) * size, s.skin, 0.16)
-		for i: int in 3:
-			var at := chest + Vector3(-0.12 + i * 0.12, 0, 0) * size
-			s.ellipsoid(
-				at, Vector3(0.026, 0.41, 0.42) * size, VolumeSculpt.mix(s.skin, s.dark, 0.7), 0.02
-			)
-	if s.has("air_sacs"):
-		var sac := VolumeSculpt.mix(SKY_SKIN, s.belly, 0.3)
-		s.ball(s.on_head(-0.05, -0.36, 0.12), 0.16 * s.head_scale, sac, 0.06, VolumeSculpt.MEMBRANE)
-		s.ball(
-			chest + Vector3(-0.22, 0.04, 0.3) * size, 0.15 * size, sac, 0.06, VolumeSculpt.MEMBRANE
-		)
-		s.ball(
-			chest + Vector3(-0.48, -0.02, 0.28) * size,
-			0.13 * size,
-			sac,
-			0.06,
-			VolumeSculpt.MEMBRANE
-		)
-	if s.has("breathing_skin"):
-		var flap := VolumeSculpt.mix(s.skin, SOLE, 0.5)
-		for i: int in 4:
-			for j: int in 3:
-				var at := chest + Vector3(-0.12 - i * 0.16, 0.14 - j * 0.14, 0.34) * size
-				s.triangle(
+## A smaller head on its own neck, behind and above the first one.
+static func _add_second_head(s: VolumeSculpt) -> void:
+	var k := s.head_scale
+	var second := s.on_head(-0.36, 0.42)
+	s.cap(s.on_head(-0.16, 0.08), second, 0.12 * k, 0.1 * k, s.skin, 0.08)
+	s.ball(second, 0.18 * k, s.skin, 0.06)
+	s.ball(second + Vector3(0.13, 0.04, 0.09) * k, 0.03 * k, VolumeSculpt.INK, 0.005)
+	s.cap(
+		second + Vector3(0.12, -0.08, 0) * k,
+		second + Vector3(0.18, -0.05, 0) * k,
+		0.016 * k,
+		0.012 * k,
+		VolumeSculpt.INK,
+		0.004,
+		VolumeSculpt.HORNY
+	)
+
+
+static func _add_glow(s: VolumeSculpt) -> void:
+	var lit := VolumeSculpt.GLOWING
+	_use_side(s)
+	if s.has("glow_spots"):
+		for spot: Vector2 in GLOW_SPOTS:
+			s.ball(side(s, spot.x, spot.y), 0.04, GLOW_COOL, 0.01, lit)
+	if s.has("light_speech"):
+		for row: int in 3:
+			for i: int in 6:
+				var at := side(s, 0.85 - i * 0.32, 0.75 - row * 0.5)
+				s.ellipsoid(
 					at,
-					at + Vector3(-0.1, 0.03, 0.04) * size,
-					at + Vector3(-0.06, -0.06, 0.05) * size,
-					0.01,
-					flap
+					Vector3(0.06, 0.02, 0.02),
+					[GLOW_COOL, GLOW_PINK, GLOW_WARM][row],
+					0.008,
+					lit
 				)
-	if s.has("air_garden"):
-		s.use("back")
-		for i: int in 5:
-			var x := 0.28 - i * 0.18
-			var tip := Vector3(x - 0.08, s.y(top + 0.42 - absf(i - 2) * 0.08), 0.06 * (i % 2))
-			s.curve(
-				[Vector3(x, s.y(top - 0.04), 0), Vector3(x + 0.04, s.y(top + 0.2), 0), tip],
-				0.03,
-				0.012,
-				FROND,
-				0.03
-			)
-			s.ball(
-				tip + Vector3(0, 0.06, 0),
-				0.05,
-				VolumeSculpt.mix(SKY_SKIN, VolumeSculpt.WHITE, 0.4),
-				0.02,
-				VolumeSculpt.MEMBRANE
-			)
-		s.use("")
-	if s.has("breathless"):
-		var glass := VolumeSculpt.mix(s.skin, GLASS, 0.6)
-		s.ellipsoid(chest, Vector3(0.4, 0.43, 0.43) * size, glass, 0.06, VolumeSculpt.SHELL)
-		for i: int in 2:
-			var at := chest + Vector3(-0.1 + i * 0.2, 0, 0) * size
-			s.ellipsoid(at, Vector3(0.02, 0.44, 0.44) * size, s.dark, 0.01, VolumeSculpt.SHELL)
+	s.use("")
+	var k := s.head_scale
+	if s.has("lure_lamp"):
+		var bulb := s.on_head(0.36, 0.5)
+		s.curve(
+			[s.on_head(0.0, 0.2), s.on_head(0.08, 0.55), bulb], 0.022 * k, 0.014 * k, s.dark, 0.02
+		)
+		s.ball(bulb, 0.065 * k, GLOW_WARM, 0.01, lit)
+	if s.has("light_beam"):
+		var lamp := s.on_head(0.28, 0.2)
+		s.ball(lamp - Vector3(0.04, 0, 0) * k, 0.1 * k, s.dark, 0.02)
 		s.ellipsoid(
-			s.on_head(0.4 if s.is_round else 0.32, -0.1),
-			Vector3(0.08, 0.1, 0.16) * s.head_scale,
-			VolumeSculpt.mix(GLASS, s.dark, 0.3),
-			0.03,
+			lamp + Vector3(0.04, 0, 0) * k, Vector3(0.04, 0.085, 0.085) * k, SUN, 0.005, lit
+		)
+	if s.has("flash_burst"):
+		for i: int in 5:
+			var turn := -0.9 + i * 0.45
+			var at := s.on_head(-0.22 + cos(turn) * 0.02, sin(turn) * 0.24, 0.12)
+			s.ellipsoid(at, Vector3(0.035, 0.14, 0.08) * k, GLOW_PINK, 0.01, lit, turn)
+
+
+static func _add_prism(s: VolumeSculpt, top: float) -> void:
+	var eyes := VolumeSenses.eye_places(s)
+	var r := VolumeSenses.eye_radius(s)
+	for eye: Array in eyes:
+		var c: Vector3 = eye[0]
+		var d: Vector3 = eye[1]
+		if s.has("shaded_eyes"):
+			var brow := c + d * r * 0.5 + Vector3(0, r * 0.95, 0)
+			s.cap(brow - d * r * 0.6, brow + d * r * 0.9, r * 0.6, r * 0.45, SHADE, 0.01)
+		if s.has("prism_eyes"):
+			for i: int in 3:
+				var at := c + d * r * 1.15 + Vector3(0, (i - 1) * r * 0.6, 0)
+				s.ball(at, r * 0.26, RAINBOW[i * 2], 0.002, VolumeSculpt.GLOWING)
+	var k := s.head_scale
+	if s.has("bent_sight"):
+		var base := s.on_head(-0.02, 0.24)
+		s.triangle(
+			base + Vector3(-0.08, 0, 0) * k,
+			base + Vector3(0.08, 0, 0) * k,
+			base + Vector3(0.02, 0.24, 0) * k,
+			0.04 * k,
+			CRYSTAL,
+			0.01,
 			VolumeSculpt.SHELL
 		)
-
-
-## Where the feet stand on each plan, from VolumeLimbs.
-static func _feet(s: VolumeSculpt) -> Array[Vector3]:
-	var feet: Array[Vector3] = []
-	if s.is_round:
-		for t: float in VolumeLimbs.ROUND_LEGS:
-			var out := Vector3(cos(t), 0, sin(t))
-			feet.append(
-				out * 0.55 + Vector3(0, 0.3, 0) if s.is_bell else out * 1.02 + Vector3(0, 0.08, 0)
+	_use_side(s)
+	if s.has("mirror_eyes"):
+		for i: int in 5:
+			var at := side(s, 0.7 - i * 0.34, 0.3 - (i % 2) * 0.35)
+			s.ellipsoid(at, Vector3(0.06, 0.06, 0.02), MIRROR, 0.005, VolumeSculpt.METAL)
+	s.use("back")
+	if s.has("light_weaver"):
+		for i: int in 5:
+			var x := 0.36 - i * 0.2
+			var h := top - 0.04
+			s.triangle(
+				Vector3(x - 0.08, s.y(h), 0),
+				Vector3(x + 0.08, s.y(h), 0),
+				Vector3(x - 0.02, s.y(h + 0.28 - absf(i - 2) * 0.05), 0),
+				0.035,
+				RAINBOW[i],
+				0.01,
+				VolumeSculpt.GLOWING
 			)
-	elif s.is_coil:
-		var xs: Array = VolumeLimbs.RISEN_COIL_LEGS if s.rise > 0 else VolumeLimbs.COIL_LEGS
-		for x: float in xs:
-			feet.append(Vector3(x + 0.05, 0.07, 0.37))
-	elif s.stands:
-		if s.rise > 1:
-			feet.append(Vector3(0.08, 0.06, 0.21))
-		else:
-			feet.append(Vector3(-0.33, 0.06, 0.29))
-			feet.append(Vector3(0.66, 0.09, 0.42))
-	else:
-		for leg: Vector2 in VolumeLimbs.WALKER_LEGS:
-			feet.append(Vector3(leg.y, 0.09, 0.27))
-	return feet
+	s.use("")
 
 
-## The middle of the chest on each plan, where Breath swells the body.
-static func _chest(s: VolumeSculpt) -> Vector3:
-	if s.is_round:
-		return Vector3(0.12, s.centre_y - 0.1, 0.26)
-	if s.stands:
-		return Vector3(0.14, 1.45, 0) if s.rise > 1 else Vector3(0.4, 1.05, 0)
-	if s.is_coil:
-		return Vector3(0.3, s.y(0.75), 0)
-	return Vector3(0.2, s.y(0.8), 0)
+## Only the highest Metabolism step shows in full, so each step draws all of its look.
+static func _add_rot(s: VolumeSculpt, top: float) -> void:
+	if s.has("rot_gut"):
+		_use_side(s)
+		var gut := side(s, -0.05, -0.35)
+		s.ellipsoid(gut, Vector3(0.28, 0.17, 0.1), ROT, 0.06)
+		for i: int in 4:
+			var bubble := gut + Vector3(-0.15 + i * 0.1, (i % 2) * 0.06 - 0.02, 0.08)
+			s.ball(bubble, 0.04, MOULD, 0.01)
+	if s.has("mould_skin") or s.has("fungus_garden"):
+		_use_side(s)
+		for i: int in 8:
+			var at := side(s, 0.75 - i * 0.2, 0.6 - (i % 3) * 0.45)
+			s.ball(at, 0.05 + (i % 2) * 0.02, MOULD, 0.05)
+	s.use("back")
+	if s.has("spore_cloud"):
+		for i: int in 3:
+			var x := 0.2 - i * 0.26
+			var head := Vector3(x, s.y(top + 0.16 + (i % 2) * 0.06), 0)
+			s.cap(Vector3(x, s.y(top - 0.05), 0), head, 0.03, 0.025, ROT, 0.02)
+			s.ball(head, 0.08, SPORE, 0.03)
+			s.ball(head + Vector3(0.05, 0.16, 0), 0.025, SPORE, 0.01)
+	if s.has("fungus_garden"):
+		for cap: Vector3 in MUSHROOMS:
+			var foot := Vector3(cap.x, s.y(top - 0.04), 0)
+			var under := foot + Vector3(0, cap.y, 0)
+			s.cap(foot, under, 0.05, 0.04, ROOT, 0.02)
+			s.dome(under, Vector3(cap.z, cap.z * 0.8, cap.z), under.y, MUSHROOM, 0.01)
+			s.ball(under + Vector3(0.02, cap.z * 0.6, cap.z * 0.5), 0.02, ROOT, 0.004)
+	s.use("belly")
+	if s.has("root_threads"):
+		for i: int in 4:
+			var x := 0.18 - i * 0.14
+			s.curve(
+				[
+					Vector3(x, s.y(0.5), 0.16),
+					Vector3(x + 0.05, s.y(0.3), 0.22),
+					Vector3(x - 0.03, s.y(0.12), 0.26)
+				],
+				0.026,
+				0.012,
+				ROOT,
+				0.01
+			)
+	s.use("")
+
+
+static func _add_ray_eater(s: VolumeSculpt, top: float) -> void:
+	var lit := VolumeSculpt.GLOWING
+	if s.has("ray_skin"):
+		_use_side(s)
+		for i: int in 9:
+			var at := side(s, 0.8 - (i % 5) * 0.38, 0.55 if i < 5 else -0.05)
+			s.ellipsoid(at, Vector3(0.07, 0.05, 0.03), RAY_SCALE, 0.02, VolumeSculpt.SHELL)
+			s.ball(at + Vector3(0, 0.01, 0.025), 0.015, RAY_GLOW, 0.004, lit)
+	s.use("back")
+	if s.has("dark_coat") or s.has("inner_sun"):
+		s.ellipsoid(Vector3(-0.08, s.y(top - 0.12), 0), Vector3(0.62, 0.2, 0.34), DARK_COAT, 0.1)
+	if s.has("ray_sacs"):
+		for i: int in 3:
+			var at := Vector3(0.22 - i * 0.28, s.y(top + 0.02), 0)
+			s.ball(at, 0.1, VolumeSculpt.mix(RAY_GLOW, s.skin, 0.4), 0.04, VolumeSculpt.MEMBRANE)
+			s.ball(at, 0.045, RAY_GLOW, 0.01, lit)
+	_use_side(s)
+	if s.has("burning_touch"):
+		for i: int in 4:
+			var at := side(s, 0.9 - i * 0.12, -0.45 + i * 0.22)
+			s.ball(at, 0.075 - i * 0.01, EMBER, 0.01, lit)
+	if s.has("inner_sun"):
+		var core := side(s, 0.05, 0.0)
+		s.ball(core, 0.15, SUN, 0.03, lit)
+		for i: int in 8:
+			var turn := i * TAU / 8.0
+			var at := core + Vector3(cos(turn), sin(turn), 0) * 0.21
+			s.ball(at, 0.035, EMBER, 0.01, lit)
+	s.use("")

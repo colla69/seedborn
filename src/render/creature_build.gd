@@ -2,7 +2,8 @@
 ## CreatureVolume draws, for every trait the creature holds on any of the four body plans.
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
 ## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
-## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd. Before
+## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd and
+## volume_gravity_air_paths.gd. Before
 ## any Body trait the creature is still the drop.
 ##
 ##   var look := {"plan": "walker", "traits": ["strong_legs", "big_eyes"],
@@ -16,8 +17,9 @@ const VolumeTrunk := preload("res://src/render/volume_trunk.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSenses := preload("res://src/render/volume_senses.gd")
 const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
-const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
+const VolumeGravityAirPaths := preload("res://src/render/volume_gravity_air_paths.gd")
+const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
@@ -208,7 +210,8 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeLimbs.add_back(s, top)
 	VolumeMetabolism.add_metabolism(s, top)
 	VolumeSenses.add_senses(s)
-	VolumePlanetPaths.add_planet_paths(s, top)
+	VolumePlanetPaths.add_paths(s, top)
+	VolumeGravityAirPaths.add_paths(s, top)
 	_set_features(s)
 
 
@@ -291,7 +294,7 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 			if _holds(s, id):
 				shift = maxf(shift, REACH_FORWARD[id])
 		cx += shift
-	var room := VolumePlanetPaths.camera_room(s)
+	var room := VolumeGravityAirPaths.camera_room(s)
 	return Vector3(cx, cy + room.y, zoom + room.x)
 
 

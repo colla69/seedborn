@@ -43,11 +43,10 @@ var _steps: Array[Dictionary] = []
 var _seed_look: Dictionary = {}
 var _paint: Dictionary = {}
 var _step := 0
-var _plan: String = CreatureForm.PLANS[0]
-## The trait ids still to draw one after another, from draw_in_turn().
+## Trait ids still to draw after the current one, and the ids drawn so far.
 var _queue: Array[String] = []
-## The trait ids drawn so far, in order, for a browser test.
 var _drawn_ids: Array[String] = []
+var _plan: String = CreatureForm.PLANS[0]
 var _choice: OptionButton
 var _plan_buttons: Dictionary = {}
 var _picture: TextureRect
@@ -123,18 +122,13 @@ func times() -> Dictionary:
 	return _times.duplicate()
 
 
-## Draws the steps of these trait ids one after another, each on the next body plan, such
-## as step 5 of each path for a browser test. An unknown id is left out.
-func draw_in_turn(ids: Array[String]) -> void:
-	for id: String in ids:
-		if _index_of(id) != -1:
-			_queue.append(id)
-	if not _running:
-		_choose_queued()
+## Draws the steps of these trait ids one after another, after the current drawing.
+func queue_steps(ids: Array[String]) -> void:
+	_queue = ids.duplicate()
 
 
-## The trait ids drawn so far, in order.
-func drawn_ids() -> Array[String]:
+## The trait ids of the steps drawn so far, in order.
+func drawn_steps() -> Array[String]:
 	return _drawn_ids.duplicate()
 
 
@@ -183,8 +177,9 @@ func _ready() -> void:
 	rows.add_child(_time)
 	resized.connect(_fit_picture)
 	FullScreenSheet.fade_in(self)
+	if _queue.is_empty():
+		queue_steps(WebTestHook.requested_creature_steps())
 	choose(0, _plan)
-	draw_in_turn(WebTestHook.requested_creature_steps())
 
 
 func _trait_choice() -> OptionButton:
@@ -232,23 +227,6 @@ func _redraw() -> void:
 	_running = false
 	if _closing:
 		queue_free()
-	elif not cannot_draw():
-		_choose_queued()
-
-
-func _choose_queued() -> void:
-	if _queue.is_empty():
-		return
-	var id: String = _queue.pop_front()
-	var plans := CreatureForm.PLANS
-	choose(_index_of(id), plans[_drawn_ids.size() % plans.size()])
-
-
-func _index_of(id: String) -> int:
-	for i: int in _steps.size():
-		if _steps[i]["id"] == id:
-			return i
-	return -1
 
 
 func _draw_chosen() -> void:
@@ -275,8 +253,27 @@ func _draw_chosen() -> void:
 			return
 		_picture.texture = picture
 		_times[drawn[1]] = ms
-		_drawn_ids.append(_steps[drawn[0]]["id"])
 		_time.text = "%s on %s: %d ms" % [_steps[drawn[0]]["name"], drawn[1], roundi(ms)]
+		_drawn_ids.append(_steps[drawn[0]]["id"])
+		_take_from_queue()
+
+
+## Makes the next known id of the queue the chosen step.
+func _take_from_queue() -> void:
+	while not _queue.is_empty():
+		var index := index_of(_queue.pop_front())
+		if index >= 0:
+			_step = index
+			_choice.select(index)
+			return
+
+
+## The index of the step of the trait id, or -1.
+func index_of(id: String) -> int:
+	for index: int in _steps.size():
+		if _steps[index]["id"] == id:
+			return index
+	return -1
 
 
 func _show_cannot_draw() -> void:

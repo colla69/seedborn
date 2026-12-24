@@ -12,7 +12,9 @@ const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
-const SEED := 5
+## A seed whose deal of paths opens every closed land with some trait. The deal decides
+## it, so a new path in data/three_trees.json can need another seed.
+const SEED := 6
 const HARSH_SEEDS := 20
 const RICH := 10000
 const SIZE := 5000
