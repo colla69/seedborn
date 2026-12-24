@@ -21,8 +21,9 @@ const RICH := 10000
 const SIZE := 5000
 
 ## An id as the data files write it, such as "tool_hands".
-static var ID := RegEx.create_from_string("\\b[a-z]+_[a-z_]+\\b")
-static var MARKUP := RegEx.create_from_string("\\[[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
+static var id_pattern := RegEx.create_from_string("\\b[a-z]+_[a-z_]+\\b")
+## The markup of an icon, with its path, or of a hint.
+static var markup := RegEx.create_from_string("\\[[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
 
 
 func test_remedies_try_the_steps_and_answers_of_the_three_trees_and_put_them_back() -> void:
@@ -260,9 +261,9 @@ func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> 
 				texts.append(EndInfo.missed_text(game, remedy))
 		for shown: String in texts:
 			# The markup of the icons is not read.
-			var text := MARKUP.sub(shown, "", true)
+			var text := markup.sub(shown, "", true)
 			var label := "seed %d: %s" % [world_seed, text.replace("\n", " / ")]
-			var found := ID.search(text)
+			var found := id_pattern.search(text)
 			assert_true(
 				found == null, "shows %s: %s" % [found.get_string() if found else "", label]
 			)
