@@ -5,13 +5,13 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
+const RivalTrees := preload("res://src/game/rival_trees.gd")
 
 
 ## Such as "Rival: the Velkari, fit 66%. Seed of Life, Fin Tail".
 static func text(game: GameState, rival: int, region_id: int) -> String:
-	var names: Array[String] = []
-	for entry: Dictionary in game.rival_traits(rival):
-		names.append(entry["name"])
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	var names := RivalTrees.trait_names(game, rival, biome)
 	return (
 		"Rival: the %s, fit %d%%. %s"
 		% [game.rivals[rival]["name"], game.rival_fit(rival, region_id), ", ".join(names)]

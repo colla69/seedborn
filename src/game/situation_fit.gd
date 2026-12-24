@@ -52,23 +52,29 @@ static func events_hitting(game: RefCounted, region_id: int) -> int:
 
 ## The percent the events that hit the region take off each generation's growth:
 ## EVENT_BIRTH_CUT_PERCENT each, added, at most 100. group is Bond.group_stats() of the
-## species' group there: the answers of the group scale each event's cut by its harm.
-static func birth_cut(game: RefCounted, region_id: int, group := {}) -> int:
+## group there: the answers of the group scale each event's cut by its harm. trees is the
+## ThreeTreeGame the group belongs to, the species' when it is null.
+static func birth_cut(
+	game: RefCounted, region_id: int, group := {}, trees: RefCounted = null
+) -> int:
 	if group.is_empty():
 		return mini(events_hitting(game, region_id) * game.EVENT_BIRTH_CUT_PERCENT, 100)
-	return mini(floori(events_weight(game, region_id, group) * game.EVENT_BIRTH_CUT_PERCENT), 100)
+	var weight := events_weight(game, region_id, group, trees)
+	return mini(floori(weight * game.EVENT_BIRTH_CUT_PERCENT), 100)
 
 
 ## events_hitting(), each event counted by the share of its harm that reaches the group
 ## in the region, from 0 to 1. Without a group, each counts whole.
-static func events_weight(game: RefCounted, region_id: int, group: Dictionary) -> float:
+static func events_weight(
+	game: RefCounted, region_id: int, group: Dictionary, trees: RefCounted = null
+) -> float:
 	if group.is_empty():
 		return events_hitting(game, region_id)
 	var weight := 0.0
 	for event: Dictionary in game.active_at(game.turn):
 		if event["regions"].has(region_id):
 			var danger: String = ThreeTrees.danger_of_event(event["event_id"])
-			weight += game.three.harm(game, region_id, danger) / 100.0
+			weight += _trees_of(game, trees).harm(game, region_id, danger) / 100.0
 	return weight
 
 
@@ -77,7 +83,12 @@ static func events_weight(game: RefCounted, region_id: int, group: Dictionary) -
 ## a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit. With a group, as in
 ## birth_cut(), its answers to Hunters scale it by their harm.
 static func eaten(
-	game: RefCounted, region_id: int, ids: Array, stats: Dictionary, group := {}
+	game: RefCounted,
+	region_id: int,
+	ids: Array,
+	stats: Dictionary,
+	group := {},
+	trees: RefCounted = null
 ) -> int:
 	if not game.predators.has(region_id):
 		return 0
@@ -87,8 +98,13 @@ static func eaten(
 	var fit := of(game, _entries(game, ids), stats, StatScore.PREDATOR, region_id)
 	var eats := softened(mini(share, game.PREDATOR_MAX_SHARE), fit)
 	if not group.is_empty():
-		eats *= game.three.harm(game, region_id, HUNTERS) / 100.0
+		eats *= _trees_of(game, trees).harm(game, region_id, HUNTERS) / 100.0
 	return floori(eats)
+
+
+## The ThreeTreeGame whose group answers the dangers: trees, or the species' when null.
+static func _trees_of(game: RefCounted, trees: RefCounted) -> RefCounted:
+	return game.three if trees == null else trees
 
 
 ## The tree entries of trait ids, leaving out those reshaped away or not in this game's

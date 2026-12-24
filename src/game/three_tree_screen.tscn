@@ -1,0 +1,230 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/three_tree_screen.gd" id="1_tree"]
+[ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/game/three_tree_card.gd" id="3_card"]
+[ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="3_top_bar"]
+[ext_resource type="Script" path="res://src/ui/close_button.gd" id="5_close"]
+[ext_resource type="Texture2D" path="res://assets/icons/kind_body.svg" id="6_body"]
+[ext_resource type="Texture2D" path="res://assets/icons/kind_sense.svg" id="7_sense"]
+[ext_resource type="Texture2D" path="res://assets/icons/kind_metabolism.svg" id="8_metabolism"]
+[ext_resource type="Texture2D" path="res://assets/icons/kind_origin.svg" id="9_origin"]
+
+[node name="ThreeTreeScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_tree")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 32
+
+[node name="Column" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" parent="Margin/Column" instance=ExtResource("3_top_bar")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Margin/Column/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_close")
+
+[node name="CreatureBox" type="Control" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="GroupRow" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PrevGroupButton" type="Button" parent="Margin/Column/GroupRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = "<"
+
+[node name="GroupLabels" type="VBoxContainer" parent="Margin/Column/GroupRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="LandLabel" type="Label" parent="Margin/Column/GroupRow/GroupLabels"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="DangerLabel" type="Label" parent="Margin/Column/GroupRow/GroupLabels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="NextGroupButton" type="Button" parent="Margin/Column/GroupRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = ">"
+
+[node name="TreeArea" type="Control" parent="Margin/Column"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Tabs" type="HBoxContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BodyTab" type="Button" parent="Margin/Column/Tabs"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Body"
+icon = ExtResource("6_body")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+clip_text = true
+metadata/tab = "body"
+
+[node name="SensesTab" type="Button" parent="Margin/Column/Tabs"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Senses"
+icon = ExtResource("7_sense")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+clip_text = true
+metadata/tab = "senses"
+
+[node name="MetabolismTab" type="Button" parent="Margin/Column/Tabs"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Metabolism"
+icon = ExtResource("8_metabolism")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+clip_text = true
+metadata/tab = "metabolism"
+
+[node name="SparkTab" type="Button" parent="Margin/Column/Tabs"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Spark"
+icon = ExtResource("9_origin")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+clip_text = true
+metadata/tab = "spark"
+
+[node name="Sheet" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="SheetMargin" type="MarginContainer" parent="Sheet"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 32
+
+[node name="SheetColumn" type="VBoxContainer" parent="Sheet/SheetMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+script = ExtResource("3_card")
+
+[node name="TitleRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetColumn"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Gem" type="Control" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KindIcon" type="TextureRect" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CloseButton" type="Button" parent="Sheet/SheetMargin/SheetColumn/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+script = ExtResource("5_close")
+
+[node name="Title" type="Label" parent="Sheet/SheetMargin/SheetColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DetailsScroll" type="ScrollContainer" parent="Sheet/SheetMargin/SheetColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Sheet/SheetMargin/SheetColumn/DetailsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="UnlockButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Evolve"
+
+[node name="ShedButton" type="Button" parent="Sheet/SheetMargin/SheetColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Shed"
+autowrap_mode = 3
