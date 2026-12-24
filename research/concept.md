@@ -961,9 +961,12 @@ they do not make a species at home there.
 ### The traits
 
 Each trait raises one stat most, raises a second a little and lowers a third. Higher steps
-change more. The first numbers are step + 1, 1 and step + 1. An answer raises its stat by 2
-per level and lowers nothing. All numbers are first guesses: the game is simulated over many
-seeds before they are settled. Below, "raises" and "lowers" name the stats.
+change more. A trait raises its first stat by step + 1, its second by 1, and lowers the third
+by its step. An answer raises its stat by 2 per level and lowers nothing. These numbers were
+settled on 24 Dec 2026 with `tools/three_tree_balance.gd`, over seeds 1–60 and 200 turns:
+lowering by step + 1 killed half the games before turn 100. Seven traits that lowered Stealth
+now lower Senses or Cunning, Hunter Gut lowers Cunning in place of Fertility, and Bark Hide
+raises Stealth most and Toughness a little. Below, "raises" and "lowers" name the stats.
 
 **Body**
 
@@ -1014,7 +1017,7 @@ seeds before they are settled. Below, "raises" and "lowers" name the stats.
 | Sun | 3 | Sun Sail | Catches more light | Fertility, Senses / Speed | eats light |
 | Sun | 4 | Light Store | Keeps light for the night | Hardiness, Fertility / Speed | eats light, lives on little |
 | Sun | 5 | Star Blood | Burns like a small sun | Hardiness, Strength / Stealth | eats light, stays warm, stands heat |
-| Hunter | 1 | Hunter Gut | Lives on meat | Strength, Speed / Fertility | – |
+| Hunter | 1 | Hunter Gut | Lives on meat | Strength, Speed / Cunning | – |
 | Hunter | 2 | Big Jaws | Takes bigger prey | Strength, Fertility / Hardiness | – |
 | Hunter | 3 | Blood Rush | Runs on fury | Speed, Strength / Hardiness | stays warm |
 | Hunter | 4 | Glow Veins | Heals at night | Hardiness, Toughness / Stealth | stays warm |
@@ -1071,12 +1074,12 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Drifter | 4 | Cloud Body | Looks like a cloud | Stealth, Hardiness / Strength | fly a few hexes |
 | Drifter | 5 | Living Island | Carries its young on its back | Fertility, Toughness / Speed | fly a few hexes |
 | Crust | 1 | Low Legs | Stands firm on short legs | Toughness, Strength / Speed | walk, climb |
-| Crust | 2 | Thick Plates | Shrugs off bites | Toughness, Hardiness / Stealth | – |
+| Crust | 2 | Thick Plates | Shrugs off bites | Toughness, Hardiness / Senses | – |
 | Crust | 3 | Ram Head | Breaks what is in its way | Strength, Toughness / Senses | – |
 | Crust | 4 | Rolling Shell | Rolls down on its enemies | Speed, Toughness / Cunning | – |
 | Crust | 5 | Living Rock | Nothing can move it | Toughness, Stealth / Fertility | stands heat |
 | Regrower | 1 | Quick Skin | Its wounds close fast | Toughness, Speed / Senses | walk, climb |
-| Regrower | 2 | Spare Limbs | Has one leg too many | Speed, Strength / Stealth | – |
+| Regrower | 2 | Spare Limbs | Has one leg too many | Speed, Strength / Cunning | – |
 | Regrower | 3 | Lost Tail | Leaves its tail to the hunter | Stealth, Speed / Strength | – |
 | Regrower | 4 | Twin Heads | One sleeps, one watches | Cunning, Senses / Speed | – |
 | Regrower | 5 | Endless Body | Grows back from one piece | Toughness, Fertility / Cunning | – |
@@ -1106,9 +1109,9 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Shards | 4 | Ringing Plates | Rings when danger is near | Senses, Toughness / Stealth | – |
 | Shards | 5 | Facet Body | Throws the light back | Toughness, Cunning / Fertility | stands heat |
 | Roots | 1 | Clinging Roots | Holds on to any slope | Toughness, Hardiness / Speed | walk, climb |
-| Roots | 2 | Bark Hide | Looks like an old stump | Toughness, Stealth / Speed | – |
+| Roots | 2 | Bark Hide | Looks like an old stump | Stealth, Toughness / Speed | – |
 | Roots | 3 | Branch Arms | Reaches high and far | Strength, Senses / Speed | – |
-| Roots | 4 | Seed Pods | Throws its young far away | Fertility, Speed / Stealth | – |
+| Roots | 4 | Seed Pods | Throws its young far away | Fertility, Speed / Senses | – |
 | Roots | 5 | Walking Tree | A forest that moves | Hardiness, Fertility / Speed | lives on little |
 | Weaver | 1 | Glass Threads | Climbs on its own thread | Speed, Cunning / Toughness | walk, climb |
 | Weaver | 2 | Trip Lines | Knows who touched them | Cunning, Senses / Strength | – |
@@ -1165,7 +1168,7 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 
 | Path | Step | Trait | What it does | Raises most, raises a little / lowers | Abilities |
 |---|---|---|---|---|---|
-| Breath | 1 | Big Lungs | Needs few breaths | Hardiness, Speed / Stealth | stands thin air |
+| Breath | 1 | Big Lungs | Needs few breaths | Hardiness, Speed / Cunning | stands thin air |
 | Breath | 2 | Air Sacs | Carries air along | Hardiness, Toughness / Strength | stands thin air |
 | Breath | 3 | Breathing Skin | Breathes all over | Speed, Hardiness / Toughness | stands thin air |
 | Breath | 4 | Air Garden | Grows its own air | Fertility, Hardiness / Strength | stands thin air |
@@ -1177,7 +1180,7 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Rot | 5 | Fungus Garden | Grows food on its back | Fertility, Toughness / Speed | lives on little |
 | Ray eater | 1 | Ray Skin | Feeds on the rays | Hardiness, Toughness / Fertility | eats light |
 | Ray eater | 2 | Dark Coat | Drinks in every ray | Hardiness, Stealth / Speed | eats light |
-| Ray eater | 3 | Ray Sacs | Saves rays for bad days | Hardiness, Fertility / Stealth | eats light, lives on little |
+| Ray eater | 3 | Ray Sacs | Saves rays for bad days | Hardiness, Fertility / Cunning | eats light, lives on little |
 | Ray eater | 4 | Burning Touch | Nobody holds it for long | Strength, Toughness / Fertility | eats light, stays warm |
 | Ray eater | 5 | Inner Sun | Glows with all it has eaten | Strength, Hardiness / Stealth | eats light, stays warm, stands heat |
 | Frost | 1 | Slow Blood | Hardly feels the cold | Hardiness, Stealth / Speed | stays warm |
@@ -1185,7 +1188,7 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Frost | 3 | Cold Breath | Freezes its prey | Strength, Stealth / Speed | stays warm |
 | Frost | 4 | Ice Heart | Rests between two beats | Hardiness, Toughness / Speed | stays warm, lives on little |
 | Frost | 5 | Frozen Sleep | Freezes and wakes again | Hardiness, Fertility / Speed | stays warm, lives on little |
-| Ember | 1 | Warm Belly | Keeps a coal inside | Hardiness, Strength / Stealth | stays warm, stands heat |
+| Ember | 1 | Warm Belly | Keeps a coal inside | Hardiness, Strength / Cunning | stays warm, stands heat |
 | Ember | 2 | Smoke Vents | Lets the heat out | Hardiness, Stealth / Senses | stands heat |
 | Ember | 3 | Ash Coat | Hides in grey dust | Stealth, Toughness / Speed | stands heat |
 | Ember | 4 | Fire Glands | Spits sparks | Strength, Speed / Fertility | stands heat |
@@ -1196,7 +1199,7 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Sieve | 4 | Food Net | Spreads a net of slime | Cunning, Fertility / Speed | lives on little |
 | Sieve | 5 | Swarm Gulp | Swallows whole swarms | Fertility, Toughness / Stealth | lives on little |
 | Bitter blood | 1 | Bitter Blood | Drinks the stinging sea | Hardiness, Toughness / Fertility | stays warm |
-| Bitter blood | 2 | Salt Beads | Sweats out the sting | Toughness, Hardiness / Stealth | stays warm |
+| Bitter blood | 2 | Salt Beads | Sweats out the sting | Toughness, Hardiness / Senses | stays warm |
 | Bitter blood | 3 | Sting Mist | Its breath keeps others away | Stealth, Toughness / Speed | stays warm |
 | Bitter blood | 4 | Bitter Milk | Feeds its young the sting | Fertility, Hardiness / Speed | stays warm |
 | Bitter blood | 5 | Burning Sweat | Nobody bites it twice | Toughness, Strength / Fertility | stays warm, lives on little |

@@ -9,12 +9,13 @@ extends RefCounted
 const Conditions := preload("res://src/evolution/conditions.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
-## First guesses; the balance issue tunes them. A path trait raises its `up` stat by
+## Settled with tools/three_tree_balance.gd: a down of step + 1 killed half the games
+## before turn 100, so a trait now lowers by its step alone. A path trait raises its `up` stat by
 ## step + UP_OVER_STEP, its `also` stat by ALSO_RAISE, and lowers its `down` stat by
 ## step + DOWN_OVER_STEP. An answer raises its stat by ANSWER_PER_LEVEL for each level.
 const UP_OVER_STEP := 1
 const ALSO_RAISE := 1
-const DOWN_OVER_STEP := 1
+const DOWN_OVER_STEP := 0
 const ANSWER_PER_LEVEL := 2
 
 const PATH := "res://data/three_trees.json"

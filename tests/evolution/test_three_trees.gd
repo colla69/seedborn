@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
 const Planet := preload("res://src/world/planet.gd")
 
@@ -139,10 +140,22 @@ func test_lookups() -> void:
 
 
 func test_stat_numbers_follow_the_step() -> void:
-	assert_eq(ThreeTrees.stats("strong_legs"), {"speed": 2, "strength": 1, "hardiness": -2})
-	assert_eq(ThreeTrees.stats("tool_hands"), {"cunning": 5, "strength": 1, "toughness": -5})
+	assert_eq(ThreeTrees.stats("strong_legs"), {"speed": 2, "strength": 1, "hardiness": -1})
+	assert_eq(ThreeTrees.stats("tool_hands"), {"cunning": 5, "strength": 1, "toughness": -4})
 	assert_eq(ThreeTrees.stats("woolly_coat"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
 	assert_eq(ThreeTrees.stats("ever_fur"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
+
+
+func test_a_trait_that_sees_raises_senses_and_does_not_lower_them() -> void:
+	var seeing := 0
+	for entry: Dictionary in _path_traits():
+		if not ThreeTreeWords.does(entry["id"]).begins_with("Sees"):
+			continue
+		seeing += 1
+		var raised: Array[String] = [entry["up"], entry["also"]]
+		assert_true(raised.has("senses"), "%s raises %s" % [entry["name"], raised])
+		assert_true(entry["down"] != "senses", entry["name"] + " lowers Senses")
+	assert_true(seeing >= 4, "%d traits see" % seeing)
 
 
 func test_trait_needs_decide_what_grows() -> void:

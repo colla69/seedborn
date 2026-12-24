@@ -56,9 +56,9 @@
           "planet": {"geology": {"any": ["carbon"]}},
           "traits": [
             {"id": "clinging_roots", "name": "Clinging Roots", "up": "toughness", "also": "hardiness", "down": "speed", "abilities": ["walk", "climb"]},
-            {"id": "bark_hide", "name": "Bark Hide", "up": "toughness", "also": "stealth", "down": "speed", "abilities": []},
+            {"id": "bark_hide", "name": "Bark Hide", "up": "stealth", "also": "toughness", "down": "speed", "abilities": []},
             {"id": "branch_arms", "name": "Branch Arms", "up": "strength", "also": "senses", "down": "speed", "abilities": []},
-            {"id": "seed_pods", "name": "Seed Pods", "up": "fertility", "also": "speed", "down": "stealth", "abilities": []},
+            {"id": "seed_pods", "name": "Seed Pods", "up": "fertility", "also": "speed", "down": "senses", "abilities": []},
             {"id": "walking_tree", "name": "Walking Tree", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["frugal"]}
           ]
         },
@@ -92,7 +92,7 @@
           "planet": {"gravity": {"min": 3}},
           "traits": [
             {"id": "low_legs", "name": "Low Legs", "up": "toughness", "also": "strength", "down": "speed", "abilities": ["walk", "climb"]},
-            {"id": "thick_plates", "name": "Thick Plates", "up": "toughness", "also": "hardiness", "down": "stealth", "abilities": []},
+            {"id": "thick_plates", "name": "Thick Plates", "up": "toughness", "also": "hardiness", "down": "senses", "abilities": []},
             {"id": "ram_head", "name": "Ram Head", "up": "strength", "also": "toughness", "down": "senses", "abilities": []},
             {"id": "rolling_shell", "name": "Rolling Shell", "up": "speed", "also": "toughness", "down": "cunning", "abilities": []},
             {"id": "living_rock", "name": "Living Rock", "up": "toughness", "also": "stealth", "down": "fertility", "abilities": ["heatproof"]}
@@ -152,7 +152,7 @@
           "planet": {"radiation": {"min": 3}},
           "traits": [
             {"id": "quick_skin", "name": "Quick Skin", "up": "toughness", "also": "speed", "down": "senses", "abilities": ["walk", "climb"]},
-            {"id": "spare_limbs", "name": "Spare Limbs", "up": "speed", "also": "strength", "down": "stealth", "abilities": []},
+            {"id": "spare_limbs", "name": "Spare Limbs", "up": "speed", "also": "strength", "down": "cunning", "abilities": []},
             {"id": "lost_tail", "name": "Lost Tail", "up": "stealth", "also": "speed", "down": "strength", "abilities": []},
             {"id": "twin_heads", "name": "Twin Heads", "up": "cunning", "also": "senses", "down": "speed", "abilities": []},
             {"id": "endless_body", "name": "Endless Body", "up": "toughness", "also": "fertility", "down": "cunning", "abilities": []}
@@ -318,7 +318,7 @@
           "id": "hunter",
           "name": "Hunter",
           "traits": [
-            {"id": "hunter_gut", "name": "Hunter Gut", "up": "strength", "also": "speed", "down": "fertility", "abilities": []},
+            {"id": "hunter_gut", "name": "Hunter Gut", "up": "strength", "also": "speed", "down": "cunning", "abilities": []},
             {"id": "big_jaws", "name": "Big Jaws", "up": "strength", "also": "fertility", "down": "hardiness", "abilities": []},
             {"id": "blood_rush", "name": "Blood Rush", "up": "speed", "also": "strength", "down": "hardiness", "abilities": ["warm"]},
             {"id": "glow_veins", "name": "Glow Veins", "up": "hardiness", "also": "toughness", "down": "stealth", "abilities": ["warm"]},
@@ -366,7 +366,7 @@
           "name": "Breath",
           "planet": {"atmosphere": {"max": 1}},
           "traits": [
-            {"id": "big_lungs", "name": "Big Lungs", "up": "hardiness", "also": "speed", "down": "stealth", "abilities": ["thin_air"]},
+            {"id": "big_lungs", "name": "Big Lungs", "up": "hardiness", "also": "speed", "down": "cunning", "abilities": ["thin_air"]},
             {"id": "air_sacs", "name": "Air Sacs", "up": "hardiness", "also": "toughness", "down": "strength", "abilities": ["thin_air"]},
             {"id": "breathing_skin", "name": "Breathing Skin", "up": "speed", "also": "hardiness", "down": "toughness", "abilities": ["thin_air"]},
             {"id": "air_garden", "name": "Air Garden", "up": "fertility", "also": "hardiness", "down": "strength", "abilities": ["thin_air"]},
@@ -391,7 +391,7 @@
           "planet": {"liquid": {"in": ["ammonia"]}},
           "traits": [
             {"id": "bitter_blood", "name": "Bitter Blood", "up": "hardiness", "also": "toughness", "down": "fertility", "abilities": ["warm"]},
-            {"id": "salt_beads", "name": "Salt Beads", "up": "toughness", "also": "hardiness", "down": "stealth", "abilities": ["warm"]},
+            {"id": "salt_beads", "name": "Salt Beads", "up": "toughness", "also": "hardiness", "down": "senses", "abilities": ["warm"]},
             {"id": "sting_mist", "name": "Sting Mist", "up": "stealth", "also": "toughness", "down": "speed", "abilities": ["warm"]},
             {"id": "bitter_milk", "name": "Bitter Milk", "up": "fertility", "also": "hardiness", "down": "speed", "abilities": ["warm"]},
             {"id": "burning_sweat", "name": "Burning Sweat", "up": "toughness", "also": "strength", "down": "fertility", "abilities": ["warm", "frugal"]}
@@ -414,7 +414,7 @@
           "name": "Ember",
           "planet": {"temperature": {"min": 3}},
           "traits": [
-            {"id": "warm_belly", "name": "Warm Belly", "up": "hardiness", "also": "strength", "down": "stealth", "abilities": ["warm", "heatproof"]},
+            {"id": "warm_belly", "name": "Warm Belly", "up": "hardiness", "also": "strength", "down": "cunning", "abilities": ["warm", "heatproof"]},
             {"id": "smoke_vents", "name": "Smoke Vents", "up": "hardiness", "also": "stealth", "down": "senses", "abilities": ["heatproof"]},
             {"id": "ash_coat", "name": "Ash Coat", "up": "stealth", "also": "toughness", "down": "speed", "abilities": ["heatproof"]},
             {"id": "fire_glands", "name": "Fire Glands", "up": "strength", "also": "speed", "down": "fertility", "abilities": ["heatproof"]},
@@ -440,7 +440,7 @@
           "traits": [
             {"id": "ray_skin", "name": "Ray Skin", "up": "hardiness", "also": "toughness", "down": "fertility", "abilities": ["light"]},
             {"id": "dark_coat", "name": "Dark Coat", "up": "hardiness", "also": "stealth", "down": "speed", "abilities": ["light"]},
-            {"id": "ray_sacs", "name": "Ray Sacs", "up": "hardiness", "also": "fertility", "down": "stealth", "abilities": ["light", "frugal"]},
+            {"id": "ray_sacs", "name": "Ray Sacs", "up": "hardiness", "also": "fertility", "down": "cunning", "abilities": ["light", "frugal"]},
             {"id": "burning_touch", "name": "Burning Touch", "up": "strength", "also": "toughness", "down": "fertility", "abilities": ["light", "warm"]},
             {"id": "inner_sun", "name": "Inner Sun", "up": "strength", "also": "hardiness", "down": "stealth", "abilities": ["light", "warm", "heatproof"]}
           ]
