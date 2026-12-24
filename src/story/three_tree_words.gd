@@ -36,13 +36,6 @@ static func variants(line: String, danger: String = "") -> Array[Dictionary]:
 	return result
 
 
-## Every trait id in the file.
-static func trait_ids() -> Array[String]:
-	var ids: Array[String] = []
-	ids.assign(_loaded()["traits"].keys())
-	return ids
-
-
 static func _trait(trait_id: String) -> Dictionary:
 	return _loaded()["traits"].get(trait_id, {})
 

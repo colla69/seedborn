@@ -229,6 +229,26 @@ func test_a_line_uses_only_the_trait_and_land_placeholders() -> void:
 			)
 
 
+## Many trait names are plural (Dust Plates, Heat Pits), so no verb or pronoun may
+## have to agree with {trait}.
+func test_no_line_makes_a_word_agree_with_the_trait() -> void:
+	var singular_verb := RegEx.create_from_string("\\{trait\\} (was|is|has|does)\\b")
+	for text: String in _line_texts():
+		if not text.contains("{trait}"):
+			continue
+		assert_eq(singular_verb.search(text), null, text)
+		for word: String in ["it", "its"]:
+			assert_true(word not in _words_of(text), "%s: %s" % [word, text])
+
+
+## The same answer can grow in two groups, and a mutation can bring an answer that a
+## danger did call for, so a line speaks only of its own group.
+func test_no_line_claims_what_other_groups_or_dangers_did() -> void:
+	for text: String in _line_texts():
+		for phrase: String in ["the others", "the rest", "nothing had asked"]:
+			assert_true(not text.to_lower().contains(phrase), "%s: %s" % [phrase, text])
+
+
 func test_an_unknown_id_or_line_is_empty() -> void:
 	assert_eq(ThreeTreeWords.note("no_such_trait"), "")
 	assert_eq(ThreeTreeWords.does("no_such_trait"), "")

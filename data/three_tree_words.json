@@ -130,38 +130,38 @@
 			]
 		},
 		"answer_taken": [
-			{"text": "In {land}, the ones with {trait} lived. Before long, all of them had it.", "spoken": "In {land}, the ones with {trait} lived. Before long, all of them had it."},
-			{"text": "{trait} spread through the group in {land}. The others did not need it, and did not grow it.", "spoken": "{trait} spread through the group in {land}. The others did not need it, and did not grow it."},
-			{"text": "The group in {land} answered with {trait}. It passed from parent to young.", "spoken": "The group in {land} answered with {trait}. It passed from parent to young."}
+			{"text": "In {land}, the ones with {trait} lived and bred. Before long, the whole group there carried {trait}.", "spoken": "In {land}, the ones with {trait} lived and bred. Before long, the whole group there carried {trait}."},
+			{"text": "{trait} spread through the group in {land}. The ones born without {trait} did not last.", "spoken": "{trait} spread through the group in {land}. The ones born without {trait} did not last."},
+			{"text": "The group in {land} answered with {trait}. Parents passed {trait} on to their young.", "spoken": "The group in {land} answered with {trait}. Parents passed {trait} on to their young."}
 		],
 		"answer_fading": [
 			{"text": "The danger had stayed away from {land} for years. Fewer young there were born with {trait}.", "spoken": "The danger had stayed away from {land} for years. Fewer young there were born with {trait}."},
-			{"text": "In {land}, nothing called for {trait} any more. It was growing rare.", "spoken": "In {land}, nothing called for {trait} any more. It was growing rare."},
+			{"text": "In {land}, nothing called for {trait} any more. Each brood there had fewer ones with {trait}.", "spoken": "In {land}, nothing called for {trait} any more. Each brood there had fewer ones with {trait}."},
 			{"text": "The calm held in {land}. Only the old ones there still carried {trait}.", "spoken": "The calm held in {land}. Only the old ones there still carried {trait}."}
 		],
 		"answer_faded": [
-			{"text": "{trait} was gone from {land}. Nothing there needed it now.", "spoken": "{trait} was gone from {land}. Nothing there needed it now."},
-			{"text": "The last of them with {trait} died in {land}. None of the young had it.", "spoken": "The last of them with {trait} died in {land}. None of the young had it."},
-			{"text": "In {land}, {trait} was forgotten by the body. If the danger came back, they would meet it bare.", "spoken": "In {land}, {trait} was forgotten by the body. If the danger came back, they would meet it bare."}
+			{"text": "The ones with {trait} were gone from {land}. The danger had not come back to call for {trait}.", "spoken": "The ones with {trait} were gone from {land}. The danger had not come back to call for {trait}."},
+			{"text": "The last of them with {trait} died in {land}. None of their young carried {trait}.", "spoken": "The last of them with {trait} died in {land}. None of their young carried {trait}."},
+			{"text": "In {land}, the body forgot {trait}. If the danger came back, they would have no answer.", "spoken": "In {land}, the body forgot {trait}. If the danger came back, they would have no answer."}
 		],
 		"mutation_offer": [
-			{"text": "In {land}, a few young were born with {trait}. Nothing had asked for it.", "spoken": "In {land}, a few young were born with {trait}. Nothing had asked for it."},
-			{"text": "A strange brood in {land} came out with {trait}. It might spread, or it might die with them.", "spoken": "A strange brood in {land} came out with {trait}. It might spread, or it might die with them."},
-			{"text": "Now and then a newborn in {land} showed {trait}. The rest had never seen it.", "spoken": "Now and then a newborn in {land} showed {trait}. The rest had never seen it."}
+			{"text": "In {land}, a few young were born with {trait}. They were few, and they were odd.", "spoken": "In {land}, a few young were born with {trait}. They were few, and they were odd."},
+			{"text": "A strange brood in {land} came out with {trait}. {trait} might spread, or die with them.", "spoken": "A strange brood in {land} came out with {trait}. {trait} might spread, or die with them."},
+			{"text": "Now and then a newborn in {land} showed {trait}. The group there had never carried {trait} before.", "spoken": "Now and then a newborn in {land} showed {trait}. The group there had never carried {trait} before."}
 		],
 		"mutation_kept": [
-			{"text": "The few with {trait} bred well in {land}. In a few lifetimes, most of them had it.", "spoken": "The few with {trait} bred well in {land}. In a few lifetimes, most of them had it."},
-			{"text": "{trait} held in {land}. Within a few broods nobody there was born without it.", "spoken": "{trait} held in {land}. Within a few broods nobody there was born without it."},
-			{"text": "In {land}, the odd ones with {trait} did not die out. Their young carried it on.", "spoken": "In {land}, the odd ones with {trait} did not die out. Their young carried it on."}
+			{"text": "The few with {trait} bred well in {land}. In a few lifetimes, most of the group there carried {trait}.", "spoken": "The few with {trait} bred well in {land}. In a few lifetimes, most of the group there carried {trait}."},
+			{"text": "{trait} held in {land}. Within a few broods nobody there was born without {trait}.", "spoken": "{trait} held in {land}. Within a few broods nobody there was born without {trait}."},
+			{"text": "In {land}, the odd ones with {trait} did not die out. Their young carried {trait} on.", "spoken": "In {land}, the odd ones with {trait} did not die out. Their young carried {trait} on."}
 		],
 		"mutation_let_go": [
-			{"text": "The few with {trait} left no young in {land}. It went with them.", "spoken": "The few with {trait} left no young in {land}. It went with them."},
-			{"text": "{trait} turned up in {land} for a while and then stopped. Nobody missed it.", "spoken": "{trait} turned up in {land} for a while and then stopped. Nobody missed it."},
-			{"text": "In {land}, the broods came out plain again. {trait} was gone.", "spoken": "In {land}, the broods came out plain again. {trait} was gone."}
+			{"text": "The few with {trait} left no young in {land}. {trait} died with them.", "spoken": "The few with {trait} left no young in {land}. {trait} died with them."},
+			{"text": "{trait} turned up in {land} for a while and then stopped. Nobody missed the change.", "spoken": "{trait} turned up in {land} for a while and then stopped. Nobody missed the change."},
+			{"text": "In {land}, the broods came out plain again. No young there carried {trait}.", "spoken": "In {land}, the broods came out plain again. No young there carried {trait}."}
 		],
 		"step_shed": [
-			{"text": "{trait} grew rarer with each brood. In time none were born with it.", "spoken": "{trait} grew rarer with each brood. In time none were born with it."},
-			{"text": "They gave up {trait}. What it had cost them went back into the young.", "spoken": "They gave up {trait}. What it had cost them went back into the young."},
+			{"text": "{trait} grew rarer with each brood. In time none were born with {trait}.", "spoken": "{trait} grew rarer with each brood. In time none were born with {trait}."},
+			{"text": "They gave up {trait}. What {trait} had cost them went back into the young.", "spoken": "They gave up {trait}. What {trait} had cost them went back into the young."},
 			{"text": "Over the years {trait} faded from all of them. The body found other ways.", "spoken": "Over the years {trait} faded from all of them. The body found other ways."}
 		]
 	}
