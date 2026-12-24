@@ -26,6 +26,7 @@ test("Evolve opens the skill tree and Back returns to the map", async ({ page },
 });
 
 test("with Three trees on, Evolve opens the three-tree screen and Back returns to the map", async ({ page }, info) => {
+  test.setTimeout(150_000);
   await openGame(page);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
@@ -42,11 +43,13 @@ test("with Three trees on, Evolve opens the three-tree screen and Back returns t
   await tapButton(page, "MildToggle");
   await dragUntilShown(page, "BackButton");
   await tapButton(page, "BackButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
+  // The new game and its three-tree screen are slow to draw on CI's processor.
+  const slow = { timeout: 20_000 };
+  await expect.poll(async () => (await state(page)).screen, slow).toBe("MapScreen");
   // The new map can name its screen before its buttons are laid out.
-  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons).toBe(true);
+  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons, slow).toBe(true);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
+  await expect.poll(async () => (await state(page)).screen, slow).toBe("ThreeTreeScreen");
   await page.screenshot({ path: info.outputPath("three-trees.png") });
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
@@ -241,9 +244,8 @@ const PLANET_PATH_ENDS = [
 // owner measures on a phone.
 const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
 
-// Opens the game and the creature steps page of Debug, with PLANET_PATH_ENDS queued, and
-// collects the browser's errors and warnings, and among them the shader errors.
-async function openCreatureSteps(page, info) {
+test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
   const shaderErrors = [];
   const problems = [];
   page.on("console", (message) => {
@@ -256,33 +258,7 @@ async function openCreatureSteps(page, info) {
   });
   page.on("crash", () => problems.push("the page crashed"));
   const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${PLANET_PATH_ENDS.join(",")}`;
-  await openGame(page, query);
-  await tapButton(page, "BurgerButton");
-  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
-  // The menu may still slide in.
-  await page.waitForTimeout(500);
-  await tapButton(page, "DebugButton");
-  await expect.poll(async () => "CreatureStepsButton" in (await state(page)).buttons).toBe(true);
-  // On a small phone the button sits below the fold of the Debug list, so a finger
-  // drags the list up until the button shows. A drag cancels the press of a button
-  // under the finger, so it can start anywhere on the list.
-  const { width, height } = page.viewportSize();
-  for (let tries = 0; tries < 6; tries++) {
-    if ((await buttonCenter(page, "CreatureStepsButton")).y < height - 60) {
-      break;
-    }
-    await drag(page, { x: width / 2, y: height * 0.8 }, { x: width / 2, y: height * 0.3 });
-    // The list glides on for a moment after the finger lifts.
-    await page.waitForTimeout(1000);
-  }
-  expect((await buttonCenter(page, "CreatureStepsButton")).y).toBeLessThan(height - 60);
-  await tapButton(page, "CreatureStepsButton");
-  return { shaderErrors, problems };
-}
-
-test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
-  test.setTimeout(CREATURE_TIMEOUT_MS);
-  const { shaderErrors, problems } = await openCreatureSteps(page, info);
+  await openCreatureSteps(page, query);
   const started = Date.now();
   let seen = "";
   // The page draws the seed's plan when it opens. A tap during a drawing shows only the
@@ -333,6 +309,57 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   expect(Object.keys(ms).sort()).toEqual(Object.keys(PLANS).sort());
   expect(shaderErrors).toEqual([]);
 });
+
+// The last step of each path of cold and heat, whose fire glows in the air around it
+// (the halo in creature_volume.gdshader), drawn one after the other through the hook's
+// creature_steps query, with no shader error.
+const COLD_AND_HEAT_ENDS = ["ice_breaker", "one_mind", "stone_sight", "frozen_sleep", "fire_breath"];
+
+test("the creature steps in Debug draw the end of each path of cold and heat", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()) && /shader/i.test(message.text())) {
+      shaderErrors.push(message.text());
+    }
+  });
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${COLD_AND_HEAT_ENDS.join(",")}`;
+  await openCreatureSteps(page, query);
+  const allDrawn = async () => {
+    const now = await state(page);
+    const drawn = now.creature_steps_drawn ?? [];
+    return now.creature_cannot_draw === true || COLD_AND_HEAT_ENDS.every((id) => drawn.includes(id));
+  };
+  await expect.poll(allDrawn, { timeout: CREATURE_TIMEOUT_MS - 30_000 }).toBe(true);
+  const now = await state(page);
+  expect(now.creature_cannot_draw).toBe(false);
+  expect(shaderErrors).toEqual([]);
+});
+
+// Opens the creature steps page of Debug on a game page with the extra query.
+async function openCreatureSteps(page, query) {
+  await openGame(page, query);
+  await tapButton(page, "BurgerButton");
+  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
+  // The menu may still slide in.
+  await page.waitForTimeout(500);
+  await tapButton(page, "DebugButton");
+  await expect.poll(async () => "CreatureStepsButton" in (await state(page)).buttons).toBe(true);
+  // On a small phone the button sits below the fold of the Debug list, so a finger
+  // drags the list up until the button shows. A drag cancels the press of a button
+  // under the finger, so it can start anywhere on the list.
+  const { width, height } = page.viewportSize();
+  for (let tries = 0; tries < 6; tries++) {
+    if ((await buttonCenter(page, "CreatureStepsButton")).y < height - 60) {
+      break;
+    }
+    await drag(page, { x: width / 2, y: height * 0.8 }, { x: width / 2, y: height * 0.3 });
+    // The list glides on for a moment after the finger lifts.
+    await page.waitForTimeout(1000);
+  }
+  expect((await buttonCenter(page, "CreatureStepsButton")).y).toBeLessThan(height - 60);
+  await tapButton(page, "CreatureStepsButton");
+}
 
 // A browser cannot lock a phone upright, so the page script in export_presets.cfg keeps
 // the upright size while the phone is sideways, covers the game and holds its time

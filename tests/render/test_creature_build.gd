@@ -55,7 +55,7 @@ func _differs(a: Dictionary, b: Dictionary) -> bool:
 
 func test_every_trait_and_answer_changes_every_plan() -> void:
 	var ids := _all_ids()
-	assert_eq(ids.size(), 125, "95 path traits and 30 answers")
+	assert_eq(ids.size(), 150, "120 path traits and 30 answers")
 	var unchanged: Array[String] = []
 	var broken: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
@@ -122,6 +122,26 @@ func test_a_sense_that_does_not_see_gives_no_eye() -> void:
 	var seeing := _build("walker", ["strong_legs", "big_eyes"])
 	assert_eq(_wet_count(hearing), _wet_count(plain))
 	assert_true(_wet_count(seeing) > _wet_count(plain))
+	for id: String in ["soft_hum", "huddle_call", "shared_alarm", "joined_feelers", "one_mind"]:
+		var swarm := _build("walker", ["strong_legs", id])
+		assert_eq(_wet_count(swarm), _wet_count(plain), id)
+	assert_eq(_wet_count(_build("walker", ["strong_legs", "warm_spots"])), _wet_count(plain))
+
+
+## Fire glows in the air around it; a body without fire, light or lightning has no halo.
+func test_fire_glows_and_a_plain_body_does_not() -> void:
+	assert_eq(_halo_count(_build("walker", ["strong_legs"])), 0)
+	for id: String in ["ember_sight", "warm_belly", "smoke_vents", "fire_glands", "fire_breath"]:
+		for plan: String in ["walker", "coil", "star", "bell"]:
+			assert_true(_halo_count(_build(plan, ["strong_legs", id])) > 0, "%s on %s" % [id, plan])
+
+
+func _halo_count(creature: Dictionary) -> int:
+	var count := 0
+	for row: Array in creature["primitives"]:
+		if float(row[19]) > 0.0:
+			count += 1
+	return count
 
 
 func test_glow_gives_no_eye_and_prism_does() -> void:

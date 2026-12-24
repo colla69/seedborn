@@ -4,7 +4,7 @@ const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-const PATH_TRAITS := 95
+const PATH_TRAITS := 120
 const ANSWERS := 30
 const ABILITIES: Array[String] = [
 	"walk",
@@ -272,6 +272,41 @@ func _liquid_not_in(options: Array) -> String:
 func _ever_dealt(tree_id: String, path_id: String, planet: Dictionary) -> bool:
 	for paths_seed: int in range(1, SEEDS + 1):
 		var order: Array = ThreeTrees.deal(paths_seed, planet)[tree_id]
+		if order.has(path_id):
+			return true
+	return false
+
+
+## Each path of cold and heat comes on a planet that meets its need, and never on one
+## that does not while three other paths of its tree fit.
+func test_the_paths_of_cold_and_heat_come_only_where_their_temperature_fits() -> void:
+	var cold := WATER_WORLD.duplicate()
+	cold["temperature"] = 0
+	var hot := WATER_WORLD.duplicate()
+	hot["temperature"] = 4
+	var cases := {
+		"slider": [cold, hot],
+		"swarm": [cold, hot],
+		"frost": [cold, hot],
+		"heat_sight": [hot, cold],
+		"ember": [hot, cold],
+	}
+	for path_id: String in cases:
+		var fits: Dictionary = cases[path_id][0]
+		var does_not: Dictionary = cases[path_id][1]
+		var dealt_where_it_fits := 0
+		for paths_seed: int in range(1, SEEDS + 1):
+			if _dealt(path_id, ThreeTrees.deal(paths_seed, fits)):
+				dealt_where_it_fits += 1
+			assert_true(
+				not _dealt(path_id, ThreeTrees.deal(paths_seed, does_not)),
+				"%s is dealt on temperature %d" % [path_id, does_not["temperature"]]
+			)
+		assert_true(dealt_where_it_fits > 0, "%s is never dealt where it fits" % path_id)
+
+
+func _dealt(path_id: String, dealt: Dictionary) -> bool:
+	for order: Array in dealt.values():
 		if order.has(path_id):
 			return true
 	return false
