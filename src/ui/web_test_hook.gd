@@ -1,6 +1,7 @@
 ## Lets the browser tests in web-tests/ see the game. In the web build with ?test=1 in the
 ## address, every frame writes the current screen to window.__seedborn as JSON: its name,
-## its scroll position, and where each visible button is, in CSS pixels of the page. In
+## its scroll position, and where each visible button and each of TAP_AREAS is, in CSS
+## pixels of the page. In
 ## every other build it does nothing. With ?test=1&seed=42 the first game plays that seed,
 ## so a test does not depend on a random planet.
 ##
@@ -9,6 +10,9 @@
 extends Node
 
 const NO_SEED := -1
+## Controls that take a tap without being a button: the top bar's values, which open the
+## Species sheet, and the creature on it.
+const TAP_AREAS: Array[String] = ["Values", "Creature"]
 
 
 func _ready() -> void:
@@ -75,6 +79,18 @@ static func state_of(screen: Control) -> Dictionary:
 	var board := screen.find_child("Board", true, false)
 	if board != null and "zoom_radius" in board:
 		state["zoom"] = board.get("zoom_radius")
+	# Where the places that take a tap but are no button are, while they show.
+	var areas := {}
+	for area_name: String in TAP_AREAS:
+		var area := screen.find_child(area_name, true, false) as Control
+		if area != null and area.is_visible_in_tree():
+			var rect := to_page * area.get_global_rect()
+			areas[area_name] = [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+	state["areas"] = areas
+	# The zoom of the creature over the whole screen, while it is open.
+	var full := screen.find_child("CreatureFullView", true, false) as Control
+	if full != null and full.is_visible_in_tree():
+		state["creature_zoom"] = full.call("zoom")
 	# How many stars the globe page's sky holds, while the page is open.
 	var stars := screen.find_child("Starfield", true, false) as Control
 	if stars != null and stars.is_visible_in_tree():

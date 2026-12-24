@@ -118,7 +118,7 @@ func test_the_picture_of_the_creature_comes_first() -> void:
 	var picture: Control = list.get_child(0)
 	assert_eq(picture.name, &"Creature")
 	assert_eq(picture.get_script(), CreatureView)
-	assert_eq(picture.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the picture takes no taps")
+	assert_eq(picture.mouse_filter, Control.MOUSE_FILTER_PASS, "a tap opens it, a drag scrolls")
 	assert_eq(picture.get_child_count(), picture.layers().size(), "nothing but the creature")
 	assert_eq(_shapes(picture), _shapes_of(game), "the form of the species")
 	screen.free()
