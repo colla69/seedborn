@@ -1020,7 +1020,7 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	var longest: RefCounted
 	var longest_words := -1
 	for seed_value: int in SEEDS:
-		var game := _evolving_game(seed_value)
+		var game := _scripted_game(seed_value)
 		var words := Book.word_count(Book.chapter_one(game))
 		if words > longest_words:
 			longest_words = words
@@ -1231,23 +1231,13 @@ func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
 	await _open_sheet(screen, longest)
 
 
-## A new game played BOOK_TURNS turns by the scripted play, which also evolves the cheapest
-## open step each turn, since the scripted play alone lets a species of the three trees die
-## out at once and leaves a short book.
-func _evolving_game(seed_value: int) -> RefCounted:
+## A new game played BOOK_TURNS turns by the scripted play.
+func _scripted_game(seed_value: int) -> RefCounted:
 	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 	for turn: int in BOOK_TURNS:
 		if game.populations.is_empty():
 			break
 		ScriptedPlay.play_turn(game)
-		if game.mutation.waits(game):
-			game.mutation.keep(game)
-		var cheapest := {}
-		for offer: Dictionary in game.three.open_now(game):
-			if cheapest.is_empty() or offer["cost"] < cheapest["cost"]:
-				cheapest = offer
-		if not cheapest.is_empty():
-			game.unlock(cheapest["id"], cheapest["biome"])
 	return game
 
 

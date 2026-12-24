@@ -206,13 +206,13 @@ func test_the_history_button_is_big_enough_to_tap() -> void:
 	screen.free()
 
 
-## A game on seed 42 that was played for LONG_TURNS turns, evolving a step on each one it
-## can, so the story is longer than the panel.
+## A game on seed 42 that the scripted play played for LONG_TURNS turns, so the story is
+## longer than the panel.
 static func _long_story_game() -> RefCounted:
 	var game := GameState.new_game(42, true)
 	for turn: int in LONG_TURNS:
-		game.evolution_points = PLENTY_OF_POINTS
-		_unlock_first(game)
+		if game.populations.is_empty():
+			break
 		ScriptedPlay.play_turn(game)
 	return game
 

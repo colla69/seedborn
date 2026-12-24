@@ -95,7 +95,7 @@ static func play(world_seed: int, player: String, turns: int) -> Dictionary:
 		"spark": NEVER,
 	}
 	for turn: int in range(1, turns + 1):
-		ScriptedPlay.act(game)
+		ScriptedPlay.spread_and_answer(game)
 		_evolve(game, player, rng, record)
 		_note(game, turn, record)
 		game.end_turn()
