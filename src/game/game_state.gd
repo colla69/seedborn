@@ -102,6 +102,8 @@ const DEATH_EVENTS := "events"
 const DEATH_PREDATORS := "predators"
 const DEATH_RIVALS := "rivals"
 const DEATH_TRAVEL := "travel"
+## On the three trees, where the species cannot live; see ThreeTreeGame.harsh_land().
+const DEATH_LAND := "land"
 ## rival_at() of a region no rival holds.
 const NO_RIVAL := -1
 ## Each predator in a region eats this percent of the species there a turn.
@@ -406,6 +408,8 @@ func _live_step(step: int) -> void:
 		var change := _next_size(
 			region_id, size, region_fit, active, stats, step, cap(region_id), group
 		)
+		if three != null:
+			three.harsh_land(self, region_id, size, change)
 		decline.count_step(region_id, change, hits.get(region_id, [] as Array[String]))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
@@ -534,7 +538,10 @@ func spread(from_id: int, to_id: int) -> bool:
 func can_spread(from_id: int, to_id: int) -> bool:
 	return (
 		populations.get(from_id, 0) >= SPREAD_MIN_POPULATION
-		and region_map.regions[from_id]["neighbors"].has(to_id)
+		and (
+			region_map.regions[from_id]["neighbors"].has(to_id)
+			or MoveRange.crossings(self, from_id).has(to_id)
+		)
 		and is_open(to_id)
 	)
 
@@ -578,6 +585,18 @@ func is_open(region_id: int) -> bool:
 	if biome == region_map.regions[start_region]["biome"]:
 		return true
 	return sheets.opens(self, unlocked, biome) if three == null else three.reaches(self, biome)
+
+
+## The species can live in the region; without the three trees, wherever it may enter.
+func lives_in(region_id: int) -> bool:
+	if three == null:
+		return is_open(region_id)
+	return three.lives_in(self, region_map.regions[region_id]["biome"])
+
+
+## On its own the species settles only land it can get to and live in, or the heading.
+func may_settle(region_id: int) -> bool:
+	return is_open(region_id) and (region_id == heading or lives_in(region_id))
 
 
 ## Names of the traits of this game's tree that open the region's biome, in tree order.
@@ -825,38 +844,9 @@ func _relocate(from_id: int, to_id: int) -> int:
 	return moving
 
 
-## The neighbor of region_id with the best fit, the lowest id on a tie, that is open, that
-## has room and that neither the event nor another regional event hits from now until the
-## event ends, or NO_REGION when there is none: a flight never runs into another event.
+## Where a flight from the event sends the population of region_id; see Flight.refuge_from().
 func _refuge(region_id: int, event: Dictionary) -> int:
-	return _refuge_in(populations, region_id, event)
-
-
-## _refuge() as it would be with these sizes, region id → population.
-func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
-	var struck := {}
-	for other: Dictionary in events:
-		# The choice opens before the event starts, so what strikes later counts too.
-		if other["end_turn"] < turn or other["start_turn"] > event["end_turn"]:
-			continue
-		# A global event strikes every neighbor alike, so it cannot set one apart.
-		if event_types[other["event_id"]]["scope"] == EventCatalog.GLOBAL:
-			continue
-		for id: int in other["regions"]:
-			struck[id] = true
-	var best := NO_REGION
-	for neighbor: int in region_map.regions[region_id]["neighbors"]:
-		if event["regions"].has(neighbor) or struck.has(neighbor) or not is_open(neighbor):
-			continue
-		if Niche.competitor_at(self, neighbor) or sizes.get(neighbor, 0) >= cap(neighbor):
-			continue
-		if best == NO_REGION:
-			best = neighbor
-			continue
-		var better := fit(neighbor) > fit(best)
-		if better or (fit(neighbor) == fit(best) and neighbor < best):
-			best = neighbor
-	return best
+	return Flight.refuge_from(self, populations, region_id, event)
 
 
 ## The refuges a flight from the event would fill, each once, in the order flee() fills

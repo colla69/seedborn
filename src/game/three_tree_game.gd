@@ -28,6 +28,9 @@ const START_POINTS := 5
 const HUNTERS_AFTER := 3
 const FULL_HARM := 100
 const DEATH_PREDATORS := "predators"
+## Where the species cannot live, this share of a region dies each inner step, and nobody
+## is born there.
+const UNLIVABLE_DEATH_PERCENT := 3
 ## The biome of open_now() for what is not an answer of one group.
 const NO_BIOME := ""
 
@@ -43,6 +46,9 @@ const NOT_TOP := "Only the top step of a tree can be shed."
 
 var growth: TreeGrowth
 var groups: GroupAnswers
+## Region id → the land hexes a move or a spread from it reaches over water, as
+## MoveRange.crossings() works them out. Emptied with every change, so at least once a turn.
+var crossings: Dictionary = {}
 ## Biome → the dangers present in that group at the end of the last skip.
 var _present: Dictionary = {}
 ## Biome → the skips in a row in which predators ate from that group.
@@ -52,6 +58,9 @@ var _eaten_streak: Dictionary = {}
 var _species_stats: Dictionary = {}
 var _niche: Array[String] = []
 var _group_stats: Dictionary = {}
+## Biome → whether the species can get there, and whether it can live there.
+var _reach: Dictionary = {}
+var _lives: Dictionary = {}
 
 
 ## Makes the new game run on the three trees: the species starts with the seed of life
@@ -217,10 +226,42 @@ func held_biomes(game: RefCounted) -> Array[String]:
 ## Whether the species can get into the biome: its home, or a land one of the
 ## abilities of its trees reaches.
 func reaches(game: RefCounted, biome: String) -> bool:
-	if biome == game.region_map.regions[game.start_region]["biome"]:
-		return true
-	var ways: Array = ThreeTrees.land(biome).get("reach", [])
-	return growth.abilities(biome).any(ways.has)
+	if not _reach.has(biome):
+		var ways: Array = ThreeTrees.land(biome).get("reach", [])
+		_reach[biome] = _is_home(game, biome) or growth.abilities(biome).any(ways.has)
+	return _reach[biome]
+
+
+## Whether the species can live in the biome: its home, a land that asks for nothing, or
+## one where its trees or the answers of the group there give what the land asks.
+func lives_in(game: RefCounted, biome: String) -> bool:
+	if not _lives.has(biome):
+		var needs := _needs(game, biome)
+		_lives[biome] = (
+			needs.is_empty()
+			or growth.abilities(biome).any(needs.has)
+			or groups.abilities(biome).any(needs.has)
+		)
+	return _lives[biome]
+
+
+## Where the species cannot live, change, one inner step of the region as
+## GameState._next_size() gives it, has no renewal: nobody is born, so nobody dies of age
+## in place of a newborn either. UNLIVABLE_DEATH_PERCENT of size dies more, as the cause
+## DEATH_LAND, so the group dwindles over some turns and does not vanish in one.
+func harsh_land(game: RefCounted, region_id: int, size: int, change: Dictionary) -> void:
+	if lives_in(game, game.region_map.regions[region_id]["biome"]):
+		return
+	var deaths: Dictionary = change["deaths"]
+	deaths[game.DEATH_AGE] = 0
+	deaths[game.DEATH_LAND] = ceili(size * UNLIVABLE_DEATH_PERCENT / 100.0)
+	var left := size
+	# Each cause takes from those still alive, as in _next_size().
+	for cause: String in deaths:
+		deaths[cause] = mini(int(deaths[cause]), left)
+		left -= deaths[cause]
+	change["births"] = 0
+	change["next"] = left
 
 
 ## The stats of the whole species: those of its held traits of the old tree, such as the
@@ -274,7 +315,12 @@ func end_stretch(game: RefCounted) -> void:
 			var was_here: bool = _present.get(biome, []).has(danger)
 			_add(present if was_here else came, biome, danger)
 	_present = now
-	groups.end_stretch(present, came, places(), {})
+	var needed := {}
+	var given := {}
+	for biome: String in held_biomes(game):
+		needed[biome] = _needs(game, biome)
+		given[biome] = growth.abilities(biome)
+	groups.end_stretch(present, came, places(), needed, given)
 	_changed()
 
 
@@ -333,7 +379,21 @@ func _dangers_now(game: RefCounted) -> Dictionary:
 		_eaten_streak[biome] = _eaten_streak[biome] + 1 if ate.has(biome) else 0
 		if _eaten_streak[biome] >= HUNTERS_AFTER:
 			_add(now, biome, HUNTERS)
+	# The land's hardship stays present while only the group's answers let it live there.
+	for biome: String in held_biomes(game):
+		var needs := _needs(game, biome)
+		if not needs.is_empty() and not growth.abilities(biome).any(needs.has):
+			_add(now, biome, ThreeTrees.land(biome)["danger"])
 	return now
+
+
+## The abilities of which the species needs one to live in the biome: none at home.
+func _needs(game: RefCounted, biome: String) -> Array:
+	return [] if _is_home(game, biome) else ThreeTrees.land(biome).get("live", [])
+
+
+func _is_home(game: RefCounted, biome: String) -> bool:
+	return biome == game.region_map.regions[game.start_region]["biome"]
 
 
 ## The biome of a group next to the region that the new group came from, or the biome
@@ -392,6 +452,9 @@ func _changed() -> void:
 	_species_stats = {}
 	_niche = []
 	_group_stats = {}
+	_reach = {}
+	_lives = {}
+	crossings = {}
 
 
 func name_of(trait_id: String) -> String:

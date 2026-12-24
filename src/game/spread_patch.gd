@@ -86,7 +86,7 @@ static func _share(moving: int, hexes: int) -> int:
 static func _is_free(game: RefCounted, id: int, to_id: int) -> bool:
 	return (
 		id != to_id
-		and game.is_open(id)
+		and game.may_settle(id)
 		and game.rival_at(id) == game.NO_RIVAL
 		and not game.populations.has(id)
 	)

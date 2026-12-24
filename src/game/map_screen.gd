@@ -810,6 +810,7 @@ func _show_events() -> void:
 	_board.show_events(warned, struck)
 	_board.show_weather(BoardMarks.weather(_game))
 	_board.show_closed(BoardMarks.closed_regions(_game))
+	_board.show_harsh(BoardMarks.harsh_regions(_game))
 
 
 func _add_banner(text: String, event: Dictionary) -> void:
@@ -933,6 +934,8 @@ func _show_selection() -> void:
 	var fight: bool = _selected >= 0 and _is_fight_target(_target)
 	_head_choice.visible = not Niche.competitor_at(_game, _target) or _target == _game.heading
 	_head_choice.text = STOP_HEADING_TEXT if _target == _game.heading else HEAD_TEXT
+	if _game.is_open(_target) and not _game.lives_in(_target):
+		_head_choice.text += "\n" + BoardMarks.HARSH_TEXT
 	_fight_choice.visible = fight
 	if fight:
 		_fight_choice.disabled = not _game.can_spread(_selected, _target)

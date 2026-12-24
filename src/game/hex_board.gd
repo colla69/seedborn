@@ -72,6 +72,8 @@ const FAR_WARNING_WIDTH := 0.2
 const WEATHER_SWATCH_COLOR := Color(0.85, 0.68, 0.42, 0.7)
 ## Darkens a hex the species may not enter yet.
 const CLOSED_COLOR := Color(0, 0, 0, 0.55)
+## Darkens a hex the species can get to but not live in yet, lighter than a closed one.
+const HARSH_COLOR := Color(0, 0, 0, 0.25)
 ## Outlines a hex where a fight with a rival has just ended, and fades. The fight's icon
 ## stays on the hex in this color until the next stretch of time starts.
 const FIGHT_COLOR := Color("ff2d2d")
@@ -168,6 +170,12 @@ const MARKS: Array[Dictionary] = [
 		"title": "Closed",
 		"line": "Your species needs a new trait to enter.",
 		"swatch": {"tint": CLOSED_COLOR},
+	},
+	{
+		"id": "Harsh",
+		"title": "Too harsh",
+		"line": "Your species can get here, but needs a trait or an answer to live here.",
+		"swatch": {"tint": HARSH_COLOR},
 	},
 	{
 		"id": "Population",
@@ -290,6 +298,8 @@ var warned: Array[int] = []
 var struck: Array[int] = []
 ## Hexes no unlocked trait opens yet.
 var closed: Array[int] = []
+## Hexes the species can get to but not live in yet.
+var harsh: Array[int] = []
 ## Region id → {"rival": index in the game's rivals, "size": int, "color": rival_color()},
 ## for each region a rival holds.
 var rivals: Dictionary = {}
@@ -364,6 +374,7 @@ var _lifted_sparks := Node2D.new()
 ## warned and closed as sets, region id → true, for the look-ups while drawing.
 var _warned_set: Dictionary = {}
 var _closed_set: Dictionary = {}
+var _harsh_set: Dictionary = {}
 ## visible_hexes() and the view, zoom and size it was worked out for. setup() clears it.
 var _visible: Array[Dictionary] = []
 var _visible_for: Array = []
@@ -804,6 +815,15 @@ func show_closed(closed_ids: Array[int]) -> void:
 		return
 	closed = closed_ids.duplicate()
 	_closed_set = _as_set(closed)
+	_tints.queue_redraw()
+	_lifted_marks.queue_redraw()
+
+
+func show_harsh(harsh_ids: Array[int]) -> void:
+	if harsh_ids == harsh:
+		return
+	harsh = harsh_ids.duplicate()
+	_harsh_set = _as_set(harsh)
 	_tints.queue_redraw()
 	_lifted_marks.queue_redraw()
 
@@ -1513,6 +1533,10 @@ func _draw_tints_layer() -> void:
 	tint.draw_colored_polygon(MapPlane.corners(Vector2.ZERO, 1.0).slice(0, 6), CLOSED_COLOR)
 	for hex: Dictionary in _drawn_in([_closed_set]):
 		tints.add(tint, hex["at"])
+	var light := HexArt.new()
+	light.draw_colored_polygon(MapPlane.corners(Vector2.ZERO, 1.0).slice(0, 6), HARSH_COLOR)
+	for hex: Dictionary in _drawn_in([_harsh_set]):
+		tints.add(light, hex["at"])
 	tints.draw_on(_tints)
 
 
@@ -1737,6 +1761,8 @@ func hex_props(id: int) -> Array[Dictionary]:
 func _draw_tints(canvas: CanvasItem, id: int, outline: PackedVector2Array) -> void:
 	if _closed_set.has(id):
 		canvas.draw_colored_polygon(outline.slice(0, 6), CLOSED_COLOR)
+	elif _harsh_set.has(id):
+		canvas.draw_colored_polygon(outline.slice(0, 6), HARSH_COLOR)
 
 
 ## The marks of the hexes, each {"id": region id, "center": its center on canvas}. Every
