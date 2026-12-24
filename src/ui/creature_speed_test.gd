@@ -126,6 +126,9 @@ func _draw_all() -> void:
 	# shader on its first use, and that would land in the first time.
 	if not _warmed:
 		_labels[0].text = WARMING
+		# One frame of the open page first: a browser that compiles the shader on the
+		# processor stalls for minutes, and the browser test must see the page open.
+		await RenderingServer.frame_post_draw
 		var warm_up: Texture2D = await CreatureVolume.draw(self, _creatures[0], _side)
 		if warm_up == null:
 			_labels[0].text = FAILED
