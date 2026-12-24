@@ -27,6 +27,7 @@ const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const COPIED_TEXT := "Copied"
+const THREE_TREES_TEXT := "Three trees (next new game)"
 ## The evolution points one press of the test button adds.
 const TEST_POINTS := 500
 
@@ -43,6 +44,8 @@ var _seed_given := false
 var _kept_game: RefCounted
 ## The report the map took as Debug was pressed, from GameReport.take(), or empty.
 var _report: Dictionary = {}
+## What the kept game can take now on the three trees, one button each.
+var _three_list := VBoxContainer.new()
 
 @onready var _seed_edit: LineEdit = %SeedEdit
 @onready var _mild_toggle: CheckButton = %MildToggle
@@ -83,6 +86,7 @@ func _ready() -> void:
 	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
 	%PaceButton.pressed.connect(_save_pace)
+	_add_three_trees()
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
 	var voice := get_tree().root.get_node_or_null(VOICE_AUTOLOAD)
@@ -91,6 +95,47 @@ func _ready() -> void:
 		_show_planet()
 	else:
 		_on_new_seed_pressed()
+
+
+## Puts the switch "Three trees" under the button that adds points, and under it the list
+## of what the kept game can take now, when it runs on the three trees.
+func _add_three_trees() -> void:
+	var holder: Node = %AddPointsButton.get_parent()
+	var toggle := CheckButton.new()
+	toggle.name = "ThreeTreesToggle"
+	toggle.text = THREE_TREES_TEXT
+	toggle.custom_minimum_size = %MildToggle.custom_minimum_size
+	toggle.button_pressed = ClockSettings.three_trees(clock_settings_path)
+	toggle.toggled.connect(
+		func(on: bool) -> void: ClockSettings.save_three_trees(clock_settings_path, on)
+	)
+	holder.add_child(toggle)
+	holder.move_child(toggle, %AddPointsButton.get_index() + 1)
+	_three_list.name = "ThreeTreesList"
+	holder.add_child(_three_list)
+	holder.move_child(_three_list, toggle.get_index() + 1)
+	_fill_three_list()
+
+
+## One button for each trait or answer the kept game can take now. A press takes it.
+func _fill_three_list() -> void:
+	for old: Node in _three_list.get_children():
+		_three_list.remove_child(old)
+		old.queue_free()
+	if _kept_game == null or _kept_game.three == null:
+		return
+	for entry: Dictionary in _kept_game.three.open_now(_kept_game):
+		var button := Button.new()
+		var place: String = entry["biome"] if entry["biome"] != "" else "species"
+		button.text = "%s (%s), %d EP" % [entry["name"], place, entry["cost"]]
+		button.clip_text = true
+		button.custom_minimum_size = %AddPointsButton.custom_minimum_size
+		button.pressed.connect(
+			func() -> void:
+				_kept_game.unlock(entry["id"], entry["biome"])
+				_fill_three_list()
+		)
+		_three_list.add_child(button)
 
 
 func _on_globe_pressed() -> void:
@@ -125,7 +170,8 @@ func _on_back_pressed() -> void:
 	# Only an unchanged seed and setting give back the kept game, so a look at this
 	# screen does not lose a game in progress.
 	if not _back_keeps_game():
-		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
+		var three := ClockSettings.three_trees(clock_settings_path)
+		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed, three)
 	map.start_with(_kept_game)
 	ScreenSwap.replace(self, map)
 

@@ -12,6 +12,8 @@ const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const HUNTERS := "hunters"
 
 
 ## The score of stats for the situation in the region's land, by StatScore, scaled by
@@ -49,22 +51,44 @@ static func events_hitting(game: RefCounted, region_id: int) -> int:
 
 
 ## The percent the events that hit the region take off each generation's growth:
-## EVENT_BIRTH_CUT_PERCENT each, added, at most 100.
-static func birth_cut(game: RefCounted, region_id: int) -> int:
-	return mini(events_hitting(game, region_id) * game.EVENT_BIRTH_CUT_PERCENT, 100)
+## EVENT_BIRTH_CUT_PERCENT each, added, at most 100. group is Bond.group_stats() of the
+## species' group there: the answers of the group scale each event's cut by its harm.
+static func birth_cut(game: RefCounted, region_id: int, group := {}) -> int:
+	if group.is_empty():
+		return mini(events_hitting(game, region_id) * game.EVENT_BIRTH_CUT_PERCENT, 100)
+	return mini(floori(events_weight(game, region_id, group) * game.EVENT_BIRTH_CUT_PERCENT), 100)
+
+
+## events_hitting(), each event counted by the share of its harm that reaches the group
+## in the region, from 0 to 1. Without a group, each counts whole.
+static func events_weight(game: RefCounted, region_id: int, group: Dictionary) -> float:
+	if group.is_empty():
+		return events_hitting(game, region_id)
+	var weight := 0.0
+	for event: Dictionary in game.active_at(game.turn):
+		if event["regions"].has(region_id):
+			var danger: String = ThreeTrees.danger_of_event(event["event_id"])
+			weight += game.three.harm(game, region_id, danger) / 100.0
+	return weight
 
 
 ## The percent of a population with the trait ids, whose stats with bonds are stats, that
 ## the region's predators eat a turn: count × PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT
-## a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
-static func eaten(game: RefCounted, region_id: int, ids: Array, stats: Dictionary) -> int:
+## a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit. With a group, as in
+## birth_cut(), its answers to Hunters scale it by their harm.
+static func eaten(
+	game: RefCounted, region_id: int, ids: Array, stats: Dictionary, group := {}
+) -> int:
 	if not game.predators.has(region_id):
 		return 0
 	var share: int = game.predators[region_id]["count"] * game.PREDATOR_EAT_PERCENT
 	for _guard: int in game.tree_index.protections(ids, game._predator_kind(region_id), game.tree):
 		share = floori(share * (100 - game.PROTECTION_PERCENT) / 100.0)
 	var fit := of(game, _entries(game, ids), stats, StatScore.PREDATOR, region_id)
-	return floori(softened(mini(share, game.PREDATOR_MAX_SHARE), fit))
+	var eats := softened(mini(share, game.PREDATOR_MAX_SHARE), fit)
+	if not group.is_empty():
+		eats *= game.three.harm(game, region_id, HUNTERS) / 100.0
+	return floori(eats)
 
 
 ## The tree entries of trait ids, leaving out those reshaped away or not in this game's
@@ -88,7 +112,7 @@ static func arriving(leaving: int, travel_fit: int) -> int:
 ## arriving() for the species going into to_id, by the travel situation, StatScore.SPREAD
 ## or StatScore.MOVE.
 static func species_arriving(game: RefCounted, to_id: int, leaving: int, situation: String) -> int:
-	var stats := Bond.species_stats(game)
+	var stats := Bond.region_stats(game, to_id)
 	return arriving(leaving, of(game, game.species_traits(), stats, situation, to_id))
 
 

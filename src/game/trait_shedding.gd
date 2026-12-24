@@ -13,7 +13,14 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 ## "" when the species can shed the trait now, or else the reason it cannot, for the
 ## player to read on the Shed button.
-static func why_not(game: RefCounted, trait_id: String) -> String:
+## On the three trees, an answer is shed from the group in group_biome.
+static func why_not(game: RefCounted, trait_id: String, group_biome := "") -> String:
+	if game.three != null:
+		return game.three.why_not_shed(trait_id, group_biome)
+	return _why_not_on_old_tree(game, trait_id)
+
+
+static func _why_not_on_old_tree(game: RefCounted, trait_id: String) -> String:
 	if not game.unlocked.has(trait_id):
 		return "They do not have it."
 	if game.split.waits():
@@ -40,7 +47,9 @@ static func refund(game: RefCounted, trait_id: String) -> int:
 
 ## Drops the trait, or returns false when why_not() gives a reason. The History logs it,
 ## and the narrator tells it at the start of the next passage.
-static func shed(game: RefCounted, trait_id: String) -> bool:
+static func shed(game: RefCounted, trait_id: String, group_biome := "") -> bool:
+	if game.three != null:
+		return game.three.shed(game, trait_id, group_biome)
 	if why_not(game, trait_id) != "":
 		return false
 	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]

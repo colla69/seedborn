@@ -9,13 +9,18 @@ const TURNS := 20
 
 
 func _init() -> void:
+	_time(false, "")
+	_time(true, " (three trees)")
+	quit()
+
+
+func _time(three_trees: bool, label: String) -> void:
 	var started := Time.get_ticks_usec()
-	var game: RefCounted = GameState.new_game(42, true)
+	var game: RefCounted = GameState.new_game(42, true, three_trees)
 	var made := Time.get_ticks_usec()
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)
 	var ended := Time.get_ticks_usec()
 	var new_game_ms := (made - started) / 1000.0
 	var turn_ms := (ended - made) / 1000.0 / TURNS
-	print("new game: %.0f ms, one turn: %.1f ms" % [new_game_ms, turn_ms])
-	quit()
+	print("new game%s: %.0f ms, one turn: %.1f ms" % [label, new_game_ms, turn_ms])

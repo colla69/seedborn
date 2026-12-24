@@ -53,6 +53,7 @@ const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const Flight := preload("res://src/game/flight.gd")
 const Forms := preload("res://src/game/forms.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -250,6 +251,8 @@ var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
 var split: RefCounted = preload("res://src/game/split.gd").new()
+## The three trees, or null in a game of the old tree; see three_tree_game.gd.
+var three: RefCounted = null
 ## What the species really lost and to what, for the end panel.
 var decline: RefCounted = preload("res://src/game/decline.gd").new()
 ## The kinds of event the species lived through and the rivals it lost to.
@@ -264,7 +267,8 @@ var _biome_names_by_id: Dictionary = {}
 var _total_before_skip: int = 0
 
 
-static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
+## three_trees plays the game on the three trees, see three_tree_game.gd.
+static func new_game(seed_value: int, is_mild: bool, three_trees := false) -> RefCounted:
 	var game: RefCounted = load("res://src/game/game_state.gd").new()
 	game.world_seed = seed_value
 	game.mild = is_mild
@@ -277,6 +281,8 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.starting_count = game.unlocked.size()
 	game.evolution_points = START_POINTS
 	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
+	if three_trees:
+		ThreeTreeGame.begin(game)
 	game.populations[game.start_region] = START_POPULATION
 	game.records_passed = SkipEnd.Records.passed(START_POPULATION)
 	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
@@ -369,6 +375,8 @@ func finish_skip() -> void:
 	SkipEnd.log_points(self)
 	memory.note_skip_end(self)
 	RivalInstinct.note_skip_end(self)
+	if three != null:
+		three.end_stretch(self)
 	turn += 1
 	preload("res://src/game/kin_evolution.gd").evolve_all(self)
 	_log_turn_start()
@@ -394,7 +402,10 @@ func _live_step(step: int) -> void:
 	for region_id: int in populations.keys():
 		var size: int = populations[region_id]
 		var region_fit := fit(region_id)
-		var change := _next_size(region_id, size, region_fit, active, stats, step, cap(region_id))
+		var group := Bond.group_stats(self, region_id)
+		var change := _next_size(
+			region_id, size, region_fit, active, stats, step, cap(region_id), group
+		)
 		decline.count_step(region_id, change, hits.get(region_id, [] as Array[String]))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
@@ -415,7 +426,8 @@ func _live_step(step: int) -> void:
 ## A region's population after one inner step by the species' rules, as
 ## {"births": int, "deaths": {cause: int}, "next": int}, next at most most. Rivals live by
 ## the same rules, each with its own trait ids and their stats with bonds, which also give
-## its lifespan in years. The upkeep of the active traits among them slows growth.
+## its lifespan in years. The upkeep of the active traits among them slows growth. group
+## is Bond.group_stats() of the species' group there, whose answers soften the dangers.
 func _next_size(
 	region_id: int,
 	size: int,
@@ -423,14 +435,15 @@ func _next_size(
 	traits: Array,
 	stats: Dictionary,
 	step: int,
-	most: int
+	most: int,
+	group := {}
 ) -> Dictionary:
 	var years := Lifespan.years(stats)
-	var cut := SituationFit.birth_cut(self, region_id)
+	var cut := SituationFit.birth_cut(self, region_id, group)
 	var season := SituationFit.season_percent(self, region_id, step)
 	var renewal := _renewal(size, region_fit, season, years, step, cut, Forms.upkeep(self, traits))
 	var births: int = renewal["births"]
-	var deaths := _deaths(region_id, size, region_fit, traits, stats, step)
+	var deaths := _deaths(region_id, size, region_fit, traits, stats, step, group)
 	deaths[DEATH_AGE] = renewal["age"]
 	var next := size + births
 	# Each cause takes from those still alive, so the counts add up to the loss.
@@ -564,7 +577,7 @@ func is_open(region_id: int) -> bool:
 	var biome: String = region_map.regions[region_id]["biome"]
 	if biome == region_map.regions[start_region]["biome"]:
 		return true
-	return sheets.opens(self, unlocked, biome)
+	return sheets.opens(self, unlocked, biome) if three == null else three.reaches(self, biome)
 
 
 ## Names of the traits of this game's tree that open the region's biome, in tree order.
@@ -591,10 +604,11 @@ func opens_ground(trait_id: String) -> Array[String]:
 
 
 ## "" when the species can unlock the trait now, else the first reason it cannot, to read.
-func can_unlock(trait_id: String) -> String:
+func can_unlock(trait_id: String, biome := "") -> String:
 	var entry := _tree_entry(trait_id)
-	if entry.is_empty():
-		return "This trait is not in this world's skill tree."
+	if three != null or entry.is_empty():
+		var outside := "This trait is not in this world's skill tree."
+		return outside if three == null else three.can_unlock(self, trait_id, biome)
 	if populations.is_empty():
 		return "Your species has died out."
 	if split.waits():
@@ -611,25 +625,7 @@ func can_unlock(trait_id: String) -> String:
 ## region, kinds held ("needs_kind"), points (marked POINTS_REQUIREMENT); a closed trait
 ## has only that line, until the species sheds the trait that closed it.
 func requirements(trait_id: String) -> Array:
-	var entry := _tree_entry(trait_id)
-	for other: String in entry.get("excludes", []):
-		if unlocked.has(other):
-			return [_requirement("Closed by %s" % _tree_entry(other)["name"], false)]
-	var lines: Array = []
-	var parents: Array = entry.get("after", [])
-	if not parents.is_empty():
-		var parents_text := Forms.parent_line(entry, _names_in_tree(parents))
-		lines.append(_requirement(parents_text, Forms.parents_met(entry, unlocked)))
-	var biomes: Array = entry.get("needs_region", [])
-	if not biomes.is_empty():
-		var region_text := "Live in a region of: %s" % _biome_names(biomes)
-		lines.append(_requirement(region_text, _lives_in_any(biomes)))
-	lines.append_array(Forms.kind_needs(self, entry))
-	var price := cost(trait_id)
-	var points_text := "Costs %d evolution points (you have %d)" % [price, evolution_points]
-	var points_line := _requirement(points_text, evolution_points >= price)
-	lines.append(points_line.merged({POINTS_REQUIREMENT: true}))
-	return lines
+	return Forms.requirements(self, _tree_entry(trait_id))
 
 
 ## True once the species holds the Spark of Mind, which ends chapter 1.
@@ -652,6 +648,8 @@ func traits_evolvable_in(biome_id: String) -> Array[String]:
 
 ## Evolution points to unlock the trait now. Starting traits do not count, kept mutations do.
 func cost(trait_id: String) -> int:
+	if three != null and ThreeTreeGame.owns(trait_id):
+		return three.cost(trait_id)
 	return tier_cost(int(_tree_entry(trait_id)["tier"]))
 
 
@@ -663,7 +661,9 @@ func tier_cost(tier: int) -> int:
 
 
 ## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
-func unlock(trait_id: String) -> bool:
+func unlock(trait_id: String, biome := "") -> bool:
+	if three != null:
+		return three.unlock(self, trait_id, biome)
 	if can_unlock(trait_id) != "":
 		return false
 	var price := cost(trait_id)
@@ -723,7 +723,9 @@ func upkeep() -> int:
 ## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
 ## by StatScore, scaled by FIT_REFERENCE. A species with no traits fits nowhere.
 func fit(region_id: int) -> int:
-	return SituationFit.growth(self, species_traits(), Bond.species_stats(self), region_id)
+	return SituationFit.growth(
+		self, species_traits(), Bond.region_stats(self, region_id), region_id
+	)
 
 
 ## The stat weights of the region's land.
@@ -860,19 +862,7 @@ func _refuge_in(sizes: Dictionary, region_id: int, event: Dictionary) -> int:
 ## The refuges a flight from the event would fill, each once, in the order flee() fills
 ## them, and NO_REGION last when some would find no room. Changes nothing.
 func flight_refuges(event: Dictionary) -> Array[int]:
-	var refuges: Array[int] = []
-	var sizes := populations.duplicate()
-	for region_id: int in event["regions"]:
-		while sizes.get(region_id, 0) > 0:
-			var refuge := _refuge_in(sizes, region_id, event)
-			if not refuges.has(refuge):
-				refuges.append(refuge)
-			if refuge == NO_REGION:
-				return refuges
-			var moving := mini(sizes[region_id], cap(refuge) - sizes.get(refuge, 0))
-			sizes[refuge] = sizes.get(refuge, 0) + moving
-			sizes[region_id] -= moving
-	return refuges
+	return Flight.refuges(self, event)
 
 
 ## Opens the choice of the first of the announced events that hits a region the species
@@ -963,16 +953,23 @@ static func _renewal(
 
 ## Deaths of one inner step by cause, in the order they take their share.
 func _deaths(
-	region_id: int, size: int, region_fit: int, traits: Array, stats: Dictionary, step: int
+	region_id: int,
+	size: int,
+	region_fit: int,
+	traits: Array,
+	stats: Dictionary,
+	step: int,
+	group := {}
 ) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
 		PopulationScale.step_share_up(hungry * HUNGER_DEATH_PERCENT / 100.0, step, SKIP_STEPS),
 		PopulationScale.step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step, SKIP_STEPS)
 	)
-	var hitting := SituationFit.events_hitting(self, region_id)
-	var event_percent := SituationFit.event_percent(self, traits, stats, region_id)
-	var eaten := SituationFit.eaten(self, region_id, traits, stats)
+	var own: Dictionary = stats if group.is_empty() else group
+	var hitting := SituationFit.events_weight(self, region_id, group)
+	var event_percent := SituationFit.event_percent(self, traits, own, region_id)
+	var eaten := SituationFit.eaten(self, region_id, traits, own, group)
 	return {
 		# _renewal() counts the deaths of age; the key keeps their place first.
 		DEATH_AGE: 0,
@@ -987,7 +984,10 @@ func _deaths(
 ## The percent of the species in the region its predators eat a turn: count × PREDATOR_EAT_PERCENT,
 ## less PROTECTION_PERCENT a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
 func predator_share(region_id: int) -> int:
-	return SituationFit.eaten(self, region_id, active_ids(), Bond.species_stats(self))
+	var group := Bond.group_stats(self, region_id)
+	return SituationFit.eaten(
+		self, region_id, active_ids(), Bond.region_stats(self, region_id), group
+	)
 
 
 ## Names of the traits of this game's tree that protect against the region's predators,

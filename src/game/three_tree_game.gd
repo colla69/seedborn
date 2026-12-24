@@ -1,0 +1,411 @@
+## A game of chapter 1 on the three trees of "Evolution: three trees" in
+## research/concept.md, behind the Debug switch "Three trees". GameState holds one, or
+## null for a game of the old tree, and asks it where the old code asks the old tree: what
+## the species can evolve and shed, what it costs, its stats, and what each danger does to
+## each group. It lives beside GameState and not in it, since GameState is at its limit of
+## lines. Plain data, no nodes; every draw goes through SeedRng.
+##
+##   var game := GameState.new_game(42, true, true)
+##   for offer: Dictionary in game.three.open_now(game):
+##       game.unlock(offer["id"], offer["biome"])
+##   game.end_turn()
+extends RefCounted
+
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const GroupAnswers := preload("res://src/evolution/group_answers.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
+const RegionMap := preload("res://src/world/region_map.gd")
+const Niche := preload("res://src/game/niche.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+
+const PATHS_LABEL := "three_trees_paths"
+const START_BIOME_LABEL := "three_trees_start_biome"
+const HUNTERS := "hunters"
+const ROOT_ID := "seed_of_life"
+const START_POINTS := 5
+## Hunters come when predators ate from a group this many skips in a row.
+const HUNTERS_AFTER := 3
+const FULL_HARM := 100
+const DEATH_PREDATORS := "predators"
+## The biome of open_now() for what is not an answer of one group.
+const NO_BIOME := ""
+
+const DIED_OUT := "Your species has died out."
+const NOT_HERE := "This trait is not on this world's trees."
+const NOT_NEXT := "%s is not a next step of its tree."
+const NO_GROUP := "Nobody of the species lives in %s."
+const NOT_OFFERED := "No danger calls for %s here."
+const POINTS_TEXT := "Costs %d evolution points (you have %d)"
+const NOT_HELD := "They do not have it."
+const NOT_TOP := "Only the top step of a tree can be shed."
+
+var growth: TreeGrowth
+var groups: GroupAnswers
+## Biome → the dangers present in that group at the end of the last skip.
+var _present: Dictionary = {}
+## Biome → the skips in a row in which predators ate from that group.
+var _eaten_streak: Dictionary = {}
+## Worked out once until the next change: the trees' stats, their niche, and biome → the
+## stats of that group.
+var _species_stats: Dictionary = {}
+var _niche: Array[String] = []
+var _group_stats: Dictionary = {}
+
+
+## Makes the new game run on the three trees: the species starts with the seed of life
+## only and START_POINTS, in start_region(), with its first group settled there.
+static func begin(game: RefCounted) -> void:
+	game.three = create(game.world_seed, game.planet.to_dict())
+	game.unlocked.clear()
+	game.unlocked.append(ROOT_ID)
+	game.starting_count = game.unlocked.size()
+	game.evolution_points = START_POINTS
+	game.start_region = start_region(game.world_seed, game.region_map)
+	var home: String = game.region_map.regions[game.start_region]["biome"]
+	game.three.groups.settle(home)
+	game.three._eaten_streak[home] = 0
+
+
+static func create(world_seed: int, dials: Dictionary) -> RefCounted:
+	var three: RefCounted = load("res://src/game/three_tree_game.gd").new()
+	var paths := ThreeTrees.deal(SeedRng.derive(world_seed, PATHS_LABEL), dials)
+	three.growth = TreeGrowth.new(paths, dials)
+	three.groups = GroupAnswers.new()
+	return three
+
+
+## The region where life begins: a biome of the map with at least one inner hex, each
+## with the same chance, then the region within it as RegionMap.start_region() picks it.
+static func start_region(world_seed: int, map: RefCounted) -> int:
+	var biomes: Array[String] = []
+	for region: Dictionary in map.regions:
+		if map.is_inner(region["id"]) and not biomes.has(region["biome"]):
+			biomes.append(region["biome"])
+	# A map whose every hex borders another biome still needs a home: then every biome
+	# counts, as RegionMap.start_region_in() falls back to every hex of the biome.
+	if biomes.is_empty():
+		for region: Dictionary in map.regions:
+			if not biomes.has(region["biome"]):
+				biomes.append(region["biome"])
+	biomes.sort()
+	var biome: String = SeedRng.new(SeedRng.derive(world_seed, START_BIOME_LABEL)).pick(biomes)
+	return RegionMap.start_region_in(world_seed, map, biome)
+
+
+## "" when the species can evolve the trait now, for the group in biome when it is an
+## answer, or else the first reason it cannot.
+func can_unlock(game: RefCounted, trait_id: String, biome: String) -> String:
+	if game.populations.is_empty():
+		return DIED_OUT
+	if trait_id == TraitCatalog.SPARK_ID:
+		return _spark_missing(game)
+	var found := ThreeTrees.trait_by_id(trait_id)
+	var offer := _offer_of(trait_id, biome) if found.has("level") else _choice_of(trait_id)
+	if offer.is_empty():
+		return _missing(found, biome)
+	if not offer["open"]:
+		return offer["reason"]
+	var price := cost(trait_id)
+	if game.evolution_points < price:
+		return POINTS_TEXT % [price, game.evolution_points]
+	return ""
+
+
+## Whether the trait is one of the three trees, an answer or the Spark of Mind. The old
+## tree screen still asks about the traits of the old tree.
+static func owns(trait_id: String) -> bool:
+	return trait_id == TraitCatalog.SPARK_ID or not ThreeTrees.trait_by_id(trait_id).is_empty()
+
+
+func cost(trait_id: String) -> int:
+	if trait_id == TraitCatalog.SPARK_ID:
+		return TreeGrowth.SPARK_POINTS
+	var found := ThreeTrees.trait_by_id(trait_id)
+	if found.has("level"):
+		return GroupAnswers.LEVEL_COST[found["level"]]
+	return growth.cost(trait_id)
+
+
+## Pays cost() and evolves the trait, or returns false when can_unlock() gives a reason.
+func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
+	if can_unlock(game, trait_id, biome) != "":
+		return false
+	var price := cost(trait_id)
+	var found := ThreeTrees.trait_by_id(trait_id)
+	if trait_id == TraitCatalog.SPARK_ID:
+		game.unlocked.append(trait_id)
+	elif found.has("level"):
+		groups.take(biome, found["danger"], found["tree"])
+	else:
+		growth.take(trait_id, price)
+		groups.set_places(places())
+	game.evolution_points -= price
+	game._log(game.HISTORY_EVOLVE, "Unlocked %s for %d EP" % [name_of(trait_id), price])
+	game.story.after_action(game)
+	_changed()
+	return true
+
+
+## "" when the species can shed the trait, for the group in biome when it is an answer:
+## the top step of a tree, or an answer the group holds.
+func why_not_shed(trait_id: String, biome: String) -> String:
+	var found := ThreeTrees.trait_by_id(trait_id)
+	if found.has("level"):
+		var held := groups.held_level(biome, found["danger"], found["tree"])
+		return "" if held == int(found["level"]) else NOT_HELD
+	if found.is_empty() or not growth.held().has(trait_id):
+		return NOT_HELD
+	if growth.height(found["tree"]) != int(found["step"]):
+		return NOT_TOP
+	return groups.can_shed_step(found["tree"], places())["reason"]
+
+
+## Sheds the trait and gives back half of what was paid, or returns false when
+## why_not_shed() gives a reason.
+func shed(game: RefCounted, trait_id: String, biome: String) -> bool:
+	if why_not_shed(trait_id, biome) != "":
+		return false
+	var found := ThreeTrees.trait_by_id(trait_id)
+	var back := 0
+	if found.has("level"):
+		back = groups.shed(biome, found["danger"], found["tree"])
+	else:
+		back = growth.shed(found["tree"])
+		groups.set_places(places())
+	game.evolution_points += back
+	game._log(game.HISTORY_EVOLVE, "Shed %s for %d EP" % [name_of(trait_id), back])
+	_changed()
+	return true
+
+
+## Everything the species can evolve now, each as {"id", "biome", "name", "cost"}, biome
+## NO_BIOME for a step of a tree and for the Spark of Mind: the steps of the trees in
+## their order, then each group's answers, its biomes in id order, then the Spark.
+func open_now(game: RefCounted) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for tree: Dictionary in ThreeTrees.trees():
+		for choice: Dictionary in growth.choices(tree["id"]):
+			_add_if_open(game, found, choice["id"], NO_BIOME)
+	for biome: String in held_biomes(game):
+		for offer: Dictionary in groups.offers(biome):
+			_add_if_open(game, found, offer["trait"], biome)
+	_add_if_open(game, found, TraitCatalog.SPARK_ID, NO_BIOME)
+	return found
+
+
+## Tree id → the number of steps it has taken.
+func places() -> Dictionary:
+	var counted := {}
+	for tree: Dictionary in ThreeTrees.trees():
+		counted[tree["id"]] = growth.height(tree["id"])
+	return counted
+
+
+## The biomes the species lives in, each once, sorted.
+func held_biomes(game: RefCounted) -> Array[String]:
+	var biomes: Array[String] = []
+	for region_id: int in game.populations:
+		var biome: String = game.region_map.regions[region_id]["biome"]
+		if not biomes.has(biome):
+			biomes.append(biome)
+	biomes.sort()
+	return biomes
+
+
+## Whether the species can get into the biome: its home, or a land one of the
+## abilities of its trees reaches.
+func reaches(game: RefCounted, biome: String) -> bool:
+	if biome == game.region_map.regions[game.start_region]["biome"]:
+		return true
+	var ways: Array = ThreeTrees.land(biome).get("reach", [])
+	return growth.abilities(biome).any(ways.has)
+
+
+## The stats of the whole species: those of its held traits of the old tree, such as the
+## seed of life, and of its trees, without answers or bonds. Read-only.
+func species_stats(game: RefCounted) -> Dictionary:
+	if _species_stats.is_empty():
+		_species_stats = _summed(game.sheets.of(game, game.unlocked).stats, growth.stats(NO_BIOME))
+		_species_stats.make_read_only()
+	return _species_stats
+
+
+## The niche of species_stats(), as Niche.of() gives it. Read-only.
+func niche(game: RefCounted) -> Array[String]:
+	if _niche.is_empty():
+		_niche = Niche.of(species_stats(game))
+		_niche.make_read_only()
+	return _niche
+
+
+## The stats of the group in the biome: the trees' stats in that biome and the group's
+## answers, without bonds. Read-only.
+func group_stats(game: RefCounted, biome: String) -> Dictionary:
+	if not _group_stats.has(biome):
+		var stats := _summed(game.sheets.of(game, game.unlocked).stats, growth.stats(biome))
+		for found: Dictionary in ThreeTrees.answers():
+			var level := groups.held_level(biome, found["danger"], found["tree"])
+			if int(found["level"]) <= level:
+				stats = _summed(stats, ThreeTrees.stats(found["id"]))
+		stats.make_read_only()
+		_group_stats[biome] = stats
+	return _group_stats[biome]
+
+
+## How much of the danger's harm reaches the species in the region, in percent.
+func harm(game: RefCounted, region_id: int, danger: String) -> int:
+	if danger == ThreeTrees.NO_DANGER:
+		return FULL_HARM
+	return groups.harm_percent(game.region_map.regions[region_id]["biome"], danger)
+
+
+## Runs once per skip, before the turn moves on: settles the groups where the species now
+## lives, works out which dangers are present in each group and which came, and lets
+## the groups' answers sprout, wither and fade.
+func end_stretch(game: RefCounted) -> void:
+	sync_groups(game)
+	var now := _dangers_now(game)
+	var present := {}
+	var came := {}
+	for biome: String in now:
+		for danger: String in now[biome]:
+			var was_here: bool = _present.get(biome, []).has(danger)
+			_add(present if was_here else came, biome, danger)
+	_present = now
+	groups.end_stretch(present, came, places(), {})
+	_changed()
+
+
+## A group for each biome the species lives in, and none for one it left. A group in an
+## empty biome brings the answers of a neighbouring group it came from.
+func sync_groups(game: RefCounted) -> void:
+	var biomes := held_biomes(game)
+	for biome: String in _present.keys():
+		if not biomes.has(biome):
+			_present.erase(biome)
+	for region_id: int in game.populations:
+		var biome: String = game.region_map.regions[region_id]["biome"]
+		if not groups.has_group(biome):
+			groups.join(_neighbour_group(game, region_id, biome), biome)
+	for biome: String in _eaten_streak.keys():
+		if not biomes.has(biome):
+			_eaten_streak.erase(biome)
+			groups.leave(biome)
+	for biome: String in biomes:
+		_eaten_streak[biome] = _eaten_streak.get(biome, 0)
+	_changed()
+
+
+## The group in a mutation: the biomes of the groups that a mutation can give a free
+## level 1 answer, sorted.
+func mutable_biomes(game: RefCounted) -> Array[String]:
+	var found: Array[String] = []
+	for biome: String in held_biomes(game):
+		if not groups.free_answers(biome).is_empty():
+			found.append(biome)
+	return found
+
+
+## A mutation the player keeps gives the group the answer for free.
+func give(biome: String, answer_id: String) -> void:
+	groups.give(biome, answer_id)
+	_changed()
+
+
+## Biome → the dangers present in that group now: those of the events that hit one of
+## its regions, and Hunters once predators ate from it HUNTERS_AFTER skips in a row.
+func _dangers_now(game: RefCounted) -> Dictionary:
+	var now := {}
+	for event: Dictionary in game.active_at(game.turn):
+		var danger := ThreeTrees.danger_of_event(event["event_id"])
+		if danger == ThreeTrees.NO_DANGER:
+			continue
+		for region_id: int in event["regions"]:
+			if game.populations.has(region_id):
+				_add(now, game.region_map.regions[region_id]["biome"], danger)
+	var ate := {}
+	for region_id: int in game.last_deaths:
+		if game.last_deaths[region_id].get(DEATH_PREDATORS, 0) > 0:
+			ate[game.region_map.regions[region_id]["biome"]] = true
+	for biome: String in _eaten_streak:
+		_eaten_streak[biome] = _eaten_streak[biome] + 1 if ate.has(biome) else 0
+		if _eaten_streak[biome] >= HUNTERS_AFTER:
+			_add(now, biome, HUNTERS)
+	return now
+
+
+## The biome of a group next to the region that the new group came from, or the biome
+## itself when there is none.
+func _neighbour_group(game: RefCounted, region_id: int, biome: String) -> String:
+	for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+		var other: String = game.region_map.regions[neighbor]["biome"]
+		if other != biome and game.populations.has(neighbor) and groups.has_group(other):
+			return other
+	return biome
+
+
+func _add_if_open(game: RefCounted, found: Array[Dictionary], id: String, biome: String) -> void:
+	if can_unlock(game, id, biome) == "":
+		found.append({"id": id, "biome": biome, "name": name_of(id), "cost": cost(id)})
+
+
+func _choice_of(trait_id: String) -> Dictionary:
+	var found := ThreeTrees.trait_by_id(trait_id)
+	if found.is_empty():
+		return {}
+	for choice: Dictionary in growth.choices(found["tree"]):
+		if choice["id"] == trait_id:
+			return choice
+	return {}
+
+
+func _offer_of(trait_id: String, biome: String) -> Dictionary:
+	for offer: Dictionary in groups.offers(biome):
+		if offer["trait"] == trait_id:
+			return offer
+	return {}
+
+
+func _missing(found: Dictionary, biome: String) -> String:
+	if found.is_empty():
+		return NOT_HERE
+	if not found.has("level"):
+		return NOT_NEXT % found["name"]
+	if not groups.has_group(biome):
+		return NO_GROUP % biome
+	return NOT_OFFERED % found["name"]
+
+
+## The first need of the Spark of Mind that is not met, or "".
+func _spark_missing(game: RefCounted) -> String:
+	for need: Dictionary in growth.spark_needs(game.evolution_points):
+		if not need["met"]:
+			return need["text"]
+	return ""
+
+
+func _changed() -> void:
+	_species_stats = {}
+	_niche = []
+	_group_stats = {}
+
+
+func name_of(trait_id: String) -> String:
+	if trait_id == TraitCatalog.SPARK_ID:
+		return "the Spark of Mind"
+	return ThreeTrees.trait_by_id(trait_id)["name"]
+
+
+static func _summed(a: Dictionary, b: Dictionary) -> Dictionary:
+	var sums := a.duplicate()
+	for stat: String in b:
+		sums[stat] = sums.get(stat, 0) + b[stat]
+	return sums
+
+
+static func _add(dangers: Dictionary, biome: String, danger: String) -> void:
+	if not dangers.has(biome):
+		dangers[biome] = []
+	if not dangers[biome].has(danger):
+		dangers[biome].append(danger)
