@@ -1,8 +1,9 @@
 ## Builds the new creature of a game with three trees: the list of primitives that
 ## CreatureVolume draws, for every trait the creature holds on any of the four body plans.
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
-## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd and
-## volume_answers.gd. Before any Body trait the creature is still the drop.
+## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
+## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd. Before
+## any Body trait the creature is still the drop.
 ##
 ##   var look := {"plan": "walker", "traits": ["strong_legs", "big_eyes"],
 ##       "thickness": 100, "length": 100, "eyes": "pair"}
@@ -16,6 +17,7 @@ const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSenses := preload("res://src/render/volume_senses.gd")
 const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
+const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
@@ -44,6 +46,7 @@ const REACH_FORWARD := {
 	"trail_nose": 0.42,
 	"echo_clicks": 0.4,
 	"long_whiskers": 0.32,
+	"forked_tongue": 0.12,
 	"pincers": 0.07,
 }
 ## Where the belly sits for the shader's belly colour when no frame moves it.
@@ -205,6 +208,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeLimbs.add_back(s, top)
 	VolumeMetabolism.add_metabolism(s, top)
 	VolumeSenses.add_senses(s)
+	VolumePlanetPaths.add_planet_paths(s, top)
 	_set_features(s)
 
 
@@ -287,7 +291,8 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 			if _holds(s, id):
 				shift = maxf(shift, REACH_FORWARD[id])
 		cx += shift
-	return Vector3(cx, cy, zoom)
+	var room := VolumePlanetPaths.camera_room(s)
+	return Vector3(cx, cy + room.y, zoom + room.x)
 
 
 ## Whether s holds the path trait or the answer of that id.

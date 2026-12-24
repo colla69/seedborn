@@ -12,7 +12,7 @@ var _drawn: Array[Dictionary] = []
 
 func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 75, "45 path traits and 30 answers")
+	assert_eq(steps.size(), 100, "70 path traits and 30 answers")
 	var ids := {}
 	var names := {}
 	for step: Dictionary in steps:
@@ -20,8 +20,8 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 		names[step["name"]] = true
 		var traits: Array = step["traits"]
 		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 75, "each trait once")
-	assert_eq(names.size(), 75, "each with its own name")
+	assert_eq(ids.size(), 100, "each trait once")
+	assert_eq(names.size(), 100, "each with its own name")
 	var knuckle := _step("knuckle_walk")
 	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
 	var second := _step("ever_fur")
@@ -59,6 +59,22 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 	assert_eq(shown, page.creature_of(4, "bell"), "the latest choice")
 	assert_true(not _drawn.has(page.creature_of(3, "coil")), "never the one in between")
 	assert_true(page.times().has("bell"), "its milliseconds")
+	page.free()
+
+
+## A browser test asks for step 5 of each planet path: the page draws them one after
+## another, each on the next body plan, and leaves out an id it does not know.
+func test_steps_asked_for_are_drawn_in_turn() -> void:
+	var page := _open_page()
+	var ids: Array[String] = ["living_rock", "no_such_trait", "breathless"]
+	page.draw_in_turn(ids)
+	await _frames(10)
+	var drawn: Array[String] = page.drawn_ids()
+	assert_eq(drawn.slice(drawn.size() - 2), ["living_rock", "breathless"] as Array[String])
+	var plans := CreatureForm.PLANS
+	var index := CreatureSteps.steps().find(_step("breathless"))
+	var plan: String = plans[(drawn.size() - 1) % plans.size()]
+	assert_eq(_drawn.back(), page.creature_of(index, plan), "on the next plan")
 	page.free()
 
 

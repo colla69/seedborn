@@ -37,6 +37,30 @@
             {"id": "sting_tail", "name": "Sting Tail", "up": "strength", "also": "cunning", "down": "fertility", "abilities": []},
             {"id": "great_horns", "name": "Great Horns", "up": "strength", "also": "toughness", "down": "speed", "abilities": []}
           ]
+        },
+        {
+          "id": "drifter",
+          "name": "Drifter",
+          "planet": {"gravity": {"max": 1}},
+          "traits": [
+            {"id": "float_bladder", "name": "Float Bladder", "up": "speed", "also": "stealth", "down": "strength", "abilities": ["walk", "glide"]},
+            {"id": "trailing_threads", "name": "Trailing Threads", "up": "stealth", "also": "strength", "down": "toughness", "abilities": ["glide"]},
+            {"id": "wind_sail", "name": "Wind Sail", "up": "speed", "also": "senses", "down": "toughness", "abilities": ["fly_few"]},
+            {"id": "cloud_body", "name": "Cloud Body", "up": "stealth", "also": "hardiness", "down": "strength", "abilities": ["fly_few"]},
+            {"id": "living_island", "name": "Living Island", "up": "fertility", "also": "toughness", "down": "speed", "abilities": ["fly_few"]}
+          ]
+        },
+        {
+          "id": "crust",
+          "name": "Crust",
+          "planet": {"gravity": {"min": 3}},
+          "traits": [
+            {"id": "low_legs", "name": "Low Legs", "up": "toughness", "also": "strength", "down": "speed", "abilities": ["walk", "climb"]},
+            {"id": "thick_plates", "name": "Thick Plates", "up": "toughness", "also": "hardiness", "down": "stealth", "abilities": []},
+            {"id": "ram_head", "name": "Ram Head", "up": "strength", "also": "toughness", "down": "senses", "abilities": []},
+            {"id": "rolling_shell", "name": "Rolling Shell", "up": "speed", "also": "toughness", "down": "cunning", "abilities": []},
+            {"id": "living_rock", "name": "Living Rock", "up": "toughness", "also": "stealth", "down": "fertility", "abilities": ["heatproof"]}
+          ]
         }
       ]
     },
@@ -76,6 +100,30 @@
             {"id": "smell_horn", "name": "Smell Horn", "up": "senses", "also": "strength", "down": "hardiness", "abilities": ["dark"]},
             {"id": "spark_sense", "name": "Spark Sense", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark"]},
             {"id": "mind_touch", "name": "Mind Touch", "up": "cunning", "also": "fertility", "down": "strength", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "tremor",
+          "name": "Tremor",
+          "planet": {"gravity": {"min": 3}},
+          "traits": [
+            {"id": "listening_feet", "name": "Listening Feet", "up": "senses", "also": "toughness", "down": "speed", "abilities": ["dark"]},
+            {"id": "drum_belly", "name": "Drum Belly", "up": "senses", "also": "fertility", "down": "stealth", "abilities": ["dark"]},
+            {"id": "ground_map", "name": "Ground Map", "up": "senses", "also": "cunning", "down": "speed", "abilities": ["dark"]},
+            {"id": "step_reader", "name": "Step Reader", "up": "cunning", "also": "stealth", "down": "fertility", "abilities": ["dark"]},
+            {"id": "land_feeler", "name": "Land Feeler", "up": "senses", "also": "hardiness", "down": "speed", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "scent",
+          "name": "Scent",
+          "planet": {"atmosphere": {"min": 3}},
+          "traits": [
+            {"id": "wide_nostrils", "name": "Wide Nostrils", "up": "senses", "also": "speed", "down": "toughness", "abilities": ["dark"]},
+            {"id": "forked_tongue", "name": "Forked Tongue", "up": "senses", "also": "stealth", "down": "strength", "abilities": ["dark"]},
+            {"id": "scent_trail", "name": "Scent Trail", "up": "fertility", "also": "cunning", "down": "stealth", "abilities": ["dark"]},
+            {"id": "scent_mask", "name": "Scent Mask", "up": "stealth", "also": "cunning", "down": "strength", "abilities": ["dark"]},
+            {"id": "weather_nose", "name": "Weather Nose", "up": "cunning", "also": "hardiness", "down": "strength", "abilities": ["dark"]}
           ]
         }
       ]
@@ -118,6 +166,18 @@
             {"id": "brood_pouch", "name": "Brood Pouch", "up": "fertility", "also": "toughness", "down": "speed", "abilities": []},
             {"id": "slow_burn", "name": "Slow Burn", "up": "hardiness", "also": "stealth", "down": "fertility", "abilities": ["frugal", "thin_air"]},
             {"id": "ageless_blood", "name": "Ageless Blood", "up": "toughness", "also": "hardiness", "down": "fertility", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "breath",
+          "name": "Breath",
+          "planet": {"atmosphere": {"max": 1}},
+          "traits": [
+            {"id": "big_lungs", "name": "Big Lungs", "up": "hardiness", "also": "speed", "down": "stealth", "abilities": ["thin_air"]},
+            {"id": "air_sacs", "name": "Air Sacs", "up": "hardiness", "also": "toughness", "down": "strength", "abilities": ["thin_air"]},
+            {"id": "breathing_skin", "name": "Breathing Skin", "up": "speed", "also": "hardiness", "down": "toughness", "abilities": ["thin_air"]},
+            {"id": "air_garden", "name": "Air Garden", "up": "fertility", "also": "hardiness", "down": "strength", "abilities": ["thin_air"]},
+            {"id": "breathless", "name": "Breathless", "up": "hardiness", "also": "stealth", "down": "fertility", "abilities": ["thin_air", "frugal"]}
           ]
         }
       ]

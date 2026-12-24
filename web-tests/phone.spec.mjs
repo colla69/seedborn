@@ -222,8 +222,9 @@ const SMALL_CREATURE = { "small-android": "&creature_size=96" };
 // owner measures on a phone.
 const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
 
-test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
-  test.setTimeout(CREATURE_TIMEOUT_MS);
+// Opens the game with query and the creature steps page of Debug, and collects the
+// browser's errors and warnings, and among them the shader errors.
+async function openCreatureSteps(page, info, query) {
   const shaderErrors = [];
   const problems = [];
   page.on("console", (message) => {
@@ -235,7 +236,7 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     }
   });
   page.on("crash", () => problems.push("the page crashed"));
-  await openGame(page, SMALL_CREATURE[info.project.name] ?? "");
+  await openGame(page, (SMALL_CREATURE[info.project.name] ?? "") + query);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
   // The menu may still slide in.
@@ -256,6 +257,12 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   }
   expect((await buttonCenter(page, "CreatureStepsButton")).y).toBeLessThan(height - 60);
   await tapButton(page, "CreatureStepsButton");
+  return { shaderErrors, problems };
+}
+
+test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const { shaderErrors, problems } = await openCreatureSteps(page, info, "");
   const started = Date.now();
   let seen = "";
   // The page draws the seed's plan when it opens. A tap during a drawing shows only the
@@ -293,6 +300,32 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   await page.screenshot({ path: info.outputPath("creature-steps.png") });
   expect(cannotDraw).toBe(false);
   expect(Object.keys(ms).sort()).toEqual(Object.keys(PLANS).sort());
+  expect(shaderErrors).toEqual([]);
+});
+
+// Step 5 of each path that grows only on some planets (#634). The page draws them one
+// after another, each on the next body plan.
+const PLANET_PATH_ENDS = ["living_island", "living_rock", "land_feeler", "weather_nose", "breathless"];
+
+test("the creature steps in Debug draw step 5 of each planet path without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const query = `&creature_steps=${PLANET_PATH_ENDS.join(",")}`;
+  const { shaderErrors, problems } = await openCreatureSteps(page, info, query);
+  const allDrawn = async () => {
+    const now = await state(page);
+    const drawn = now.creature_drawn ?? [];
+    return now.creature_cannot_draw === true || PLANET_PATH_ENDS.every((id) => drawn.includes(id));
+  };
+  try {
+    await expect.poll(allDrawn, { timeout: CREATURE_TIMEOUT_MS - 30_000 }).toBe(true);
+  } finally {
+    console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
+  }
+  const { creature_drawn: drawn, creature_cannot_draw: cannotDraw } = await state(page);
+  console.log(`${info.project.name}: drawn ${JSON.stringify(drawn)}`);
+  await page.screenshot({ path: info.outputPath("planet-path-ends.png") });
+  expect(cannotDraw).toBe(false);
+  expect(drawn).toEqual(expect.arrayContaining(PLANET_PATH_ENDS));
   expect(shaderErrors).toEqual([]);
 });
 
