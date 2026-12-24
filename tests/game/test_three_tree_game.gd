@@ -58,8 +58,9 @@ func test_the_spark_of_mind_is_evolved_only_once() -> void:
 		assert_true(offer["id"] != TraitCatalog.SPARK_ID, "not offered again")
 
 
+# Old tree: goes with its code
 func test_the_old_tree_game_has_no_three_trees() -> void:
-	assert_eq(GameState.new_game(7, true).three, null)
+	assert_eq(GameState.new_game(7, true, false).three, null)
 
 
 func test_two_groups_with_different_answers_have_different_stats() -> void:
@@ -130,21 +131,31 @@ func test_hunters_come_after_three_skips_of_eating_and_need_a_skip_off_to_come_a
 
 func test_the_switch_is_saved_and_a_running_game_keeps_its_kind() -> void:
 	DirAccess.remove_absolute(SETTINGS_PATH)
-	assert_true(not ClockSettings.three_trees(SETTINGS_PATH), "off by default")
+	assert_true(ClockSettings.three_trees(SETTINGS_PATH), "on by default")
 	var debug := _debug()
 	var toggle: CheckButton = debug.find_child("ThreeTreesToggle", true, false)
-	toggle.button_pressed = true
-	assert_true(ClockSettings.three_trees(SETTINGS_PATH), "saved, so it survives a restart")
+	assert_true(toggle.button_pressed, "the toggle starts on")
+	toggle.button_pressed = false
+	assert_true(not ClockSettings.three_trees(SETTINGS_PATH), "off is saved")
 	var map := _back(debug)
-	var game: RefCounted = map.get("_game")
-	assert_true(game.three != null, "the next new game runs on the three trees")
-	ClockSettings.save_three_trees(SETTINGS_PATH, false)
+	var old_game: RefCounted = map.get("_game")
+	assert_true(old_game.three == null, "the next new game plays the old tree")
 	map.free()
+	var game := GameState.new_game(42, true, true)
 	var again := _debug()
 	again.keep_game(game)
 	map = _back(again)
 	assert_true(map.get("_game") == game and game.three != null, "the running game keeps it")
 	map.free()
+	DirAccess.remove_absolute(SETTINGS_PATH)
+
+
+func test_a_value_saved_under_the_old_key_is_ignored() -> void:
+	DirAccess.remove_absolute(SETTINGS_PATH)
+	var file := ConfigFile.new()
+	file.set_value("clock", "three_trees", false)
+	file.save(SETTINGS_PATH)
+	assert_true(ClockSettings.three_trees(SETTINGS_PATH), "the old key does not switch it off")
 	DirAccess.remove_absolute(SETTINGS_PATH)
 
 

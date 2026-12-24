@@ -10,6 +10,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
 const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -62,7 +63,8 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 	assert_eq(Book._answered_by({"event": 3}, 5, instances, null, {}), {}, "another event")
 	var lands := 0
 	for seed_value: int in SEEDS:
-		var game := _played(seed_value)
+		# Old tree: goes with its code
+		var game := PlayedGames.played_old_tree(seed_value)
 		var sentences := Book.sentences(game)
 		for entry: Dictionary in game.narration.record:
 			var land_id: int = entry.get("why", {}).get("opens", Narration.NO_REGION)
@@ -164,7 +166,8 @@ func test_a_want_open_takes_no_time_lead() -> void:
 ## The book never claims a reason the game does not support: the land a trait opens is a
 ## closed neighbour of a land they hold, of a kind the trait opens.
 func test_an_unlock_reason_names_only_what_the_game_supports() -> void:
-	var game := GameState.new_game(5, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(5, true, false)
 	var checked := 0
 	for entry: Dictionary in game.tree:
 		var trait_id: String = entry["id"]
@@ -183,7 +186,8 @@ func test_an_unlock_reason_names_only_what_the_game_supports() -> void:
 func test_an_unlock_during_an_event_gets_no_event_reason() -> void:
 	var checked := 0
 	for seed_value: int in [36, 117, 226]:
-		var game := GameState.new_game(seed_value, true)
+		# Old tree: goes with its code
+		var game := GameState.new_game(seed_value, true, false)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
 		for entry: Dictionary in game.narration.record:
@@ -351,4 +355,4 @@ static func _data() -> Dictionary:
 
 
 static func _played(seed_value: int) -> RefCounted:
-	return preload("res://tests/played_games.gd").played(seed_value)
+	return PlayedGames.played(seed_value)

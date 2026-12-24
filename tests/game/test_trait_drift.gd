@@ -151,7 +151,8 @@ func test_a_trait_that_cannot_be_shed_does_not_drift() -> void:
 
 
 func test_the_announcement_and_the_loss_are_each_told_once_as_a_moment() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	# Seed 42's species cannot flee its first volcano, and would die under it before it
 	# loses the trait: the volcano misses its start region.
 	game.events[0]["regions"].erase(game.start_region)
@@ -215,7 +216,8 @@ func _region_away_from_start(game: RefCounted) -> int:
 ## The seed of life, with shell and claws after it and spikes after shell, at home in a
 ## land that weighs only speed twice.
 func _game_with_tree() -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	game.tree = [
 		{"id": "seed", "name": "Seed of Life", "tier": 0, "requires": {}},
 		{

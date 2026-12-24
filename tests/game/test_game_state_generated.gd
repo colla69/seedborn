@@ -103,7 +103,8 @@ func test_the_story_tells_a_predator_warded_off_by_a_generated_trait() -> void:
 
 
 func _game(seed_value: int = 42) -> RefCounted:
-	var game := GameState.new_game(seed_value, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(seed_value, true, false)
 	game.pending_choice = GameState.NO_CHOICE
 	game.evolution_points = 100
 	# Only the made-up trait, so no generated trait of the game opens or protects too.

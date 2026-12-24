@@ -10,11 +10,13 @@ const SPARK_COST := 100
 
 
 func test_the_spark_costs_100() -> void:
-	assert_eq(GameState.new_game(42, true).cost(SPARK), SPARK_COST)
+	# Old tree: goes with its code
+	assert_eq(GameState.new_game(42, true, false).cost(SPARK), SPARK_COST)
 
 
 func test_the_spark_asks_for_two_sense_traits_of_tier_three_or_higher() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var senses := _ids(game, func(entry: Dictionary) -> bool: return _counts(entry, "sense"))
 	var low_sense := _ids(
 		game,
@@ -29,14 +31,16 @@ func test_the_spark_asks_for_two_sense_traits_of_tier_three_or_higher() -> void:
 
 
 func test_a_body_trait_does_not_count_for_the_spark() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var bodies := _ids(game, func(entry: Dictionary) -> bool: return _counts(entry, "body"))
 	game.unlocked.append_array(bodies.slice(0, 2))
 	assert_eq(Forms.held_of_kind(game, "sense"), 0)
 
 
 func test_the_spark_unlocks_after_one_tier_five_trait_and_two_sense_traits() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var senses := _ids(game, func(entry: Dictionary) -> bool: return _counts(entry, "sense"))
 	var top: Array = game.tree.filter(
 		func(entry: Dictionary) -> bool: return int(entry["tier"]) == TraitCatalog.SPARK_TIER - 1

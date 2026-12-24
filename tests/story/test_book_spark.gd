@@ -9,7 +9,8 @@ const Narration := preload("res://src/story/narration.gd")
 
 
 func test_the_spark_is_told_alone_and_the_book_closes_on_a_species_that_woke() -> void:
-	var game := GameState.new_game(27, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(27, true, false)
 	_ready_for_the_spark(game)
 	var plain := _plain_unlock_now(game)
 	assert_true(plain != "", "seed 27 can grow a trait the book tells without a reason")

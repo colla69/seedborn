@@ -16,17 +16,25 @@ test("the globe page shows the planet among stars", async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath("globe-stars.png") });
 });
 
-test("Evolve opens the skill tree and Back returns to the map", async ({ page }, info) => {
+test("Evolve opens the three trees and Back returns to the map", async ({ page }, info) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("TreeScreen");
+  await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
+  await page.screenshot({ path: info.outputPath("three-trees.png") });
+  await tapButton(page, "BackButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
+});
+
+test("with Three trees off, Evolve opens the old skill tree and Back returns to the map", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await openOldTree(page);
   await page.screenshot({ path: info.outputPath("tree.png") });
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
 });
 
-test("with Three trees on, Evolve opens the three-tree screen and Back returns to the map", async ({ page }, info) => {
-  test.setTimeout(150_000);
+// Turns the Debug switch "Three trees" off, starts a new game and opens its old skill tree.
+async function openOldTree(page) {
   await openGame(page);
   await tapButton(page, "BurgerButton");
   await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
@@ -37,28 +45,24 @@ test("with Three trees on, Evolve opens the three-tree screen and Back returns t
   await dragUntilShown(page, "ThreeTreesToggle");
   await tapButton(page, "ThreeTreesToggle");
   // Mild on, so Mild no longer matches the kept game, and Back starts a new game that
-  // plays the three trees. A new seed would be a random planet, which can open with an
+  // plays the old tree. A new seed would be a random planet, which can open with an
   // event choice over the Evolve button; the seed stays TEST_SEED.
   await dragUntilShown(page, "MildToggle");
   await tapButton(page, "MildToggle");
   await dragUntilShown(page, "BackButton");
   await tapButton(page, "BackButton");
-  // The new game and its three-tree screen are slow to draw on CI's processor.
+  // The new game and its tree screen are slow to draw on CI's processor.
   const slow = { timeout: 20_000 };
   await expect.poll(async () => (await state(page)).screen, slow).toBe("MapScreen");
   // The new map can name its screen before its buttons are laid out.
   await expect.poll(async () => "EvolveButton" in (await state(page)).buttons, slow).toBe(true);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen, slow).toBe("ThreeTreeScreen");
-  await page.screenshot({ path: info.outputPath("three-trees.png") });
-  await tapButton(page, "BackButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
-});
+  await expect.poll(async () => (await state(page)).screen, slow).toBe("TreeScreen");
+}
 
 test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
-  await openGame(page);
-  await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("TreeScreen");
+  test.setTimeout(150_000);
+  await openOldTree(page);
   const back = await buttonCenter(page, "BackButton");
   const viewport = page.viewportSize();
   // Start in the middle of the tree, below the top bar.
@@ -151,9 +155,8 @@ test("Book in the menu opens the history panel and Close shuts it", async ({ pag
 // The tree opens on the tier 1 page, and a sideways swipe moves it to the next tier
 // ("The tree reads one tier at a time" in research/concept.md, 22 Dec 2026).
 test("a sideways finger swipe moves the skill tree a page", async ({ page }) => {
-  await openGame(page);
-  await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("TreeScreen");
+  test.setTimeout(150_000);
+  await openOldTree(page);
   const back = await buttonCenter(page, "BackButton");
   const viewport = page.viewportSize();
   const from = { x: viewport.width * 0.7, y: back.y + viewport.height * 0.3 };

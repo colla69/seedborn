@@ -47,8 +47,9 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true))
+	var game := FitTraits.level_lands(GameState.new_game(42, true, false))
 	var fits := FitTraits.full()
 	fits.merge({"id": "fits", "name": "Fits", "tier": 1})
 	var quarter := FitTraits.at(25)
@@ -238,8 +239,9 @@ func test_tapping_a_hex_shows_its_fit_and_its_biome_line_under_it() -> void:
 	screen.free()
 
 
+# Old tree: goes with its code
 func test_tapping_a_hex_names_the_traits_its_biome_lets_evolve() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(42, true, false)
 	var biome: String = game.region_map.regions[7]["biome"]
 	game.tree = [
 		{"id": "lava_lungs", "name": "Lava Lungs", "tier": 1, "needs_region": [biome]},

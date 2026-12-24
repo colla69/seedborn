@@ -83,8 +83,9 @@ func test_the_creature_holds_a_new_step_and_a_new_answer_of_its_group() -> void:
 
 
 func test_only_a_game_on_the_three_trees_has_the_new_creature() -> void:
-	assert_true(GroupCreature.is_new(GameState.new_game(3, true, true)))
-	assert_true(not GroupCreature.is_new(GameState.new_game(3, true)))
+	assert_true(GroupCreature.is_new(GameState.new_game(3, true)))
+	# Old tree: goes with its code
+	assert_true(not GroupCreature.is_new(GameState.new_game(3, true, false)))
 
 
 func _home(game: RefCounted) -> String:

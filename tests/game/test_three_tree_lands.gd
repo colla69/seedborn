@@ -248,8 +248,9 @@ func test_a_spread_brings_the_answers_that_let_them_live_there_at_once() -> void
 	assert_true(game.lives_in(ice), "the new group brought Woolly Coat")
 
 
+# Old tree: goes with its code
 func test_without_the_three_trees_lives_in_is_is_open() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game(SEED, true, false)
 	for region: Dictionary in game.region_map.regions:
 		var id: int = region["id"]
 		assert_eq(game.lives_in(id), game.is_open(id))

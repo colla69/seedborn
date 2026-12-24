@@ -55,7 +55,8 @@ func test_the_same_seed_and_choices_give_the_same_history() -> void:
 
 
 func test_a_population_that_dies_out_is_logged_as_lost() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var region: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	var never := FitTraits.none()
 	never.merge({"id": "never", "name": "Never", "tier": 1})
@@ -79,7 +80,8 @@ func test_a_refused_action_logs_nothing() -> void:
 
 ## End turns to turn 4, when the event hits; spread, move back, unlock; then on to turn 8.
 func _scripted_game() -> RefCounted:
-	var game := OpenMap.all_open(ChoiceGame.new_game())
+	# Old tree: goes with its code
+	var game := OpenMap.all_open(ChoiceGame.new_game(false))
 	# The taps are what this script checks, so the instinct must not claim or move first.
 	game.set_mood(Instinct.HOLD)
 	# The event lasts one turn: a longer one could leave no survivors of four.

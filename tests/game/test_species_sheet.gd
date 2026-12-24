@@ -62,7 +62,8 @@ func test_the_title_is_the_species_name() -> void:
 
 
 func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open(game)
 	var before: Dictionary = TraitStats.of(game.species_traits())
 	game.evolution_points = 1000
@@ -81,7 +82,8 @@ func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
 
 
 func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	screen.get_node("%TopBar").stats_pressed.emit()
@@ -117,7 +119,8 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 
 
 func test_the_picture_of_the_creature_comes_first() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open(game)
 	screen.get_node("%TopBar").stats_pressed.emit()
 	var list: Node = screen.get_node("SpeciesSheet").find_child("StatList", true, false)
@@ -131,7 +134,8 @@ func test_the_picture_of_the_creature_comes_first() -> void:
 
 
 func test_after_an_evolution_the_sheet_shows_the_new_form() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	screen.get_node("%TopBar").stats_pressed.emit()
@@ -257,7 +261,7 @@ func _open(game: RefCounted) -> Control:
 
 
 func test_on_the_three_trees_the_sheet_shows_the_new_creature_and_keeps_its_pictures() -> void:
-	var game := GameState.new_game(42, true, true)
+	var game := GameState.new_game(42, true)
 	var sheet: Control = SpeciesSheetScript.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(sheet)
 	sheet.open(game)
@@ -286,7 +290,7 @@ func test_on_the_three_trees_the_sheet_shows_the_new_creature_and_keeps_its_pict
 
 
 func test_on_the_three_trees_the_sheet_has_a_page_for_each_group() -> void:
-	var game := GameState.new_game(42, true, true)
+	var game := GameState.new_game(42, true)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
 	var other := -1
 	for region: Dictionary in game.region_map.regions:

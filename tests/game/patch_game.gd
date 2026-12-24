@@ -17,7 +17,8 @@ const CLOSED_BIOME := "test_closed"
 
 
 static func make() -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	var entry := FitTraits.full()
 	entry["id"] = "trait_0"
 	entry["tier"] = 1

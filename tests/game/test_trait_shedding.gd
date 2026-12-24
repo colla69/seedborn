@@ -38,7 +38,8 @@ func test_shedding_gives_back_half_the_price_rounded_down() -> void:
 
 
 func test_a_kept_mutation_gives_nothing_back() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.stay()
 	OfferMutation.offer(game)
 	var id: String = game.mutation.pending
@@ -53,7 +54,8 @@ func test_a_kept_mutation_gives_nothing_back() -> void:
 ## The starting traits are the seed of life, which cannot be shed, so the check is that
 ## new_game() records no price for them.
 func test_a_starting_trait_would_give_nothing_back() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	assert_true(game.starting_count > 0, "seed 42 starts with a trait")
 	assert_true(game.paid.is_empty(), "no price recorded: %s" % game.paid)
 	for id: String in game.unlocked.slice(0, game.starting_count):
@@ -144,7 +146,8 @@ func test_the_history_logs_the_shed() -> void:
 
 
 func test_the_shed_is_told_once_as_a_moment() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 100
 	var trait_id := _tier_one(game)
 	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]
@@ -161,7 +164,8 @@ func test_the_shed_is_told_once_as_a_moment() -> void:
 
 
 func test_the_book_tells_the_shed_once() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 100
 	var trait_id := _tier_one(game)
 	var trait_name: String = game.tree_index.entry(game.tree, trait_id)["name"]
@@ -186,7 +190,8 @@ func test_the_book_tells_the_shed_once() -> void:
 ## An unlock for a land is told before the spread into it. Shed before that spread, it is
 ## told where it grew, so the trait does not grow back after it was lost.
 func test_an_unlock_shed_before_the_land_it_answers_is_told_where_it_grew() -> void:
-	var narration: RefCounted = GameState.new_game(5, true).narration
+	# Old tree: goes with its code
+	var narration: RefCounted = GameState.new_game(5, true, false).narration
 	var unlock := {
 		"kind": Narration.RECORD_CHOICE,
 		"turn": 1,
@@ -241,7 +246,8 @@ func _region_where(game: RefCounted, wanted: Callable) -> int:
 
 ## The seed of life, with shell and fins after it and spikes after shell.
 func _game_with_tree() -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	var stat: String = TraitStats.ids()[0]
 	game.tree = [
 		{"id": "seed", "name": "Seed of Life", "tier": 0, "requires": {}},

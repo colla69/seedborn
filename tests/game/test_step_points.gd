@@ -119,7 +119,8 @@ func _sum(values: Array[int]) -> int:
 
 
 func _game_with_trait(entry: Dictionary) -> RefCounted:
-	var game := GameState.new_game(3, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(3, true, false)
 	var made_up: Dictionary = entry.duplicate()
 	made_up["id"] = "trait_0"
 	made_up["tier"] = 1

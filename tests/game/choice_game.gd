@@ -27,8 +27,9 @@ static func seed_value() -> int:
 	return _seed
 
 
-static func new_game() -> RefCounted:
-	return GameState.new_game(seed_value(), true)
+## three_trees false plays the old skill tree, for a test of its unlocks.
+static func new_game(three_trees: bool = true) -> RefCounted:
+	return GameState.new_game(seed_value(), true, three_trees)
 
 
 ## The name of the event the choice is about, such as "Volcano".

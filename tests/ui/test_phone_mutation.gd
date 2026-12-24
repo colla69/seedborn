@@ -13,9 +13,10 @@ const SEEDS := 6
 
 ## A mutation waiting on the map screen of each seed, after its opening story: the passage
 ## and its two answers fit, and the clock is held.
+# Old tree: goes with its code
 func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
 		game.stay()
 		OfferMutation.offer(game)
 		var phone := Phone.open(

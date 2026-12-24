@@ -153,7 +153,9 @@ func _bond_many(game: RefCounted, stat: String) -> void:
 ## A game on seed 3 with level lands, no events, predators or rival populations, and one
 ## trait that adds changes to the base stats.
 func _game_with(changes: Dictionary) -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(3, true))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(3, true, false)
+	var game := FitTraits.level_lands(plain)
 	game.tree = [{"id": "trait_0", "name": "Trait", "tier": 1, "requires": {}, "stats": changes}]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1

@@ -15,6 +15,7 @@ const SEEDS: Array[int] = [5, 38, 42]
 const TURNS := 100
 
 static var _games: Dictionary = {}
+static var _old_games: Dictionary = {}
 
 
 func test_no_trait_is_told_gained_twice_or_lost_twice() -> void:
@@ -32,7 +33,7 @@ func test_no_trait_is_told_gained_twice_or_lost_twice() -> void:
 func test_a_trait_told_lost_is_gone_at_the_end_and_was_told_gained_before() -> void:
 	var losses := 0
 	for seed_value: int in SEEDS:
-		var game := _game(seed_value)
+		var game := _old_game(seed_value)
 		var told := Book.sentences(game)
 		var held := _held_names(game)
 		for trait_name: String in _traits_of(game):
@@ -72,7 +73,7 @@ func test_no_paragraph_has_two_plain_trait_sentences() -> void:
 	var found := 0
 	for seed_value: int in SEEDS:
 		var plain := 0
-		for sentence: Dictionary in Book.sentences(_game(seed_value)):
+		for sentence: Dictionary in Book.sentences(_old_game(seed_value)):
 			if sentence["starts"]:
 				plain = 0
 			var text: String = sentence["text"]
@@ -331,13 +332,25 @@ func test_an_event_told_again_names_its_event_once() -> void:
 
 static func _game(seed_value: int) -> RefCounted:
 	if not _games.has(seed_value):
-		var game: RefCounted = GameState.new_game(seed_value, true)
-		for turn: int in TURNS:
-			if game.populations.is_empty():
-				break
-			ScriptedPlay.play_turn(game)
-		_games[seed_value] = game
+		_games[seed_value] = _played(seed_value, true)
 	return _games[seed_value]
+
+
+## _game() on the old skill tree, for the tests of the trait sentences only it tells.
+static func _old_game(seed_value: int) -> RefCounted:
+	if not _old_games.has(seed_value):
+		# Old tree: goes with its code
+		_old_games[seed_value] = _played(seed_value, false)
+	return _old_games[seed_value]
+
+
+static func _played(seed_value: int, three_trees: bool) -> RefCounted:
+	var game: RefCounted = GameState.new_game(seed_value, true, three_trees)
+	for turn: int in TURNS:
+		if game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	return game
 
 
 ## The names of every trait the record gains or loses.

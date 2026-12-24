@@ -55,7 +55,8 @@ func test_a_story_and_a_mutation_shown_again_are_not_said_twice() -> void:
 	var setup := _player()
 	var player: Node = setup[0]
 	var speaker: Node = setup[1]
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.stay()
 	game.end_turn()
 	OfferMutation.offer(game)

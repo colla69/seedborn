@@ -6,7 +6,8 @@ const GameState := preload("res://src/game/game_state.gd")
 
 
 func test_shedding_from_the_screen_sheds_the_trait() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var id := _first_tier_one(game)
 	game.evolution_points = 50
 	game.unlock(id)
@@ -25,7 +26,8 @@ func test_shedding_from_the_screen_sheds_the_trait() -> void:
 
 
 func test_the_shed_button_of_a_trait_not_paid_for_names_no_points() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var id := _first_tier_one(game)
 	game.unlocked.append(id)
 	var screen := _open_screen(game)
@@ -37,7 +39,8 @@ func test_the_shed_button_of_a_trait_not_paid_for_names_no_points() -> void:
 
 
 func test_the_shed_button_of_a_trait_a_held_child_builds_on_says_why() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var tier_two := func(entry: Dictionary) -> bool: return int(entry["tier"]) == 2
 	var child: Dictionary = game.tree.filter(tier_two)[0]
 	var parent: String = child["after"][0]

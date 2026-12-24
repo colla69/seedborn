@@ -827,7 +827,8 @@ with an older point of this section, they win.
     the points on the top bar, with a colour for each source (base, pressure, event,
     record, spark), so the player sees where the points come from.
 - **Skill tree:** evolution happens on three trees, see "Evolution: three trees" below
-  (decided 23 Dec 2026).
+  (decided 23 Dec 2026). Every new game plays on them since 24 Dec 2026; the old skill
+  tree stays for now behind the Debug switch "Three trees", so the owner can compare.
 - **Goal:** survive. Chapter 1 has no target to reach; the game shows how the species
   is doing and ends when its life dies out. The end goal of the whole game is to
   dominate the universe. How chapter 2 opens is still open (decided 29 Nov 2026).

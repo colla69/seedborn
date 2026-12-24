@@ -9,6 +9,7 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const TestBookStory := preload("res://tests/story/test_book_story.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const Flight := preload("res://src/game/flight.gd")
+const PlayedGames := preload("res://tests/played_games.gd")
 
 ## The beat of a land they first lived in, which a spread's patch can reach with no choice.
 const SETTLED_NEW_LAND := "region_new_kind"
@@ -91,7 +92,11 @@ func test_an_open_beat_never_takes_the_place_of_a_return() -> void:
 func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 	var data := _book_data()
 	var new_steps := 0
-	for game: RefCounted in TestBook._printout_games():
+	var games: Array[RefCounted] = []
+	for seed_value: int in TestBook.SEEDS:
+		# Old tree: goes with its code
+		games.append(PlayedGames.played_old_tree(seed_value))
+	for game: RefCounted in games:
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
 		var held: Array[String] = [record[0]["region"]]
@@ -288,7 +293,8 @@ static func _filled_lines(lines: Array, slots: Dictionary) -> Array[String]:
 ## The printout game of the seed on a map with every region open, as the books were played
 ## before traits opened the map, so the returns these seeds told stay under test.
 static func _open_printout_game(seed_value: int) -> RefCounted:
-	var game := OpenMap.all_open(GameState.new_game(seed_value, true))
+	# Old tree: goes with its code
+	var game := OpenMap.all_open(GameState.new_game(seed_value, true, false))
 	for turn: int in TestBook.PrintStories.BOOK_TURNS:
 		if game.populations.is_empty():
 			break

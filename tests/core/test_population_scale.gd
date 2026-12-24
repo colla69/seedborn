@@ -43,7 +43,8 @@ func test_rounding_keeps_whole_hundreds() -> void:
 ## again after #413 opened the whole home biome, and again after the slower base points
 ## of #408 on 13 Dec 2026.
 func test_a_scripted_game_scores_as_before_the_scale() -> void:
-	var game: RefCounted = GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game: RefCounted = GameState.new_game(42, true, false)
 	# Records came after the scale; with every record paid the game plays as it did then.
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
 	var pressure := 0

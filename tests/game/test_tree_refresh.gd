@@ -12,7 +12,8 @@ const TierTabs := preload("res://src/game/tier_tabs.gd")
 
 
 func test_a_refresh_with_no_change_in_the_game_restyles_no_card() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open_screen(game)
 	var before := _restyles(screen)
 	screen.show_changes(GameClock.years_kept_on(game))
@@ -21,7 +22,8 @@ func test_a_refresh_with_no_change_in_the_game_restyles_no_card() -> void:
 
 
 func test_a_tap_restyles_only_the_tapped_cards() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	var screen := _open_screen(game)
 	var ids := _tier_one(game)
 	var before := _restyles(screen)
@@ -45,7 +47,8 @@ func test_a_tap_restyles_only_the_tapped_cards() -> void:
 
 
 func test_an_unlock_shows_the_new_looks_as_a_fresh_screen_does() -> void:
-	var game := GameState.new_game(42, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(42, true, false)
 	game.evolution_points = 50
 	var screen := _open_screen(game)
 	var id := _tier_one(game)[0]

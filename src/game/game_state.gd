@@ -270,8 +270,7 @@ var _biome_names_by_id: Dictionary = {}
 var _total_before_skip: int = 0
 
 
-## The game plays on the three trees, see three_tree_game.gd. three_trees false plays the
-## old skill tree, which the Debug switch keeps for now.
+## Plays on the three trees (three_tree_game.gd); three_trees false plays the old tree.
 static func new_game(seed_value: int, is_mild: bool, three_trees := true) -> RefCounted:
 	var game: RefCounted = load("res://src/game/game_state.gd").new()
 	game.world_seed = seed_value

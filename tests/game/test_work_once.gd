@@ -131,7 +131,8 @@ func test_the_tree_fills_its_cards_again_only_for_a_change() -> void:
 
 ## A trait can need a biome the species lives in, and no trait opens while a split waits.
 func test_new_land_and_a_waiting_split_fill_the_cards_again() -> void:
-	var game := GameState.new_game(SEED, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(SEED, true, false)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
 	var screen := _open_tree(game)
 	var fills: int = screen.card_fills
@@ -149,7 +150,8 @@ func test_new_land_and_a_waiting_split_fill_the_cards_again() -> void:
 
 ## What TreeFacts leaves out would stay old on an open tree.
 func test_a_tree_left_open_shows_what_a_fresh_one_shows() -> void:
-	var game := GameState.new_game(SEED, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(SEED, true, false)
 	var screen := _open_tree(game)
 	for turn: int in 25:
 		if turn % 5 == 0:
@@ -163,7 +165,9 @@ func test_a_tree_left_open_shows_what_a_fresh_one_shows() -> void:
 
 
 func _big_game() -> GameState:
-	var game: GameState = OpenMap.all_open(GameState.new_game(SEED, true))
+	# Old tree: goes with its code
+	var plain := GameState.new_game(SEED, true, false)
+	var game: GameState = OpenMap.all_open(plain)
 	for region: Dictionary in game.region_map.regions:
 		if game.populations.size() >= HELD:
 			break

@@ -147,7 +147,8 @@ func test_no_line_in_the_data_says_turn() -> void:
 ## neighbours and stays in its first land for its first stretches. Its rival's choice would
 ## silence the want, so the game has no rivals.
 func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> void:
-	var game := GameState.new_game(5, true)
+	# Old tree: goes with its code
+	var game := GameState.new_game(5, true, false)
 	game.rivals = [] as Array[Dictionary]
 	game.events = []
 	game.pending_choice = GameState.NO_CHOICE

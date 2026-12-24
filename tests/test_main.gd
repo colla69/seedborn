@@ -231,7 +231,8 @@ func test_added_points_skip_the_history_and_the_clock_and_reach_the_map() -> voi
 	screen.get_node("%AddPointsButton").pressed.emit()
 	assert_eq(_points_history(game), before, "no history, no clock")
 	screen.get_node("%BackButton").pressed.emit()
-	var map: Control = root.get_node("MapScreen")
+	# The last child: a map another test file left in the tree has the same name.
+	var map: Control = root.get_child(root.get_child_count() - 1)
 	assert_true(map.get("_game") == game, "Back keeps the same game")
 	assert_eq(map.get("_game").evolution_points, start + 500)
 	screen.free()

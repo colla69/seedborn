@@ -100,10 +100,11 @@ func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
 	for neighbor: int in game.region_map.regions[from]["neighbors"]:
 		if event["regions"].has(neighbor):
 			continue
-		# A flight never runs into a rival's region.
-		if game.rival_at(neighbor) != GameState.NO_RIVAL:
+		# A flight never runs into a rival's region or land the species may not enter.
+		if game.rival_at(neighbor) != GameState.NO_RIVAL or not game.is_open(neighbor):
 			continue
-		if best < 0 or game.fit(neighbor) > game.fit(best):
+		# Land it can live in comes first, then the best fit.
+		if best < 0 or _flight_rank(game, neighbor) > _flight_rank(game, best):
 			best = neighbor
 	var size_there: int = game.populations.get(best, 0)
 	game.flee()
@@ -112,7 +113,8 @@ func test_flee_goes_to_the_neighbor_with_the_best_fit() -> void:
 
 func test_stay_changes_nothing_before_the_event() -> void:
 	for seed_value: int in SEEDS:
-		var game := _game_with_choice(func(_game: RefCounted) -> bool: return true, [seed_value])
+		var first_choice := func(candidate: RefCounted) -> bool: return candidate.choices.is_empty()
+		var game := _game_with_choice(first_choice, [seed_value])
 		if game == null:
 			continue
 		var before: Dictionary = game.populations.duplicate()
@@ -143,7 +145,8 @@ func test_flee_cannot_go_into_a_closed_region() -> void:
 	# the event or nowhere next to it.
 	var game: RefCounted = null
 	for candidate: int in BoxedIn.SEARCH_SEEDS:
-		game = GameState.new_game(candidate, true)
+		# Old tree: goes with its code
+		game = GameState.new_game(candidate, true, false)
 		if game.pending_choice != GameState.NO_CHOICE and not game.can_flee():
 			break
 		game = null
@@ -366,6 +369,10 @@ static func _threads_choice() -> Array:
 
 ## The scripted game of the seed, played until a choice waits that wanted accepts, or
 ## null when none does in TURNS turns. Of several seeds, the first seed that has one.
+static func _flight_rank(game: RefCounted, region_id: int) -> Vector2i:
+	return Vector2i(1 if game.lives_in(region_id) else 0, game.fit(region_id))
+
+
 static func _game_with_choice(wanted: Callable, seeds: Array = range(SEEDS)) -> RefCounted:
 	for each: int in seeds:
 		var game := OpenMap.all_open(GameState.new_game(each, each % 2 == 0))
