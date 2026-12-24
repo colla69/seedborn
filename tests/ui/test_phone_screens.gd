@@ -13,6 +13,8 @@ const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const TreeScreen := preload("res://src/game/tree_screen.gd")
+const ThreeTreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
+const ThreeTreeGames := preload("res://tests/game/three_tree_screen_games.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const TideBox := preload("res://src/ui/tide_box.gd")
@@ -284,7 +286,7 @@ func test_the_debug_screen_with_a_running_game_fits_a_phone() -> void:
 	await _expect_fit(MainScene, setup, "seed 5 with a game")
 
 
-## The list of what a game on the three trees can take now fits too.
+## Debug with a game on the three trees, and its switch "Three trees", fits too.
 func test_the_debug_screen_with_a_three_trees_game_fits_a_phone() -> void:
 	var game := GameState.new_game(5, true, true)
 	game.evolution_points = 10000
@@ -1023,6 +1025,44 @@ func test_the_tree_screen_with_five_tiers_and_90_traits_fits_a_phone() -> void:
 	await _expect_fit(
 		TreeScreenScene, func(screen: Control) -> void: screen.start_with(game), "five tiers"
 	)
+
+
+## The tree screen of the three trees with nothing taken, with every tree at step 5 and a
+## side branch on each step, and with an offer: on each tab, and with the card open.
+func test_the_three_tree_screen_fits_a_phone() -> void:
+	var games := {
+		"nothing taken": ThreeTreeGames.fresh(),
+		"all grown": ThreeTreeGames.grown(),
+		"an offer": ThreeTreeGames.offered(),
+	}
+	for label: String in games:
+		var game: RefCounted = games[label]
+		for tab_id: String in ["body", "senses", "metabolism", "spark"]:
+			await _expect_fit(
+				ThreeTreeScreenScene,
+				func(screen: Control) -> void: screen.start_with(game),
+				"%s, %s" % [label, tab_id],
+				func(screen: Control) -> void:
+					screen.show_tab(tab_id)
+					await Phone.lay_out()
+			)
+		await _expect_fit(
+			ThreeTreeScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"%s, card open" % label,
+			_open_three_tree_card
+		)
+
+
+## Taps the first pill of the tree shown and waits until the sheet has slid up.
+func _open_three_tree_card(screen: Control) -> void:
+	screen.show_tab("body")
+	await Phone.lay_out()
+	var first: Dictionary = screen.tree_model()[0]
+	var look: Dictionary = first["held"] if not first["held"].is_empty() else first["choices"][0]
+	screen.pill(look["id"]).pressed.emit()
+	await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
 
 
 ## The globe of the player's own planet, opened from the map's top bar. It scrolls only up

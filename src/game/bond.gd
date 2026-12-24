@@ -49,9 +49,27 @@ static func _with_bonds(game: RefCounted, base: Dictionary) -> Dictionary:
 	return stats
 
 
-## The rival's stats with the bonus of its bond with the species, if it holds.
+## The rival's stats with the bonus of its bond with the species, if it holds. On the
+## three trees, the stats of its trees without the answers of any group.
 static func rival_stats(game: RefCounted, index: int) -> Dictionary:
-	var stats: Dictionary = game.sheets.of(game, game.rivals[index]["traits"]).stats.duplicate()
+	var trees := Niche.rival_trees(game, index)
+	if trees != null:
+		return _with_rival_bond(game, index, trees.species_stats(game))
+	return _with_rival_bond(game, index, game.sheets.of(game, game.rivals[index]["traits"]).stats)
+
+
+## rival_stats() of the rival's group in the region's biome, with its answers, as
+## region_stats() gives the species'. On the old tree, rival_stats().
+static func rival_region_stats(game: RefCounted, index: int, region_id: int) -> Dictionary:
+	var trees := Niche.rival_trees(game, index)
+	if trees == null:
+		return rival_stats(game, index)
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	return _with_rival_bond(game, index, trees.group_stats(game, biome))
+
+
+static func _with_rival_bond(game: RefCounted, index: int, base: Dictionary) -> Dictionary:
+	var stats: Dictionary = base.duplicate()
 	if game.bond.holds(index):
 		stats[Niche.of_species(game)[0]] += BONUS
 	return stats

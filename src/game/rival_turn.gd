@@ -20,10 +20,16 @@ static func play(game: RefCounted, index: int) -> void:
 	# Only the active traits act, as for the species: see forms.gd.
 	var traits := Forms.active_ids(game, game.rivals[index]["traits"])
 	var stats := Bond.rival_stats(game, index)
+	# On the three trees each group lives by its own stats, as the species' groups do.
+	var trees: RefCounted = Niche.rival_trees(game, index)
+	if trees != null:
+		trees.sync_groups(game)
 	# Its stats and the land stay as they are through the turn, and so do the fits.
 	var fits := {}
+	var groups := {}
 	for region_id: int in held:
 		fits[region_id] = game.rival_fit(index, region_id)
+		groups[region_id] = {} if trees == null else Bond.rival_region_stats(game, index, region_id)
 	for step: int in game.SKIP_STEPS:
 		for region_id: int in held.keys():
 			# Beside the species it has less room, as the species has beside it.
@@ -33,13 +39,33 @@ static func play(game: RefCounted, index: int) -> void:
 				else game.MAX_POPULATION
 			)
 			var change: Dictionary = game._next_size(
-				region_id, held[region_id], fits[region_id], traits, stats, step, most
+				region_id,
+				held[region_id],
+				fits[region_id],
+				traits,
+				stats,
+				step,
+				most,
+				groups[region_id],
+				trees
 			)
+			if trees != null:
+				_live_on_trees(game, trees, region_id, held[region_id], change)
 			var next: int = change["next"]
 			if next <= 0:
 				held.erase(region_id)
 			else:
 				held[region_id] = next
+
+
+## Where the rival cannot live, its group dwindles as the species' does, and the trees
+## learn which biomes the predators ate from, for the answers to that danger.
+static func _live_on_trees(
+	game: RefCounted, trees: RefCounted, region_id: int, size: int, change: Dictionary
+) -> void:
+	trees.harsh_land(game, region_id, size, change)
+	if int(change["deaths"].get(game.DEATH_PREDATORS, 0)) > 0:
+		trees.eaten[game.region_map.regions[region_id]["biome"]] = true
 
 
 ## A rival that shares regions with the species but has become its competitor, see
@@ -127,10 +153,14 @@ static func count_fight_deaths(game: RefCounted) -> void:
 
 
 ## A rival may enter the regions of its home biome and of the biomes its traits open, as
-## is_open() lets the species.
+## is_open() lets the species. On the three trees it goes only where its trees get it and
+## let it live.
 static func is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	var rival: Dictionary = game.rivals[index]
 	var biome: String = game.region_map.regions[region_id]["biome"]
+	var trees: RefCounted = Niche.rival_trees(game, index)
+	if trees != null:
+		return trees.reaches(game, biome) and trees.lives_in(game, biome)
 	if biome == game.region_map.regions[rival["home"]]["biome"]:
 		return true
 	return game.sheets.opens(game, rival["traits"], biome)

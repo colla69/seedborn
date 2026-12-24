@@ -54,6 +54,7 @@ const Flight := preload("res://src/game/flight.gd")
 const Forms := preload("res://src/game/forms.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const RivalTrees := preload("res://src/game/rival_trees.gd")
 const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
@@ -303,6 +304,7 @@ static func new_game(seed_value: int, is_mild: bool, three_trees := false) -> Re
 	game.rivals = RivalGenerator.generate(
 		seed_value, game.tree, game.region_map, game.start_region, game.opened_by
 	)
+	RivalTrees.begin(game)
 	var rival_names: Array[String] = []
 	for rival: Dictionary in game.rivals:
 		rival_names.append(rival["name"])
@@ -379,6 +381,7 @@ func finish_skip() -> void:
 	RivalInstinct.note_skip_end(self)
 	if three != null:
 		three.end_stretch(self)
+	RivalTrees.end_stretch(self)
 	turn += 1
 	preload("res://src/game/kin_evolution.gd").evolve_all(self)
 	_log_turn_start()
@@ -440,14 +443,15 @@ func _next_size(
 	stats: Dictionary,
 	step: int,
 	most: int,
-	group := {}
+	group := {},
+	trees: RefCounted = null
 ) -> Dictionary:
 	var years := Lifespan.years(stats)
-	var cut := SituationFit.birth_cut(self, region_id, group)
+	var cut := SituationFit.birth_cut(self, region_id, group, trees)
 	var season := SituationFit.season_percent(self, region_id, step)
 	var renewal := _renewal(size, region_fit, season, years, step, cut, Forms.upkeep(self, traits))
 	var births: int = renewal["births"]
-	var deaths := _deaths(region_id, size, region_fit, traits, stats, step, group)
+	var deaths := _deaths(region_id, size, region_fit, traits, stats, step, group, trees)
 	deaths[DEATH_AGE] = renewal["age"]
 	var next := size + births
 	# Each cause takes from those still alive, so the counts add up to the loss.
@@ -478,7 +482,7 @@ func rival_traits(index: int) -> Array:
 
 ## fit() for the rival's traits.
 func rival_fit(index: int, region_id: int) -> int:
-	var stats := Bond.rival_stats(self, index)
+	var stats := Bond.rival_region_stats(self, index, region_id)
 	return SituationFit.growth(self, rival_traits(index), stats, region_id)
 
 
@@ -877,10 +881,6 @@ func _room_in(region_id: int) -> int:
 	return cap(region_id) - populations.get(region_id, 0)
 
 
-static func _requirement(text: String, met: bool) -> Dictionary:
-	return {"text": text, "met": met}
-
-
 func _tree_entry(trait_id: String) -> Dictionary:
 	return tree_index.entry(tree, trait_id)
 
@@ -958,7 +958,8 @@ func _deaths(
 	traits: Array,
 	stats: Dictionary,
 	step: int,
-	group := {}
+	group := {},
+	trees: RefCounted = null
 ) -> Dictionary:
 	var hungry := maxi(size - food(region_fit), 0)
 	var hunger := mini(
@@ -966,9 +967,9 @@ func _deaths(
 		PopulationScale.step_share_up(size * HUNGER_MAX_PERCENT / 100.0, step, SKIP_STEPS)
 	)
 	var own: Dictionary = stats if group.is_empty() else group
-	var hitting := SituationFit.events_weight(self, region_id, group)
+	var hitting := SituationFit.events_weight(self, region_id, group, trees)
 	var event_percent := SituationFit.event_percent(self, traits, own, region_id)
-	var eaten := SituationFit.eaten(self, region_id, traits, own, group)
+	var eaten := SituationFit.eaten(self, region_id, traits, own, group, trees)
 	return {
 		# _renewal() counts the deaths of age; the key keeps their place first.
 		DEATH_AGE: 0,

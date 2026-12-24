@@ -25,6 +25,29 @@ test("Evolve opens the skill tree and Back returns to the map", async ({ page },
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
 });
 
+test("with Three trees on, Evolve opens the three-tree screen and Back returns to the map", async ({ page }, info) => {
+  await openGame(page);
+  await tapButton(page, "BurgerButton");
+  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
+  // The menu may still slide in.
+  await page.waitForTimeout(500);
+  await tapButton(page, "DebugButton");
+  await expect.poll(async () => "ThreeTreesToggle" in (await state(page)).buttons).toBe(true);
+  await dragUntilShown(page, "ThreeTreesToggle");
+  await tapButton(page, "ThreeTreesToggle");
+  // A new seed, so Back starts a new game, and the new game plays the three trees.
+  await dragUntilShown(page, "NewSeedButton");
+  await tapButton(page, "NewSeedButton");
+  await dragUntilShown(page, "BackButton");
+  await tapButton(page, "BackButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
+  await tapButton(page, "EvolveButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
+  await page.screenshot({ path: info.outputPath("three-trees.png") });
+  await tapButton(page, "BackButton");
+  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
+});
+
 test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
@@ -354,3 +377,25 @@ test.describe("on a page that is not a phone", () => {
     expect(fills).toEqual([1280, 800, 1280, 800]);
   });
 });
+
+// Drags the list up or down until the button lies inside the page, as a finger would. A
+// drag cancels the press of a button under the finger, so it can start anywhere.
+// The Back button sits at the very top of its screen, so the top margin is small.
+async function dragUntilShown(page, name) {
+  const { width, height } = page.viewportSize();
+  for (let tries = 0; tries < 8; tries++) {
+    const { y } = await buttonCenter(page, name);
+    if (y > 20 && y < height - 60) {
+      return;
+    }
+    const down = y >= height - 60;
+    const from = { x: width / 2, y: height * (down ? 0.7 : 0.3) };
+    const to = { x: width / 2, y: height * (down ? 0.3 : 0.7) };
+    await drag(page, from, to);
+    // The list glides on for a moment after the finger lifts.
+    await page.waitForTimeout(1000);
+  }
+  const { y } = await buttonCenter(page, name);
+  expect(y).toBeGreaterThan(20);
+  expect(y).toBeLessThan(height - 60);
+}
