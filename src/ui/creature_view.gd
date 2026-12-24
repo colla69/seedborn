@@ -5,6 +5,8 @@
 ##
 ##   var view := CreatureView.new()
 ##   view.show_form(CreatureForm.of(game.world_seed, game.planet, game.species_traits()))
+##   # In a game on the three trees:
+##   view.show_creature(GroupCreature.of(game, GroupCreature.shown_biome(game)))
 extends Control
 
 const CreaturePainter := preload("res://src/render/creature_painter.gd")
@@ -40,9 +42,12 @@ class Layer:
 
 
 ## How bright the core shines: a modulate on each colour channel, 1 for its own colours.
+## A picture of show_creature() shines with it as a whole.
 var core_light := 1.0
 ## Draws a creature of show_creature() into a picture; a test can count the draws.
 var drawer: Callable = CreatureVolume.draw
+## The side of a picture of show_creature() in pixels, such as more for a view that zooms.
+var picture_side := CreatureVolume.SIZE.x
 
 var _layers: Array[Layer] = []
 var _body: Layer
@@ -75,13 +80,30 @@ func show_creature(creature: Dictionary) -> void:
 	var key := creature.hash()
 	var picture: Texture2D = _cache.get(key)
 	if picture == null:
-		picture = await drawer.call(self, creature)
+		picture = await drawer.call(_draw_host(), creature, picture_side)
 		if picture == null or shown != _shown:
 			return
 		_cache[key] = picture
-		_cache_order.append(key)
-		if _cache_order.size() > CACHED:
-			_cache.erase(_cache_order.pop_front())
+	# The picture shown longest ago leaves the cache first.
+	_cache_order.erase(key)
+	_cache_order.append(key)
+	if _cache_order.size() > CACHED:
+		_cache.erase(_cache_order.pop_front())
+	_show_picture(picture)
+
+
+## Whether show_creature() keeps a picture of creature, so it shows without a draw.
+func has_picture_of(creature: Dictionary) -> bool:
+	return _cache.has(creature.hash())
+
+
+## The drawing's viewport lives in the root of the tree, not in the view: a view freed while
+## a picture is drawn leaves the viewport alone, and the draw ends in a node that still exists.
+func _draw_host() -> Node:
+	return get_tree().root if is_inside_tree() else self
+
+
+func _show_picture(picture: Texture2D) -> void:
 	if _picture == null:
 		_picture = TextureRect.new()
 		_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -156,7 +178,7 @@ func _move_picture() -> void:
 	_picture.pivot_offset = Vector2(size.x / 2, size.y)
 	_picture.scale = Vector2(1.0, 1.0 + BREATH * sin(TAU * _time / BREATH_SECONDS))
 	var pulse := sin(TAU * _time / PULSE_SECONDS)
-	var light := 1.0 - PICTURE_PULSE * (1.0 - pulse) / 2.0
+	var light := (1.0 - PICTURE_PULSE * (1.0 - pulse) / 2.0) * core_light
 	_picture.modulate = Color(light, light, light)
 
 

@@ -3,6 +3,9 @@ extends "res://tests/test_case.gd"
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const Planet := preload("res://src/world/planet.gd")
+const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
+const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 
 const PAINT := {
 	"skin": Color(0.5, 0.6, 0.4),
@@ -125,3 +128,31 @@ func _wet_count(creature: Dictionary) -> int:
 		if int(row[2]) == 2:
 			count += 1
 	return count
+
+
+func _made_up_planet(liquid: String, geology: Array[String]) -> Planet:
+	var planet := Planet.new()
+	planet.temperature = 2
+	planet.light = 2
+	planet.gravity = 2
+	planet.radiation = 1
+	planet.atmosphere = 2
+	planet.liquid = liquid
+	planet.geology = geology
+	return planet
+
+
+func test_colours_take_the_skin_from_the_planet_and_the_land_from_the_biome() -> void:
+	var planet := _made_up_planet("water", ["iron", "carbon"] as Array[String])
+	var paint := CreatureBuild.colours(planet, "plains")
+	var drop := CreaturePalettes.for_drop(planet)
+	assert_eq(paint["skin"], drop[CreaturePalettes.BASE])
+	assert_eq(paint["belly"], drop[CreaturePalettes.LIGHT])
+	assert_eq(paint["dark"], drop[CreaturePalettes.DARK])
+	var tones: Array = PlanetPalettes.for_planet(planet)["plains"]
+	assert_eq(paint["land"], [tones[4], tones[3], tones[2]] as Array[Color], "sky down to ground")
+	var desert := CreatureBuild.colours(planet, "dust_desert")
+	assert_true(desert["land"] != paint["land"], "another biome, another land")
+	assert_eq(desert["skin"], paint["skin"], "the skin is the planet's in every biome")
+	var other := _made_up_planet("ammonia", ["sulfur", "crystal"] as Array[String])
+	assert_true(CreatureBuild.colours(other, "plains")["skin"] != paint["skin"])

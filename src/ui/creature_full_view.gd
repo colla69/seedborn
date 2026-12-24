@@ -26,6 +26,8 @@ const DOUBLE_TAP_DISTANCE := 60.0
 ## The room between the X and the screen's edges, below the notch.
 const MARGIN := 16
 const NO_TAP := -1
+## The side of the new creature's picture, twice a phone's width, for the zoom.
+const PICTURE_SIDE := 1440
 
 var _ground: ColorRect
 var _view: Control
@@ -53,6 +55,7 @@ func _init() -> void:
 	_view = CreatureView.new()
 	_view.name = "FullCreature"
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.picture_side = PICTURE_SIDE
 	add_child(_view)
 	_close_button = CloseButton.new()
 	_close_button.name = "CreatureCloseButton"
@@ -66,8 +69,19 @@ func _init() -> void:
 
 ## Shows form at zoom 1 and fades in.
 func open(form: RefCounted) -> void:
-	_ground.color = PlanetPalette.current()["background"]
 	_view.show_form(form)
+	_open()
+
+
+## Shows the new creature of a game on the three trees, from GroupCreature.of(), at zoom 1,
+## and fades in. Its picture is PICTURE_SIDE wide, so it stays sharp when zoomed in.
+func open_creature(new_creature: Dictionary) -> void:
+	_view.show_creature(new_creature)
+	_open()
+
+
+func _open() -> void:
+	_ground.color = PlanetPalette.current()["background"]
 	_gestures.reset()
 	_last_tap_msec = NO_TAP
 	show()
