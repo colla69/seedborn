@@ -39,6 +39,18 @@
           ]
         },
         {
+          "id": "slider",
+          "name": "Slider",
+          "planet": {"temperature": {"max": 1}},
+          "traits": [
+            {"id": "belly_slide", "name": "Belly Slide", "up": "speed", "also": "toughness", "down": "cunning", "abilities": ["walk", "climb"]},
+            {"id": "ice_hooks", "name": "Ice Hooks", "up": "strength", "also": "speed", "down": "fertility", "abilities": []},
+            {"id": "snow_paddles", "name": "Snow Paddles", "up": "speed", "also": "stealth", "down": "strength", "abilities": ["swim"]},
+            {"id": "long_tusks", "name": "Long Tusks", "up": "strength", "also": "senses", "down": "stealth", "abilities": []},
+            {"id": "ice_breaker", "name": "Ice Breaker", "up": "strength", "also": "toughness", "down": "stealth", "abilities": ["warm"]}
+          ]
+        },
+        {
           "id": "regrower",
           "name": "Regrower",
           "planet": {"radiation": {"min": 3}},
@@ -88,6 +100,30 @@
             {"id": "smell_horn", "name": "Smell Horn", "up": "senses", "also": "strength", "down": "hardiness", "abilities": ["dark"]},
             {"id": "spark_sense", "name": "Spark Sense", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark"]},
             {"id": "mind_touch", "name": "Mind Touch", "up": "cunning", "also": "fertility", "down": "strength", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "swarm",
+          "name": "Swarm",
+          "planet": {"temperature": {"max": 1}},
+          "traits": [
+            {"id": "soft_hum", "name": "Soft Hum", "up": "fertility", "also": "senses", "down": "stealth", "abilities": []},
+            {"id": "huddle_call", "name": "Huddle Call", "up": "fertility", "also": "toughness", "down": "speed", "abilities": ["warm"]},
+            {"id": "shared_alarm", "name": "Shared Alarm", "up": "senses", "also": "fertility", "down": "strength", "abilities": ["warm"]},
+            {"id": "joined_feelers", "name": "Joined Feelers", "up": "cunning", "also": "senses", "down": "toughness", "abilities": ["warm"]},
+            {"id": "one_mind", "name": "One Mind", "up": "cunning", "also": "fertility", "down": "stealth", "abilities": ["warm"]}
+          ]
+        },
+        {
+          "id": "heat_sight",
+          "name": "Heat sight",
+          "planet": {"temperature": {"min": 3}},
+          "traits": [
+            {"id": "warm_spots", "name": "Warm Spots", "up": "senses", "also": "strength", "down": "hardiness", "abilities": ["dark"]},
+            {"id": "heat_eyes", "name": "Heat Eyes", "up": "senses", "also": "stealth", "down": "toughness", "abilities": ["dark"]},
+            {"id": "track_sight", "name": "Track Sight", "up": "cunning", "also": "senses", "down": "fertility", "abilities": ["dark"]},
+            {"id": "ember_sight", "name": "Ember Sight", "up": "senses", "also": "hardiness", "down": "stealth", "abilities": ["dark", "heatproof"]},
+            {"id": "stone_sight", "name": "Stone Sight", "up": "senses", "also": "cunning", "down": "fertility", "abilities": ["dark", "heatproof"]}
           ]
         },
         {
@@ -155,6 +191,30 @@
             {"id": "brood_pouch", "name": "Brood Pouch", "up": "fertility", "also": "toughness", "down": "speed", "abilities": []},
             {"id": "slow_burn", "name": "Slow Burn", "up": "hardiness", "also": "stealth", "down": "fertility", "abilities": ["frugal", "thin_air"]},
             {"id": "ageless_blood", "name": "Ageless Blood", "up": "toughness", "also": "hardiness", "down": "fertility", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "frost",
+          "name": "Frost",
+          "planet": {"temperature": {"max": 1}},
+          "traits": [
+            {"id": "slow_blood", "name": "Slow Blood", "up": "hardiness", "also": "stealth", "down": "speed", "abilities": ["warm"]},
+            {"id": "frost_crystals", "name": "Frost Crystals", "up": "toughness", "also": "hardiness", "down": "fertility", "abilities": ["warm"]},
+            {"id": "cold_breath", "name": "Cold Breath", "up": "strength", "also": "stealth", "down": "speed", "abilities": ["warm"]},
+            {"id": "ice_heart", "name": "Ice Heart", "up": "hardiness", "also": "toughness", "down": "speed", "abilities": ["warm", "frugal"]},
+            {"id": "frozen_sleep", "name": "Frozen Sleep", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["warm", "frugal"]}
+          ]
+        },
+        {
+          "id": "ember",
+          "name": "Ember",
+          "planet": {"temperature": {"min": 3}},
+          "traits": [
+            {"id": "warm_belly", "name": "Warm Belly", "up": "hardiness", "also": "strength", "down": "stealth", "abilities": ["warm", "heatproof"]},
+            {"id": "smoke_vents", "name": "Smoke Vents", "up": "hardiness", "also": "stealth", "down": "senses", "abilities": ["heatproof"]},
+            {"id": "ash_coat", "name": "Ash Coat", "up": "stealth", "also": "toughness", "down": "speed", "abilities": ["heatproof"]},
+            {"id": "fire_glands", "name": "Fire Glands", "up": "strength", "also": "speed", "down": "fertility", "abilities": ["heatproof"]},
+            {"id": "fire_breath", "name": "Fire Breath", "up": "strength", "also": "cunning", "down": "stealth", "abilities": ["warm", "heatproof"]}
           ]
         },
         {

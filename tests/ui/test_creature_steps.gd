@@ -12,7 +12,7 @@ var _drawn: Array[Dictionary] = []
 
 func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 100, "70 path traits and 30 answers")
+	assert_eq(steps.size(), 125, "95 path traits and 30 answers")
 	var ids := {}
 	var names := {}
 	for step: Dictionary in steps:
@@ -20,9 +20,10 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 		names[step["name"]] = true
 		var traits: Array = step["traits"]
 		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 100, "each trait once")
-	assert_eq(names.size(), 100, "each with its own name")
+	assert_eq(ids.size(), 125, "each trait once")
+	assert_eq(names.size(), 125, "each with its own name")
 	assert_eq(_step("light_speech")["name"], "Glow 5: Light Speech", "the planet paths too")
+	assert_eq(_step("fire_breath")["name"], "Ember 5: Fire Breath", "cold and heat too")
 	var knuckle := _step("knuckle_walk")
 	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
 	var second := _step("ever_fur")
