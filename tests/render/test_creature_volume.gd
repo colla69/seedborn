@@ -66,6 +66,19 @@ func test_colours_reach_the_shader_in_the_sketchs_linear_light() -> void:
 	assert_eq(material.get_shader_parameter("cam"), Vector3(-0.02, 0.8, 1.42))
 
 
+## The shader spreads the creature over the picture it draws into, so a smaller picture,
+## as a browser test asks for, shows the whole creature too.
+func test_the_shader_reads_the_size_of_the_picture() -> void:
+	var creature := CreatureVolume.from_json(CreatureVolume.samples()[0])
+	assert_eq(
+		CreatureVolume.material(creature).get_shader_parameter("R"), Vector2(CreatureVolume.SIZE)
+	)
+	assert_eq(
+		CreatureVolume.material(creature, Vector2i(96, 96)).get_shader_parameter("R"),
+		Vector2(96, 96)
+	)
+
+
 ## A plain rectangle, as a renderer that cannot run the shader leaves, is no drawing.
 func test_a_plain_picture_does_not_count_as_drawn() -> void:
 	var plain := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)

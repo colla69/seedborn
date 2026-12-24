@@ -3,13 +3,16 @@
 ## its scroll position, and where each visible button and each of TAP_AREAS is, in CSS
 ## pixels of the page. In
 ## every other build it does nothing. With ?test=1&seed=42 the first game plays that seed,
-## so a test does not depend on a random planet.
+## so a test does not depend on a random planet. With ?test=1&creature_size=96 the creature
+## speed test of Debug draws pictures of 96 × 96 pixels, for a browser that draws on the
+## processor.
 ##
 ##   window.__seedborn = {"screen": "TreeScreen", "scroll": [0, 120],
 ##       "buttons": {"BackButton": [24, 64, 200, 96]}}
 extends Node
 
 const NO_SEED := -1
+const NO_SIZE := -1
 ## Controls that take a tap without being a button: the top bar's values, which open the
 ## Species sheet, and the creature on it.
 const TAP_AREAS: Array[String] = ["Values", "Creature"]
@@ -26,13 +29,30 @@ static func requested_seed() -> int:
 	return seed_in_query(str(JavaScriptBridge.eval("window.location.search")))
 
 
+## The picture size the test page asks for with creature_size=N, or NO_SIZE.
+static func requested_creature_size() -> int:
+	if not _is_test_page():
+		return NO_SIZE
+	return creature_size_in_query(str(JavaScriptBridge.eval("window.location.search")))
+
+
 ## The N of seed=N in a query such as "?test=1&seed=42", or NO_SEED.
 static func seed_in_query(query: String) -> int:
+	return _number_in_query(query, "seed", NO_SEED)
+
+
+## The N of creature_size=N in a query such as "?test=1&creature_size=96", or NO_SIZE.
+static func creature_size_in_query(query: String) -> int:
+	var size := _number_in_query(query, "creature_size", NO_SIZE)
+	return size if size > 0 else NO_SIZE
+
+
+static func _number_in_query(query: String, key: String, missing: int) -> int:
 	for pair: String in query.trim_prefix("?").split("&"):
-		var value := pair.trim_prefix("seed=")
+		var value := pair.trim_prefix(key + "=")
 		if value != pair and value.is_valid_int() and int(value) >= 0:
 			return int(value)
-	return NO_SEED
+	return missing
 
 
 static func _is_test_page() -> bool:

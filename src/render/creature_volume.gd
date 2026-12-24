@@ -55,16 +55,18 @@ static func can_draw() -> bool:
 
 ## Renders creature in a SubViewport added to parent, reads the pixels back, so the
 ## graphics chip has really finished, and frees the viewport. Gives null when the renderer
-## drew nothing, such as when it cannot run the shader.
-static func draw(parent: Node, creature: Dictionary) -> Texture2D:
+## drew nothing, such as when it cannot run the shader. The picture is side × side pixels;
+## the game always draws SIZE, and only a browser test asks for less.
+static func draw(parent: Node, creature: Dictionary, side: int = SIZE.x) -> Texture2D:
 	if not can_draw():
 		return null
+	var size := Vector2i(side, side)
 	var viewport := SubViewport.new()
-	viewport.size = SIZE
+	viewport.size = size
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var canvas := ColorRect.new()
-	canvas.size = Vector2(SIZE)
-	canvas.material = material(creature)
+	canvas.size = Vector2(size)
+	canvas.material = material(creature, size)
 	viewport.add_child(canvas)
 	parent.add_child(viewport)
 	await RenderingServer.frame_post_draw
@@ -75,15 +77,15 @@ static func draw(parent: Node, creature: Dictionary) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-## The shader and its uniforms for creature.
-static func material(creature: Dictionary) -> ShaderMaterial:
+## The shader and its uniforms for creature, drawn into a picture of size.
+static func material(creature: Dictionary, size: Vector2i = SIZE) -> ShaderMaterial:
 	var primitives: Array = creature["primitives"]
 	var land: Array[Color] = creature["land"]
 	var shader := ShaderMaterial.new()
 	shader.shader = SHADER
 	shader.set_shader_parameter("T", ImageTexture.create_from_image(data_image(primitives)))
 	shader.set_shader_parameter("N", primitives.size())
-	shader.set_shader_parameter("R", Vector2(SIZE))
+	shader.set_shader_parameter("R", Vector2(size))
 	shader.set_shader_parameter("F", creature["features"])
 	shader.set_shader_parameter("sk", linear(creature["skin"]))
 	shader.set_shader_parameter("be", linear(creature["belly"]))

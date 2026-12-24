@@ -9,6 +9,7 @@ extends Control
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
+const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 
 const TITLE := "Creature speed test"
 const CANNOT_DRAW := (
@@ -32,6 +33,9 @@ var _running := false
 ## Whether the shader has drawn once on this page, so it is compiled.
 var _warmed := false
 var _closing := false
+## The side of each picture in pixels. A browser test that draws on the processor asks for
+## less with creature_size=N, since 720 × 720 takes minutes there.
+var _side := CreatureVolume.SIZE.x
 var _pictures: Array[TextureRect] = []
 var _labels: Array[Label] = []
 var _creatures: Array[Dictionary] = []
@@ -46,6 +50,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if WebTestHook.requested_creature_size() != WebTestHook.NO_SIZE:
+		_side = WebTestHook.requested_creature_size()
 	for sample: Dictionary in CreatureVolume.samples():
 		_creatures.append(CreatureVolume.from_json(sample))
 	var column := FullScreenSheet.build(self, TITLE, "CreatureCloseButton", close)
@@ -120,7 +126,7 @@ func _draw_all() -> void:
 	# shader on its first use, and that would land in the first time.
 	if not _warmed:
 		_labels[0].text = WARMING
-		var warm_up: Texture2D = await CreatureVolume.draw(self, _creatures[0])
+		var warm_up: Texture2D = await CreatureVolume.draw(self, _creatures[0], _side)
 		if warm_up == null:
 			_labels[0].text = FAILED
 			_show_cannot_draw()
@@ -129,7 +135,7 @@ func _draw_all() -> void:
 	for index: int in _creatures.size():
 		_labels[index].text = DRAWING
 		var started := Time.get_ticks_usec()
-		var picture: Texture2D = await CreatureVolume.draw(self, _creatures[index])
+		var picture: Texture2D = await CreatureVolume.draw(self, _creatures[index], _side)
 		var ms := (Time.get_ticks_usec() - started) / 1000.0
 		if picture == null:
 			_labels[index].text = FAILED
