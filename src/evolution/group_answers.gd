@@ -67,11 +67,6 @@ func copy() -> RefCounted:
 	return other
 
 
-## Everything that a take, a shed or a stretch changes, such as for the key of a cache.
-func state() -> Array:
-	return [_places, _answers, _offers, _away, _branches]
-
-
 ## The abilities the answers of the group in the biome give, each once; none without a
 ## group.
 func abilities(biome: String) -> Array[String]:

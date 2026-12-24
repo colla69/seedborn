@@ -226,7 +226,8 @@ static func _key_of(game: RefCounted) -> int:
 			game.land_weights,
 			game.split.waits(),
 			[] if game.three == null else game.three.growth.held(),
-			[] if game.three == null else game.three.groups.state(),
+			# All fields of the groups, since gdlint allows that class no more public methods.
+			{} if game.three == null else inst_to_dict(game.three.groups),
 		]
 	)
 

@@ -21,7 +21,7 @@ func test_remedies_try_the_steps_and_answers_of_the_three_trees_and_put_them_bac
 	var game := _harsh_game()
 	var region := _only_region(game)
 	var held: Array[String] = game.three.growth.held()
-	var groups_before: Array = game.three.groups.state().duplicate(true)
+	var groups_before: Dictionary = inst_to_dict(game.three.groups).duplicate(true)
 	var remedies := Remedies.for_region(game, region)
 	assert_true(not remedies.is_empty(), "a harsh land is trouble that a trait helps")
 	for remedy: Dictionary in remedies:
@@ -29,7 +29,7 @@ func test_remedies_try_the_steps_and_answers_of_the_three_trees_and_put_them_bac
 		assert_true(ThreeTreeGame.owns(id), "%s is of the three trees" % id)
 		assert_true(remedy["left"] > remedy["without"], "%s leaves more alive" % id)
 	assert_eq(game.three.growth.held(), held, "the trial took no step for good")
-	assert_eq(game.three.groups.state(), groups_before, "the trial took no answer for good")
+	assert_eq(inst_to_dict(game.three.groups), groups_before, "the trial took no answer")
 
 
 func test_a_remedy_that_is_an_answer_names_its_group() -> void:
