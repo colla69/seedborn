@@ -19,7 +19,9 @@ func test_the_data_image_holds_each_primitive_in_one_row_of_five_texels() -> voi
 	assert_eq(image.get_size(), Vector2i(5, 4))
 	for i: int in rows.size():
 		var row: Array = rows[i]
-		assert_eq(image.get_pixel(0, i).r, float(row[0]), "texel 0 of row %d starts with its type" % i)
+		assert_eq(
+			image.get_pixel(0, i).r, float(row[0]), "texel 0 of row %d starts with its type" % i
+		)
 		for x: int in CreatureVolume.TEXELS:
 			var texel := image.get_pixel(x, i)
 			assert_eq(
@@ -55,7 +57,11 @@ func test_the_three_samples_are_named_after_their_traits_and_hold_whole_rows() -
 func test_colours_reach_the_shader_in_the_sketchs_linear_light() -> void:
 	var material := CreatureVolume.material(CreatureVolume.from_json(CreatureVolume.samples()[0]))
 	var skin: Vector3 = material.get_shader_parameter("sk")
-	assert_true(skin.is_equal_approx(Vector3(pow(0x6f / 255.0, 2.2), pow(0xae / 255.0, 2.2), pow(0x8a / 255.0, 2.2))))
+	assert_true(
+		skin.is_equal_approx(
+			Vector3(pow(0x6f / 255.0, 2.2), pow(0xae / 255.0, 2.2), pow(0x8a / 255.0, 2.2))
+		)
+	)
 	assert_eq(material.get_shader_parameter("N"), 46)
 	assert_eq(material.get_shader_parameter("cam"), Vector3(-0.02, 0.8, 1.42))
 

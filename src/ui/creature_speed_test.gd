@@ -18,12 +18,19 @@ const CANNOT_DRAW := (
 const WAITING := "waiting"
 const DRAWING := "drawing…"
 const FAILED := "not drawn"
+const WARMING := "preparing the shader…"
+const NOTE := (
+	"Each time runs from the start of the drawing until its pixels can be read back, "
+	+ "and includes the wait for one frame of the game."
+)
 ## The height of each picture, so the three need a short scroll on a phone.
 const PICTURE_HEIGHT := 480
 
 ## Milliseconds for each sample drawn in the last run, in order.
 var _times: Array[float] = []
 var _running := false
+## Whether the shader has drawn once on this page, so it is compiled.
+var _warmed := false
 var _closing := false
 var _pictures: Array[TextureRect] = []
 var _labels: Array[Label] = []
@@ -55,6 +62,9 @@ func _ready() -> void:
 	_status = _wrapping_label("Status")
 	_status.visible = false
 	rows.add_child(_status)
+	var note := _wrapping_label("Note")
+	note.text = NOTE
+	rows.add_child(note)
 	for creature: Dictionary in _creatures:
 		rows.add_child(_picture(creature["name"]))
 		rows.add_child(_time_label())
@@ -106,6 +116,16 @@ func close() -> void:
 
 
 func _draw_all() -> void:
+	# As the sketch does, one drawing first that is not timed: the renderer compiles the
+	# shader on its first use, and that would land in the first time.
+	if not _warmed:
+		_labels[0].text = WARMING
+		var warm_up: Texture2D = await CreatureVolume.draw(self, _creatures[0])
+		if warm_up == null:
+			_labels[0].text = FAILED
+			_show_cannot_draw()
+			return
+		_warmed = true
 	for index: int in _creatures.size():
 		_labels[index].text = DRAWING
 		var started := Time.get_ticks_usec()
