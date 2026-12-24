@@ -101,7 +101,7 @@ static func event_regions(game: RefCounted) -> Dictionary:
 static func _species(game: RefCounted) -> Owner:
 	var owner := Owner.new()
 	owner.populations = game.populations
-	owner.is_open = func(region_id: int) -> bool: return game.is_open(region_id)
+	owner.is_open = func(region_id: int) -> bool: return game.may_settle(region_id)
 	owner.cap = func(region_id: int) -> int: return game.cap(region_id)
 	owner.fit = func(region_id: int) -> int: return game.fit(region_id)
 	owner.claimed = func(region_id: int) -> void: _note_claim(game, region_id)

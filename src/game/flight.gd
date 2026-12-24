@@ -1,6 +1,6 @@
 ## The flight from the event of the waiting choice: each population in a region the event
 ## hits moves, as GameState.move() does but at no cost, into its neighbour with the best fit
-## that the event does not hit, as GameState._refuge() picks it, and what does not fit there
+## that the event does not hit, as refuge_from() picks it, and what does not fit there
 ## into the next one. The player's flight and the instinct's flight from a kind of event it
 ## remembers move alike and differ in what the history and the book say. It lives beside
 ## GameState and not in it, since GameState is at its limit of lines.
@@ -9,6 +9,9 @@
 ##       Flight.flee(game)  # the player's answer
 ##       Flight.flee_by_instinct(game)  # the answer of InstinctMemory
 extends RefCounted
+
+const EventCatalog := preload("res://src/world/event_catalog.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 ## The choices the narration notes for a flight by instinct, as data/book.json names them:
 ## into land of another name, and into land of the name they left, as "flee_nearby".
@@ -115,7 +118,7 @@ static func refuges(game: RefCounted, event: Dictionary) -> Array[int]:
 	var sizes: Dictionary = game.populations.duplicate()
 	for region_id: int in event["regions"]:
 		while sizes.get(region_id, 0) > 0:
-			var refuge: int = game._refuge_in(sizes, region_id, event)
+			var refuge: int = refuge_from(game, sizes, region_id, event)
 			if not found.has(refuge):
 				found.append(refuge)
 			if refuge == game.NO_REGION:
@@ -124,3 +127,34 @@ static func refuges(game: RefCounted, event: Dictionary) -> Array[int]:
 			sizes[refuge] = sizes.get(refuge, 0) + moving
 			sizes[region_id] -= moving
 	return found
+
+
+## The neighbour of region_id, with these sizes, region id → population, that is open, that
+## has room and that neither the event nor another regional event hits from now until the
+## event ends, or NO_REGION when there is none: a flight never runs into another event.
+## Land the species can live in comes first, then the best fit, then the lowest id.
+static func refuge_from(
+	game: RefCounted, sizes: Dictionary, region_id: int, event: Dictionary
+) -> int:
+	var struck := {}
+	for other: Dictionary in game.events:
+		# The choice opens before the event starts, so what strikes later counts too.
+		if other["end_turn"] < game.turn or other["start_turn"] > event["end_turn"]:
+			continue
+		# A global event strikes every neighbor alike, so it cannot set one apart.
+		if game.event_types[other["event_id"]]["scope"] == EventCatalog.GLOBAL:
+			continue
+		for id: int in other["regions"]:
+			struck[id] = true
+	var best: int = game.NO_REGION
+	var best_rank := Vector3i.ZERO
+	for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+		if event["regions"].has(neighbor) or struck.has(neighbor) or not game.is_open(neighbor):
+			continue
+		if Niche.competitor_at(game, neighbor) or sizes.get(neighbor, 0) >= game.cap(neighbor):
+			continue
+		var rank := Vector3i(1 if game.lives_in(neighbor) else 0, game.fit(neighbor), -neighbor)
+		if best == game.NO_REGION or rank > best_rank:
+			best = neighbor
+			best_rank = rank
+	return best

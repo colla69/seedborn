@@ -1,4 +1,5 @@
-## Prints the time of a new game and the mean time of one game turn on seed 42, headless.
+## Prints the time of a new game and the mean time of one game turn on seed 42, headless,
+## also on the three trees with fly_far held everywhere, the widest flight over water.
 ##
 ##   ./scripts/godot.sh --headless --path . --script res://tools/turn_timing.gd
 extends SceneTree
@@ -8,15 +9,31 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const TURNS := 20
 
 
+## A growth whose held traits also give fly_far in every biome.
+class FarWings:
+	extends "res://src/evolution/tree_growth.gd"
+
+	func _init(paths: Dictionary, dials: Dictionary) -> void:
+		super(paths, dials)
+
+	func abilities(biome: String) -> Array[String]:
+		var held: Array[String] = super(biome)
+		held.append("fly_far")
+		return held
+
+
 func _init() -> void:
-	_time(false, "")
-	_time(true, " (three trees)")
+	_time(false, false, "")
+	_time(true, false, " (three trees)")
+	_time(true, true, " (three trees, fly_far)")
 	quit()
 
 
-func _time(three_trees: bool, label: String) -> void:
+func _time(three_trees: bool, far_wings: bool, label: String) -> void:
 	var started := Time.get_ticks_usec()
 	var game: RefCounted = GameState.new_game(42, true, three_trees)
+	if far_wings:
+		game.three.growth = FarWings.new(game.three.growth._paths, game.three.growth._dials)
 	var made := Time.get_ticks_usec()
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)

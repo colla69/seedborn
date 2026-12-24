@@ -318,10 +318,11 @@ static func _blocked(game: RefCounted, kept_away: Dictionary) -> Dictionary:
 	return blocked
 
 
-## Open to the species, held by neither it nor any rival, and not blocked.
+## Land the species may settle on its own, held by neither it nor any rival, and not
+## blocked.
 static func _is_free(game: RefCounted, region_id: int, blocked: Dictionary) -> bool:
 	return (
-		game.is_open(region_id)
+		game.may_settle(region_id)
 		and game.rival_at(region_id) == game.NO_RIVAL
 		and not game.populations.has(region_id)
 		and not blocked.has(region_id)
