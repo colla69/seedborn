@@ -13,6 +13,7 @@ const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 
 const SEED := 5
+const HARSH_SEEDS := 20
 const RICH := 10000
 const SIZE := 5000
 
@@ -175,23 +176,25 @@ func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_labe
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a
-## skip end that opened the answers to that land's hardship, with a step on each tree.
+## skip end that opened the answers to that land's hardship, with a step on each tree. The
+## land must be open to them, so the first seed from SEED on that has one is taken.
 func _harsh_game() -> RefCounted:
-	var game := GameState.new_game(SEED, true, true)
-	game.evolution_points = RICH
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in game.three.growth.choices(tree["id"]):
-			if choice["open"]:
-				game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
-				break
-	for region: Dictionary in game.region_map.regions:
-		if game.lives_in(region["id"]):
-			continue
-		game.populations = {region["id"]: SIZE}
-		game.three.end_stretch(game)
-		return game
-	assert_true(false, "seed %d has no harsh land" % SEED)
-	return game
+	for world_seed: int in range(SEED, SEED + HARSH_SEEDS):
+		var game := GameState.new_game(world_seed, true, true)
+		game.evolution_points = RICH
+		for tree: Dictionary in ThreeTrees.trees():
+			for choice: Dictionary in game.three.growth.choices(tree["id"]):
+				if choice["open"]:
+					game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
+					break
+		for region: Dictionary in game.region_map.regions:
+			if game.lives_in(region["id"]) or not game.is_open(region["id"]):
+				continue
+			game.populations = {region["id"]: SIZE}
+			game.three.end_stretch(game)
+			return game
+	assert_true(false, "no seed from %d has an open harsh land" % SEED)
+	return GameState.new_game(SEED, true, true)
 
 
 func _only_region(game: RefCounted) -> int:
