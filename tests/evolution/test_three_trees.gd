@@ -207,27 +207,40 @@ func test_paths_whose_need_is_not_met_fill_up_when_few_fit() -> void:
 
 
 ## Every path with a planet need, such as Drifter or Breath, is dealt on a planet that
-## meets the need, and never on one that does not while three other paths fit it.
+## meets the need, and never on one that does not while three other paths fit it. Wet and
+## dry worlds with normal and thin air are tried, so that each path has a planet of the
+## second kind: in the Metabolism tree, few paths fit any one world.
 func test_a_path_with_a_planet_need_is_dealt_only_where_the_need_is_met() -> void:
+	var worlds: Array[Dictionary] = []
+	for liquid: String in ["water", "none"]:
+		for atmosphere: int in [2, 1]:
+			var world := WATER_WORLD.duplicate()
+			world["liquid"] = liquid
+			world["atmosphere"] = atmosphere
+			worlds.append(world)
 	for tree: Dictionary in ThreeTrees.trees():
 		for path: Dictionary in tree["paths"]:
 			if not path.has("planet"):
 				continue
-			var met := _planet_for(path["planet"], true)
-			var unmet := _planet_for(path["planet"], false)
+			var met := _planet_for(WATER_WORLD, path["planet"], true)
 			assert_true(Conditions.meets(met, path["planet"]), "%s: met" % path["id"])
-			assert_true(not Conditions.meets(unmet, path["planet"]), "%s: unmet" % path["id"])
 			assert_true(_ever_dealt(tree["id"], path["id"], met), "%s is never dealt" % path["id"])
-			if _fitting_paths(tree, unmet) >= ThreeTrees.PATHS_PER_TREE:
-				assert_true(
-					not _ever_dealt(tree["id"], path["id"], unmet),
-					"%s is dealt where it cannot live" % path["id"]
-				)
+			var checked := false
+			for world: Dictionary in worlds:
+				var unmet := _planet_for(world, path["planet"], false)
+				assert_true(not Conditions.meets(unmet, path["planet"]), "%s: unmet" % path["id"])
+				if _fitting_paths(tree, unmet) >= ThreeTrees.PATHS_PER_TREE:
+					checked = true
+					assert_true(
+						not _ever_dealt(tree["id"], path["id"], unmet),
+						"%s is dealt where it cannot live" % path["id"]
+					)
+			assert_true(checked, "%s has no planet without it where enough fit" % path["id"])
 
 
-## WATER_WORLD with each dial of the need set to just meet it, or to just miss it.
-func _planet_for(need: Dictionary, meet: bool) -> Dictionary:
-	var planet := WATER_WORLD.duplicate()
+## world with each dial of the need set to just meet it, or to just miss it.
+func _planet_for(world: Dictionary, need: Dictionary, meet: bool) -> Dictionary:
+	var planet := world.duplicate()
 	for dial: String in need:
 		var condition: Dictionary = need[dial]
 		if condition.has("in"):
