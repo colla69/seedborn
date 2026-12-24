@@ -2,7 +2,8 @@
 ## CreatureVolume draws, for every trait the creature holds on any of the four body plans.
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
 ## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
-## volume_answers.gd and, for the paths of each kind of sea, volume_sea_paths.gd.
+## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd,
+## volume_gravity_air_paths.gd and, for each kind of sea, volume_sea_paths.gd.
 ## Before any Body trait the creature is still the drop.
 ##
 ##   var look := {"plan": "walker", "traits": ["strong_legs", "big_eyes"],
@@ -17,6 +18,7 @@ const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSenses := preload("res://src/render/volume_senses.gd")
 const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
+const VolumeGravityAirPaths := preload("res://src/render/volume_gravity_air_paths.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const VolumeRockPaths := preload("res://src/render/volume_rock_paths.gd")
 const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
@@ -56,6 +58,7 @@ const REACH_FORWARD := {
 	"trail_nose": 0.42,
 	"echo_clicks": 0.4,
 	"long_whiskers": 0.32,
+	"forked_tongue": 0.12,
 	"pincers": 0.07,
 	"cold_breath": 0.2,
 	"fire_breath": 0.2,
@@ -225,6 +228,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeSenses.add_senses(s)
 	VolumeColdHeat.add_parts(s)
 	VolumePlanetPaths.add_paths(s, top)
+	VolumeGravityAirPaths.add_paths(s, top)
 	VolumeSeaPaths.add_sea_paths(s)
 	_set_features(s)
 
@@ -313,7 +317,8 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 			if _holds(s, id):
 				shift = maxf(shift, REACH_FORWARD[id])
 		cx += shift
-	return Vector3(cx, cy, zoom)
+	var room := VolumeGravityAirPaths.camera_room(s)
+	return Vector3(cx, cy + room.y, zoom + room.x)
 
 
 ## Whether s holds the path trait or the answer of that id.
