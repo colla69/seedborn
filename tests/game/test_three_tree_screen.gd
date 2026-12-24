@@ -6,6 +6,7 @@ const Games := preload("res://tests/game/three_tree_screen_games.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const Screen := preload("res://src/game/three_tree_screen.tscn")
 const MapScene := preload("res://src/game/map_screen.tscn")
@@ -200,6 +201,42 @@ func test_evolve_plays_the_moment_and_the_new_branch_is_there_after_it() -> void
 	await Phone.lay_out()
 	assert_eq(screen.tree_model()[0]["held"]["id"], choice, "the new step is on the trunk")
 	assert_true(screen.pill(choice) != null)
+	phone.free()
+
+
+func test_the_screen_shows_the_new_creature_of_the_group_shown() -> void:
+	var game := Games.fresh()
+	var phone := await _open(game)
+	var screen := Phone.screen_of(phone)
+	var shown: Dictionary = screen.shown_creature()
+	assert_true(not shown.is_empty(), "a creature is shown")
+	assert_eq(shown, GroupCreature.of(game, screen.group()), "the group creature")
+	phone.free()
+
+
+func test_evolve_plays_the_moment_from_the_old_to_the_new_group_creature() -> void:
+	var game := Games.fresh()
+	game.evolution_points = Games.RICH
+	var phone := await _open(game)
+	var screen := Phone.screen_of(phone)
+	screen.show_tab("body")
+	await Phone.lay_out()
+	var before := GroupCreature.of(game, screen.group())
+	var choice := _open_choice(game, "body")
+	screen.pill(choice).pressed.emit()
+	await Phone.lay_out()
+	(screen.get_node("%UnlockButton") as Button).pressed.emit()
+	var moments := screen.find_children("*", "", false, false).filter(_is_moment)
+	var moment: EvolutionMoment = moments[0]
+	assert_eq(moment.before_creature, before, "the creature without the step")
+	assert_eq(moment.after_creature, GroupCreature.of(game, screen.group()), "and with it")
+	assert_true(moment.before_creature != moment.after_creature)
+	assert_eq((moment.get_node("TraitName") as Label).text, game.three.name_of(choice))
+	var after: Dictionary = moment.after_creature
+	moment.tap()
+	moment.tap()
+	await Phone.lay_out()
+	assert_eq(screen.shown_creature(), after, "the screen shows the new one")
 	phone.free()
 
 
