@@ -183,6 +183,39 @@ float sha(vec3 o, vec3 l) {
 	return clamp(r, 0.0, 1.0);
 }
 
+// The soft glow in the air around a primitive whose colour texel has an alpha above 0,
+// such as fire or light: VolumeSculpt.halo_last() sets it. It fades with the distance of
+// the ray from the primitive's centre, and it stops where the ray meets the body.
+vec3 halo(vec3 ro, vec3 rd, float far) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < N; i++) {
+		vec4 c = texelFetch(T, ivec2(4, i), 0);
+		if (c.a <= 0.0) {
+			continue;
+		}
+		vec4 h = texelFetch(T, ivec2(0, i), 0);
+		vec3 a = texelFetch(T, ivec2(1, i), 0).xyz;
+		vec4 B = texelFetch(T, ivec2(2, i), 0);
+		float size = h.w;
+		if (h.x > 0.5 && h.x < 1.5) {
+			size = max(B.x, max(B.y, B.z));
+		} else if (h.x < 0.5) {
+			a = (a + B.xyz) * 0.5;
+		}
+		float r = max(size, 0.02) * 2.4 + 0.05;
+		for (int side = 0; side < 2; side++) {
+			if (side == 1 && abs(a.z) < 0.01) {
+				break;
+			}
+			vec3 at = side == 0 ? a : vec3(a.x, a.y, -a.z);
+			float along = clamp(dot(at - ro, rd), 0.0, far);
+			float d = length(ro + rd * along - at);
+			sum += c.rgb * c.a * exp(-d * d / (r * r)) * 0.2;
+		}
+	}
+	return sum;
+}
+
 void fragment() {
 	// The sketch reads gl_FragCoord, whose y grows upwards; UV grows downwards.
 	vec2 frag = vec2(UV.x, 1.0 - UV.y) * R;
@@ -358,6 +391,7 @@ void fragment() {
 			c *= mix(1.0, 0.62 + 0.38 * a, w);
 		}
 	}
+	c += halo(ro, rd, hit ? t : 9.8);
 	c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.8) * 0.6);
 	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.08);
 	c *= 1.0 - 0.22 * dot(u, u);

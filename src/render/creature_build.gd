@@ -19,6 +19,7 @@ const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
 const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
+const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
@@ -33,7 +34,14 @@ const EYE_SCALES := {"one_big": 1.25, "pair": 1.0, "many_small": 0.8}
 const NORMAL_PROPORTION := 100.0
 ## The traits that raise the head and so the camera.
 const RAISE_HEAD: Array[String] = [
-	"big_ears", "mind_touch", "long_feelers", "sun_sail", "turning_ears", "world_hearing"
+	"big_ears",
+	"mind_touch",
+	"long_feelers",
+	"sun_sail",
+	"turning_ears",
+	"world_hearing",
+	"joined_feelers",
+	"one_mind"
 ]
 const DROP_CAMERA := Vector3(0, 0.6, 1.2)
 ## The sketch draws on a canvas of 300×212 and the shader measures the camera by the
@@ -48,6 +56,11 @@ const REACH_FORWARD := {
 	"echo_clicks": 0.4,
 	"long_whiskers": 0.32,
 	"pincers": 0.07,
+	"cold_breath": 0.2,
+	"fire_breath": 0.2,
+	"long_tusks": 0.12,
+	"fire_glands": 0.12,
+	"ice_breaker": 0.1,
 }
 ## Where the belly sits for the shader's belly colour when no frame moves it.
 const BELLY_FRAME := Vector3(-0.07, 0.58, 1)
@@ -208,6 +221,7 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeLimbs.add_back(s, top)
 	VolumeMetabolism.add_metabolism(s, top)
 	VolumeSenses.add_senses(s)
+	VolumeColdHeat.add_parts(s)
 	VolumePlanetPaths.add_paths(s, top)
 	VolumeSeaPaths.add_sea_paths(s)
 	_set_features(s)
@@ -286,6 +300,8 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 	if s.has("pincers") or s.has("sucker_arms"):
 		zoom += 0.12
 		cx += 0.12
+	if s.has("long_tusks") or s.has("cold_breath") or s.has("fire_breath"):
+		zoom += 0.16
 	if not s.is_round:
 		var shift := 0.0
 		for id: String in REACH_FORWARD:

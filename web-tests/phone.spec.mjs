@@ -318,7 +318,33 @@ test("the creature steps in Debug draw the end of each sea path without a shader
   expect(shaderErrors).toEqual([]);
 });
 
-// Opens Debug → Creature steps of a game opened with query.
+// The last step of each path of cold and heat, whose fire glows in the air around it
+// (the halo in creature_volume.gdshader), drawn one after the other through the hook's
+// creature_steps query, with no shader error.
+const COLD_AND_HEAT_ENDS = ["ice_breaker", "one_mind", "stone_sight", "frozen_sleep", "fire_breath"];
+
+test("the creature steps in Debug draw the end of each path of cold and heat", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()) && /shader/i.test(message.text())) {
+      shaderErrors.push(message.text());
+    }
+  });
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${COLD_AND_HEAT_ENDS.join(",")}`;
+  await openCreatureSteps(page, query);
+  const allDrawn = async () => {
+    const now = await state(page);
+    const drawn = now.creature_steps_drawn ?? [];
+    return now.creature_cannot_draw === true || COLD_AND_HEAT_ENDS.every((id) => drawn.includes(id));
+  };
+  await expect.poll(allDrawn, { timeout: CREATURE_TIMEOUT_MS - 30_000 }).toBe(true);
+  const now = await state(page);
+  expect(now.creature_cannot_draw).toBe(false);
+  expect(shaderErrors).toEqual([]);
+});
+
+// Opens the creature steps page of Debug on a game page with the extra query.
 async function openCreatureSteps(page, query) {
   await openGame(page, query);
   await tapButton(page, "BurgerButton");
