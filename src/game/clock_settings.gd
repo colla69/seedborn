@@ -11,7 +11,9 @@ const GameClock := preload("res://src/game/game_clock.gd")
 const DEFAULT_PATH := "user://settings.cfg"
 const SECTION := "clock"
 const PACE_KEY := "years_per_second"
-const THREE_TREES_KEY := "three_trees"
+# A new key since the three trees became the default (24 Dec 2026), so an "off" saved
+# while they were tried out is ignored once.
+const THREE_TREES_KEY := "three_trees_default_on"
 
 
 ## The saved pace, or the default when none is saved or the saved one is not above 0.
@@ -24,12 +26,12 @@ static func pace(path: String) -> float:
 
 
 ## Whether the next new game runs on the three trees, as the Debug switch "Three trees"
-## sets it. Off without a saved value.
+## sets it. On without a saved value.
 static func three_trees(path: String) -> bool:
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
-		return false
-	return bool(file.get_value(SECTION, THREE_TREES_KEY, false))
+		return true
+	return bool(file.get_value(SECTION, THREE_TREES_KEY, true))
 
 
 ## Saves the Debug switch "Three trees". A running game keeps its kind.
