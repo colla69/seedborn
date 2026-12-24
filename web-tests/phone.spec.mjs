@@ -366,11 +366,12 @@ test.describe("on a page that is not a phone", () => {
 
 // Drags the list up or down until the button lies inside the page, as a finger would. A
 // drag cancels the press of a button under the finger, so it can start anywhere.
+// The Back button sits at the very top of its screen, so the top margin is small.
 async function dragUntilShown(page, name) {
   const { width, height } = page.viewportSize();
   for (let tries = 0; tries < 8; tries++) {
     const { y } = await buttonCenter(page, name);
-    if (y > 60 && y < height - 60) {
+    if (y > 20 && y < height - 60) {
       return;
     }
     const down = y >= height - 60;
@@ -381,6 +382,6 @@ async function dragUntilShown(page, name) {
     await page.waitForTimeout(1000);
   }
   const { y } = await buttonCenter(page, name);
-  expect(y).toBeGreaterThan(60);
+  expect(y).toBeGreaterThan(20);
   expect(y).toBeLessThan(height - 60);
 }
