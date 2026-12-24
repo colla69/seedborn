@@ -308,6 +308,28 @@ func test_on_the_three_trees_the_moment_draws_both_creatures_before_it_starts() 
 	moment.free()
 
 
+## On the three trees a kept mutation is an answer of the group, which never goes into
+## game.unlocked: the moment plays all the same, from the creature without it to the one with.
+func test_on_the_three_trees_keeping_a_mutation_plays_the_moment_over_the_map() -> void:
+	var game := OfferMutation.on_three_trees(GameState.new_game(3, true, true))
+	assert_true(game.mutation.waits(game), "a mutation waits")
+	var id: String = game.mutation.pending
+	var biome: String = game.mutation.pending_biome
+	var before := GroupCreature.of(game, biome)
+	var screen := _open_map(game)
+	screen.get_node("%FleeButton").pressed.emit()
+	assert_true(GroupCreature.holds(game, biome, id), "kept")
+	var moment := _moment(screen)
+	assert_true(moment != null, "the moment plays for an answer")
+	assert_eq(moment.before_creature, before, "the creature without the answer")
+	assert_eq(moment.after_creature, GroupCreature.of(game, biome), "and with it")
+	assert_true(moment.before_creature != moment.after_creature)
+	assert_eq((moment.get_node("TraitName") as Label).text, game.three.name_of(id))
+	_close(moment)
+	assert_true(not screen.get_node("%ChoiceCard").visible, "the answer is given")
+	screen.free()
+
+
 ## Like a real draw, it takes a frame.
 func _slow_draw(_parent: Node, _creature: Dictionary, _side: int) -> Texture2D:
 	await (Engine.get_main_loop() as SceneTree).process_frame

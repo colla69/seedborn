@@ -72,6 +72,7 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const MapGlass := preload("res://src/game/map_glass.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const FrameLog := preload("res://src/ui/frame_log.gd")
 ## Each mood button's node name and text, in the order they stand.
@@ -636,13 +637,23 @@ func _on_choice_pressed(answer: Callable) -> void:
 	var before: Variant = EvolutionMoment.before_of(_game, biome) if kept != "" else null
 	if not answer.call():
 		return
-	if not _game.unlocked.has(kept):
+	if not _took(kept, biome):
 		_show_answer()
 		return
 	_cover_map(true)
 	var moment := EvolutionMoment.play_over(self, before, _game, kept, biome)
 	moment.finished.connect(_cover_map.bind(false))
 	moment.finished.connect(_show_answer)
+
+
+## Whether the species holds kept now. On the three trees a kept mutation is a step of a
+## path or an answer of the group in biome, and neither goes into game.unlocked.
+func _took(kept: String, biome: String) -> bool:
+	if kept == "":
+		return false
+	if GroupCreature.is_new(_game):
+		return GroupCreature.holds(_game, biome, kept)
+	return _game.unlocked.has(kept)
 
 
 func _show_answer() -> void:

@@ -87,10 +87,9 @@ static func card(game: RefCounted) -> Dictionary:
 			"line": kind.get("description", ""),
 		}
 	if game.mutation.waits(game):
-		var entry: Dictionary = game.tree_index.entry(game.tree, game.mutation.pending)
 		return {
-			"title": "A few young were born with %s" % entry["name"],
-			"line": "%s It may not last." % entry["description"],
+			"title": "A few young were born with %s" % _trait_name(game),
+			"line": ("%s It may not last." % _trait_description(game)).strip_edges(),
 		}
 	return {"title": "%s at the border" % game.rivals[game.contact.pending]["name"], "line": ""}
 
@@ -130,8 +129,19 @@ static func choice_beat(game: RefCounted) -> Dictionary:
 	return {}
 
 
+## On the three trees the mutation is an answer of the three trees, not of the old tree.
 static func _trait_name(game: RefCounted) -> String:
+	if game.three != null:
+		return game.three.name_of(game.mutation.pending)
 	return game.tree_index.entry(game.tree, game.mutation.pending)["name"]
+
+
+## The answers of the three trees have no description, so the line there is only the
+## warning that it may not last.
+static func _trait_description(game: RefCounted) -> String:
+	if game.three != null:
+		return ""
+	return game.tree_index.entry(game.tree, game.mutation.pending)["description"]
 
 
 static func _region_name(game: RefCounted, region_id: int) -> String:

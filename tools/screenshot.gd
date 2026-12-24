@@ -5,7 +5,7 @@
 ##   ./scripts/screenshot.sh build/shots/guide.png map 42 press=LegendButton scroll=LegendScroll
 ##
 ## Arguments after "--": the PNG path, the screen (debug, map, tree, book, or creature for
-## the drop and the bare plans of the seed's creature), the seed, then
+## the Debug page of the creature steps on the seed), the seed, then
 ## steps in order:
 ## - turns=N: play N turns with ScriptedPlay before the screen opens;
 ## - press=Name: press the button with this node name (unique names work without the %);

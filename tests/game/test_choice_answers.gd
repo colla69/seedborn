@@ -21,6 +21,17 @@ func test_a_waiting_mutation_names_its_trait_on_the_card_and_the_buttons() -> vo
 	assert_eq(card["line"], "%s It may not last." % entry["description"])
 
 
+## On the three trees a mutation is an answer, which the old tree does not hold.
+func test_on_the_three_trees_the_card_names_the_answer_of_the_mutation() -> void:
+	var game := OfferMutation.on_three_trees(GameState.new_game(3, true, true))
+	assert_true(game.mutation.waits(game), "a mutation waits")
+	var trait_name: String = game.three.name_of(game.mutation.pending)
+	assert_eq(ChoiceAnswers.buttons(game)["first"], "Keep %s" % trait_name)
+	var card := ChoiceAnswers.card(game)
+	assert_eq(card["title"], "A few young were born with %s" % trait_name)
+	assert_eq(card["line"], "It may not last.")
+
+
 func test_the_card_never_holds_the_story_or_the_mutation_offer() -> void:
 	var game := _game_with_a_mutation()
 	var card := ChoiceAnswers.card(game)
