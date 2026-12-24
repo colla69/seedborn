@@ -13,6 +13,8 @@ const SIZE := 3
 const NEIGHBOUR_MAX_SHARED := 1
 ## rival_at() of a region no rival holds, as GameState.NO_RIVAL.
 const NO_RIVAL := -1
+## The key of a rival's own three trees in its entry of game.rivals.
+const RIVAL_TREES := "three"
 
 
 ## The SIZE stat ids with the highest values. On a tie, the stat earlier in
@@ -64,7 +66,16 @@ static func of_species(game: RefCounted) -> Array[String]:
 
 ## The niche of the rival at index, without the bonus of its bond. Read-only.
 static func of_rival(game: RefCounted, index: int) -> Array[String]:
+	var trees := rival_trees(game, index)
+	if trees != null:
+		return trees.niche(game)
 	return game.sheets.of(game, game.rivals[index]["traits"]).niche
+
+
+## The rival's own three trees, a ThreeTreeGame that rival_trees.gd gives it, or null in
+## a game of the old tree. Here, since this script loads no other of the game.
+static func rival_trees(game: RefCounted, index: int) -> RefCounted:
+	return game.rivals[index].get(RIVAL_TREES, null)
 
 
 ## Whether a rival that is a competitor of the species holds the region: the species can
