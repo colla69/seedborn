@@ -9,6 +9,9 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 
+## What the action menu and the info box say of land the species can get to but not live in.
+const HARSH_TEXT := "They can get there, but not live there yet."
+
 
 ## The regions no unlocked trait opens yet.
 static func closed_regions(game: RefCounted) -> Array[int]:
@@ -17,6 +20,18 @@ static func closed_regions(game: RefCounted) -> Array[int]:
 		if not game.is_open(region["id"]):
 			closed.append(region["id"])
 	return closed
+
+
+## The regions the species can get to but not live in yet, which the board shades lighter
+## than closed ones. None without the three trees.
+static func harsh_regions(game: RefCounted) -> Array[int]:
+	var harsh: Array[int] = []
+	if game.three == null:
+		return harsh
+	for region: Dictionary in game.region_map.regions:
+		if game.is_open(region["id"]) and not game.lives_in(region["id"]):
+			harsh.append(region["id"])
+	return harsh
 
 
 ## The regions the coming event warns with a line around them. A global event warns none: a

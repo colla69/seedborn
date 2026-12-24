@@ -450,6 +450,8 @@ static func _words(game: RefCounted, key: String) -> String:
 static func _lost_to(game: RefCounted, key: String) -> String:
 	if key == GameState.DEATH_TRAVEL:
 		return _words(game, key)
+	if key == GameState.DEATH_LAND:
+		return "lost to the harsh land"
 	if key.begins_with(Decline.EVENT_PREFIX):
 		return "lost to the %s" % _words(game, key)
 	return "lost to %s" % _words(game, key)

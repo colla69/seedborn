@@ -56,6 +56,17 @@ func has_group(biome: String) -> bool:
 	return _answers.has(biome)
 
 
+## The abilities the answers of the group in the biome give, each once; none without a
+## group.
+func abilities(biome: String) -> Array[String]:
+	var found: Array[String] = []
+	for held: Dictionary in _answers.get(biome, {}).values():
+		for ability: String in _abilities(held):
+			if not found.has(ability):
+				found.append(ability)
+	return found
+
+
 ## places is tree -> number of steps taken. A side branch above the top step moves to the
 ## lowest free step.
 func set_places(places: Dictionary) -> void:
@@ -369,8 +380,8 @@ func _answer_id(held: Dictionary) -> String:
 	return ThreeTrees.answer(held["danger"], held["tree"], held["level"])["id"]
 
 
-static func _gives_any(abilities: Array, needed: Array) -> bool:
-	for ability: String in abilities:
+static func _gives_any(gives: Array, needed: Array) -> bool:
+	for ability: String in gives:
 		if needed.has(ability):
 			return true
 	return false
