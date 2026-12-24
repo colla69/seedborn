@@ -56,7 +56,7 @@
           "planet": {"geology": {"any": ["carbon"]}},
           "traits": [
             {"id": "clinging_roots", "name": "Clinging Roots", "up": "toughness", "also": "hardiness", "down": "speed", "abilities": ["walk", "climb"]},
-            {"id": "bark_hide", "name": "Bark Hide", "up": "toughness", "also": "stealth", "down": "speed", "abilities": []},
+            {"id": "bark_hide", "name": "Bark Hide", "up": "stealth", "also": "toughness", "down": "speed", "abilities": []},
             {"id": "branch_arms", "name": "Branch Arms", "up": "strength", "also": "senses", "down": "speed", "abilities": []},
             {"id": "seed_pods", "name": "Seed Pods", "up": "fertility", "also": "speed", "down": "senses", "abilities": []},
             {"id": "walking_tree", "name": "Walking Tree", "up": "hardiness", "also": "fertility", "down": "speed", "abilities": ["frugal"]}
@@ -288,7 +288,7 @@
           "planet": {"light": {"min": 3}},
           "useless_in": ["deep_caves"],
           "traits": [
-            {"id": "shaded_eyes", "name": "Shaded Eyes", "up": "stealth", "also": "hardiness", "down": "senses", "abilities": []},
+            {"id": "shaded_eyes", "name": "Shaded Eyes", "up": "senses", "also": "hardiness", "down": "stealth", "abilities": []},
             {"id": "prism_eyes", "name": "Prism Eyes", "up": "senses", "also": "cunning", "down": "toughness", "abilities": []},
             {"id": "bent_sight", "name": "Bent Sight", "up": "senses", "also": "stealth", "down": "strength", "abilities": []},
             {"id": "mirror_eyes", "name": "Mirror Eyes", "up": "stealth", "also": "senses", "down": "fertility", "abilities": []},

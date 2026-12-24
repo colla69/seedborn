@@ -964,9 +964,9 @@ Each trait raises one stat most, raises a second a little and lowers a third. Hi
 change more. A trait raises its first stat by step + 1, its second by 1, and lowers the third
 by its step. An answer raises its stat by 2 per level and lowers nothing. These numbers were
 settled on 24 Dec 2026 with `tools/three_tree_balance.gd`, over seeds 1–60 and 200 turns:
-lowering by step + 1 killed half the games before turn 100. Eight traits that lowered Stealth
-now lower Senses or Cunning (Shaded Eyes now raises Stealth and lowers Senses), and Hunter Gut
-lowers Cunning in place of Fertility. Below, "raises" and "lowers" name the stats.
+lowering by step + 1 killed half the games before turn 100. Seven traits that lowered Stealth
+now lower Senses or Cunning, Hunter Gut lowers Cunning in place of Fertility, and Bark Hide
+raises Stealth most and Toughness a little. Below, "raises" and "lowers" name the stats.
 
 **Body**
 
@@ -1109,7 +1109,7 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Shards | 4 | Ringing Plates | Rings when danger is near | Senses, Toughness / Stealth | – |
 | Shards | 5 | Facet Body | Throws the light back | Toughness, Cunning / Fertility | stands heat |
 | Roots | 1 | Clinging Roots | Holds on to any slope | Toughness, Hardiness / Speed | walk, climb |
-| Roots | 2 | Bark Hide | Looks like an old stump | Toughness, Stealth / Speed | – |
+| Roots | 2 | Bark Hide | Looks like an old stump | Stealth, Toughness / Speed | – |
 | Roots | 3 | Branch Arms | Reaches high and far | Strength, Senses / Speed | – |
 | Roots | 4 | Seed Pods | Throws its young far away | Fertility, Speed / Senses | – |
 | Roots | 5 | Walking Tree | A forest that moves | Hardiness, Fertility / Speed | lives on little |
@@ -1138,7 +1138,7 @@ ammonia or methane, Sun needs light of at least 2, and Stores needs a planet wit
 | Glow | 3 | Light Beam | Lights up what it looks at | Senses, Speed / Stealth | finds its way in the dark |
 | Glow | 4 | Flash Burst | Blinds a hunter | Stealth, Toughness / Fertility | finds its way in the dark |
 | Glow | 5 | Light Speech | Talks in light | Cunning, Fertility / Stealth | finds its way in the dark |
-| Prism | 1 | Shaded Eyes | Sees through the glare | Stealth, Hardiness / Senses | – |
+| Prism | 1 | Shaded Eyes | Sees through the glare | Senses, Hardiness / Stealth | – |
 | Prism | 2 | Prism Eyes | Sees more colours | Senses, Cunning / Toughness | – |
 | Prism | 3 | Bent Sight | Sees around corners | Senses, Stealth / Strength | – |
 | Prism | 4 | Mirror Eyes | Dazzles who looks at it | Stealth, Senses / Fertility | – |
