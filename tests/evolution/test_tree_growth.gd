@@ -45,6 +45,19 @@ func test_the_order_of_the_deal_decides_who_can_cross() -> void:
 	assert_eq(_reasons(apart, "body")[2], "Too far from Crawler")
 
 
+func test_names_giving_leaves_out_a_path_the_species_can_never_cross_to() -> void:
+	var moving: Array = ["walk", "glide", "fly_few", "fly_far"]
+	var beside := _growth(["crawler", "water_and_air", "hands"], _planet("water", 3))
+	var apart := _growth(["water_and_air", "hands", "crawler"], _planet("water", 3))
+	beside.take("eight_legs", 5)
+	apart.take("eight_legs", 5)
+	assert_eq(
+		beside.names_giving(moving, "plains"),
+		["Gliding Fins", "Sucker Arms", "Four Wings", "Sky Wings"],
+	)
+	assert_eq(apart.names_giving(moving, "plains"), [] as Array[String])
+
+
 func test_a_species_crosses_both_ways() -> void:
 	var growth := _growth(["water_and_air", "hands", "crawler"], _planet("water", MIDDLE))
 	growth.take("big_ears", 5)
