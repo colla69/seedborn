@@ -181,7 +181,9 @@ func _harsh_game() -> RefCounted:
 	game.evolution_points = RICH
 	for tree: Dictionary in ThreeTrees.trees():
 		for choice: Dictionary in game.three.growth.choices(tree["id"]):
-			if choice["open"]:
+			# Ember's warm, heatproof belly lives in every land of a hot planet like this
+			# seed's, and would leave no harsh land.
+			if choice["open"] and ThreeTrees.trait_by_id(choice["id"]).get("path", "") != "ember":
 				game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
 				break
 	for region: Dictionary in game.region_map.regions:
