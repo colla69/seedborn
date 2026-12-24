@@ -41,6 +41,8 @@ test("with Three trees on, Evolve opens the three-tree screen and Back returns t
   await dragUntilShown(page, "BackButton");
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
+  // The new game may report the map before its Evolve button.
+  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons).toBe(true);
   await tapButton(page, "EvolveButton");
   await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
   await page.screenshot({ path: info.outputPath("three-trees.png") });
@@ -287,6 +289,32 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   await page.screenshot({ path: info.outputPath("creature-steps.png") });
   expect(cannotDraw).toBe(false);
   expect(Object.keys(ms).sort()).toEqual(Object.keys(PLANS).sort());
+  expect(shaderErrors).toEqual([]);
+});
+
+// The last step of each path of a kind of sea (issue 637), drawn one after the other on
+// the seed's plan by ?creature_steps=, with no shader error.
+const SEA_PATH_ENDS = ["sea_reader", "swarm_gulp", "burning_sweat", "sea_strider", "lava_whale", "great_burrower"];
+
+test("the creature steps in Debug draw the end of each sea path without a shader error", async ({ page }, info) => {
+  test.setTimeout(CREATURE_TIMEOUT_MS);
+  const shaderErrors = [];
+  page.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()) && /shader/i.test(message.text())) {
+      shaderErrors.push(message.text());
+    }
+  });
+  const query = `${SMALL_CREATURE[info.project.name] ?? ""}&creature_steps=${SEA_PATH_ENDS.join(",")}`;
+  await openCreatureSteps(page, query);
+  const done = async () => {
+    const now = await state(page);
+    const drawn = now.creature_steps_drawn ?? [];
+    return now.creature_cannot_draw === true || SEA_PATH_ENDS.every((id) => drawn.includes(id));
+  };
+  await expect.poll(done, { timeout: CREATURE_TIMEOUT_MS - 30_000 }).toBe(true);
+  const now = await state(page);
+  console.log(`${info.project.name}: sea path ends drawn ${JSON.stringify(now.creature_steps_drawn)}`);
+  expect(now.creature_cannot_draw).toBe(false);
   expect(shaderErrors).toEqual([]);
 });
 
