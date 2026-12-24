@@ -15,6 +15,7 @@ const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
+const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 
 ## A seed whose deal of paths opens every closed land with some trait. The deal decides
 ## it, so a new path in data/three_trees.json can need another seed.
@@ -25,6 +26,8 @@ const SIZE := 5000
 
 ## An id as the data files write it, such as "tool_hands".
 static var id_pattern := RegEx.create_from_string("\\b[a-z]+_[a-z_]+\\b")
+## What an empty name leaves behind: two spaces, or a space before "." or ",".
+static var empty_name := RegEx.create_from_string("  | [.,]")
 ## The markup of an icon, with its path, or of a hint.
 static var markup := RegEx.create_from_string("\\[[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
 
@@ -259,6 +262,7 @@ func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> 
 				texts.append(beat["text"])
 				texts.append(beat["spoken"])
 		texts.append_array(Book.chapter_one(game))
+		texts.append_array(_sheet_texts(game))
 		if game.populations.is_empty():
 			for remedy: Dictionary in game.decline.missed(game):
 				texts.append(EndInfo.missed_text(game, remedy))
@@ -271,8 +275,30 @@ func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> 
 				found == null, "shows %s: %s" % [found.get_string() if found else "", label]
 			)
 			assert_true(not text.contains("{"), label)
+			# An empty name leaves two spaces, or a space before the stop or the comma. A
+			# line of icons is left out: it spaces its icons with two spaces.
+			for line: String in shown.split("\n"):
+				if markup.search(line) == null:
+					assert_true(empty_name.search(line) == null, "an empty name: %s" % label)
 			for old: String in old_names:
 				assert_true(not text.contains(old), "names %s: %s" % [old, label])
+
+
+## The people, answers and traits lines of the species sheet, for each land the species
+## holds.
+func _sheet_texts(game: RefCounted) -> Array[String]:
+	var sheet := SpeciesSheet.new()
+	sheet.set("_game", game)
+	var texts: Array[String] = [sheet.traits_text()]
+	var held := {}
+	for region_id: int in game.populations:
+		held[_biome(game, region_id)] = true
+	for biome: String in held:
+		var region_ids: Array[int] = sheet.call("_regions_of", biome)
+		texts.append(sheet.call("_people_text", biome, region_ids))
+		texts.append(sheet.answers_text(biome))
+	sheet.free()
+	return texts
 
 
 ## The names of the old tree's traits that no trait of the three trees shares.
