@@ -7,14 +7,13 @@
 ##   land        Array of three Color, from the sky down to the ground
 ##   camera      Vector3: x, y and zoom
 ##
-##   var creature := CreatureVolume.from_json(CreatureVolume.samples()[0])
+##   var creature := CreatureBuild.build(look, CreatureBuild.colours(planet, biome))
 ##   var picture: Texture2D = await CreatureVolume.draw(self, creature)
 ##   if picture == null:
 ##       show_that_this_renderer_cannot_draw_it()
 extends RefCounted
 
 const SHADER := preload("res://src/render/creature_volume.gdshader")
-const SAMPLES_PATH := "res://data/creature_samples.json"
 const SIZE := Vector2i(720, 720)
 ## Texels in one row of the data image, each of four numbers: one row per primitive.
 const TEXELS := 5
@@ -22,30 +21,6 @@ const ROW_FLOATS := TEXELS * 4
 const FEATURES := 16
 ## The sketch turns its colours into linear light with this power, not the sRGB curve.
 const GAMMA := 2.2
-
-
-## The three creatures saved from the sketch by tools/creature_samples.mjs, as in the file.
-static func samples() -> Array:
-	return JSON.parse_string(FileAccess.get_file_as_string(SAMPLES_PATH))
-
-
-## A creature of the form above, from one entry of data/creature_samples.json.
-static func from_json(sample: Dictionary) -> Dictionary:
-	var colors: Dictionary = sample["colors"]
-	var land: Array[Color] = []
-	for hex: String in colors["land"]:
-		land.append(Color.html(hex))
-	var camera: Array = sample["camera"]
-	return {
-		"name": sample["name"],
-		"primitives": sample["primitives"],
-		"features": PackedFloat32Array(sample["features"]),
-		"skin": Color.html(colors["skin"]),
-		"belly": Color.html(colors["belly"]),
-		"dark": Color.html(colors["dark"]),
-		"land": land,
-		"camera": Vector3(camera[0], camera[1], camera[2]),
-	}
 
 
 ## False where nothing is drawn at all, such as a headless run: the page then says so.

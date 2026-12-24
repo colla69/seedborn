@@ -4,7 +4,7 @@
 ## pixels of the page. In
 ## every other build it does nothing. With ?test=1&seed=42 the first game plays that seed,
 ## so a test does not depend on a random planet. With ?test=1&creature_size=96 the creature
-## speed test of Debug draws pictures of 96 × 96 pixels, for a browser that draws on the
+## steps page of Debug draws pictures of 96 × 96 pixels, for a browser that draws on the
 ## processor.
 ##
 ##   window.__seedborn = {"screen": "TreeScreen", "scroll": [0, 120],
@@ -115,11 +115,11 @@ static func state_of(screen: Control) -> Dictionary:
 	var stars := screen.find_child("Starfield", true, false) as Control
 	if stars != null and stars.is_visible_in_tree():
 		state["stars"] = stars.call("star_count")
-	# The creature speed test of Debug: the milliseconds of each drawing so far.
-	var speed_test := screen.find_child("CreatureSpeedTest", false, false)
-	if speed_test != null:
-		state["creature_ms"] = speed_test.call("times")
-		state["creature_cannot_draw"] = speed_test.call("cannot_draw")
+	# The creature steps of Debug: body plan → the milliseconds of its last drawing.
+	var steps := screen.find_child("CreatureSteps", false, false)
+	if steps != null:
+		state["creature_ms"] = steps.call("times")
+		state["creature_cannot_draw"] = steps.call("cannot_draw")
 	return state
 
 
