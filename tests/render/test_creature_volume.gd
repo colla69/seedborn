@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
+const CreatureBuild := preload("res://src/render/creature_build.gd")
 
 const CAPSULE := 0
 const ELLIPSOID := 1
@@ -31,45 +32,20 @@ func test_the_data_image_holds_each_primitive_in_one_row_of_five_texels() -> voi
 			)
 
 
-func test_the_three_samples_are_named_after_their_traits_and_hold_whole_rows() -> void:
-	var names: Array[String] = []
-	var types := {}
-	for sample: Dictionary in CreatureVolume.samples():
-		names.append(sample["name"])
-		var creature := CreatureVolume.from_json(sample)
-		assert_eq((creature["features"] as PackedFloat32Array).size(), CreatureVolume.FEATURES)
-		assert_eq((creature["land"] as Array).size(), 3)
-		for row: Array in creature["primitives"]:
-			assert_eq(row.size(), CreatureVolume.ROW_FLOATS)
-			types[int(row[0])] = true
-	assert_eq(
-		names,
-		[
-			"Strong Legs, Big Eyes, Sun Skin",
-			"Tool Hands, Hawk Sight, Blood Rush",
-			"Eight Legs, Long Whiskers, Woolly Coat",
-		]
-	)
-	assert_true(types.keys().size() > 1, "the samples mix primitive types: %s" % [types.keys()])
-
-
 ## The sketch turns a colour into linear light with the power 2.2, so the port does too.
 func test_colours_reach_the_shader_in_the_sketchs_linear_light() -> void:
-	var material := CreatureVolume.material(CreatureVolume.from_json(CreatureVolume.samples()[0]))
+	var creature := _creature()
+	var material := CreatureVolume.material(creature)
 	var skin: Vector3 = material.get_shader_parameter("sk")
-	assert_true(
-		skin.is_equal_approx(
-			Vector3(pow(0x6f / 255.0, 2.2), pow(0xae / 255.0, 2.2), pow(0x8a / 255.0, 2.2))
-		)
-	)
-	assert_eq(material.get_shader_parameter("N"), 46)
-	assert_eq(material.get_shader_parameter("cam"), Vector3(-0.02, 0.8, 1.42))
+	assert_true(skin.is_equal_approx(Vector3(pow(0.5, 2.2), pow(0.6, 2.2), pow(0.4, 2.2))))
+	assert_eq(material.get_shader_parameter("N"), (creature["primitives"] as Array).size())
+	assert_eq(material.get_shader_parameter("cam"), creature["camera"])
 
 
 ## The shader spreads the creature over the picture it draws into, so a smaller picture,
 ## as a browser test asks for, shows the whole creature too.
 func test_the_shader_reads_the_size_of_the_picture() -> void:
-	var creature := CreatureVolume.from_json(CreatureVolume.samples()[0])
+	var creature := _creature()
 	assert_eq(
 		CreatureVolume.material(creature).get_shader_parameter("R"), Vector2(CreatureVolume.SIZE)
 	)
@@ -88,6 +64,24 @@ func test_a_plain_picture_does_not_count_as_drawn() -> void:
 	var drawn := plain.duplicate() as Image
 	drawn.set_pixel(0, 0, Color(0.2, 0.3, 0.2))
 	assert_true(CreatureVolume.drew_something(drawn))
+
+
+## A walker with legs and eyes, in made-up colours.
+func _creature() -> Dictionary:
+	var look := {
+		"plan": "walker",
+		"traits": ["strong_legs", "big_eyes"],
+		"thickness": 100,
+		"length": 100,
+		"eyes": "pair"
+	}
+	var paint := {
+		"skin": Color(0.5, 0.6, 0.4),
+		"belly": Color(0.8, 0.8, 0.7),
+		"dark": Color(0.2, 0.25, 0.2),
+		"land": [Color(0.5, 0.7, 0.9), Color(0.4, 0.5, 0.4), Color(0.3, 0.3, 0.2)] as Array[Color],
+	}
+	return CreatureBuild.build(look, paint)
 
 
 func _row(type: int) -> Array:

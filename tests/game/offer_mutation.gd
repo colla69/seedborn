@@ -7,6 +7,9 @@ extends RefCounted
 const Mutation := preload("res://src/game/mutation.gd")
 ## A skip draws a mutation one time in ten, so this many skips without one means a bug.
 const MOST_SKIPS := 200
+## Path steps to grow at most before a group has a free answer.
+const MOST_STEPS := 10
+const RICH := 1000
 
 
 static func offer(game: RefCounted) -> void:
@@ -16,3 +19,20 @@ static func offer(game: RefCounted) -> void:
 		if game.mutation.pending != Mutation.NONE:
 			return
 	push_error("no mutation in %d skips" % MOST_SKIPS)
+
+
+## Makes game, a new game on the three trees, wait for a mutation: its event is answered,
+## and the trees grow until a group has a free answer for a mutation to give. Gives game.
+static func on_three_trees(game: RefCounted) -> RefCounted:
+	if game.pending_choice != game.NO_CHOICE:
+		game.stay()
+	game.evolution_points = RICH
+	for _try: int in MOST_STEPS:
+		if not game.three.mutable_biomes(game).is_empty():
+			break
+		for open: Dictionary in game.three.open_now(game):
+			if open["biome"] == "":
+				game.unlock(open["id"])
+				break
+	offer(game)
+	return game

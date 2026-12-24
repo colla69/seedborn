@@ -26,7 +26,7 @@ const VOICE_AUTOLOAD := "Voice"
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
-const CreatureSpeedTest := preload("res://src/ui/creature_speed_test.gd")
+const CreatureSteps := preload("res://src/ui/creature_steps.gd")
 const COPIED_TEXT := "Copied"
 const THREE_TREES_TEXT := "Three trees (next new game)"
 ## The evolution points one press of the test button adds.
@@ -81,7 +81,7 @@ func _ready() -> void:
 	%ShowButton.pressed.connect(func() -> void: _on_seed_submitted(_seed_edit.text))
 	%NewSeedButton.pressed.connect(_on_new_seed_pressed)
 	%GlobeButton.pressed.connect(_on_globe_pressed)
-	%CreatureSpeedButton.pressed.connect(func() -> void: add_child(CreatureSpeedTest.new()))
+	%CreatureStepsButton.pressed.connect(_on_creature_steps_pressed)
 	%AddPointsButton.pressed.connect(_on_add_points_pressed)
 	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
@@ -110,6 +110,17 @@ func _add_three_trees() -> void:
 	)
 	holder.add_child(toggle)
 	holder.move_child(toggle, %AddPointsButton.get_index() + 1)
+
+
+## Opens the creature steps for the kept game, or else for a game on the three trees of
+## the shown seed, so the land is its home.
+func _on_creature_steps_pressed() -> void:
+	var game := _kept_game
+	if game == null:
+		game = GameState.new_game(_seed, _mild_toggle.button_pressed, true)
+	var page := CreatureSteps.new()
+	page.start_with(game)
+	add_child(page)
 
 
 func _on_globe_pressed() -> void:

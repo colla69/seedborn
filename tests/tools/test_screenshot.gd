@@ -32,17 +32,19 @@ func test_two_taps_open_the_menu_on_the_rival() -> void:
 	phone.free()
 
 
-## The creature screen shows the seed's drop and the bare body of each plan.
-func test_the_creature_screen_shows_the_drop_and_every_plan() -> void:
+## The creature screen is the Debug page of the creature steps, and press= picks a plan.
+func test_the_creature_screen_shows_the_creature_steps() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(
 		load(Screenshot.SCENES["creature"]) as PackedScene,
 		func(screen: Control) -> void: screen.start_with(game)
 	)
 	await Phone.lay_out()
-	var views: Array[Node] = Phone.screen_of(phone).get_children()
-	assert_eq(views.size(), 5)
-	var drop: PackedVector2Array = views[0].drawn_points()
-	assert_true(drop.size() > 0, "the drop draws")
+	var page := Phone.screen_of(phone).find_child("CreatureSteps", false, false)
+	assert_true(page != null, "the page")
+	var problem: String = await Screenshot.run_steps(phone, ["press=StarButton"])
+	assert_eq(problem, "")
+	var star := page.find_child("StarButton", true, false) as Button
+	assert_true(star.button_pressed, "the star plan is chosen")
 	assert_eq(Phone.problems(phone), [])
 	phone.free()

@@ -217,9 +217,12 @@ const CREATURE_TIMEOUT_MS = 240_000;
 const SMALL_CREATURE = { "small-android": "&creature_size=96" };
 
 // The new creature drawing (src/render/creature_volume.gdshader) in the web build's
-// gl_compatibility renderer: the page draws the three samples, and the browser logs no
-// shader error. The milliseconds go to the report; the owner measures on a phone.
-test("the creature speed test in Debug draws the three samples without a shader error", async ({ page }, info) => {
+// gl_compatibility renderer: the creature steps page in Debug draws one creature of each
+// body plan, and the browser logs no shader error. The milliseconds go to the report; the
+// owner measures on a phone.
+const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
+
+test("the creature steps in Debug draw every body plan without a shader error", async ({ page }, info) => {
   test.setTimeout(CREATURE_TIMEOUT_MS);
   const shaderErrors = [];
   const problems = [];
@@ -238,47 +241,58 @@ test("the creature speed test in Debug draws the three samples without a shader 
   // The menu may still slide in.
   await page.waitForTimeout(500);
   await tapButton(page, "DebugButton");
-  await expect.poll(async () => "CreatureSpeedButton" in (await state(page)).buttons).toBe(true);
+  await expect.poll(async () => "CreatureStepsButton" in (await state(page)).buttons).toBe(true);
   // On a small phone the button sits below the fold of the Debug list, so a finger
   // drags the list up until the button shows. A drag cancels the press of a button
   // under the finger, so it can start anywhere on the list.
   const { width, height } = page.viewportSize();
   for (let tries = 0; tries < 6; tries++) {
-    if ((await buttonCenter(page, "CreatureSpeedButton")).y < height - 60) {
+    if ((await buttonCenter(page, "CreatureStepsButton")).y < height - 60) {
       break;
     }
     await drag(page, { x: width / 2, y: height * 0.8 }, { x: width / 2, y: height * 0.3 });
     // The list glides on for a moment after the finger lifts.
     await page.waitForTimeout(1000);
   }
-  expect((await buttonCenter(page, "CreatureSpeedButton")).y).toBeLessThan(height - 60);
-  await tapButton(page, "CreatureSpeedButton");
+  expect((await buttonCenter(page, "CreatureStepsButton")).y).toBeLessThan(height - 60);
+  await tapButton(page, "CreatureStepsButton");
   const started = Date.now();
   let seen = "";
+  // The page draws the seed's plan when it opens. A tap during a drawing shows only the
+  // latest choice, so the test taps the next plan once the one before it is drawn.
+  const drawnOr = async (plan) => {
+    const now = await state(page);
+    const progress = `${JSON.stringify(now.creature_ms)} cannot draw ${now.creature_cannot_draw}`;
+    if (progress !== seen) {
+      seen = progress;
+      console.log(`${info.project.name}: after ${Date.now() - started} ms: ${progress}`);
+    }
+    const drawn = Object.keys(now.creature_ms ?? {});
+    return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
+  };
+  const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 5 };
   try {
-    await expect
-      .poll(
-        async () => {
-          const now = await state(page);
-          const progress = `${JSON.stringify(now.creature_ms)} cannot draw ${now.creature_cannot_draw}`;
-          if (progress !== seen) {
-            seen = progress;
-            console.log(`${info.project.name}: after ${Date.now() - started} ms: ${progress}`);
-          }
-          return now.creature_cannot_draw || (now.creature_ms ?? []).length === 3;
-        },
-        { timeout: CREATURE_TIMEOUT_MS - 30_000 },
-      )
-      .toBe(true);
+    await expect.poll(() => drawnOr(null), each).toBe(true);
+    for (const [plan, button] of Object.entries(PLANS)) {
+      const now = await state(page);
+      if (now.creature_cannot_draw === true || plan in (now.creature_ms ?? {})) {
+        continue;
+      }
+      await tapButton(page, button);
+      await expect.poll(() => drawnOr(plan), each).toBe(true);
+    }
   } finally {
     console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
   }
   const { creature_ms: ms, creature_cannot_draw: cannotDraw } = await state(page);
-  const times = ms.map((v) => `${Math.round(v)} ms`).join(", ");
+  const times = Object.entries(ms)
+    .map(([plan, v]) => `${plan} ${Math.round(v)} ms`)
+    .join(", ");
   info.annotations.push({ type: "creature ms", description: times });
   console.log(`${info.project.name}: creature drawings ${times}`);
-  await page.screenshot({ path: info.outputPath("creature-speed-test.png") });
+  await page.screenshot({ path: info.outputPath("creature-steps.png") });
   expect(cannotDraw).toBe(false);
+  expect(Object.keys(ms).sort()).toEqual(Object.keys(PLANS).sort());
   expect(shaderErrors).toEqual([]);
 });
 

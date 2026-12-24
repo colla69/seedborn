@@ -30,7 +30,7 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
@@ -91,6 +91,7 @@ var _palette: Dictionary
 var _years := 0.0
 var _biomes: Array[String] = []
 var _biome := ""
+var _shown_creature: Dictionary = {}
 var _tab := ""
 ## What the tree shows now, as tree_model() gives it, so a refresh with no change draws
 ## nothing.
@@ -162,7 +163,6 @@ func _ready() -> void:
 	_creature.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_creature.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	%CreatureBox.add_child(_creature)
-	_creature.show_form(CreatureForm.of_game(_game))
 	_branches.name = "Branches"
 	_branches.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_branches.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -298,6 +298,7 @@ func _draw() -> void:
 
 func _show_all() -> void:
 	_show_group()
+	_show_creature()
 	_show_tabs()
 	_spark_box.visible = _tab == SPARK_TAB
 	if _tab == SPARK_TAB:
@@ -696,14 +697,12 @@ func _show_details() -> void:
 ## after that, where the split's card waits.
 func _on_unlock_pressed() -> void:
 	var id: String = _selected["id"]
-	var before := CreatureForm.of_game(_game)
+	var before: Variant = EvolutionMoment.before_of(_game, _creature_biome())
 	if not _game.three.unlock(_game, id, _biome_of(_selected)):
 		return
 	_close_sheet()
 	%TopBar.show_game(_game, _years)
-	var moment := EvolutionMoment.new()
-	add_child(moment)
-	moment.play(before, CreatureForm.of_game(_game), ThreeTrees.trait_by_id(id)["name"])
+	var moment := EvolutionMoment.play_over(self, before, _game, id, _creature_biome())
 	moment.finished.connect(_after_evolving)
 
 
@@ -723,7 +722,6 @@ func _after_evolving() -> void:
 	if _game.split.waits():
 		_on_back_pressed()
 		return
-	_creature.show_form(CreatureForm.of_game(_game))
 	_biomes = _game.three.held_biomes(_game)
 	_show_all()
 
@@ -733,7 +731,6 @@ func _on_shed_pressed() -> void:
 	if _game.three.shed(_game, shed_id, _biome_of(_selected)):
 		_close_sheet()
 		%TopBar.show_game(_game, _years)
-		_creature.show_form(CreatureForm.of_game(_game))
 		_show_all()
 
 
@@ -875,6 +872,25 @@ func _row(step: int) -> Dictionary:
 		"choices": [] as Array[Dictionary],
 		"waiting": [] as Array[Dictionary],
 	}
+
+
+## The creature of the group shown, drawn again only when it changed.
+func _show_creature() -> void:
+	var creature := GroupCreature.of(_game, _creature_biome())
+	if creature == _shown_creature:
+		return
+	_shown_creature = creature
+	_creature.show_creature(creature)
+
+
+## The creature the screen shows, as CreatureView.show_creature() got it.
+func shown_creature() -> Dictionary:
+	return _shown_creature
+
+
+## The biome of the creature shown: the group shown, or the group of the whole species.
+func _creature_biome() -> String:
+	return _biome if _biome != "" else GroupCreature.shown_biome(_game)
 
 
 ## The group an answer is for, or NO_BIOME for a step of a tree.

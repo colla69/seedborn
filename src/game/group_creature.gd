@@ -39,6 +39,13 @@ static func look(game: RefCounted, biome: String) -> Dictionary:
 	}
 
 
+## Whether the creature of the group in biome shows trait_id: a step the species holds,
+## or an answer of that group. An empty biome reads the group of shown_biome().
+static func holds(game: RefCounted, biome: String, trait_id: String) -> bool:
+	var place := biome if biome != "" else shown_biome(game)
+	return look(game, place)["traits"].has(trait_id)
+
+
 ## The biome of the group a screen of the whole species shows: the group at home while it
 ## lives, or else the first group by biome, or else the home biome.
 static func shown_biome(game: RefCounted) -> String:
