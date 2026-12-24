@@ -1,11 +1,13 @@
+# gdlint: disable=max-public-methods
 extends "res://tests/test_case.gd"
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const Conditions := preload("res://src/evolution/conditions.gd")
 
 const Planet := preload("res://src/world/planet.gd")
 
-const PATH_TRAITS := 125
+const PATH_TRAITS := 155
 ## The paths that need a rock in the ground: tree, path, rock.
 const ROCK_PATHS: Array = [
 	["body", "shards", "crystal"],
@@ -233,6 +235,12 @@ func test_each_rock_path_is_dealt_where_its_rock_lies_and_not_elsewhere() -> voi
 		var home := WATER_WORLD.duplicate()
 		home["light"] = 1
 		home["geology"] = [rock]
+		# At home, no sea path of the tree may fit too: Current and Sieve need water, and
+		# for Metabolism a dry land would let the stores fit.
+		if tree_id == "senses":
+			home["liquid"] = "none"
+		elif tree_id == "metabolism":
+			home["liquid"] = "methane"
 		# Elsewhere, three other paths of the tree fit: the sea for Body, the sun and the
 		# dry land for Metabolism, and Senses has three that grow anywhere.
 		var elsewhere := WATER_WORLD.duplicate()
@@ -244,6 +252,39 @@ func test_each_rock_path_is_dealt_where_its_rock_lies_and_not_elsewhere() -> voi
 			assert_true(at_home.has(path_id), "%s on %s: %s" % [path_id, rock, at_home])
 			var away: Array = ThreeTrees.deal(paths_seed, elsewhere)[tree_id]
 			assert_true(not away.has(path_id), "%s without %s: %s" % [path_id, rock, away])
+
+
+## Each sea path is dealt on a planet with its sea, and kept out where enough others fit.
+func test_each_sea_path_is_dealt_only_where_its_sea_is() -> void:
+	var checked := {}
+	for liquid: String in ["water", "ammonia", "methane", "molten_rock", "none"]:
+		var planet := WATER_WORLD.duplicate()
+		planet["liquid"] = liquid
+		planet["gravity"] = 2
+		var seen := {}
+		for paths_seed: int in range(1, SEEDS + 1):
+			var dealt := ThreeTrees.deal(paths_seed, planet)
+			for tree_id: String in dealt:
+				for id: String in dealt[tree_id]:
+					seen[id] = true
+		for tree: Dictionary in ThreeTrees.trees():
+			var fitting := 0
+			for path: Dictionary in tree["paths"]:
+				if Conditions.meets(planet, path.get("planet", {})):
+					fitting += 1
+			for path: Dictionary in tree["paths"]:
+				if not path.has("planet"):
+					continue
+				var id: String = path["id"]
+				if Conditions.meets(planet, path["planet"]):
+					assert_true(seen.has(id), "%s is never dealt on %s" % [id, liquid])
+					checked[id + "/met"] = true
+				elif fitting >= ThreeTrees.PATHS_PER_TREE:
+					assert_true(not seen.has(id), "%s is dealt on %s" % [id, liquid])
+					checked[id + "/unmet"] = true
+	for id: String in ["current", "sieve", "bitter_blood", "skimmer", "lava_swimmer", "digger"]:
+		assert_true(checked.has(id + "/met"), "%s is dealt where it fits" % id)
+		assert_true(checked.has(id + "/unmet"), "%s is kept out where it does not" % id)
 
 
 ## Each path of cold and heat comes on a planet that meets its need, and never on one

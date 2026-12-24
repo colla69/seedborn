@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
-## The 125 path traits of "The traits" and "The paths of the planets" in
+## The 155 path traits of "The traits" and "The paths of the planets" in
 ## research/concept.md, name → "What it does".
 const PATH_TRAITS := {
 	"Strong Legs": "Walks far",
@@ -80,6 +80,36 @@ const PATH_TRAITS := {
 	"Boiling Belly": "Cooks what it swallows",
 	"Etched Teeth": "Bites through rock",
 	"Acid Heart": "Even its blood fights back",
+	"Thin Legs": "Stands on the oily sea",
+	"Oil Feet": "Leaves no ripple",
+	"Stilt Legs": "Looks over everything",
+	"Skate Fins": "Glides over the sea",
+	"Sea Strider": "Walks from shore to shore",
+	"Slag Fins": "Paddles through lava",
+	"Crust Feet": "Climbs out and cools down",
+	"Fire Mane": "Trails flames behind it",
+	"Glass Hide": "Wears what the lava left",
+	"Lava Whale": "The fire sea carries it",
+	"Digging Claws": "Digs for water",
+	"Drill Nose": "Goes down head first",
+	"Ring Body": "Squeezes through the ground",
+	"Tunnel Builder": "Raises its young below",
+	"Great Burrower": "The ground moves with it",
+	"Flow Line": "Feels the flow on its sides",
+	"Ripple Sense": "Feels who swims where",
+	"Tide Clock": "Knows when the sea turns",
+	"Deep Ear": "Hears the bottom of the sea",
+	"Sea Reader": "Reads the whole sea",
+	"Sieve Mouth": "Strains tiny food",
+	"Comb Gills": "Eats while it breathes",
+	"Throat Pouch": "Gulps a whole pond",
+	"Food Net": "Spreads a net of slime",
+	"Swarm Gulp": "Swallows whole swarms",
+	"Bitter Blood": "Drinks the stinging sea",
+	"Salt Beads": "Sweats out the sting",
+	"Sting Mist": "Its breath keeps others away",
+	"Bitter Milk": "Feeds its young the sting",
+	"Burning Sweat": "Nobody bites it twice",
 	"Belly Slide": "Slides on its belly",
 	"Ice Hooks": "Never slips",
 	"Snow Paddles": "Digs and swims through snow",
@@ -226,7 +256,7 @@ const PLAIN_LINES: Array[String] = [
 
 func test_every_trait_has_a_note_and_a_does_line() -> void:
 	var names := _all_names()
-	assert_eq(names.size(), 155)
+	assert_eq(names.size(), 185)
 	for name: String in names:
 		var id := _id(name)
 		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)

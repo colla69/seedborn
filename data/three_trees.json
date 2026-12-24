@@ -75,6 +75,42 @@
           ]
         },
         {
+          "id": "skimmer",
+          "name": "Skimmer",
+          "planet": {"liquid": {"in": ["methane"]}},
+          "traits": [
+            {"id": "thin_legs", "name": "Thin Legs", "up": "speed", "also": "stealth", "down": "strength", "abilities": ["walk", "swim"]},
+            {"id": "oil_feet", "name": "Oil Feet", "up": "stealth", "also": "speed", "down": "toughness", "abilities": ["swim"]},
+            {"id": "stilt_legs", "name": "Stilt Legs", "up": "senses", "also": "speed", "down": "stealth", "abilities": ["swim"]},
+            {"id": "skate_fins", "name": "Skate Fins", "up": "speed", "also": "strength", "down": "hardiness", "abilities": ["swim", "glide"]},
+            {"id": "sea_strider", "name": "Sea Strider", "up": "speed", "also": "toughness", "down": "stealth", "abilities": ["swim", "glide"]}
+          ]
+        },
+        {
+          "id": "lava_swimmer",
+          "name": "Lava swimmer",
+          "planet": {"liquid": {"in": ["molten_rock"]}},
+          "traits": [
+            {"id": "slag_fins", "name": "Slag Fins", "up": "toughness", "also": "speed", "down": "senses", "abilities": ["swim", "heatproof"]},
+            {"id": "crust_feet", "name": "Crust Feet", "up": "strength", "also": "speed", "down": "stealth", "abilities": ["walk", "climb", "heatproof"]},
+            {"id": "fire_mane", "name": "Fire Mane", "up": "strength", "also": "fertility", "down": "stealth", "abilities": ["heatproof"]},
+            {"id": "glass_hide", "name": "Glass Hide", "up": "toughness", "also": "stealth", "down": "speed", "abilities": ["heatproof"]},
+            {"id": "lava_whale", "name": "Lava Whale", "up": "toughness", "also": "fertility", "down": "speed", "abilities": ["swim", "heatproof"]}
+          ]
+        },
+        {
+          "id": "digger",
+          "name": "Digger",
+          "planet": {"liquid": {"in": ["none"]}},
+          "traits": [
+            {"id": "digging_claws", "name": "Digging Claws", "up": "strength", "also": "hardiness", "down": "speed", "abilities": ["walk", "climb"]},
+            {"id": "drill_nose", "name": "Drill Nose", "up": "strength", "also": "senses", "down": "fertility", "abilities": ["dark"]},
+            {"id": "ring_body", "name": "Ring Body", "up": "stealth", "also": "speed", "down": "senses", "abilities": ["dark"]},
+            {"id": "tunnel_builder", "name": "Tunnel Builder", "up": "fertility", "also": "cunning", "down": "speed", "abilities": ["dark"]},
+            {"id": "great_burrower", "name": "Great Burrower", "up": "toughness", "also": "strength", "down": "senses", "abilities": ["dark"]}
+          ]
+        },
+        {
           "id": "slider",
           "name": "Slider",
           "planet": {"temperature": {"max": 1}},
@@ -148,6 +184,18 @@
             {"id": "path_memory", "name": "Path Memory", "up": "cunning", "also": "speed", "down": "fertility", "abilities": ["dark"]},
             {"id": "pull_sense", "name": "Pull Sense", "up": "senses", "also": "stealth", "down": "strength", "abilities": ["dark"]},
             {"id": "field_sight", "name": "Field Sight", "up": "cunning", "also": "senses", "down": "toughness", "abilities": ["dark"]}
+          ]
+        },
+        {
+          "id": "current",
+          "name": "Current",
+          "planet": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}},
+          "traits": [
+            {"id": "flow_line", "name": "Flow Line", "up": "senses", "also": "speed", "down": "toughness", "abilities": ["dark"]},
+            {"id": "ripple_sense", "name": "Ripple Sense", "up": "senses", "also": "stealth", "down": "strength", "abilities": ["dark"]},
+            {"id": "tide_clock", "name": "Tide Clock", "up": "cunning", "also": "hardiness", "down": "strength", "abilities": ["dark"]},
+            {"id": "deep_ear", "name": "Deep Ear", "up": "senses", "also": "fertility", "down": "speed", "abilities": ["dark"]},
+            {"id": "sea_reader", "name": "Sea Reader", "up": "cunning", "also": "senses", "down": "strength", "abilities": ["dark"]}
           ]
         },
         {
@@ -263,6 +311,30 @@
             {"id": "boiling_belly", "name": "Boiling Belly", "up": "strength", "also": "fertility", "down": "stealth", "abilities": ["warm", "heatproof"]},
             {"id": "etched_teeth", "name": "Etched Teeth", "up": "strength", "also": "hardiness", "down": "speed", "abilities": ["heatproof", "frugal"]},
             {"id": "acid_heart", "name": "Acid Heart", "up": "toughness", "also": "strength", "down": "fertility", "abilities": ["warm", "heatproof"]}
+          ]
+        },
+        {
+          "id": "sieve",
+          "name": "Sieve",
+          "planet": {"liquid": {"in": ["water"]}},
+          "traits": [
+            {"id": "sieve_mouth", "name": "Sieve Mouth", "up": "fertility", "also": "hardiness", "down": "strength", "abilities": ["frugal"]},
+            {"id": "comb_gills", "name": "Comb Gills", "up": "hardiness", "also": "speed", "down": "toughness", "abilities": ["frugal"]},
+            {"id": "throat_pouch", "name": "Throat Pouch", "up": "fertility", "also": "strength", "down": "speed", "abilities": []},
+            {"id": "food_net", "name": "Food Net", "up": "cunning", "also": "fertility", "down": "speed", "abilities": ["frugal"]},
+            {"id": "swarm_gulp", "name": "Swarm Gulp", "up": "fertility", "also": "toughness", "down": "stealth", "abilities": ["frugal"]}
+          ]
+        },
+        {
+          "id": "bitter_blood",
+          "name": "Bitter blood",
+          "planet": {"liquid": {"in": ["ammonia"]}},
+          "traits": [
+            {"id": "bitter_blood", "name": "Bitter Blood", "up": "hardiness", "also": "toughness", "down": "fertility", "abilities": ["warm"]},
+            {"id": "salt_beads", "name": "Salt Beads", "up": "toughness", "also": "hardiness", "down": "stealth", "abilities": ["warm"]},
+            {"id": "sting_mist", "name": "Sting Mist", "up": "stealth", "also": "toughness", "down": "speed", "abilities": ["warm"]},
+            {"id": "bitter_milk", "name": "Bitter Milk", "up": "fertility", "also": "hardiness", "down": "speed", "abilities": ["warm"]},
+            {"id": "burning_sweat", "name": "Burning Sweat", "up": "toughness", "also": "strength", "down": "fertility", "abilities": ["warm", "frugal"]}
           ]
         },
         {
