@@ -925,14 +925,21 @@ func _show_choice() -> void:
 
 ## The voice says the mutation's offer or the line after the answer. The answer's line
 ## also follows the story on the strip; the offer does not, since the card asks it. Built
-## from the story each time, so a second call does not add the line twice.
+## from the story each time, so a second call does not add the line twice. On the three
+## trees, the lines of the last skip or action follow too, see three_tree_story.gd.
 func _show_mutation() -> void:
+	var parts: Array[String] = [Narration.text_of(_game.last_story)]
 	var told: Array[Dictionary] = _game.mutation.shown(_game)
-	if told.is_empty():
-		return
-	_say(told)
-	if not _game.mutation.waits(_game):
-		_story_fade.tell(%Story, " ".join([Narration.text_of(_game.last_story), told[0]["text"]]))
+	if not told.is_empty():
+		_say(told)
+		if not _game.mutation.waits(_game):
+			parts.append(told[0]["text"])
+	if _game.three != null and not _game.three.lines.told.is_empty():
+		_say(_game.three.lines.told)
+		for beat: Dictionary in _game.three.lines.told:
+			parts.append(beat["text"])
+	if parts.size() > 1:
+		_story_fade.tell(%Story, " ".join(parts))
 
 
 func _event_name(event: Dictionary) -> String:

@@ -1,0 +1,81 @@
+## The story lines of the three trees for the player's species, from ThreeTreeWords: a
+## danger that came to a group, an answer taken, fading or faded, and a step shed. The
+## story strip shows them after the passage, and the voice speaks their spoken form, as it
+## does the mutation's lines. Each variant is drawn with the label
+## "three_tree_line:<line>:<turn>". Plain data, no nodes.
+##
+##   var lines := ThreeTreeStory.new()
+##   lines.after_stretch(game, {"desert": ["heat"]}, game.three.last_stretch)
+##   lines.told  # [{"thread": "three_trees", "beat": "danger_came", "text": ..., "spoken": ...}]
+extends RefCounted
+
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
+const SeedRng := preload("res://src/core/seed_rng.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+
+const THREAD := "three_trees"
+const DANGER_CAME := "danger_came"
+const ANSWER_TAKEN := "answer_taken"
+const ANSWER_FADING := "answer_fading"
+const ANSWER_FADED := "answer_faded"
+const STEP_SHED := "step_shed"
+## At most this many lines follow one passage, so the strip stays short on a phone.
+const MOST_TOLD := 2
+
+## The lines told since the last skip or action. A new array each time it changes, so the
+## voice, which skips an array it already said, speaks each line once.
+var told: Array[Dictionary] = []
+
+
+## The lines of a skip's end: each danger that came to a group, once each time it comes,
+## then the answers that fade and those that faded. came is biome → the dangers that came.
+func after_stretch(game: RefCounted, came: Dictionary, stretch: Dictionary) -> void:
+	var lines: Array[Dictionary] = []
+	var biomes: Array = came.keys()
+	biomes.sort()
+	for biome: String in biomes:
+		for danger: String in came[biome]:
+			_add(lines, _beat(game, DANGER_CAME, danger, biome, ""))
+	for entry: Dictionary in stretch.get("faded", []):
+		_add(lines, _beat(game, ANSWER_FADED, "", entry["biome"], _name(entry["trait"])))
+	for entry: Dictionary in stretch.get("fading", []):
+		_add(lines, _beat(game, ANSWER_FADING, "", entry["biome"], _name(entry["trait"])))
+	told = lines
+
+
+## The line after the species took an answer for the group in biome, or shed a step.
+func after_action(game: RefCounted, line: String, trait_id: String, biome: String) -> void:
+	var lines: Array[Dictionary] = []
+	_add(lines, _beat(game, line, "", biome, _name(trait_id)))
+	told = lines
+
+
+static func _add(lines: Array[Dictionary], beat: Dictionary) -> void:
+	if not beat.is_empty() and lines.size() < MOST_TOLD:
+		lines.append(beat)
+
+
+## A variant of line, filled with the land of biome and the trait's name, or none when
+## the line has no variants for the danger.
+static func _beat(
+	game: RefCounted, line: String, danger: String, biome: String, trait_name: String
+) -> Dictionary:
+	var variants := ThreeTreeWords.variants(line, danger)
+	if variants.is_empty():
+		return {}
+	var label := "three_tree_line:%s:%d" % [line, game.turn]
+	var index := SeedRng.new(SeedRng.derive(game.world_seed, label)).next_int(variants.size())
+	var land: String = "the " + game.biome_name(biome) if biome != "" else "their land"
+	var filled := {"trait": trait_name, "land": land}
+	return {
+		"thread": THREAD,
+		"beat": line,
+		"fact": danger,
+		"line": index,
+		"text": (variants[index]["text"] as String).format(filled),
+		"spoken": (variants[index]["spoken"] as String).format(filled),
+	}
+
+
+static func _name(trait_id: String) -> String:
+	return ThreeTrees.trait_by_id(trait_id).get("name", "")
