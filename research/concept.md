@@ -964,8 +964,9 @@ Each trait raises one stat most, raises a second a little and lowers a third. Hi
 change more. A trait raises its first stat by step + 1, its second by 1, and lowers the third
 by its step. An answer raises its stat by 2 per level and lowers nothing. These numbers were
 settled on 24 Dec 2026 with `tools/three_tree_balance.gd`, over seeds 1–60 and 200 turns:
-lowering by step + 1 killed half the games before turn 100, and nine traits that lowered
-Stealth now lower Senses or Cunning. Below, "raises" and "lowers" name the stats.
+lowering by step + 1 killed half the games before turn 100. Eight traits that lowered Stealth
+now lower Senses or Cunning (Shaded Eyes now raises Stealth and lowers Senses), and Hunter Gut
+lowers Cunning in place of Fertility. Below, "raises" and "lowers" name the stats.
 
 **Body**
 
