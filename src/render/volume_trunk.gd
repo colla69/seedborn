@@ -10,6 +10,8 @@ const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 
 ## The rim of little lights around a bell.
 const BELL_LIGHTS := 9
+## How much thicker a walker's Store Tail is than its Fat Tail.
+const STORE_TAIL_GROW := 1.5
 
 
 static func add_trunk(s: VolumeSculpt) -> void:
@@ -184,7 +186,7 @@ static func _add_walker_tail(s: VolumeSculpt, fat: int) -> void:
 			6
 		)
 		return
-	var grow := 1.25 if fat > 1 else 1.0
+	var grow := STORE_TAIL_GROW if fat > 1 else 1.0
 	s.cap(
 		Vector3(-0.6, s.y(0.76), 0),
 		Vector3(-0.82, s.y(0.8), 0),

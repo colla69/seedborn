@@ -72,7 +72,6 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const MapGlass := preload("res://src/game/map_glass.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const FrameLog := preload("res://src/ui/frame_log.gd")
 ## Each mood button's node name and text, in the order they stand.
@@ -633,14 +632,15 @@ func _on_attack_cancelled() -> void:
 ## so the clock holds, until the moment closes and the answer shows.
 func _on_choice_pressed(answer: Callable) -> void:
 	var kept: String = _game.mutation.pending if _game.mutation.waits(_game) else ""
-	var before: RefCounted = CreatureForm.of_game(_game) if kept != "" else null
+	var biome: String = _game.mutation.pending_biome
+	var before: Variant = EvolutionMoment.before_of(_game, biome) if kept != "" else null
 	if not answer.call():
 		return
 	if not _game.unlocked.has(kept):
 		_show_answer()
 		return
 	_cover_map(true)
-	var moment := EvolutionMoment.play_over(self, before, _game, kept)
+	var moment := EvolutionMoment.play_over(self, before, _game, kept, biome)
 	moment.finished.connect(_cover_map.bind(false))
 	moment.finished.connect(_show_answer)
 

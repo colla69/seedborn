@@ -12,6 +12,9 @@ const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
+
+var _slow_draws := 0
 
 
 func test_evolving_plays_the_moment_from_the_old_form_to_the_new_one() -> void:
@@ -273,3 +276,40 @@ func _open_screen(game: RefCounted) -> Control:
 	screen.start_with(game)
 	(Engine.get_main_loop() as SceneTree).root.add_child(screen)
 	return screen
+
+
+func test_on_the_three_trees_the_moment_draws_both_creatures_before_it_starts() -> void:
+	var game := GameState.new_game(3, true, true)
+	var before: Dictionary = EvolutionMoment.before_of(game)
+	game.evolution_points = 1000
+	var step := ""
+	for offer: Dictionary in game.three.open_now(game):
+		if offer["biome"] == "":
+			step = offer["id"]
+			break
+	assert_true(game.unlock(step), step)
+	var moment: Control = EvolutionMoment.new()
+	_slow_draws = 0
+	for view_name: String in ["Stage/OldForm", "Stage/NewForm"]:
+		moment.get_node(view_name).drawer = _slow_draw
+	(Engine.get_main_loop() as SceneTree).root.add_child(moment)
+	var after := GroupCreature.of(game, GroupCreature.shown_biome(game))
+	moment.play_creatures(before, after, game.three.name_of(step))
+	assert_true(not moment.has_started(), "nothing moves while the pictures are drawn")
+	for _frame: int in 6:
+		if moment.has_started():
+			break
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_true(moment.has_started())
+	assert_eq(_slow_draws, 2, "the old and the new creature")
+	assert_true(moment.before_creature != moment.after_creature, "the step changed the creature")
+	for view_name: String in ["Stage/OldForm", "Stage/NewForm"]:
+		assert_true(moment.get_node(view_name).shown_picture().texture != null, view_name)
+	moment.free()
+
+
+## Like a real draw, it takes a frame.
+func _slow_draw(_parent: Node, _creature: Dictionary, _side: int) -> Texture2D:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	_slow_draws += 1
+	return ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))

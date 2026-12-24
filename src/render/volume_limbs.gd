@@ -22,6 +22,10 @@ const RISEN_STAR_LEGS := [1.35, 2.5, 3.14]
 const COIL_LEGS := [0.38, 0.1, -0.18, -0.46, -1.2]
 const RISEN_COIL_LEGS := [0.1, -0.18, -0.46, -1.2]
 const QUILLS := 26
+## Where the second arm of a risen star, bell or coil sits, from the front shoulder.
+const BACK_SHOULDER := Vector3(-0.28, 0.02, 0.1)
+## How far the lit staff reaches above the fist that holds it.
+const STAFF_ABOVE_FIST := 0.82
 
 
 static func add_legs(s: VolumeSculpt) -> void:
@@ -49,8 +53,9 @@ static func add_legs(s: VolumeSculpt) -> void:
 		s.cap(b, d, 0.05, 0.02, s.skin, 0.04)
 
 
-## The arm a star, a bell or a coil lifts as the hands path rises, then the pincers and
-## the sucker arms.
+## The arms a star, a bell or a coil lifts as the hands path rises, then the pincers and
+## the sucker arms. Knuckle Walk reaches with one arm, Upright Walk lifts both, and Tool
+## Hands holds the walker's lit staff in the front hand.
 static func add_arms(s: VolumeSculpt) -> void:
 	if s.rise > 0 and not s.stands:
 		s.use("")
@@ -59,11 +64,17 @@ static func add_arms(s: VolumeSculpt) -> void:
 			a = Vector3(0.5, s.y(1.32), 0.22)
 		elif s.is_bell:
 			a = Vector3(0.4, s.centre_y - 0.1, 0.36)
-		var elbow := a + Vector3(0.16, -0.32, 0.24)
-		var wrist := a + Vector3(0.52, -0.16, 0.2)
-		s.cap(a, elbow, 0.1, 0.075, s.skin, 0.07)
-		s.cap(elbow, wrist, 0.075, 0.058, s.skin, 0.04)
-		add_hand(s, wrist, Vector2(0.85, 0.5), 0.95)
+		if s.rise == 1:
+			_add_arm(s, a, Vector3(0.16, -0.32, 0.24), Vector3(0.52, -0.16, 0.2))
+			add_hand(s, a + Vector3(0.52, -0.16, 0.2), Vector2(0.85, 0.5), 0.95)
+		else:
+			_add_raised_arm(s, a + BACK_SHOULDER)
+		if s.rise == 2:
+			_add_raised_arm(s, a)
+		elif s.rise > 2:
+			var fist := a + Vector3(0.5, 0.04, -0.22)
+			_add_arm(s, a, Vector3(0.2, -0.18, 0.06), fist - a)
+			_add_fist_on_staff(s, fist)
 	s.use("arms")
 	if s.has("pincers"):
 		s.curve(
@@ -333,10 +344,11 @@ static func _add_round_legs(s: VolumeSculpt) -> void:
 		knees.append((p[1] + p[2]) / 2.0)
 		feet.append(p[3])
 		_add_toes(s, p[3], t, 0.8 if s.is_bell else 0.95)
+	# Fins web the legs down to the knees, half as far as Gliding Fins, which reach the feet.
 	if s.has_fins or s.has("gliding_fins"):
 		for i: int in range(1, knees.size()):
 			s.triangle(hips[i - 1], knees[i - 1], knees[i], 0.016, VolumeSculpt.ACCENT, 0.04)
-			if s.has_fins:
+			if s.has("gliding_fins"):
 				s.triangle(knees[i - 1], knees[i], feet[i - 1], 0.016)
 				s.triangle(knees[i], feet[i - 1], feet[i], 0.016)
 
@@ -351,26 +363,14 @@ static func _add_eight_legs(s: VolumeSculpt) -> void:
 		var x := legs[i].x
 		var f := legs[i].y
 		var bend := 0.05 if i < 2 else -0.05
-		s.curve(
-			[
-				Vector3(x, hip_y, 0.26),
-				Vector3((x + f) / 2 + bend, hip_y + 0.52, 0.62 * reach),
-				Vector3(f * 0.92, hip_y * 0.6, 0.86 * reach),
-				Vector3(f, 0.02, 0.98 * reach)
-			],
-			0.085,
-			0.022,
-			s.skin,
-			0.05,
-			VolumeSculpt.FLESH,
-			8
-		)
-		s.ball(
-			Vector3((x + f) / 2 + bend * 0.8, hip_y + 0.3, 0.57 * reach),
-			0.075,
-			VolumeSculpt.mix(s.skin, s.dark, 0.55),
-			0.05
-		)
+		var leg: Array[Vector3] = [
+			Vector3(x, hip_y, 0.26),
+			Vector3((x + f) / 2 + bend, hip_y + 0.52, 0.62 * reach),
+			Vector3(f * 0.92, hip_y * 0.6, 0.86 * reach),
+			Vector3(f, 0.02, 0.98 * reach)
+		]
+		s.curve(leg, 0.085, 0.022, s.skin, 0.05, VolumeSculpt.FLESH, 8)
+		s.ball(VolumeSculpt.highest_on(leg), 0.075, VolumeSculpt.mix(s.skin, s.dark, 0.55), 0.05)
 
 
 ## Knuckle Walk leans on long arms; Upright Walk stands; Tool Hands holds a lit staff.
@@ -398,14 +398,32 @@ static func _add_ape_legs(s: VolumeSculpt) -> void:
 		return
 	s.cap(Vector3(0.04, 1.5, 0.32), Vector3(0.2, 1.18, 0.46), 0.115, 0.09, s.skin, 0.07)
 	s.cap(Vector3(0.2, 1.18, 0.46), Vector3(0.56, 1.32, 0.1), 0.09, 0.065, s.skin, 0.04)
-	s.ball(Vector3(0.64, 1.34, 0.05), 0.1, s.skin, 0.04)
+	_add_fist_on_staff(s, Vector3(0.64, 1.34, 0.05))
+
+
+## An arm from the shoulder, its elbow and wrist given from the shoulder.
+static func _add_arm(s: VolumeSculpt, shoulder: Vector3, elbow: Vector3, wrist: Vector3) -> void:
+	s.cap(shoulder, shoulder + elbow, 0.1, 0.075, s.skin, 0.07)
+	s.cap(shoulder + elbow, shoulder + wrist, 0.075, 0.058, s.skin, 0.04)
+
+
+## An arm held up, its open hand above the shoulder.
+static func _add_raised_arm(s: VolumeSculpt, shoulder: Vector3) -> void:
+	_add_arm(s, shoulder, Vector3(0.22, 0.2, 0.2), Vector3(0.3, 0.52, 0.22))
+	add_hand(s, shoulder + Vector3(0.3, 0.52, 0.22), Vector2(0.3, 0.95), 0.9)
+
+
+## A fist round the walker's lit staff, which stands on the ground in the middle.
+static func _add_fist_on_staff(s: VolumeSculpt, fist: Vector3) -> void:
+	s.ball(fist, 0.1, s.skin, 0.04)
 	var finger := VolumeSculpt.mix(s.skin, s.dark, 0.2)
 	for u: float in [-0.05, 0.02, 0.09]:
+		var grip := fist + Vector3(0, u - 0.02, 0)
 		s.curve(
 			[
-				Vector3(0.6, 1.32 + u, 0.1),
-				Vector3(0.74, 1.32 + u, 0.09),
-				Vector3(0.76, 1.32 + u, 0)
+				grip + Vector3(-0.04, 0, 0.05),
+				grip + Vector3(0.1, 0, 0.04),
+				Vector3(grip.x + 0.12, grip.y, 0)
 			],
 			0.035,
 			0.03,
@@ -414,9 +432,11 @@ static func _add_ape_legs(s: VolumeSculpt) -> void:
 			VolumeSculpt.FLESH,
 			3
 		)
+	var x := fist.x + 0.02
+	var top := fist.y + STAFF_ABOVE_FIST
 	s.cap(
-		Vector3(0.66, 0.04, 0),
-		Vector3(0.66, 2.16, 0),
+		Vector3(x, 0.04, 0),
+		Vector3(x, top, 0),
 		0.04,
 		0.034,
 		VolumeSculpt.WOOD,
@@ -424,11 +444,11 @@ static func _add_ape_legs(s: VolumeSculpt) -> void:
 		VolumeSculpt.HORNY
 	)
 	s.ellipsoid(
-		Vector3(0.66, 2.32, 0), Vector3(0.1, 0.19, 0.1), STAFF_LIGHT, 0.01, VolumeSculpt.GLOWING
+		Vector3(x, top + 0.16, 0), Vector3(0.1, 0.19, 0.1), STAFF_LIGHT, 0.01, VolumeSculpt.GLOWING
 	)
 	for u: float in [-0.05, 0.05]:
 		s.ellipsoid(
-			Vector3(0.66, 2.13 + u, 0),
+			Vector3(x, top - 0.03 + u, 0),
 			Vector3(0.065, 0.022, 0.065),
 			VolumeSculpt.HORN,
 			0.004,
