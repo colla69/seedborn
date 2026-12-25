@@ -158,4 +158,5 @@ static func _game(species: Array[String], rival: Array[String]) -> RefCounted:
 	var apart := {"id": APART, "name": "Apart", "tier": 1, "requires": {}}
 	apart["stats"] = {"stealth": 300, "senses": 300, "speed": 300}
 	game.tree.append(apart)
+	FightGame.changed(game)
 	return game
