@@ -1,5 +1,5 @@
 ## The beats of the single-beat threads that a choice since the last passage starts: a
-## trait evolved or shed, a drift announced or ended in a loss, and a spread or move back
+## trait evolved or shed, and a spread or move back
 ## into a land they had left, which the story would otherwise tell as nothing, or as a new
 ## land. Each is told once, first in the passage after the choice. So are the moments of
 ## the species' ties with its rivals, such as a bond formed. It lives beside
@@ -9,23 +9,16 @@
 extends RefCounted
 
 const Passage := preload("res://src/story/passage.gd")
-const TraitDoes := preload("res://src/story/trait_does.gd")
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 ## The threads of the rivals' ties in data/threads.json, each a list of cases by fact. The
 ## book keeps the bond's and the turn to competitors, and leaves out the neighbour's.
 const NEIGHBOUR_THREAD := "neighbour"
 const TIES_THREAD := "ties"
-## The thread of kin met again after they evolved, src/game/kin_evolution.gd: one beat per
-## kin. Its slots are {rival} and {trait}, the last trait the kin took.
-const KIN_THREAD := "kin"
-const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, KIN_THREAD]
-## The thread of the species split in two, src/game/split.gd: one beat when the player
-## picks the line to follow. Its slots are {followed}, {parted} and {kin}.
-const SPLIT_THREAD := "split"
+const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD]
 ## The threads narration.gd loads into its _ties, each a list of cases by fact.
-const LOADED_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, KIN_THREAD, SPLIT_THREAD]
+const LOADED_THREADS: Array[String] = TIE_THREADS
 const OPENS := "opens"
-const HUNTERS := "hunters"
 const ANY := "any"
 
 
@@ -44,14 +37,6 @@ static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
 			thread["id"] = narration.SHED_THREAD
 			thread["slots"] = entry["slots"]
 			beats.append(narration._beat(thread, narration._shed[0]))
-		elif entry["choice"] == SPLIT_THREAD:
-			thread["id"] = SPLIT_THREAD
-			thread["slots"] = entry["slots"]
-			beats.append(narration._beat(thread, narration._ties[SPLIT_THREAD][0]))
-		elif narration.DRIFT_THREADS.has(entry["choice"]):
-			thread["id"] = entry["choice"]
-			thread["slots"] = entry["slots"]
-			beats.append(narration._beat(thread, _drift_case(narration, entry)))
 		elif entry.get("returning", false):
 			thread["id"] = narration.RETURN_THREAD
 			thread["slots"] = {"region": entry["slots"]["region"]}
@@ -105,16 +90,16 @@ static func _tie_thread(narration: RefCounted, fact: String) -> String:
 	return TIES_THREAD
 
 
-## The beat of a trait evolved: the trait, what it lets them do, and what it answered, a
-## land it opened or hunters it wards off, from UnlockReasons. Its lines take turns, with
-## no draw of the seed, so the lines the rest of the story picks stay as they were. Empty
-## for a trait with nothing to say it does, and for one they no longer have, such as a trait
-## shed in the same turn: its shed is the moment, not the trait it took away.
+## The beat of a step of a tree evolved: the step, what it lets them do, and the land it
+## opened, from UnlockReasons. Its lines take turns, with no draw of the seed, so the lines
+## the rest of the story picks stay as they were. Empty for an answer, which ThreeTreeStory
+## tells with its answer_taken line, for the Spark of Mind, which ends the chapter, and for
+## a step they no longer hold, such as one shed in the same turn: its shed is the moment.
 static func _evolved_beat(
 	narration: RefCounted, game: RefCounted, entry: Dictionary, picked: Array[Dictionary]
 ) -> Dictionary:
-	var does := TraitDoes.of(game, entry["id"])
-	if does.is_empty() or not game.unlocked.has(entry["id"]):
+	var does := ThreeTreeWords.to(entry["id"])
+	if does.is_empty() or not game.three.growth.held().has(entry["id"]):
 		return {}
 	var slots := {"species": game.species_name, "trait": entry["slots"]["trait"]}
 	slots["trait_does"] = does
@@ -123,10 +108,6 @@ static func _evolved_beat(
 	if why.has("opens"):
 		fact = OPENS
 		slots["region"] = why["opens_name"]
-	elif why.has("hunters") and game.predators.has(why["hunters"]):
-		fact = HUNTERS
-		var hunter: String = game.predator_kinds[game.predators[why["hunters"]]["kind"]]["name"]
-		slots["predators"] = "%ss" % hunter.to_lower()
 	var case := _case(narration._evolved, fact)
 	var told: Array = (narration.record + picked).filter(
 		func(beat: Dictionary) -> bool: return beat.get("thread", "") == narration.EVOLVED_THREAD
@@ -162,14 +143,3 @@ static func _case(cases: Array, fact: String) -> Dictionary:
 		if case["fact"] == fact:
 			return case
 	return cases.back()
-
-
-## The case of the drift's part, or of any part for a trait that has none of its own.
-static func _drift_case(narration: RefCounted, entry: Dictionary) -> Dictionary:
-	var any: Dictionary = {}
-	for case: Dictionary in narration._drift[entry["choice"]]:
-		if case["fact"] == entry.get("part", ""):
-			return case
-		if case["fact"] == narration.ANY_PART:
-			any = case
-	return any

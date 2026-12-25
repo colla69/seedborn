@@ -4,7 +4,6 @@
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
-const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
@@ -20,14 +19,14 @@ const SECOND_NAME := "Quick Skin"
 ## A game on seed 3 on the three trees, home everywhere, LIFE in region 0 alone, no rivals,
 ## 12 EP, under a solar flare on every region now.
 static func make() -> RefCounted:
-	var game := FitTraits.without_drift(OpenMap.home_everywhere(GameState.new_game(3, true)))
+	var game := OpenMap.home_everywhere(GameState.new_game(3, true))
 	return _in_danger(game, 0)
 
 
 ## The same danger in the start region of the first BoxedIn seed: home is closed in, and
 ## a step of a tree opens a neighbour.
 static func boxed_in() -> RefCounted:
-	var game := FitTraits.without_drift(GameState.new_game(BoxedIn.seeds(1)[0], true))
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	return _in_danger(game, game.start_region)
 
 

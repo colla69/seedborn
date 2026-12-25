@@ -15,24 +15,18 @@ const WANT := "want"
 const EVOLVED := "evolved"
 ## The facts a trait evolved leads to, by the slot they share with it and their thread.
 ## These are the only causes the game holds (UnlockReasons): the land the trait opened,
-## opened or held, and the predators it wards off. Sharing a land with a storm or a fight
-## is no cause, and neither is a land lost or a predator that fed. Only these cases carry
-## a "follows" form in data/threads.json.
+## opened or held. Sharing a land with a storm or a fight is no cause, and neither is a
+## land lost or a predator that fed. Only these cases carry a "follows" form in
+## data/threads.json.
 const CAUSES := {
 	"region": {"thread": WANT, "facts": ["region_opened", "region_held"]},
-	"predators": {"thread": "predator", "facts": ["predator_warded"]},
 }
 ## The weight of a beat's moment, by "<thread>/<beat>" or else by "<thread>": the lowest
-## leads. A trait evolved or drifting, the species split in two, an event that arrives or
-## ends, a fight that ends, new land reached, a rival or a predator met, numbers that rose
-## or fell. Any other is QUIET.
+## leads. A trait evolved or shed, an event that arrives or ends, a fight that ends, new
+## land reached, a rival or a predator met, numbers that rose or fell. Any other is QUIET.
 const WEIGHTS := {
 	"evolved": 0,
 	"shed": 0,
-	"split": 0,
-	"drift_warn": 0,
-	"drift": 0,
-	"drift_held": 0,
 	"planet_event/build": 2,
 	"planet_event/peak": 1,
 	"planet_event/close": 1,
@@ -217,9 +211,8 @@ static func _is_choice(narration: RefCounted, beat: Dictionary) -> bool:
 
 
 ## Whether the game links the beat to the lead as its effect: the lead is a trait evolved,
-## and the beat tells the land it opened as opened or held, or the predators it wards off
-## as warded. Most "follows" forms open with a cause, such as "Because of it,", so any
-## other beat keeps its own line.
+## and the beat tells the land it opened as opened or held. Most "follows" forms open with a
+## cause, such as "Because of it,", so any other beat keeps its own line.
 static func is_linked(lead: Dictionary, beat: Dictionary) -> bool:
 	if lead["thread"] != EVOLVED:
 		return false

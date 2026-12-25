@@ -166,13 +166,13 @@ func test_only_the_first_gain_of_a_trait_is_told() -> void:
 func test_only_a_last_loss_of_a_trait_told_gained_is_told() -> void:
 	var record: Array[Dictionary] = [
 		_choice(1, "unlock", "Fin Tail"),
-		_choice(2, "drift", "Fin Tail"),
+		_choice(2, "shed", "Fin Tail"),
 		_choice(3, "unlock", "Fin Tail"),
 		_choice(4, "shed", "Fin Tail"),
 		_choice(5, "unlock", "Echo Horn"),
-		_choice(6, "drift", "Echo Horn"),
+		_choice(6, "shed", "Echo Horn"),
 		_choice(7, "unlock", "Echo Horn"),
-		_choice(8, "drift", "Sun Sail"),
+		_choice(8, "shed", "Sun Sail"),
 	]
 	var once := BookOnce.plan(record, [])
 	var skipped: Array = once["skip"].keys()
@@ -198,7 +198,7 @@ func test_a_cut_name_is_not_told_lost() -> void:
 		record.append(_choice(turn, "unlock", trait_name))
 	# All four are lost later, so the three gained first are kept and Dd Fin is cut.
 	for trait_name: String in names:
-		record.append(_choice(turn + 10, "drift", trait_name))
+		record.append(_choice(turn + 10, "shed", trait_name))
 	var told := Book.sentences(game)
 	var text := " ".join(told.map(func(s: Dictionary) -> String: return s["text"]))
 	for trait_name: String in names.slice(0, 3):

@@ -118,7 +118,7 @@ func _fill() -> void:
 
 
 ## One row per rival, named and in its color, in place of the one generic rival row.
-## game_rivals as GameState.rivals holds them; a kin's row is in the kin color.
+## game_rivals as GameState.rivals holds them.
 func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	for row: Node in _list.get_children():
 		if row.name.begins_with("Mark_Rival"):
@@ -136,7 +136,7 @@ func _add_rival_rows(mark: Dictionary, game_rivals: Array[Dictionary]) -> void:
 		return
 	for index: int in game_rivals.size():
 		var swatch: Dictionary = mark["swatch"].duplicate()
-		swatch["circle"] = HexBoard.rival_color(game_rivals, index)
+		swatch["circle"] = HexBoard.rival_color(index)
 		var title: String = game_rivals[index]["name"]
 		_add_mark("Mark_%s_%d" % [mark["id"], index], title, mark["line"], swatch)
 		_list.move_child(_list.get_child(-1), _rival_rows + index)

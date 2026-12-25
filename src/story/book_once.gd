@@ -22,7 +22,7 @@ const PREDATOR_THREAD := "predator"
 ## The close of a hunter thread in which nothing happened: "both stayed".
 const NOTHING_HAPPENED := "predator_met"
 const UNLOCK := "unlock"
-const LOSS_CHOICES: Array[String] = ["shed", Narration.DRIFT_THREAD]
+const LOSS_CHOICES: Array[String] = ["shed"]
 
 
 ## {"skip": record indices left out, "again": record indices of the event closes told in

@@ -3,7 +3,7 @@
 ## spread from the largest population into its best fitting empty neighbor, then unlock
 ## the first trait of the tree that can be unlocked with the points left, on the three
 ## trees the first step of a tree, or the Spark, that the points pay for; answer a waiting
-## choice, following the new line of a split, fleeing from an event of even index when it
+## choice, fleeing from an event of even index when it
 ## can and staying otherwise, so both answers are played, and fighting a rival met when it
 ## can and moving away otherwise, and on the three trees keeping a waiting mutation; then
 ## end the turn.
@@ -35,7 +35,6 @@ static func spread_and_answer(game: RefCounted) -> void:
 
 
 static func _answer(game: RefCounted) -> void:
-	game.split.follow_new(game)
 	if not game.contact.fight(game):
 		game.contact.move_away(game)
 	if game.pending_choice != game.NO_CHOICE:

@@ -1,8 +1,7 @@
 extends RefCounted
-## The two answers of the choice that waits on the map: a split's (follow the new line or
-## the old), an event's (flee or stay), a rival's (fight or move away) or a mutation's (keep
-## it or let it go), in that order. Plain
-## code, so the map screen only draws the card.
+## The two answers of the choice that waits on the map: an event's (flee or stay), a rival's
+## (fight or move away) or a mutation's (keep it or let it go), in that order. Plain code,
+## so the map screen only draws the card.
 ##
 ##   var answers := ChoiceAnswers.buttons(game)
 ##   if not answers.is_empty():
@@ -20,14 +19,6 @@ const Narration := preload("res://src/story/narration.gd")
 ## A rival's choice waits only while one of its answers can be given: a move or spread
 ## before it can take that away.
 static func buttons(game: RefCounted) -> Dictionary:
-	if game.split.waits():
-		return {
-			"first": "Follow the %s" % game.split.new_name(game),
-			"first_on": true,
-			"second": "Follow the %s" % game.split.old_name(game),
-			"second_on": true,
-			"first_is_action": false,
-		}
 	var event_waits: bool = game.pending_choice != game.NO_CHOICE
 	var can_fight: bool = game.contact.can_fight(game)
 	var can_move_away: bool = game.contact.can_move_away(game)
@@ -73,8 +64,6 @@ static func buttons(game: RefCounted) -> Dictionary:
 static func card(game: RefCounted) -> Dictionary:
 	if buttons(game).is_empty():
 		return {}
-	if game.split.waits():
-		return {"title": game.split.CARD_TITLE, "line": ""}
 	if game.pending_choice != game.NO_CHOICE:
 		var event: Dictionary = game.events[game.pending_choice]
 		var kind: Dictionary = game.event_types[event["event_id"]]
@@ -95,11 +84,8 @@ static func card(game: RefCounted) -> Dictionary:
 	return {"title": "%s at the border" % game.rivals[game.contact.pending]["name"], "line": ""}
 
 
-## The first answer of the waiting choice: follow the new line, flee an event, keep a
-## mutation, or fight a rival.
+## The first answer of the waiting choice: flee an event, keep a mutation, or fight a rival.
 static func first(game: RefCounted) -> bool:
-	if game.split.waits():
-		return game.split.follow_new(game)
 	if game.pending_choice != game.NO_CHOICE:
 		return game.flee()
 	if game.mutation.waits(game):
@@ -107,11 +93,9 @@ static func first(game: RefCounted) -> bool:
 	return game.contact.fight(game)
 
 
-## The second answer of the waiting choice: follow the old line, stay for an event, let a
-## mutation go, or move away from a rival.
+## The second answer of the waiting choice: stay for an event, let a mutation go, or move
+## away from a rival.
 static func second(game: RefCounted) -> bool:
-	if game.split.waits():
-		return game.split.follow_old(game)
 	if game.pending_choice != game.NO_CHOICE:
 		return game.stay()
 	if game.mutation.waits(game):

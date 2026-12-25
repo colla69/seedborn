@@ -45,9 +45,7 @@ func test_a_rival_starts_with_step_one_in_one_or_two_trees_and_its_home_open() -
 
 func test_the_rivals_keep_the_names_homes_and_sizes_of_the_generator() -> void:
 	var game := GameState.new_game(5, false)
-	var made: Array = RivalGenerator.generate(
-		5, game.tree, game.region_map, game.start_region, game.opened_by
-	)
+	var made: Array = RivalGenerator.generate(5, game.region_map, game.start_region)
 	assert_eq(game.rivals.size(), made.size())
 	for index: int in game.rivals.size():
 		for key: String in ["name", "home", "populations"]:

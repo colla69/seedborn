@@ -52,13 +52,6 @@ const RETURN_FACT := "returned"
 ## The thread of a trait the species shed. It has a single beat, told first on the turn
 ## after the choice, as a return's.
 const SHED_THREAD := "shed"
-## The threads of a trait that drifts, announced and then lost or held, each told as a
-## shed's. Their cases are facts of a part id, as trait_words.json names it, and ANY_PART.
-const DRIFT_WARN_THREAD := "drift_warn"
-const DRIFT_THREAD := "drift"
-const DRIFT_HELD_THREAD := "drift_held"
-const DRIFT_THREADS: Array[String] = [DRIFT_WARN_THREAD, DRIFT_THREAD, DRIFT_HELD_THREAD]
-const ANY_PART := "any"
 ## The thread of a trait evolved, told as a shed's. The book tells the unlock instead.
 const EVOLVED_THREAD := "evolved"
 ## The two forms of every beat, each held to the phone's limits.
@@ -209,8 +202,6 @@ var _end: Array = []
 var _return: Array = []
 var _shed: Array = []
 var _evolved: Array = []
-## Each of DRIFT_THREADS → its cases.
-var _drift: Dictionary = {}
 ## Each of MomentBeats.LOADED_THREADS → its cases.
 var _ties: Dictionary = {}
 ## The {where} of the lands the story last told them gone from, such as "the Plains".
@@ -994,7 +985,5 @@ func _load(path: String) -> void:
 	_return = data["return"]
 	_shed = data[SHED_THREAD]
 	_evolved = data[EVOLVED_THREAD]
-	for id: String in DRIFT_THREADS:
-		_drift[id] = data[id]
 	for id: String in MomentBeats.LOADED_THREADS:
 		_ties[id] = data[id]

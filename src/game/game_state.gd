@@ -34,7 +34,6 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const Mutation := preload("res://src/game/mutation.gd")
-const TraitDrift := preload("res://src/game/trait_drift.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
 const TreeIndex := preload("res://src/evolution/tree_index.gd")
@@ -55,7 +54,6 @@ const Forms := preload("res://src/game/forms.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const RivalTrees := preload("res://src/game/rival_trees.gd")
-const POINTS_REQUIREMENT := "points"
 
 # First guesses, to tune by play.
 ## The years one skip of chapter 1 covers. Inside the code a skip is a turn; the player
@@ -240,7 +238,8 @@ var start_region: int = 0
 var opened_by: Dictionary = {}
 ## Biome id → stat id → its weight in that land, from data/biomes.json.
 var land_weights: Dictionary = {}
-## The native rival species, as RivalGenerator.generate() makes them. Their populations
+## The native rival species, as RivalGenerator.generate() makes them and
+## RivalTrees.begin() gives them their trees. Their populations
 ## change each turn by the species' rules. A region holds at most one rival, and the species
 ## lives beside it only when they are neighbours, see niche.gd.
 var rivals: Array[Dictionary] = []
@@ -250,10 +249,8 @@ var species_name: String = ""
 var contact: RefCounted = RivalContact.new()
 ## The trait a skip offers now and then: keep it or let it go.
 var mutation: RefCounted = Mutation.new()
-var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
-var split: RefCounted = preload("res://src/game/split.gd").new()
 ## The three trees, which new_game() sets; see three_tree_game.gd.
 var three: RefCounted = null
 ## What the species really lost and to what, for the end panel.
@@ -300,9 +297,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 		game.land_weights[biome["id"]] = biome.get("weights", {})
 	for region: Dictionary in game.region_map.regions:
 		game._region_names[region["id"]] = game.biome_name(region["biome"])
-	game.rivals = RivalGenerator.generate(
-		seed_value, game.tree, game.region_map, game.start_region, game.opened_by
-	)
+	game.rivals = RivalGenerator.generate(seed_value, game.region_map, game.start_region)
 	RivalTrees.begin(game)
 	var rival_names: Array[String] = []
 	for rival: Dictionary in game.rivals:
@@ -320,11 +315,9 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 
 
 ## One skip of SKIP_YEARS, in SKIP_STEPS inner steps. A choice still waiting is answered
-## with stay(). The map screen holds the clock until the player picks. A split waits for
-## its answer: no skip runs. game_clock.gd runs the same parts one at a time, on real time.
+## with stay(). The map screen holds the clock until the player picks. game_clock.gd runs
+## the same parts one at a time, on real time.
 func end_turn() -> void:
-	if split.waits():
-		return
 	start_skip()
 	for step: int in SKIP_STEPS:
 		run_step(step)
@@ -334,8 +327,6 @@ func end_turn() -> void:
 func start_skip() -> void:
 	if pending_choice != NO_CHOICE:
 		stay()
-	# Before the steps, so the skip's passages tell a drift before it can be evolved back.
-	drift.count_skip(self)
 	memory.note_skip_start(self)
 	_total_before_skip = total_population()
 	decline.start_skip(_total_before_skip, populations.size())
@@ -381,7 +372,6 @@ func finish_skip() -> void:
 	three.end_stretch(self)
 	RivalTrees.end_stretch(self)
 	turn += 1
-	preload("res://src/game/kin_evolution.gd").evolve_all(self)
 	_log_turn_start()
 	var announced := events.filter(
 		func(event: Dictionary) -> bool: return event["start_turn"] == turn + ANNOUNCE_TURNS
@@ -634,13 +624,6 @@ func can_unlock(trait_id: String, biome := "") -> String:
 	return three.can_unlock(self, trait_id, biome)
 
 
-## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
-## region, kinds held ("needs_kind"), points (marked POINTS_REQUIREMENT); a closed trait
-## has only that line, until the species sheds the trait that closed it.
-func requirements(trait_id: String) -> Array:
-	return Forms.requirements(self, _tree_entry(trait_id))
-
-
 ## True once the species holds the Spark of Mind, which ends chapter 1.
 func chapter_done() -> bool:
 	return unlocked.has(TraitCatalog.SPARK_ID)
@@ -689,7 +672,7 @@ func node_state(trait_id: String) -> NodeState:
 	if not biomes.is_empty() and not _lives_in_any(biomes):
 		return NodeState.NEEDS_REGION
 	# The same rules as can_unlock(), without its texts: the tree asks for every trait.
-	var met: bool = not entry.is_empty() and not populations.is_empty() and not split.waits()
+	var met: bool = not entry.is_empty() and not populations.is_empty()
 	met = met and Forms.needs_met(self, entry)
 	return NodeState.CAN_UNLOCK if met and evolution_points >= cost(trait_id) else NodeState.LOCKED
 
@@ -707,11 +690,6 @@ func species_traits() -> Array:
 ## The unlocked traits that act, not reshaped away: see Forms.
 func active_ids() -> Array[String]:
 	return Forms.active_ids(self, unlocked)
-
-
-## The id of the unlocked trait that reshaped trait_id away, or "".
-func reshaped_by(trait_id: String) -> String:
-	return Forms.reshaped_by(self, unlocked, trait_id)
 
 
 ## The weight of the species' form, which slows its growth: see Forms.

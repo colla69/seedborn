@@ -131,7 +131,7 @@ func _game() -> RefCounted:
 	game.predators = {}
 	game.pending_choice = GameState.NO_CHOICE
 	game.turn = CLAIM_TURN
-	return FitTraits.without_drift(OpenMap.home_everywhere(game))
+	return OpenMap.home_everywhere(game)
 
 
 ## The region with the most neighbours, the lowest id on a tie, not the start region.
