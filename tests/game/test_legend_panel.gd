@@ -91,23 +91,13 @@ func test_each_rival_of_the_game_has_a_row_with_its_name_in_its_color() -> void:
 	screen.free()
 
 
-## Kin draw in the kin color on the board and in their row, as the Kin mark shows it.
-func test_a_kin_has_a_row_and_circles_in_the_kin_color() -> void:
-	var game_rivals: Array[Dictionary] = [
-		{"name": "Tessil", "populations": {3: 40}},
-		{"name": "Tessil Fin", "populations": {5: 60}, "kin": true},
-	]
-	var panel: Control = LegendPanel.new()
-	panel.show_rivals(game_rivals)
-	var row := panel.find_child("Mark_Rival_1", true, false)
-	assert_eq(_text(row, "Title"), "Tessil Fin")
-	assert_eq(row.get_child(0).circle, HexBoard.KIN_COLOR)
-	assert_eq(
-		panel.find_child("Mark_Rival_0", true, false).get_child(0).circle, HexBoard.RIVAL_COLORS[0]
-	)
-	panel.free()
-	assert_eq(HexBoard.rival_color(game_rivals, 1), HexBoard.KIN_COLOR)
-	assert_eq(HexBoard.rival_color(game_rivals, 0), HexBoard.RIVAL_COLORS[0])
+## The groups are the kin split (research/concept.md, 24 Dec 2026), so no rival is kin and
+## the Map guide has no Kin row. Every rival draws in its own color of RIVAL_COLORS.
+func test_the_map_guide_has_no_kin_row_and_each_rival_has_its_own_color() -> void:
+	for mark: Dictionary in HexBoard.MARKS:
+		assert_true(mark["id"] != "Kin", "no Kin row")
+	for index: int in HexBoard.RIVAL_COLORS.size():
+		assert_eq(HexBoard.rival_color(index), HexBoard.RIVAL_COLORS[index])
 
 
 func test_the_panel_is_called_map_guide() -> void:

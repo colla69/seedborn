@@ -238,7 +238,8 @@ var start_region: int = 0
 var opened_by: Dictionary = {}
 ## Biome id → stat id → its weight in that land, from data/biomes.json.
 var land_weights: Dictionary = {}
-## The native rival species, as RivalGenerator.generate() makes them. Their populations
+## The native rival species, as RivalGenerator.generate() makes them and
+## RivalTrees.begin() gives them their trees. Their populations
 ## change each turn by the species' rules. A region holds at most one rival, and the species
 ## lives beside it only when they are neighbours, see niche.gd.
 var rivals: Array[Dictionary] = []
@@ -296,9 +297,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 		game.land_weights[biome["id"]] = biome.get("weights", {})
 	for region: Dictionary in game.region_map.regions:
 		game._region_names[region["id"]] = game.biome_name(region["biome"])
-	game.rivals = RivalGenerator.generate(
-		seed_value, game.tree, game.region_map, game.start_region, game.opened_by
-	)
+	game.rivals = RivalGenerator.generate(seed_value, game.region_map, game.start_region)
 	RivalTrees.begin(game)
 	var rival_names: Array[String] = []
 	for rival: Dictionary in game.rivals:

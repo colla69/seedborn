@@ -99,8 +99,7 @@ func test_the_map_guide_has_no_row_about_predators() -> void:
 ## ice, white alone was unreadable. On every ground and every circle, the number or its
 ## outline must stand out.
 func test_the_numbers_read_on_every_ground_and_every_circle() -> void:
-	var grounds: Array[Color] = [HexBoard.KIN_COLOR]
-	grounds.append_array(HexBoard.RIVAL_COLORS)
+	var grounds: Array[Color] = HexBoard.RIVAL_COLORS.duplicate()
 	for biome: String in BiomePalettes.PALETTES:
 		for tone: Color in BiomePalettes.PALETTES[biome]:
 			grounds.append(tone)
