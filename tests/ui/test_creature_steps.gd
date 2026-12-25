@@ -32,7 +32,7 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 
 
 func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var page := CreatureSteps.new()
 	page.start_with(game)
 	var index := CreatureSteps.steps().find(_step("big_eyes"))
@@ -70,7 +70,7 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 func test_queued_steps_are_drawn_one_after_another() -> void:
 	_drawn.clear()
 	var page := CreatureSteps.new()
-	page.start_with(GameState.new_game(3, true, true))
+	page.start_with(GameState.new_game(3, true))
 	page.drawer = _slow_draw
 	var queued: Array[String] = ["inner_sun", "no_such_trait", "lava_whale"]
 	page.queue_steps(queued)
@@ -84,7 +84,7 @@ func test_queued_steps_are_drawn_one_after_another() -> void:
 ## The headless run cannot draw: the page says so in words.
 func test_a_renderer_that_cannot_draw_is_named() -> void:
 	var page := CreatureSteps.new()
-	page.start_with(GameState.new_game(3, true, true))
+	page.start_with(GameState.new_game(3, true))
 	page.drawer = func(_parent: Node, _creature: Dictionary, _side: int) -> Texture2D: return null
 	(Engine.get_main_loop() as SceneTree).root.add_child(page)
 	await _frames(1)
@@ -96,7 +96,7 @@ func test_a_renderer_that_cannot_draw_is_named() -> void:
 func _open_page() -> Control:
 	_drawn.clear()
 	var page := CreatureSteps.new()
-	page.start_with(GameState.new_game(3, true, true))
+	page.start_with(GameState.new_game(3, true))
 	page.drawer = _slow_draw
 	(Engine.get_main_loop() as SceneTree).root.add_child(page)
 	return page

@@ -180,8 +180,6 @@ static func answer(game: RefCounted, region_id: int) -> Dictionary:
 		died += count
 	var change: int = game.last_births.get(region_id, 0) - died
 	var helps := _remedy_helps(game, region_id)
-	if helps.is_empty():
-		helps = _trait_helps(game, region_id)
 	if game.populations.has(region_id):
 		helps.append_array(_neighbor_helps(game, region_id, names))
 	var land := TurnHint.region_name(game, region_id, names)
@@ -264,37 +262,6 @@ static func _remedy_helps(game: RefCounted, region_id: int) -> Array[Dictionary]
 static func _remedy_line(game: RefCounted, remedy: Dictionary, kind: String) -> Dictionary:
 	var line := Remedies.answer_line(game, remedy)
 	return _line(line["text"], line["why"], kind, {"trait": remedy["entry"]["id"]})
-
-
-## Up to MAX_TRAIT_LINES traits to unlock now that lift the region's fit, the biggest
-## lift first, then tree order.
-static func _trait_helps(game: RefCounted, region_id: int) -> Array[Dictionary]:
-	var now: int = game.fit(region_id)
-	var found: Array[Dictionary] = []
-	for entry: Dictionary in game.tree:
-		if game.node_state(entry["id"]) != GameState.NodeState.CAN_UNLOCK:
-			continue
-		var with_trait := TraitWorth.fit_with_trait(game, region_id, entry["id"])
-		if with_trait > now:
-			found.append({"entry": entry, "with": with_trait, "order": found.size()})
-	found.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			if a["with"] != b["with"]:
-				return a["with"] > b["with"]
-			return a["order"] < b["order"]
-	)
-	var helps: Array[Dictionary] = []
-	for help: Dictionary in found.slice(0, MAX_TRAIT_LINES):
-		var entry: Dictionary = help["entry"]
-		helps.append(
-			_line(
-				"Evolve %s." % entry["name"],
-				"fit %d%% → %d%%, %d EP" % [now, help["with"], game.cost(entry["id"])],
-				GOOD,
-				{"trait": entry["id"]}
-			)
-		)
-	return helps
 
 
 ## The free neighbour that fits best, if it fits the species better than the region.

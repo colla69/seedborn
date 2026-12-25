@@ -83,7 +83,7 @@ func test_an_answer_taken_follows_the_story_and_speaks_until_the_next_passage() 
 
 
 func test_beside_a_mutation_line_only_one_line_of_the_three_trees_follows() -> void:
-	var game := GameState.new_game(7, true, true)
+	var game := GameState.new_game(7, true)
 	var screen := _open_screen(game)
 	var voice := _voice_with_test_audio(screen)
 	var mutation_beat := {"thread": "mutation", "text": "A mutation line.", "spoken": ""}
@@ -107,7 +107,7 @@ func test_beside_a_mutation_line_only_one_line_of_the_three_trees_follows() -> v
 ## for a group is open. The species takes the first open step each turn until then.
 func _game_with_an_open_answer() -> RefCounted:
 	for world_seed: int in range(1, 1 + ANSWER_SEEDS):
-		var game := GameState.new_game(world_seed, true, true)
+		var game := GameState.new_game(world_seed, true)
 		for _turn: int in ANSWER_TURNS:
 			if game.populations.is_empty():
 				break
@@ -119,7 +119,7 @@ func _game_with_an_open_answer() -> RefCounted:
 				game.unlock(open[0]["id"], open[0]["biome"])
 			game.end_turn()
 	assert_true(false, "no seed has an open answer")
-	return GameState.new_game(1, true, true)
+	return GameState.new_game(1, true)
 
 
 func _first_open_answer(game: RefCounted) -> Dictionary:

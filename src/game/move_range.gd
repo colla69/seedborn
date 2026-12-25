@@ -55,10 +55,8 @@ static func lit(game: RefCounted, from_id: int) -> Array[int]:
 ## The land hexes the species may enter that wings carry it to from from_id over water it
 ## never stops on: up to 1 hex of it with glide, 3 with fly_few, any number with fly_far.
 ## Neighbours of from_id are not in it. Kept until the game next changes, at least once a
-## turn; none without the three trees.
+## turn.
 static func crossings(game: RefCounted, from_id: int) -> Array[int]:
-	if game.three == null:
-		return []
 	if not game.three.crossings.has(from_id):
 		game.three.crossings[from_id] = _crossed(game, from_id)
 	return game.three.crossings[from_id]

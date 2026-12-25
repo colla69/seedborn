@@ -79,13 +79,7 @@ const PAGES: Array[Dictionary] = [
 	},
 	{
 		"title": "Evolving",
-		"text":
-		(
-			EARNING
-			+ "Tap Evolve to spend EP in the skill tree. Each trait helps in some lands, "
-			+ "and some traits open closed ones."
-		),
-		"three_trees": EARNING + THREE_TREES_TEXT,
+		"text": EARNING + THREE_TREES_TEXT,
 		"hexes": [{"caption": "Spark", "mark": "Spark"}],
 	},
 	{
@@ -127,9 +121,6 @@ const MARK_GROUND := "plains"
 
 ## The file where the panel marks the intro as seen. Set it before the panel opens.
 var settings_path := SETTINGS_PATH
-## Whether the game runs on the three trees: then a page that has a "three_trees" text
-## shows it instead of its "text". Set it before the panel opens.
-var three_trees := false
 var page := 0
 
 var _title: Label
@@ -221,7 +212,7 @@ func _show_page(index: int) -> void:
 	page = index
 	var shown: Dictionary = PAGES[index]
 	_title.text = shown["title"]
-	_text.text = shown.get("three_trees", shown["text"]) if three_trees else shown["text"]
+	_text.text = shown["text"]
 	for old: Node in _hexes.get_children():
 		_hexes.remove_child(old)
 		old.free()

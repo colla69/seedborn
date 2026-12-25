@@ -23,7 +23,7 @@ static func act(game: RefCounted) -> void:
 	_spread_once(game)
 	_unlock_one(game)
 	_answer(game)
-	if game.three != null and game.mutation.waits(game):
+	if game.mutation.waits(game):
 		game.mutation.keep(game)
 
 
@@ -46,16 +46,10 @@ static func _answer(game: RefCounted) -> void:
 
 
 static func _unlock_one(game: RefCounted) -> void:
-	if game.three != null:
-		# Only steps and the Spark: the book notes each of them as a choice, but not every
-		# answer. Answers come from the mutations it keeps.
-		for offer: Dictionary in game.three.open_now(game):
-			if offer["biome"] == "" and game.unlock(offer["id"]):
-				return
-		return
-	for entry: Dictionary in game.tree:
-		if game.can_unlock(entry["id"]) == "":
-			game.unlock(entry["id"])
+	# Only steps and the Spark: the book notes each of them as a choice, but not every
+	# answer. Answers come from the mutations it keeps.
+	for offer: Dictionary in game.three.open_now(game):
+		if offer["biome"] == "" and game.unlock(offer["id"]):
 			return
 
 

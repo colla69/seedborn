@@ -10,6 +10,7 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const SEEDS := 20
 const PlayedGames := preload("res://tests/played_games.gd")
@@ -143,12 +144,11 @@ func test_no_line_in_the_data_says_turn() -> void:
 
 
 ## Issue #138: a closed land next to the species opens a want thread, and it closes when a
-## trait opens the land and the species crosses into it. Seed 5 starts with closed
-## neighbours and stays in its first land for its first stretches. Its rival's choice would
+## step opens the land and the species crosses into it. On the three trees seed 1 opens a
+## want in its first story. Its rival's choice would
 ## silence the want, so the game has no rivals.
 func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(5, true, false)
+	var game := GameState.new_game(1, true)
 	game.rivals = [] as Array[Dictionary]
 	game.events = []
 	game.pending_choice = GameState.NO_CHOICE
@@ -164,12 +164,8 @@ func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> voi
 	if wanted < 0:
 		return
 	assert_true(not game.is_open(wanted), "the want opened on an open land")
-	var biome: String = game.region_map.regions[wanted]["biome"]
-	var opens_it := func(entry: Dictionary) -> bool:
-		return game.tree_index.opens(entry["id"], biome, game.tree, game.opened_by)
-	var opener: Dictionary = game.tree.filter(opens_it)[0]
-	game.evolution_points = 999
-	assert_true(game.unlock(opener["id"]), "could not unlock %s" % opener["id"])
+	_open_land(game, wanted)
+	assert_true(game.is_open(wanted), "no step opened the wanted land")
 	game.populations[wanted] = 5
 	var facts: Array[String] = []
 	for turn: int in 3:
@@ -440,6 +436,26 @@ func test_an_open_told_in_every_line_is_told_again_in_its_again_line() -> void:
 	var before := texts.slice(0, texts.find(filled))
 	for index: int in before.size():
 		assert_true(not before.slice(0, index).has(before[index]), "told twice: %s" % before[index])
+
+
+## Takes open steps until the land of region_id is open: first a step that gives what its
+## biome asks, as TurnHint.way_out() picks one, else the first open step, so the trees grow.
+func _open_land(game: RefCounted, region_id: int) -> void:
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	var reach: Array = ThreeTrees.land(biome).get("reach", [])
+	game.evolution_points = 999
+	for step: int in 30:
+		if game.is_open(region_id):
+			return
+		var offers: Array[Dictionary] = game.three.open_now(game)
+		if offers.is_empty():
+			return
+		var taken: Dictionary = offers[0]
+		for offer: Dictionary in offers:
+			if ThreeTrees.gives_in(offer["id"], reach, biome):
+				taken = offer
+				break
+		assert_true(game.unlock(taken["id"], taken["biome"]), "could not unlock %s" % taken["id"])
 
 
 ## A game with no events, so no choice, and no traits that holds regions 0 and 1, 20 each, and its

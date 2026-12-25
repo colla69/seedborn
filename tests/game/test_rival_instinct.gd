@@ -23,31 +23,6 @@ const QUAKE := "test_quake"
 const APART := "apart"
 
 
-func test_a_rival_with_a_sense_trait_claims_land_farther_out() -> void:
-	var claimed: Array[bool] = []
-	for senses: int in 2:
-		var game := _old_game()
-		_add_traits(game, "sense", senses)
-		var middle := _busy_region(game)
-		var good := _at_steps(game, middle, 3)
-		_make_rich(game, good)
-		_held(game)[middle] = FULL
-		RivalInstinct.act(game, 0)
-		claimed.append(_held(game).has(good))
-	assert_eq(claimed, [false, true] as Array[bool], "claimed with no sense trait, with one")
-
-
-func test_a_rival_with_more_body_traits_claims_more_hexes_a_skip() -> void:
-	var counts: Array[int] = []
-	for bodies: int in [0, Instinct.BODY_TRAITS_PER_CLAIM]:
-		var game := _old_game()
-		_add_traits(game, "body", bodies)
-		_held(game)[_busy_region(game)] = FULL
-		RivalInstinct.act(game, 0)
-		counts.append(_held(game).size())
-	assert_eq(counts, [2, 3] as Array[int], "held after a skip, with no body trait and with three")
-
-
 func test_a_rival_spreads_with_no_random_draw() -> void:
 	var held: Array[Dictionary] = []
 	for _game_index: int in 2:
@@ -171,48 +146,13 @@ func _game() -> RefCounted:
 	return game
 
 
-## _game() on the old tree, for the rule that only it has: sense and body traits, as kinds
-## of tree entries, widen the rival's reach and claims. The three trees have no such kinds.
-func _old_game() -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
-	var game := FitTraits.level_lands(plain)
-	game.tree = [FitTraits.at(POOR_FIT).merged({"id": "trait_0", "tier": 1})]
-	game.unlocked = ["trait_0"] as Array[String]
-	game.starting_count = 1
-	for biome_id: String in game.opened_by:
-		game.opened_by[biome_id] = ["trait_0"]
-	game.opened_by[RICH] = ["trait_0"]
-	game.populations = {}
-	game.rivals = game.rivals.slice(0, 1)
-	game.rivals[0]["populations"] = {}
-	game.rivals[0]["traits"] = ["trait_0"] as Array[String]
-	game.events = []
-	game.predators = {}
-	game.pending_choice = GameState.NO_CHOICE
-	return FitTraits.without_drift(game)
-
-
 func _held(game: RefCounted) -> Dictionary:
 	return game.rivals[0]["populations"]
 
 
-## Gives the rival of _old_game() count traits of the kind, with no stats, so its fit
-## stays.
-func _add_traits(game: RefCounted, kind: String, count: int) -> void:
-	for index: int in count:
-		var id := "%s_%d" % [kind, index]
-		game.tree.append({"id": id, "tier": 1, "kind": kind, "requires": {}, "stats": {}})
-		game.rivals[0]["traits"].append(id)
-
-
 ## Puts the hex in a land of its own where the rival fits three times as well.
 func _make_rich(game: RefCounted, region_id: int) -> void:
-	if game.three == null:
-		game.region_map.regions[region_id]["biome"] = RICH
-		game.land_weights[RICH] = {FitTraits.CARRIER: SetTreesGame.RICH_WEIGHT}
-	else:
-		SetTreesGame.make_rich(game, region_id)
+	SetTreesGame.make_rich(game, region_id)
 	assert_true(game.rival_fit(0, region_id) > POOR_FIT, "rich land fits better")
 
 

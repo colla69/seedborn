@@ -15,7 +15,7 @@ const TURNS := 60
 
 func test_rivals_grow_over_sixty_turns_on_ten_seeds_the_same_way_twice() -> void:
 	for seed_value: int in range(1, 11):
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, true)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var start: Array[int] = []
 		for index: int in game.rivals.size():
 			start.append(_held_count(game, index))
@@ -26,13 +26,13 @@ func test_rivals_grow_over_sixty_turns_on_ten_seeds_the_same_way_twice() -> void
 			var grew := _held_count(game, index) > start[index]
 			assert_true(grew, "seed %d rival %d grew" % [seed_value, index])
 		if seed_value <= 2:
-			var again := GameState.new_game(seed_value, seed_value % 2 == 0, true)
+			var again := GameState.new_game(seed_value, seed_value % 2 == 0)
 			_play(again)
 			assert_eq(_rivals_of(again), _rivals_of(game), "seed %d twice" % seed_value)
 
 
 func test_a_rival_starts_with_step_one_in_one_or_two_trees_and_its_home_open() -> void:
-	var game := GameState.new_game(4, true, true)
+	var game := GameState.new_game(4, true)
 	for index: int in game.rivals.size():
 		var trees := RivalTrees.of(game, index)
 		var steps: int = trees.growth.held().size()
@@ -44,16 +44,18 @@ func test_a_rival_starts_with_step_one_in_one_or_two_trees_and_its_home_open() -
 
 
 func test_the_rivals_keep_the_names_homes_and_sizes_of_the_generator() -> void:
-	var game := GameState.new_game(5, false, true)
-	var old := GameState.new_game(5, false, false)
-	assert_eq(game.rivals.size(), old.rivals.size())
+	var game := GameState.new_game(5, false)
+	var made: Array = RivalGenerator.generate(
+		5, game.tree, game.region_map, game.start_region, game.opened_by
+	)
+	assert_eq(game.rivals.size(), made.size())
 	for index: int in game.rivals.size():
 		for key: String in ["name", "home", "populations"]:
-			assert_eq(game.rivals[index][key], old.rivals[index][key], key)
+			assert_eq(game.rivals[index][key], made[index][key], key)
 
 
 func test_a_rival_with_an_open_offer_takes_an_answer() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var trees := RivalTrees.of(game, 0)
 	var biome := _biome(game, game.rivals[0]["home"])
 	var came := {}
@@ -72,7 +74,7 @@ func test_a_rival_with_an_open_offer_takes_an_answer() -> void:
 
 
 func test_a_rival_without_an_open_offer_takes_a_step() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var trees := RivalTrees.of(game, 0)
 	assert_true(not _has_open_offer(trees, _biome(game, game.rivals[0]["home"])), "no offer")
 	var steps: int = trees.growth.held().size()
@@ -83,18 +85,18 @@ func test_a_rival_without_an_open_offer_takes_a_step() -> void:
 
 
 func test_a_step_weighs_at_least_one() -> void:
-	var game := GameState.new_game(8, false, true)
+	var game := GameState.new_game(8, false)
 	for index: int in game.rivals.size():
 		for step_id: String in RivalTrees._open_steps(RivalTrees.of(game, index)):
 			assert_true(RivalTrees.weight_of(game, index, step_id) >= 1, step_id)
 
 
 func test_a_rival_grows_only_on_its_skip() -> void:
-	var game := GameState.new_game(1, true, true)
+	var game := GameState.new_game(1, true)
 	var seed_value := 1
 	while game.rivals.size() < 2:
 		seed_value += 1
-		game = GameState.new_game(seed_value, true, true)
+		game = GameState.new_game(seed_value, true)
 	var last: int = game.rivals.size() - 1
 	assert_true(last >= 1, "two rivals or more")
 	var before := _held_count(game, last)
@@ -105,16 +107,6 @@ func test_a_rival_grows_only_on_its_skip() -> void:
 	game.turn += 1
 	RivalTrees.end_stretch(game)
 	assert_eq(_held_count(game, last), before, "not its skip")
-
-
-func test_on_the_old_tree_rivals_have_no_trees() -> void:
-	var game := GameState.new_game(5, false, false)
-	var made: Array = RivalGenerator.generate(
-		5, game.tree, game.region_map, game.start_region, game.opened_by
-	)
-	for index: int in game.rivals.size():
-		assert_eq(RivalTrees.of(game, index), null)
-		assert_eq(game.rivals[index]["traits"], made[index]["traits"])
 
 
 func _play(game: GameState) -> void:

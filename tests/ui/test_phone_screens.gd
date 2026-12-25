@@ -286,7 +286,7 @@ func test_the_debug_screen_with_a_running_game_fits_a_phone() -> void:
 
 ## Debug with a game on the three trees fits too.
 func test_the_debug_screen_with_a_three_trees_game_fits_a_phone() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	game.evolution_points = 10000
 	var setup := func(screen: Control) -> void:
 		screen.start_with(5, true)
@@ -881,7 +881,7 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 ## a tab for each group, the picture and the description over all eight stats, a bond line
 ## for every rival, and the page fits a phone scrolled to its top and to its end.
 func test_the_species_sheet_of_the_three_trees_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, true)
+	var game := GameState.new_game(42, true)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
 	for region: Dictionary in game.region_map.regions:
 		if region["biome"] != home:
@@ -939,7 +939,7 @@ func _assert_the_group_page_is_in_order(list: Node, rivals: int, label: String) 
 
 ## On the three trees, the intro's page on evolving fits a phone.
 func test_the_three_trees_page_of_the_intro_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, true)
+	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
 	screen.get_node("%IntroButton").pressed.emit()

@@ -169,32 +169,19 @@ func test_expand_claims_one_hex_a_skip_as_a_spread_of_half() -> void:
 		assert_true(game.populations.has(id), "claimed %d" % id)
 
 
+## Body traits, as tree entries of the kind "body", claim more hexes a skip. The steps of the
+## three trees have no kind, so the test hands the entries in.
 func test_more_body_traits_claim_more_hexes_a_skip() -> void:
-	var game := _old_game()
-	_add_traits(game, "body", Instinct.BODY_TRAITS_PER_CLAIM)
-	assert_eq(Instinct.claims_per_skip(game), 2)
-	var middle := _busy_region(game)
-	game.populations = {middle: FULL}
-	game.set_mood(Instinct.EXPAND)
-	var history_size: int = game.history.size()
-	Instinct.act(game)
-	assert_eq(_spread_lines(game, history_size).size(), 2, str(game.history))
+	assert_eq(Instinct.claims_of(_entries("body", 0)), 1)
+	assert_eq(Instinct.claims_of(_entries("body", Instinct.BODY_TRAITS_PER_CLAIM)), 2)
+	assert_eq(Instinct.claims_of(_entries("sense", Instinct.BODY_TRAITS_PER_CLAIM)), 1)
 
 
+## A sense trait, a tree entry of the kind "sense", reaches one step further.
 func test_a_sense_trait_reaches_a_good_hex_three_steps_out() -> void:
-	var claimed: Array[bool] = []
-	for senses: int in 2:
-		var game := _old_game()
-		_add_traits(game, "sense", senses)
-		assert_eq(Instinct.sense_reach(game), Instinct.SENSE_REACH_BASE + senses)
-		var middle := _busy_region(game)
-		var good := _at_steps(game, middle, 3)
-		_make_rich(game, good)
-		game.populations = {middle: FULL}
-		game.set_mood(Instinct.EXPAND)
-		Instinct.act(game)
-		claimed.append(game.last_instinct_claims.has(good))
-	assert_eq(claimed, [false, true] as Array[bool], "claimed with no sense trait, with one")
+	assert_eq(Instinct.reach_of(_entries("sense", 0)), Instinct.SENSE_REACH_BASE)
+	assert_eq(Instinct.reach_of(_entries("sense", 1)), Instinct.SENSE_REACH_BASE + 1)
+	assert_eq(Instinct.reach_of(_entries("body", 1)), Instinct.SENSE_REACH_BASE)
 
 
 ## A small edge hex sends no group, but the species senses from it all the same.
@@ -214,9 +201,9 @@ func test_reach_counts_from_held_land_too_small_to_send_a_group() -> void:
 
 
 func test_sense_reach_stops_at_its_most() -> void:
-	var game := _old_game()
-	_add_traits(game, "sense", Instinct.SENSE_REACH_MAX + 2)
-	assert_eq(Instinct.sense_reach(game), Instinct.SENSE_REACH_MAX)
+	assert_eq(
+		Instinct.reach_of(_entries("sense", Instinct.SENSE_REACH_MAX + 2)), Instinct.SENSE_REACH_MAX
+	)
 
 
 func test_a_heading_draws_the_claim_and_clears_once_reached() -> void:
@@ -392,44 +379,17 @@ func _game() -> RefCounted:
 	return game
 
 
-## _game() on the old tree, for the rule that only it has: sense and body traits, as kinds
-## of tree entries, widen the reach and the claims. The three trees have no such kinds.
-func _old_game() -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
-	var game := FitTraits.level_lands(plain)
-	game.tree = [FitTraits.at(POOR_FIT).merged({"id": "trait_0", "tier": 1})]
-	game.unlocked = ["trait_0"] as Array[String]
-	game.starting_count = 1
-	for biome_id: String in game.opened_by:
-		game.opened_by[biome_id] = ["trait_0"]
-	game.opened_by[RICH] = ["trait_0"]
-	game.rivals = game.rivals.slice(0, 1)
-	game.rivals[0]["populations"] = {}
-	game.rivals[0]["traits"] = ["trait_0"] as Array[String]
-	game.events = []
-	game.predators = {}
-	game.pending_choice = GameState.NO_CHOICE
-	game.turn = CLAIM_TURN
-	return FitTraits.without_drift(game)
-
-
-## Gives the species of _old_game() count traits of the kind, with no stats, so its fit
-## stays.
-func _add_traits(game: RefCounted, kind: String, count: int) -> void:
+## count handmade tree entries of the kind.
+static func _entries(kind: String, count: int) -> Array:
+	var entries: Array = []
 	for index: int in count:
-		var id := "%s_%d" % [kind, index]
-		game.tree.append({"id": id, "tier": 1, "kind": kind, "requires": {}, "stats": {}})
-		game.unlocked.append(id)
+		entries.append({"kind": kind})
+	return entries
 
 
 ## Puts the hex in a land of its own where the species fits three times as well.
 func _make_rich(game: RefCounted, region_id: int) -> void:
-	if game.three == null:
-		game.region_map.regions[region_id]["biome"] = RICH
-		game.land_weights[RICH] = {FitTraits.CARRIER: SetTreesGame.RICH_WEIGHT}
-	else:
-		SetTreesGame.make_rich(game, region_id)
+	SetTreesGame.make_rich(game, region_id)
 	assert_true(game.fit(region_id) > POOR_FIT, "rich land fits better")
 
 

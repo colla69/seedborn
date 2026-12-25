@@ -33,10 +33,7 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 		"Grows by: %s" % ShrinkInfo.heaviest(game, StatScore.GROWTH, region_id),
 		"  ".join(dial_texts),
 	]
-	if game.three != null:
-		_add_three_trees(game, region["biome"], region_id, lines)
-	elif not game.is_open(region_id):
-		lines.insert(1, "Closed. Opened by: %s" % ", ".join(game.openers_of(region_id)))
+	_add_three_trees(game, region["biome"], region_id, lines)
 	var rival: int = game.rival_at(region_id)
 	if rival != GameState.NO_RIVAL:
 		lines.insert(1, RivalInfo.text(game, rival, region_id))
@@ -55,16 +52,11 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 		lines.append(
 			"%s in about %s: %s. Endure by: %s" % [event_type["name"], when, changes, endure]
 		)
-	var evolvable: Array[String] = []
-	if game.three == null:
-		evolvable = game.traits_evolvable_in(region["biome"])
-	if not evolvable.is_empty():
-		lines.append("Here you can evolve: %s" % ", ".join(evolvable))
 	lines.insert(1, biome.get("line", ""))  # last, so the lines inserted at 1 stay under it
 	return "\n".join(lines)
 
 
-## On the three trees, a closed land names the traits that get there, and a land they can
+## A closed land names the traits that get there, and a land they can
 ## get to but not live in names the traits and answers that let them live there.
 static func _add_three_trees(
 	game: GameState, biome: String, region_id: int, lines: Array[String]

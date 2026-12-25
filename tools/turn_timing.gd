@@ -1,5 +1,5 @@
 ## Prints the time of a new game and the mean time of one game turn on seed 42, headless,
-## also on the three trees with fly_far held everywhere, the widest flight over water.
+## also with fly_far held everywhere, the widest flight over water.
 ##
 ##   ./scripts/godot.sh --headless --path . --script res://tools/turn_timing.gd
 extends SceneTree
@@ -23,15 +23,14 @@ class FarWings:
 
 
 func _init() -> void:
-	_time(false, false, "")
-	_time(true, false, " (three trees)")
-	_time(true, true, " (three trees, fly_far)")
+	_time(false, "")
+	_time(true, " (fly_far)")
 	quit()
 
 
-func _time(three_trees: bool, far_wings: bool, label: String) -> void:
+func _time(far_wings: bool, label: String) -> void:
 	var started := Time.get_ticks_usec()
-	var game: RefCounted = GameState.new_game(42, true, three_trees)
+	var game: RefCounted = GameState.new_game(42, true)
 	if far_wings:
 		game.three.growth = FarWings.new(game.three.growth._paths, game.three.growth._dials)
 	var made := Time.get_ticks_usec()

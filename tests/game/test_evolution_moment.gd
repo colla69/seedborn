@@ -5,7 +5,6 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
@@ -47,27 +46,6 @@ func test_the_moment_ends_on_its_own_at_rest_and_waits_for_a_tap() -> void:
 	assert_true(moment.is_at_rest(), "at rest")
 	assert_true(not moment.is_queued_for_deletion(), "it waits for the tap")
 	moment.free()
-
-
-func test_keeping_a_mutation_plays_the_moment_over_the_map() -> void:
-	var game := _offered()
-	var id: String = game.mutation.pending
-	var trait_name: String = game.tree_index.entry(game.tree, id)["name"]
-	var before := _part_ids(CreatureForm.of_game(game))
-	var screen := _open_map(game)
-	screen.get_node("%FleeButton").pressed.emit()
-	assert_true(game.unlocked.has(id), "kept")
-	var moment := _moment(screen)
-	assert_true(moment != null, "the moment plays")
-	assert_eq(_part_ids(moment.before_form), before, "the form without the trait")
-	assert_eq(_part_ids(moment.after_form), before + ([id] as Array[String]), "and with it")
-	assert_eq((moment.get_node("TraitName") as Label).text, trait_name)
-	assert_eq(moment.get_index(), screen.get_child_count() - 1, "above everything")
-	assert_true(not screen.get_node("Margin").visible, "the map hides under it")
-	_close(moment)
-	assert_true(screen.get_node("Margin").visible, "the map shows again")
-	assert_true(not screen.get_node("%ChoiceCard").visible, "the answer is given")
-	screen.free()
 
 
 func test_letting_a_mutation_go_and_an_event_answer_play_no_moment() -> void:
@@ -131,11 +109,9 @@ func test_the_kept_line_follows_the_moment() -> void:
 
 ## Seed 42 with its volcano answered and a mutation waiting.
 func _offered() -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+	var game := GameState.new_game(42, true)
 	game.stay()
-	OfferMutation.offer(game)
-	return game
+	return OfferMutation.on_three_trees(game)
 
 
 func _open_map(game: RefCounted) -> Control:
@@ -171,13 +147,6 @@ func _playing_moment() -> Control:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 	assert_true(moment.has_started(), "the moment plays")
 	return moment
-
-
-func _part_ids(form: RefCounted) -> Array[String]:
-	var ids: Array[String] = []
-	for part: Dictionary in form.parts:
-		ids.append(part["id"])
-	return ids
 
 
 func _moment(screen: Control) -> Control:

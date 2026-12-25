@@ -19,25 +19,21 @@ const BONUS := 1
 var turns: Dictionary = {}
 
 
-## The species' stats with the bonus of each bond that holds. On the three trees, the
-## stats of the trees without the answers of any group.
+## The species' stats with the bonus of each bond that holds: the stats of the trees
+## without the answers of any group.
 static func species_stats(game: RefCounted) -> Dictionary:
-	if game.three != null:
-		return _with_bonds(game, game.three.species_stats(game))
-	return _with_bonds(game, game.sheets.of(game, game.unlocked).stats)
+	return _with_bonds(game, game.three.species_stats(game))
 
 
 ## The stats of the species' group in the region's biome with the bonus of each bond, as
-## ThreeTreeGame.group_stats() gives them, or species_stats() on the old tree.
+## ThreeTreeGame.group_stats() gives them, or species_stats() without a group.
 static func region_stats(game: RefCounted, region_id: int) -> Dictionary:
 	var group := group_stats(game, region_id)
 	return species_stats(game) if group.is_empty() else group
 
 
-## region_stats() on the three trees, and empty on the old tree, which has no groups.
+## The stats of the species' group in the region's biome with the bonus of each bond.
 static func group_stats(game: RefCounted, region_id: int) -> Dictionary:
-	if game.three == null:
-		return {}
 	var biome: String = game.region_map.regions[region_id]["biome"]
 	return _with_bonds(game, game.three.group_stats(game, biome))
 

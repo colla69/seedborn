@@ -11,7 +11,7 @@ const RICH := 1000
 
 
 func test_the_look_holds_the_seed_and_the_traits_of_the_trees() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var home := _home(game)
 	_grow_one_step(game)
 	var look := GroupCreature.look(game, home)
@@ -24,7 +24,7 @@ func test_the_look_holds_the_seed_and_the_traits_of_the_trees() -> void:
 
 
 func test_two_groups_with_different_answers_give_different_creatures() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var home := _home(game)
 	var other := _settle_elsewhere(game)
 	var answer := _free_answer(game, home)
@@ -40,7 +40,7 @@ func test_two_groups_with_different_answers_give_different_creatures() -> void:
 
 
 func test_the_land_comes_from_the_group_biome() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var home := _home(game)
 	var other := _settle_elsewhere(game)
 	assert_eq(
@@ -50,7 +50,7 @@ func test_the_land_comes_from_the_group_biome() -> void:
 
 
 func test_the_whole_species_shows_the_home_group_or_else_the_first() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var home := _home(game)
 	var other := _settle_elsewhere(game)
 	assert_eq(GroupCreature.shown_biome(game), home)
@@ -66,7 +66,7 @@ func test_the_whole_species_shows_the_home_group_or_else_the_first() -> void:
 ## The map plays the evolution moment when the creature holds the kept trait, and on the
 ## three trees neither a step nor an answer goes into game.unlocked.
 func test_the_creature_holds_a_new_step_and_a_new_answer_of_its_group() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var home := _home(game)
 	var other := _settle_elsewhere(game)
 	var step := _grow_one_step(game)
@@ -80,12 +80,6 @@ func test_the_creature_holds_a_new_step_and_a_new_answer_of_its_group() -> void:
 	assert_true(GroupCreature.holds(game, home, answer), "an answer, in its group")
 	assert_true(not GroupCreature.holds(game, other, answer), "and not in another")
 	assert_true(not game.unlocked.has(answer))
-
-
-func test_only_a_game_on_the_three_trees_has_the_new_creature() -> void:
-	assert_true(GroupCreature.is_new(GameState.new_game(3, true)))
-	# Old tree: goes with its code
-	assert_true(not GroupCreature.is_new(GameState.new_game(3, true, false)))
 
 
 func _home(game: RefCounted) -> String:

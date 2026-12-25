@@ -115,15 +115,6 @@ func _fill() -> void:
 			_add_rival_rows(mark, no_rivals)
 		else:
 			_add_mark("Mark_" + mark["id"], mark["title"], mark["line"], mark["swatch"])
-			# A mark of the three trees waits for show_three_trees().
-			_list.get_child(-1).visible = not mark.get("three_trees", false)
-
-
-## Shows the rows of the marks that only a game on the three trees draws, or hides them.
-func show_three_trees(shown: bool) -> void:
-	for mark: Dictionary in HexBoard.MARKS:
-		if mark.get("three_trees", false):
-			_list.get_node("Mark_" + mark["id"]).visible = shown
 
 
 ## One row per rival, named and in its color, in place of the one generic rival row.

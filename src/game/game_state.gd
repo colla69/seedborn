@@ -254,7 +254,7 @@ var drift: RefCounted = TraitDrift.new()
 var bond: RefCounted = Bond.new()
 var ties: RefCounted = RivalTies.new()
 var split: RefCounted = preload("res://src/game/split.gd").new()
-## The three trees, or null in a game of the old tree; see three_tree_game.gd.
+## The three trees, which new_game() sets; see three_tree_game.gd.
 var three: RefCounted = null
 ## What the species really lost and to what, for the end panel.
 var decline: RefCounted = preload("res://src/game/decline.gd").new()
@@ -270,8 +270,8 @@ var _biome_names_by_id: Dictionary = {}
 var _total_before_skip: int = 0
 
 
-## Plays on the three trees (three_tree_game.gd); three_trees false plays the old tree.
-static func new_game(seed_value: int, is_mild: bool, three_trees := true) -> RefCounted:
+## Plays on the three trees (three_tree_game.gd).
+static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	var game: RefCounted = load("res://src/game/game_state.gd").new()
 	game.world_seed = seed_value
 	game.mild = is_mild
@@ -284,8 +284,7 @@ static func new_game(seed_value: int, is_mild: bool, three_trees := true) -> Ref
 	game.starting_count = game.unlocked.size()
 	game.evolution_points = START_POINTS
 	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
-	if three_trees:
-		ThreeTreeGame.begin(game)
+	ThreeTreeGame.begin(game)
 	game.populations[game.start_region] = START_POPULATION
 	game.records_passed = SkipEnd.Records.passed(START_POPULATION)
 	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
@@ -379,8 +378,7 @@ func finish_skip() -> void:
 	SkipEnd.log_points(self)
 	memory.note_skip_end(self)
 	RivalInstinct.note_skip_end(self)
-	if three != null:
-		three.end_stretch(self)
+	three.end_stretch(self)
 	RivalTrees.end_stretch(self)
 	turn += 1
 	preload("res://src/game/kin_evolution.gd").evolve_all(self)
@@ -411,8 +409,7 @@ func _live_step(step: int) -> void:
 		var change := _next_size(
 			region_id, size, region_fit, active, stats, step, cap(region_id), group
 		)
-		if three != null:
-			three.harsh_land(self, region_id, size, change)
+		three.harsh_land(self, region_id, size, change)
 		decline.count_step(region_id, change, hits.get(region_id, [] as Array[String]))
 		last_births[region_id] = last_births.get(region_id, 0) + change["births"]
 		story.count_births(region_id, change["births"])
@@ -571,8 +568,7 @@ func move(from_id: int, to_id: int) -> bool:
 ## A new land's group joins at once, with the answers it brings, so they count in the
 ## inner steps of this skip already.
 func _settled() -> void:
-	if three != null:
-		three.sync_groups(self)
+	three.sync_groups(self)
 
 
 ## MoveRange.reachable() refuses a full region, which would take nobody, and a
@@ -597,13 +593,11 @@ func is_open(region_id: int) -> bool:
 	var biome: String = region_map.regions[region_id]["biome"]
 	if biome == region_map.regions[start_region]["biome"]:
 		return true
-	return sheets.opens(self, unlocked, biome) if three == null else three.reaches(self, biome)
+	return three.reaches(self, biome)
 
 
-## The species can live in the region; without the three trees, wherever it may enter.
+## The species can live in the region.
 func lives_in(region_id: int) -> bool:
-	if three == null:
-		return is_open(region_id)
 	return three.lives_in(self, region_map.regions[region_id]["biome"])
 
 
@@ -637,20 +631,7 @@ func opens_ground(trait_id: String) -> Array[String]:
 
 ## "" when the species can unlock the trait now, else the first reason it cannot, to read.
 func can_unlock(trait_id: String, biome := "") -> String:
-	var entry := _tree_entry(trait_id)
-	if three != null or entry.is_empty():
-		var outside := "This trait is not in this world's skill tree."
-		return outside if three == null else three.can_unlock(self, trait_id, biome)
-	if populations.is_empty():
-		return "Your species has died out."
-	if split.waits():
-		return split.WAITS_REASON
-	if unlocked.has(trait_id):
-		return "%s is already unlocked." % entry["name"]
-	for requirement: Dictionary in requirements(trait_id):
-		if not requirement["met"]:
-			return requirement["text"]
-	return ""
+	return three.can_unlock(self, trait_id, biome)
 
 
 ## Every requirement of the trait as {"text": String, "met": bool}, in the order parents,
@@ -680,7 +661,7 @@ func traits_evolvable_in(biome_id: String) -> Array[String]:
 
 ## Evolution points to unlock the trait now. Starting traits do not count, kept mutations do.
 func cost(trait_id: String) -> int:
-	if three != null and ThreeTreeGame.owns(trait_id):
+	if ThreeTreeGame.owns(trait_id):
 		return three.cost(trait_id)
 	return tier_cost(int(_tree_entry(trait_id)["tier"]))
 
@@ -694,21 +675,7 @@ func tier_cost(tier: int) -> int:
 
 ## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
 func unlock(trait_id: String, biome := "") -> bool:
-	if three != null:
-		return three.unlock(self, trait_id, biome)
-	if can_unlock(trait_id) != "":
-		return false
-	var price := cost(trait_id)
-	var why: Dictionary = preload("res://src/story/unlock_reasons.gd").of(self, trait_id)
-	var slots := {"trait": _tree_entry(trait_id)["name"], "lands": TraitLands.told(self, trait_id)}
-	evolution_points -= price
-	unlocked.append(trait_id)
-	paid[trait_id] = price
-	_log(HISTORY_EVOLVE, "Unlocked %s for %d EP" % [slots["trait"], price])
-	narration.note_choice(self, "unlock", slots, {"why": why, "id": trait_id})
-	story.after_action(self)
-	split.open(self, trait_id)
-	return true
+	return three.unlock(self, trait_id, biome)
 
 
 ## Where the trait stands for the species, for the skill tree screen to draw.

@@ -343,8 +343,8 @@ func _end_turn(screen: Control) -> void:
 
 
 ## A species of one on lands it never fits: it dies out on its next turn.
-func _dying_game(three_trees := true) -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game(42, true, three_trees))
+func _dying_game() -> RefCounted:
+	var game := FitTraits.level_lands(GameState.new_game(42, true))
 	game.tree = [_never()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {0: 1}

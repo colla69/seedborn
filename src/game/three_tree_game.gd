@@ -1,11 +1,10 @@
 ## A game of chapter 1 on the three trees of "Evolution: three trees" in
-## research/concept.md, behind the Debug switch "Three trees". GameState holds one, or
-## null for a game of the old tree, and asks it where the old code asks the old tree: what
-## the species can evolve and shed, what it costs, its stats, and what each danger does to
-## each group. It lives beside GameState and not in it, since GameState is at its limit of
-## lines. Plain data, no nodes; every draw goes through SeedRng.
+## research/concept.md. Every GameState holds one and asks it what the species can evolve
+## and shed, what it costs, its stats, and what each danger does to each group. It lives
+## beside GameState and not in it, since GameState is at its limit of lines. Plain data,
+## no nodes; every draw goes through SeedRng.
 ##
-##   var game := GameState.new_game(42, true, true)
+##   var game := GameState.new_game(42, true)
 ##   for offer: Dictionary in game.three.open_now(game):
 ##       game.unlock(offer["id"], offer["biome"])
 ##   game.end_turn()

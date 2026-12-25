@@ -66,29 +66,12 @@ static func _worked_out(game: RefCounted, region_id: int) -> Array[Dictionary]:
 		return []
 	var ready: Array[Dictionary] = []
 	var saving: Array[Dictionary] = []
-	if game.three != null:
-		_add_three_trees(game, region_id, without, ready, saving)
-		return _sorted(ready, MAX_REMEDIES) if not ready.is_empty() else _sorted(saving, 1)
-	for entry: Dictionary in game.tree:
-		var id: String = entry["id"]
-		var state: GameState.NodeState = game.node_state(id)
-		var can_buy := state == GameState.NodeState.CAN_UNLOCK
-		if not can_buy and not (state == GameState.NodeState.LOCKED and _lacks_only_ep(game, id)):
-			continue
-		var left := _ahead_with(game, region_id, id)
-		if left * 100 < without * (100 + HELP_PERCENT) or left <= without:
-			continue
-		var short: int = 0 if can_buy else game.cost(id) - game.evolution_points
-		if not can_buy and short <= 0:
-			continue
-		var remedy := {"entry": entry, "left": left, "without": without, "short": short}
-		remedy["order"] = ready.size() + saving.size()
-		(ready if can_buy else saving).append(remedy)
+	_add_three_trees(game, region_id, without, ready, saving)
 	return _sorted(ready, MAX_REMEDIES) if not ready.is_empty() else _sorted(saving, 1)
 
 
-## On the three trees, each open step of the trees and each open offer of the region's
-## group, by the same measure as the traits of the old tree.
+## Each open step of the trees and each open offer of the region's group that keeps
+## enough of the region alive.
 static func _add_three_trees(
 	game: RefCounted,
 	region_id: int,
@@ -147,8 +130,7 @@ static func ahead(game: RefCounted, region_id: int) -> int:
 		var change: Dictionary = game._next_size(
 			region_id, size, region_fit, traits, stats, step, most, group
 		)
-		if game.three != null:
-			game.three.harsh_land(game, region_id, size, change)
+		game.three.harsh_land(game, region_id, size, change)
 		size = change["next"]
 	return maxi(size, 0)
 
@@ -200,14 +182,6 @@ static func _action(remedy: Dictionary) -> String:
 	return "Save %d more EP for %s" % [remedy["short"], trait_name]
 
 
-## ahead() with the trait unlocked for the one calculation, as TraitWorth.fit_with_trait().
-static func _ahead_with(game: RefCounted, region_id: int, trait_id: String) -> int:
-	game.unlocked.append(trait_id)
-	var left := ahead(game, region_id)
-	game.unlocked.pop_back()
-	return left
-
-
 ## A hash of everything for_region() reads that a step, an action or a test can change.
 static func _key_of(game: RefCounted) -> int:
 	return hash(
@@ -225,19 +199,11 @@ static func _key_of(game: RefCounted) -> int:
 			game.opened_by,
 			game.land_weights,
 			game.split.waits(),
-			[] if game.three == null else game.three.growth.held(),
+			game.three.growth.held(),
 			# All fields of the groups, since gdlint allows that class no more public methods.
-			{} if game.three == null else inst_to_dict(game.three.groups),
+			inst_to_dict(game.three.groups),
 		]
 	)
-
-
-## True when the EP is the trait's one unmet requirement in GameState.requirements().
-static func _lacks_only_ep(game: RefCounted, trait_id: String) -> bool:
-	for requirement: Dictionary in game.requirements(trait_id):
-		if not requirement["met"] and not requirement.has(GameState.POINTS_REQUIREMENT):
-			return false
-	return true
 
 
 ## The first count of found, most left first, then tree order, without their "order".

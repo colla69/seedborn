@@ -2,18 +2,12 @@
 ## the path traits of the species, the answers of the group in its biome, the seed's body
 ## plan and proportions, the skin from the planet and the ground and sky from the biome.
 ##
-##   if GroupCreature.is_new(game):
-##       view.show_creature(GroupCreature.of(game, GroupCreature.shown_biome(game)))
+##   view.show_creature(GroupCreature.of(game, GroupCreature.shown_biome(game)))
 extends RefCounted
 
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-
-
-## Whether game draws the new creature: a game on the three trees.
-static func is_new(game: RefCounted) -> bool:
-	return game.three != null
 
 
 ## The creature of the group in biome, ready for CreatureVolume.draw().

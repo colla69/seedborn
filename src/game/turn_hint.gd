@@ -94,11 +94,9 @@ static func any(game: RefCounted, evolvable: bool) -> bool:
 	)
 
 
-## On the three trees, the first open offer of a group, its biomes in id order, as
-## GroupAnswers.offers() gives it with the "biome"; {} without one or on the old tree.
+## The first open offer of a group, its biomes in id order, as GroupAnswers.offers()
+## gives it with the "biome"; {} without one.
 static func open_answer(game: RefCounted) -> Dictionary:
-	if game.three == null:
-		return {}
 	for biome: String in game.three.held_biomes(game):
 		for offer: Dictionary in game.three.groups.offers(biome):
 			if offer["open"]:
@@ -106,11 +104,9 @@ static func open_answer(game: RefCounted) -> Dictionary:
 	return {}
 
 
-## On the three trees, the first answer that the last skip announced as fading and that
-## its group still holds, as {"biome", "danger", "trait"}; {} without one.
+## The first answer that the last skip announced as fading and that its group still
+## holds, as {"biome", "danger", "trait"}; {} without one.
 static func fading_answer(game: RefCounted) -> Dictionary:
-	if game.three == null:
-		return {}
 	for entry: Dictionary in game.three.last_stretch.get("fading", []):
 		if Remedies.ThreeTreeGame.holds(game.three, entry["trait"], entry["biome"]):
 			return entry
@@ -119,18 +115,12 @@ static func fading_answer(game: RefCounted) -> Dictionary:
 
 ## True when the species can unlock at least one tree entry now: the badge on Evolve.
 static func can_evolve(game: RefCounted) -> bool:
-	if game.three != null:
-		return not game.three.open_now(game).is_empty()
-	return game.tree.any(
-		func(entry: Dictionary) -> bool:
-			return game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK
-	)
+	return not game.three.open_now(game).is_empty()
 
 
-## While every neighbour of the region is closed: the tree entry of the first trait, in
-## tree order, that opens one of them and that the species can unlock now. Empty once a
-## neighbour is open, or when no such trait can be unlocked yet. On the three trees, the
-## first step of open_now() that gets the species into a neighbour's land.
+## While every neighbour of the region is closed: the first step of open_now() that gets
+## the species into a neighbour's land. Empty once a neighbour is open, or when no such
+## step can be unlocked yet.
 static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 	var neighbors: Array = game.region_map.regions[region_id]["neighbors"]
 	if neighbors.any(game.is_open):
@@ -138,16 +128,7 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 	var biomes := {}
 	for neighbor: int in neighbors:
 		biomes[game.region_map.regions[neighbor]["biome"]] = true
-	if game.three != null:
-		return _three_way_out(game, biomes.keys())
-	for entry: Dictionary in game.tree:
-		var opens_one := biomes.keys().any(
-			func(biome_id: String) -> bool:
-				return game.tree_index.opens(entry["id"], biome_id, game.tree, game.opened_by)
-		)
-		if opens_one and game.can_unlock(entry["id"]) == "":
-			return entry
-	return {}
+	return _three_way_out(game, biomes.keys())
 
 
 ## The first step of a tree in open_now() that gives an ability the land of one of the

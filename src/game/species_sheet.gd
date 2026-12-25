@@ -95,14 +95,7 @@ func open(game: RefCounted) -> void:
 	_game = game
 	_form = null
 	_new_creature = {}
-	if GroupCreature.is_new(game):
-		show_group(GroupCreature.shown_biome(game))
-	else:
-		_fill(Bond.species_stats(game), Bond.species_bonuses(game))
-		_put_on_top(_about_block(SpeciesDescription.of(game)))
-		_put_on_top(_creature)
-		_form = CreatureForm.of(game.world_seed, game.planet, game.species_traits())
-		_creature.show_form(_form)
+	show_group(GroupCreature.shown_biome(game))
 	_full_view.close()
 	show()
 	FullScreenSheet.fade_in(self)

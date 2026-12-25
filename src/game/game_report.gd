@@ -44,7 +44,7 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 	var report := {
 		"seed": game.world_seed,
 		"mild": game.mild,
-		"evolution": OLD_TREE if game.three == null else THREE_TREES,
+		"evolution": THREE_TREES,
 		"turn": game.turn,
 		"population": game.total_population(),
 		"points": game.evolution_points,
@@ -54,9 +54,8 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 		"choice": card.get("title", NO_CHOICE),
 		"regions_held": held,
 	}
-	if game.three != null:
-		report["trees"] = _trees(game)
-		report["groups"] = _groups(game)
+	report["trees"] = _trees(game)
+	report["groups"] = _groups(game)
 	report.merge(place)
 	return report
 

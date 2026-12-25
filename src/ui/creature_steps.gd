@@ -289,8 +289,6 @@ func _wrapping_label(label_name: String) -> Label:
 	return label
 
 
-## The land of the group a species screen shows on the three trees, or else the home biome.
+## The land of the group a species screen shows.
 static func _biome_of(game: RefCounted) -> String:
-	if GroupCreature.is_new(game):
-		return GroupCreature.shown_biome(game)
-	return game.region_map.regions[game.start_region]["biome"]
+	return GroupCreature.shown_biome(game)
