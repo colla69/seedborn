@@ -450,18 +450,27 @@ of this section, they win.
   - **The hints become "What's happening?"** (decided 12 Dec 2026, from sketches the
     owner liked): the place to go for answers about what is going on. Time keeps running
     while it is open.
-    - The page is sorted by questions: Right now (the urgent hints, as before), Why is
-      my life rising or falling? (the two or three biggest causes, such as a land that
-      is too cold or a rival taking a region), What's coming? (events on their way with
-      a countdown, rivals moving closer), and What can I do? (traits that would help,
-      better land next door).
-    - Every line has a short "why" under it and an arrow that goes there: the map
-      centres on the hex, or the tree opens on the trait.
+    - Decided on 25 Dec 2026: the page shows one card per land, not four questions. Why:
+      the four questions listed single hexes and did not know the groups and their
+      dangers. The page has these parts, in order:
+      - **Right now**: one card, the first that applies: a danger that a trait answers,
+        an event waiting for a choice, a trait that is fading, the Spark of Mind ready to
+        evolve, a step to evolve, or "Nothing needs doing now."
+      - **Your lands**: one card per land the species holds, shrinking lands first, then
+        lands with a danger and no answer. The card names the land, its life and whether
+        it grows or shrinks, says why while it shrinks, and lists each danger with its
+        answer or "No answer yet". One help line names the trait or move that helps most:
+        a tap opens the tree on that land's group with the trait. A trait the species
+        cannot take yet says which tree needs a free step. A tap on the card opens its
+        answer.
+      - **What's coming?**: events on their way, without the one already in Right now.
+      - **The way to the Spark of Mind**: what the Spark still needs, until it is held. A
+        tap opens the Spark tab.
     - Tapping a line opens its answer: what causes it, with the game's real numbers,
       what would help (a trait or a move, and what it would change), and buttons to
       show it on the map or open the tree.
-    - At the bottom, "How it works": short answers to the rules (EP, fit, why regions
-      shrink, rivals, events, the way off the planet), filled with the game's own
+    - At the bottom, "How it works": short answers to the rules (EP, fit, dangers and
+      answers, why regions shrink, rivals, events, the way off the planet), filled with the game's own
       numbers. The question about map marks opens the Map guide.
     - Decided on 23 Dec 2026: when the species is about to lose a fifth of its life or
       more, the first hint **names the trait that keeps the most alive**, with the
