@@ -9,23 +9,13 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
-func test_a_waiting_mutation_names_its_trait_on_the_card_and_the_buttons() -> void:
-	var game := _old_game_with_a_mutation()
-	var entry: Dictionary = game.tree_index.entry(game.tree, game.mutation.pending)
-	var trait_name: String = entry["name"]
-	var answers := ChoiceAnswers.buttons(game)
-	assert_eq(answers["first"], "Keep %s" % trait_name)
-	assert_eq(answers["second"], "Let %s go" % trait_name)
-	var card := ChoiceAnswers.card(game)
-	assert_eq(card["title"], "A few young were born with %s" % trait_name)
-	assert_eq(card["line"], "%s It may not last." % entry["description"])
-
-
 ## On the three trees a mutation is an answer, which the old tree does not hold.
 func test_on_the_three_trees_the_card_names_the_answer_of_the_mutation() -> void:
 	var game := _game_with_a_mutation()
 	var trait_name: String = game.three.name_of(game.mutation.pending)
-	assert_eq(ChoiceAnswers.buttons(game)["first"], "Keep %s" % trait_name)
+	var answers := ChoiceAnswers.buttons(game)
+	assert_eq(answers["first"], "Keep %s" % trait_name)
+	assert_eq(answers["second"], "Let %s go" % trait_name)
 	var card := ChoiceAnswers.card(game)
 	assert_eq(card["title"], "A few young were born with %s" % trait_name)
 	assert_eq(card["line"], "It may not last.")
@@ -85,15 +75,6 @@ func test_no_choice_gives_no_card() -> void:
 	var game := GameState.new_game(42, true)
 	game.stay()
 	assert_eq(ChoiceAnswers.card(game), {})
-
-
-func _old_game_with_a_mutation() -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
-	game.stay()
-	OfferMutation.offer(game)
-	assert_true(game.mutation.waits(game), "a mutation waits")
-	return game
 
 
 func _game_with_a_mutation() -> RefCounted:

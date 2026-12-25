@@ -71,17 +71,15 @@ func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
 	phone.free()
 
 
-# Old tree: goes with its code
 func test_the_way_out_wins_over_the_remedy_on_the_map() -> void:
-	var game := DangerGame.make()
-	var opener := {"id": "opener", "name": "Opener", "tier": 1, "requires": {}}
-	game.tree.append(opener)
-	for neighbor: int in game.region_map.regions[0]["neighbors"]:
-		game.opened_by[game.region_map.regions[neighbor]["biome"]] = ["opener"]
+	var game := DangerGame.boxed_in()
+	var opener: Dictionary = TurnHint.way_out(game, game.start_region)
+	assert_true(not opener.is_empty(), "home is closed in")
 	var screen := _open_screen(game)
-	_tap(screen, 0)
+	_tap(screen, game.start_region)
 	var hint: Button = screen.get_node("%WayOutHint")
-	assert_true(hint.text.contains("Evolve Opener to open a land"), hint.text)
+	var evolve := "Evolve %s to open a land" % opener.get("name", "?")
+	assert_true(hint.text.contains(evolve), hint.text)
 	screen.free()
 
 

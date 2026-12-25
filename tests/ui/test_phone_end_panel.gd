@@ -7,14 +7,15 @@ const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const STORY_TURNS := 20
 
 
 ## The panel after the species died out, with a long last passage, on the map.
 func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(5, true, false)
+	var game := GameState.new_game(5, true)
 	var longest: Array[Dictionary] = []
 	for turn: int in STORY_TURNS:
 		ScriptedPlay.play_turn(game)
@@ -26,7 +27,9 @@ func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
 	var losses := {"event:ice_age": 80, GameState.DEATH_HUNGER: 15, GameState.DEATH_RIVALS: 5}
 	game.decline.skips.append({"population": 9_999_999, "regions": 99, "end": 0, "losses": losses})
 	var remedies: Array[Dictionary] = []
-	for entry: Dictionary in game.tree.filter(_not_held.bind(game)).slice(0, 2):
+	# Two steps of the first tree, not taken: a step belongs to no group.
+	for step: Dictionary in game.three.growth.choices(ThreeTrees.trees()[0]["id"]).slice(0, 2):
+		var entry := step.merged({"biome": ThreeTreeGame.NO_BIOME})
 		remedies.append({"entry": entry, "left": 9_999_999, "without": 9_999_999, "short": 0})
 	game.decline.remedies[game.decline.skips.size() - 1] = {"region_id": 0, "remedies": remedies}
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
@@ -55,7 +58,3 @@ func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
 		)
 		assert_true(viewport.encloses(button.get_global_rect()), "%s fits the screen" % button)
 	phone.free()
-
-
-static func _not_held(entry: Dictionary, game: RefCounted) -> bool:
-	return not game.unlocked.has(entry["id"])

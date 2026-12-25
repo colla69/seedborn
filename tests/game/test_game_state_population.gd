@@ -4,6 +4,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 func test_region_with_full_fit_grows() -> void:
@@ -152,8 +153,7 @@ func test_same_seed_and_actions_give_the_same_inner_steps() -> void:
 
 ## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(3, true, false)
+	var game := GameState.new_game(3, true)
 	game.tree = []
 	game.unlocked = [] as Array[String]
 	for index: int in traits.size():
@@ -166,4 +166,5 @@ func _game_with_traits(traits: Array) -> RefCounted:
 	game.populations = {0: 1000}
 	# These tests count the other causes of death; test_game_state_predators.gd counts this one.
 	game.predators = {}
-	return FitTraits.without_drift(FitTraits.level_lands(game))
+	FitTraits.level_lands(OpenMap.home_everywhere(game))
+	return FitTraits.without_drift(game)

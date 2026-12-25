@@ -178,8 +178,7 @@ func test_same_seed_and_same_moves_give_the_same_game() -> void:
 
 ## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(3, true, false)
+	var game := GameState.new_game(3, true)
 	game.tree = []
 	game.unlocked = [] as Array[String]
 	for index: int in traits.size():
@@ -193,4 +192,4 @@ func _game_with_traits(traits: Array) -> RefCounted:
 	game.evolution_points = 0
 	# Every record paid, so the tests of other points do not count records.
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
-	return FitTraits.level_lands(OpenMap.all_open(game))
+	return FitTraits.level_lands(OpenMap.home_everywhere(OpenMap.all_open(game)))

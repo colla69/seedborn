@@ -214,8 +214,7 @@ func test_every_kept_event_beat_follows_the_warning_of_its_own_event() -> void:
 
 
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+	var game := GameState.new_game(42, true)
 	var sentences := Book.sentences(game)
 	assert_eq(sentences[0]["kind"], Narration.RECORD_ARRIVAL)
 	# new_game() also tells the beats of an event announced before the first turn.
@@ -227,6 +226,7 @@ func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out()
 	assert_true(text.contains(game.chemistry["name"].to_lower()), text)
 	game.tree = [FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})]
 	game.unlocked = ["never"] as Array[String]
+	game.three._changed()
 	game.populations = {game.populations.keys()[0]: 1}
 	game.end_turn()
 	sentences = Book.sentences(game)
@@ -292,8 +292,7 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 ## so it told the volcano finding none of them there and then them meeting the next event
 ## there. A return into a land the book named is told.
 func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
-	# Old tree: goes with its code
-	var game := OpenMap.all_open(GameState.new_game(42, true, false))
+	var game := OpenMap.home_everywhere(OpenMap.all_open(GameState.new_game(42, true)))
 	var start: int = game.populations.keys()[0]
 	var home: String = game.narration._region_names[start]
 	var away := -1

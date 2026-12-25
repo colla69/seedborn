@@ -119,8 +119,7 @@ func _sum(values: Array[int]) -> int:
 
 
 func _game_with_trait(entry: Dictionary) -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(3, true, false)
+	var game := GameState.new_game(3, true)
 	var made_up: Dictionary = entry.duplicate()
 	made_up["id"] = "trait_0"
 	made_up["tier"] = 1
@@ -130,4 +129,4 @@ func _game_with_trait(entry: Dictionary) -> RefCounted:
 	game.evolution_points = 0
 	# Every record paid, so the tests of other points do not count records.
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
-	return FitTraits.level_lands(OpenMap.all_open(game))
+	return FitTraits.level_lands(OpenMap.home_everywhere(OpenMap.all_open(game)))

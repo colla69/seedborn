@@ -15,6 +15,7 @@ const TapGuard := preload("res://src/ui/tap_guard.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
 
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 
 static func _fits() -> Dictionary:
@@ -55,17 +56,18 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 	screen.free()
 
 
-# Old tree: goes with its code
 func test_survival_line_is_red_after_a_loss_only() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true, false))
+	var game := FitTraits.level_lands(OpenMap.home_everywhere(GameState.new_game(42, true)))
 	game.tree = [_fits(), _poor()]
 	game.unlocked = ["fits"] as Array[String]
+	game.three._changed()
 	game.populations = {0: 5000}
 	var screen := _open_screen(game)
 	var survival: Label = screen.get_node("%TopBar/%Survival")
 	_end_turn(screen)
 	assert_true(not survival.has_theme_color_override("font_color"), "a gain is not red")
 	game.unlocked = ["poor"] as Array[String]
+	game.three._changed()
 	_end_turn(screen)
 	assert_true(not game.populations.is_empty(), "poor land shrinks it but does not end it")
 	assert_true(game.last_population_change < 0, "the population fell")

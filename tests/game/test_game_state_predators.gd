@@ -4,6 +4,8 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
+const PatchGame := preload("res://tests/game/patch_game.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const GROWS := "fertility"
@@ -77,6 +79,15 @@ func test_protections_name_only_the_traits_of_this_tree() -> void:
 func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 	var game := _game_with_predators(3)
 	game.tree[0]["stats"] = _grows_well_lives_long_hides_badly()
+	# A tree does not change during a game: only another array tells the stat sheets.
+	game.tree = game.tree.duplicate()
+	# Region 0 is home and the only open region, so no one leaves it and the prey counts
+	# all there is.
+	game.start_region = 0
+	for region: Dictionary in game.region_map.regions:
+		if region["id"] != 0:
+			PatchGame.close(game, region["id"])
+	game.three._changed()
 	assert_true(game.fit(0) == GameState.FIT_MAX, "fit %d" % game.fit(0))
 	assert_true(
 		Lifespan.of_species(game) >= LIFESPAN_FOR_A_CYCLE, "lifespan %d" % Lifespan.of_species(game)
@@ -156,8 +167,7 @@ static func _grows_well_lives_long_hides_badly() -> Dictionary:
 
 ## A game whose species fits region 0 fully, with predators of KIND there.
 func _game_with_predators(count: int) -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
+	var plain := GameState.new_game(3, true)
 	var game := FitTraits.without_drift(FitTraits.level_lands(plain))
 	var entry := FitTraits.full()
 	entry.merge({"id": "trait_0", "name": "Trait", "tier": 1})
@@ -167,4 +177,4 @@ func _game_with_predators(count: int) -> RefCounted:
 	game.events = []
 	game.populations = {0: 6000}
 	game.predators = {0: {"kind": KIND, "count": count}}
-	return game
+	return OpenMap.home_everywhere(game)
