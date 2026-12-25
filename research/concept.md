@@ -801,6 +801,11 @@ with an older point of this section, they win.
     and how fast it travels by itself. Metabolism decides what land it looks for, such
     as warmth, water or food. Two species with as many traits act differently: one
     with keen senses flees early, one with strong legs roams far.
+    On the three trees (decided 25 Dec 2026), the height of a tree sets the numbers:
+    the instinct notices land 2 hexes away plus 1 for each Senses step, so 2 to 7 hexes
+    (at most 8). Expand claims 1 hex a skip, plus 1 for each 3 Body steps, so 2 from
+    Body step 3. Answers do not count, since they belong to one group and not to the
+    species. A shed step lowers the number again. A rival reads its own trees.
   - **It learns from experience.** Each kind of event it survives teaches it that kind,
     so the next time it moves away before the event strikes. Losses to a rival teach
     it to keep away from that rival. This is the species' memory, and the story tells

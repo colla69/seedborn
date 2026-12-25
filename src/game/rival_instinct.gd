@@ -1,5 +1,5 @@
 ## A rival's instinct, by the species' rules in instinct.gd, shaped by the rival's own
-## traits and memory: its sense traits reach farther, its body traits claim more hexes per
+## trees and memory: its Senses steps reach farther, its Body steps claim more hexes per
 ## skip, and it ranks land by game.rival_fit(). A rival has no player, so its mood is always
 ## EXPAND and it has no heading. It keeps away from the owners it lost a fight to, and it
 ## flees an announced event of a kind it lived through. See research/concept.md, "Instinct:
@@ -15,6 +15,8 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const Niche := preload("res://src/game/niche.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
+const RivalTrees := preload("res://src/game/rival_trees.gd")
+const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
 
 
 ## One rival's turn: notes the events that start with it in their path, lives by
@@ -25,15 +27,20 @@ static func play(game: RefCounted, index: int) -> void:
 	act(game, index)
 
 
-## Claims Instinct.claims_of() its traits hexes, one at a time, while it finds one.
+## Claims Instinct.claims_of() its Body tree hexes, one at a time, while it finds one.
 static func act(game: RefCounted, index: int) -> void:
-	var entries: Array = game.rival_traits(index)
-	var reach := Instinct.reach_of(entries)
+	var trees := RivalTrees.of(game, index)
+	var reach := Instinct.reach_of(_height(trees, TreeGrowth.SENSES))
 	# game.rival_fit() works out the rival's stats on each call, and they do not change here.
 	var fits := {}
-	for _claim: int in Instinct.claims_of(entries):
+	for _claim: int in Instinct.claims_of(_height(trees, TreeGrowth.BODY)):
 		if not _claim_one(game, index, reach, fits):
 			break
+
+
+## The height of the rival's tree, 0 for a rival with no trees, which has no steps.
+static func _height(trees: RefCounted, tree_id: String) -> int:
+	return 0 if trees == null else trees.growth.height(tree_id)
 
 
 ## Remembers, for each rival, the kinds of the events that end on this skip.
