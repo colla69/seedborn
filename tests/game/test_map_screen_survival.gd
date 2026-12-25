@@ -98,7 +98,6 @@ func test_a_species_that_dies_out_keeps_the_map_until_the_book_is_asked_for() ->
 	screen.free()
 
 
-# Old tree: goes with its code
 ## The step named on the end panel is one of the Senses tree, which the tree screen does
 ## not open on by itself.
 func test_a_trait_that_could_have_helped_opens_the_tree_over_the_end_panel() -> void:
