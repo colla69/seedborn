@@ -118,7 +118,7 @@ func _fill() -> void:
 
 
 ## One row per rival, named and in its color, in place of the one generic rival row.
-## game_rivals as GameState.rivals holds them; a kin's row is in the kin color.
+## game_rivals as GameState.rivals holds them.
 func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	for row: Node in _list.get_children():
 		if row.name.begins_with("Mark_Rival"):
