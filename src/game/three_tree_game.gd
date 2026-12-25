@@ -285,28 +285,6 @@ static func try_with(
 	return result
 
 
-## The first region next to one the species holds, closed to it now, that it could get
-## into and live in with the trait taken for the group in biome; UnlockReasons.NONE when
-## the trait opens none. The Spark opens no land.
-func land_opened_by(game: RefCounted, trait_id: String, biome: String) -> int:
-	if trait_id == TraitCatalog.SPARK_ID:
-		return UnlockReasons.NONE
-	var closed: Array[int] = []
-	for region_id: int in game.populations:
-		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
-			var shut: bool = not game.is_open(neighbor) or not game.lives_in(neighbor)
-			if shut and not closed.has(neighbor):
-				closed.append(neighbor)
-	if closed.is_empty():
-		return UnlockReasons.NONE
-	var first_opened := func() -> int:
-		for neighbor: int in closed:
-			if game.is_open(neighbor) and game.lives_in(neighbor):
-				return neighbor
-		return UnlockReasons.NONE
-	return try_with(self, trait_id, biome, first_opened)
-
-
 ## Tree id → the number of steps it has taken.
 func places() -> Dictionary:
 	var counted := {}
