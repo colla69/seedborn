@@ -10,7 +10,6 @@ const StatIcons := preload("res://src/ui/stat_icons.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
 const SpeciesDescription := preload("res://src/game/species_description.gd")
 const Phone := preload("res://tests/ui/phone.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
 const SpeciesSheetScript := preload("res://src/game/species_sheet.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
@@ -228,22 +227,6 @@ func test_each_row_shows_the_line_of_its_stat() -> void:
 		var row: Node = sheet.find_child(stat["id"], true, false)
 		assert_eq((row.find_child("Line", true, false) as Label).text, stat["line"])
 	screen.free()
-
-
-## The points of each layer of a CreatureView, as it drew them, before any fit or motion.
-func _shapes(view: Control) -> Array[PackedVector2Array]:
-	var found: Array[PackedVector2Array] = []
-	for layer: Node2D in view.layers():
-		found.append(layer.shapes.points)
-	return found
-
-
-func _shapes_of(game: RefCounted) -> Array[PackedVector2Array]:
-	var view := CreatureView.new()
-	view.show_form(CreatureForm.of(game.world_seed, game.planet, game.species_traits()))
-	var found := _shapes(view)
-	view.free()
-	return found
 
 
 func _scales(view: Control) -> Array[Vector2]:
