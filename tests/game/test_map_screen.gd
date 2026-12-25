@@ -9,6 +9,7 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const DebugScene := preload("res://src/main.tscn")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
 const Instinct := preload("res://src/game/instinct.gd")
 const Niche := preload("res://src/game/niche.gd")
 
@@ -47,15 +48,15 @@ func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 	screen.free()
 
 
-# Old tree: goes with its code
 func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void:
-	var game := FitTraits.level_lands(GameState.new_game(42, true, false))
+	var game := FitTraits.level_lands(OpenMap.home_everywhere(GameState.new_game(42, true)))
 	var fits := FitTraits.full()
 	fits.merge({"id": "fits", "name": "Fits", "tier": 1})
 	var quarter := FitTraits.at(25)
 	quarter.merge({"id": "quarter", "name": "Quarter", "tier": 1})
 	game.tree = [fits, quarter]
 	game.unlocked = ["fits"] as Array[String]
+	FightGame.changed(game)
 	game.populations = {0: 10000}
 	var screen := _open_screen(game)
 	assert_eq(_last_points_on_debug(game), "Last 1,000 years: none yet")
@@ -65,6 +66,7 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 		_last_points_on_debug(game), "Last 1,000 years: +2 base (2 + 1 region / 5), +0 pressure"
 	)
 	game.unlocked = ["quarter"] as Array[String]
+	FightGame.changed(game)
 	MapClock.run_skip(screen)
 	# Fit 25 feeds 20, and the hungry fall toward it over the skip's steps. 3 base, and
 	# each step's share of the size after it, times 25 / 100 / 3, of pressure. 2 base.
