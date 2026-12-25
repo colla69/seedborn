@@ -9,6 +9,7 @@ const Passage := preload("res://src/story/passage.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
@@ -101,6 +102,7 @@ func test_the_answers_lead_to_different_games() -> void:
 func test_a_lost_fight_with_a_rival_is_told() -> void:
 	var game := _game_meeting_a_rival()
 	game.unlocked = ["fits", "never"] as Array[String]
+	game.three._changed()
 	# Toughness weighs 3 in defence: the rival's defence outweighs the species' attack.
 	game.tree.append({"id": "shell", "name": "Shell", "tier": 1, "stats": {"toughness": 200}})
 	game.rivals[0]["traits"].append("shell")
@@ -244,8 +246,7 @@ func test_no_fight_again_line_says_who_attacked() -> void:
 ## The species in region 2 with 20 next to one rival in region 1 with 10, which it fits
 ## better: on level lands "fits" gives full fit and "never" takes it down.
 func _game_meeting_a_rival() -> RefCounted:
-	# Old tree: goes with its code
-	var game := FitTraits.level_lands(GameState.new_game(3, true, false))
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	game.tree = [
 		FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}),
 		FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1}),
@@ -265,7 +266,7 @@ func _game_meeting_a_rival() -> RefCounted:
 	game.rivals = [rival] as Array[Dictionary]
 	game.contact.answers = {}
 	game.contact.pending = GameState.NO_RIVAL
-	return game
+	return OpenMap.home_everywhere(game)
 
 
 static func _choice_facts(game: RefCounted) -> Array[String]:
