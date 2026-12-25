@@ -94,8 +94,7 @@ func test_a_step_into_a_land_never_held_keeps_its_own_line() -> void:
 	var new_steps := 0
 	var games: Array[RefCounted] = []
 	for seed_value: int in TestBook.SEEDS:
-		# Old tree: goes with its code
-		games.append(PlayedGames.played_old_tree(seed_value))
+		games.append(PlayedGames.played(seed_value))
 	for game: RefCounted in games:
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
@@ -293,8 +292,7 @@ static func _filled_lines(lines: Array, slots: Dictionary) -> Array[String]:
 ## The printout game of the seed on a map with every region open, as the books were played
 ## before traits opened the map, so the returns these seeds told stay under test.
 static func _open_printout_game(seed_value: int) -> RefCounted:
-	# Old tree: goes with its code
-	var game := OpenMap.all_open(GameState.new_game(seed_value, true, false))
+	var game := OpenMap.home_everywhere(OpenMap.all_open(GameState.new_game(seed_value, true)))
 	for turn: int in TestBook.PrintStories.BOOK_TURNS:
 		if game.populations.is_empty():
 			break

@@ -13,13 +13,13 @@ const STORY_TURNS := 40
 ## Seed 5 told "the change made this land fit" four turns in a row about the Plains: a land
 ## comes to fit only when its fit crosses GROWTH_FIT from below, not when it rises above it.
 func test_a_land_comes_to_fit_only_when_it_crosses_growth_fit() -> void:
-	# Old tree: goes with its code
-	var game := FitTraits.level_lands(GameState.new_game(3, true, false))
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	var fitting: Dictionary = FitTraits.at(GameState.GROWTH_FIT + 20).duplicate()
 	fitting["id"] = "fitting"
 	fitting["tier"] = 1
 	game.tree = [fitting]
 	game.unlocked = ["fitting"] as Array[String]
+	game.three._changed()
 	game.populations = {game.start_region: 10}
 	var narration: RefCounted = game.narration
 	narration._fit_before[game.start_region] = GameState.GROWTH_FIT + 5

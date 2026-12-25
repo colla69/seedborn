@@ -186,8 +186,7 @@ func test_an_unlock_reason_names_only_what_the_game_supports() -> void:
 func test_an_unlock_during_an_event_gets_no_event_reason() -> void:
 	var checked := 0
 	for seed_value: int in [36, 117, 226]:
-		# Old tree: goes with its code
-		var game := GameState.new_game(seed_value, true, false)
+		var game := GameState.new_game(seed_value, true)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
 		for entry: Dictionary in game.narration.record:

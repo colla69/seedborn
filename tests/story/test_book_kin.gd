@@ -63,11 +63,11 @@ func test_no_kin_line_before_the_end() -> void:
 ## Seed 42 with a species that fits nowhere, one population of 1, and no rivals: it dies
 ## out in the first turn, and the narration tells its end.
 func _ended_game() -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+	var game := GameState.new_game(42, true)
 	game.rivals.clear()
 	game.tree = [FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})]
 	game.unlocked = ["never"] as Array[String]
+	game.three._changed()
 	game.populations = {game.populations.keys()[0]: 1}
 	game.end_turn()
 	assert_true(game.narration.has_ended(), "the species died out")
