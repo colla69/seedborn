@@ -555,6 +555,7 @@ static func _refuges_made_new_land(game: RefCounted) -> bool:
 		if not path.has(id) and not game.populations.has(id):
 			region["biome"] = PLAINS
 			game._region_names[id] = game.biome_name(PLAINS)
+			game.narration._region_names[id] = game.biome_name(PLAINS)
 	game.three._changed()
 	return game.can_flee()
 

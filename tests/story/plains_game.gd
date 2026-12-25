@@ -30,6 +30,7 @@ static func make() -> RefCounted:
 			var region: int = home["neighbors"][0]
 			game.region_map.regions[region]["biome"] = PLAINS
 			game._region_names[region] = game.biome_name(PLAINS)
+			game.narration._region_names[region] = game.biome_name(PLAINS)
 			game.three._changed()
 			game.evolution_points = RICH
 			game.set_meta("plains", region)
