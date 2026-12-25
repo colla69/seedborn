@@ -30,6 +30,7 @@ const MapClock := preload("res://tests/game/map_clock.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const Happening := preload("res://src/game/happening.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -327,15 +328,29 @@ func test_the_map_screen_with_a_remedy_on_the_region_info_fits_a_phone() -> void
 	)
 
 
-## The answer page of a region in trouble, with two traits that keep more alive.
+## The answer page of a region in trouble, with two traits that keep more alive. The second
+## carries the longest step name of the trees, for the long-name case.
 func test_the_answer_page_with_two_remedies_fits_a_phone() -> void:
 	var game := DangerGame.make()
+	var second: Dictionary = ThreeTrees.trait_by_id(DangerGame.SECOND)
+	second["name"] = _longest_step_name()
 	await _expect_fit(
 		MapScreenScene,
 		func(screen: Control) -> void: screen.start_with(game),
 		"answer in danger",
 		_open_answer_in_danger
 	)
+	second["name"] = DangerGame.SECOND_NAME
+
+
+static func _longest_step_name() -> String:
+	var longest := ""
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			for step: Dictionary in path["traits"]:
+				if step["name"].length() > longest.length():
+					longest = step["name"]
+	return longest
 
 
 func _select_in_danger(screen: Control) -> void:
@@ -352,7 +367,8 @@ func _open_answer_in_danger(screen: Control) -> void:
 	hints.show_answer(0)
 	await Phone.lay_out()
 	var shown: Array = Happening.answer(screen.get("_game"), 0)["helps"]
-	assert_eq(shown[1]["text"], "Evolve %s." % DangerGame.SECOND_NAME, "%s" % [shown])
+	var second: String = ThreeTrees.trait_by_id(DangerGame.SECOND)["name"]
+	assert_eq(shown[1]["text"], "Evolve %s." % second, "%s" % [shown])
 
 
 func _select_home(screen: Control, game: RefCounted) -> void:
@@ -861,34 +877,9 @@ func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 	phone.free()
 
 
-## The Species sheet open over the map screen, scrolled to its top and to its end, with
-## the description and all eight stats reachable, with a bond line for every rival.
-# Old tree: goes with its code
-func test_the_species_sheet_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, false)
-	for index: int in game.rivals.size():
-		game.bond.turns[index] = Bond.BOND_TURNS
-	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	await _press(screen, "%TopBar", FullScreenSheet.FADE_SECONDS)
-	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
-	var list := scroll.get_child(0)
-	assert_eq(list.get_child_count(), 10, "the picture, the description and eight stats")
-	assert_eq(list.get_child(0).name, &"Creature", "the picture on top")
-	assert_eq(list.get_child(1).name, &"About", "the description over the stats")
-	for row: Node in list.get_children().slice(2, 10):
-		var value: Control = row.find_child("Value", true, false)
-		var stat_name: Control = row.find_child("Name", true, false)
-		assert_true(
-			value.get_global_rect().end.x <= stat_name.get_global_rect().position.x,
-			"%s: the value lies left of the name" % row.name
-		)
-	await _expect_fit_scrolled_to_both_ends(phone, scroll)
-	phone.free()
-
-
-## On the three trees, the sheet's page of a group, with a tab for each group, fits a phone.
+## On the three trees, the Species sheet open over the map screen, on the page of each group:
+## a tab for each group, the picture and the description over all eight stats, a bond line
+## for every rival, and the page fits a phone scrolled to its top and to its end.
 func test_the_species_sheet_of_the_three_trees_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true, true)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
@@ -897,19 +888,53 @@ func test_the_species_sheet_of_the_three_trees_fits_a_phone() -> void:
 			game.populations[region["id"]] = 1000
 			break
 	game.three.sync_groups(game)
+	for index: int in game.rivals.size():
+		game.bond.turns[index] = Bond.BOND_TURNS
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
 	await _press(screen, "%TopBar", FullScreenSheet.FADE_SECONDS)
 	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
-	var tabs: Array[Button] = screen.find_child("SpeciesSheet", true, false).group_tabs()
+	var sheet: Control = screen.find_child("SpeciesSheet", true, false)
+	var tabs: Array[Button] = sheet.group_tabs()
 	assert_eq(tabs.size(), 2, "a tab for each group")
 	for tab: Button in tabs:
 		assert_true(tab.size.y >= TAP_HEIGHT, "%s can be tapped" % tab.text)
-	await _expect_fit_scrolled_to_both_ends(phone, scroll)
-	tabs[1].pressed.emit()
-	await _expect_fit_scrolled_to_both_ends(phone, scroll)
+	for at: int in tabs.size():
+		# A tab rebuilds the page, its tabs too.
+		var tab: Button = sheet.group_tabs()[at]
+		var label := tab.text
+		tab.pressed.emit()
+		await Phone.lay_out()
+		_assert_the_group_page_is_in_order(scroll.get_child(0), game.rivals.size(), label)
+		await _expect_fit_scrolled_to_both_ends(phone, scroll)
 	phone.free()
+
+
+## The tabs, the picture and the description on top, then eight stats, each value left of
+## its name, and a bond line for each of rivals rivals.
+func _assert_the_group_page_is_in_order(list: Node, rivals: int, label: String) -> void:
+	assert_eq(list.get_child(0).name, &"GroupTabs", "%s: the tabs on top" % label)
+	assert_eq(list.get_child(1).name, &"Creature", "%s: the picture under the tabs" % label)
+	assert_eq(list.get_child(2).name, &"About", "%s: the description over the stats" % label)
+	var stats := 0
+	for row: Node in list.get_children():
+		var value: Control = row.find_child("Value", true, false)
+		if value == null:
+			continue
+		stats += 1
+		var stat_name: Control = row.find_child("Name", true, false)
+		assert_true(
+			value.get_global_rect().end.x <= stat_name.get_global_rect().position.x,
+			"%s, %s: the value lies left of the name" % [label, row.name]
+		)
+	assert_eq(stats, 8, "%s: all eight stats" % label)
+	assert_true(rivals > 0, "seed 42 has a rival")
+	assert_eq(
+		list.find_children("BondLine*", "", true, false).size(),
+		rivals,
+		"%s: a bond line for every rival" % label
+	)
 
 
 ## On the three trees, the intro's page on evolving fits a phone.
@@ -1097,11 +1122,8 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 
 
 ## The moment after a kept mutation lies over the whole map the same way.
-# Old tree: goes with its code
 func test_the_evolution_moment_over_the_map_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, false)
-	game.stay()
-	OfferMutation.offer(game)
+	var game := OfferMutation.on_three_trees(GameState.new_game(42, true))
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)

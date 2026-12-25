@@ -19,6 +19,7 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const ThreeTreeStory := preload("res://src/story/three_tree_story.gd")
+const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 
 const PATHS_LABEL := "three_trees_paths"
 const START_BIOME_LABEL := "three_trees_start_biome"
@@ -168,6 +169,10 @@ func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
 	var price := cost(trait_id)
 	var is_answer := ThreeTrees.trait_by_id(trait_id).has("level")
 	var first_answer := is_answer and not _answered.has(biome)
+	# The book names the steps and the Spark, and the first answer of each group, each with
+	# the land it opened, found before it is taken.
+	var told := not is_answer or first_answer
+	var why: Dictionary = UnlockReasons.of(game, trait_id, biome) if told else {}
 	if is_answer:
 		_answered[biome] = true
 	if trait_id == TraitCatalog.SPARK_ID:
@@ -176,10 +181,9 @@ func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
 		_grow(trait_id, biome, price)
 	game.evolution_points -= price
 	game._log(game.HISTORY_EVOLVE, "Unlocked %s for %d EP" % [name_of(trait_id), price])
-	# The book names the steps and the Spark, and the first answer of each group.
-	if not is_answer or first_answer:
+	if told:
 		var slots := {"trait": name_of(trait_id), "lands": ""}
-		game.narration.note_choice(game, "unlock", slots, {"why": {}, "id": trait_id})
+		game.narration.note_choice(game, "unlock", slots, {"why": why, "id": trait_id})
 	if is_answer:
 		lines.after_action(game, ThreeTreeStory.ANSWER_TAKEN, trait_id, biome)
 	game.story.after_action(game)

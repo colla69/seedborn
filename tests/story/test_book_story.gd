@@ -11,6 +11,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
 const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
+const PlainsGame := preload("res://tests/story/plains_game.gd")
 
 const SEEDS := 20
 const TURNS := 40
@@ -61,30 +62,35 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 	assert_eq(group["slots"], {"event": "volcano"})
 	assert_eq(Book._answered_by({"event": 2}, 11, instances, null, {}), {}, "after the end")
 	assert_eq(Book._answered_by({"event": 3}, 5, instances, null, {}), {}, "another event")
+	# Built by hand: a step that walks opens the Plains next door, and they go into it.
+	var game := PlainsGame.make()
+	game.unlock(PlainsGame.walk(game))
+	for turn: int in TURNS:
+		if game.populations.has(PlainsGame.plains(game)) or game.populations.is_empty():
+			break
+		ScriptedPlay.play_turn(game)
+	assert_true(game.populations.has(PlainsGame.plains(game)), "they went into the Plains")
+	var sentences := Book.sentences(game)
 	var lands := 0
-	for seed_value: int in SEEDS:
-		# Old tree: goes with its code
-		var game := PlayedGames.played_old_tree(seed_value)
-		var sentences := Book.sentences(game)
-		for entry: Dictionary in game.narration.record:
-			var land_id: int = entry.get("why", {}).get("opens", Narration.NO_REGION)
-			if land_id == Narration.NO_REGION:
-				continue
-			var land: String = entry["why"]["opens_name"]
-			var trait_name: String = entry["slots"]["trait"]
-			var at := _index_of(sentences, trait_name)
-			var label := "seed %d: %s" % [seed_value, trait_name]
-			assert_true(at >= 0, label)
-			var told: String = sentences[at]["text"]
-			if not told.contains(land):
-				continue
-			lands += 1
-			# The trait's sentence names the land, and the next one goes into it. The next one
-			# names it as every line but a want does: "Volcanic Vents", not "other Volcanic Vents".
-			var region_name: String = game._region_names[land_id]
-			assert_true(at + 1 < sentences.size(), label)
-			assert_true((sentences[at + 1]["text"] as String).contains(region_name), label)
-	assert_true(lands > 0, "no book told a trait with the land it opened")
+	for entry: Dictionary in game.narration.record:
+		var land_id: int = entry.get("why", {}).get("opens", Narration.NO_REGION)
+		if land_id == Narration.NO_REGION:
+			continue
+		var land: String = entry["why"]["opens_name"]
+		var trait_name: String = entry["slots"]["trait"]
+		var at := _index_of(sentences, trait_name)
+		var label := "seed %d: %s" % [game.world_seed, trait_name]
+		assert_true(at >= 0, label)
+		var told: String = sentences[at]["text"]
+		if not told.contains(land):
+			continue
+		lands += 1
+		# The trait's sentence names the land, and the next one goes into it. The next one
+		# names it as every line but a want does: "Volcanic Vents", not "other Volcanic Vents".
+		var region_name: String = game._region_names[land_id]
+		assert_true(at + 1 < sentences.size(), label)
+		assert_true((sentences[at + 1]["text"] as String).contains(region_name), label)
+	assert_true(lands > 0, "the book did not tell the step with the land it opened")
 
 
 ## Seed 12 had two lands named Open Sea: Fin Tail opened the other one, but the book told it

@@ -11,6 +11,9 @@ const PlayedGames := preload("res://tests/played_games.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 const SEEDS := 20
+const PLAINS := "plains"
+const RICH := 1000
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 ## How the history begins the line of a kept mutation, in Mutation.keep().
 const KEPT_MUTATION := "Kept a mutation"
 const TURNS := PlayedGames.TURNS
@@ -504,26 +507,57 @@ func test_a_flee_into_land_of_the_same_name_does_not_name_it() -> void:
 	assert_true(not last.contains("{"), last)
 
 
-## The first new game, of seeds 0 to 299, that can flee at once and whose every refuge has
-## the name of the land it is fled from (same_name) or a name of its own (not same_name).
-## The species starts inside its land when it can (#424), so a refuge of another name is
-## rare: seed 222 is the first.
+## The first new game, of seeds 0 to 299, with every land its home, that can flee at once
+## and whose every refuge has the name of the land it is fled from (same_name) or a name of
+## its own (not same_name). On the three trees no refuge of these seeds has a name of its
+## own, so for not same_name the refuges are made by hand into Plains, a new land that asks
+## for nothing and that the species walks into.
 static func _fleeing_at_once(same_name: bool) -> RefCounted:
 	for seed_value: int in 300:
-		# Old tree: goes with its code
-		var game := OpenMap.all_open(GameState.new_game(seed_value, seed_value % 2 == 0, false))
+		var game := OpenMap.home_everywhere(GameState.new_game(seed_value, seed_value % 2 == 0))
 		if not game.can_flee():
 			continue
-		var event: Dictionary = game.events[game.pending_choice]
-		var all_match := true
-		for region_id: int in event["regions"]:
-			if game.populations.has(region_id):
-				var refuge: int = game._refuge(region_id, event)
-				var same: bool = game._region_names[refuge] == game._region_names[region_id]
-				all_match = all_match and same == same_name
-		if all_match:
+		if not same_name and not _refuges_made_new_land(game):
+			continue
+		if _refuges_named_alike(game) == same_name:
 			return game
 	return null
+
+
+## Whether every refuge has the name of the region it is fled from (true), or every one a
+## name of its own (false). Mixed refuges give neither.
+static func _refuges_named_alike(game: RefCounted) -> Variant:
+	var event: Dictionary = game.events[game.pending_choice]
+	var found := {}
+	for region_id: int in event["regions"]:
+		if game.populations.has(region_id):
+			var refuge: int = game._refuge(region_id, event)
+			found[game._region_names[refuge] == game._region_names[region_id]] = true
+	return found.keys()[0] if found.size() == 1 else null
+
+
+## Turns the free land out of the event's path into Plains, with its name, when the home is
+## another land. The species evolves a first step that walks, if it needs one to get into
+## Plains. Returns whether it could flee there.
+static func _refuges_made_new_land(game: RefCounted) -> bool:
+	if game.region_map.regions[game.start_region]["biome"] == PLAINS:
+		return false
+	game.evolution_points = RICH
+	for open: Dictionary in game.three.open_now(game):
+		var step := ThreeTrees.trait_by_id(open["id"])
+		if not game.three.reaches(game, PLAINS) and step["abilities"].has("walk"):
+			game.unlock(open["id"])
+	if not game.three.reaches(game, PLAINS):
+		return false
+	var path: Array = game.events[game.pending_choice]["regions"]
+	for region: Dictionary in game.region_map.regions:
+		var id: int = region["id"]
+		if not path.has(id) and not game.populations.has(id):
+			region["biome"] = PLAINS
+			game._region_names[id] = game.biome_name(PLAINS)
+			game.narration._region_names[id] = game.biome_name(PLAINS)
+	game.three._changed()
+	return game.can_flee()
 
 
 ## "They spread across the Shallows. Some of them crossed into the Shallows, a new kind of
