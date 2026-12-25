@@ -11,6 +11,7 @@ const BoxedIn := preload("res://tests/game/boxed_in.gd")
 ## scripted game makes it end on the turn it strikes.
 const EVENT_ENDS := 4
 const NEIGHBOR := "spread_neighbor"
+const UNLOCKED := "unlocked_step"
 
 
 func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
@@ -19,6 +20,7 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 	var neighbor: int = game.get_meta(NEIGHBOR)
 	var event := ChoiceGame.event_name(ChoiceGame.new_game())
 	var history: Array[Dictionary] = game.history
+	var unlocked: Dictionary = game.get_meta(UNLOCKED)
 	for entry: Dictionary in [
 		_entry(1, "event", "%s announced: in about %s" % [event, GameState.years_text(3)], -1),
 		_entry(4, "event", "%s hits %s" % [event, _name(game, start)], start),
@@ -36,10 +38,10 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(
 			4, "action", "Moved to %s: 600 went, 200 died on the way" % _name(game, start), start
 		),
-		_entry(4, "evolve", "Unlocked %s for 5 EP" % _first_trait(game)["name"], -1),
+		_entry(4, "evolve", "Unlocked %s for %d EP" % [unlocked["name"], unlocked["cost"]], -1),
 		_entry(EVENT_ENDS, "event", "%s ends" % event, -1),
 		_entry(EVENT_ENDS, "event", "Survivors: +4 EP", -1),
-		_entry(EVENT_ENDS, "points", "+9 EP: 2 base, 0 pressure, 4 survivors, 3 records", -1),
+		_entry(EVENT_ENDS, "points", "+6 EP: 2 base, 0 pressure, 4 survivors", -1),
 	]:
 		assert_true(history.has(entry), "missing %s" % entry)
 
@@ -55,14 +57,14 @@ func test_the_same_seed_and_choices_give_the_same_history() -> void:
 
 
 func test_a_population_that_dies_out_is_logged_as_lost() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+	var game := GameState.new_game(42, true)
 	var region: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	var never := FitTraits.none()
 	never.merge({"id": "never", "name": "Never", "tier": 1})
 	game.tree = [never]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {region: 100}
+	game.three._changed()
 	game.end_turn()
 	assert_true(game.history.has(_entry(1, "region", "Lost %s" % _name(game, region), region)))
 
@@ -80,8 +82,7 @@ func test_a_refused_action_logs_nothing() -> void:
 
 ## End turns to turn 4, when the event hits; spread, move back, unlock; then on to turn 8.
 func _scripted_game() -> RefCounted:
-	# Old tree: goes with its code
-	var game := OpenMap.all_open(ChoiceGame.new_game(false))
+	var game := OpenMap.home_everywhere(OpenMap.all_open(ChoiceGame.new_game()))
 	# The taps are what this script checks, so the instinct must not claim or move first.
 	game.set_mood(Instinct.HOLD)
 	# The event lasts one turn: a longer one could leave no survivors of four.
@@ -93,7 +94,9 @@ func _scripted_game() -> RefCounted:
 	game.set_meta(NEIGHBOR, neighbor)
 	assert_true(game.spread(game.start_region, neighbor), "spread")
 	assert_true(game.move(neighbor, game.start_region), "move")
-	assert_true(game.unlock(_first_trait(game)["id"]), "unlock")
+	var first: Dictionary = game.three.open_now(game)[0]
+	game.set_meta(UNLOCKED, first)
+	assert_true(game.unlock(first["id"], first["biome"]), "unlock")
 	for turn: int in 4:
 		game.end_turn()
 	return game
@@ -110,14 +113,6 @@ static func _neighbor(game: RefCounted) -> int:
 
 static func _name(game: RefCounted, region_id: int) -> String:
 	return game.biome_name(game.region_map.regions[region_id]["biome"])
-
-
-## The first tier 1 trait of the game's tree that the species may unlock in its start region.
-static func _first_trait(game: RefCounted) -> Dictionary:
-	for entry: Dictionary in game.tree:
-		if int(entry["tier"]) == 1 and entry.get("needs_region", []).is_empty():
-			return entry
-	return {}
 
 
 ## The choice seed announces an event over its start region before the first turn.

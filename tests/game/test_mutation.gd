@@ -160,8 +160,8 @@ func test_the_story_follows_the_answer() -> void:
 
 ## ChoiceGame's seed announces an event before the first turn: its choice comes first.
 func test_a_mutation_waits_while_an_event_choice_waits() -> void:
-	# Old tree: goes with its code
-	var game := ChoiceGame.new_game(false)
+	var game := ChoiceGame.new_game()
+	OfferMutation.grow_until_mutable(game)
 	OfferMutation.offer(game)
 	assert_true(game.pending_choice != GameState.NO_CHOICE, "the game waits on its event")
 	assert_true(not game.mutation.waits(game))

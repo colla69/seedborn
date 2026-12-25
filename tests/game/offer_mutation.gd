@@ -26,6 +26,14 @@ static func offer(game: RefCounted) -> void:
 static func on_three_trees(game: RefCounted) -> RefCounted:
 	if game.pending_choice != game.NO_CHOICE:
 		game.stay()
+	grow_until_mutable(game)
+	offer(game)
+	return game
+
+
+## Grows the trees of game, a game on the three trees, until a group has a free answer
+## for a mutation to give. An event choice that waits keeps waiting.
+static func grow_until_mutable(game: RefCounted) -> void:
 	game.evolution_points = RICH
 	for _try: int in MOST_STEPS:
 		if not game.three.mutable_biomes(game).is_empty():
@@ -34,5 +42,3 @@ static func on_three_trees(game: RefCounted) -> RefCounted:
 			if open["biome"] == "":
 				game.unlock(open["id"])
 				break
-	offer(game)
-	return game
