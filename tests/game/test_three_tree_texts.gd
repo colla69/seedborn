@@ -113,12 +113,32 @@ func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() ->
 			continue
 		checked += 1
 		var text := RegionInfo.text(game, biomes, region["id"])
-		var openers: Array[String] = RegionInfo.three_openers(game, region["biome"])
+		var openers: Array[String] = game.openers_of(region["id"])
 		assert_true(not openers.is_empty(), "a trait gets them to %s" % region["biome"])
 		assert_true(text.contains(RegionInfo.CLOSED_TEXT % ", ".join(openers)), text)
 		for opener: String in openers:
 			assert_true(names.has(opener), "%s is a trait of the three trees" % opener)
 	assert_true(checked > 0, "the new species is closed off from some land")
+
+
+func test_the_openers_of_a_closed_region_are_steps_whose_reach_gets_there() -> void:
+	var game := GameState.new_game(SEED, true)
+	var by_name := {}
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			for found: Dictionary in path["traits"]:
+				var step: Dictionary = ThreeTrees.trait_by_id(found["id"])
+				by_name[step["name"]] = step
+	var checked := 0
+	for region: Dictionary in game.region_map.regions:
+		if game.is_open(region["id"]):
+			continue
+		var reach: Array = ThreeTrees.land(region["biome"]).get("reach", [])
+		for name: String in game.openers_of(region["id"]):
+			checked += 1
+			var abilities: Array = by_name[name].get("abilities", [])
+			assert_true(abilities.any(reach.has), "%s reaches %s" % [name, region["biome"]])
+	assert_true(checked > 0, "some step opens a closed region")
 
 
 func test_a_harsh_land_names_what_lets_them_live_there() -> void:
@@ -140,7 +160,7 @@ func test_the_region_info_names_no_step_below_the_top_of_a_tree() -> void:
 			below.append(ThreeTrees.trait_by_id(path["traits"][0]["id"])["name"])
 	for region: Dictionary in game.region_map.regions:
 		var biome: String = region["biome"]
-		var named: Array[String] = RegionInfo.three_openers(game, biome)
+		var named: Array[String] = game.openers_of(region["id"])
 		named.append_array(RegionInfo.three_settlers(game, biome))
 		for name: String in named:
 			assert_true(not below.has(name), "%s needs a shed first" % name)
@@ -202,7 +222,7 @@ func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -
 		var found := TurnHint.way_out(game, region["id"])
 		var openers: Array[String] = []
 		for neighbor: int in neighbors:
-			openers.append_array(RegionInfo.three_openers(game, _biome(game, neighbor)))
+			openers.append_array(game.openers_of(neighbor))
 		if found.is_empty():
 			continue
 		checked += 1

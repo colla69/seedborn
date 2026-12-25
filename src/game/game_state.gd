@@ -576,7 +576,7 @@ func may_settle(region_id: int) -> bool:
 
 
 ## Names of the steps and answers of the three trees that let the species reach the
-## region's biome, as RegionInfo.three_openers() names them; empty when none does.
+## region's biome; empty when none does. The map menu and the Info box both name these.
 func openers_of(region_id: int) -> Array[String]:
 	var biome: String = region_map.regions[region_id]["biome"]
 	var names: Array[String] = []

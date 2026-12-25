@@ -183,15 +183,6 @@ func test_every_shipped_biome_has_a_line() -> void:
 		assert_true(not str(entry.get("line", "")).strip_edges().is_empty(), entry["id"])
 
 
-func test_a_biome_without_a_trait_that_opens_it_is_an_error() -> void:
-	var expected: Array[String] = ["test_bog: opened_by must be a non-empty list of trait ids"]
-	var entry := _biome({})
-	entry.erase("opened_by")
-	assert_eq(BiomeCatalog.from_data([entry]).errors, expected)
-	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": []})]).errors, expected)
-	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": [3]})]).errors.size(), 1)
-
-
 func test_a_biome_without_parts_that_fit_it_is_an_error() -> void:
 	var expected: Array[String] = ["test_bog: parts must be a non-empty list of part ids"]
 	var entry := _biome({})
@@ -208,7 +199,6 @@ func _biome(overrides: Dictionary) -> Dictionary:
 		"line": "Wet ground for tests.",
 		"requires": {"light": {"max": 2}},
 		"modifiers": {"light": -1},
-		"opened_by": ["fin_tail"],
 		"parts": ["fins"],
 	}
 	entry.merge(overrides, true)

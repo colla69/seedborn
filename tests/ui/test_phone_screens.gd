@@ -1161,7 +1161,8 @@ func _scripted_game(seed_value: int) -> RefCounted:
 
 
 ## A game whose held region 0 has two events announced after the first turn, and a
-## species with several traits, so Info on region 0 holds its longest reasons line.
+## species with one made-up trait that fits every land, so it lives on region 0 and Info
+## there lists both events.
 func _game_with_two_events_on_the_held_region() -> RefCounted:
 	var game := GameState.new_game(3, true)
 	var fits := FitTraits.full()
