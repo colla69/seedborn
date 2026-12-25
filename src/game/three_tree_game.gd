@@ -19,6 +19,7 @@ const RegionMap := preload("res://src/world/region_map.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const ThreeTreeStory := preload("res://src/story/three_tree_story.gd")
+const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 
 const PATHS_LABEL := "three_trees_paths"
 const START_BIOME_LABEL := "three_trees_start_biome"
@@ -168,6 +169,10 @@ func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
 	var price := cost(trait_id)
 	var is_answer := ThreeTrees.trait_by_id(trait_id).has("level")
 	var first_answer := is_answer and not _answered.has(biome)
+	# The book names the steps and the Spark, and the first answer of each group, each with
+	# the land it opened, found before it is taken.
+	var told := not is_answer or first_answer
+	var why: Dictionary = UnlockReasons.of(game, trait_id, biome) if told else {}
 	if is_answer:
 		_answered[biome] = true
 	if trait_id == TraitCatalog.SPARK_ID:
@@ -176,10 +181,9 @@ func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
 		_grow(trait_id, biome, price)
 	game.evolution_points -= price
 	game._log(game.HISTORY_EVOLVE, "Unlocked %s for %d EP" % [name_of(trait_id), price])
-	# The book names the steps and the Spark, and the first answer of each group.
-	if not is_answer or first_answer:
+	if told:
 		var slots := {"trait": name_of(trait_id), "lands": ""}
-		game.narration.note_choice(game, "unlock", slots, {"why": {}, "id": trait_id})
+		game.narration.note_choice(game, "unlock", slots, {"why": why, "id": trait_id})
 	if is_answer:
 		lines.after_action(game, ThreeTreeStory.ANSWER_TAKEN, trait_id, biome)
 	game.story.after_action(game)
@@ -279,6 +283,28 @@ static func try_with(
 		three.growth.shed(found["tree"])
 	three._changed()
 	return result
+
+
+## The first region next to one the species holds, closed to it now, that it could get
+## into and live in with the trait taken for the group in biome; UnlockReasons.NONE when
+## the trait opens none. The Spark opens no land.
+func land_opened_by(game: RefCounted, trait_id: String, biome: String) -> int:
+	if trait_id == TraitCatalog.SPARK_ID:
+		return UnlockReasons.NONE
+	var closed: Array[int] = []
+	for region_id: int in game.populations:
+		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
+			var shut: bool = not game.is_open(neighbor) or not game.lives_in(neighbor)
+			if shut and not closed.has(neighbor):
+				closed.append(neighbor)
+	if closed.is_empty():
+		return UnlockReasons.NONE
+	var first_opened := func() -> int:
+		for neighbor: int in closed:
+			if game.is_open(neighbor) and game.lives_in(neighbor):
+				return neighbor
+		return UnlockReasons.NONE
+	return try_with(self, trait_id, biome, first_opened)
 
 
 ## Tree id → the number of steps it has taken.

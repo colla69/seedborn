@@ -7,7 +7,9 @@
 ## Regions are told by id, since two lands of one biome share a name (issue #185, seed 12).
 ## A reason that does not hold is left out. No event is a reason, since fit ignores events
 ## and event deaths do not depend on traits. Call before the trait is added to game.unlocked,
-## since a land it opens counts as closed only before.
+## or taken on the three trees, since a land it opens counts as closed only before. On the
+## three trees a land is closed while the species cannot get into it or live in it, and
+## no trait gives "hunters".
 ##
 ##   var why := UnlockReasons.of(game, "squat_shell")   # {"hunters": 3}
 extends RefCounted
@@ -15,13 +17,18 @@ extends RefCounted
 const NONE := -1
 
 
-static func of(game: RefCounted, trait_id: String) -> Dictionary:
+## On the three trees, biome is the land of the group an answer is for, "" for a step.
+static func of(game: RefCounted, trait_id: String, biome := "") -> Dictionary:
 	var why := {}
-	var opens := _land_opened(game, trait_id)
+	var opens: int = (
+		_land_opened(game, trait_id)
+		if game.three == null
+		else game.three.land_opened_by(game, trait_id, biome)
+	)
 	if opens != NONE:
 		why["opens"] = opens
 		why["opens_name"] = game._region_names[opens]
-	var hunters := _hunters_warded(game, trait_id)
+	var hunters := _hunters_warded(game, trait_id) if game.three == null else NONE
 	if hunters != NONE:
 		why["hunters"] = hunters
 	return why
