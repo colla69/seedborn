@@ -3,8 +3,8 @@
 extends "res://tests/test_case.gd"
 
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 
@@ -14,6 +14,9 @@ const FINGER := 1874
 ## middle's height, since a picture lower than the screen must stay inside it, and a zoom
 ## around a point higher or lower would push it against the edge.
 const POINT := Vector2(420, 640)
+
+## How often the fake drawer drew a picture.
+var _drawn := 0
 
 
 func test_it_opens_at_zoom_1_with_the_creature_as_wide_as_the_screen_and_centred() -> void:
@@ -114,16 +117,16 @@ func test_a_drag_cannot_move_the_creature_off_the_screen() -> void:
 	phone.free()
 
 
-func test_no_layer_draws_again_while_the_zoom_changes() -> void:
+func test_the_picture_does_not_draw_again_while_the_zoom_changes() -> void:
 	var phone := await _open()
 	var view := _view(phone)
-	var before: Array[int] = _draws(view)
-	assert_true(before.min() > 0, "every layer drew")
+	assert_eq(_drawn, 1, "the picture drew once")
+	assert_true(view.creature().shown_picture().visible, "the picture shows")
 	for factor: float in [1.5, 2.0, 0.7, 1.3]:
 		view.zoom_by(factor, POINT)
 		await phone.get_tree().process_frame
 	await _drag(phone, POINT, POINT + Vector2(80, 40))
-	assert_eq(_draws(view), before, "no layer drew again")
+	assert_eq(_drawn, 1, "the picture did not draw again")
 	phone.free()
 
 
@@ -165,6 +168,7 @@ func test_a_close_and_an_open_in_one_frame_keep_back_from_quitting() -> void:
 
 
 func _open() -> SubViewport:
+	_drawn = 0
 	var phone := SubViewport.new()
 	phone.size = Phone.SIZE
 	var view := CreatureFullView.new()
@@ -177,8 +181,14 @@ func _open() -> SubViewport:
 
 func _reopen(view: Control) -> void:
 	view.zoom_by(3.0, POINT)
+	view.creature().drawer = _fake_draw
 	var game := GameState.new_game(42, true)
-	view.open(CreatureForm.of(game.world_seed, game.planet, game.species_traits()))
+	view.open_creature(GroupCreature.of(game, GroupCreature.shown_biome(game)))
+
+
+func _fake_draw(_parent: Node, _creature: Dictionary, _side: int) -> Texture2D:
+	_drawn += 1
+	return ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
 
 
 func _view(phone: SubViewport) -> Control:
@@ -193,13 +203,6 @@ func _under(view: Control, screen_point: Vector2) -> Vector2:
 
 func _assert_near(actual: Vector2, expected: Vector2, message: String) -> void:
 	assert_true(actual.distance_to(expected) < 1.0, "%s: %s, not %s" % [message, actual, expected])
-
-
-func _draws(view: Control) -> Array[int]:
-	var counts: Array[int] = []
-	for layer: Node2D in view.creature().layers():
-		counts.append(layer.get("draws"))
-	return counts
 
 
 func _wait(seconds: float) -> void:

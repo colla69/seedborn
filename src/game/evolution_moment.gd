@@ -14,7 +14,6 @@ extends Control
 signal finished
 
 const CreatureView := preload("res://src/ui/creature_view.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 
 const GLOW_SECONDS := 0.5
@@ -47,9 +46,7 @@ class Light:
 			draw_circle(size / 2.0, radius * share, Color(LIGHT_COLOR, 1.0 / RINGS * 2.0))
 
 
-var before_form: RefCounted
-var after_form: RefCounted
-## On the three trees, the creatures of play_creatures() in place of the forms.
+## The creatures of play_creatures().
 var before_creature: Dictionary = {}
 var after_creature: Dictionary = {}
 
@@ -90,8 +87,8 @@ func _init() -> void:
 	resized.connect(_lay_out)
 
 
-## What the moment of game turns from, read before its species takes the trait: the form
-## of the old tree, or the new creature of the group in biome on the three trees.
+## What the moment of game turns from, read before its species takes the trait: the new
+## creature of the group in biome.
 static func before_of(game: RefCounted, biome: String = "") -> Variant:
 	return GroupCreature.of(game, _biome_or_shown(game, biome))
 
@@ -112,18 +109,7 @@ static func _biome_or_shown(game: RefCounted, biome: String) -> String:
 	return biome if biome != "" else GroupCreature.shown_biome(game)
 
 
-## Starts the moment from the form before the trait to the form after it.
-func play(before: RefCounted, after: RefCounted, trait_name: String) -> void:
-	before_form = before
-	after_form = after
-	_old.show_form(before)
-	_new.show_form(after)
-	_name.text = trait_name
-	_start()
-
-
-## The moment of a game on the three trees, from the creature before the trait to the one
-## after it, as GroupCreature.of() builds them. Both pictures are drawn before the moment
+## The moment from the creature before the trait to the one after it, as GroupCreature.of() builds them. Both pictures are drawn before the moment
 ## starts, so it does not stutter.
 func play_creatures(before: Dictionary, after: Dictionary, trait_name: String) -> void:
 	before_creature = before

@@ -15,7 +15,7 @@ func test_the_look_holds_the_seed_and_the_traits_of_the_trees() -> void:
 	var home := _home(game)
 	_grow_one_step(game)
 	var look := GroupCreature.look(game, home)
-	var seed_form: RefCounted = CreatureForm.of(game.world_seed, game.planet, [])
+	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
 	assert_eq(look["plan"], seed_form.plan)
 	assert_eq(look["thickness"], seed_form.thickness)
 	assert_eq(look["length"], seed_form.length)

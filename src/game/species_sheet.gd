@@ -23,7 +23,6 @@ const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const SpeciesDescription := preload("res://src/game/species_description.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureView := preload("res://src/ui/creature_view.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
@@ -46,9 +45,7 @@ var _sheet: PanelContainer
 var _list: VBoxContainer
 var _full_view: Control
 var _creature: CreatureView
-## The form the sheet shows, for the full view, in a game of the old tree.
-var _form: RefCounted
-## The creature the sheet shows, for the full view, in a game on the three trees.
+## The creature the sheet shows, for the full view.
 var _new_creature: Dictionary = {}
 var _press_at := Vector2.INF
 ## The game the sheet last opened on, for the tab of a group.
@@ -93,7 +90,6 @@ func _init() -> void:
 func open(game: RefCounted) -> void:
 	title().text = game.species_name
 	_game = game
-	_form = null
 	_new_creature = {}
 	show_group(GroupCreature.shown_biome(game))
 	_full_view.close()
@@ -335,9 +331,7 @@ func _on_creature_input(event: InputEvent) -> void:
 		_press_at = button.global_position
 	elif button.global_position.distance_to(_press_at) <= DragScroll.DRAG_THRESHOLD:
 		_press_at = Vector2.INF
-		if _new_creature.is_empty():
-			_full_view.open(_form)
-		else:
+		if not _new_creature.is_empty():
 			_full_view.open_creature(_new_creature)
 
 

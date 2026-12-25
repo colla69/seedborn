@@ -18,7 +18,7 @@ static func of(game: RefCounted, biome: String) -> Dictionary:
 ## What CreatureBuild.build() reads: the plan, the seed's proportions and the traits.
 static func look(game: RefCounted, biome: String) -> Dictionary:
 	# No traits: only the seed's draws, in the order CreatureForm makes them.
-	var seed_form: RefCounted = CreatureForm.of(game.world_seed, game.planet, [])
+	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
 	var traits: Array[String] = game.three.growth.held().duplicate()
 	for found: Dictionary in ThreeTrees.answers():
 		var level: int = game.three.groups.held_level(biome, found["danger"], found["tree"])

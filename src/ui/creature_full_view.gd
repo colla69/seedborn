@@ -1,14 +1,14 @@
-## The creature of a form over the whole screen, the top bar included, on very dark ground
+## The creature of a group over the whole screen, the top bar included, on very dark ground
 ## in the planet's tint, with only the X at the top right. At zoom 1 the creature is as wide
 ## as the screen and centred. Two fingers zoom around the point between them, one finger
 ## moves the picture, and the wheel or a trackpad zooms around the pointer, all through
 ## MapGestures. A double tap zooms to DOUBLE_TAP_ZOOM at its point, or back to 1. Zooming
-## only scales the view: no layer of the creature draws again. The X, Escape and the phone's
-## back button close it.
+## only scales the view: the creature's picture does not draw again. The X, Escape and the
+## phone's back button close it.
 ##
 ##   var full := CreatureFullView.new()
 ##   add_child(full)
-##   full.open(form)
+##   full.open_creature(GroupCreature.of(game, GroupCreature.shown_biome(game)))
 extends Control
 
 const CreatureView := preload("res://src/ui/creature_view.gd")
@@ -67,13 +67,7 @@ func _init() -> void:
 	resized.connect(_lay_out)
 
 
-## Shows form at zoom 1 and fades in.
-func open(form: RefCounted) -> void:
-	_view.show_form(form)
-	_open()
-
-
-## Shows the new creature of a game on the three trees, from GroupCreature.of(), at zoom 1,
+## Shows the new creature of a game, from GroupCreature.of(), at zoom 1,
 ## and fades in. Its picture is PICTURE_SIDE wide, so it stays sharp when zoomed in.
 func open_creature(new_creature: Dictionary) -> void:
 	_view.show_creature(new_creature)

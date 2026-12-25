@@ -36,7 +36,7 @@ func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
 	var page := CreatureSteps.new()
 	page.start_with(game)
 	var index := CreatureSteps.steps().find(_step("big_eyes"))
-	var seed_form: RefCounted = CreatureForm.of(game.world_seed, game.planet, [])
+	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
 	var look := {
 		"plan": "star",
 		"traits": _step("big_eyes")["traits"],
