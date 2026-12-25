@@ -133,8 +133,11 @@ func test_right_now_reads_the_evolve_hint_and_else_nothing() -> void:
 func test_a_danger_reads_no_answer_then_the_answer_and_reading_counts_no_hunters() -> void:
 	var game := _game_of_seed_42()
 	game.evolution_points = 100
-	var biome := _biome(game, _held(game))
+	var home := _held(game)
+	var biome := _biome(game, home)
 	game.three._present = {biome: ["cold"]}
+	game.last_deaths = {home: {GameState.DEATH_PREDATORS: 50}}
+	game.three._eaten_streak[biome] = game.three.HUNTERS_AFTER - 1
 	var streak: Dictionary = game.three._eaten_streak.duplicate()
 	assert_eq(_land_of(game, biome)["dangers"], ["Danger: cold. No answer yet."])
 	_take_cold_answer(game, biome)

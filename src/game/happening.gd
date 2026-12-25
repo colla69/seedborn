@@ -399,7 +399,7 @@ static func _rival_answer() -> String:
 ## the land weighs most for growth, each {"id", "name", "short", "color", "value", "max"}:
 ## "value" is the species' own, "max" the highest of the species and the rivals in this
 ## game, at least TraitStats.BASE. "causes" holds the losses of decline.gd in the last step,
-## as {"cause", "name", "count"}, biggest first. "helps" holds lines as sections() has.
+## as {"cause", "name", "count"}, biggest first. "helps" holds lines as _line() makes them.
 static func answer(game: RefCounted, region_id: int) -> Dictionary:
 	var names := TurnHint.biome_names()
 	var deaths: Dictionary = game.last_deaths.get(region_id, {})
