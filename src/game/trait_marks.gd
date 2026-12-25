@@ -12,9 +12,6 @@ const GROUND_RADIUS := 9.0
 ## A small diamond on a rarity, a handwritten trait.
 const RARE_COLOR := Color("c9a2ff")
 const RARE_RADIUS := 8.0
-## A small triangle pointing down on a trait the story said is fading.
-const DRIFT_COLOR := Color("ff9a5c")
-const DRIFT_RADIUS := 8.0
 const BADGE_RING_WIDTH := 3.0
 
 
@@ -26,11 +23,6 @@ static func draw_ground(mark: Control) -> void:
 ## A small diamond: the trait is a rarity.
 static func draw_rare(mark: Control) -> void:
 	mark.draw_colored_polygon(_polygon(mark.size / 2, RARE_RADIUS, 4, 0.0), RARE_COLOR)
-
-
-## A small triangle pointing down: the trait is fading by drift.
-static func draw_drift(mark: Control) -> void:
-	mark.draw_colored_polygon(_polygon(mark.size / 2, DRIFT_RADIUS, 3, 90.0), DRIFT_COLOR)
 
 
 ## A ring on the background with a short text in it, all in the colour.

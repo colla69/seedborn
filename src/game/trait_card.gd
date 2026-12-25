@@ -1,36 +1,21 @@
-## The card of the tapped trait on the tree's sheet, "The trait card" in research/concept.md:
-## a frame and gem in the colour of the trait's kind, the kind's icon large and the name,
-## the description as a journal note in Outfit light, a chip per stat with the species' value now
-## and after and its upkeep, the lifespan now and after when the trait changes it, the
-## lines on what the trait does, with the kind of step first and what a reshape loses in
-## red, the needs or, on a reshaped-away trait, what reshaped it, a link to each trait it is
-## tied to, and the Evolve button with its cost in a gem. Evolving the Spark of Mind plays
-## a burst: the icon grows and glows. The tree screen decides which buttons show; the card
-## fills them in and draws everything else.
+## The frame, icon, body and Evolve button of the trait card, "The trait card" in
+## research/concept.md, which three_tree_card.gd fills: a frame and gem in the colour of the
+## trait's kind, the kind's icon large and the name, the parts of the body (a journal note
+## in Outfit light, stat chips, lines on what the trait does), and the Evolve button with
+## its cost in a gem. Evolving the Spark of Mind plays a burst: the icon grows and glows.
+## The tree screen decides which buttons show; the card fills them in and draws everything
+## else.
 ##
 ##   card.frame = sheet_style
-##   card.link_pressed.connect(_on_node_pressed)
-##   card.show_trait(game, entry)
+##   card.show_three(game, look)
 ##   card.burst().finished.connect(_show_tree)
 extends VBoxContainer
 
-## A link to a tied trait was tapped: an opposite, or a parent of a fusion.
-signal link_pressed(trait_id: String)
-
 enum Glyph { THRIVES, OPENS, LEADS, CLOSES }
 
-const GameState := preload("res://src/game/game_state.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatIcons := preload("res://src/ui/stat_icons.gd")
-const Bond := preload("res://src/game/bond.gd")
-const Lifespan := preload("res://src/game/lifespan.gd")
-const Forms := preload("res://src/game/forms.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
-const TraitTies := preload("res://src/game/trait_ties.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const TideBox := preload("res://src/ui/tide_box.gd")
 
@@ -54,22 +39,9 @@ const FALL_COLOR := Color("ff7b6b")
 const WARNING_COLOR := FALL_COLOR
 const LINE_GLYPH_SIZE := 24.0
 const NOTE_COLOR := Color("d8cfbd")
-const THRIVES_TEXT := "Thrives in %s"
-const OPENS_TEXT := "Opens %s"
-const CLOSES_TEXT := "Closes while you hold it: %s"
-const GROWS_TEXT := "Grows: adds %s to the body"
 const SPARK_TEXT := "Wakes the mind: ends chapter 1"
-const RESHAPES_TEXT := "Reshapes: %s becomes %s"
-const FUSES_TEXT := "Fuses: %s and %s"
-const LOSES_STAT_TEXT := TraitStats.MINUS + "%d %s"
-const LOSES_GUARD_TEXT := "No longer sends the %s fleeing"
 const UPKEEP_TEXT := "Upkeep +%d"
-const RESHAPED_INTO_TEXT := "Reshaped into %s"
-const DRIFT_TEXT := "Fading: lost in %d skips. Live where it counts, or evolve from it."
 const EVOLVE_TEXT := "Evolve"
-# The arrow between them is drawn, as on the chips.
-const LIFESPAN_NOW_TEXT := "Lifespan %s"
-const LIFESPAN_AFTER_TEXT := "%s years"
 # Not ✓ and ✗: the default font lacks them, and the web build has no system font to fall
 # back on.
 const MET_MARK := "√"
@@ -87,9 +59,6 @@ const GEM_SIZE := Vector2(40, 52)
 const COST_GEM_SIZE := Vector2(76, 76)
 const COST_GEM_FONT_SIZE := 22
 const COST_TEXT_COLOR := Color("1e2229")
-## A link to a tied trait: the issue asks for 72 px at least, and every button on a phone
-## screen is 88 px high, so the links are too.
-const LINK_HEIGHT := 88.0
 
 ## The sheet's panel style, whose line is the card's frame.
 var frame: TideBox
@@ -131,36 +100,6 @@ func _ready() -> void:
 	cost_gem.offset_bottom = COST_GEM_SIZE.y / 2
 	cost_gem.draw.connect(_draw_cost_gem.bind(cost_gem))
 	_evolve_button.add_child(cost_gem)
-
-
-## Fills the card with the trait of entry, in game.
-func show_trait(game: RefCounted, entry: Dictionary) -> void:
-	var id: String = entry["id"]
-	_kind_color = KIND_COLORS.get(entry["kind"], DEFAULT_KIND_COLOR)
-	_show_frame(entry.get(SkillTree.RARE, false))
-	_icon.texture = StatIcons.kind_texture(entry["kind"])
-	_icon.tooltip_text = StatIcons.kind_name(entry["kind"])
-	_icon.self_modulate = _kind_color
-	_title.text = entry["name"]
-	_clear_body()
-	_body.add_child(_note(entry["description"]))
-	if game.drift.warned(id):
-		_body.add_child(_line_label(DRIFT_TEXT % game.drift.skips_left(), WARNING_COLOR))
-	var chip_values := chips(game, entry)
-	var upkeep := int(entry.get(TraitCatalog.UPKEEP, 0))
-	if not chip_values.is_empty() or upkeep > 0:
-		_body.add_child(_chip_flow(chip_values, upkeep))
-	var span := lifespans(game, entry)
-	if span["now"] != span["after"]:
-		_body.add_child(_lifespan_row(span))
-	for line: Dictionary in does(game, id):
-		_body.add_child(_does_row(line))
-	_body.add_child(_needs(game, entry))
-	_add_links(game, id)
-	_cost = game.cost(id) if can_still_evolve(game, id) else 0
-	_cost_color = FALL_COLOR if game.evolution_points < _cost else COST_TEXT_COLOR
-	(_evolve_button.get_node("CostGem") as Control).queue_redraw()
-	_gem.queue_redraw()
 
 
 func clear() -> void:
@@ -222,138 +161,6 @@ func shown_cost_color() -> Color:
 	return _cost_color
 
 
-## True when the species neither holds the trait nor has it closed: the card
-## shows the Evolve button, greyed out while a need is missing.
-static func can_still_evolve(game: RefCounted, trait_id: String) -> bool:
-	var state: GameState.NodeState = game.node_state(trait_id)
-	return state != GameState.NodeState.UNLOCKED and state != GameState.NodeState.CLOSED
-
-
-## One chip per stat the trait changes, in the order of the stats, as {"id", "name",
-## "now", "after"}: the species' value without the trait and with it. For a trait the
-## species holds, "now" is without it, so the chip shows the change it made. "after" leaves
-## out the trait a reshape step reshapes away.
-static func chips(game: RefCounted, entry: Dictionary) -> Array[Dictionary]:
-	var own: Dictionary = entry.get(TraitStats.FIELD, {})
-	var now := TraitStats.of(_active_traits(game, entry["id"], false))
-	var after := TraitStats.of(_active_traits(game, entry["id"], true))
-	var found: Array[Dictionary] = []
-	for stat: Dictionary in TraitStats.all():
-		if int(own.get(stat["id"], 0)) != 0:
-			(
-				found
-				. append(
-					{
-						"id": stat["id"],
-						"name": stat["name"],
-						"now": now[stat["id"]],
-						"after": after[stat["id"]],
-					}
-				)
-			)
-	return found
-
-
-## The species' lifespan in years as the game shows it, rounded, without the trait and
-## with it, as {"now", "after"}, with the bonds' bonuses in both, like chips().
-static func lifespans(game: RefCounted, entry: Dictionary) -> Dictionary:
-	var bonuses := Bond.species_bonuses(game)
-	var now := TraitStats.of(_active_traits(game, entry["id"], false))
-	var after := TraitStats.of(_active_traits(game, entry["id"], true))
-	return {
-		"now": Lifespan.rounded(Lifespan.years(_with_bonuses(now, bonuses))),
-		"after": Lifespan.rounded(Lifespan.years(_with_bonuses(after, bonuses))),
-	}
-
-
-## The species' active traits as tree entries, see Forms, with the trait or without it.
-static func _active_traits(game: RefCounted, trait_id: String, with_it: bool) -> Array:
-	var held: Array = game.unlocked.filter(func(id: String) -> bool: return id != trait_id)
-	if with_it:
-		held.append(trait_id)
-	return Forms.active_ids(game, held).map(
-		func(id: String) -> Dictionary: return game.tree_index.entry(game.tree, id)
-	)
-
-
-static func _with_bonuses(stats: Dictionary, bonuses: Array[Dictionary]) -> Dictionary:
-	for bonus: Dictionary in bonuses:
-		stats[bonus["stat"]] += Bond.BONUS
-	return stats
-
-
-## What the trait would do, as lines {"glyph", "text", "warning"}: the kind of step, the
-## lands it thrives in, the closed land it opens, the traits it closes while held, and what
-## a reshape step loses. Only for a trait the species could still evolve. No line for the
-## traits it leads to: the tree already shows them.
-static func does(game: RefCounted, trait_id: String) -> Array[Dictionary]:
-	var lines: Array[Dictionary] = []
-	if not can_still_evolve(game, trait_id):
-		return lines
-	var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
-	lines.append(_does_line(Glyph.LEADS, step_text(game, entry)))
-	var lands: Array[String] = []
-	for change: Dictionary in TraitWorth.fit_changes(game, trait_id):
-		var land: String = game.biome_name(game.region_map.regions[change["region_id"]]["biome"])
-		if change["with"] > change["now"] and not lands.has(land):
-			lands.append(land)
-	if not lands.is_empty():
-		lines.append(_does_line(Glyph.THRIVES, THRIVES_TEXT % ", ".join(lands)))
-	var ground: Array[String] = game.opens_ground(trait_id)
-	if not ground.is_empty():
-		lines.append(_does_line(Glyph.OPENS, OPENS_TEXT % ", ".join(ground)))
-	var closing: Array[String] = game.closes(trait_id)
-	if not closing.is_empty():
-		lines.append(_does_line(Glyph.CLOSES, CLOSES_TEXT % ", ".join(closing), true))
-	for loss: String in losses(game, entry):
-		lines.append(_does_line(Glyph.CLOSES, loss, true))
-	return lines
-
-
-## Which kind of step the trait is: a fusion of its two parents, a reshape of one parent,
-## or a grow step that adds it beside them. The Spark of Mind adds nothing to the body: it
-## ends the chapter.
-static func step_text(game: RefCounted, entry: Dictionary) -> String:
-	if entry["id"] == TraitCatalog.SPARK_ID:
-		return SPARK_TEXT
-	if Forms.is_fusion(entry):
-		var parents: Array = entry["after"]
-		return FUSES_TEXT % [_name_of(game, parents[0]), _name_of(game, parents[1])]
-	if entry.get(TraitCatalog.STEP, TraitCatalog.GROW) == TraitCatalog.RESHAPE:
-		return RESHAPES_TEXT % [_name_of(game, entry[TraitCatalog.RESHAPES]), entry["name"]]
-	return GROWS_TEXT % entry["name"]
-
-
-## What a reshape step takes from the species, in the order of the stats and then of the
-## predators: each stat the reshaped trait raised by more than the new trait does, by the
-## difference, and each predator it guarded against that no trait active after the step
-## guards against. Empty for any other step, and when the species does not hold the
-## reshaped trait active: then the step takes nothing it has. The lands it opened stay open.
-static func losses(game: RefCounted, entry: Dictionary) -> Array[String]:
-	var found: Array[String] = []
-	var reshaped_id: String = entry.get(TraitCatalog.RESHAPES, "")
-	if reshaped_id == "" or not game.active_ids().has(reshaped_id):
-		return found
-	var reshaped: Dictionary = game.tree_index.entry(game.tree, reshaped_id)
-	var old_stats: Dictionary = reshaped.get(TraitStats.FIELD, {})
-	var new_stats: Dictionary = entry.get(TraitStats.FIELD, {})
-	for stat: Dictionary in TraitStats.all():
-		var lost := int(old_stats.get(stat["id"], 0)) - maxi(0, int(new_stats.get(stat["id"], 0)))
-		if lost > 0:
-			found.append(LOSES_STAT_TEXT % [lost, str(stat["name"]).to_lower()])
-	var after_ids := Forms.active_ids(game, game.unlocked + [entry["id"]])
-	for kind: Dictionary in game.predator_kinds.values():
-		var guards: Array = TraitEffects.protectors(game.tree, kind)
-		var still_guarded := after_ids.any(func(id: String) -> bool: return guards.has(id))
-		if guards.has(reshaped_id) and not still_guarded:
-			found.append(LOSES_GUARD_TEXT % kind["name"])
-	return found
-
-
-static func _name_of(game: RefCounted, trait_id: String) -> String:
-	return game.tree_index.entry(game.tree, trait_id).get("name", trait_id)
-
-
 static func _does_line(glyph: Glyph, text: String, warning: bool = false) -> Dictionary:
 	return {"glyph": glyph, "text": text, "warning": warning}
 
@@ -383,20 +190,6 @@ func _note(text: String) -> Label:
 	note.name = "Note"
 	note.add_theme_font_override("font", PlanetPalette.light_font())
 	return note
-
-
-## Under a heading, a button for each trait the trait is tied to, which opens that trait.
-func _add_links(game: RefCounted, trait_id: String) -> void:
-	for group: Dictionary in TraitTies.link_groups(game, trait_id):
-		_body.add_child(_line_label(group["heading"], Color.WHITE))
-		for other: String in group["ids"]:
-			var link := Button.new()
-			link.name = "Link_%s" % other
-			link.text = TraitTies.link_text(game, other)
-			link.custom_minimum_size.y = LINK_HEIGHT
-			link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			link.pressed.connect(link_pressed.emit.bind(other))
-			_body.add_child(link)
 
 
 func _line_label(text: String, color: Color) -> Label:
@@ -460,21 +253,6 @@ func _chip_panel(chip_name: String) -> PanelContainer:
 	return chip
 
 
-## "Lifespan 40 → 63 years", span as lifespans() gives it.
-func _lifespan_row(span: Dictionary) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = "Lifespan"
-	row.add_theme_constant_override("separation", 6)
-	var now := _chip_text(LIFESPAN_NOW_TEXT % GameState.grouped(span["now"]), Color.WHITE)
-	now.name = "Now"
-	row.add_child(now)
-	row.add_child(_glyph(Glyph.LEADS, Color.WHITE))
-	var after := _chip_text(LIFESPAN_AFTER_TEXT % GameState.grouped(span["after"]), Color.WHITE)
-	after.name = "After"
-	row.add_child(after)
-	return row
-
-
 func _chip_text(text: String, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -491,39 +269,6 @@ func _does_row(line: Dictionary) -> HBoxContainer:
 	row.add_child(glyph)
 	row.add_child(_line_label(line["text"], color))
 	return row
-
-
-## The condition icons the trait needs, and a line with √ or × per requirement; for a trait
-## the species holds or can no longer evolve, why it cannot be evolved, or the trait that
-## reshaped it away.
-func _needs(game: RefCounted, entry: Dictionary) -> RichTextLabel:
-	var id: String = entry["id"]
-	var lines: Array[String] = []
-	var requires: Dictionary = entry["requires"]
-	if not requires.is_empty():
-		lines.append("Needs %s" % ConditionIcons.requires(requires))
-	var reshaper: String = game.reshaped_by(id)
-	if reshaper != "":
-		lines.append(RESHAPED_INTO_TEXT % _name_of(game, reshaper))
-	elif game.unlocked.has(id):
-		lines.append(game.can_unlock(id))
-	else:
-		for requirement: Dictionary in game.requirements(id):
-			# The Evolve button's gem shows the cost.
-			if requirement.has(GameState.POINTS_REQUIREMENT):
-				continue
-			var mark := MET_MARK if requirement["met"] else UNMET_MARK
-			lines.append("%s %s" % [mark, requirement["text"]])
-	var needs := RichTextLabel.new()
-	needs.name = "Needs"
-	needs.bbcode_enabled = true
-	needs.fit_content = true
-	needs.scroll_active = false
-	needs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	needs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	needs.text = "\n".join(lines)
-	needs.visible = not lines.is_empty()
-	return needs
 
 
 ## A small drawn icon of a line of the card: a sprout for the lands it thrives in, the

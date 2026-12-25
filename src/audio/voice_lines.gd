@@ -52,7 +52,7 @@ static func all(path: String) -> Array[Dictionary]:
 	# Told as a build, so the book leaves it out as it does every build.
 	var steady_beat: String = Narration.BEATS[Narration.BUILD]
 	_add_cases(lines, SteadyBeat.THREAD, steady_beat, data[SteadyBeat.THREAD])
-	for id: String in Narration.DRIFT_THREADS + MomentBeats.TIE_THREADS:
+	for id: String in MomentBeats.TIE_THREADS:
 		_add_cases(lines, id, SINGLE_BEAT, data[id])
 	return lines
 

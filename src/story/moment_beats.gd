@@ -1,5 +1,5 @@
 ## The beats of the single-beat threads that a choice since the last passage starts: a
-## trait evolved or shed, a drift announced or ended in a loss, and a spread or move back
+## trait evolved or shed, and a spread or move back
 ## into a land they had left, which the story would otherwise tell as nothing, or as a new
 ## land. Each is told once, first in the passage after the choice. So are the moments of
 ## the species' ties with its rivals, such as a bond formed. It lives beside
@@ -15,15 +15,9 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 ## book keeps the bond's and the turn to competitors, and leaves out the neighbour's.
 const NEIGHBOUR_THREAD := "neighbour"
 const TIES_THREAD := "ties"
-## The thread of kin met again after they evolved, src/game/kin_evolution.gd: one beat per
-## kin. Its slots are {rival} and {trait}, the last trait the kin took.
-const KIN_THREAD := "kin"
-const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, KIN_THREAD]
-## The thread of the species split in two, src/game/split.gd: one beat when the player
-## picks the line to follow. Its slots are {followed}, {parted} and {kin}.
-const SPLIT_THREAD := "split"
+const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD]
 ## The threads narration.gd loads into its _ties, each a list of cases by fact.
-const LOADED_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD, KIN_THREAD, SPLIT_THREAD]
+const LOADED_THREADS: Array[String] = TIE_THREADS
 const OPENS := "opens"
 const ANY := "any"
 
@@ -43,14 +37,6 @@ static func of(narration: RefCounted, game: RefCounted) -> Array[Dictionary]:
 			thread["id"] = narration.SHED_THREAD
 			thread["slots"] = entry["slots"]
 			beats.append(narration._beat(thread, narration._shed[0]))
-		elif entry["choice"] == SPLIT_THREAD:
-			thread["id"] = SPLIT_THREAD
-			thread["slots"] = entry["slots"]
-			beats.append(narration._beat(thread, narration._ties[SPLIT_THREAD][0]))
-		elif narration.DRIFT_THREADS.has(entry["choice"]):
-			thread["id"] = entry["choice"]
-			thread["slots"] = entry["slots"]
-			beats.append(narration._beat(thread, _drift_case(narration, entry)))
 		elif entry.get("returning", false):
 			thread["id"] = narration.RETURN_THREAD
 			thread["slots"] = {"region": entry["slots"]["region"]}
@@ -157,14 +143,3 @@ static func _case(cases: Array, fact: String) -> Dictionary:
 		if case["fact"] == fact:
 			return case
 	return cases.back()
-
-
-## The case of the drift's part, or of any part for a trait that has none of its own.
-static func _drift_case(narration: RefCounted, entry: Dictionary) -> Dictionary:
-	var any: Dictionary = {}
-	for case: Dictionary in narration._drift[entry["choice"]]:
-		if case["fact"] == entry.get("part", ""):
-			return case
-		if case["fact"] == narration.ANY_PART:
-			any = case
-	return any

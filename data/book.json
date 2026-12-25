@@ -72,22 +72,11 @@
       "{trait} spread through their kind.",
       "Among them, {trait} took hold."
     ],
-    "split": [
-      "Then their kind parted, and the {kin} went their own way.",
-      "Then they kept the {followed}, and the {kin} broke away.",
-      "Then one kind became two: they, and the {kin}."
-    ],
     "shed": [
       "Then {trait} faded from their young.",
       "Over many lives, they lost {trait}.",
       "{trait} grew rare, and then was gone.",
       "Their kind let {trait} go."
-    ],
-    "drift": [
-      "The land had no use for {trait}, and it faded.",
-      "Over many lives, the land wore {trait} away.",
-      "Where they lived, nothing asked for {trait}, and it was lost.",
-      "The land let {trait} go."
     ]
   },
   "unlocks_grouped": [
@@ -275,12 +264,6 @@
     "One of them stopped feeding and looked at the sky. For the first time, it wondered what it was. Their story went on.",
     "After that, they did not only live. They wondered why. Their story was not over.",
     "The land had not changed, but they had. Something in them was awake, and their story went on."
-  ],
-  "kin_lived_on": [
-    "The {kin} lived on in the {land}.",
-    "In the {land}, the {kin} went on.",
-    "Their kin, the {kin}, still held the {land}.",
-    "The {kin} were still there, in the {land}."
   ],
   "closing_by_end": {
     "rival_took_land": [

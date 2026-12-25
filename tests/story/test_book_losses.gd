@@ -5,10 +5,9 @@ const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 
 
-## Seed 5 lost Mist Dome to drift five times, and data/book.json has four drift lines, so
-## the book told "Where they lived, nothing asked for Mist Dome, and it was lost." twice.
-## Since issue #574 a trait that fades and returns is not news: the book tells its first
-## gain and its last loss, each once.
+## Seed 5 lost Mist Dome five times, and data/book.json had four lines for the loss, so
+## the book told the same loss twice. Since issue #574 a trait that fades and returns is
+## not news: the book tells its first gain and its last loss, each once.
 func test_a_trait_that_fades_and_returns_is_told_gained_once_and_lost_once() -> void:
 	var game := GameState.new_game(42, true)
 	var record: Array[Dictionary] = game.narration.record
@@ -17,9 +16,9 @@ func test_a_trait_that_fades_and_returns_is_told_gained_once_and_lost_once() -> 
 		var turn: int = game.turn + 10 * loss
 		var gain := {"kind": Narration.RECORD_CHOICE, "turn": turn, "choice": "unlock"}
 		gain["slots"] = slots
-		var drift := {"kind": Narration.RECORD_CHOICE, "turn": turn + 5, "choice": "drift"}
-		drift["slots"] = slots
-		record.append_array([gain, drift])
+		var shed := {"kind": Narration.RECORD_CHOICE, "turn": turn + 5, "choice": "shed"}
+		shed["slots"] = slots
+		record.append_array([gain, shed])
 	var told: Array[String] = []
 	for sentence: Dictionary in Book.sentences(game):
 		var text: String = sentence["text"]

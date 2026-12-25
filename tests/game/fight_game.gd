@@ -27,8 +27,7 @@ const KIND := "test_kind"
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	var plain := GameState.new_game(3, true)
-	# Without drift, so the traits that decide the fights stay.
-	var game := FitTraits.without_drift(FitTraits.level_lands(plain))
+	var game := FitTraits.level_lands(plain)
 	var fits := FitTraits.full()
 	fits["stats"][GUARD] = fits["stats"][FitTraits.CARRIER]
 	fits.merge({"id": "fits", "name": "Fits", "kind": KIND, "tier": 1})

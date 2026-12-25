@@ -693,8 +693,7 @@ func _show_details() -> void:
 
 
 ## Evolves the trait and plays the creature moment over the screen. The tree shows the new
-## branch when the moment closes. A step that splits the species goes back to the map
-## after that, where the split's card waits.
+## branch when the moment closes.
 func _on_unlock_pressed() -> void:
 	var id: String = _selected["id"]
 	var before: Variant = EvolutionMoment.before_of(_game, _creature_biome())
@@ -719,9 +718,6 @@ func _on_spark_pressed() -> void:
 
 
 func _after_evolving() -> void:
-	if _game.split.waits():
-		_on_back_pressed()
-		return
 	_biomes = _game.three.held_biomes(_game)
 	_show_all()
 
