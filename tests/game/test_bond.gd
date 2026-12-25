@@ -95,6 +95,7 @@ func test_the_growth_score_includes_the_bond() -> void:
 	stats["cunning"] = game.FIT_REFERENCE - 1 - TraitStats.BASE
 	game.tree.append({"id": "almost", "name": "Almost", "tier": 1, "requires": {}, "stats": stats})
 	game.unlocked = ["almost"] as Array[String]
+	FightGame.changed(game)
 	assert_true(Niche.is_neighbour(game, LONERS), "still neighbours")
 	assert_eq(game.fit(SPECIES_REGION), game.FIT_MAX - 1)
 	_bond(game, LONERS)

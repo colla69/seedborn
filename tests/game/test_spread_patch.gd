@@ -53,9 +53,7 @@ func test_the_best_fitting_extras_come_first() -> void:
 	var target := PatchGame.target()
 	var free := PatchGame.empty_ones()
 	free.sort()
-	game.region_map.regions[free[0]]["biome"] = "test_poor"
-	game.opened_by["test_poor"] = ["trait_0"]
-	game.land_weights["test_poor"] = {PatchGame.FitTraits.CARRIER: 0}
+	PatchGame.reshape(game, free[0], {PatchGame.FitTraits.CARRIER: 0})
 	assert_true(game.fit(free[0]) < game.fit(free[1]), "the lower id fits worse")
 	var patch := SpreadPatch.patch(game, target, 600)
 	assert_eq(patch, [target, free[1], free[0]] as Array[int])

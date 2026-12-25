@@ -2,13 +2,16 @@
 ## the Testlings, in RIVAL_REGION with 1,000. On level lands "fits" fits every region fully,
 ## and its Toughness, as high as its Cunning, makes its attack and defence scores equal.
 ## "never" takes half of the fit and all of the Toughness away, so the side with "never"
-## fits worse and loses every fight with a side without it. Every biome is open to "fits".
+## fits worse and loses every fight with a side without it. The game plays on the three
+## trees, and every region is of the species' home biome, so the species reaches and lives
+## everywhere. A test that changes game.unlocked or game.tree calls changed() after it.
 ##
 ##   var game := FightGame.make(["fits", "never"], ["fits"])  # the species would lose
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 ## Neighbours on every map: region 1 is next to region 0 in the same row.
 const SPECIES_REGION := 0
@@ -23,8 +26,7 @@ const KIND := "test_kind"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
+	var plain := GameState.new_game(3, true)
 	# Without drift, so the traits that decide the fights stay.
 	var game := FitTraits.without_drift(FitTraits.level_lands(plain))
 	var fits := FitTraits.full()
@@ -39,6 +41,7 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	game.evolution_points = 10
 	for biome: String in game.opened_by:
 		game.opened_by[biome] = ["fits"]
+	OpenMap.home_everywhere(game)
 	game.populations = {SPECIES_REGION: 2000}
 	# No planet event, so none hits the two regions and stops a fight.
 	game.events = []
@@ -53,7 +56,14 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 		]
 		as Array[Dictionary]
 	)
+	changed(game)
 	return game
+
+
+## The three trees keep the species' stats until a change of their own; a test that gives
+## the species a trait by hand must clear them.
+static func changed(game: RefCounted) -> void:
+	game.three._changed()
 
 
 ## Closes every region but SPECIES_REGION and RIVAL_REGION to both kinds, so a rival's

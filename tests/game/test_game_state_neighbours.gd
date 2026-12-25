@@ -96,6 +96,7 @@ func test_a_neighbour_opens_no_meeting_until_it_becomes_a_competitor() -> void:
 	assert_eq(game.contact.pending, GameState.NO_RIVAL)
 	assert_true(game.contact.answers.is_empty(), "no answer is stored for a neighbour")
 	game.unlocked.append(APART)
+	FightGame.changed(game)
 	game.contact.open(game)
 	assert_eq(game.contact.pending, 0, "the competitor's choice opens as a first meeting")
 
@@ -109,6 +110,7 @@ func test_a_shared_region_becomes_a_fight_once_a_trait_makes_them_competitors() 
 	game.populations = {RIVAL_REGION: 2000}
 	game.rivals[0]["populations"] = {RIVAL_REGION: 1000}
 	game.unlocked.append(APART)
+	FightGame.changed(game)
 	var rival_wins := FightRule.rival_wins(game, 0, RIVAL_REGION)
 	RivalTurn.play(game, 0)
 	assert_eq(game.contact.fights.size(), 1)
@@ -131,6 +133,7 @@ func test_a_competitor_wins_a_shared_region_from_a_weaker_species() -> void:
 	game.populations = {RIVAL_REGION: 2000}
 	game.rivals[0]["populations"] = {RIVAL_REGION: 1000}
 	game.unlocked.append(APART)
+	FightGame.changed(game)
 	assert_true(FightRule.rival_wins(game, 0, RIVAL_REGION), "the setup gives the rival the win")
 	RivalTurn.play(game, 0)
 	assert_true(not game.populations.has(RIVAL_REGION))
@@ -155,4 +158,5 @@ static func _game(species: Array[String], rival: Array[String]) -> RefCounted:
 	var apart := {"id": APART, "name": "Apart", "tier": 1, "requires": {}}
 	apart["stats"] = {"stealth": 300, "senses": 300, "speed": 300}
 	game.tree.append(apart)
+	FightGame.changed(game)
 	return game
