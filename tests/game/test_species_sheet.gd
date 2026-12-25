@@ -15,6 +15,10 @@ const CreatureView := preload("res://src/ui/creature_view.gd")
 const SpeciesSheetScript := preload("res://src/game/species_sheet.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
+const Bond := preload("res://src/game/bond.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+## The most steps a test takes to find one that changes what it looks for.
+const STEPS := 10
 ## The words a stat's line must hold, one of them, for each situation where it weighs most.
 const SITUATION_WORDS := {
 	"growth": ["grow"],
@@ -61,29 +65,25 @@ func test_the_title_is_the_species_name() -> void:
 	screen.free()
 
 
-func test_the_values_match_the_species_stats_after_unlocking_a_trait() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+func test_the_values_match_the_group_stats_after_a_step() -> void:
+	var game := GameState.new_game(42, true)
 	var screen := _open(game)
-	var before: Dictionary = TraitStats.of(game.species_traits())
-	game.evolution_points = 1000
-	var unlocked := ""
-	for entry: Dictionary in game.tree:
-		if not entry.get(TraitStats.FIELD, {}).is_empty() and game.can_unlock(entry["id"]) == "":
-			unlocked = entry["id"]
+	var before: Dictionary = Bond.group_stats(game, game.start_region)
+	var stepped := ""
+	for i: int in STEPS:
+		stepped = _take_a_step(game)
+		if Bond.group_stats(game, game.start_region) != before:
 			break
-	assert_true(not unlocked.is_empty(), "a trait with stat changes can be unlocked")
-	assert_true(game.unlock(unlocked), "unlocked")
-	var after: Dictionary = TraitStats.of(game.species_traits())
-	assert_true(after != before, "the trait changed a stat")
+	assert_true(not stepped.is_empty(), "a step of a tree can be taken")
+	var after: Dictionary = Bond.group_stats(game, game.start_region)
+	assert_true(after != before, "the step changed a stat")
 	screen.get_node("%TopBar").stats_pressed.emit()
 	assert_eq(screen.get_node("SpeciesSheet").shown_values(), after)
 	screen.free()
 
 
-func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_step() -> void:
+	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
 	screen.get_node("%TopBar").stats_pressed.emit()
@@ -99,59 +99,58 @@ func test_the_sheet_opens_with_the_description_and_its_lifespan_after_a_trait() 
 		sheet.description_text()
 	)
 	var row: Node = sheet.find_child("About", true, false)
-	assert_eq(row.get_index(), 1, "the description comes right under the picture")
+	var picture: Node = sheet.find_child("Creature", true, false)
+	assert_eq(
+		row.get_index(), picture.get_index() + 1, "the description comes right under the picture"
+	)
 	assert_eq((row.find_child("Line", true, false) as Label).text, sheet.LIFESPAN_LINE)
-	var longer := ""
-	for entry: Dictionary in game.tree:
-		var stats: Dictionary = entry.get(TraitStats.FIELD, {})
-		if not game.unlocked.has(entry["id"]) and stats.get("toughness", 0) > 0:
-			longer = entry["id"]
+	for i: int in STEPS:
+		if Lifespan.of_species(game) > before:
 			break
-	assert_true(not longer.is_empty(), "a trait raises toughness")
-	game.unlocked.append(longer)
+		_take_a_step(game)
 	sheet.close()
 	screen.get_node("%TopBar").stats_pressed.emit()
 	var after := Lifespan.of_species(game)
-	assert_true(after > before, "%d after %d" % [after, before])
+	assert_true(after > before, "a step raised the lifespan: %d after %d" % [after, before])
 	var lifespan := "live about %s years." % GameState.grouped(Lifespan.rounded(after))
 	assert_true(sheet.description_text().contains(lifespan), sheet.description_text())
 	screen.free()
 
 
-func test_the_picture_of_the_creature_comes_first() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+func test_the_picture_of_the_creature_comes_right_under_the_tabs() -> void:
+	var game := GameState.new_game(42, true)
 	var screen := _open(game)
-	screen.get_node("%TopBar").stats_pressed.emit()
-	var list: Node = screen.get_node("SpeciesSheet").find_child("StatList", true, false)
-	var picture: Control = list.get_child(0)
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	_open_with_fake_drawer(screen)
+	var list: Node = sheet.find_child("StatList", true, false)
+	assert_eq(list.get_child(0).name, &"GroupTabs", "the tabs of the groups come first")
+	var picture: Control = list.get_child(1)
 	assert_eq(picture.name, &"Creature")
 	assert_eq(picture.get_script(), CreatureView)
 	assert_eq(picture.mouse_filter, Control.MOUSE_FILTER_PASS, "a tap opens it, a drag scrolls")
-	assert_eq(picture.get_child_count(), picture.layers().size(), "nothing but the creature")
-	assert_eq(_shapes(picture), _shapes_of(game), "the form of the species")
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	assert_true(picture.layers().is_empty(), "nothing but the creature")
+	var biome := GroupCreature.shown_biome(game)
+	assert_eq(_drawn, [GroupCreature.of(game, biome)] as Array[Dictionary], "the group's creature")
 	screen.free()
 
 
-func test_after_an_evolution_the_sheet_shows_the_new_form() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
+func test_after_a_step_the_sheet_shows_the_new_creature() -> void:
+	var game := GameState.new_game(42, true)
 	var screen := _open(game)
 	var sheet: Control = screen.get_node("SpeciesSheet")
-	screen.get_node("%TopBar").stats_pressed.emit()
-	var before := _shapes(sheet.find_child("Creature", true, false))
-	game.evolution_points = 1000
-	var unlocked := ""
-	for entry: Dictionary in game.tree:
-		if not CreatureForm.LEFT_OUT.has(entry["id"]) and game.can_unlock(entry["id"]) == "":
-			unlocked = entry["id"]
-			break
-	assert_true(game.unlock(unlocked), "unlocked %s" % unlocked)
+	_open_with_fake_drawer(screen)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var biome := GroupCreature.shown_biome(game)
+	var before := GroupCreature.of(game, biome)
+	var stepped := _take_a_step(game)
+	assert_true(not stepped.is_empty(), "a step of a tree can be taken")
 	sheet.close()
 	screen.get_node("%TopBar").stats_pressed.emit()
-	var after := _shapes(sheet.find_child("Creature", true, false))
-	assert_true(after != before, "the trait changed the picture")
-	assert_eq(after, _shapes_of(game))
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var after := GroupCreature.of(game, biome)
+	assert_true(after != before, "the step changed the creature")
+	assert_eq(_drawn[-1], after, "the sheet draws the new creature")
 	screen.free()
 
 
@@ -341,6 +340,28 @@ func _give_an_answer(game: RefCounted, biome: String) -> String:
 				break
 	assert_true(false, "no free answer in %s" % biome)
 	return ""
+
+
+## Takes the first step of a tree that the species can take now, with the points it
+## needs, and returns its id, or "" when there is none.
+func _take_a_step(game: RefCounted) -> String:
+	game.evolution_points = 10000
+	for offer: Dictionary in game.three.open_now(game):
+		if offer["biome"] == "" and offer["id"] != TraitCatalog.SPARK_ID:
+			if game.unlock(offer["id"], offer["biome"]):
+				return offer["id"]
+	return ""
+
+
+## Opens the Species sheet of screen with _fake_draw as the drawer of its creature: the
+## view exists only once the sheet has opened, so it opens, closes and opens again.
+func _open_with_fake_drawer(screen: Control) -> void:
+	var sheet: Control = screen.get_node("SpeciesSheet")
+	screen.get_node("%TopBar").stats_pressed.emit()
+	(sheet.find_child("Creature", true, false) as CreatureView).drawer = _fake_draw
+	sheet.close()
+	_drawn.clear()
+	screen.get_node("%TopBar").stats_pressed.emit()
 
 
 func _fake_draw(_parent: Node, creature: Dictionary, side: int) -> Texture2D:

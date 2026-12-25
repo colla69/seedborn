@@ -139,22 +139,22 @@ func test_flee_cannot_be_picked_when_every_neighbor_is_hit() -> void:
 	assert_true(game.pending_choice != GameState.NO_CHOICE, "the choice still waits")
 
 
-## The choice seed opens its choice on turn 1, when only the start region is open.
+## An event over the start region of a BoxedIn seed, on turn 1: every neighbour is land of
+## another biome, which the species does not reach without a step of a tree.
 func test_flee_cannot_go_into_a_closed_region() -> void:
-	# The home biome is open from the start, so the seed is one whose open land lies under
-	# the event or nowhere next to it.
-	var game: RefCounted = null
-	for candidate: int in BoxedIn.SEARCH_SEEDS:
-		# Old tree: goes with its code
-		game = GameState.new_game(candidate, true, false)
-		if game.pending_choice != GameState.NO_CHOICE and not game.can_flee():
-			break
-		game = null
-	assert_true(game != null, "no seed opens a choice with nowhere open to flee")
-	if game == null:
-		return
+	var game: RefCounted = GameState.new_game(BoxedIn.seeds(1)[0], true)
+	game.events = [
+		{
+			"event_id": "solar_flare",
+			"start_turn": game.turn + 1,
+			"end_turn": game.turn + 2,
+			"regions": [game.start_region],
+		}
+	]
+	game.pending_choice = 0
+	assert_true(not game.can_flee(), "no neighbour is open")
 	assert_true(not game.flee())
-	assert_true(OpenMap.all_open(game).can_flee(), "with the map open, it can flee")
+	assert_true(OpenMap.home_everywhere(game).can_flee(), "with the map open, it can flee")
 
 
 func test_an_event_over_the_whole_planet_leaves_nowhere_to_flee() -> void:
