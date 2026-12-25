@@ -26,8 +26,8 @@ const STEP_LABEL := "three_trees_rival_step:%d:%d"
 const MOST_START_TREES := 2
 
 
-## On the three trees, gives each rival its trees: the seed of life of the old tree in
-## place of its old traits, a deal of paths of its own, step 1 in one or two trees, and its
+## Gives each rival its traits, only the seed of life, and its trees: a deal of paths of
+## its own, step 1 in one or two trees, and its
 ## first group at home.
 static func begin(game: RefCounted) -> void:
 	var dials: Dictionary = game.planet.to_dict()

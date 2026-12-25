@@ -4,16 +4,15 @@ const SpeciesName := preload("res://src/world/species_name.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
-const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 ## Each seed makes a 2,560-hex map, so the seeds are few.
 const SEEDS := 20
-## The rivals' names before the species had a name: naming it must not change them.
+## The rivals' names since they stopped drawing old traits (#633): naming the species must
+## not change them.
 const PINNED_RIVAL_NAMES := {
-	1: ["Ossatal", "Nygrim", "Threnkari"],
-	2: ["Velvex", "Ilumora", "Ossaess"],
+	1: ["Ossatal", "Threnpax", "Nygrim"],
+	2: ["Velvex", "Threnkari", "Ilumora"],
 	3: ["Maukari"],
 }
 
@@ -55,15 +54,8 @@ func test_a_new_game_names_the_species() -> void:
 func _rival_names(seed_value: int) -> Array[String]:
 	var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 	var map := RegionMap.generate(seed_value, planet)
-	var opened_by := {}
-	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		opened_by[biome["id"]] = biome["opened_by"]
 	var rivals := RivalGenerator.generate(
-		seed_value,
-		SkillTree.build(seed_value, planet, map),
-		map,
-		RegionMap.start_region(seed_value, planet, map),
-		opened_by
+		seed_value, map, RegionMap.start_region(seed_value, planet, map)
 	)
 	var names: Array[String] = []
 	for rival: Dictionary in rivals:
