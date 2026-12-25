@@ -115,9 +115,8 @@ func test_an_open_hint_page_is_filled_again_only_for_a_change() -> void:
 
 
 func _big_game() -> GameState:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(SEED, true, false)
-	var game: GameState = OpenMap.all_open(plain)
+	var plain := GameState.new_game(SEED, true)
+	var game: GameState = OpenMap.home_everywhere(plain)
 	for region: Dictionary in game.region_map.regions:
 		if game.populations.size() >= HELD:
 			break

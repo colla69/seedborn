@@ -3,6 +3,8 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
+const PatchGame := preload("res://tests/game/patch_game.gd")
 const NO_REGION: int = GameState.NO_REGION
 
 
@@ -67,9 +69,7 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 func test_flee_sends_what_does_not_fit_the_best_refuge_on_to_the_next() -> void:
 	var game := _game_with_quake_on_region_0(4, 4)
 	_give_species(game, FitTraits.at(50))
-	game.region_map.regions[1]["biome"] = "rich_test_land"
-	game.land_weights["rich_test_land"] = {FitTraits.CARRIER: 2}
-	game.opened_by["rich_test_land"] = game.unlocked.duplicate()
+	PatchGame.reshape(game, 1, {FitTraits.CARRIER: 2})
 	assert_true(game.fit(1) > game.fit(6), "region 1 is the best refuge")
 	game.populations = {0: 6000, 1: 8000}
 	game.pending_choice = 0
@@ -154,8 +154,7 @@ func test_same_seed_stays_equal_over_sixty_turns() -> void:
 ## A game whose species fits every level land fully, with gravity 2 in regions 0 and 1 and
 ## a single quake on region 0 from start_turn to end_turn, on a map with every region open.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
+	var plain := GameState.new_game(3, true)
 	var game := FitTraits.level_lands(plain)
 	_give_species(game, FitTraits.full())
 	game.starting_count = 1
@@ -168,7 +167,7 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	game.events = [
 		{"event_id": "quake", "start_turn": start_turn, "end_turn": end_turn, "regions": [0]}
 	]
-	return OpenMap.all_open(game)
+	return OpenMap.home_everywhere(OpenMap.all_open(game))
 
 
 ## Makes fixture, a trait of FitTraits, the species' only trait.
@@ -178,3 +177,4 @@ func _give_species(game: RefCounted, fixture: Dictionary) -> void:
 	entry["tier"] = 1
 	game.tree = [entry]
 	game.unlocked = ["fixture"] as Array[String]
+	FightGame.changed(game)

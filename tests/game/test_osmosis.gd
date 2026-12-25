@@ -7,6 +7,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 
 const FULL := GameState.MAX_POPULATION
@@ -117,8 +118,7 @@ func test_a_skip_lets_a_rival_claim_a_free_region_open_to_it_and_not_the_species
 ## A game on a claim turn with one fitting trait, every biome open, no rivals, events or
 ## predators, so each test sets only what it looks at.
 func _game() -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(3, true, false)
+	var game := GameState.new_game(3, true)
 	game.tree = [FitTraits.full().merged({"id": "trait_0", "tier": 1})]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
@@ -131,7 +131,7 @@ func _game() -> RefCounted:
 	game.predators = {}
 	game.pending_choice = GameState.NO_CHOICE
 	game.turn = CLAIM_TURN
-	return FitTraits.without_drift(game)
+	return FitTraits.without_drift(OpenMap.home_everywhere(game))
 
 
 ## The region with the most neighbours, the lowest id on a tie, not the start region.
