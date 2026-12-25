@@ -1,11 +1,10 @@
-## A game on the three trees, behind the Debug switch "Three trees": its start, its groups,
-## the harm of the dangers, the Hunters, the switch, and 60 turns of a simple player.
+## A game on the three trees: its start, its groups, the harm of the dangers, the Hunters,
+## the Debug screen without a switch, and 60 turns of a simple player.
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const ClockSettings := preload("res://src/game/clock_settings.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
@@ -129,48 +128,28 @@ func test_hunters_come_after_three_skips_of_eating_and_need_a_skip_off_to_come_a
 	assert_eq(seen, [false, false, true, true, false, false, false, true])
 
 
-func test_the_switch_is_saved_and_a_running_game_keeps_its_kind() -> void:
+## Debug has no switch any more: even a settings file that once saved it off starts the
+## next new game on the three trees, and a running game is kept.
+func test_debug_has_no_switch_and_every_new_game_plays_the_three_trees() -> void:
 	DirAccess.remove_absolute(SETTINGS_PATH)
-	assert_true(ClockSettings.three_trees(SETTINGS_PATH), "on by default")
+	var file := ConfigFile.new()
+	file.set_value("debug", "three_trees", false)
+	file.set_value("clock", "three_trees", false)
+	file.save(SETTINGS_PATH)
 	var debug := _debug()
-	var toggle: CheckButton = debug.find_child("ThreeTreesToggle", true, false)
-	assert_true(toggle.button_pressed, "the toggle starts on")
-	toggle.button_pressed = false
-	assert_true(not ClockSettings.three_trees(SETTINGS_PATH), "off is saved")
+	assert_true(debug.find_child("ThreeTreesToggle", true, false) == null, "no switch")
+	assert_true(debug.find_child("ThreeTreesList", true, false) == null, "no testing list")
 	var map := _back(debug)
-	var old_game: RefCounted = map.get("_game")
-	assert_true(old_game.three == null, "the next new game plays the old tree")
+	var new_game: RefCounted = map.get("_game")
+	assert_true(new_game.three != null, "the new game plays the three trees")
 	map.free()
-	var game := GameState.new_game(42, true, true)
+	var game := GameState.new_game(42, true)
 	var again := _debug()
 	again.keep_game(game)
 	map = _back(again)
-	assert_true(map.get("_game") == game and game.three != null, "the running game keeps it")
+	assert_true(map.get("_game") == game, "the running game is kept")
 	map.free()
 	DirAccess.remove_absolute(SETTINGS_PATH)
-
-
-func test_a_value_saved_under_the_old_key_is_ignored() -> void:
-	DirAccess.remove_absolute(SETTINGS_PATH)
-	var file := ConfigFile.new()
-	file.set_value("clock", "three_trees", false)
-	file.save(SETTINGS_PATH)
-	assert_true(ClockSettings.three_trees(SETTINGS_PATH), "the old key does not switch it off")
-	DirAccess.remove_absolute(SETTINGS_PATH)
-
-
-func test_debug_keeps_the_switch_and_has_no_testing_list() -> void:
-	var game := GameState.new_game(42, true, true)
-	var debug: Control = DebugScene.instantiate()
-	debug.clock_settings_path = SETTINGS_PATH
-	debug.start_with(42, true)
-	debug.keep_game(game)
-	(Engine.get_main_loop() as SceneTree).root.add_child(debug)
-	assert_true(debug.find_child("ThreeTreesToggle", true, false) != null, "the switch stays")
-	assert_true(
-		debug.find_child("ThreeTreesList", true, false) == null, "the tree screen took over"
-	)
-	debug.free()
 
 
 ## Plays the turns as ScriptedPlay does, keeping each mutation and taking the cheapest

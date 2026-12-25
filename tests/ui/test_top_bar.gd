@@ -7,7 +7,7 @@ extends "res://tests/test_case.gd"
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const TOP_BAR_SCENE := "res://src/ui/top_bar.tscn"
 ## The value label → its icon.
@@ -135,7 +135,9 @@ func test_the_species_sheet_opens_over_the_trait_sheet() -> void:
 	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	(screen.get_node("%Canvas").get_node(NodePath(game.tree[0]["id"])) as Button).pressed.emit()
+	screen.show_tab("body")
+	await Phone.lay_out()
+	screen.pill(_open_choice(game, "body")).pressed.emit()
 	screen.get_node("%TopBar").stats_pressed.emit()
 	var species: Control = screen.get_node("SpeciesSheet")
 	var traits: Control = screen.get_node("%Sheet")
@@ -218,6 +220,14 @@ func test_the_menu_opens_beside_its_button() -> void:
 	var bar := (screen.get_node("%ValuesPanel") as Control).get_global_rect()
 	assert_eq(roundi(rect.position.y), roundi(bar.end.y) + FullScreenSheet.GAP, "below the bar")
 	phone.free()
+
+
+## The first step of the tree the species can evolve now, or "" when none is open.
+func _open_choice(game: RefCounted, tree_id: String) -> String:
+	for choice: Dictionary in game.three.growth.choices(tree_id):
+		if choice["open"]:
+			return choice["id"]
+	return ""
 
 
 ## What lies on the screen of a cover, its sheet below the bar, starts below the bar.

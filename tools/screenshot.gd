@@ -33,7 +33,7 @@ const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const SCENES := {
 	"debug": "res://src/main.tscn",
 	"map": "res://src/game/map_screen.tscn",
-	"tree": "res://src/game/tree_screen.tscn",
+	"tree": "res://src/game/three_tree_screen.tscn",
 	"book": "res://src/story/book_screen.tscn",
 	"creature": "res://tools/creature_steps.tscn",
 }

@@ -4,7 +4,6 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 ## TEST_SEED in web-tests/game.mjs.
 const WEB_TEST_SEED := 43
@@ -76,22 +75,6 @@ func test_creature_steps_in_the_query_are_read() -> void:
 	var query := "?test=1&creature_steps=inner_sun,light_weaver&creature_size=96"
 	assert_eq(WebTestHook.creature_steps_in_query(query), ["inner_sun", "light_weaver"])
 	assert_eq(WebTestHook.creature_steps_in_query("?test=1&seed=43"), [])
-
-
-## The browser drag tests play WEB_TEST_SEED. A tree that fits the screen cannot scroll,
-## and those tests then fail, as they did at random while each test played a random seed.
-## The tree shows one tier per page (research/concept.md, 22 Dec 2026), so its canvas is
-## wider than the screen and a sideways swipe must move it.
-func test_the_web_test_seed_has_a_tree_that_scrolls_both_ways() -> void:
-	var game := GameState.new_game(WEB_TEST_SEED, true)
-	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var scroll := Phone.screen_of(phone).find_child("Scroll", true, false) as ScrollContainer
-	var down := scroll.get_v_scroll_bar()
-	var across := scroll.get_h_scroll_bar()
-	assert_true(down.max_value - down.page > 0, "scrolls up and down")
-	assert_true(across.max_value - across.page > 0, "scrolls sideways")
-	phone.free()
 
 
 ## openGame in web-tests/game.mjs expects no event choice over the map at the start. When

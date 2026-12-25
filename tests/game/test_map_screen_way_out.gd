@@ -4,7 +4,6 @@ extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
-const TreeScreen := preload("res://src/game/tree_screen.gd")
 const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -12,7 +11,6 @@ const Phone := preload("res://tests/ui/phone.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const TreeFocus := preload("res://tests/game/tree_focus.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
-const HexBoard := preload("res://src/game/hex_board.gd")
 
 ## Seeds whose home touches only other biomes: the hint shows only while every neighbour
 ## is closed.
@@ -64,33 +62,12 @@ func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
 	_tap(map, game.start_region)
 	var named: Dictionary = TurnHint.way_out(game, game.start_region)
 	map.get_node("%WayOutHint").pressed.emit()
-	await phone.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+	await phone.get_tree().create_timer(ThreeTreeScreen.SLIDE_SECONDS + 0.1).timeout
 	var tree: Control = map.shown_screen()
 	assert_true(tree is ThreeTreeScreen, "the tree screen opened")
 	var found := ThreeTrees.trait_by_id(named["id"])
 	assert_eq(tree.tab(), found["tree"], "on the tree of the named trait")
 	assert_true(tree.pill(named["id"]) != null, "its step shows")
-	phone.free()
-
-
-# Old tree: goes with its code
-func test_tapping_the_remedy_of_a_region_in_trouble_opens_the_tree_on_it() -> void:
-	var game := DangerGame.make()
-	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var map := Phone.screen_of(phone)
-	var dot: Control = map.get_node("%HintDot")
-	assert_true(dot.visible, "the hint dot shows the danger")
-	assert_eq(dot.get_theme_stylebox("panel").bg_color, HexBoard.SHRINK_COLOR)
-	_tap(map, 0)
-	var hint: Button = map.get_node("%WayOutHint")
-	assert_true(hint.visible, "the region info names the remedy")
-	assert_true(hint.text.begins_with("Evolve Shield: about "), hint.text)
-	hint.pressed.emit()
-	await phone.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
-	var tree: Control = map.shown_screen()
-	assert_true(tree is TreeScreen, "the tree screen opened")
-	assert_eq((tree.get_node("%Title") as Label).text, "Shield")
 	phone.free()
 
 

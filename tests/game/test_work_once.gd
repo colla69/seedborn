@@ -3,7 +3,6 @@
 extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const Instinct := preload("res://src/game/instinct.gd")
@@ -115,55 +114,6 @@ func test_an_open_hint_page_is_filled_again_only_for_a_change() -> void:
 	screen.free()
 
 
-func test_the_tree_fills_its_cards_again_only_for_a_change() -> void:
-	var game := _big_game()
-	game.evolution_points = 0
-	var screen := _open_tree(game)
-	var fills: int = screen.card_fills
-	for _time: int in 3:
-		screen.show_changes(0.0)
-	assert_eq(screen.card_fills, fills, "nothing changed")
-	game.evolution_points = 1000
-	screen.show_changes(0.0)
-	assert_eq(screen.card_fills, fills + 1, "every tier can be paid now")
-	screen.free()
-
-
-## A trait can need a biome the species lives in, and no trait opens while a split waits.
-func test_new_land_and_a_waiting_split_fill_the_cards_again() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(SEED, true, false)
-	var home: String = game.region_map.regions[game.start_region]["biome"]
-	var screen := _open_tree(game)
-	var fills: int = screen.card_fills
-	for region: Dictionary in game.region_map.regions:
-		if region["biome"] != home:
-			game.populations[region["id"]] = GameState.MAX_POPULATION
-			break
-	screen.show_changes(0.0)
-	assert_eq(screen.card_fills, fills + 1, "the species lives in a new biome")
-	game.split.pending = {"trait": game.unlocked[0]}
-	screen.show_changes(0.0)
-	assert_eq(screen.card_fills, fills + 2, "a split waits")
-	screen.free()
-
-
-## What TreeFacts leaves out would stay old on an open tree.
-func test_a_tree_left_open_shows_what_a_fresh_one_shows() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(SEED, true, false)
-	var screen := _open_tree(game)
-	for turn: int in 25:
-		if turn % 5 == 0:
-			_unlock_one(game)
-		game.end_turn()
-		screen.show_changes(0.0)
-		var fresh := _open_tree(game)
-		assert_eq(_cards(screen), _cards(fresh), "turn %d" % game.turn)
-		fresh.free()
-	screen.free()
-
-
 func _big_game() -> GameState:
 	# Old tree: goes with its code
 	var plain := GameState.new_game(SEED, true, false)
@@ -177,29 +127,5 @@ func _big_game() -> GameState:
 	return game
 
 
-func _unlock_one(game: RefCounted) -> void:
-	for entry: Dictionary in game.tree:
-		if game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
-			game.unlock(entry["id"])
-			return
-
-
 func _open_map(game: RefCounted) -> Control:
 	return WideWindow.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
-
-
-func _open_tree(game: RefCounted) -> Control:
-	return WideWindow.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
-
-
-## Trait id → what its card shows that the game can change.
-func _cards(screen: Control) -> Dictionary:
-	var shown := {}
-	for entry: Dictionary in screen.get("_game").tree:
-		var card: Control = screen.get_node("%Canvas").get_node(NodePath(String(entry["id"])))
-		var marks: Array[bool] = []
-		for mark: String in ["Ground", "Drift", "Strike"]:
-			marks.append((card.get_node(mark) as Control).visible)
-		var color: Color = card.get_theme_color("font_color")
-		shown[entry["id"]] = [card.tie_texts(), marks, card.modulate, color]
-	return shown

@@ -7,13 +7,11 @@ extends "res://tests/test_case.gd"
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const GameReport := preload("res://src/game/game_report.gd")
-const FiveTierTree := preload("res://tests/game/five_tier_tree.gd")
 const Bond := preload("res://src/game/bond.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
-const TreeScreen := preload("res://src/game/tree_screen.gd")
 const ThreeTreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
+const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
 const ThreeTreeGames := preload("res://tests/game/three_tree_screen_games.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
@@ -127,16 +125,16 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"setup": on_game,
 			"after": _press.bind("%IntroButton", 0.0)
 		},
-		{"name": "tree", "scene": TreeScreenScene, "setup": on_game},
+		{"name": "tree", "scene": ThreeTreeScreenScene, "setup": on_game},
 		{
 			"name": "tree sheet",
-			"scene": TreeScreenScene,
+			"scene": ThreeTreeScreenScene,
 			"setup": on_game,
-			"after": _open_sheet.bind(game.tree[0]["id"])
+			"after": _open_three_tree_card
 		},
 		{
 			"name": "tree species",
-			"scene": TreeScreenScene,
+			"scene": ThreeTreeScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%TopBar", FullScreenSheet.FADE_SECONDS)
 		},
@@ -286,7 +284,7 @@ func test_the_debug_screen_with_a_running_game_fits_a_phone() -> void:
 	await _expect_fit(MainScene, setup, "seed 5 with a game")
 
 
-## Debug with a game on the three trees, and its switch "Three trees", fits too.
+## Debug with a game on the three trees fits too.
 func test_the_debug_screen_with_a_three_trees_game_fits_a_phone() -> void:
 	var game := GameState.new_game(5, true, true)
 	game.evolution_points = 10000
@@ -701,33 +699,6 @@ func test_a_tapped_hex_on_the_map_screen_names_its_predators_on_a_phone() -> voi
 	assert_true(shown > 0, "some seed has predators to show")
 
 
-## The tree marks the traits that open closed ground, and their sheet names that ground.
-# Old tree: goes with its code
-func test_the_tree_screen_marks_the_traits_that_open_new_ground_on_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
-		var phone := Phone.open(
-			TreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
-		)
-		await Phone.lay_out()
-		var screen := Phone.screen_of(phone)
-		var canvas: Control = screen.get_node("%Canvas")
-		var marked := 0
-		for entry: Dictionary in game.tree:
-			var label := "seed %d, %s" % [seed_value, entry["id"]]
-			var mark: Control = canvas.get_node(NodePath(entry["id"])).get_node("Ground")
-			var opens: bool = not game.opens_ground(entry["id"]).is_empty()
-			assert_eq(mark.visible, opens, label)
-			if opens and entry["tier"] == 1:
-				marked += 1
-				(canvas.get_node(NodePath(entry["id"])) as Button).pressed.emit()
-				var text: String = screen.get_node("%SheetColumn").all_text()
-				var ground := "Opens %s" % ", ".join(game.opens_ground(entry["id"]))
-				assert_true(text.contains(ground), "%s: %s" % [label, text])
-		assert_true(marked > 0, "seed %d marks no tier 1 trait" % seed_value)
-		phone.free()
-
-
 ## The History panel with the longest story of SEEDS seeds after BOOK_TURNS scripted turns.
 func test_the_history_panel_with_the_longest_story_fits_a_phone() -> void:
 	var longest_seed := -1
@@ -1048,28 +1019,6 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	phone.free()
 
 
-# Old tree: goes with its code
-func test_the_tree_screen_fits_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
-		await _expect_fit(
-			TreeScreenScene,
-			func(screen: Control) -> void: screen.start_with(game),
-			"seed %d" % seed_value
-		)
-
-
-# Old tree: goes with its code
-func test_the_tree_screen_with_five_tiers_and_90_traits_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, false)
-	game.tree = FiveTierTree.make()
-	game.unlocked = [game.tree[0]["id"]] as Array[String]
-	game.starting_count = 1
-	await _expect_fit(
-		TreeScreenScene, func(screen: Control) -> void: screen.start_with(game), "five tiers"
-	)
-
-
 ## The tree screen of the three trees with nothing taken, with every tree at step 5 and a
 ## side branch on each step, and with an offer: on each tab, and with the card open.
 func test_the_three_tree_screen_fits_a_phone() -> void:
@@ -1104,7 +1053,7 @@ func _open_three_tree_card(screen: Control) -> void:
 	var first: Dictionary = screen.tree_model()[0]
 	var look: Dictionary = first["held"] if not first["held"].is_empty() else first["choices"][0]
 	screen.pill(look["id"]).pressed.emit()
-	await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
+	await screen.get_tree().create_timer(ThreeTreeScreen.SLIDE_SECONDS + 0.1).timeout
 	await Phone.lay_out()
 
 
@@ -1127,36 +1076,23 @@ func test_the_globe_of_a_game_fits_a_phone() -> void:
 		phone.free()
 
 
-## The icon stands in the middle of the trait card, above the trait's centred name.
-# Old tree: goes with its code
-func test_the_icon_of_a_trait_card_is_centred() -> void:
-	var game := GameState.new_game(42, true, false)
-	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	var id: String = game.unlocked[0]
-	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
-	await Phone.lay_out()
-	var icon: Control = screen.get_node("%KindIcon")
-	var middle := icon.get_global_rect().get_center().x
-	assert_true(absf(middle - Phone.SIZE.x / 2.0) <= 1.0, "icon at %s" % middle)
-	phone.free()
-
-
 ## The moment after an evolve: the creature, the trait's name and "Tap to continue" lie on
 ## the screen, apart from each other.
-# Old tree: goes with its code
 func test_the_evolution_moment_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, false)
-	game.evolution_points = 100
-	var id := ""
-	for entry: Dictionary in game.tree:
-		if id == "" and game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
-			id = entry["id"]
-	var phone := Phone.open(TreeScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var game := GameState.new_game(42, true)
+	game.evolution_points = 1000
+	var phone := Phone.open(
+		ThreeTreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
+	)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
-	(screen.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
+	screen.show_tab("body")
+	await Phone.lay_out()
+	var id := ""
+	for choice: Dictionary in game.three.growth.choices("body"):
+		if id == "" and choice["open"]:
+			id = choice["id"]
+	screen.pill(id).pressed.emit()
 	screen.get_node("%UnlockButton").pressed.emit()
 	await _assert_moment_fits(screen.get_node("EvolutionMoment"))
 	phone.free()
@@ -1192,45 +1128,6 @@ func _assert_moment_fits(moment: Control) -> void:
 	assert_eq(rects[0].size.x, float(Phone.SIZE.x), "the creature as wide as the screen")
 
 
-# Old tree: goes with its code
-func test_the_tree_screen_with_its_sheet_open_fits_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
-		await _expect_fit(
-			TreeScreenScene,
-			func(screen: Control) -> void: screen.start_with(game),
-			"seed %d" % seed_value,
-			_open_sheet.bind(game.tree[0]["id"])
-		)
-
-
-# Old tree: goes with its code
-func test_the_tree_screen_with_its_longest_trait_text_fits_a_phone() -> void:
-	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
-		await _expect_fit(
-			TreeScreenScene,
-			func(screen: Control) -> void: screen.start_with(game),
-			"seed %d" % seed_value,
-			_open_longest_sheet.bind(game)
-		)
-
-
-## Taps every trait, then the one whose sheet text is the longest, and waits until the
-## sheet has slid up.
-func _open_longest_sheet(screen: Control, game: RefCounted) -> void:
-	var card: Control = screen.get_node("%SheetColumn")
-	var longest := ""
-	var longest_size := -1
-	for entry: Dictionary in game.tree:
-		(screen.get_node("%Canvas").get_node(NodePath(entry["id"])) as Button).pressed.emit()
-		var text: String = card.all_text()
-		if text.length() > longest_size:
-			longest_size = text.length()
-			longest = entry["id"]
-	await _open_sheet(screen, longest)
-
-
 ## A new game played BOOK_TURNS turns by the scripted play.
 func _scripted_game(seed_value: int) -> RefCounted:
 	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
@@ -1239,13 +1136,6 @@ func _scripted_game(seed_value: int) -> RefCounted:
 			break
 		ScriptedPlay.play_turn(game)
 	return game
-
-
-## Taps a trait and waits until the sheet has slid up.
-func _open_sheet(screen: Control, trait_id: String) -> void:
-	(screen.get_node("%Canvas").get_node(NodePath(trait_id)) as Button).pressed.emit()
-	await screen.get_tree().create_timer(TreeScreen.SLIDE_SECONDS + 0.1).timeout
-	await Phone.lay_out()
 
 
 ## A game whose held region 0 has two events announced after the first turn, and a

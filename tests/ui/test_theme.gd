@@ -5,7 +5,7 @@ const THEME_PATH := "res://src/ui/theme.tres"
 const SCREENS: Array[String] = [
 	"res://src/main.tscn",
 	"res://src/game/map_screen.tscn",
-	"res://src/game/tree_screen.tscn",
+	"res://src/game/three_tree_screen.tscn",
 	"res://src/render/globe_preview.tscn",
 ]
 const OWN_SIZE_KEYS: Array[String] = ["default_font_size", "theme_override_font_sizes"]
@@ -23,11 +23,20 @@ func test_the_theme_has_a_default_and_a_small_size() -> void:
 
 func test_every_screen_uses_the_shared_theme() -> void:
 	for path: String in SCREENS:
-		var screen: Control = (load(path) as PackedScene).instantiate()
-		assert_true(screen.theme != null, path)
-		if screen.theme != null:
-			assert_eq(screen.theme.resource_path, THEME_PATH, path)
-		screen.free()
+		var theme := _root_theme(load(path) as PackedScene)
+		assert_true(theme != null, path)
+		if theme != null:
+			assert_eq(theme.resource_path, THEME_PATH, path)
+
+
+## The theme set on the scene's root, read from the scene itself: a screen made and freed
+## before it enters the tree would leak the nodes it adds in _ready.
+func _root_theme(scene: PackedScene) -> Theme:
+	var state := scene.get_state()
+	for index: int in state.get_node_property_count(0):
+		if state.get_node_property_name(0, index) == &"theme":
+			return state.get_node_property_value(0, index) as Theme
+	return null
 
 
 func test_no_scene_sets_a_font_size_of_its_own() -> void:

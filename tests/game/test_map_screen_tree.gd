@@ -4,12 +4,9 @@ extends "res://tests/test_case.gd"
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
-const TreeScreen := preload("res://src/game/tree_screen.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const Phone := preload("res://tests/ui/phone.gd")
-const TideBox := preload("res://src/ui/tide_box.gd")
-const TierTabs := preload("res://src/game/tier_tabs.gd")
 
 
 func test_evolve_opens_the_tree_over_the_map_and_back_closes_it() -> void:
@@ -91,52 +88,6 @@ func test_evolve_opens_the_tree_while_a_choice_waits() -> void:
 	assert_eq((map.get_node("%ChoiceText") as Label).text, text, "with the same choice")
 	assert_true(not map.clock_runs(), "still waiting for the answer")
 	map.free()
-
-
-# Old tree: goes with its code
-func test_the_tree_shows_new_ep_and_what_the_species_can_afford() -> void:
-	var game := GameState.new_game(42, true, false)
-	var map := _open_answered(game)
-	var id := _trait_only_ep_holds_back(game)
-	assert_true(id != "", "seed 42 has a trait only EP holds back")
-	game.evolution_points = 0
-	var tree := _open_tree(map)
-	assert_true(game.node_state(id) != GameState.NodeState.CAN_UNLOCK, "too dear at 0 EP")
-	game.evolution_points = 100
-	map.pass_time(MapClock.step_seconds(map) * 1.5)
-	assert_eq(game.node_state(id), GameState.NodeState.CAN_UNLOCK, "affordable now")
-	var points: Label = tree.get_node("%TopBar/%Points")
-	assert_eq(points.text, "%d EP" % game.evolution_points)
-	var button: Button = tree.get_node("%Canvas").get_node(NodePath(id))
-	var style := button.get_theme_stylebox("normal") as TideBox
-	assert_eq(style.line, TierTabs.DOT_COLOR, "the tree marks it affordable in gold")
-	map.free()
-
-
-# Old tree: goes with its code
-func test_a_trait_evolved_on_the_open_tree_shows_on_the_map_after_back() -> void:
-	var game := GameState.new_game(42, true, false)
-	var map := _open_answered(game)
-	var id := _trait_only_ep_holds_back(game)
-	var tree := _open_tree(map)
-	(tree.get_node("%Canvas").get_node(NodePath(id)) as Button).pressed.emit()
-	tree.get_node("%UnlockButton").pressed.emit()
-	assert_true(game.unlocked.has(id), "evolved")
-	tree.get_node("%BackButton").pressed.emit()
-	var points: Label = map.get_node("%TopBar/%Points")
-	assert_eq(points.text, "%d EP" % game.evolution_points, "the map shows the EP it cost")
-	map.free()
-
-
-## A trait the species can evolve with 100 EP and not with none. Leaves game at 100 EP.
-func _trait_only_ep_holds_back(game: RefCounted) -> String:
-	for entry: Dictionary in game.tree:
-		game.evolution_points = 0
-		var too_dear: bool = game.can_unlock(entry["id"]) != ""
-		game.evolution_points = 100
-		if too_dear and game.can_unlock(entry["id"]) == "":
-			return entry["id"]
-	return ""
 
 
 func _open_tree(map: Control) -> Control:
