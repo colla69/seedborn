@@ -11,6 +11,7 @@ extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const OpenMap := preload("res://tests/game/open_map.gd")
 
 ## Neighbours on every map: region 1 is next to region 0 in the same row.
 const SPECIES_REGION := 0
@@ -40,11 +41,7 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	game.evolution_points = 10
 	for biome: String in game.opened_by:
 		game.opened_by[biome] = ["fits"]
-	# On the three trees the species reaches and lives in its home biome without a step,
-	# so a map of that biome only is open to it everywhere.
-	var home: String = game.region_map.regions[game.start_region]["biome"]
-	for region: Dictionary in game.region_map.regions:
-		region["biome"] = home
+	OpenMap.home_everywhere(game)
 	game.populations = {SPECIES_REGION: 2000}
 	# No planet event, so none hits the two regions and stops a fight.
 	game.events = []
