@@ -147,9 +147,8 @@ func missed(game: RefCounted) -> Array[Dictionary]:
 	var named: Array[Dictionary] = []
 	if skips.is_empty():
 		return named
-	if game.three != null:
-		var last := _last_biomes(game)
-		_add_missed(game, named, func(entry: Dictionary) -> bool: return last.has(entry["biome"]))
+	var last := _last_biomes(game)
+	_add_missed(game, named, func(entry: Dictionary) -> bool: return last.has(entry["biome"]))
 	_add_missed(game, named, func(_entry: Dictionary) -> bool: return true)
 	return named
 
@@ -182,10 +181,8 @@ static func _last_biomes(game: RefCounted) -> Array[String]:
 	return biomes
 
 
-## On the three trees, an answer is held by the group it was found for.
+## An answer is held by the group it was found for.
 static func _holds(game: RefCounted, entry: Dictionary) -> bool:
-	if game.three == null:
-		return game.unlocked.has(entry["id"])
 	return ThreeTreeGame.holds(game.three, entry["id"], entry["biome"])
 
 

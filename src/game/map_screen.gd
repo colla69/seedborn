@@ -217,7 +217,6 @@ func _ready() -> void:
 	_legend = LegendPanel.new(_game.planet)
 	add_child(_legend)
 	_legend.show_rivals(_game.rivals)
-	_legend.show_three_trees(_game.three != null)
 	%LegendButton.pressed.connect(_toggle_cover.bind(_legend))
 	_hints = HintPanel.new()
 	add_child(_hints)
@@ -229,7 +228,6 @@ func _ready() -> void:
 	_hints.map_guide_chosen.connect(_toggle_cover.bind(_legend))
 	_intro = IntroPanel.new(_game.planet)
 	_intro.settings_path = intro_settings_path
-	_intro.three_trees = _game.three != null
 	add_child(_intro)
 	%IntroButton.pressed.connect(_toggle_cover.bind(_intro))
 	%BurgerButton.pressed.connect(_on_burger_pressed)
@@ -653,9 +651,7 @@ func _on_choice_pressed(answer: Callable) -> void:
 func _took(kept: String, biome: String) -> bool:
 	if kept == "":
 		return false
-	if GroupCreature.is_new(_game):
-		return GroupCreature.holds(_game, biome, kept)
-	return _game.unlocked.has(kept)
+	return GroupCreature.holds(_game, biome, kept)
 
 
 func _show_answer() -> void:
@@ -935,7 +931,7 @@ func _show_mutation() -> void:
 		_say(told)
 		if not _game.mutation.waits(_game):
 			parts.append(told[0]["text"])
-	if _game.three != null and not is_same(_game.three.lines.told, _three_lines):
+	if not is_same(_game.three.lines.told, _three_lines):
 		_three_lines = _game.three.lines.told
 		_three_story = _game.story.count
 	# The lines follow only the passage they came with, not the next one.

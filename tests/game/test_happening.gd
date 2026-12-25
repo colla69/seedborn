@@ -8,7 +8,6 @@ const FightGame := preload("res://tests/game/fight_game.gd")
 const PatchGame := preload("res://tests/game/patch_game.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Bond := preload("res://src/game/bond.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const Decline := preload("res://src/game/decline.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
@@ -79,25 +78,6 @@ func test_a_region_the_species_does_not_hold_is_no_why_line() -> void:
 	game.last_deaths = {elsewhere: {GameState.DEATH_RIVALS: 30}}
 	game.last_population_change = -30
 	assert_eq(_ids(game).find("why"), -1, str(_ids(game)))
-
-
-func test_a_trait_to_unlock_now_is_a_do_line_on_that_trait() -> void:
-	# Old tree: goes with its code
-	var game := _game_of_seed_42(false)
-	game.evolution_points = 100
-	var can_unlock: Array[String] = []
-	for entry: Dictionary in game.tree:
-		if game.node_state(entry["id"]) == GameState.NodeState.CAN_UNLOCK:
-			can_unlock.append(entry["id"])
-	assert_true(not can_unlock.is_empty(), "seed 42 has a trait to unlock with 100 EP")
-	var targets: Array = _section(game, "do")["lines"].map(
-		func(line: Dictionary) -> Dictionary: return line["target"]
-	)
-	var traits := targets.filter(func(target: Dictionary) -> bool: return target.has("trait"))
-	assert_true(not traits.is_empty(), str(targets))
-	assert_true(traits.size() <= Happening.MAX_TRAIT_LINES, str(traits))
-	for target: Dictionary in traits:
-		assert_true(can_unlock.has(target["trait"]), str(target))
 
 
 func test_every_why_holds_a_number() -> void:
@@ -254,23 +234,6 @@ func test_a_region_shrinking_without_an_event_reads_too_few_births() -> void:
 	assert_eq(line["why"], "1,200 lost to too few births, and 100 were born.")
 
 
-func test_an_answer_helps_with_traits_that_lift_the_fit() -> void:
-	# Old tree: goes with its code
-	var game := _game_of_seed_42(false)
-	game.evolution_points = 100
-	var region := _held(game)
-	var now: int = game.fit(region)
-	var helps: Array = Happening.answer(game, region)["helps"]
-	var traits := helps.filter(func(line: Dictionary) -> bool: return line["target"].has("trait"))
-	assert_true(not traits.is_empty(), str(helps))
-	assert_true(traits.size() <= Happening.MAX_TRAIT_LINES, str(traits))
-	for line: Dictionary in traits:
-		var trait_id: String = line["target"]["trait"]
-		var with_trait := TraitWorth.fit_with_trait(game, region, trait_id)
-		assert_true(with_trait > now, "%s: %d > %d" % [trait_id, with_trait, now])
-		assert_true(line["why"].contains("%d EP" % game.cost(trait_id)), line["why"])
-
-
 func test_an_answer_helps_with_a_better_neighbour() -> void:
 	var game := _game_of_seed_42()
 	var region := _held(game)
@@ -294,8 +257,8 @@ func test_an_answer_helps_with_a_better_neighbour() -> void:
 
 
 ## Seed 42 with no events and no births or deaths yet, so each test sets what it needs.
-func _game_of_seed_42(three_trees: bool = true) -> RefCounted:
-	var game := GameState.new_game(42, true, three_trees)
+func _game_of_seed_42() -> RefCounted:
+	var game := GameState.new_game(42, true)
 	game.events = []
 	game.pending_choice = -1
 	game.last_births = {}
@@ -393,23 +356,6 @@ func test_an_answer_in_trouble_names_the_traits_that_keep_more_alive() -> void:
 		Happening.answer(game, 0)["helps"][0]["text"],
 		"Save 3 more EP for %s." % DangerGame.SHIELD_NAME
 	)
-
-
-func test_an_answer_out_of_trouble_keeps_the_fit_lines() -> void:
-	# Old tree: goes with its code
-	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true, false)))
-	var fixture := FitTraits.at(30).merged({"id": "fixture", "name": "Fixture", "tier": 1})
-	var shield := FitTraits.full().merged({"id": "shield", "name": "Shield", "tier": 1})
-	game.tree = [fixture, shield]
-	game.unlocked = ["fixture"] as Array[String]
-	game.populations = {0: 1000}
-	game.evolution_points = 12
-	game.rivals = [] as Array[Dictionary]
-	game.pending_choice = GameState.NO_CHOICE
-	game.events = []
-	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary], "it grows")
-	var helps: Array = Happening.answer(game, 0)["helps"]
-	assert_true(helps[0]["why"].begins_with("fit 30% → 100%"), helps[0]["why"])
 
 
 func test_what_can_i_do_names_each_trait_once_the_remedies_first() -> void:

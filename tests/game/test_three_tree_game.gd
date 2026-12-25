@@ -27,17 +27,17 @@ func test_a_simple_player_plays_sixty_turns_on_ten_seeds_the_same_way_twice() ->
 
 
 func test_the_species_starts_with_the_seed_of_life_and_five_points() -> void:
-	var game := GameState.new_game(7, true, true)
+	var game := GameState.new_game(7, true)
 	assert_eq(game.unlocked, ["seed_of_life"])
 	assert_eq(game.evolution_points, ThreeTreeGame.START_POINTS)
 	assert_eq(ThreeTreeGame.START_POINTS, 5)
 	assert_true(game.region_map.is_inner(game.start_region), "life begins on an inner hex")
-	assert_eq(game.start_region, GameState.new_game(7, true, true).start_region, "same seed")
+	assert_eq(game.start_region, GameState.new_game(7, true).start_region, "same seed")
 	assert_true(game.three.groups.has_group(_biome(game, game.start_region)), "home group")
 
 
 func test_the_home_biome_is_drawn_with_its_label() -> void:
-	var game := GameState.new_game(11, false, true)
+	var game := GameState.new_game(11, false)
 	var biomes: Array[String] = []
 	for region: Dictionary in game.region_map.regions:
 		if game.region_map.is_inner(region["id"]) and not biomes.has(region["biome"]):
@@ -49,7 +49,7 @@ func test_the_home_biome_is_drawn_with_its_label() -> void:
 
 
 func test_the_spark_of_mind_is_evolved_only_once() -> void:
-	var game := GameState.new_game(6, true, true)
+	var game := GameState.new_game(6, true)
 	game.unlocked.append(TraitCatalog.SPARK_ID)
 	game.evolution_points = RICH
 	assert_eq(game.can_unlock(TraitCatalog.SPARK_ID), ThreeTreeGame.HAS_SPARK)
@@ -57,13 +57,8 @@ func test_the_spark_of_mind_is_evolved_only_once() -> void:
 		assert_true(offer["id"] != TraitCatalog.SPARK_ID, "not offered again")
 
 
-# Old tree: goes with its code
-func test_the_old_tree_game_has_no_three_trees() -> void:
-	assert_eq(GameState.new_game(7, true, false).three, null)
-
-
 func test_two_groups_with_different_answers_have_different_stats() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var home := _biome(game, game.start_region)
 	var other := _settle_elsewhere(game)
 	var answer := _free_answer(game, home)
@@ -76,7 +71,7 @@ func test_two_groups_with_different_answers_have_different_stats() -> void:
 
 
 func test_an_answer_lowers_the_harm_of_its_own_danger_and_of_no_other() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	var home := _biome(game, game.start_region)
 	var answer := _free_answer(game, home)
 	var before := _harms(game)
@@ -91,7 +86,7 @@ func test_an_answer_lowers_the_harm_of_its_own_danger_and_of_no_other() -> void:
 
 
 func test_the_map_forecast_counts_the_group_and_its_answers_as_the_step_does() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	var home := _biome(game, game.start_region)
 	var clock: RefCounted = GameClock.new(game)
 	var step_seconds: float = GameClock.YEARS_PER_STEP / GameClock.YEARS_PER_SECOND
@@ -118,7 +113,7 @@ func test_the_map_forecast_counts_the_group_and_its_answers_as_the_step_does() -
 
 
 func test_hunters_come_after_three_skips_of_eating_and_need_a_skip_off_to_come_again() -> void:
-	var game := GameState.new_game(9, true, true)
+	var game := GameState.new_game(9, true)
 	var home := _biome(game, game.start_region)
 	var seen: Array[bool] = []
 	for eats: bool in [true, true, true, true, false, true, true, true]:
@@ -155,7 +150,7 @@ func test_debug_has_no_switch_and_every_new_game_plays_the_three_trees() -> void
 ## Plays the turns as ScriptedPlay does, keeping each mutation and taking the cheapest
 ## open trait or answer, and returns what the game ended with.
 func _play(seed_value: int) -> Dictionary:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0, true)
+	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 	var taken: Array[String] = []
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)

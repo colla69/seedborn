@@ -11,7 +11,7 @@ const DANGERS: Array[String] = ["hunters", "storm", "cold", "heat", "famine"]
 
 
 static func fresh() -> RefCounted:
-	return GameState.new_game(SEED, true, true)
+	return GameState.new_game(SEED, true)
 
 
 ## Every tree at step 5, and the home group holding an answer of every danger on every

@@ -142,44 +142,6 @@ func test_no_line_in_the_data_says_turn() -> void:
 	assert_true(found == null, "the data says turn: %s" % (found.get_string() if found else ""))
 
 
-## Issue #138: a closed land next to the species opens a want thread, and it closes when a
-## trait opens the land and the species crosses into it. Seed 5 starts with closed
-## neighbours and stays in its first land for its first stretches. Its rival's choice would
-## silence the want, so the game has no rivals.
-func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(5, true, false)
-	game.rivals = [] as Array[Dictionary]
-	game.events = []
-	game.pending_choice = GameState.NO_CHOICE
-	var wanted := -1
-	for turn: int in 6:
-		for beat: Dictionary in game.last_story:
-			if beat["thread"] == "want" and beat["beat"] == "open":
-				wanted = beat["subject"]
-		if wanted >= 0:
-			break
-		game.end_turn()
-	assert_true(wanted >= 0, "no want opened")
-	if wanted < 0:
-		return
-	assert_true(not game.is_open(wanted), "the want opened on an open land")
-	var biome: String = game.region_map.regions[wanted]["biome"]
-	var opens_it := func(entry: Dictionary) -> bool:
-		return game.tree_index.opens(entry["id"], biome, game.tree, game.opened_by)
-	var opener: Dictionary = game.tree.filter(opens_it)[0]
-	game.evolution_points = 999
-	assert_true(game.unlock(opener["id"]), "could not unlock %s" % opener["id"])
-	game.populations[wanted] = 5
-	var facts: Array[String] = []
-	for turn: int in 3:
-		game.end_turn()
-		for beat: Dictionary in game.last_story:
-			if beat["thread"] == "want" and beat["subject"] == wanted:
-				facts.append("%s:%s" % [beat["beat"], beat["fact"]])
-	assert_true(facts.has("close:region_held"), str(facts))
-
-
 ## A thread marked "single" in the data, such as a thriving region, is open on one subject
 ## at most, or it would crowd the story with one line per region.
 func test_a_single_thread_is_open_on_one_subject_at_most() -> void:

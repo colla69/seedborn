@@ -66,8 +66,7 @@ static func book_of(world_seed: int, mild: bool) -> Array[String]:
 ## Chapter 1 of the book after DYING_TURNS turns of the scripted play, then one more
 ## turn in which the species dies out, so its closing line can be read in context.
 static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
-	# Old tree: goes with its code
-	var game := GameState.new_game(world_seed, mild, false)
+	var game := GameState.new_game(world_seed, mild)
 	for turn: int in DYING_TURNS:
 		ScriptedPlay.play_turn(game)
 	game.tree = [never_trait()]

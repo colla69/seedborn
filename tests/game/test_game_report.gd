@@ -128,16 +128,12 @@ func _big_game() -> RefCounted:
 
 func test_the_report_names_the_kind_of_game() -> void:
 	var three := GameReport.take(GameState.new_game(4, true), _place(10))
-	# Old tree: goes with its code
-	var old := GameReport.take(GameState.new_game(4, true, false), _place(10))
 	assert_eq(three["evolution"], GameReport.THREE_TREES)
-	assert_eq(old["evolution"], GameReport.OLD_TREE)
 	assert_true(GameReport.text(three).contains("- evolution: three trees"))
-	assert_true(GameReport.text(old).contains("- evolution: old tree"))
 
 
 func test_on_the_three_trees_the_report_shows_the_trees_and_each_group() -> void:
-	var game := GameState.new_game(4, true, true)
+	var game := GameState.new_game(4, true)
 	game.evolution_points = 10000
 	var step := ""
 	for offer: Dictionary in game.three.open_now(game):
@@ -152,10 +148,6 @@ func test_on_the_three_trees_the_report_shows_the_trees_and_each_group() -> void
 	var tree_id: String = preload("res://src/evolution/three_trees.gd").trait_by_id(step)["tree"]
 	assert_true(text.contains("- tree %s: %s" % [tree_id, step]), text)
 	assert_true(text.contains("- group %s: answers %s" % [home, answer]), text)
-	# Old tree: goes with its code
-	var old_game := GameState.new_game(4, true, false)
-	var old := GameReport.text(GameReport.take(old_game, _place(10)))
-	assert_true(not old.contains("- tree "), "the old tree has no tree lines")
 
 
 func _place(year: int) -> Dictionary:

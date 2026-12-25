@@ -23,11 +23,9 @@ static func closed_regions(game: RefCounted) -> Array[int]:
 
 
 ## The regions the species can get to but not live in yet, which the board shades lighter
-## than closed ones. None without the three trees.
+## than closed ones.
 static func harsh_regions(game: RefCounted) -> Array[int]:
 	var harsh: Array[int] = []
-	if game.three == null:
-		return harsh
 	for region: Dictionary in game.region_map.regions:
 		if game.is_open(region["id"]) and not game.lives_in(region["id"]):
 			harsh.append(region["id"])

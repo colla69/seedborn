@@ -1,6 +1,6 @@
 ## The three trees of "Evolution: three trees" in research/concept.md: the paths and their
 ## traits, the answers to the dangers, the lands and the dangers, as read from
-## data/three_trees.json. Nothing in the game reads them yet.
+## data/three_trees.json.
 ##
 ##   var paths := ThreeTrees.deal(SeedRng.derive(world_seed, "paths"), planet.to_dict())
 ##   var first: Dictionary = ThreeTrees.trait_at("body", paths["body"][0], 1)

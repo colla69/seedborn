@@ -15,7 +15,6 @@ const SEEDS: Array[int] = [5, 38, 42]
 const TURNS := 100
 
 static var _games: Dictionary = {}
-static var _old_games: Dictionary = {}
 
 
 func test_no_trait_is_told_gained_twice_or_lost_twice() -> void:
@@ -28,24 +27,6 @@ func test_no_trait_is_told_gained_twice_or_lost_twice() -> void:
 			var label := "seed %d: %s" % [seed_value, trait_name]
 			assert_true(gains.size() <= 1, "%s gained %s" % [label, gains])
 			assert_true(losses.size() <= 1, "%s lost %s" % [label, losses])
-
-
-func test_a_trait_told_lost_is_gone_at_the_end_and_was_told_gained_before() -> void:
-	var losses := 0
-	for seed_value: int in SEEDS:
-		var game := _old_game(seed_value)
-		var told := Book.sentences(game)
-		var held := _held_names(game)
-		for trait_name: String in _traits_of(game):
-			var lost := _told_in(told, trait_name, Narration.RECORD_CHOICE)
-			if lost.is_empty():
-				continue
-			losses += 1
-			var label := "seed %d: %s" % [seed_value, trait_name]
-			assert_true(not held.has(trait_name), "%s is held" % label)
-			var gained := _told_in(told, trait_name, Book.TRAITS)
-			assert_true(not gained.is_empty() and gained[0] < lost[0], label)
-	assert_true(losses > 0, "no book told a loss")
 
 
 func test_no_sentence_names_more_than_three_gained_traits() -> void:
@@ -73,7 +54,7 @@ func test_no_paragraph_has_two_plain_trait_sentences() -> void:
 	var found := 0
 	for seed_value: int in SEEDS:
 		var plain := 0
-		for sentence: Dictionary in Book.sentences(_old_game(seed_value)):
+		for sentence: Dictionary in Book.sentences(_game(seed_value)):
 			if sentence["starts"]:
 				plain = 0
 			var text: String = sentence["text"]
@@ -332,20 +313,12 @@ func test_an_event_told_again_names_its_event_once() -> void:
 
 static func _game(seed_value: int) -> RefCounted:
 	if not _games.has(seed_value):
-		_games[seed_value] = _played(seed_value, true)
+		_games[seed_value] = _played(seed_value)
 	return _games[seed_value]
 
 
-## _game() on the old skill tree, for the tests of the trait sentences only it tells.
-static func _old_game(seed_value: int) -> RefCounted:
-	if not _old_games.has(seed_value):
-		# Old tree: goes with its code
-		_old_games[seed_value] = _played(seed_value, false)
-	return _old_games[seed_value]
-
-
-static func _played(seed_value: int, three_trees: bool) -> RefCounted:
-	var game: RefCounted = GameState.new_game(seed_value, true, three_trees)
+static func _played(seed_value: int) -> RefCounted:
+	var game: RefCounted = GameState.new_game(seed_value, true)
 	for turn: int in TURNS:
 		if game.populations.is_empty():
 			break
@@ -361,14 +334,6 @@ static func _traits_of(game: RefCounted) -> Array[String]:
 		if entry["kind"] == Narration.RECORD_CHOICE and not name.is_empty():
 			if not names.has(name):
 				names.append(name)
-	return names
-
-
-static func _held_names(game: RefCounted) -> Array[String]:
-	var names: Array[String] = []
-	for entry: Dictionary in game.tree:
-		if game.unlocked.has(entry["id"]):
-			names.append(entry["name"])
 	return names
 
 

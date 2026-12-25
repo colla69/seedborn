@@ -9,7 +9,6 @@ const Book := preload("res://src/story/book.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
-const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const PlainsGame := preload("res://tests/story/plains_game.gd")
 
@@ -169,24 +168,6 @@ func test_a_want_open_takes_no_time_lead() -> void:
 	assert_true(checked > 0, "no book told a want's open")
 
 
-## The book never claims a reason the game does not support: the land a trait opens is a
-## closed neighbour of a land they hold, of a kind the trait opens.
-func test_an_unlock_reason_names_only_what_the_game_supports() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(5, true, false)
-	var checked := 0
-	for entry: Dictionary in game.tree:
-		var trait_id: String = entry["id"]
-		var why := UnlockReasons.of(game, trait_id)
-		if why.has("opens"):
-			checked += 1
-			assert_true(_opens_a_held_neighbour(game, trait_id, why["opens"]), trait_id)
-		assert_true(not why.has("hunters") or not game.predators.is_empty(), trait_id)
-		if why.has("event"):
-			assert_true(why["event"] >= 0 and why["event"] < game.events.size(), trait_id)
-	assert_true(checked > 0, "no trait of seed 5 opens a land next to home")
-
-
 ## Seed 117 told "To bear the ice age, they grew Bone Shell." though fit ignores events and
 ## event deaths are flat: no trait unlocked while an event comes or strikes has it as reason.
 func test_an_unlock_during_an_event_gets_no_event_reason() -> void:
@@ -325,19 +306,6 @@ static func _fin_tail_record(spread_turn: int) -> Array[Dictionary]:
 			"returning": false,
 		},
 	]
-
-
-static func _opens_a_held_neighbour(game: RefCounted, trait_id: String, land: int) -> bool:
-	for region_id: int in game.populations:
-		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
-			var biome: String = game.region_map.regions[neighbor]["biome"]
-			if (
-				neighbor == land
-				and not game.is_open(neighbor)
-				and game.tree_index.opens(trait_id, biome, game.tree, game.opened_by)
-			):
-				return true
-	return false
 
 
 ## The index of the first told sentence that ends with text, a lead or not, or -1.

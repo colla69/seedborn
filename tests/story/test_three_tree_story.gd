@@ -10,7 +10,7 @@ const SEED := 5
 
 
 func test_a_danger_that_came_is_told_once_with_the_variant_of_its_turn() -> void:
-	var game := GameState.new_game(SEED, true, true)
+	var game := GameState.new_game(SEED, true)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
 	var lines := ThreeTreeStory.new()
 	lines.after_stretch(game, {home: ["cold"]}, {})
@@ -31,7 +31,7 @@ func test_a_danger_that_came_is_told_once_with_the_variant_of_its_turn() -> void
 
 
 func test_taking_answers_tells_a_line_and_the_book_names_steps_and_first_answers() -> void:
-	var game := GameState.new_game(SEED, true, true)
+	var game := GameState.new_game(SEED, true)
 	game.evolution_points = 10000
 	var steps := 0
 	for i: int in 30:
@@ -64,7 +64,7 @@ func test_taking_answers_tells_a_line_and_the_book_names_steps_and_first_answers
 
 
 func test_shedding_a_step_tells_a_line_once() -> void:
-	var game := GameState.new_game(SEED, true, true)
+	var game := GameState.new_game(SEED, true)
 	game.evolution_points = 10000
 	var taken := ""
 	for offer: Dictionary in game.three.open_now(game):

@@ -59,9 +59,7 @@ static func is_neighbour(game: RefCounted, index: int) -> bool:
 
 ## The niche of the species of game, without the bonus of bonds. Read-only.
 static func of_species(game: RefCounted) -> Array[String]:
-	if game.three != null:
-		return game.three.niche(game)
-	return game.sheets.of(game, game.unlocked).niche
+	return game.three.niche(game)
 
 
 ## The niche of the rival at index, without the bonus of its bond. Read-only.

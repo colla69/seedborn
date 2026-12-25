@@ -83,7 +83,7 @@ static func tables(games: Array[Dictionary]) -> String:
 ## "lands" at LANDS_TURN, "steps" as tallest step → first turn, and "spark", the turn
 ## all of the Spark's needs were first met.
 static func play(world_seed: int, player: String, turns: int) -> Dictionary:
-	var game := GameState.new_game(world_seed, true, true)
+	var game := GameState.new_game(world_seed, true)
 	var rng := SeedRng.new(SeedRng.derive(world_seed, LABEL % player))
 	var record := {
 		"player": player,

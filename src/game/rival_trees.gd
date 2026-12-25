@@ -28,10 +28,8 @@ const MOST_START_TREES := 2
 
 ## On the three trees, gives each rival its trees: the seed of life of the old tree in
 ## place of its old traits, a deal of paths of its own, step 1 in one or two trees, and its
-## first group at home. Does nothing in a game of the old tree.
+## first group at home.
 static func begin(game: RefCounted) -> void:
-	if game.three == null:
-		return
 	var dials: Dictionary = game.planet.to_dict()
 	for index: int in game.rivals.size():
 		var rival: Dictionary = game.rivals[index]

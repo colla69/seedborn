@@ -93,9 +93,7 @@ func _init() -> void:
 ## What the moment of game turns from, read before its species takes the trait: the form
 ## of the old tree, or the new creature of the group in biome on the three trees.
 static func before_of(game: RefCounted, biome: String = "") -> Variant:
-	if GroupCreature.is_new(game):
-		return GroupCreature.of(game, _biome_or_shown(game, biome))
-	return CreatureForm.of_game(game)
+	return GroupCreature.of(game, _biome_or_shown(game, biome))
 
 
 ## Adds a moment above everything else on screen and plays it: from before, as before_of()
@@ -105,12 +103,8 @@ static func play_over(
 ) -> Control:
 	var moment := new()
 	screen.add_child(moment)
-	if GroupCreature.is_new(game):
-		var after := GroupCreature.of(game, _biome_or_shown(game, biome))
-		moment.play_creatures(before, after, game.three.name_of(trait_id))
-	else:
-		var entry: Dictionary = game.tree_index.entry(game.tree, trait_id)
-		moment.play(before, CreatureForm.of_game(game), entry["name"])
+	var after := GroupCreature.of(game, _biome_or_shown(game, biome))
+	moment.play_creatures(before, after, game.three.name_of(trait_id))
 	return moment
 
 

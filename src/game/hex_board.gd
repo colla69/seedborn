@@ -176,7 +176,6 @@ const MARKS: Array[Dictionary] = [
 		"title": "Too harsh",
 		"line": "Your species can get here, but needs a trait or an answer to live here.",
 		"swatch": {"tint": HARSH_COLOR},
-		"three_trees": true,
 	},
 	{
 		"id": "Population",
