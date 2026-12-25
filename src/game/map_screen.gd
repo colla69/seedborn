@@ -280,16 +280,16 @@ func pass_time(delta: float) -> void:
 
 
 ## False while the player paused time, a choice waits for an answer (an event, a meeting,
-## a split or the attack confirmation), the first-time intro or the creature over the whole
-## screen is open, or a phone is held sideways on the web. No other panel or page holds it,
-## such as the Species sheet itself, the history, globe or tree;
-## a split, made on the tree, holds it at once. A held clock goes on at its old speed once
-## that ends. Once the species has died out and its skip has ended, the end panel shows and
-## time never runs again. A species that dies at an inner step still lives out its skip.
+## or the attack confirmation), the first-time intro or the creature over the whole screen
+## is open, or a phone is held sideways on the web. No other panel or page holds it, such
+## as the Species sheet itself, the history, globe or tree. A held clock goes on at its old
+## speed once that ends. Once the species has died out and its skip has ended, the end
+## panel shows and time never runs again. A species that dies at an inner step still lives
+## out its skip.
 func clock_runs() -> bool:
 	if _clock.speed == GameClock.SPEED_PAUSED or PhoneUpright.is_sideways() or _end_panel.visible:
 		return false
-	if _choice_waits or _game.split.waits() or %AttackConfirm.visible:
+	if _choice_waits or %AttackConfirm.visible:
 		return false
 	return not _intro.visible and not _species_sheet.shows_full_view()
 
@@ -658,7 +658,6 @@ func _show_answer() -> void:
 	_selected = -1
 	_lifted = -1
 	_target = -1
-	# A split adds kin, who get their row.
 	_legend.show_rivals(_game.rivals)
 	_show_game(true)
 	_show_new_fights()

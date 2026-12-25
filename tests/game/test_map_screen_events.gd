@@ -229,8 +229,7 @@ func test_screen_plays_twenty_turns_on_five_seeds() -> void:
 ## A game whose species fits every level land fully, with gravity 2 in region 0 and a
 ## single quake (gravity +1) on region 0 from start_turn to end_turn.
 func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
-	# Without drift, which would take the one trait away on the tests' small map.
-	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true)))
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	var full := FitTraits.full()
 	full.merge({"id": "full", "name": "Full", "tier": 1})
 	game.tree = [full]

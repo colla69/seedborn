@@ -8,7 +8,6 @@ const Instinct := preload("res://src/game/instinct.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
-const FitTraits := preload("res://tests/game/fit_traits.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 
 const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
@@ -128,7 +127,7 @@ func test_a_rival_that_loses_a_fight_remembers_the_species() -> void:
 
 
 func test_a_neighbour_that_meets_the_species_shares_its_hex() -> void:
-	var game := FightGame.box_in(FitTraits.without_drift(FightGame.make(["fits"], ["fits", APART])))
+	var game := FightGame.box_in(FightGame.make(["fits"], ["fits", APART]))
 	var apart := {"id": APART, "name": "Apart", "tier": 1, "requires": {}}
 	apart["stats"] = {"stealth": 300, "senses": 300, "speed": 300}
 	game.tree.append(apart)

@@ -168,7 +168,7 @@ static func _grows_well_lives_long_hides_badly() -> Dictionary:
 ## A game whose species fits region 0 fully, with predators of KIND there.
 func _game_with_predators(count: int) -> RefCounted:
 	var plain := GameState.new_game(3, true)
-	var game := FitTraits.without_drift(FitTraits.level_lands(plain))
+	var game := FitTraits.level_lands(plain)
 	var entry := FitTraits.full()
 	entry.merge({"id": "trait_0", "name": "Trait", "tier": 1})
 	game.tree = [entry]

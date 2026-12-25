@@ -21,7 +21,6 @@ signal region_tapped(region_id: int)
 
 const RegionMap := preload("res://src/world/region_map.gd")
 const GameState := preload("res://src/game/game_state.gd")
-const Split := preload("res://src/game/split.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const BIOME_TILES := preload("res://src/render/biome_tiles.gdshader")
 const BorderStrip := preload("res://src/render/border_strip.gd")
@@ -853,7 +852,7 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 ## The circles' color of the rival at index of game_rivals: KIN_COLOR for kin, else its
 ## color of RIVAL_COLORS.
 static func rival_color(game_rivals: Array[Dictionary], index: int) -> Color:
-	if Split.is_kin(game_rivals[index]):
+	if game_rivals[index].get("kin", false) == true:
 		return KIN_COLOR
 	return RIVAL_COLORS[index % RIVAL_COLORS.size()]
 
