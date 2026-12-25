@@ -183,10 +183,6 @@ static func evolve_hint(game: RefCounted) -> String:
 	return _evolve_hint(game, {})
 
 
-static func neighbor_hint(game: RefCounted, names: Dictionary) -> String:
-	return _neighbor_hint(game, names)
-
-
 ## The name of the region's land; names comes from biome_names().
 static func region_name(game: RefCounted, region_id: int, names: Dictionary) -> String:
 	return _region_name(game, region_id, names)

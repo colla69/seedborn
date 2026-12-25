@@ -3,15 +3,18 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const Happening := preload("res://src/game/happening.gd")
+const DangerGame := preload("res://tests/game/danger_game.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const THREE_TREE_PATH := "res://src/game/three_tree_screen.tscn"
 
 
-func test_a_tap_on_a_region_line_opens_its_answer_and_back_goes_to_the_list() -> void:
+func test_a_tap_on_a_land_card_opens_its_answer_and_back_goes_to_the_list() -> void:
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
-	var card := _region_card(page)
-	var region: int = card.get_meta("line")["target"]["region"]
+	var card := _land_card(page)
+	var region: int = card.get_meta("land")["region"]
 	_tap(card)
 	assert_true(page.visible, "the page stays open")
 	assert_eq(page.answer_region(), region)
@@ -80,6 +83,31 @@ func test_a_line_on_a_trait_closes_the_page_and_opens_the_tree_on_it() -> void:
 	var tree: Control = screen.shown_screen()
 	assert_true(tree != screen, "the tree opened")
 	assert_eq(tree.tab(), "senses", "on the tree of %s" % trait_id)
+	screen.free()
+
+
+## The help line is a button of its own: it opens the tree on its trait in that land's
+## group, with the trait's card open, and never also the land's answer.
+func test_a_tap_on_the_help_line_opens_the_tree_on_that_land_and_trait() -> void:
+	var game := DangerGame.make()
+	var screen := _open_screen(game)
+	var page := _open_page(screen)
+	var card := _land_card(page)
+	var help: Dictionary = card.get_meta("land")["help"]
+	var trait_id: String = help["target"]["trait"]
+	var button := card.find_child("HelpButton", true, false) as Button
+	assert_eq(button.text, help["text"])
+	assert_true(button.custom_minimum_size.y >= FullScreenSheet.ROW_HEIGHT, "as tall as a row")
+	button.pressed.emit()
+	assert_true(not page.visible, "the page closed")
+	assert_eq(page.answer_region(), -1, "no answer opened")
+	var tree: Control = screen.shown_screen()
+	assert_eq(tree.scene_file_path, THREE_TREE_PATH, "the three trees")
+	assert_eq(tree.group(), card.get_meta("land")["biome"], "on the land's group")
+	assert_eq(tree.tab(), ThreeTrees.trait_by_id(trait_id)["tree"], "on the trait's tree")
+	assert_true(tree.get_node("%Sheet").visible, "the trait's card is open")
+	var name: String = game.three.name_of(trait_id)
+	assert_true(tree.get_node("%SheetColumn").all_text().contains(name), name)
 	screen.free()
 
 
@@ -154,13 +182,12 @@ func _open_page(screen: Control) -> Control:
 	return page
 
 
-## The first card on the list whose line points at a region. Seed 42 has the better
-## neighbour among its lines at the start.
-func _region_card(page: Control) -> Control:
+## The first land card on the list.
+func _land_card(page: Control) -> Control:
 	for card: Node in page.find_child("HintList", true, false).get_children():
-		if card.has_meta("line") and card.get_meta("line")["target"].has("region"):
+		if card.has_meta("land"):
 			return card as Control
-	assert_true(false, "a line on a region: %s" % [page.lines()])
+	assert_true(false, "a land card: %s" % [page.lines()])
 	return null
 
 

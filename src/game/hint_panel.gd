@@ -1,8 +1,9 @@
-## The "What's happening?" page of the map screen: the sections of Happening.sections, each
-## a heading over its lines. A line is a card with the line of its kind, its text and its
-## why. A tap on a line about a region opens its answer, Happening.answer, in the same
-## popup, with ‹ back to the list; a tap on any other line with a target sends
-## line_chosen. At the bottom, a row opens "How it works", the questions of
+## The "What's happening?" page of the map screen, from Happening.page: Right now, a card
+## per land, What's coming? and the way to the Spark of Mind. A line is a card with the line
+## of its kind, its text and its why. A tap on a land card or a line about a region opens
+## its answer, Happening.answer, in the same popup, with ‹ back to the list; a tap on any
+## other line with a target, a land's help line too, sends line_chosen. At the bottom, a
+## row opens "How it works", the questions of
 ## Happening.how_it_works: a tap on one opens its answer under it, and the question without
 ## an answer sends map_guide_chosen. It is a glass popup over the screen, and closes on
 ## Close or a tap beside it.
@@ -29,10 +30,16 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const Happening := preload("res://src/game/happening.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
+const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 const TITLE := "What's happening?"
-const SUBTITLE := "Tap a line to see why"
-const NOTHING := "Nothing needs doing now."
+const SUBTITLE := "Tap a card to see why"
+const NOTHING := Happening.NOTHING
+const NOW_HEADING := "Right now"
+const LANDS_HEADING := "Your lands"
+const COMING_HEADING := "What's coming?"
+const SPARK_HEADING := "The way to the Spark of Mind"
 const BACK := "‹"
 const HELP_HEADING := "What would help"
 const FIT_HEADING := "How well you fit %s"
@@ -115,7 +122,7 @@ func _init() -> void:
 	_how.name = "HowItWorks"
 	_how.add_theme_constant_override("separation", FullScreenSheet.SEPARATION)
 	how_page.add_child(_how)
-	show_sections([] as Array[Dictionary])
+	show_page({})
 	show_list()
 
 
@@ -128,26 +135,34 @@ func show_game(game: RefCounted) -> void:
 
 
 func _fill() -> void:
-	var now := [Happening.sections(_game), Happening.how_it_works(_game)]
+	var now := [Happening.page(_game), Happening.how_it_works(_game)]
 	if now != _filled:
 		fills += 1
 		_filled = now
-		show_sections(now[0])
+		show_page(now[0])
 		show_how_it_works(now[1])
 	if _region >= 0:
 		show_answer(_region)
 
 
-## A heading and the line cards of each section, or NOTHING without lines, and the row that
-## opens How it works.
-func show_sections(sections: Array[Dictionary]) -> void:
+## The page of Happening.page(): Right now, a card per land, What's coming? when anything
+## comes, the way to the Spark of Mind until it is held, and the row that opens How it works.
+func show_page(page: Dictionary) -> void:
 	_clear(_list)
-	if sections.is_empty():
-		_list.add_child(_wrapped_label(NOTHING))
-	for section: Dictionary in sections:
-		_list.add_child(_heading(section["title"]))
-		for line: Dictionary in section["lines"]:
+	if page.has("now"):
+		_list.add_child(_heading(NOW_HEADING))
+		_list.add_child(_card(page["now"]))
+	if not page.get("lands", []).is_empty():
+		_list.add_child(_heading(LANDS_HEADING))
+		for land: Dictionary in page["lands"]:
+			_list.add_child(_land_card(land))
+	if not page.get("coming", []).is_empty():
+		_list.add_child(_heading(COMING_HEADING))
+		for line: Dictionary in page["coming"]:
 			_list.add_child(_card(line))
+	if not page.get("spark", []).is_empty():
+		_list.add_child(_heading(SPARK_HEADING))
+		_list.add_child(_card(_spark_line(page["spark"])))
 	var row := _row("HowItWorksRow", "%s %s" % [HOW_TITLE, ARROW], "")
 	_on_tap(row, show_how_it_works_page)
 	_list.add_child(row)
@@ -238,15 +253,25 @@ func answer_region() -> int:
 	return _region
 
 
-## The text of every line shown now, in order, or NOTHING.
+## The text of every line shown now, in order, the help line of each land card included.
+## The first is the line of Right now, NOTHING when nothing needs doing.
 func lines() -> Array[String]:
 	var texts: Array[String] = []
 	for child: Node in _list.get_children():
 		if child.has_meta("line"):
 			texts.append(child.get_meta("line")["text"])
-		elif child is Label and (child as Label).text == NOTHING:
-			texts.append(NOTHING)
+		elif child.has_meta("land") and not child.get_meta("land")["help"].is_empty():
+			texts.append(child.get_meta("land")["help"]["text"])
 	return texts
+
+
+## The header of every land card shown now, in order.
+func lands() -> Array[String]:
+	var headers: Array[String] = []
+	for child: Node in _list.get_children():
+		if child.has_meta("land"):
+			headers.append(child.get_meta("land")["header"])
+	return headers
 
 
 ## Opens on the list, never on the last answer, however the panel was hidden.
@@ -419,6 +444,71 @@ func _card(line: Dictionary) -> PanelContainer:
 	return card
 
 
+## A card for a land: its header, why it shrinks, its dangers and the line of what would
+## help. A tap on the card opens the answer of its hex with the most life; the help line is
+## a button of its own, so its tap never also opens the answer.
+func _land_card(land: Dictionary) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "Land_%s" % land["biome"]
+	card.set_meta("land", land)
+	card.add_theme_stylebox_override("panel", _card_style(_land_kind(land)))
+	var row := HBoxContainer.new()
+	card.add_child(row)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	var header := _wrapped_label(land["header"])
+	header.name = "Header"
+	words.add_child(header)
+	words.add_child(_why_label(land["why"]))
+	for danger: String in land["dangers"]:
+		words.add_child(_wrapped_label(danger))
+	var help: Dictionary = land["help"]
+	if not help.is_empty():
+		words.add_child(_help_line(help))
+	var arrow := Label.new()
+	arrow.text = ARROW
+	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	arrow.size_flags_vertical = Control.SIZE_FILL
+	row.add_child(arrow)
+	_on_tap(card, show_answer.bind(land["region"]))
+	return card
+
+
+## A shrinking land is urgent, a land with a danger and no answer a warning, the rest good.
+static func _land_kind(land: Dictionary) -> String:
+	if land["trend"] == Happening.SHRINKING:
+		return Happening.URGENT
+	for danger: String in land["dangers"]:
+		if danger.ends_with(Happening.NO_ANSWER):
+			return Happening.WARNING
+	return Happening.GOOD
+
+
+## A button for a help line with a target, else a label: a closed offer has no tap.
+func _help_line(help: Dictionary) -> Control:
+	if help["target"].is_empty():
+		return _why_label(help["text"])
+	var button := _button("HelpButton", help["text"], _on_line_tapped.bind(help))
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.set_meta("line", help)
+	return button
+
+
+## The needs of the Spark of Mind as one line, in the words and marks of the Spark tab.
+static func _spark_line(needs: Array) -> Dictionary:
+	var texts: Array[String] = []
+	for need: Dictionary in needs:
+		texts.append(ThreeTreeScreen.spark_need_text(need))
+	return {
+		"text": "\n".join(texts),
+		"why": "",
+		"kind": Happening.INFO,
+		"target": {"trait": TraitCatalog.SPARK_ID},
+	}
+
+
 ## A rounded card of no kind with the text, and the mark at its right unless it is "". Its
 ## first child is a column, so more can go under the text.
 func _row(row_name: String, text: String, mark: String) -> PanelContainer:
@@ -468,6 +558,7 @@ func _card_style(kind: String) -> StyleBox:
 
 func _why_label(text: String) -> Label:
 	var why := _wrapped_label(text)
+	why.visible = not text.is_empty()
 	why.add_theme_color_override("font_color", WHY_COLOR)
 	why.add_theme_font_size_override("font_size", WHY_FONT_SIZE)
 	return why

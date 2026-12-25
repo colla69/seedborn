@@ -115,6 +115,9 @@ var _branches := Control.new()
 var _spark_box := VBoxContainer.new()
 ## What the Spark tab shows now, so a refresh with no change builds nothing.
 var _spark_key := ""
+## The trait and the group of focus_on(), or "".
+var _focus := ""
+var _focus_biome := ""
 
 @onready var _tree_area: Control = %TreeArea
 @onready var _sheet: Control = %Sheet
@@ -130,8 +133,12 @@ func start_with(game: RefCounted) -> void:
 	_game = game
 
 
-## Call before the screen enters the tree: the screen opens on the tree of the trait.
-func focus_on(trait_id: String) -> void:
+## Call before the screen enters the tree: the screen opens on the tree of the trait, on
+## the group in biome when the species lives there, with the trait's card open while it
+## has a pill.
+func focus_on(trait_id: String, biome := "") -> void:
+	_focus = trait_id
+	_focus_biome = biome
 	var found := ThreeTrees.trait_by_id(trait_id)
 	if trait_id == TraitCatalog.SPARK_ID:
 		_tab = SPARK_TAB
@@ -174,10 +181,12 @@ func _ready() -> void:
 	for tab_button: Button in _tab_buttons():
 		tab_button.pressed.connect(show_tab.bind(String(tab_button.get_meta(&"tab"))))
 	_biomes = _game.three.held_biomes(_game)
-	_biome = _opening_biome()
+	_biome = _focus_biome if _biomes.has(_focus_biome) else _opening_biome()
 	if _tab == "":
 		_tab = _opening_tab()
 	_show_all()
+	if _looks.has(_focus):
+		_on_pill_pressed(_focus)
 
 
 ## The tab shown: a tree id or SPARK_TAB.
@@ -592,14 +601,7 @@ func _fill_spark_box() -> void:
 		_spark_box.add_child(_spark_line(SPARK_HELD_TEXT))
 		return
 	for need: Dictionary in needs:
-		var mark := ThreeTreeCard.MET_MARK if need["met"] else ThreeTreeCard.UNMET_MARK
-		var progress: String = need.get("progress", "")
-		var text := (
-			SPARK_NEED_TEXT % [mark, need["text"]]
-			if progress == ""
-			else SPARK_PROGRESS_TEXT % [mark, need["text"], progress]
-		)
-		_spark_box.add_child(_spark_line(text))
+		_spark_box.add_child(_spark_line(spark_need_text(need)))
 	var evolve := Button.new()
 	evolve.name = "SparkEvolveButton"
 	evolve.text = ThreeTreeCard.EVOLVE_TEXT
@@ -608,6 +610,16 @@ func _fill_spark_box() -> void:
 	evolve.disabled = why_not != ""
 	evolve.pressed.connect(_on_spark_pressed)
 	_spark_box.add_child(evolve)
+
+
+## A need of TreeGrowth.spark_needs() as the Spark tab writes it: its mark, its text and its
+## progress, such as "○ Senses at step 4 · 2 of 4".
+static func spark_need_text(need: Dictionary) -> String:
+	var mark := ThreeTreeCard.MET_MARK if need["met"] else ThreeTreeCard.UNMET_MARK
+	var progress: String = need.get("progress", "")
+	if progress == "":
+		return SPARK_NEED_TEXT % [mark, need["text"]]
+	return SPARK_PROGRESS_TEXT % [mark, need["text"], progress]
 
 
 func _spark_line(text: String) -> Label:

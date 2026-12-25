@@ -261,6 +261,15 @@ static func holds(three: RefCounted, trait_id: String, biome: String) -> bool:
 	return three.groups.held_level(biome, found["danger"], found["tree"]) >= int(found["level"])
 
 
+## The dangers present in the group in biome at the end of the last skip, as end_stretch()
+## found them. Reading them changes nothing, unlike _dangers_now(), which counts up the
+## hunters' streak. Static, as the script is at its limit of public methods.
+static func dangers_in(three: RefCounted, biome: String) -> Array[String]:
+	var found: Array[String] = []
+	found.assign(three._present.get(biome, []))
+	return found
+
+
 ## measure's result with the trait taken in three for the group in biome, for the one
 ## call, without paying for it; then everything is as before. The trait must be an open
 ## step of a tree or an open offer of the group.
