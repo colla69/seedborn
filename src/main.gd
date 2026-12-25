@@ -1,11 +1,8 @@
-## Debug screen: shows the planet a seed produces, the chemistries and traits it allows,
-## so the owner can check seeds by eye.
+## Debug screen: shows the planet a seed produces and the chemistries it allows, so the
+## owner can check seeds by eye.
 extends Control
 
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
-const TraitPicker := preload("res://src/evolution/trait_picker.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
-const RegionMap := preload("res://src/world/region_map.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
 const Planet := preload("res://src/world/planet.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
@@ -174,16 +171,10 @@ func _show_planet() -> void:
 	_dials.add_child(_liquid_row(planet.liquid))
 	_dials.add_child(_row(Planet.GEOLOGY_DIAL, planet.geology))
 	var chemistry := ChemistryPicker.chemistry(_seed, planet)
-	var chemistry_id: String = chemistry["id"]
 	%Chemistry.text = "chemistry: %s — %s" % [chemistry["name"], chemistry["description"]]
 	%PossibleChemistries.text = (
 		"possible chemistries: %s" % _names(ChemistryPicker.possible_chemistries(planet))
 	)
-	var possible := TraitPicker.possible_traits(planet, chemistry_id)
-	var tree := SkillTree.build(_seed, planet, RegionMap.generate(_seed, planet))
-	var starting := TraitPicker.starting_traits(tree)
-	%PossibleTraits.text = "possible: %s" % _names(possible)
-	%StartingTraits.text = "starting: %s" % _names(starting)
 	_show_last_points()
 
 

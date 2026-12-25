@@ -74,7 +74,7 @@ func test_what_leaves_equals_what_arrives_and_dies_on_the_way() -> void:
 	var game := PatchGame.make()
 	var target := PatchGame.target()
 	# Half fit: some of those who go die on the way.
-	game.tree[0] = PatchGame.FitTraits.at(50).merged({"id": "trait_0", "tier": 1})
+	game.trait_entries[0] = PatchGame.FitTraits.at(50).merged({"id": "trait_0", "tier": 1})
 	game.populations[PatchGame.source()] = 2400
 	var before: int = game.populations.values().reduce(func(a: int, b: int) -> int: return a + b)
 	assert_true(game.spread(PatchGame.source(), target), "spread")

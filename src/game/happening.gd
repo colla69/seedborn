@@ -11,13 +11,12 @@ extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
-const TraitWorth := preload("res://src/game/trait_worth.gd")
 const Records := preload("res://src/game/records.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const Bond := preload("res://src/game/bond.gd")
 const Decline := preload("res://src/game/decline.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
@@ -33,7 +32,7 @@ const MAX_TRAIT_LINES := 2
 const ANSWER_STATS := 3
 
 ## The capstone trait of chapter 1 that opens chapter 2, in research/concept.md.
-const WAY_OUT_TRAIT := TraitCatalog.SPARK_NAME
+const WAY_OUT_TRAIT := HeldTraits.SPARK_NAME
 ## The question of How it works whose row opens the Map guide; its answer is empty.
 const MARKS_QUESTION := "What do the marks on the map mean?"
 
@@ -480,8 +479,8 @@ static func _rival_regions_next_to_held(game: RefCounted) -> Dictionary:
 	return found
 
 
-## The better neighbour, then the traits of the danger, then the traits to unlock now that
-## lift the fit most: each trait once, MAX_TRAIT_LINES of them in all.
+## The better neighbour, then the traits of the danger: each trait once, MAX_TRAIT_LINES of
+## them in all.
 static func _do_lines(game: RefCounted, names: Dictionary, danger: Dictionary) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	var neighbor := TurnHint.better_neighbor(game)
@@ -505,53 +504,4 @@ static func _do_lines(game: RefCounted, names: Dictionary, danger: Dictionary) -
 		if named.size() < MAX_TRAIT_LINES:
 			named[remedy["entry"]["id"]] = true
 			lines.append(_remedy_line(game, remedy, GOOD))
-	for gain: Dictionary in _trait_gains(game):
-		if named.size() >= MAX_TRAIT_LINES:
-			break
-		if not named.has(gain["entry"]["id"]):
-			named[gain["entry"]["id"]] = true
-			lines.append(_trait_line(game, gain, names))
 	return lines
-
-
-## Each trait the species can unlock now, as {"entry", "change"}: its biggest fit gain in a
-## held region, or {} without one. The biggest gain first, then tree order.
-static func _trait_gains(game: RefCounted) -> Array[Dictionary]:
-	var gains: Array[Dictionary] = []
-	for entry: Dictionary in game.tree:
-		if game.node_state(entry["id"]) != GameState.NodeState.CAN_UNLOCK:
-			continue
-		var best := {}
-		for change: Dictionary in TraitWorth.fit_changes(game, entry["id"]):
-			if change["with"] > change["now"] and (best.is_empty() or _gain(change) > _gain(best)):
-				best = change
-		gains.append({"entry": entry, "change": best, "order": gains.size()})
-	gains.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			var a_gain := _gain(a["change"])
-			var b_gain := _gain(b["change"])
-			return a_gain > b_gain if a_gain != b_gain else a["order"] < b["order"]
-	)
-	return gains
-
-
-static func _gain(change: Dictionary) -> int:
-	return 0 if change.is_empty() else change["with"] - change["now"]
-
-
-static func _trait_line(game: RefCounted, gain: Dictionary, names: Dictionary) -> Dictionary:
-	var entry: Dictionary = gain["entry"]
-	var change: Dictionary = gain["change"]
-	var price: int = game.cost(entry["id"])
-	var why := "It costs %d EP." % price
-	if not change.is_empty():
-		why = (
-			"It costs %d EP and lifts %s from %d%% to %d%% fit."
-			% [
-				price,
-				TurnHint.region_name(game, change["region_id"], names),
-				change["now"],
-				change["with"]
-			]
-		)
-	return _line("Evolve %s." % entry["name"], why, GOOD, {"trait": entry["id"]})

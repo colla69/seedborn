@@ -10,7 +10,6 @@ func test_a_tap_lifts_a_free_a_rivals_a_closed_and_a_sea_hex() -> void:
 	var game := FightGame.make(["fits"], ["fits"])
 	var free := _free_hex(game)
 	var closed := 5
-	game.opened_by[FightGame.CLOSED] = []
 	game.region_map.regions[closed]["biome"] = FightGame.CLOSED
 	var sea := 6
 	game.region_map.regions[sea]["biome"] = "open_sea"

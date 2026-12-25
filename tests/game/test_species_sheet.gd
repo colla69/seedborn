@@ -15,7 +15,7 @@ const SpeciesSheetScript := preload("res://src/game/species_sheet.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
 const Bond := preload("res://src/game/bond.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 ## The most steps a test takes to find one that changes what it looks for.
 const STEPS := 10
 ## The words a stat's line must hold, one of them, for each situation where it weighs most.
@@ -331,7 +331,7 @@ func _give_an_answer(game: RefCounted, biome: String) -> String:
 func _take_a_step(game: RefCounted) -> String:
 	game.evolution_points = 10000
 	for offer: Dictionary in game.three.open_now(game):
-		if offer["biome"] == "" and offer["id"] != TraitCatalog.SPARK_ID:
+		if offer["biome"] == "" and offer["id"] != HeldTraits.SPARK_ID:
 			if game.unlock(offer["id"], offer["biome"]):
 				return offer["id"]
 	return ""

@@ -32,18 +32,6 @@ func test_the_same_species_fits_two_lands_differently() -> void:
 	assert_true(game.fit(plains) != game.fit(caves), "%d %d" % [game.fit(plains), game.fit(caves)])
 
 
-func test_fit_reference_puts_a_new_species_near_growth_fit_at_home() -> void:
-	var game := GameState.new_game(42, true)
-	var home: int = game.start_region
-	for entry: Dictionary in game.tree:
-		if entry["tier"] != 1:
-			continue
-		game.unlocked.append(entry["id"])
-		var region_fit: int = game.fit(home)
-		game.unlocked.pop_back()
-		assert_true(region_fit >= 40 and region_fit <= 60, "%s: fit %d" % [entry["id"], region_fit])
-
-
 func test_grows_by_names_the_three_heaviest_stats_with_their_values() -> void:
 	var stats := TraitStats.of([])
 	stats["fertility"] = 9

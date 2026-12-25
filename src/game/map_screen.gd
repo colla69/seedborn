@@ -36,6 +36,8 @@ const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
 const StoryFade := preload("res://src/game/story_fade.gd")
 const VOICE_AUTOLOAD := "Voice"
+## The menu's reason for a closed land that no step of the trees gets the species to.
+const CLOSED_NO_WAY := "no way there yet"
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const PointFly := preload("res://src/ui/point_fly.gd")
 const TapGuard := preload("res://src/ui/tap_guard.gd")
@@ -1038,10 +1040,11 @@ func _show_warning_on_fight() -> void:
 			_fight_choice.remove_theme_stylebox_override(state)
 
 
-## Why the species may not enter _target: the first trait of the tree that opens it. Info
-## names them all; the menu has room for one.
+## Why the species may not enter _target: the first step of the trees that gets it there.
+## Info names them all; the menu has room for one.
 func _closed_detail() -> String:
-	return "needs %s" % _game.openers_of(_target)[0]
+	var openers: Array[String] = _game.openers_of(_target)
+	return "needs %s" % openers[0] if not openers.is_empty() else CLOSED_NO_WAY
 
 
 ## A rival's hex next to the selected one, which a Fight spreads into.

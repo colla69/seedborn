@@ -96,12 +96,16 @@ func test_the_rest_adds_up_to_the_whole_score() -> void:
 
 ## Adds a trait with the stat changes to the species.
 func _give_species(game: RefCounted, stats: Dictionary) -> void:
-	game.tree.append({"id": "boost", "name": "Boost", "tier": 1, "requires": {}, "stats": stats})
+	game.trait_entries.append(
+		{"id": "boost", "name": "Boost", "tier": 1, "requires": {}, "stats": stats}
+	)
 	game.unlocked.append("boost")
 	FightGame.changed(game)
 
 
 ## Adds a trait with the stat changes to the rival.
 func _give_rival(game: RefCounted, stats: Dictionary) -> void:
-	game.tree.append({"id": "boost", "name": "Boost", "tier": 1, "requires": {}, "stats": stats})
+	game.trait_entries.append(
+		{"id": "boost", "name": "Boost", "tier": 1, "requires": {}, "stats": stats}
+	)
 	game.rivals[0]["traits"].append("boost")

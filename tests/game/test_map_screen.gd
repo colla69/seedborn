@@ -54,7 +54,7 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	fits.merge({"id": "fits", "name": "Fits", "tier": 1})
 	var quarter := FitTraits.at(25)
 	quarter.merge({"id": "quarter", "name": "Quarter", "tier": 1})
-	game.tree = [fits, quarter]
+	game.trait_entries = [fits, quarter]
 	game.unlocked = ["fits"] as Array[String]
 	FightGame.changed(game)
 	game.populations = {0: 10000}

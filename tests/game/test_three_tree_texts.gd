@@ -11,7 +11,9 @@ const RegionInfo := preload("res://src/game/region_info.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
+## The handwritten traits of the old tree, whose names must not show in these texts.
+const OLD_TRAITS_PATH := "res://data/traits.json"
 const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
@@ -304,11 +306,12 @@ func _sheet_texts(game: RefCounted) -> Array[String]:
 ## The names of the old tree's traits that no trait of the three trees shares.
 func _old_tree_names() -> Array[String]:
 	var three_names := _trait_names()
-	three_names.append(TraitCatalog.SPARK_NAME)
+	three_names.append(HeldTraits.SPARK_NAME)
 	for answer: Dictionary in ThreeTrees.answers():
 		three_names.append(answer["name"])
 	var names: Array[String] = []
-	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
+	var old: Array = JSON.parse_string(FileAccess.get_file_as_string(OLD_TRAITS_PATH))
+	for entry: Dictionary in old:
 		# The seed of life is the root of both.
 		if entry["id"] != ThreeTreeGame.ROOT_ID and not three_names.has(entry["name"]):
 			names.append(entry["name"])

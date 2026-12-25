@@ -38,7 +38,7 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const Story := preload("res://src/evolution/story.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
 ## Picks the lines of data/book.json with the seed.
 const BookLines := preload("res://src/story/book_lines.gd")
@@ -162,7 +162,7 @@ static func _written(game: RefCounted, path: String) -> _Writer:
 		var entry: Dictionary = narration.record[index]
 		if plan["plain"].has(index):
 			var trait_name: String = entry["slots"]["trait"]
-			if trait_name == TraitCatalog.SPARK_NAME:
+			if trait_name == HeldTraits.SPARK_NAME:
 				# The chapter's last step gets a sentence of its own: in a list, "Mist Fronds
 				# and Spark of Mind took shape" (seed 27), it read as one more trait.
 				writer.flush()

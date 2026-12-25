@@ -21,7 +21,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 
 const FIRST_SEED := 1
 const LAST_SEED := 60
@@ -162,7 +162,7 @@ static func _spark_needs_met(game: RefCounted, count: int) -> bool:
 static func _steps(open: Array[Dictionary]) -> Array[Dictionary]:
 	return open.filter(
 		func(offer: Dictionary) -> bool:
-			return offer["biome"] == "" and offer["id"] != TraitCatalog.SPARK_ID
+			return offer["biome"] == "" and offer["id"] != HeldTraits.SPARK_ID
 	)
 
 

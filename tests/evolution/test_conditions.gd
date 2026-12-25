@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 
 const Conditions := preload("res://src/evolution/conditions.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const RequiresCheck := preload("res://src/evolution/requires_check.gd")
 
 const VOLCANIC := {
 	"any_of": [{"temperature": {"min": 3}}, {"geology": {"any": ["sulfur", "silicon"]}}]
@@ -25,17 +25,17 @@ func test_keys_beside_any_of_must_all_be_met() -> void:
 func test_any_of_is_a_valid_requires() -> void:
 	var requires := VOLCANIC.duplicate()
 	requires["light"] = {"min": 1}
-	assert_eq(TraitCatalog.check_requires("test_fin", requires), [] as Array[String])
+	assert_eq(RequiresCheck.check("test_fin", requires), [] as Array[String])
 
 
 func test_bad_entry_inside_any_of_is_an_error() -> void:
 	var requires := {"any_of": [{"temperature": {"min": 3}}, {"geology": {"any": ["gold"]}}]}
 	assert_eq(
-		TraitCatalog.check_requires("test_fin", requires),
+		RequiresCheck.check("test_fin", requires),
 		["test_fin any_of: unknown material gold"] as Array[String]
 	)
 	for bad: Variant in [[], {"temperature": {"min": 3}}, ["hot"]]:
-		var errors := TraitCatalog.check_requires("test_fin", {"any_of": bad})
+		var errors := RequiresCheck.check("test_fin", {"any_of": bad})
 		assert_eq(errors.size(), 1, str(bad))
 
 

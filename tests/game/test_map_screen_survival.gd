@@ -10,7 +10,7 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const TideBox := preload("res://src/ui/tide_box.gd")
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 const Book := preload("res://src/story/book.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const TapGuard := preload("res://src/ui/tap_guard.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
 
@@ -58,7 +58,7 @@ func test_survival_line_shows_the_total_and_the_change_of_the_last_turn() -> voi
 
 func test_survival_line_is_red_after_a_loss_only() -> void:
 	var game := FitTraits.level_lands(OpenMap.home_everywhere(GameState.new_game(42, true)))
-	game.tree = [_fits(), _poor()]
+	game.trait_entries = [_fits(), _poor()]
 	game.unlocked = ["fits"] as Array[String]
 	game.three._changed()
 	game.populations = {0: 5000}
@@ -226,7 +226,7 @@ func test_a_species_that_evolves_the_spark_of_mind_opens_the_book_at_the_end_of_
 	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var root := (Engine.get_main_loop() as SceneTree).root
-	game.unlocked.append(TraitCatalog.SPARK_ID)
+	game.unlocked.append(HeldTraits.SPARK_ID)
 	assert_eq(
 		root.get_child(root.get_child_count() - 1), screen, "the map stays until the turn ends"
 	)
@@ -322,7 +322,7 @@ func test_the_evolve_badge_hides_on_a_step_once_the_ep_are_gone() -> void:
 ## Seed 42 whose species holds one fitting trait, with one tier 1 trait left to unlock.
 func _game_with_a_spare_trait() -> RefCounted:
 	var game := GameState.new_game(42, true)
-	game.tree = [_fits(), {"id": "spare", "name": "Spare", "tier": 1, "requires": {}}]
+	game.trait_entries = [_fits(), {"id": "spare", "name": "Spare", "tier": 1, "requires": {}}]
 	game.unlocked = ["fits"] as Array[String]
 	return game
 
@@ -345,7 +345,7 @@ func _end_turn(screen: Control) -> void:
 ## A species of one on lands it never fits: it dies out on its next turn.
 func _dying_game() -> RefCounted:
 	var game := FitTraits.level_lands(GameState.new_game(42, true))
-	game.tree = [_never()]
+	game.trait_entries = [_never()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {0: 1}
 	return game

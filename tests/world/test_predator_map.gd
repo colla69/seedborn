@@ -5,28 +5,22 @@ const PredatorMap := preload("res://src/world/predator_map.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 const SEEDS := 30
 
 
-func test_every_kind_names_known_biomes_and_traits() -> void:
+func test_every_kind_names_known_biomes() -> void:
 	var biome_ids := {}
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		biome_ids[biome["id"]] = true
-	var trait_ids := {}
-	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
-		trait_ids[entry["id"]] = true
 	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)
 	assert_true(not kinds.is_empty())
 	for kind: Dictionary in kinds:
 		assert_true(not str(kind.get("name", "")).is_empty(), "%s has a name" % kind["id"])
 		assert_true(not kind["biomes"].is_empty(), "%s lives somewhere" % kind["id"])
-		assert_true(not kind["protected_by"].is_empty(), "%s can be resisted" % kind["id"])
 		for biome: String in kind["biomes"]:
 			assert_true(biome_ids.has(biome), "%s: unknown biome %s" % [kind["id"], biome])
-		for trait_id: String in kind["protected_by"]:
-			assert_true(trait_ids.has(trait_id), "%s: unknown trait %s" % [kind["id"], trait_id])
 
 
 func test_predators_live_only_in_their_biomes_and_never_where_life_begins() -> void:
@@ -38,7 +32,7 @@ func test_predators_live_only_in_their_biomes_and_never_where_life_begins() -> v
 	for seed_value: int in SEEDS:
 		var planet := PlanetGenerator.generate(seed_value, false)
 		var map := RegionMap.generate(seed_value, planet)
-		var start := RegionMap.start_region(seed_value, planet, map)
+		var start := ThreeTreeGame.start_region(seed_value, map)
 		var placed := PredatorMap.place(seed_value, map, start, kinds)
 		placed_any = placed_any or not placed.is_empty()
 		assert_true(not placed.has(start), "seed %d: none where life begins" % seed_value)

@@ -5,8 +5,8 @@ extends "res://tests/test_case.gd"
 const SpeciesDescription := preload("res://src/game/species_description.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const Lifespan := preload("res://src/game/lifespan.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
+const TRAITS_PATH := "res://data/traits.json"
 const SEEDS: Array[int] = [1, 7, 42, 1234, 99999]
 const MAX_SENTENCES := 6
 const TRAIT_WORDS := "res://data/trait_words.json"
@@ -46,13 +46,13 @@ func test_with_no_traits_it_holds_a_bare_line_of_each_kind() -> void:
 
 
 func test_a_body_trait_rewrites_only_the_body_sentence() -> void:
-	var game := GameState.new_game(42, true)
+	var game := _game_with_catalog(42)
 	game.unlocked.append(_trait_of_kind(game, "sense", 0))
 	var first := _trait_of_kind(game, "body", 0)
 	game.unlocked.append(first)
 	var before := _sentences(SpeciesDescription.of(game))
 	var body := {}
-	for entry: Dictionary in game.tree:
+	for entry: Dictionary in game.trait_entries:
 		var line := SpeciesDescription.trait_line(entry)
 		if entry["kind"] == "body" and line != SpeciesDescription.trait_line(_entry(game, first)):
 			body = entry
@@ -70,7 +70,7 @@ func test_a_body_trait_rewrites_only_the_body_sentence() -> void:
 
 func test_it_never_has_more_than_six_sentences() -> void:
 	for world_seed: int in SEEDS:
-		var game := GameState.new_game(world_seed, true)
+		var game := _game_with_catalog(world_seed)
 		for kind: String in SpeciesDescription.KINDS:
 			game.unlocked.append(_trait_of_kind(game, kind, 0))
 		game.contact.fights.append({})
@@ -89,7 +89,7 @@ func test_the_closing_line_changes_once_a_rival_has_met_them() -> void:
 
 func test_every_trait_has_a_one_sentence_line() -> void:
 	var lines: Dictionary = SpeciesDescription.words()["trait"]
-	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
+	for entry: Dictionary in _catalog():
 		assert_true(lines.has(entry["id"]), "%s has a line" % entry["id"])
 		assert_eq(_sentences(lines.get(entry["id"], "")).size(), 1, entry["id"])
 
@@ -105,12 +105,6 @@ func test_every_part_of_a_generated_trait_has_a_one_sentence_line() -> void:
 			assert_eq(_sentences(line).size(), 1, part["id"])
 
 
-func test_every_trait_of_a_game_tree_has_a_line() -> void:
-	for world_seed: int in SEEDS:
-		for entry: Dictionary in GameState.new_game(world_seed, true).tree:
-			assert_true(not SpeciesDescription.trait_line(entry).is_empty(), entry["id"])
-
-
 func test_every_world_dial_has_a_word_for_each_level() -> void:
 	var world: Dictionary = SpeciesDescription.words()["world"]
 	for dial: String in SpeciesDescription.Planet.LEVEL_DIALS:
@@ -120,14 +114,27 @@ func test_every_world_dial_has_a_word_for_each_level() -> void:
 ## The id of the index-th trait of the kind in the game's tree that the species lacks.
 func _trait_of_kind(game: RefCounted, kind: String, index: int) -> String:
 	var found: Array[String] = []
-	for entry: Dictionary in game.tree:
+	for entry: Dictionary in game.trait_entries:
 		if entry["kind"] == kind and not game.unlocked.has(entry["id"]):
 			found.append(entry["id"])
 	return found[index]
 
 
+## The entries of data/traits.json.
+func _catalog() -> Array:
+	return JSON.parse_string(FileAccess.get_file_as_string(TRAITS_PATH))
+
+
+## A new game whose entries are those of data/traits.json, so a trait of each kind can be held.
+func _game_with_catalog(world_seed: int) -> RefCounted:
+	var game := GameState.new_game(world_seed, true)
+	game.trait_entries = _catalog()
+	game.three._changed()
+	return game
+
+
 func _entry(game: RefCounted, id: String) -> Dictionary:
-	for entry: Dictionary in game.tree:
+	for entry: Dictionary in game.trait_entries:
 		if entry["id"] == id:
 			return entry
 	return {}

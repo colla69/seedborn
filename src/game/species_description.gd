@@ -97,7 +97,7 @@ static func _kind_lines(game: RefCounted, base: int) -> PackedStringArray:
 
 
 ## The sentence of a trait: its own line for a trait of data/traits.json, or the line of
-## its part with its material for a trait that trait_generator.gd made.
+## its part with its material for a trait made from a part and a material.
 static func trait_line(entry: Dictionary) -> String:
 	if words()["trait"].has(entry["id"]):
 		return words()["trait"][entry["id"]]

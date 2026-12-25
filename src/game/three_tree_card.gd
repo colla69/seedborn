@@ -45,7 +45,7 @@ func show_three(game: RefCounted, look: Dictionary) -> void:
 	_title.text = "Spark of Mind" if role == SPARK else String(found["name"])
 	_clear_body()
 	if role == SPARK:
-		_body.add_child(_note(game.tree_index.entry(game.tree, id).get("description", "")))
+		_body.add_child(_note(game.sheets.entry(game, id).get("description", "")))
 		_body.add_child(_does_row(_does_line(Glyph.LEADS, SPARK_TEXT)))
 		_show_cost(game, id, true)
 		return

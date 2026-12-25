@@ -130,7 +130,7 @@ func test_a_neighbour_that_meets_the_species_shares_its_hex() -> void:
 	var game := FightGame.box_in(FightGame.make(["fits"], ["fits", APART]))
 	var apart := {"id": APART, "name": "Apart", "tier": 1, "requires": {}}
 	apart["stats"] = {"stealth": 300, "senses": 300, "speed": 300}
-	game.tree.append(apart)
+	game.trait_entries.append(apart)
 	game.rivals[0]["populations"][FightGame.RIVAL_REGION] = 6000
 	RivalInstinct.act(game, 0)
 	assert_eq(game.rivals[0]["populations"].get(FightGame.SPECIES_REGION, 0), 3000)

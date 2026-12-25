@@ -175,6 +175,6 @@ func _give_species(game: RefCounted, fixture: Dictionary) -> void:
 	var entry := fixture.duplicate()
 	entry["id"] = "fixture"
 	entry["tier"] = 1
-	game.tree = [entry]
+	game.trait_entries = [entry]
 	game.unlocked = ["fixture"] as Array[String]
 	FightGame.changed(game)

@@ -10,7 +10,7 @@
 extends RefCounted
 
 const Planet := preload("res://src/world/planet.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const RequiresCheck := preload("res://src/evolution/requires_check.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const DEFAULT_PATH := "res://data/biomes.json"
 
@@ -107,7 +107,7 @@ static func check_planet_requires(label: String, requires: Variant) -> Array[Str
 		for option: Variant in requires[Conditions.ANY_OF]:
 			if option is Dictionary and option.has(Conditions.CHEMISTRY_DIAL):
 				found.append("%s any_of: unknown dial %s" % [label, Conditions.CHEMISTRY_DIAL])
-	found.append_array(TraitCatalog.check_requires(label, requires))
+	found.append_array(RequiresCheck.check(label, requires))
 	return found
 
 

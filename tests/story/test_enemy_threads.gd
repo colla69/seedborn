@@ -104,7 +104,9 @@ func test_a_lost_fight_with_a_rival_is_told() -> void:
 	game.unlocked = ["fits", "never"] as Array[String]
 	game.three._changed()
 	# Toughness weighs 3 in defence: the rival's defence outweighs the species' attack.
-	game.tree.append({"id": "shell", "name": "Shell", "tier": 1, "stats": {"toughness": 200}})
+	game.trait_entries.append(
+		{"id": "shell", "name": "Shell", "tier": 1, "stats": {"toughness": 200}}
+	)
 	game.rivals[0]["traits"].append("shell")
 	game.end_turn()
 	assert_true(game.contact.fight(game))
@@ -247,14 +249,12 @@ func test_no_fight_again_line_says_who_attacked() -> void:
 ## better: on level lands "fits" gives full fit and "never" takes it down.
 func _game_meeting_a_rival() -> RefCounted:
 	var game := FitTraits.level_lands(GameState.new_game(3, true))
-	game.tree = [
+	game.trait_entries = [
 		FitTraits.full().merged({"id": "fits", "name": "Fits", "tier": 1}),
 		FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1}),
 	]
 	game.unlocked = ["fits"] as Array[String]
 	game.starting_count = 1
-	for biome: String in game.opened_by:
-		game.opened_by[biome] = ["fits"]
 	game.predators = {}
 	game.populations = {SPECIES_REGION: 20}
 	var rival := {

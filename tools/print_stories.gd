@@ -40,9 +40,6 @@ func _print_all(seeds: Array[int], mild: bool) -> void:
 		print("== seed %d (%s) ==" % [world_seed, "mild" if mild else "wild"])
 		for line in Story.tell(world_seed, mild):
 			print(line)
-		print("-- tree --")
-		for line in Story.tell_tree(world_seed, mild):
-			print(line)
 		print("-- turns --")
 		for line: String in turn_stories(world_seed, mild):
 			print(line)
@@ -69,7 +66,7 @@ static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
 	var game := GameState.new_game(world_seed, mild)
 	for turn: int in DYING_TURNS:
 		ScriptedPlay.play_turn(game)
-	game.tree = [never_trait()]
+	game.trait_entries = [never_trait()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {game.populations.keys()[0]: 1}
 	game.end_turn()

@@ -22,7 +22,7 @@ static func make() -> RefCounted:
 	var entry := FitTraits.full()
 	entry["id"] = "trait_0"
 	entry["tier"] = 1
-	game.tree = [entry]
+	game.trait_entries = [entry]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
@@ -84,4 +84,3 @@ static func reshape(game: RefCounted, id: int, weights: Dictionary) -> void:
 ## Closes the region: its land becomes one no trait opens.
 static func close(game: RefCounted, id: int) -> void:
 	game.region_map.regions[id]["biome"] = CLOSED_BIOME
-	game.opened_by[CLOSED_BIOME] = []

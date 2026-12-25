@@ -15,10 +15,6 @@ func test_new_game_has_ten_in_the_start_region() -> void:
 	assert_eq(game.evolution_points, GameState.START_POINTS)
 
 
-func test_start_points_buy_the_cheapest_tier_one_trait() -> void:
-	assert_eq(GameState.START_POINTS, GameState.TIER_COSTS.values().min())
-
-
 func test_same_seed_stays_equal_over_twenty_turns() -> void:
 	var first := GameState.new_game(7, false)
 	var second := GameState.new_game(7, false)
@@ -179,13 +175,13 @@ func test_same_seed_and_same_moves_give_the_same_game() -> void:
 ## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
 	var game := GameState.new_game(3, true)
-	game.tree = []
+	game.trait_entries = []
 	game.unlocked = [] as Array[String]
 	for index: int in traits.size():
 		var entry: Dictionary = traits[index].duplicate()
 		entry["id"] = "trait_%d" % index
 		entry["tier"] = 1
-		game.tree.append(entry)
+		game.trait_entries.append(entry)
 		game.unlocked.append(entry["id"])
 	game.starting_count = traits.size()
 	game.populations = {0: 1000}

@@ -193,10 +193,8 @@ static func _key_of(game: RefCounted) -> int:
 			game.unlocked,
 			game.populations,
 			game.events,
-			game.tree,
 			game.rivals,
 			game.predators,
-			game.opened_by,
 			game.land_weights,
 			game.three.growth.held(),
 			# All fields of the groups, since gdlint allows that class no more public methods.

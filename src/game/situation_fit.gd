@@ -79,8 +79,8 @@ static func events_weight(
 
 
 ## The percent of a population with the trait ids, whose stats with bonds are stats, that
-## the region's predators eat a turn: count × PREDATOR_EAT_PERCENT, less PROTECTION_PERCENT
-## a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit. With a group, as in
+## the region's predators eat a turn: count × PREDATOR_EAT_PERCENT, ≤ PREDATOR_MAX_SHARE,
+## softened by the predator fit. With a group, as in
 ## birth_cut(), its answers to Hunters scale it by their harm.
 static func eaten(
 	game: RefCounted,
@@ -93,8 +93,6 @@ static func eaten(
 	if not game.predators.has(region_id):
 		return 0
 	var share: int = game.predators[region_id]["count"] * game.PREDATOR_EAT_PERCENT
-	for _guard: int in game.tree_index.protections(ids, game._predator_kind(region_id), game.tree):
-		share = floori(share * (100 - game.PROTECTION_PERCENT) / 100.0)
 	var fit := of(game, _entries(game, ids), stats, StatScore.PREDATOR, region_id)
 	var eats := softened(mini(share, game.PREDATOR_MAX_SHARE), fit)
 	if not group.is_empty():

@@ -16,7 +16,7 @@ const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const Niche := preload("res://src/game/niche.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const ThreeTreeStory := preload("res://src/story/three_tree_story.gd")
 const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 
@@ -127,7 +127,7 @@ static func start_region(world_seed: int, map: RefCounted) -> int:
 func can_unlock(game: RefCounted, trait_id: String, biome: String) -> String:
 	if game.populations.is_empty():
 		return DIED_OUT
-	if trait_id == TraitCatalog.SPARK_ID:
+	if trait_id == HeldTraits.SPARK_ID:
 		return _spark_missing(game)
 	var found := ThreeTrees.trait_by_id(trait_id)
 	var offer := _offer_of(trait_id, biome) if found.has("level") else _choice_of(trait_id)
@@ -144,11 +144,11 @@ func can_unlock(game: RefCounted, trait_id: String, biome: String) -> String:
 ## Whether the trait is one of the three trees, an answer or the Spark of Mind. The old
 ## tree screen still asks about the traits of the old tree.
 static func owns(trait_id: String) -> bool:
-	return trait_id == TraitCatalog.SPARK_ID or not ThreeTrees.trait_by_id(trait_id).is_empty()
+	return trait_id == HeldTraits.SPARK_ID or not ThreeTrees.trait_by_id(trait_id).is_empty()
 
 
 func cost(trait_id: String) -> int:
-	if trait_id == TraitCatalog.SPARK_ID:
+	if trait_id == HeldTraits.SPARK_ID:
 		return TreeGrowth.SPARK_POINTS
 	var found := ThreeTrees.trait_by_id(trait_id)
 	if found.has("level"):
@@ -174,7 +174,7 @@ func unlock(game: RefCounted, trait_id: String, biome: String) -> bool:
 	var why: Dictionary = UnlockReasons.of(game, trait_id, biome) if told else {}
 	if is_answer:
 		_answered[biome] = true
-	if trait_id == TraitCatalog.SPARK_ID:
+	if trait_id == HeldTraits.SPARK_ID:
 		game.unlocked.append(trait_id)
 	else:
 		_grow(trait_id, biome, price)
@@ -248,7 +248,7 @@ func open_now(game: RefCounted) -> Array[Dictionary]:
 	for biome: String in held_biomes(game):
 		for offer: Dictionary in groups.offers(biome):
 			_add_if_open(game, found, offer["trait"], biome)
-	_add_if_open(game, found, TraitCatalog.SPARK_ID, NO_BIOME)
+	_add_if_open(game, found, HeldTraits.SPARK_ID, NO_BIOME)
 	return found
 
 
@@ -550,7 +550,7 @@ func _missing(found: Dictionary, biome: String) -> String:
 
 ## The first need of the Spark of Mind that is not met, or "". Once held, it stays held.
 func _spark_missing(game: RefCounted) -> String:
-	if game.unlocked.has(TraitCatalog.SPARK_ID):
+	if game.unlocked.has(HeldTraits.SPARK_ID):
 		return HAS_SPARK
 	for need: Dictionary in growth.spark_needs(game.evolution_points):
 		if not need["met"]:
@@ -569,7 +569,7 @@ func _changed() -> void:
 
 
 func name_of(trait_id: String) -> String:
-	if trait_id == TraitCatalog.SPARK_ID:
+	if trait_id == HeldTraits.SPARK_ID:
 		return "the Spark of Mind"
 	return ThreeTrees.trait_by_id(trait_id)["name"]
 

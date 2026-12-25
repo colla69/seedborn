@@ -171,8 +171,8 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	var game := OpenMap.home_everywhere(_game_with_quake_on_region_0(2, 3))
 	# A low fit makes region 0 shrink, so the turn has a hint.
-	game.tree[0].merge(FitTraits.at(25), true)
-	game.tree = game.tree.duplicate()
+	game.trait_entries[0].merge(FitTraits.at(25), true)
+	game.trait_entries = game.trait_entries.duplicate()
 	game.three._changed()
 	game.events.append({"event_id": "drought", "start_turn": 1, "end_turn": 1, "regions": [1]})
 	game.events.append({"event_id": "drought", "start_turn": 5, "end_turn": 6, "regions": [1]})
@@ -232,7 +232,7 @@ func _game_with_quake_on_region_0(start_turn: int, end_turn: int) -> RefCounted:
 	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	var full := FitTraits.full()
 	full.merge({"id": "full", "name": "Full", "tier": 1})
-	game.tree = [full]
+	game.trait_entries = [full]
 	game.unlocked = ["full"] as Array[String]
 	OpenMap.all_open(game)
 	game.starting_count = 1

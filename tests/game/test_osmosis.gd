@@ -10,6 +10,8 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 
+## A land no trait reaches.
+const CLOSED_BIOME := "test_closed"
 const FULL := GameState.MAX_POPULATION
 ## A turn on which osmosis claims land, and one on which it does not.
 const CLAIM_TURN := Osmosis.CLAIM_SKIPS * 2
@@ -95,7 +97,7 @@ func test_a_skip_lets_a_rival_claim_a_free_region_open_to_it_and_not_the_species
 	neighbours.erase(game.rivals[0]["home"])
 	var species := neighbours[0]
 	var closed := neighbours[1]
-	game.opened_by[game.region_map.regions[closed]["biome"]] = []
+	game.region_map.regions[closed]["biome"] = CLOSED_BIOME
 	game.start_skip()
 	game.populations = {species: 1000}
 	game.rivals[0]["populations"] = {middle: FULL}
@@ -119,11 +121,9 @@ func test_a_skip_lets_a_rival_claim_a_free_region_open_to_it_and_not_the_species
 ## predators, so each test sets only what it looks at.
 func _game() -> RefCounted:
 	var game := GameState.new_game(3, true)
-	game.tree = [FitTraits.full().merged({"id": "trait_0", "tier": 1})]
+	game.trait_entries = [FitTraits.full().merged({"id": "trait_0", "tier": 1})]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
-	for biome_id: String in game.opened_by:
-		game.opened_by[biome_id] = ["trait_0"]
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
 	game.rivals[0]["traits"] = ["trait_0"] as Array[String]

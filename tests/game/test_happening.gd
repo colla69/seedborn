@@ -53,7 +53,7 @@ func test_a_hungry_region_below_growth_fit_is_a_why_line_with_its_fit() -> void:
 	var game := _game_of_seed_42()
 	var weak := FitTraits.at(25)
 	weak.merge({"id": "weak", "name": "Weak", "tier": 1})
-	game.tree = [weak]
+	game.trait_entries = [weak]
 	game.unlocked = ["weak"] as Array[String]
 	FightGame.changed(game)
 	var region := _held(game)

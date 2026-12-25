@@ -40,7 +40,7 @@ func test_asking_again_for_the_same_traits_builds_no_sheet() -> void:
 func test_another_tree_gives_other_sheets() -> void:
 	var game := _big_game()
 	var first: RefCounted = game.sheets.of(game, game.unlocked)
-	game.tree = game.tree.duplicate(true)
+	game.trait_entries = game.trait_entries.duplicate(true)
 	assert_true(game.sheets.of(game, game.unlocked) != first, "the old tree's sheet")
 
 
