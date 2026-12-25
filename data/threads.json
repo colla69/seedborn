@@ -559,9 +559,6 @@
           {"fact": "predator_warded", "lines": [
             "In the {region}, something in them now kept the {predators} off.",
             "What they had become kept the {predators} of the {region} at bay."
-          ], "follows": [
-            "So the {predators} of the {region} could no longer get at them so easily.",
-            "With that, what they had become kept the {predators} of the {region} at bay."
           ], "spoken": [
             "Something in them now kept the hunters off.",
             "What they had become kept the hunters at bay."
@@ -1474,17 +1471,6 @@
       "With something new, they could reach the next land at last.",
       "Something new spread through them, and the land beside theirs opened.",
       "Born with something new, they could cross into the next land."
-    ]},
-    {"fact": "hunters", "lines": [
-      "The {species} grew {trait}, and the {predators} left them be.",
-      "With {trait}, the {species} were hard prey for the {predators}.",
-      "{trait} spread through the {species}, and the {predators} went hungry.",
-      "Born with {trait}, the {species} slipped from the {predators}."
-    ], "spoken": [
-      "They grew something new, and the hunters left them be.",
-      "With something new, they were hard prey for the hunters.",
-      "Something new spread through them, and the hunters went hungry.",
-      "Born with something new, they slipped from the hunters."
     ]},
     {"fact": "any", "lines": [
       "The {species} grew {trait}, {trait_does}.",

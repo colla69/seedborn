@@ -9,7 +9,7 @@
 extends RefCounted
 
 const Passage := preload("res://src/story/passage.gd")
-const TraitDoes := preload("res://src/story/trait_does.gd")
+const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 ## The threads of the rivals' ties in data/threads.json, each a list of cases by fact. The
 ## book keeps the bond's and the turn to competitors, and leaves out the neighbour's.
@@ -19,7 +19,6 @@ const TIE_THREADS: Array[String] = [NEIGHBOUR_THREAD, TIES_THREAD]
 ## The threads narration.gd loads into its _ties, each a list of cases by fact.
 const LOADED_THREADS: Array[String] = TIE_THREADS
 const OPENS := "opens"
-const HUNTERS := "hunters"
 const ANY := "any"
 
 
@@ -91,16 +90,16 @@ static func _tie_thread(narration: RefCounted, fact: String) -> String:
 	return TIES_THREAD
 
 
-## The beat of a trait evolved: the trait, what it lets them do, and what it answered, a
-## land it opened or hunters it wards off, from UnlockReasons. Its lines take turns, with
-## no draw of the seed, so the lines the rest of the story picks stay as they were. Empty
-## for a trait with nothing to say it does, and for one they no longer have, such as a trait
-## shed in the same turn: its shed is the moment, not the trait it took away.
+## The beat of a step of a tree evolved: the step, what it lets them do, and the land it
+## opened, from UnlockReasons. Its lines take turns, with no draw of the seed, so the lines
+## the rest of the story picks stay as they were. Empty for an answer, which ThreeTreeStory
+## tells with its answer_taken line, for the Spark of Mind, which ends the chapter, and for
+## a step they no longer hold, such as one shed in the same turn: its shed is the moment.
 static func _evolved_beat(
 	narration: RefCounted, game: RefCounted, entry: Dictionary, picked: Array[Dictionary]
 ) -> Dictionary:
-	var does := TraitDoes.of(game, entry["id"])
-	if does.is_empty() or not game.unlocked.has(entry["id"]):
+	var does := ThreeTreeWords.to(entry["id"])
+	if does.is_empty() or not game.three.growth.held().has(entry["id"]):
 		return {}
 	var slots := {"species": game.species_name, "trait": entry["slots"]["trait"]}
 	slots["trait_does"] = does
@@ -109,10 +108,6 @@ static func _evolved_beat(
 	if why.has("opens"):
 		fact = OPENS
 		slots["region"] = why["opens_name"]
-	elif why.has("hunters") and game.predators.has(why["hunters"]):
-		fact = HUNTERS
-		var hunter: String = game.predator_kinds[game.predators[why["hunters"]]["kind"]]["name"]
-		slots["predators"] = "%ss" % hunter.to_lower()
 	var case := _case(narration._evolved, fact)
 	var told: Array = (narration.record + picked).filter(
 		func(beat: Dictionary) -> bool: return beat.get("thread", "") == narration.EVOLVED_THREAD
