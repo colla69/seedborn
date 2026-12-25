@@ -14,6 +14,9 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 ## Real-time slices a skip is cut into: more than its inner steps, so the numbers can be
 ## seen between them.
 const SLICES := 16
+## The most slices a skip may take before the test counts the clock as stopped: well
+## beyond the SLICES it needs.
+const MAX_SLICES := SLICES * 4
 
 
 ## 1,000 years on the map screen: the board's numbers move between the inner steps, not
@@ -33,7 +36,10 @@ func test_the_numbers_move_smoothly_during_a_skip_on_a_phone() -> void:
 	var step := MapClock.step_seconds(screen)
 	var slice: float = step * GameState.SKIP_STEPS / SLICES
 	var seen: Array[Dictionary] = []
-	while game.turn == 1:
+	# A stopped clock must fail the test at "the skip ran", not hang it.
+	var passes := 0
+	while game.turn == 1 and passes < MAX_SLICES:
+		passes += 1
 		var left: float = (
 			step * GameState.SKIP_STEPS
 			- screen.get("_clock").years_into_skip() / (GameClock.YEARS_PER_STEP / step)

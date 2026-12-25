@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const Sparks := preload("res://src/game/sparks.gd")
-const OpenMap := preload("res://tests/game/open_map.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 
 const SIZE := 5000
@@ -76,15 +76,10 @@ func test_a_spark_fades_at_once_when_the_species_leaves() -> void:
 	assert_eq(game.evolution_points, 0)
 
 
+## SetTreesGame whose species has the stats of entry, a trait of FitTraits, with no points,
+## in regions 0 and 1.
 func _game_with_trait(entry: Dictionary) -> RefCounted:
-	# Old tree: goes with its code
-	var game := GameState.new_game(3, true, false)
-	var made_up: Dictionary = entry.duplicate()
-	made_up["id"] = "trait_0"
-	made_up["tier"] = 1
-	game.tree = [made_up]
-	game.unlocked = ["trait_0"] as Array[String]
-	game.starting_count = 1
+	var game := SetTreesGame.with_stats(SetTreesGame.make(), entry["stats"])
 	game.evolution_points = 0
 	game.populations = {0: SIZE, 1: SIZE}
-	return FitTraits.level_lands(OpenMap.all_open(game))
+	return game

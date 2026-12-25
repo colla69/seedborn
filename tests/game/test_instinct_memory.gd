@@ -10,11 +10,9 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
-const FitTraits := preload("res://tests/game/fit_traits.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const FULL := GameState.MAX_POPULATION
-const POOR_FIT := 20
-const RICH := "test_rich"
 
 
 func test_an_event_that_hit_them_and_that_they_lived_through_is_remembered() -> void:
@@ -179,7 +177,7 @@ func test_the_instinct_claims_nothing_near_a_rival_that_beat_them() -> void:
 			func(id: int) -> bool: return _steps(game, id, rival) == 1
 		)
 		for id: int in near:
-			_make_rich(game, id)
+			SetTreesGame.make_rich(game, id)
 		game.populations = {middle: FULL}
 		game.set_mood(mood)
 		var before: Dictionary = game.populations.duplicate()
@@ -251,31 +249,11 @@ func _two_rival_fight() -> RefCounted:
 	return game
 
 
-## As in test_instinct.gd: one trait that fits every land POOR_FIT, every biome open, one
-## rival with no land, no events or predators.
+## As in test_instinct.gd: SetTreesGame on a turn on which the SETTLE mood claims land.
 func _game() -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
-	var game := FitTraits.level_lands(plain)
-	game.tree = [FitTraits.at(POOR_FIT).merged({"id": "trait_0", "tier": 1})]
-	game.unlocked = ["trait_0"] as Array[String]
-	game.starting_count = 1
-	for biome_id: String in game.opened_by:
-		game.opened_by[biome_id] = ["trait_0"]
-	game.rivals = game.rivals.slice(0, 1)
-	game.rivals[0]["populations"] = {}
-	game.rivals[0]["traits"] = ["trait_0"] as Array[String]
-	game.events = []
-	game.predators = {}
-	game.pending_choice = GameState.NO_CHOICE
+	var game := SetTreesGame.make()
 	game.turn = 6
-	return FitTraits.without_drift(game)
-
-
-func _make_rich(game: RefCounted, region_id: int) -> void:
-	game.region_map.regions[region_id]["biome"] = RICH
-	game.opened_by[RICH] = ["trait_0"]
-	game.land_weights[RICH] = {FitTraits.CARRIER: 3}
+	return game
 
 
 func _busy_region(game: RefCounted) -> int:

@@ -4,6 +4,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
 const Remedies := preload("res://src/game/remedies.gd")
@@ -61,8 +62,6 @@ func test_a_shrinking_region_names_its_fit() -> void:
 
 func test_a_trait_to_unlock_now_gives_the_evolve_hint() -> void:
 	var game := _game_on_region_0(FitTraits.full())
-	var spare := {"id": "spare", "name": "Spare", "tier": 1, "requires": {}}
-	game.tree.append(spare)
 	game.evolution_points = 12
 	assert_eq(TurnHint.text(game), "You can evolve: 12 EP. Open Evolve.")
 
@@ -88,7 +87,6 @@ func test_no_hint_when_nothing_needs_doing() -> void:
 func test_all_lists_every_hint_in_check_order() -> void:
 	var game := _game_on_region_0(FitTraits.at(33))
 	game.events = [{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]}]
-	game.tree.append({"id": "spare", "name": "Spare", "tier": 1, "requires": {}})
 	game.evolution_points = 12
 	var hints := TurnHint.all(game)
 	assert_eq(hints.size(), 3, "event, shrink and evolve: %s" % [hints])
@@ -100,25 +98,18 @@ func test_all_lists_every_hint_in_check_order() -> void:
 
 func test_can_evolve_with_enough_ep_for_a_tier_1_trait() -> void:
 	var game := _game_on_region_0(FitTraits.full())
-	game.tree.append({"id": "spare", "name": "Spare", "tier": 1, "requires": {}})
 	game.evolution_points = 12
-	assert_true(TurnHint.can_evolve(game), "12 EP pays for the spare trait")
+	assert_true(TurnHint.can_evolve(game), "12 EP pays for a first step of a tree")
 	game.evolution_points = 0
 	assert_true(not TurnHint.can_evolve(game), "0 EP pays for nothing")
 
 
-## A game on seed 3 on level lands with fixture, a trait of FitTraits, as the species'
-## only trait, in region 0 alone, and no events.
+## SetTreesGame whose species has the stats of fixture, a trait of FitTraits, in region 0
+## alone, with no points, so it can evolve nothing until a test gives it some.
 func _game_on_region_0(fixture: Dictionary) -> RefCounted:
-	# Old tree: goes with its code
-	var game := FitTraits.level_lands(GameState.new_game(3, true, false))
-	var entry := fixture.duplicate()
-	entry.merge({"id": "fixture", "name": "Fixture", "tier": 1})
-	game.tree = [entry]
-	game.unlocked = ["fixture"] as Array[String]
-	game.starting_count = 1
+	var game := SetTreesGame.with_stats(SetTreesGame.make(), fixture["stats"])
 	game.populations = {0: 10}
-	game.events = []
+	game.evolution_points = 0
 	return game
 
 

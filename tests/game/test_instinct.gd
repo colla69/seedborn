@@ -8,14 +8,15 @@ const Instinct := preload("res://src/game/instinct.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 
 const FULL := GameState.MAX_POPULATION
 ## A turn on which the SETTLE mood claims land, and one on which it does not.
 const CLAIM_TURN := Osmosis.CLAIM_SKIPS * 2
 const NO_CLAIM_TURN := CLAIM_TURN + 1
 ## The fit of every land in _game(), and of the rich land of _make_rich().
-const POOR_FIT := 20
-const RICH := "test_rich"
+const POOR_FIT := SetTreesGame.POOR_FIT
+const RICH := SetTreesGame.RICH
 ## New games that play skips with no tap, and the skips each may take to claim in SETTLE.
 const PLAYED_SEEDS: Array[int] = [1, 2, 3]
 const PLAYED_SKIPS := 9
@@ -169,7 +170,7 @@ func test_expand_claims_one_hex_a_skip_as_a_spread_of_half() -> void:
 
 
 func test_more_body_traits_claim_more_hexes_a_skip() -> void:
-	var game := _game()
+	var game := _old_game()
 	_add_traits(game, "body", Instinct.BODY_TRAITS_PER_CLAIM)
 	assert_eq(Instinct.claims_per_skip(game), 2)
 	var middle := _busy_region(game)
@@ -183,7 +184,7 @@ func test_more_body_traits_claim_more_hexes_a_skip() -> void:
 func test_a_sense_trait_reaches_a_good_hex_three_steps_out() -> void:
 	var claimed: Array[bool] = []
 	for senses: int in 2:
-		var game := _game()
+		var game := _old_game()
 		_add_traits(game, "sense", senses)
 		assert_eq(Instinct.sense_reach(game), Instinct.SENSE_REACH_BASE + senses)
 		var middle := _busy_region(game)
@@ -213,7 +214,7 @@ func test_reach_counts_from_held_land_too_small_to_send_a_group() -> void:
 
 
 func test_sense_reach_stops_at_its_most() -> void:
-	var game := _game()
+	var game := _old_game()
 	_add_traits(game, "sense", Instinct.SENSE_REACH_MAX + 2)
 	assert_eq(Instinct.sense_reach(game), Instinct.SENSE_REACH_MAX)
 
@@ -334,8 +335,7 @@ func test_no_claim_into_closed_rival_or_event_land() -> void:
 		neighbours.erase(game.start_region)
 		var closed := neighbours[0]
 		# The home biome is always open, so the closed hex gets a biome of its own.
-		game.region_map.regions[closed]["biome"] = "test_closed"
-		game.opened_by["test_closed"] = []
+		SetTreesGame.close(game, closed, "test_closed")
 		assert_true(not game.is_open(closed), "closed")
 		var rival := neighbours[1]
 		game.rivals[0]["populations"] = {rival: 1000}
@@ -361,12 +361,14 @@ func test_the_same_state_gives_the_same_result() -> void:
 	var results: Array[Dictionary] = []
 	for _run: int in 2:
 		var game := _game()
-		_add_traits(game, "body", Instinct.BODY_TRAITS_PER_CLAIM)
 		var middle := _busy_region(game)
 		game.populations = {middle: FULL}
 		game.set_mood(Instinct.EXPAND)
+		# The three trees give one claim an act, so two acts make an order of claims.
+		Instinct.act(game)
 		Instinct.act(game)
 		results.append(game.populations)
+	assert_true(results[0].size() > 2, "more than one claim: %s" % results[0])
 	assert_eq(results[0], results[1])
 
 
@@ -383,9 +385,16 @@ func test_a_skip_runs_the_instinct_and_a_later_skip_clears_its_claims() -> void:
 	assert_eq(game.last_instinct_claims, [] as Array[int], "a new skip clears the claims")
 
 
-## A game on a claim turn with one trait that fits every land POOR_FIT, every biome open,
-## one rival with no land, no events or predators, so each test sets only what it looks at.
+## SetTreesGame on a claim turn: the species fits every land POOR_FIT.
 func _game() -> RefCounted:
+	var game := SetTreesGame.make()
+	game.turn = CLAIM_TURN
+	return game
+
+
+## _game() on the old tree, for the rule that only it has: sense and body traits, as kinds
+## of tree entries, widen the reach and the claims. The three trees have no such kinds.
+func _old_game() -> RefCounted:
 	# Old tree: goes with its code
 	var plain := GameState.new_game(3, true, false)
 	var game := FitTraits.level_lands(plain)
@@ -394,6 +403,7 @@ func _game() -> RefCounted:
 	game.starting_count = 1
 	for biome_id: String in game.opened_by:
 		game.opened_by[biome_id] = ["trait_0"]
+	game.opened_by[RICH] = ["trait_0"]
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
 	game.rivals[0]["traits"] = ["trait_0"] as Array[String]
@@ -404,7 +414,8 @@ func _game() -> RefCounted:
 	return FitTraits.without_drift(game)
 
 
-## Gives the species count traits of the kind, with no stats, so its fit stays.
+## Gives the species of _old_game() count traits of the kind, with no stats, so its fit
+## stays.
 func _add_traits(game: RefCounted, kind: String, count: int) -> void:
 	for index: int in count:
 		var id := "%s_%d" % [kind, index]
@@ -414,9 +425,11 @@ func _add_traits(game: RefCounted, kind: String, count: int) -> void:
 
 ## Puts the hex in a land of its own where the species fits three times as well.
 func _make_rich(game: RefCounted, region_id: int) -> void:
-	game.region_map.regions[region_id]["biome"] = RICH
-	game.opened_by[RICH] = ["trait_0"]
-	game.land_weights[RICH] = {FitTraits.CARRIER: 3}
+	if game.three == null:
+		game.region_map.regions[region_id]["biome"] = RICH
+		game.land_weights[RICH] = {FitTraits.CARRIER: SetTreesGame.RICH_WEIGHT}
+	else:
+		SetTreesGame.make_rich(game, region_id)
 	assert_true(game.fit(region_id) > POOR_FIT, "rich land fits better")
 
 

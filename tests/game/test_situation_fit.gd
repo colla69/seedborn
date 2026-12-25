@@ -6,8 +6,8 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
 const SpreadPatch := preload("res://src/game/spread_patch.gd")
-const FitTraits := preload("res://tests/game/fit_traits.gd")
-const OpenMap := preload("res://tests/game/open_map.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
+const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -138,33 +138,27 @@ func test_bonds_help_on_the_way() -> void:
 ## BONDS rivals whose highest stat is stat, all bonded with the species, so the species
 ## has +BONDS in it.
 func _bond_many(game: RefCounted, stat: String) -> void:
-	var helper_trait := {"id": "helper", "name": "Helper", "tier": 1, "requires": {}}
-	helper_trait["stats"] = {stat: 100}
-	game.tree.append(helper_trait)
-	var helper := {"name": "Helpers", "traits": ["helper"], "home": 0, "populations": {}}
+	var trees: RefCounted = game.rivals[0][Niche.RIVAL_TREES]
+	var helper_stats := TraitStats.of([{TraitStats.FIELD: {stat: 100}}])
+	var helper: Dictionary = game.rivals[0].duplicate()
+	helper.merge({"name": "Helpers", "home": 0, "populations": {}}, true)
 	game.rivals.clear()
 	for index: int in BONDS:
-		game.rivals.append(helper.duplicate(true))
+		var one: Dictionary = helper.duplicate()
+		one[Niche.RIVAL_TREES] = SetTreesGame.set_trees(trees, helper_stats)
+		one[Niche.RIVAL_TREES].owner = index
+		game.rivals.append(one)
 		game.bond.turns[index] = Bond.BOND_TURNS
-	var own: int = TraitStats.of(game.species_traits())[stat]
+	var own: int = game.three.species_stats(game)[stat]
 	assert_eq(Bond.species_stats(game)[stat], own + BONDS, "the bonds raise %s" % stat)
 
 
-## A game on seed 3 with level lands, no events, predators or rival populations, and one
-## trait that adds changes to the base stats.
+## SetTreesGame, whose species has the base stats with changes added, in region 0 with
+## 6,000.
 func _game_with(changes: Dictionary) -> RefCounted:
-	# Old tree: goes with its code
-	var plain := GameState.new_game(3, true, false)
-	var game := FitTraits.level_lands(plain)
-	game.tree = [{"id": "trait_0", "name": "Trait", "tier": 1, "requires": {}, "stats": changes}]
-	game.unlocked = ["trait_0"] as Array[String]
-	game.starting_count = 1
-	game.events = []
-	game.predators = {}
+	var game := SetTreesGame.with_stats(SetTreesGame.make(), changes)
 	game.populations = {0: 6000}
-	for rival: Dictionary in game.rivals:
-		rival["populations"] = {}
-	return OpenMap.all_open(game)
+	return game
 
 
 ## The species eaten in region 0 on one step of 60, by the rules of end_turn().
