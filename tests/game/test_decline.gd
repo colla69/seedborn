@@ -4,6 +4,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const Decline := preload("res://src/game/decline.gd")
 const Bond := preload("res://src/game/bond.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const ICE := "event:ice_age"
 const FLARE := "event:solar_flare"
@@ -141,15 +143,17 @@ func test_seed_2_dies_out_of_the_ice_age() -> void:
 ## The fall begins at the second skip: the result kept before it counts, the one kept
 ## before the first skip does not.
 func test_missed_names_what_could_be_bought_in_the_fall_once_and_at_most_two() -> void:
-	# Old tree: goes with its code
-	var game := GameState.new_game(42, true, false)
-	game.unlocked.append("bought")
+	var game := GameState.new_game(42, true)
+	var step: Dictionary = game.three.growth.choices(ThreeTrees.trees()[0]["id"])[0]
+	var bought: String = step["id"]
+	game.evolution_points = 100
+	assert_true(game.unlock(bought, ThreeTreeGame.NO_BIOME), "the species takes the step")
 	var decline := Decline.new()
 	for population: int in [1000, 600, 200]:
 		decline.skips.append({"population": population, "regions": 1, "end": 0, "losses": {}})
 	decline.remedies[0] = _found(3, [_remedy("before", 0)])
 	decline.remedies[1] = _found(4, [_remedy("costly", 6), _remedy("first", 0, 2600)])
-	decline.remedies[2] = _found(5, [_remedy("bought", 0), _remedy("first", 0, 900)])
+	decline.remedies[2] = _found(5, [_remedy(bought, 0), _remedy("first", 0, 900)])
 	decline.remedies[3] = _found(6, [_remedy("second", 0), _remedy("third", 0)])
 	var missed := decline.missed(game)
 	var ids: Array[String] = []
@@ -170,7 +174,8 @@ static func _found(region_id: int, remedies: Array[Dictionary]) -> Dictionary:
 
 
 static func _remedy(id: String, short: int, left: int = 2000) -> Dictionary:
-	return {"entry": {"id": id, "name": id}, "left": left, "without": 100, "short": short}
+	var entry := {"id": id, "name": id, "biome": ThreeTreeGame.NO_BIOME}
+	return {"entry": entry, "left": left, "without": 100, "short": short}
 
 
 static func _change(births: int, age: int, events: int) -> Dictionary:

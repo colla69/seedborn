@@ -4,6 +4,8 @@ const GameState := preload("res://src/game/game_state.gd")
 const Happening := preload("res://src/game/happening.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
+const PatchGame := preload("res://tests/game/patch_game.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Bond := preload("res://src/game/bond.gd")
 const TraitWorth := preload("res://src/game/trait_worth.gd")
@@ -49,11 +51,12 @@ func test_an_event_on_a_held_region_is_a_now_line() -> void:
 
 
 func test_a_hungry_region_below_growth_fit_is_a_why_line_with_its_fit() -> void:
-	# Old tree: goes with its code
-	var game := _game_of_seed_42(false)
-	game.tree[0].merge(FitTraits.at(25), true)
-	# A tree does not change during a game: only another array tells the stat sheets.
-	game.tree = game.tree.duplicate()
+	var game := _game_of_seed_42()
+	var weak := FitTraits.at(25)
+	weak.merge({"id": "weak", "name": "Weak", "tier": 1})
+	game.tree = [weak]
+	game.unlocked = ["weak"] as Array[String]
+	FightGame.changed(game)
 	var region := _held(game)
 	assert_true(game.fit(region) < GameState.GROWTH_FIT, "fit %d" % game.fit(region))
 	_starve(game, region, 40)
@@ -251,7 +254,7 @@ func test_a_region_shrinking_without_an_event_reads_too_few_births() -> void:
 	assert_eq(line["why"], "1,200 lost to too few births, and 100 were born.")
 
 
-func test_an_answer_helps_with_traits_that_lift_the_fit_and_a_better_neighbour() -> void:
+func test_an_answer_helps_with_traits_that_lift_the_fit() -> void:
 	# Old tree: goes with its code
 	var game := _game_of_seed_42(false)
 	game.evolution_points = 100
@@ -266,14 +269,19 @@ func test_an_answer_helps_with_traits_that_lift_the_fit_and_a_better_neighbour()
 		var with_trait := TraitWorth.fit_with_trait(game, region, trait_id)
 		assert_true(with_trait > now, "%s: %d > %d" % [trait_id, with_trait, now])
 		assert_true(line["why"].contains("%d EP" % game.cost(trait_id)), line["why"])
+
+
+func test_an_answer_helps_with_a_better_neighbour() -> void:
+	var game := _game_of_seed_42()
+	var region := _held(game)
 	# Every land weighs the same, but one free neighbour's land weighs every stat more.
 	FitTraits.level_lands(game)
 	var neighbor: int = game.region_map.regions[region]["neighbors"][0]
 	assert_true(not game.populations.has(neighbor), "seed 42 does not hold the neighbour")
-	game.region_map.regions[neighbor]["biome"] = "rich"
-	game.land_weights["rich"] = {}
+	var rich := {}
 	for id: String in TraitStats.ids():
-		game.land_weights["rich"][id] = 3
+		rich[id] = 3
+	PatchGame.reshape(game, neighbor, rich)
 	var neighbors: Array = Happening.answer(game, region)["helps"].filter(
 		func(line: Dictionary) -> bool: return line["target"].has("region")
 	)
