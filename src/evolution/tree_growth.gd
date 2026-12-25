@@ -17,6 +17,7 @@ const HANDS := "hands"
 ## Hands can be left at any step, but joined only at step 1 or at this step.
 const HANDS_JOINED_AT := 5
 const SENSES := "senses"
+const BODY := "body"
 const SENSES_STEP_FOR_SPARK := 4
 const TOOL_HANDS := "tool_hands"
 const SPARK_POINTS := 100

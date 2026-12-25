@@ -1,6 +1,7 @@
 ## The species' instinct: at the end of each skip it claims land and leaves bad land by
-## itself, with no tap. Its traits shape how: sense traits reach farther, body traits claim
-## more hexes per skip, and metabolism shapes game.fit(), by which it ranks land. The
+## itself, with no tap. Its trees shape how: each Senses step reaches farther, each
+## BODY_STEPS_PER_CLAIM Body steps claim one more hex per skip, and metabolism shapes
+## game.fit(), by which it ranks land. Answers do not count: they belong to one group. The
 ## player steers it with a mood, EXPAND, SETTLE or HOLD, and a heading, a hex it leans
 ## toward. See research/concept.md, "Instinct: the species moves by itself". Fully
 ## determined by the state, so it draws nothing.
@@ -17,6 +18,7 @@ const SituationFit := preload("res://src/game/situation_fit.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
+const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
 
 ## Claims claims_per_skip() hexes each skip.
 const EXPAND := "expand"
@@ -28,12 +30,10 @@ const MOODS: Array[String] = [EXPAND, SETTLE, HOLD]
 ## First guesses, to tune by play.
 const SENSE_REACH_BASE := 2
 const SENSE_REACH_MAX := 8
-const BODY_TRAITS_PER_CLAIM := 3
+const BODY_STEPS_PER_CLAIM := 3
 ## A hex shrinks only when its loss over the skip is above this share of its population,
 ## so a full hex that dips a little over a season stays (the owner's call, 14 Dec 2026).
 const SHRINK_SHARE := 0.1
-const KIND_SENSE := "sense"
-const KIND_BODY := "body"
 ## Set to true on each history entry the instinct wrote: no tap of the player made it, so
 ## the narration noted no choice for it.
 const BY_INSTINCT := "by_instinct"
@@ -68,28 +68,22 @@ static func _act(game: RefCounted) -> void:
 ## How many steps over passable land, from any held hex, the instinct
 ## looks for free land.
 static func sense_reach(game: RefCounted) -> int:
-	return reach_of(game.species_traits())
+	return reach_of(game.three.growth.height(TreeGrowth.SENSES))
 
 
 ## How many hexes the EXPAND mood claims each skip.
 static func claims_per_skip(game: RefCounted) -> int:
-	return claims_of(game.species_traits())
+	return claims_of(game.three.growth.height(TreeGrowth.BODY))
 
 
-## sense_reach() of any owner with these traits, as tree entries, such as a rival.
-static func reach_of(entries: Array) -> int:
-	return mini(SENSE_REACH_BASE + _count_kind(entries, KIND_SENSE), SENSE_REACH_MAX)
+## sense_reach() of any owner whose Senses tree has this height, such as a rival.
+static func reach_of(senses_height: int) -> int:
+	return mini(SENSE_REACH_BASE + senses_height, SENSE_REACH_MAX)
 
 
-## claims_per_skip() of any owner with these traits, as tree entries, such as a rival.
-static func claims_of(entries: Array) -> int:
-	return 1 + floori(_count_kind(entries, KIND_BODY) / float(BODY_TRAITS_PER_CLAIM))
-
-
-static func _count_kind(entries: Array, kind: String) -> int:
-	return (
-		entries.filter(func(entry: Dictionary) -> bool: return entry.get("kind", "") == kind).size()
-	)
+## claims_per_skip() of any owner whose Body tree has this height, such as a rival.
+static func claims_of(body_height: int) -> int:
+	return 1 + floori(body_height / float(BODY_STEPS_PER_CLAIM))
 
 
 ## Sends half of the nearest source's population into the best free hex in reach, as a

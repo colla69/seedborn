@@ -9,6 +9,12 @@ const Osmosis := preload("res://src/game/osmosis.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
+const RivalInstinct := preload("res://src/game/rival_instinct.gd")
+const RivalTrees := preload("res://src/game/rival_trees.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+## A planet on which every step of Senses and Body is open.
+const TREE_SEED := 3
 
 const FULL := GameState.MAX_POPULATION
 ## A turn on which the SETTLE mood claims land, and one on which it does not.
@@ -169,19 +175,74 @@ func test_expand_claims_one_hex_a_skip_as_a_spread_of_half() -> void:
 		assert_true(game.populations.has(id), "claimed %d" % id)
 
 
-## Body traits, as tree entries of the kind "body", claim more hexes a skip. The steps of the
-## three trees have no kind, so the test hands the entries in.
-func test_more_body_traits_claim_more_hexes_a_skip() -> void:
-	assert_eq(Instinct.claims_of(_entries("body", 0)), 1)
-	assert_eq(Instinct.claims_of(_entries("body", Instinct.BODY_TRAITS_PER_CLAIM)), 2)
-	assert_eq(Instinct.claims_of(_entries("sense", Instinct.BODY_TRAITS_PER_CLAIM)), 1)
+## Every BODY_STEPS_PER_CLAIM steps of the Body tree claim one more hex a skip.
+func test_body_step_3_claims_two_hexes_a_skip() -> void:
+	var game := GameState.new_game(TREE_SEED, true)
+	assert_eq(Instinct.claims_per_skip(game), 1)
+	_climb(game.three, TreeGrowth.BODY, 2)
+	_climb(game.three, TreeGrowth.SENSES, ThreeTrees.STEPS)
+	assert_eq(Instinct.claims_per_skip(game), 1, "Body step 2; Senses steps do not count")
+	_climb(game.three, TreeGrowth.BODY, 1)
+	assert_eq(Instinct.claims_per_skip(game), 2, "Body step 3")
 
 
-## A sense trait, a tree entry of the kind "sense", reaches one step further.
-func test_a_sense_trait_reaches_a_good_hex_three_steps_out() -> void:
-	assert_eq(Instinct.reach_of(_entries("sense", 0)), Instinct.SENSE_REACH_BASE)
-	assert_eq(Instinct.reach_of(_entries("sense", 1)), Instinct.SENSE_REACH_BASE + 1)
-	assert_eq(Instinct.reach_of(_entries("body", 1)), Instinct.SENSE_REACH_BASE)
+## Each step of the Senses tree reaches one hex further.
+func test_each_senses_step_reaches_one_hex_further() -> void:
+	var game := GameState.new_game(TREE_SEED, true)
+	assert_eq(Instinct.sense_reach(game), 2)
+	_climb(game.three, TreeGrowth.BODY, ThreeTrees.STEPS)
+	assert_eq(Instinct.sense_reach(game), 2, "Body steps do not count")
+	_climb(game.three, TreeGrowth.SENSES, 3)
+	assert_eq(Instinct.sense_reach(game), 5)
+	_climb(game.three, TreeGrowth.SENSES, 2)
+	assert_eq(Instinct.sense_reach(game), 7)
+
+
+func test_shedding_a_senses_step_lowers_the_reach() -> void:
+	var game := GameState.new_game(TREE_SEED, true)
+	_climb(game.three, TreeGrowth.SENSES, 3)
+	game.three.growth.shed(TreeGrowth.SENSES)
+	assert_eq(Instinct.sense_reach(game), 4)
+
+
+## An answer belongs to one group, not to the species, so it does not count.
+func test_an_answer_changes_neither_reach_nor_claims() -> void:
+	var game := GameState.new_game(TREE_SEED, true)
+	_climb(game.three, TreeGrowth.SENSES, 1)
+	_climb(game.three, TreeGrowth.BODY, 2)
+	var biome: String = game.three.held_biomes(game)[0]
+	var given := 0
+	for answer_id: String in game.three.groups.free_answers(biome):
+		var found := ThreeTrees.trait_by_id(answer_id)
+		if found["tree"] == TreeGrowth.SENSES or found["tree"] == TreeGrowth.BODY:
+			game.three.give(biome, answer_id)
+			given += 1
+	assert_true(given > 0, "the group holds answers of Senses or Body")
+	assert_eq(Instinct.sense_reach(game), 3)
+	assert_eq(Instinct.claims_per_skip(game), 1)
+
+
+## A rival senses by its own Senses tree: with one step it claims a rich hex three steps
+## out, and the species' Senses steps do not lend it the reach.
+func test_a_rivals_reach_follows_its_own_trees() -> void:
+	for rival_senses: int in [0, 1]:
+		var game := _game()
+		var middle := _busy_region(game)
+		var good := _at_steps(game, middle, 3)
+		_make_rich(game, good)
+		game.populations = {}
+		game.rivals[0]["populations"] = {middle: FULL}
+		_climb(game.three, TreeGrowth.SENSES, ThreeTrees.STEPS)
+		var rival_trees := RivalTrees.of(game, 0)
+		while rival_trees.growth.height(TreeGrowth.SENSES) > 0:
+			rival_trees.growth.shed(TreeGrowth.SENSES)
+		_climb(rival_trees, TreeGrowth.SENSES, rival_senses)
+		RivalInstinct.act(game, 0)
+		assert_eq(
+			game.rivals[0]["populations"].has(good),
+			rival_senses == 1,
+			"rival with %d Senses steps" % rival_senses
+		)
 
 
 ## A small edge hex sends no group, but the species senses from it all the same.
@@ -201,9 +262,7 @@ func test_reach_counts_from_held_land_too_small_to_send_a_group() -> void:
 
 
 func test_sense_reach_stops_at_its_most() -> void:
-	assert_eq(
-		Instinct.reach_of(_entries("sense", Instinct.SENSE_REACH_MAX + 2)), Instinct.SENSE_REACH_MAX
-	)
+	assert_eq(Instinct.reach_of(Instinct.SENSE_REACH_MAX + 2), Instinct.SENSE_REACH_MAX)
 
 
 func test_a_heading_draws_the_claim_and_clears_once_reached() -> void:
@@ -379,12 +438,16 @@ func _game() -> RefCounted:
 	return game
 
 
-## count handmade tree entries of the kind.
-static func _entries(kind: String, count: int) -> Array:
-	var entries: Array = []
-	for index: int in count:
-		entries.append({"kind": kind})
-	return entries
+## Takes the first open choice of the tree, for free, steps times.
+func _climb(trees: RefCounted, tree_id: String, steps: int) -> void:
+	for _step: int in steps:
+		var open: Array = trees.growth.choices(tree_id).filter(
+			func(choice: Dictionary) -> bool: return choice["open"]
+		)
+		assert_true(not open.is_empty(), "%s has an open step" % tree_id)
+		trees.growth.take(open[0]["id"], 0)
+		trees.groups.set_places(trees.places())
+		trees._changed()
 
 
 ## Puts the hex in a land of its own where the species fits three times as well.
