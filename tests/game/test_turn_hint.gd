@@ -145,8 +145,9 @@ func test_a_species_in_danger_hears_first_which_trait_keeps_more_alive() -> void
 	assert_eq(
 		hints[0],
 		(
-			"Your species is in danger. Evolve Shield: about %s live through the next %s in the %s, not %s."
+			"Your species is in danger. Evolve %s: about %s live through the next %s in the %s, not %s."
 			% [
+				DangerGame.SHIELD_NAME,
 				GameState.grouped(remedy["left"]),
 				GameState.years_text(1),
 				_name(game, 0),
@@ -155,10 +156,8 @@ func test_a_species_in_danger_hears_first_which_trait_keeps_more_alive() -> void
 		)
 	)
 	game.evolution_points = 2
-	assert_true(
-		TurnHint.text(game).begins_with("Your species is in danger. Save 3 more EP for Shield: "),
-		TurnHint.text(game)
-	)
+	var save := "Your species is in danger. Save 3 more EP for %s: " % DangerGame.SHIELD_NAME
+	assert_true(TurnHint.text(game).begins_with(save), TurnHint.text(game))
 
 
 func test_a_region_in_trouble_names_its_remedy_on_the_region_info() -> void:
@@ -172,12 +171,11 @@ func test_a_region_in_trouble_names_its_remedy_on_the_region_info() -> void:
 
 
 func test_the_way_out_wins_over_a_remedy_on_the_region_info() -> void:
-	var game := DangerGame.make()
-	var opener := FitTraits.none()
-	opener.merge({"id": "opener", "name": "Opener", "tier": 1})
-	game.tree.append(opener)
-	for neighbor: int in game.region_map.regions[0]["neighbors"]:
-		var biome: String = game.region_map.regions[neighbor]["biome"]
-		game.opened_by[biome] = ["opener"]
-	assert_eq(TurnHint.way_out(game, 0)["id"], "opener", "home is closed in")
-	assert_eq(TurnHint.region_hint(game, 0)["trait"], "opener")
+	var game := DangerGame.boxed_in()
+	var home: int = game.start_region
+	assert_true(not Remedies.for_region(game, home).is_empty(), "a remedy is named")
+	var opener: Dictionary = TurnHint.way_out(game, home)
+	assert_true(not opener.is_empty(), "home is closed in")
+	if opener.is_empty():
+		return
+	assert_eq(TurnHint.region_hint(game, home)["trait"], opener["id"])

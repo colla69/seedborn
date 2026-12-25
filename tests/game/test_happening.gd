@@ -358,24 +358,23 @@ func test_a_species_in_danger_reads_first_the_trait_that_keeps_more_alive() -> v
 	var first: Dictionary = _section(game, "now")["lines"][0]
 	assert_eq(first["kind"], Happening.URGENT)
 	assert_eq(first["target"], {"trait": DangerGame.SHIELD})
-	assert_true(
-		first["text"].begins_with("Your species is in danger. Evolve Shield: "), first["text"]
-	)
+	var evolve := "Your species is in danger. Evolve %s: " % DangerGame.SHIELD_NAME
+	assert_true(first["text"].begins_with(evolve), first["text"])
 	game.evolution_points = 2
 	first = _section(game, "now")["lines"][0]
 	assert_eq(first["target"], {"trait": DangerGame.SHIELD})
-	assert_true(first["text"].contains("Save 3 more EP for Shield: "), first["text"])
+	var save := "Save 3 more EP for %s: " % DangerGame.SHIELD_NAME
+	assert_true(first["text"].contains(save), first["text"])
 
 
 func test_an_answer_in_trouble_names_the_traits_that_keep_more_alive() -> void:
 	var game := DangerGame.make()
-	DangerGame.add_trait(game, FitTraits.at(80), "second")
 	var remedies := Remedies.for_region(game, 0)
 	var traits: Array = Happening.answer(game, 0)["helps"].filter(
 		func(line: Dictionary) -> bool: return line["target"].has("trait")
 	)
 	assert_eq(traits.size(), 2, "%s" % [traits])
-	assert_eq(traits[0]["text"], "Evolve Shield.")
+	assert_eq(traits[0]["text"], "Evolve %s." % DangerGame.SHIELD_NAME)
 	assert_eq(
 		traits[0]["why"],
 		(
@@ -388,15 +387,26 @@ func test_an_answer_in_trouble_names_the_traits_that_keep_more_alive() -> void:
 			]
 		)
 	)
-	assert_eq(traits[1]["text"], "Evolve Second.")
+	assert_eq(traits[1]["text"], "Evolve %s." % DangerGame.SECOND_NAME)
 	game.evolution_points = 2
-	assert_eq(Happening.answer(game, 0)["helps"][0]["text"], "Save 3 more EP for Shield.")
+	assert_eq(
+		Happening.answer(game, 0)["helps"][0]["text"],
+		"Save 3 more EP for %s." % DangerGame.SHIELD_NAME
+	)
 
 
 func test_an_answer_out_of_trouble_keeps_the_fit_lines() -> void:
-	var game := DangerGame.make()
+	# Old tree: goes with its code
+	var game := FitTraits.without_drift(FitTraits.level_lands(GameState.new_game(3, true, false)))
+	var fixture := FitTraits.at(30).merged({"id": "fixture", "name": "Fixture", "tier": 1})
+	var shield := FitTraits.full().merged({"id": "shield", "name": "Shield", "tier": 1})
+	game.tree = [fixture, shield]
+	game.unlocked = ["fixture"] as Array[String]
+	game.populations = {0: 1000}
+	game.evolution_points = 12
+	game.rivals = [] as Array[Dictionary]
+	game.pending_choice = GameState.NO_CHOICE
 	game.events = []
-	game.populations[0] = 1000
 	assert_eq(Remedies.for_region(game, 0), [] as Array[Dictionary], "it grows")
 	var helps: Array = Happening.answer(game, 0)["helps"]
 	assert_true(helps[0]["why"].begins_with("fit 30% → 100%"), helps[0]["why"])
@@ -404,19 +414,12 @@ func test_an_answer_out_of_trouble_keeps_the_fit_lines() -> void:
 
 func test_what_can_i_do_names_each_trait_once_the_remedies_first() -> void:
 	var game := DangerGame.make()
-	DangerGame.add_trait(game, FitTraits.at(80), "second")
 	var traits: Array = _section(game, "do")["lines"].map(
-		func(line: Dictionary) -> String: return line["target"].get("trait", "")
-	)
-	traits.erase("")
-	assert_eq(traits, [DangerGame.SHIELD, "second"])
-	game.tree.remove_at(game.tree.size() - 1)
-	DangerGame.add_trait(game, FitTraits.at(20), "worse")
-	DangerGame.add_trait(game, FitTraits.at(25), "worse_too")
-	traits = _section(game, "do")["lines"].map(
 		func(line: Dictionary) -> String: return line["target"].get("trait", "")
 	)
 	traits.erase("")
 	assert_eq(traits.size(), Happening.MAX_TRAIT_LINES, "%s" % [traits])
 	assert_eq(traits[0], DangerGame.SHIELD, "the remedy first, and not twice: %s" % [traits])
+	assert_eq(traits[1], DangerGame.SECOND, "then the second remedy: %s" % [traits])
+	assert_true(not traits.slice(2).has(DangerGame.SECOND), "%s" % [traits])
 	assert_true(not traits.slice(1).has(DangerGame.SHIELD), "%s" % [traits])

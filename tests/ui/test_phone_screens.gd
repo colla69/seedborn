@@ -30,7 +30,6 @@ const MapClock := preload("res://tests/game/map_clock.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
-const FitTraits := preload("res://tests/game/fit_traits.gd")
 const Happening := preload("res://src/game/happening.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -318,7 +317,6 @@ func test_the_map_screen_with_the_way_out_hint_fits_a_phone() -> void:
 
 
 ## A region in trouble selected: the region info names the trait that keeps more alive.
-# Old tree: goes with its code
 func test_the_map_screen_with_a_remedy_on_the_region_info_fits_a_phone() -> void:
 	var game := DangerGame.make()
 	await _expect_fit(
@@ -332,7 +330,6 @@ func test_the_map_screen_with_a_remedy_on_the_region_info_fits_a_phone() -> void
 ## The answer page of a region in trouble, with two traits that keep more alive.
 func test_the_answer_page_with_two_remedies_fits_a_phone() -> void:
 	var game := DangerGame.make()
-	DangerGame.add_trait(game, FitTraits.at(80), "second_remedy_with_a_long_name")
 	await _expect_fit(
 		MapScreenScene,
 		func(screen: Control) -> void: screen.start_with(game),
@@ -344,7 +341,8 @@ func test_the_answer_page_with_two_remedies_fits_a_phone() -> void:
 func _select_in_danger(screen: Control) -> void:
 	screen.get_node("%Board").region_tapped.emit(0)
 	var hint: Button = screen.get_node("%WayOutHint")
-	assert_true(hint.text.begins_with("Evolve Shield: "), hint.text)
+	var evolve := "Evolve %s: " % DangerGame.SHIELD_NAME
+	assert_true(hint.text.begins_with(evolve), hint.text)
 	await Phone.lay_out()
 
 
@@ -354,7 +352,7 @@ func _open_answer_in_danger(screen: Control) -> void:
 	hints.show_answer(0)
 	await Phone.lay_out()
 	var shown: Array = Happening.answer(screen.get("_game"), 0)["helps"]
-	assert_eq(shown[1]["text"], "Evolve Second Remedy With A Long Name.", "%s" % [shown])
+	assert_eq(shown[1]["text"], "Evolve %s." % DangerGame.SECOND_NAME, "%s" % [shown])
 
 
 func _select_home(screen: Control, game: RefCounted) -> void:
