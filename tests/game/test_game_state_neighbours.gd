@@ -5,7 +5,6 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
-const FitTraits := preload("res://tests/game/fit_traits.gd")
 const RivalTurn := preload("res://src/game/rival_turn.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const FightRule := preload("res://src/game/fight_rule.gd")
@@ -154,7 +153,7 @@ func test_a_won_attack_on_a_shared_region_adds_to_those_there() -> void:
 
 
 static func _game(species: Array[String], rival: Array[String]) -> RefCounted:
-	var game := FitTraits.without_drift(FightGame.make(species, rival))
+	var game := FightGame.make(species, rival)
 	var apart := {"id": APART, "name": "Apart", "tier": 1, "requires": {}}
 	apart["stats"] = {"stealth": 300, "senses": 300, "speed": 300}
 	game.tree.append(apart)

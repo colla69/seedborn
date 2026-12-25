@@ -7,7 +7,7 @@
 ## spread or move that opens a region thread on its region is told by that thread's open
 ## beat, in the choice's place. Any other spread or move is kept only into a region the
 ## book has not named yet. A line of data/book.json whose text the book told already is
-## picked only when its list has no other; a shed or drift is then told in the narration's
+## picked only when its list has no other; a shed is then told in the narration's
 ## own line, or left out when that was told too. A thread with a "book" list in data/threads.json
 ## keeps only the beats it lists.
 ##
@@ -38,7 +38,6 @@ const SeedRng := preload("res://src/core/seed_rng.gd")
 const Story := preload("res://src/evolution/story.gd")
 const Narration := preload("res://src/story/narration.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
-const Split := preload("res://src/game/split.gd")
 const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
 ## Picks the lines of data/book.json with the seed.
@@ -47,19 +46,13 @@ const DEFAULT_PATH := "res://data/book.json"
 const JOIN_TURNS := 4
 const DROPPED_BEATS: Array[String] = ["build"]
 ## The end thread's place is the closing line's, and a return beat's is the return line
-## of its choice. A drift is told by its loss's choice line; its passages, told again each
-## time a trait drifts, would repeat. A neighbour met or land shared is a small moment; the
-## book keeps the bond and the turn to competitors.
+## of its choice. A shed is told by its loss's choice line. A neighbour met or land shared
+## is a small moment; the book keeps the bond and the turn to competitors.
 const DROPPED_THREADS: Array[String] = [
 	MomentBeats.NEIGHBOUR_THREAD,
 	Narration.END_THREAD,
 	Narration.RETURN_THREAD,
 	Narration.SHED_THREAD,
-	MomentBeats.SPLIT_THREAD,
-	MomentBeats.KIN_THREAD,
-	Narration.DRIFT_WARN_THREAD,
-	Narration.DRIFT_THREAD,
-	Narration.DRIFT_HELD_THREAD,
 ]
 ## The fact of the strike beat that tells the species stayed in the event's path.
 const STAYED_STRIKE := "event_struck_stayed"
@@ -75,18 +68,13 @@ const ANSWERS: Array[String] = ["flee", "flee_nearby", "flee_memory", "flee_memo
 ## The answers that name their refuge in {"region"}, as "They left for the Highlands".
 const NAMED_FLEES: Array[String] = ["flee", "flee_memory"]
 const NO_ANSWER := "none"
-## The choices that take a trait away: the player's shed and the land's drift.
-const LOSS_CHOICES: Array[String] = ["shed", Narration.DRIFT_THREAD]
-## The choices the book leaves out: a drift announced may yet be stopped, and a stopped
-## one changed nothing.
-const UNTOLD_CHOICES: Array[String] = [Narration.DRIFT_WARN_THREAD, Narration.DRIFT_HELD_THREAD]
+## The choices that take a trait away: the player's shed.
+const LOSS_CHOICES: Array[String] = ["shed"]
 ## The lists of data/book.json that tell an unlock as the trait that opened a land.
 const LAND_LISTS: Array[String] = ["unlocks_for_wanted", "unlocks_for_land"]
 ## The kinds of sentences the book adds to the record's.
 const JOIN := "join"
 const CLOSING := "closing"
-## The list of data/book.json for the line that names the kin that outlived the species.
-const KIN_LIVED_ON := "kin_lived_on"
 ## The list of data/book.json for the closing line of a species that evolved the Spark of
 ## Mind: it woke, and its story goes on.
 const WOKE := "closing_woke"
@@ -234,35 +222,9 @@ static func _written(game: RefCounted, path: String) -> _Writer:
 	if narration.has_ended():
 		var closings: Array = data["closing_by_end"].get(_end_fact(narration), data["closing"])
 		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(CLOSING, closings, {})))
-		var kin_text := _kin_lived_on(game, data, lines)
-		if not kin_text.is_empty():
-			writer.add(_sentence(CLOSING, writer.last_turn, kin_text))
 	elif game.chapter_done():
 		writer.add(_sentence(CLOSING, writer.last_turn, lines.pick(WOKE, data[WOKE], {})))
 	return writer
-
-
-## The book's last line when the species died out and kin live: one sentence from
-## KIN_LIVED_ON for each living kin, in rival order, with {kin}, its name, and {land}, the
-## land of its largest region, the lowest id on a tie. Empty when the species lives or no
-## kin does.
-static func _kin_lived_on(game: RefCounted, data: Dictionary, lines: BookLines) -> String:
-	if not game.populations.is_empty():
-		return ""
-	var texts: Array[String] = []
-	for rival: Dictionary in game.rivals:
-		var held: Dictionary = rival["populations"]
-		if not Split.is_kin(rival) or held.is_empty():
-			continue
-		var ids: Array = held.keys()
-		ids.sort()
-		var largest: int = ids[0]
-		for region_id: int in ids:
-			if held[region_id] > held[largest]:
-				largest = region_id
-		var slots := {"kin": rival["name"], "land": game._region_names[largest]}
-		texts.append(lines.pick(KIN_LIVED_ON, data[KIN_LIVED_ON], slots))
-	return " ".join(texts)
 
 
 ## What the book does with each record entry, by record index:
@@ -475,7 +437,7 @@ static func _plan_unlocks(
 		plan["before"][target] = groups
 
 
-## True when the trait is shed or lost to drift between the record entries from and to.
+## True when the trait is shed between the record entries from and to.
 static func _shed_before(record: Array[Dictionary], trait_name: String, from: int, to: int) -> bool:
 	for index: int in range(from + 1, to):
 		var entry: Dictionary = record[index]
@@ -596,8 +558,7 @@ static func _first_into(land: int, index: int, narration: RefCounted, plan: Dict
 
 ## The narration's own line for the loss choice at index: the beat of its thread on the same
 ## turn, for the same trait. "" when there is none or the book told it already. A trait lost
-## more often than its list has lines would else be told lost in the same words twice: seed
-## 5 lost Mist Dome to drift five times.
+## more often than its list has lines would else be told lost in the same words twice.
 static func _untold_loss_beat(narration: RefCounted, index: int, lines: BookLines) -> String:
 	var loss: Dictionary = narration.record[index]
 	for entry: Dictionary in narration.record.slice(index + 1):
@@ -810,8 +771,6 @@ static func _text_of(
 			return lines.pick("opening", data["opening"], _arrival_slots(entry, game))
 		Narration.RECORD_CHOICE:
 			var choice: String = entry["choice"]
-			if UNTOLD_CHOICES.has(choice):
-				return ""
 			if entry.get("returning", false):
 				var list_name := "%s_back" % choice
 				var returns: Array = data["returns"][choice]
