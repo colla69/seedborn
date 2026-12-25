@@ -94,9 +94,6 @@ const NUMBER_OUTLINE := 0.3
 const RIVAL_COLORS: Array[Color] = [Color("ff4fa3"), Color("9b5cff"), Color("00e5ff")]
 ## The ring around a rival's circle.
 const RIVAL_EDGE_COLOR: Color = PlanetPalette.DEFAULT["background"]
-## Kin's circles, every kin alike: a lighter tint of the species' own dark circle, since
-## kin are a line of the species that went its own way.
-const KIN_COLOR := Color("a3a9b3")
 const OUTLINE_WIDTH := 6.0
 const EDGE_WIDTH := 2.0
 const NUMBER_SIZE := 26
@@ -188,13 +185,6 @@ const MARKS: Array[Dictionary] = [
 		"line": "A rival species, and how many of them live here.",
 		"swatch": {"circle": RIVAL_COLORS[0], "circle_edge": RIVAL_EDGE_COLOR},
 		"per_rival": true,
-	},
-	{
-		"id": "Kin",
-		"title": "Kin",
-		"line":
-		"A line of your species that split off, now a rival, and how many of them live here.",
-		"swatch": {"circle": KIN_COLOR, "circle_edge": RIVAL_EDGE_COLOR},
 	},
 	{
 		"id": "Shared",
@@ -839,7 +829,7 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	var shown := {}
 	for index: int in game_rivals.size():
 		var held: Dictionary = game_rivals[index]["populations"]
-		var color := rival_color(game_rivals, index)
+		var color := rival_color(index)
 		for region_id: int in held:
 			shown[region_id] = {"rival": index, "size": held[region_id], "color": color}
 	if shown == rivals:
@@ -849,11 +839,8 @@ func show_rivals(game_rivals: Array[Dictionary]) -> void:
 	_redraw_marks()
 
 
-## The circles' color of the rival at index of game_rivals: KIN_COLOR for kin, else its
-## color of RIVAL_COLORS.
-static func rival_color(game_rivals: Array[Dictionary], index: int) -> Color:
-	if game_rivals[index].get("kin", false) == true:
-		return KIN_COLOR
+## The circles' color of the rival at index of the game's rivals.
+static func rival_color(index: int) -> Color:
 	return RIVAL_COLORS[index % RIVAL_COLORS.size()]
 
 
