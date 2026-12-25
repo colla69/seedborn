@@ -1,13 +1,11 @@
 extends "res://tests/test_case.gd"
 
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
-const TraitGenerator := preload("res://src/evolution/trait_generator.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
-const PlanetGenerator := preload("res://src/world/planet_generator.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
-const SEEDS := 30
-const SIZES := {1: 6, 2: 8, 3: 8, 4: 6, 5: 4}
+const TRAITS_PATH := "res://data/traits.json"
+const WORDS_PATH := "res://data/trait_words.json"
 const ORDER: Array[String] = [
 	"fertility", "strength", "toughness", "stealth", "senses", "speed", "hardiness", "cunning"
 ]
@@ -44,24 +42,15 @@ func test_weighs_most_lists_the_heaviest_situations_in_order() -> void:
 	assert_eq(TraitStats.weighs_most(stat), ["growth", "move"] as Array[String])
 
 
-func test_every_generated_trait_rises_in_a_stat_and_names_only_known_stats() -> void:
-	for seed_value: int in SEEDS:
-		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, "carbon", [], SIZES):
-			_expect_valid_stats(entry, "seed %d" % seed_value)
-
-
 func test_every_handwritten_trait_but_the_seed_of_life_rises_in_a_stat() -> void:
-	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
-	for entry: Dictionary in catalog.traits:
-		if entry["id"] == TraitGenerator.ROOT_ID:
+	for entry: Dictionary in _catalog():
+		if entry["id"] == HeldTraits.SEED_ID:
 			assert_true(not entry.has(TraitStats.FIELD), "the seed of life has no stats")
 		else:
 			_expect_valid_stats(entry, "data/traits.json")
 
 
 func test_armoured_handwritten_traits_raise_toughness_and_keep_speed() -> void:
-	var catalog := TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH)
 	var armoured: Array[String] = [
 		"ironclad",
 		"sturdy_frame",
@@ -74,7 +63,7 @@ func test_armoured_handwritten_traits_raise_toughness_and_keep_speed() -> void:
 		"magma_crust",
 		"giant_growth"
 	]
-	for entry: Dictionary in catalog.traits:
+	for entry: Dictionary in _catalog():
 		if entry["id"] in armoured:
 			var stats: Dictionary = entry[TraitStats.FIELD]
 			assert_true(int(stats.get("toughness", 0)) > 0, entry["id"])
@@ -93,20 +82,6 @@ func test_a_tier_1_shell_gives_toughness_2_and_speed_minus_2() -> void:
 	assert_eq(TraitStats.changes(shell, _material("basalt"), 3), {"toughness": 5, "speed": -4})
 
 
-func test_a_generated_shell_trait_carries_the_stats_of_its_part_and_material() -> void:
-	var found := 0
-	for seed_value: int in SEEDS:
-		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		for entry: Dictionary in TraitGenerator.generate(seed_value, planet, "carbon", [], SIZES):
-			if entry["part"] == "shell" and entry["tier"] == 1:
-				found += 1
-				var bonus := 1 if _material(entry["material"])["up"] == "toughness" else 0
-				var stats: Dictionary = entry[TraitStats.FIELD]
-				assert_eq(stats["toughness"], 2 + bonus, entry["id"])
-				assert_eq(stats["speed"], -2, entry["id"])
-	assert_true(found > 0, "no tier 1 shell in %d seeds" % SEEDS)
-
-
 func test_a_child_gives_back_half_of_each_fall_of_its_parent_rounded_up() -> void:
 	assert_eq(
 		TraitStats.softened({"toughness": 4, "speed": -3}, {"speed": -2, "senses": -3}),
@@ -115,40 +90,11 @@ func test_a_child_gives_back_half_of_each_fall_of_its_parent_rounded_up() -> voi
 	assert_eq(TraitStats.softened({"toughness": 4}, {"toughness": 3}), {"toughness": 4})
 
 
-## Only in the stats the child changes itself: a fall given back in another stat made the
-## stat line too long for a node on the tree screen.
-func test_every_generated_child_gives_back_half_of_its_parents_falls_in_its_own_stats() -> void:
-	var checked := 0
-	for seed_value: int in SEEDS:
-		var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
-		var traits := TraitGenerator.generate(seed_value, planet, "carbon", [], SIZES)
-		var by_id := {}
-		for entry: Dictionary in traits:
-			by_id[entry["id"]] = entry
-		for entry: Dictionary in traits:
-			var parent: Dictionary = by_id.get(entry["after"][0], {})
-			if parent.is_empty() or entry.has(TraitCatalog.FUSION):
-				continue
-			var own := TraitStats.changes(
-				_part(entry["part"]), _material(entry["material"]), entry["tier"]
-			)
-			for id: String in entry[TraitStats.FIELD]:
-				assert_true(own.has(id), "%s gives back %s, not its own stat" % [entry["id"], id])
-			var parent_stats: Dictionary = parent[TraitStats.FIELD]
-			for id: String in ORDER:
-				var fall := maxi(-int(parent_stats.get(id, 0)), 0) if own.has(id) else 0
-				var expected := int(own.get(id, 0)) + ceili(fall / 2.0)
-				assert_eq(int(entry[TraitStats.FIELD].get(id, 0)), expected, entry["id"] + " " + id)
-				if fall > 0:
-					checked += 1
-	assert_true(checked > 0, "no parent with a fall in %d seeds" % SEEDS)
-
-
 func test_two_games_from_the_same_seed_give_the_same_changes() -> void:
 	var first := GameState.new_game(7, true)
 	var second := GameState.new_game(7, true)
 	assert_eq(_changes_of(first.species_traits()), _changes_of(second.species_traits()))
-	assert_eq(_changes_of(first.tree), _changes_of(second.tree))
+	assert_eq(_changes_of(first.trait_entries), _changes_of(second.trait_entries))
 
 
 func test_a_species_starts_at_5_and_adds_its_traits_floored_at_0() -> void:
@@ -204,7 +150,11 @@ func _changes_of(traits: Array) -> Array:
 
 
 func _words() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(TraitGenerator.WORDS_PATH))
+	return JSON.parse_string(FileAccess.get_file_as_string(WORDS_PATH))
+
+
+func _catalog() -> Array:
+	return JSON.parse_string(FileAccess.get_file_as_string(TRAITS_PATH))
 
 
 func _part(id: String) -> Dictionary:

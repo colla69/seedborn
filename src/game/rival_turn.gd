@@ -11,14 +11,13 @@ const Niche := preload("res://src/game/niche.gd")
 const Bond := preload("res://src/game/bond.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
-const Forms := preload("res://src/game/forms.gd")
 
 
 static func play(game: RefCounted, index: int) -> void:
 	_fight_shared(game, index)
 	var held: Dictionary = game.rivals[index]["populations"]
-	# Only the active traits act, as for the species: see forms.gd.
-	var traits := Forms.active_ids(game, game.rivals[index]["traits"])
+	# Only the active traits act, as for the species: see stat_sheets.gd.
+	var traits: Array[String] = game.sheets.of(game, game.rivals[index]["traits"]).ids
 	var stats := Bond.rival_stats(game, index)
 	# On the three trees each group lives by its own stats, as the species' groups do.
 	var trees: RefCounted = Niche.rival_trees(game, index)
@@ -152,18 +151,15 @@ static func count_fight_deaths(game: RefCounted) -> void:
 	game.contact.fight_deaths = {}
 
 
-## A rival may enter the regions of its home biome and of the biomes its traits open, as
-## is_open() lets the species. On the three trees it goes only where its trees get it and
-## let it live.
+## A rival goes only where its trees get it and let it live. A rival without trees, as only
+## a test makes one, keeps to the regions of its home biome.
 static func is_open(game: RefCounted, index: int, region_id: int) -> bool:
 	var rival: Dictionary = game.rivals[index]
 	var biome: String = game.region_map.regions[region_id]["biome"]
 	var trees: RefCounted = Niche.rival_trees(game, index)
 	if trees != null:
 		return trees.reaches(game, biome) and trees.lives_in(game, biome)
-	if biome == game.region_map.regions[rival["home"]]["biome"]:
-		return true
-	return game.sheets.opens(game, rival["traits"], biome)
+	return biome == game.region_map.regions[rival["home"]]["biome"]
 
 
 ## The rival's attack with the moving population on the species' region, by FightRule.

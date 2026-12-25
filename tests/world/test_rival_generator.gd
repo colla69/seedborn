@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 ## Each seed makes a 2,560-hex map, so the seeds are few.
 const LAST_SEED := 40
@@ -97,4 +98,4 @@ func _steps(map: RefCounted, from: int, to: int) -> int:
 func _world(seed_value: int) -> Dictionary:
 	var planet := PlanetGenerator.generate(seed_value, seed_value % 2 == 0)
 	var map := RegionMap.generate(seed_value, planet)
-	return {"map": map, "start": RegionMap.start_region(seed_value, planet, map)}
+	return {"map": map, "start": ThreeTreeGame.start_region(seed_value, map)}

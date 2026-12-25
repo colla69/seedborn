@@ -154,13 +154,13 @@ func test_same_seed_and_actions_give_the_same_inner_steps() -> void:
 ## A game whose species has exactly these traits, all unlocked from the start.
 func _game_with_traits(traits: Array) -> RefCounted:
 	var game := GameState.new_game(3, true)
-	game.tree = []
+	game.trait_entries = []
 	game.unlocked = [] as Array[String]
 	for index: int in traits.size():
 		var entry: Dictionary = traits[index].duplicate()
 		entry["id"] = "trait_%d" % index
 		entry["tier"] = 1
-		game.tree.append(entry)
+		game.trait_entries.append(entry)
 		game.unlocked.append(entry["id"])
 	game.starting_count = traits.size()
 	game.populations = {0: 1000}

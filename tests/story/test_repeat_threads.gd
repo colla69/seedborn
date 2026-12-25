@@ -17,7 +17,7 @@ func test_a_land_comes_to_fit_only_when_it_crosses_growth_fit() -> void:
 	var fitting: Dictionary = FitTraits.at(GameState.GROWTH_FIT + 20).duplicate()
 	fitting["id"] = "fitting"
 	fitting["tier"] = 1
-	game.tree = [fitting]
+	game.trait_entries = [fitting]
 	game.unlocked = ["fitting"] as Array[String]
 	game.three._changed()
 	game.populations = {game.start_region: 10}

@@ -12,10 +12,10 @@
 ##   var why := UnlockReasons.of(game, "gills", "lake")   # {"opens": 3, "opens_name": ...}
 extends RefCounted
 
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 
 const NONE := -1
-const SPARK_ID := TraitCatalog.SPARK_ID
+const SPARK_ID := HeldTraits.SPARK_ID
 
 
 ## biome is the land of the group an answer is for, "" for a step.

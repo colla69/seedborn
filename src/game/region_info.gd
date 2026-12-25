@@ -62,18 +62,13 @@ static func _add_three_trees(
 	game: GameState, biome: String, region_id: int, lines: Array[String]
 ) -> void:
 	if not game.is_open(region_id):
-		var openers := three_openers(game, biome)
+		var openers := game.openers_of(region_id)
 		lines.insert(1, CLOSED_TEXT % ", ".join(openers) if not openers.is_empty() else UNREACHABLE)
 	elif not game.lives_in(region_id):
 		var settlers := three_settlers(game, biome)
 		if not settlers.is_empty():
 			lines.insert(1, LIVE_BY_TEXT % ", ".join(settlers))
 		lines.insert(1, BoardMarks.HARSH_TEXT)
-
-
-## The names of the traits the species could still take that would get it into the biome.
-static func three_openers(game: GameState, biome: String) -> Array[String]:
-	return game.three.growth.names_giving(ThreeTrees.land(biome).get("reach", []), biome)
 
 
 ## The names of the traits the species could still take that would let it live in the

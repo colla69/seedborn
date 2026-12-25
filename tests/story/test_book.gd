@@ -222,7 +222,7 @@ func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out()
 	var text: String = sentences[0]["text"]
 	assert_true(not text.contains("{") and not text.contains("}"), text)
 	assert_true(text.contains(game.chemistry["name"].to_lower()), text)
-	game.tree = [FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})]
+	game.trait_entries = [FitTraits.none().merged({"id": "never", "name": "Never", "tier": 1})]
 	game.unlocked = ["never"] as Array[String]
 	game.three._changed()
 	game.populations = {game.populations.keys()[0]: 1}

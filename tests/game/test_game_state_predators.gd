@@ -10,9 +10,8 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const GROWS := "fertility"
 
-## A kind from data/predators.json, and the first trait it lists as a protection.
+## A kind from data/predators.json.
 const KIND := "reef_snapper"
-const PROTECTION := "clam_shell"
 const CYCLE_TURNS := 50
 const Lifespan := preload("res://src/game/lifespan.gd")
 const LIVES_LONG := "hardiness"
@@ -52,35 +51,13 @@ func test_more_predators_eat_more() -> void:
 	)
 
 
-func test_a_protecting_trait_makes_the_loss_smaller() -> void:
-	var bare := _game_with_predators(8)
-	var shelled := _game_with_predators(8)
-	shelled.tree.append({"id": PROTECTION, "name": "Clam Shell", "tier": 1, "requires": {}})
-	shelled.unlocked.append(PROTECTION)
-	assert_true(shelled.predator_share(0) < bare.predator_share(0))
-	bare.end_turn()
-	shelled.end_turn()
-	var bare_loss: int = bare.last_deaths[0][GameState.DEATH_PREDATORS]
-	var shelled_loss: int = shelled.last_deaths[0][GameState.DEATH_PREDATORS]
-	assert_true(
-		shelled_loss < bare_loss, "%d with the shell, %d without" % [shelled_loss, bare_loss]
-	)
-
-
-func test_protections_name_only_the_traits_of_this_tree() -> void:
-	var game := _game_with_predators(3)
-	assert_eq(game.protections_against(0), [] as Array[String])
-	game.tree.append({"id": PROTECTION, "name": "Clam Shell", "tier": 1, "requires": {}})
-	assert_eq(game.protections_against(0), ["Clam Shell"] as Array[String])
-
-
 ## With a species that grows well, lives long and hides badly: one that hides well halves
 ## what they eat, and the predators starve before a cycle starts.
 func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 	var game := _game_with_predators(3)
-	game.tree[0]["stats"] = _grows_well_lives_long_hides_badly()
-	# A tree does not change during a game: only another array tells the stat sheets.
-	game.tree = game.tree.duplicate()
+	game.trait_entries[0]["stats"] = _grows_well_lives_long_hides_badly()
+	# The entries do not change during a game: only another array tells the stat sheets.
+	game.trait_entries = game.trait_entries.duplicate()
 	# Region 0 is home and the only open region, so no one leaves it and the prey counts
 	# all there is.
 	game.start_region = 0
@@ -171,7 +148,7 @@ func _game_with_predators(count: int) -> RefCounted:
 	var game := FitTraits.level_lands(plain)
 	var entry := FitTraits.full()
 	entry.merge({"id": "trait_0", "name": "Trait", "tier": 1})
-	game.tree = [entry]
+	game.trait_entries = [entry]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
 	game.events = []

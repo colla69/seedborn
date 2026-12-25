@@ -4,14 +4,12 @@
 ## the planet's scale; the three layers, each 0 to 1, are what the biome follows from.
 ##
 ##   var map := RegionMap.generate(world_seed, planet)
-##   var home := RegionMap.start_region(world_seed, planet, map)
+##   var home := RegionMap.start_region_in(world_seed, map, "plains")
 extends RefCounted
 
 const Planet := preload("res://src/world/planet.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
-const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
 
 const MapLayers := preload("res://src/world/map_layers.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
@@ -25,9 +23,7 @@ const ROWS := 40
 ## as on the full map.
 const TEST_COLUMNS := 8
 const TEST_ROWS := 6
-const FIRST_UNLOCK_TIER := 1
 const START_REGION_LABEL := "start_region"
-const START_BIOME_LABEL := "start_biome"
 
 ## The biome rules' thresholds. A share is a share of all hexes, ranked by height.
 const SEA_SHARE := 0.4
@@ -87,31 +83,9 @@ static func generate(world_seed: int, planet: Planet) -> RefCounted:
 	return map
 
 
-## A region where most tier 1 traits of the skill tree fit, the first traits the species
-## can unlock. The seed of life fits everywhere, so it cannot choose. The best count often
-## ties across several biomes, so the seed first picks one of them, each with the same
-## chance: picking among all tied hexes would favour the largest biome. Within that biome
-## it prefers an inner hex, one whose neighbours all share its biome, since ids run row by
-## row from the north pole and the lowest one lies near it.
-static func start_region(world_seed: int, planet: Planet, map: RefCounted) -> int:
-	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(world_seed, planet, map)
-	var starting := tree.filter(
-		func(entry: Dictionary) -> bool: return int(entry["tier"]) == FIRST_UNLOCK_TIER
-	)
-	# A region's dials follow from its biome alone.
-	var fits: Dictionary = map.by_biome(_fit_count.bind(map, starting, chemistry_id))
-	var best: int = fits.values().max()
-	var tied_biomes: Array[String] = []
-	for region: Dictionary in map.regions:
-		if fits[region["id"]] == best and not tied_biomes.has(region["biome"]):
-			tied_biomes.append(region["biome"])
-	tied_biomes.sort()
-	var biome: String = SeedRng.new(SeedRng.derive(world_seed, START_BIOME_LABEL)).pick(tied_biomes)
-	return start_region_in(world_seed, map, biome)
-
-
-## The start region within the biome: an inner hex when the biome has one, drawn by the seed.
+## The start region within the biome: an inner hex when the biome has one, one whose
+## neighbours all share its biome, drawn by the seed. ThreeTreeGame.start_region() picks
+## the biome.
 static func start_region_in(world_seed: int, map: RefCounted, biome: String) -> int:
 	var candidates: Array[int] = []
 	var inner: Array[int] = []
@@ -147,16 +121,6 @@ func is_inner(region_id: int) -> bool:
 	return regions[region_id]["neighbors"].all(
 		func(other: int) -> bool: return regions[other]["biome"] == biome
 	)
-
-
-static func _fit_count(id: int, map: RefCounted, traits: Array, chemistry_id: String) -> int:
-	var dials: Dictionary = map.regions[id]["dials"].duplicate()
-	dials[Conditions.CHEMISTRY_DIAL] = chemistry_id
-	var count := 0
-	for entry: Dictionary in traits:
-		if Conditions.meets(dials, entry["requires"]):
-			count += 1
-	return count
 
 
 ## Each region id with value_of(id), for a value that depends on the region only through

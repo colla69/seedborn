@@ -165,7 +165,7 @@ func _game() -> RefCounted:
 	var game := FightGame.make(["fits"], ["fits"])
 	var loner := {"id": "loner", "name": "Loner", "tier": 1, "requires": {}}
 	loner["stats"] = LONER_STATS
-	game.tree.append(loner)
+	game.trait_entries.append(loner)
 	var loners := {"name": "Loners", "traits": ["loner"], "home": SPECIES_REGION}
 	loners["populations"] = {SPECIES_REGION: 10}
 	game.rivals.append(loners)

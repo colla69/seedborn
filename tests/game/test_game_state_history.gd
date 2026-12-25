@@ -61,7 +61,7 @@ func test_a_population_that_dies_out_is_logged_as_lost() -> void:
 	var region: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	var never := FitTraits.none()
 	never.merge({"id": "never", "name": "Never", "tier": 1})
-	game.tree = [never]
+	game.trait_entries = [never]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {region: 100}
 	game.three._changed()

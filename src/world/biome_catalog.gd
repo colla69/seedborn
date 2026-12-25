@@ -1,7 +1,6 @@
 ## The handmade biomes that a planet's regions are made of, loaded from data/biomes.json.
 ## A biome's "requires" is checked against the planet, in the format of conditions.gd.
 ## Its "modifiers" add whole numbers to the planet's level dials in that region.
-## Its "opened_by" lists the traits that let the species enter its regions: any one is enough.
 ## Its "parts" lists the trait parts that fit it, for the generated traits that open it.
 ## Its "line" is the one line that a tapped hex of the biome shows under its name.
 ##
@@ -10,7 +9,7 @@
 extends RefCounted
 
 const Planet := preload("res://src/world/planet.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const RequiresCheck := preload("res://src/evolution/requires_check.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const DEFAULT_PATH := "res://data/biomes.json"
 
@@ -71,18 +70,8 @@ static func _check_biome(entry: Dictionary, seen_ids: Dictionary) -> Array[Strin
 		found.append("%s: line is empty" % label)
 	found.append_array(check_planet_requires(label, entry.get("requires")))
 	found.append_array(check_modifiers(label, entry.get("modifiers")))
-	found.append_array(_check_opened_by(label, entry.get("opened_by")))
 	found.append_array(_check_parts(label, entry.get("parts")))
 	return found
-
-
-## A biome that no trait opens would stay closed for good, so the list must not be empty.
-static func _check_opened_by(label: String, opened_by: Variant) -> Array[String]:
-	if not opened_by is Array or opened_by.is_empty():
-		return ["%s: opened_by must be a non-empty list of trait ids" % label]
-	if not opened_by.all(func(id: Variant) -> bool: return id is String and not id.is_empty()):
-		return ["%s: opened_by must hold only trait ids" % label]
-	return []
 
 
 ## The trait parts that read right for a land, from the "parts" of data/trait_words.json.
@@ -107,7 +96,7 @@ static func check_planet_requires(label: String, requires: Variant) -> Array[Str
 		for option: Variant in requires[Conditions.ANY_OF]:
 			if option is Dictionary and option.has(Conditions.CHEMISTRY_DIAL):
 				found.append("%s any_of: unknown dial %s" % [label, Conditions.CHEMISTRY_DIAL])
-	found.append_array(TraitCatalog.check_requires(label, requires))
+	found.append_array(RequiresCheck.check(label, requires))
 	return found
 
 

@@ -4,7 +4,7 @@
 ## "never" takes half of the fit and all of the Toughness away, so the side with "never"
 ## fits worse and loses every fight with a side without it. The game plays on the three
 ## trees, and every region is of the species' home biome, so the species reaches and lives
-## everywhere. A test that changes game.unlocked or game.tree calls changed() after it.
+## everywhere. A test that changes game.unlocked or game.trait_entries calls changed() after it.
 ##
 ##   var game := FightGame.make(["fits", "never"], ["fits"])  # the species would lose
 extends RefCounted
@@ -34,12 +34,10 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 	var half: int = floori(GameState.FIT_REFERENCE / 2.0)
 	var never := {"id": "never", "name": "Never", "kind": KIND, "tier": 1, "requires": {}}
 	never["stats"] = {FitTraits.CARRIER: -half, GUARD: -GameState.FIT_REFERENCE}
-	game.tree = [fits, never]
+	game.trait_entries = [fits, never]
 	game.unlocked = species.duplicate()
 	game.starting_count = species.size()
 	game.evolution_points = 10
-	for biome: String in game.opened_by:
-		game.opened_by[biome] = ["fits"]
 	OpenMap.home_everywhere(game)
 	game.populations = {SPECIES_REGION: 2000}
 	# No planet event, so none hits the two regions and stops a fight.
@@ -68,7 +66,6 @@ static func changed(game: RefCounted) -> void:
 ## Closes every region but SPECIES_REGION and RIVAL_REGION to both kinds, so a rival's
 ## instinct has no free land and its only way out is the species' region.
 static func box_in(game: RefCounted) -> RefCounted:
-	game.opened_by[CLOSED] = []
 	for region: Dictionary in game.region_map.regions:
 		if not [SPECIES_REGION, RIVAL_REGION].has(region["id"]):
 			region["biome"] = CLOSED

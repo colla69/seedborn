@@ -9,7 +9,7 @@ const Book := preload("res://src/story/book.gd")
 const BookOnce := preload("res://src/story/book_once.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 
 const SEEDS: Array[int] = [5, 38, 42]
 const TURNS := 100
@@ -58,7 +58,7 @@ func test_no_paragraph_has_two_plain_trait_sentences() -> void:
 			if sentence["starts"]:
 				plain = 0
 			var text: String = sentence["text"]
-			if sentence["kind"] != Book.TRAITS or text.contains(TraitCatalog.SPARK_NAME):
+			if sentence["kind"] != Book.TRAITS or text.contains(HeldTraits.SPARK_NAME):
 				continue
 			if patterns.any(func(pattern: RegEx) -> bool: return pattern.search(text) != null):
 				found += 1
@@ -216,7 +216,7 @@ func test_a_paragraph_tells_one_plain_list() -> void:
 	writer.hold("Echo Horn", 1)
 	writer.flush()
 	assert_eq(writer.told.size(), 2)
-	writer.tell_alone(TraitCatalog.SPARK_NAME, 1)
+	writer.tell_alone(HeldTraits.SPARK_NAME, 1)
 	assert_eq(writer.told.size(), 3, "the Spark of Mind is always told")
 	writer.add(Book._sentence(Narration.RECORD_BEAT, 1 + Book.JOIN_TURNS, "A storm came."))
 	writer.flush()

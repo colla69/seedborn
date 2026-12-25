@@ -2,18 +2,14 @@
 extends "res://tests/test_case.gd"
 
 const RegionMap := preload("res://src/world/region_map.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const Planet := preload("res://src/world/planet.gd")
-const Conditions := preload("res://src/evolution/conditions.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
-const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 ## Tests the game's own map size, not the small map of the other tests.
 const FULL_MAP := true
 const SEED_COUNT := 10
-const POLE_ROWS := 4
 
 
 func test_same_seed_gives_same_map() -> void:
@@ -117,65 +113,31 @@ func test_dials_add_the_biome_modifiers() -> void:
 		assert_eq(region["dials"]["liquid"], "molten_rock")
 
 
-func test_start_region_fits_the_tier_one_traits_best() -> void:
-	var starts := {}
-	var lowest_id_starts := 0
+## The start lies in the asked biome, on an inner hex when the biome has one.
+func test_start_region_in_picks_an_inner_hex_of_the_biome() -> void:
 	for world_seed: int in SEED_COUNT:
 		var planet := PlanetGenerator.generate(world_seed, true)
 		var map := RegionMap.generate(world_seed, planet)
-		var fits := _fits(world_seed, planet, map)
-		var start := RegionMap.start_region(world_seed, planet, map)
-		var best: int = fits.max()
-		assert_eq(fits[start], best, "seed %d: %s" % [world_seed, fits])
+		var biome: String = map.regions[0]["biome"]
 		var has_inner := false
-		for id: int in fits.size():
-			has_inner = has_inner or (fits[id] == best and map.is_inner(id))
+		for region: Dictionary in map.regions:
+			has_inner = has_inner or (region["biome"] == biome and map.is_inner(region["id"]))
+		var start := RegionMap.start_region_in(world_seed, map, biome)
+		assert_eq(map.regions[start]["biome"], biome, "seed %d" % world_seed)
 		if has_inner:
 			assert_true(
 				map.is_inner(start), "seed %d: start %d is on a border" % [world_seed, start]
 			)
-		if fits.find(best) == start:
-			lowest_id_starts += 1
-		starts[start] = true
-	# The seed of life fits every region, so it alone would always pick region 0.
-	assert_true(starts.size() > 1, "10 seeds all start in region %s" % str(starts.keys()))
-	# Ids run row by row from the north pole: the lowest id is always near the top.
-	assert_true(lowest_id_starts < SEED_COUNT, "every seed starts at the lowest id")
 
 
-## Seeds whose best biome lies only near a pole are counted apart: there is nowhere else.
-func test_few_starts_lie_near_a_pole() -> void:
-	var near_pole := 0
-	var only_near_pole := 0
-	for world_seed: int in range(1, 21):
-		var planet := PlanetGenerator.generate(world_seed, true)
-		var map := RegionMap.generate(world_seed, planet)
-		var fits := _fits(world_seed, planet, map)
-		var best: int = fits.max()
-		var elsewhere := false
-		for id: int in fits.size():
-			elsewhere = elsewhere or (fits[id] == best and not _near_pole(id))
-		if not elsewhere:
-			only_near_pole += 1
-		elif _near_pole(RegionMap.start_region(world_seed, planet, map)):
-			near_pole += 1
-	assert_true(near_pole < 5, "%d of %d starts near a pole" % [near_pole, 20 - only_near_pole])
-
-
-## The seed picks the start biome among the tied ones first, so the largest biome does not
-## win almost every time.
+## The seed picks the start biome, so the largest biome does not win almost every time.
 func test_starts_lie_in_varied_biomes() -> void:
 	var biomes := {}
 	for world_seed: int in 20:
 		var planet := PlanetGenerator.generate(world_seed, true)
 		var map := RegionMap.generate(world_seed, planet)
-		biomes[map.regions[RegionMap.start_region(world_seed, planet, map)]["biome"]] = true
+		biomes[map.regions[ThreeTreeGame.start_region(world_seed, map)]["biome"]] = true
 	assert_true(biomes.size() >= 3, "20 seeds start only in %s" % str(biomes.keys()))
-
-
-func _near_pole(id: int) -> bool:
-	var row := floori(id / float(RegionMap.columns))
-	return row < POLE_ROWS or row >= RegionMap.rows - POLE_ROWS
 
 
 func test_shipped_biomes_load_without_errors() -> void:
@@ -221,15 +183,6 @@ func test_every_shipped_biome_has_a_line() -> void:
 		assert_true(not str(entry.get("line", "")).strip_edges().is_empty(), entry["id"])
 
 
-func test_a_biome_without_a_trait_that_opens_it_is_an_error() -> void:
-	var expected: Array[String] = ["test_bog: opened_by must be a non-empty list of trait ids"]
-	var entry := _biome({})
-	entry.erase("opened_by")
-	assert_eq(BiomeCatalog.from_data([entry]).errors, expected)
-	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": []})]).errors, expected)
-	assert_eq(BiomeCatalog.from_data([_biome({"opened_by": [3]})]).errors.size(), 1)
-
-
 func test_a_biome_without_parts_that_fit_it_is_an_error() -> void:
 	var expected: Array[String] = ["test_bog: parts must be a non-empty list of part ids"]
 	var entry := _biome({})
@@ -239,15 +192,6 @@ func test_a_biome_without_parts_that_fit_it_is_an_error() -> void:
 	assert_eq(BiomeCatalog.from_data([_biome({"parts": [3]})]).errors.size(), 1)
 
 
-func test_every_shipped_biome_is_opened_by_catalog_traits() -> void:
-	var trait_ids := {}
-	for entry: Dictionary in TraitCatalog.load_file(TraitCatalog.DEFAULT_PATH).traits:
-		trait_ids[entry["id"]] = true
-	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
-		for id: String in biome["opened_by"]:
-			assert_true(trait_ids.has(id), "%s: unknown trait %s" % [biome["id"], id])
-
-
 func _biome(overrides: Dictionary) -> Dictionary:
 	var entry := {
 		"id": "test_bog",
@@ -255,27 +199,10 @@ func _biome(overrides: Dictionary) -> Dictionary:
 		"line": "Wet ground for tests.",
 		"requires": {"light": {"max": 2}},
 		"modifiers": {"light": -1},
-		"opened_by": ["fin_tail"],
 		"parts": ["fins"],
 	}
 	entry.merge(overrides, true)
 	return entry
-
-
-func _fits(world_seed: int, planet: Planet, map: RefCounted) -> Array[int]:
-	var chemistry_id: String = ChemistryPicker.chemistry(world_seed, planet)["id"]
-	var tree := SkillTree.build(world_seed, planet, map)
-	var starting := tree.filter(func(entry: Dictionary) -> bool: return int(entry["tier"]) == 1)
-	var fits: Array[int] = []
-	for region: Dictionary in map.regions:
-		var dials: Dictionary = region["dials"].duplicate()
-		dials["chemistry"] = chemistry_id
-		var fit := 0
-		for entry: Dictionary in starting:
-			if Conditions.meets(dials, entry["requires"]):
-				fit += 1
-		fits.append(fit)
-	return fits
 
 
 func _biomes(map: RefCounted) -> Array:

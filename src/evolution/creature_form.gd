@@ -7,7 +7,7 @@
 extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 
 const PLANS: Array[String] = ["walker", "coil", "star", "bell"]
 ## The drop each plan grows from.
@@ -20,7 +20,7 @@ const PROPORTION_MAX := 120
 ## The trait kind that turns the drop into its plan.
 const BODY_KIND := "body"
 ## Traits that are no part of the body.
-const LEFT_OUT: Array[String] = ["seed_of_life", TraitCatalog.SPARK_ID]
+const LEFT_OUT: Array[String] = [HeldTraits.SEED_ID, HeldTraits.SPARK_ID]
 ## Trait id → {"part", "material"} for the handwritten traits of data/traits.json, which
 ## have neither.
 const LOOKS_PATH := "res://data/creature_looks.json"
@@ -117,7 +117,7 @@ static func _parts_of(traits: Array) -> Array[Dictionary]:
 					"part": entry.get("part", look.get("part", "")),
 					"material": entry.get("material", look.get("material", "")),
 					"outside": look.get("outside", ""),
-					"fusion": bool(entry.get(TraitCatalog.FUSION, false)),
+					"fusion": bool(entry.get("fusion", false)),
 					"after": (entry.get("after", []) as Array).duplicate(),
 				}
 			)

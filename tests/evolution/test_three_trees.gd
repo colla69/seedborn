@@ -2,7 +2,7 @@
 extends "res://tests/test_case.gd"
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const RequiresCheck := preload("res://src/evolution/requires_check.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 
@@ -116,14 +116,11 @@ func test_planet_needs_are_valid_conditions() -> void:
 	for tree: Dictionary in ThreeTrees.trees():
 		for path: Dictionary in tree["paths"]:
 			if path.has("planet"):
-				assert_eq(
-					TraitCatalog.check_requires(path["id"], path["planet"]), [] as Array[String]
-				)
+				assert_eq(RequiresCheck.check(path["id"], path["planet"]), [] as Array[String])
 			for entry: Dictionary in path["traits"]:
 				if entry.has("planet"):
 					assert_eq(
-						TraitCatalog.check_requires(entry["id"], entry["planet"]),
-						[] as Array[String]
+						RequiresCheck.check(entry["id"], entry["planet"]), [] as Array[String]
 					)
 
 

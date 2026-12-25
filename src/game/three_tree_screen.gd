@@ -21,7 +21,7 @@ signal closed
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const ThreeTreeCard := preload("res://src/game/three_tree_card.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -140,7 +140,7 @@ func focus_on(trait_id: String, biome := "") -> void:
 	_focus = trait_id
 	_focus_biome = biome
 	var found := ThreeTrees.trait_by_id(trait_id)
-	if trait_id == TraitCatalog.SPARK_ID:
+	if trait_id == HeldTraits.SPARK_ID:
 		_tab = SPARK_TAB
 	elif found.has("tree"):
 		_tab = found["tree"]
@@ -583,8 +583,8 @@ func _build_spark_box() -> void:
 ## Builds the Spark tab again only when its needs or the Evolve button changed.
 func _fill_spark_box() -> void:
 	var needs: Array[Dictionary] = _game.three.growth.spark_needs(_game.evolution_points)
-	var held: bool = _game.unlocked.has(TraitCatalog.SPARK_ID)
-	var why_not: String = _game.three.can_unlock(_game, TraitCatalog.SPARK_ID, "")
+	var held: bool = _game.unlocked.has(HeldTraits.SPARK_ID)
+	var why_not: String = _game.three.can_unlock(_game, HeldTraits.SPARK_ID, "")
 	var key := var_to_str([held, why_not, needs])
 	if key == _spark_key:
 		return
@@ -719,9 +719,9 @@ func _on_unlock_pressed() -> void:
 
 ## The Spark of Mind plays its soft round glow on its card, and no moment.
 func _on_spark_pressed() -> void:
-	if not _game.three.unlock(_game, TraitCatalog.SPARK_ID, ""):
+	if not _game.three.unlock(_game, HeldTraits.SPARK_ID, ""):
 		return
-	_selected = {"id": TraitCatalog.SPARK_ID, "biome": _biome, "role": ThreeTreeCard.SPARK}
+	_selected = {"id": HeldTraits.SPARK_ID, "biome": _biome, "role": ThreeTreeCard.SPARK}
 	_sheet.visible = true
 	_show_details()
 	_unlock_button.visible = false

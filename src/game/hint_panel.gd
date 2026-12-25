@@ -31,7 +31,7 @@ const Happening := preload("res://src/game/happening.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 
 const TITLE := "What's happening?"
 const SUBTITLE := "Tap a card to see why"
@@ -505,7 +505,7 @@ static func _spark_line(needs: Array) -> Dictionary:
 		"text": "\n".join(texts),
 		"why": "",
 		"kind": Happening.INFO,
-		"target": {"trait": TraitCatalog.SPARK_ID},
+		"target": {"trait": HeldTraits.SPARK_ID},
 	}
 
 

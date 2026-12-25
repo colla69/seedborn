@@ -2,7 +2,6 @@ extends "res://tests/test_case.gd"
 
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
 
 
 func test_every_stat_has_an_icon_that_loads() -> void:
@@ -11,7 +10,7 @@ func test_every_stat_has_an_icon_that_loads() -> void:
 
 
 func test_every_trait_kind_has_an_icon_that_loads() -> void:
-	var traits: Array = JSON.parse_string(FileAccess.get_file_as_string(TraitCatalog.DEFAULT_PATH))
+	var traits: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/traits.json"))
 	var kinds := {}
 	for entry: Dictionary in traits:
 		kinds[entry["kind"]] = true

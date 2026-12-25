@@ -27,6 +27,7 @@ const Book := preload("res://src/story/book.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const MapClock := preload("res://tests/game/map_clock.gd")
+const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
@@ -853,8 +854,9 @@ func test_the_question_before_a_losing_attack_fits_a_phone() -> void:
 func test_the_line_after_a_lost_attack_fits_a_phone() -> void:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	game.rivals[0]["name"] = "Longest-Named Wandering Testlings of the Far Spires"
-	var longest: String = game.opened_by.keys()[0]
-	for biome: String in game.opened_by:
+	var longest: String = game.region_map.regions[0]["biome"]
+	for region: Dictionary in game.region_map.regions:
+		var biome: String = region["biome"]
 		if game.biome_name(biome).length() > game.biome_name(longest).length():
 			longest = biome
 	game.region_map.regions[FightGame.RIVAL_REGION]["biome"] = longest
@@ -1159,13 +1161,16 @@ func _scripted_game(seed_value: int) -> RefCounted:
 
 
 ## A game whose held region 0 has two events announced after the first turn, and a
-## species with several traits, so Info on region 0 holds its longest reasons line.
+## species with one made-up trait that fits every land, so it lives on region 0 and Info
+## there lists both events.
 func _game_with_two_events_on_the_held_region() -> RefCounted:
 	var game := GameState.new_game(3, true)
-	var unlocked: Array[String] = []
-	for entry: Dictionary in game.tree.slice(0, 5):
-		unlocked.append(entry["id"])
-	game.unlocked = unlocked
+	var fits := FitTraits.full()
+	fits.merge({"id": "trait_0", "name": "Trait", "tier": 1})
+	game.trait_entries = [fits]
+	game.unlocked = ["trait_0"] as Array[String]
+	game.starting_count = 1
+	FitTraits.level_lands(game)
 	game.populations = {0: 10}
 	game.events = [
 		{"event_id": "quake", "start_turn": 3, "end_turn": 4, "regions": [0]},

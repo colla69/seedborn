@@ -67,7 +67,7 @@ func test_letting_a_mutation_go_and_an_event_answer_play_no_moment() -> void:
 ## with no look, which CreatureForm cannot read: there, reading it fails the run.
 func test_an_answer_with_no_mutation_reads_no_creature_form() -> void:
 	var game := ChoiceGame.new_game()
-	game.tree = [{"id": "plain", "name": "Plain", "tier": 1, "after": []}]
+	game.trait_entries = [{"id": "plain", "name": "Plain", "tier": 1, "after": []}]
 	game.unlocked = ["plain"] as Array[String]
 	game.three._changed()
 	var screen := _open_map(game)

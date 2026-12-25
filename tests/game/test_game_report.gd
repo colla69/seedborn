@@ -107,8 +107,8 @@ func _big_game() -> RefCounted:
 	for region: Dictionary in game.region_map.regions:
 		game.populations[region["id"]] = 1000
 	game.unlocked.clear()
-	for entry: Dictionary in game.tree:
-		game.unlocked.append(entry["id"])
+	for index: int in 300:
+		game.unlocked.append("made_up_trait_%d" % index)
 	game.rivals.clear()
 	for index: int in 40:
 		(

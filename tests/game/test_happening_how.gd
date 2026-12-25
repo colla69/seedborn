@@ -5,7 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Happening := preload("res://src/game/happening.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
@@ -20,7 +20,7 @@ func test_the_way_off_the_planet_names_the_needs_of_the_spark() -> void:
 	]:
 		assert_true(_has_number(way_out, number), "%d in %s" % [number, way_out])
 	assert_true(way_out.contains("Tool Hands"), way_out)
-	assert_true(way_out.contains(TraitCatalog.SPARK_NAME), way_out)
+	assert_true(way_out.contains(HeldTraits.SPARK_NAME), way_out)
 	assert_true(way_out.contains("chapter 2"), way_out)
 
 

@@ -83,18 +83,6 @@ func test_the_way_out_wins_over_the_remedy_on_the_map() -> void:
 	screen.free()
 
 
-## The tree entry whose name the text holds, that opens a neighbour of home. Empty if none.
-func _named_opener(game: RefCounted, text: String) -> Dictionary:
-	var openers := {}
-	for neighbor: int in game.region_map.regions[game.start_region]["neighbors"]:
-		for trait_name: String in game.openers_of(neighbor):
-			openers[trait_name] = true
-	for entry: Dictionary in game.tree:
-		if openers.has(entry["name"]) and text.contains(entry["name"]):
-			return entry
-	return {}
-
-
 func _tap(screen: Control, region_id: int) -> void:
 	screen.get_node("%Board").region_tapped.emit(region_id)
 

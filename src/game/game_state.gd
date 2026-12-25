@@ -11,21 +11,15 @@
 ##   game.end_turn()
 extends RefCounted
 
-## Where a trait of the tree stands for the species; see node_state().
-enum NodeState { UNLOCKED, CAN_UNLOCK, LOCKED, CLOSED, NEEDS_REGION }
-
 const Planet := preload("res://src/world/planet.gd")
 const PlanetGenerator := preload("res://src/world/planet_generator.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const ChemistryPicker := preload("res://src/evolution/chemistry_picker.gd")
-const TraitPicker := preload("res://src/evolution/trait_picker.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
-const SkillTree := preload("res://src/evolution/skill_tree.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const EventCatalog := preload("res://src/world/event_catalog.gd")
 const EventSchedule := preload("res://src/world/event_schedule.gd")
 const Narration := preload("res://src/story/narration.gd")
-const TraitLands := preload("res://src/story/trait_lands.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const PredatorMap := preload("res://src/world/predator_map.gd")
 const RivalGenerator := preload("res://src/world/rival_generator.gd")
@@ -34,9 +28,7 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const SkipEnd := preload("res://src/game/skip_end.gd")
 const RivalContact := preload("res://src/game/rival_contact.gd")
 const Mutation := preload("res://src/game/mutation.gd")
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const StoryTiming := preload("res://src/game/story_timing.gd")
-const TreeIndex := preload("res://src/evolution/tree_index.gd")
 const Bond := preload("res://src/game/bond.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
@@ -50,8 +42,9 @@ const Instinct := preload("res://src/game/instinct.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const Flight := preload("res://src/game/flight.gd")
-const Forms := preload("res://src/game/forms.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const StatSheets := preload("res://src/game/stat_sheets.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const RivalTrees := preload("res://src/game/rival_trees.gd")
 
@@ -107,8 +100,6 @@ const DEATH_LAND := "land"
 const NO_RIVAL := -1
 ## Each predator in a region eats this percent of the species there a turn.
 const PREDATOR_EAT_PERCENT := 3
-## Each protecting trait the species has takes this percent off what predators eat.
-const PROTECTION_PERCENT := 50
 ## Predators eat at most this percent of a population a turn.
 const PREDATOR_MAX_SHARE := 60
 ## A predator is born for every this many of the species the predators of a region ate.
@@ -126,13 +117,8 @@ const BASE_POINTS := 2
 const PRESSURE_DIVISOR := 3
 ## A region needs at least this population to send half of it to a neighbor.
 const SPREAD_MIN_POPULATION := 4 * PopulationScale.POPULATION_SCALE
-## Tier → price of its first TIER_FREE_COUNT traits; each next one costs TIER_STEP_COSTS more.
-const TIER_COSTS := {1: 5, 2: 10, 3: 20, 4: 35, 5: 60, 6: 100}
-const TIER_FREE_COUNT := 3
-## The Spark of Mind (tier 6) is one trait, so it has no step.
-const TIER_STEP_COSTS := {1: 2, 2: 4, 3: 8, 4: 14, 5: 24, 6: 0}
-## Evolution points of a new game: the price of a tier 1 trait, so the first act is a choice.
-const START_POINTS: int = TIER_COSTS[1]
+## Evolution points of a new game.
+const START_POINTS := 5
 ## Turns of planet events new_game() schedules.
 const SCHEDULE_TURNS := 200
 ## How many turns before its start the player learns of an event.
@@ -165,10 +151,9 @@ var mild: bool
 var planet: Planet
 var region_map: RefCounted
 var chemistry: Dictionary
-## This game's skill tree, in catalog order.
-var tree: Array = []
-var tree_index: RefCounted = TreeIndex.new()
-var sheets: RefCounted = preload("res://src/game/stat_sheets.gd").new()
+## The entries of the traits a game can hold, see held_traits.gd. Tests add made-up ones.
+var trait_entries: Array = HeldTraits.entries()
+var sheets: RefCounted = StatSheets.new()
 ## Ids of the traits the species has: the starting ones first, then in unlock order.
 var unlocked: Array[String] = []
 var paid: Dictionary = {}
@@ -234,8 +219,6 @@ var pending_choice: int = NO_CHOICE
 var choices: Dictionary = {}
 ## The region where life began, the only one open before a trait opens more.
 var start_region: int = 0
-## Biome id → the ids of the traits that open its regions, from data/biomes.json.
-var opened_by: Dictionary = {}
 ## Biome id → stat id → its weight in that land, from data/biomes.json.
 var land_weights: Dictionary = {}
 ## The native rival species, as RivalGenerator.generate() makes them and
@@ -275,12 +258,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.planet = PlanetGenerator.generate(seed_value, is_mild)
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
-	game.tree = SkillTree.build(seed_value, game.planet, game.region_map)
-	for entry: Dictionary in TraitPicker.starting_traits(game.tree):
-		game.unlocked.append(entry["id"])
-	game.starting_count = game.unlocked.size()
 	game.evolution_points = START_POINTS
-	game.start_region = RegionMap.start_region(seed_value, game.planet, game.region_map)
 	ThreeTreeGame.begin(game)
 	game.populations[game.start_region] = START_POPULATION
 	game.records_passed = SkipEnd.Records.passed(START_POPULATION)
@@ -293,7 +271,6 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 		game.event_types[event["id"]] = event
 	for biome: Dictionary in BiomeCatalog.load_file(BiomeCatalog.DEFAULT_PATH).biomes:
 		game._biome_names_by_id[biome["id"]] = biome["name"]
-		game.opened_by[biome["id"]] = biome["opened_by"]
 		game.land_weights[biome["id"]] = biome.get("weights", {})
 	for region: Dictionary in game.region_map.regions:
 		game._region_names[region["id"]] = game.biome_name(region["biome"])
@@ -436,7 +413,9 @@ func _next_size(
 	var years := Lifespan.years(stats)
 	var cut := SituationFit.birth_cut(self, region_id, group, trees)
 	var season := SituationFit.season_percent(self, region_id, step)
-	var renewal := _renewal(size, region_fit, season, years, step, cut, Forms.upkeep(self, traits))
+	var renewal := _renewal(
+		size, region_fit, season, years, step, cut, sheets.of(self, traits).upkeep
+	)
 	var births: int = renewal["births"]
 	var deaths := _deaths(region_id, size, region_fit, traits, stats, step, group, trees)
 	deaths[DEATH_AGE] = renewal["age"]
@@ -461,8 +440,8 @@ func rival_at(region_id: int) -> int:
 	return NO_RIVAL
 
 
-## The rival's active traits as tree entries, in its order, see forms.gd. Only those in
-## this game's tree count, as in _names_in_tree().
+## The rival's active traits as entries, in its order, see stat_sheets.gd. Only those in
+## trait_entries count.
 func rival_traits(index: int) -> Array:
 	return sheets.of(self, rivals[index]["traits"]).known
 
@@ -596,26 +575,12 @@ func may_settle(region_id: int) -> bool:
 	return is_open(region_id) and (region_id == heading or lives_in(region_id))
 
 
-## Names of the traits of this game's tree that open the region's biome, in tree order.
+## Names of the steps and answers of the three trees that let the species reach the
+## region's biome; empty when none does. The map menu and the Info box both name these.
 func openers_of(region_id: int) -> Array[String]:
-	var openers := TraitEffects.openers(tree, opened_by, region_map.regions[region_id]["biome"])
+	var biome: String = region_map.regions[region_id]["biome"]
 	var names: Array[String] = []
-	for entry: Dictionary in tree:
-		if openers.has(entry["id"]):
-			names.append(entry["name"])
-	return names
-
-
-## Names of the biomes on this map, still closed to the species, that the trait would
-## open, in catalog order.
-func opens_ground(trait_id: String) -> Array[String]:
-	# is_open() depends only on the biome: one check per biome.
-	var first: Dictionary = region_map.biome_regions()
-	var names: Array[String] = []
-	for biome_id: String in opened_by:
-		var shut: bool = first.has(biome_id) and not is_open(first[biome_id])
-		if shut and tree_index.opens(trait_id, biome_id, tree, opened_by):
-			names.append(biome_name(biome_id))
+	names.assign(three.growth.names_giving(ThreeTrees.land(biome).get("reach", []), biome))
 	return names
 
 
@@ -626,34 +591,12 @@ func can_unlock(trait_id: String, biome := "") -> String:
 
 ## True once the species holds the Spark of Mind, which ends chapter 1.
 func chapter_done() -> bool:
-	return unlocked.has(TraitCatalog.SPARK_ID)
+	return unlocked.has(HeldTraits.SPARK_ID)
 
 
-## Names of the traits, neither unlocked nor closed, whose region requirement a region of
-## this biome meets, so the player knows where to go for them.
-func traits_evolvable_in(biome_id: String) -> Array[String]:
-	var names: Array[String] = []
-	for entry: Dictionary in tree:
-		var state := node_state(entry["id"])
-		if state == NodeState.UNLOCKED or state == NodeState.CLOSED:
-			continue
-		if entry.get("needs_region", []).has(biome_id):
-			names.append(entry["name"])
-	return names
-
-
-## Evolution points to unlock the trait now. Starting traits do not count, kept mutations do.
+## Evolution points to unlock the trait now, see ThreeTreeGame.
 func cost(trait_id: String) -> int:
-	if ThreeTreeGame.owns(trait_id):
-		return three.cost(trait_id)
-	return tier_cost(int(_tree_entry(trait_id)["tier"]))
-
-
-## cost() of any trait of the tier.
-func tier_cost(tier: int) -> int:
-	var in_tier := func(id: String) -> bool: return int(_tree_entry(id)["tier"]) == tier
-	var held := unlocked.slice(starting_count).filter(in_tier).size()
-	return TIER_COSTS[tier] + maxi(0, held - TIER_FREE_COUNT + 1) * TIER_STEP_COSTS[tier]
+	return three.cost(trait_id)
 
 
 ## Pays cost() and adds the trait, or returns false when can_unlock() gives a reason.
@@ -661,40 +604,19 @@ func unlock(trait_id: String, biome := "") -> bool:
 	return three.unlock(self, trait_id, biome)
 
 
-## Where the trait stands for the species, for the skill tree screen to draw.
-func node_state(trait_id: String) -> NodeState:
-	if unlocked.has(trait_id):
-		return NodeState.UNLOCKED
-	var entry := _tree_entry(trait_id)
-	if entry.get("excludes", []).any(func(id: String) -> bool: return unlocked.has(id)):
-		return NodeState.CLOSED
-	var biomes: Array = entry.get("needs_region", [])
-	if not biomes.is_empty() and not _lives_in_any(biomes):
-		return NodeState.NEEDS_REGION
-	# The same rules as can_unlock(), without its texts: the tree asks for every trait.
-	var met: bool = not entry.is_empty() and not populations.is_empty()
-	met = met and Forms.needs_met(self, entry)
-	return NodeState.CAN_UNLOCK if met and evolution_points >= cost(trait_id) else NodeState.LOCKED
-
-
-## Names of the traits in this tree that unlocking trait_id would close while it is held.
-func closes(trait_id: String) -> Array[String]:
-	return _names_in_tree(_tree_entry(trait_id).get("excludes", []))
-
-
-## The active traits as tree entries, in unlock order: see Forms.
+## The active traits as entries, in unlock order: see StatSheets.
 func species_traits() -> Array:
 	return sheets.of(self, unlocked).entries
 
 
-## The unlocked traits that act, not reshaped away: see Forms.
+## The unlocked traits that act, not reshaped away: see StatSheets.
 func active_ids() -> Array[String]:
-	return Forms.active_ids(self, unlocked)
+	return sheets.of(self, unlocked).ids
 
 
-## The weight of the species' form, which slows its growth: see Forms.
+## The weight of the species' form, which slows its growth: see StatSheets.
 func upkeep() -> int:
-	return Forms.upkeep(self, unlocked)
+	return sheets.of(self, unlocked).upkeep
 
 
 ## How well the species grows in the region, from 0 to FIT_MAX: its growth score there,
@@ -826,27 +748,6 @@ func _room_in(region_id: int) -> int:
 	return cap(region_id) - populations.get(region_id, 0)
 
 
-func _tree_entry(trait_id: String) -> Dictionary:
-	return tree_index.entry(tree, trait_id)
-
-
-## The names of the traits in this game's tree, in the order of ids; the others are left
-## out, as a parent outside the tree can never be unlocked.
-func _names_in_tree(ids: Array) -> Array[String]:
-	var names: Array[String] = []
-	for id: String in ids:
-		var entry := _tree_entry(id)
-		if not entry.is_empty():
-			names.append(entry["name"])
-	return names
-
-
-func _lives_in_any(biomes: Array) -> bool:
-	return populations.keys().any(
-		func(region_id: int) -> bool: return biomes.has(region_map.regions[region_id]["biome"])
-	)
-
-
 ## The name of a biome, such as "Deep Caves", for the texts.
 func biome_name(biome_id: String) -> String:
 	return _biome_names_by_id.get(biome_id, biome_id)
@@ -883,12 +784,12 @@ static func food(region_fit: int) -> int:
 
 
 ## Births and deaths of age of one step, cut percent off growth. Near food(), it slows, and
-## upkeep slows it by Forms.growth_factor(); loss stays.
+## upkeep slows it by StatSheets.growth_factor(); loss stays.
 static func _renewal(
 	size: int, region_fit: int, season: int, years: int, step: int, cut: int, upkeep_points := 0
 ) -> Dictionary:
 	var growth := GROWTH_PERCENT_AT_FULL_FIT * region_fit / float(FIT_MAX) * season / 100.0
-	growth *= Forms.growth_factor(upkeep_points)
+	growth *= StatSheets.growth_factor(upkeep_points)
 	var room := PopulationScale.round_down((food(region_fit) - size) * season / 100.0)
 	var generations := Lifespan.generations(SKIP_YEARS / float(SKIP_STEPS), years)
 	var least := Lifespan.MIN_BIRTHS if step == 0 else 0
@@ -927,19 +828,9 @@ func _deaths(
 
 
 ## The percent of the species in the region its predators eat a turn: count × PREDATOR_EAT_PERCENT,
-## less PROTECTION_PERCENT a protector, ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
+## ≤ PREDATOR_MAX_SHARE, softened by the predator fit.
 func predator_share(region_id: int) -> int:
 	var group := Bond.group_stats(self, region_id)
 	return SituationFit.eaten(
 		self, region_id, active_ids(), Bond.region_stats(self, region_id), group
 	)
-
-
-## Names of the traits of this game's tree that protect against the region's predators,
-## in the order of data/predators.json. Traits this planet cannot grow are left out.
-func protections_against(region_id: int) -> Array[String]:
-	return _names_in_tree(TraitEffects.protectors(tree, _predator_kind(region_id)))
-
-
-func _predator_kind(region_id: int) -> Dictionary:
-	return predator_kinds[predators[region_id]["kind"]]

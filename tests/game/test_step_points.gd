@@ -123,7 +123,7 @@ func _game_with_trait(entry: Dictionary) -> RefCounted:
 	var made_up: Dictionary = entry.duplicate()
 	made_up["id"] = "trait_0"
 	made_up["tier"] = 1
-	game.tree = [made_up]
+	game.trait_entries = [made_up]
 	game.unlocked = ["trait_0"] as Array[String]
 	game.starting_count = 1
 	game.evolution_points = 0

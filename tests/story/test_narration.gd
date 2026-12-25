@@ -765,7 +765,8 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 			var shared: bool = game.rival_at(subject) != game.NO_RIVAL
 			return shared and size > 0 and size >= game.cap(subject)
 		"region_wanted":
-			return size == 0 and next_to and not game.is_open(subject)
+			var reachable: bool = not game.openers_of(subject).is_empty()
+			return size == 0 and next_to and not game.is_open(subject) and reachable
 		"region_closed":
 			return size == 0 and not game.is_open(subject)
 		"region_opened":

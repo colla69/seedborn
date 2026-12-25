@@ -7,7 +7,8 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 const PatchGame := preload("res://tests/game/patch_game.gd")
 const Bond := preload("res://src/game/bond.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
+const FightGame := preload("res://tests/game/fight_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const Decline := preload("res://src/game/decline.gd")
@@ -104,17 +105,17 @@ func test_right_now_reads_the_spark_once_it_can_be_evolved() -> void:
 	var game := _game_of_seed_42()
 	game.evolution_points = 1000
 	for step: int in 12:
-		if game.three.can_unlock(game, TraitCatalog.SPARK_ID, "") == "":
+		if game.three.can_unlock(game, HeldTraits.SPARK_ID, "") == "":
 			break
 		for choice: Dictionary in game.three.open_now(game):
 			if ThreeTrees.trait_by_id(choice["id"]).get("tree", "") == "senses":
 				game.three.unlock(game, choice["id"], "")
 				break
-	assert_eq(game.three.can_unlock(game, TraitCatalog.SPARK_ID, ""), "", "the Spark is open")
+	assert_eq(game.three.can_unlock(game, HeldTraits.SPARK_ID, ""), "", "the Spark is open")
 	var page := Happening.page(game)
 	assert_eq(page["now"]["text"], Happening.SPARK_NOW)
-	assert_eq(page["now"]["target"], {"trait": TraitCatalog.SPARK_ID})
-	game.three.unlock(game, TraitCatalog.SPARK_ID, "")
+	assert_eq(page["now"]["target"], {"trait": HeldTraits.SPARK_ID})
+	game.three.unlock(game, HeldTraits.SPARK_ID, "")
 	assert_eq(Happening.page(game)["spark"], [], "no way to the Spark once it is held")
 
 
@@ -290,8 +291,9 @@ func test_a_hungry_land_tells_its_fit_and_its_hunger() -> void:
 	var game := _game_of_seed_42()
 	var weak := FitTraits.at(25)
 	weak.merge({"id": "weak", "name": "Weak", "tier": 1})
-	game.tree = [weak]
+	game.trait_entries = [weak]
 	game.unlocked = ["weak"] as Array[String]
+	FightGame.changed(game)
 	var region := _held(game)
 	_starve(game, region, 40)
 	var land := _land_of(game, _biome(game, region))

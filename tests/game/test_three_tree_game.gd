@@ -9,7 +9,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
 const DebugScene := preload("res://src/main.tscn")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 
 const SETTINGS_PATH := "user://test_three_trees_settings.cfg"
@@ -50,11 +50,11 @@ func test_the_home_biome_is_drawn_with_its_label() -> void:
 
 func test_the_spark_of_mind_is_evolved_only_once() -> void:
 	var game := GameState.new_game(6, true)
-	game.unlocked.append(TraitCatalog.SPARK_ID)
+	game.unlocked.append(HeldTraits.SPARK_ID)
 	game.evolution_points = RICH
-	assert_eq(game.can_unlock(TraitCatalog.SPARK_ID), ThreeTreeGame.HAS_SPARK)
+	assert_eq(game.can_unlock(HeldTraits.SPARK_ID), ThreeTreeGame.HAS_SPARK)
 	for offer: Dictionary in game.three.open_now(game):
-		assert_true(offer["id"] != TraitCatalog.SPARK_ID, "not offered again")
+		assert_true(offer["id"] != HeldTraits.SPARK_ID, "not offered again")
 
 
 func test_two_groups_with_different_answers_have_different_stats() -> void:

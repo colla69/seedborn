@@ -93,7 +93,9 @@ func test_the_growth_score_includes_the_bond() -> void:
 	for id: String in TraitStats.ids():
 		stats[id] = -TraitStats.BASE
 	stats["cunning"] = game.FIT_REFERENCE - 1 - TraitStats.BASE
-	game.tree.append({"id": "almost", "name": "Almost", "tier": 1, "requires": {}, "stats": stats})
+	game.trait_entries.append(
+		{"id": "almost", "name": "Almost", "tier": 1, "requires": {}, "stats": stats}
+	)
 	game.unlocked = ["almost"] as Array[String]
 	FightGame.changed(game)
 	assert_true(Niche.is_neighbour(game, LONERS), "still neighbours")
@@ -133,7 +135,7 @@ func _game(loner_stats: Dictionary) -> RefCounted:
 	var game := FightGame.make(["fits"], ["fits"])
 	var loner := {"id": "loner", "name": "Loner", "tier": 1, "requires": {}}
 	loner["stats"] = loner_stats
-	game.tree.append(loner)
+	game.trait_entries.append(loner)
 	(
 		game
 		. rivals

@@ -26,7 +26,7 @@ const Sparks := preload("res://src/game/sparks.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const Niche := preload("res://src/game/niche.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
-const TraitCatalog := preload("res://src/evolution/trait_catalog.gd")
+const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const Bond := preload("res://src/game/bond.gd")
 const Decline := preload("res://src/game/decline.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
@@ -40,7 +40,7 @@ const INFO := "info"
 const ANSWER_STATS := 3
 
 ## The capstone trait of chapter 1 that opens chapter 2, in research/concept.md.
-const WAY_OUT_TRAIT := TraitCatalog.SPARK_NAME
+const WAY_OUT_TRAIT := HeldTraits.SPARK_NAME
 ## The question of How it works whose row opens the Map guide; its answer is empty.
 const MARKS_QUESTION := "What do the marks on the map mean?"
 const DANGERS_QUESTION := "What are dangers and answers?"
@@ -71,7 +71,7 @@ static func page(game: RefCounted) -> Dictionary:
 	var held := TurnHint.held_event(game)
 	var shown_event: Dictionary = held.get("event", {}) if danger.is_empty() else {}
 	var spark: Array[Dictionary] = []
-	if not game.unlocked.has(TraitCatalog.SPARK_ID):
+	if not game.unlocked.has(HeldTraits.SPARK_ID):
 		spark = game.three.growth.spark_needs(game.evolution_points)
 	return {
 		"now": _now_line(game, names, danger, held),
@@ -557,9 +557,9 @@ static func _now_line(
 			WARNING,
 			{"trait": fading["trait"], "biome": fading["biome"]}
 		)
-	if game.three.can_unlock(game, TraitCatalog.SPARK_ID, Remedies.ThreeTreeGame.NO_BIOME) == "":
+	if game.three.can_unlock(game, HeldTraits.SPARK_ID, Remedies.ThreeTreeGame.NO_BIOME) == "":
 		var why := COST_WHY % [TreeGrowth.SPARK_POINTS, game.evolution_points]
-		return _line(SPARK_NOW, why, GOOD, {"trait": TraitCatalog.SPARK_ID})
+		return _line(SPARK_NOW, why, GOOD, {"trait": HeldTraits.SPARK_ID})
 	var evolve := TurnHint.evolve_hint(game)
 	if not evolve.is_empty():
 		return _line(evolve, "You hold %d EP." % game.evolution_points, GOOD, {"trait": ""})
