@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")

@@ -14,16 +14,15 @@ const MapScene := preload("res://src/game/map_screen.tscn")
 const THREE_PATH := "res://src/game/three_tree_screen.tscn"
 
 
-func test_the_map_opens_the_three_trees_when_the_game_plays_them() -> void:
-	for three_trees: bool in [true, false]:
-		var game: RefCounted = Games.GameState.new_game(Games.SEED, true, three_trees)
-		var phone := Phone.open(MapScene, func(map: Control) -> void: map.start_with(game))
-		await Phone.lay_out()
-		var map := Phone.screen_of(phone)
-		map.call("_open_tree", "")
-		var opened: Control = map.get("_tree_screen")
-		assert_eq(opened.scene_file_path == THREE_PATH, three_trees, "three trees %s" % three_trees)
-		phone.free()
+func test_the_map_opens_the_three_trees() -> void:
+	var game: RefCounted = Games.GameState.new_game(Games.SEED, true)
+	var phone := Phone.open(MapScene, func(map: Control) -> void: map.start_with(game))
+	await Phone.lay_out()
+	var map := Phone.screen_of(phone)
+	map.call("_open_tree", "")
+	var opened: Control = map.get("_tree_screen")
+	assert_eq(opened.scene_file_path, THREE_PATH)
+	phone.free()
 
 
 ## A remedy on the map names a trait: the three-tree screen opens on that trait's tree,

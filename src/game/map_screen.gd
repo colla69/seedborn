@@ -58,7 +58,6 @@ const INFO_HEIGHT := 160.0
 # Loaded on press, not preloaded: the debug screen loads this scene too, and two preloads
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
-const TREE_SCREEN_PATH := "res://src/game/tree_screen.tscn"
 ## The game plays the three trees: research/concept.md, "Evolution: three trees".
 const THREE_TREE_SCREEN_PATH := "res://src/game/three_tree_screen.tscn"
 const GLOBE_SCREEN_PATH := "res://src/render/globe_preview.tscn"
@@ -161,8 +160,7 @@ func _ready() -> void:
 		var start_seed := WebTestHook.requested_seed()
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
-		var three := ClockSettings.three_trees(clock_settings_path)
-		_game = GameState.new_game(start_seed, FIRST_GAME_MILD, three)
+		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
 	PlanetPalette.apply_game(_game)
 	# A dark dot, since the Evolve button under it is the yellow action fill.
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]
@@ -729,8 +727,7 @@ func _open_tree(focus: String) -> void:
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
 	_game.set_meta(CLOCK_META, _clock.saved())
-	var path := THREE_TREE_SCREEN_PATH if _game.three != null else TREE_SCREEN_PATH
-	_tree_screen = (load(path) as PackedScene).instantiate()
+	_tree_screen = (load(THREE_TREE_SCREEN_PATH) as PackedScene).instantiate()
 	_tree_screen.start_with(_game)
 	if focus != "":
 		_tree_screen.focus_on(focus)

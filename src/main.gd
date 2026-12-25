@@ -28,7 +28,6 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
 const COPIED_TEXT := "Copied"
-const THREE_TREES_TEXT := "Three trees (next new game)"
 ## The evolution points one press of the test button adds.
 const TEST_POINTS := 500
 
@@ -86,7 +85,6 @@ func _ready() -> void:
 	%PaceEdit.text = str(ClockSettings.pace(clock_settings_path))
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
 	%PaceButton.pressed.connect(_save_pace)
-	_add_three_trees()
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
 	var voice := get_tree().root.get_node_or_null(VOICE_AUTOLOAD)
@@ -97,27 +95,12 @@ func _ready() -> void:
 		_on_new_seed_pressed()
 
 
-## Puts the switch "Three trees" under the button that adds points.
-func _add_three_trees() -> void:
-	var holder: Node = %AddPointsButton.get_parent()
-	var toggle := CheckButton.new()
-	toggle.name = "ThreeTreesToggle"
-	toggle.text = THREE_TREES_TEXT
-	toggle.custom_minimum_size = %MildToggle.custom_minimum_size
-	toggle.button_pressed = ClockSettings.three_trees(clock_settings_path)
-	toggle.toggled.connect(
-		func(on: bool) -> void: ClockSettings.save_three_trees(clock_settings_path, on)
-	)
-	holder.add_child(toggle)
-	holder.move_child(toggle, %AddPointsButton.get_index() + 1)
-
-
-## Opens the creature steps for the kept game, or else for a game on the three trees of
-## the shown seed, so the land is its home.
+## Opens the creature steps for the kept game, or else for a new game of the shown seed,
+## so the land is its home.
 func _on_creature_steps_pressed() -> void:
 	var game := _kept_game
 	if game == null:
-		game = GameState.new_game(_seed, _mild_toggle.button_pressed, true)
+		game = GameState.new_game(_seed, _mild_toggle.button_pressed)
 	var page := CreatureSteps.new()
 	page.start_with(game)
 	add_child(page)
@@ -155,8 +138,7 @@ func _on_back_pressed() -> void:
 	# Only an unchanged seed and setting give back the kept game, so a look at this
 	# screen does not lose a game in progress.
 	if not _back_keeps_game():
-		var three := ClockSettings.three_trees(clock_settings_path)
-		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed, three)
+		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
 	map.start_with(_kept_game)
 	ScreenSwap.replace(self, map)
 

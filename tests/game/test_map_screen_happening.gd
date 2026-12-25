@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const Happening := preload("res://src/game/happening.gd")
+const THREE_TREE_PATH := "res://src/game/three_tree_screen.tscn"
 
 
 func test_a_tap_on_a_region_line_opens_its_answer_and_back_goes_to_the_list() -> void:
@@ -41,9 +42,8 @@ func test_show_on_map_closes_the_page_and_selects_the_region() -> void:
 	screen.free()
 
 
-# Old tree: goes with its code
 func test_open_tree_closes_the_page_and_opens_the_tree() -> void:
-	var game := GameState.new_game(42, true, false)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
 	page.show_answer(game.populations.keys()[0])
@@ -51,7 +51,7 @@ func test_open_tree_closes_the_page_and_opens_the_tree() -> void:
 	assert_true(not page.visible, "the page closed")
 	var tree: Control = screen.shown_screen()
 	assert_true(tree != screen, "the tree opened")
-	assert_eq(tree.get("_focus"), "", "on no trait")
+	assert_eq(tree.scene_file_path, THREE_TREE_PATH, "the three trees")
 	screen.free()
 
 
@@ -69,17 +69,17 @@ func test_the_page_opens_again_on_the_list() -> void:
 	screen.free()
 
 
-# Old tree: goes with its code
+## The line names a step of the Senses tree, which is not the tree the screen opens on.
 func test_a_line_on_a_trait_closes_the_page_and_opens_the_tree_on_it() -> void:
-	var game := GameState.new_game(42, true, false)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
-	var trait_id: String = game.tree[0]["id"]
+	var trait_id: String = game.three.growth.choices("senses")[0]["id"]
 	var page := _open_page(screen)
 	page.line_chosen.emit(_line({"trait": trait_id}))
 	assert_true(not page.visible, "the page closed")
 	var tree: Control = screen.shown_screen()
 	assert_true(tree != screen, "the tree opened")
-	assert_eq(tree.get("_focus"), trait_id)
+	assert_eq(tree.tab(), "senses", "on the tree of %s" % trait_id)
 	screen.free()
 
 

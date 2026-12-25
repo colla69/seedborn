@@ -25,52 +25,6 @@ test("Evolve opens the three trees and Back returns to the map", async ({ page }
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
 });
 
-test("with Three trees off, Evolve opens the old skill tree and Back returns to the map", async ({ page }, info) => {
-  test.setTimeout(150_000);
-  await openOldTree(page);
-  await page.screenshot({ path: info.outputPath("tree.png") });
-  await tapButton(page, "BackButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
-});
-
-// Turns the Debug switch "Three trees" off, starts a new game and opens its old skill tree.
-async function openOldTree(page) {
-  await openGame(page);
-  await tapButton(page, "BurgerButton");
-  await expect.poll(async () => "DebugButton" in (await state(page)).buttons).toBe(true);
-  // The menu may still slide in.
-  await page.waitForTimeout(500);
-  await tapButton(page, "DebugButton");
-  await expect.poll(async () => "ThreeTreesToggle" in (await state(page)).buttons).toBe(true);
-  await dragUntilShown(page, "ThreeTreesToggle");
-  await tapButton(page, "ThreeTreesToggle");
-  // Mild on, so Mild no longer matches the kept game, and Back starts a new game that
-  // plays the old tree. A new seed would be a random planet, which can open with an
-  // event choice over the Evolve button; the seed stays TEST_SEED.
-  await dragUntilShown(page, "MildToggle");
-  await tapButton(page, "MildToggle");
-  await dragUntilShown(page, "BackButton");
-  await tapButton(page, "BackButton");
-  // The new game and its tree screen are slow to draw on CI's processor.
-  const slow = { timeout: 20_000 };
-  await expect.poll(async () => (await state(page)).screen, slow).toBe("MapScreen");
-  // The new map can name its screen before its buttons are laid out.
-  await expect.poll(async () => "EvolveButton" in (await state(page)).buttons, slow).toBe(true);
-  await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen, slow).toBe("TreeScreen");
-}
-
-test("a finger drag scrolls the skill tree up and down", async ({ page }) => {
-  test.setTimeout(150_000);
-  await openOldTree(page);
-  const back = await buttonCenter(page, "BackButton");
-  const viewport = page.viewportSize();
-  // Start in the middle of the tree, below the top bar.
-  const from = { x: viewport.width / 2, y: back.y + viewport.height * 0.3 };
-  await drag(page, from, { x: from.x, y: from.y - viewport.height * 0.2 });
-  await expect.poll(async () => (await state(page)).scroll[1]).toBeGreaterThan(0);
-});
-
 test("two fingers pinching together zoom the map out", async ({ page }, info) => {
   await openGame(page);
   const before = (await state(page)).zoom;
@@ -150,18 +104,6 @@ test("Book in the menu opens the history panel and Close shuts it", async ({ pag
   await page.screenshot({ path: info.outputPath("history.png") });
   await tapButton(page, "HistoryCloseButton");
   await expect.poll(closeShown).toBe(false);
-});
-
-// The tree opens on the tier 1 page, and a sideways swipe moves it to the next tier
-// ("The tree reads one tier at a time" in research/concept.md, 22 Dec 2026).
-test("a sideways finger swipe moves the skill tree a page", async ({ page }) => {
-  test.setTimeout(150_000);
-  await openOldTree(page);
-  const back = await buttonCenter(page, "BackButton");
-  const viewport = page.viewportSize();
-  const from = { x: viewport.width * 0.7, y: back.y + viewport.height * 0.3 };
-  await drag(page, from, { x: from.x - viewport.width * 0.4, y: from.y });
-  await expect.poll(async () => (await state(page)).scroll[0]).toBeGreaterThan(0);
 });
 
 // Enough steps for a steady reading. CI draws only a few frames per second, so
@@ -479,25 +421,3 @@ test.describe("on a page that is not a phone", () => {
     expect(fills).toEqual([1280, 800, 1280, 800]);
   });
 });
-
-// Drags the list up or down until the button lies inside the page, as a finger would. A
-// drag cancels the press of a button under the finger, so it can start anywhere.
-// The Back button sits at the very top of its screen, so the top margin is small.
-async function dragUntilShown(page, name) {
-  const { width, height } = page.viewportSize();
-  for (let tries = 0; tries < 8; tries++) {
-    const { y } = await buttonCenter(page, name);
-    if (y > 20 && y < height - 60) {
-      return;
-    }
-    const down = y >= height - 60;
-    const from = { x: width / 2, y: height * (down ? 0.7 : 0.3) };
-    const to = { x: width / 2, y: height * (down ? 0.3 : 0.7) };
-    await drag(page, from, to);
-    // The list glides on for a moment after the finger lifts.
-    await page.waitForTimeout(1000);
-  }
-  const { y } = await buttonCenter(page, name);
-  expect(y).toBeGreaterThan(20);
-  expect(y).toBeLessThan(height - 60);
-}

@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")

@@ -5,7 +5,7 @@ const THEME_PATH := "res://src/ui/theme.tres"
 const SCREENS: Array[String] = [
 	"res://src/main.tscn",
 	"res://src/game/map_screen.tscn",
-	"res://src/game/tree_screen.tscn",
+	"res://src/game/three_tree_screen.tscn",
 	"res://src/render/globe_preview.tscn",
 ]
 const OWN_SIZE_KEYS: Array[String] = ["default_font_size", "theme_override_font_sizes"]
