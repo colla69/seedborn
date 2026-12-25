@@ -364,8 +364,11 @@ func test_the_same_state_gives_the_same_result() -> void:
 		var middle := _busy_region(game)
 		game.populations = {middle: FULL}
 		game.set_mood(Instinct.EXPAND)
+		# The three trees give one claim an act, so two acts make an order of claims.
+		Instinct.act(game)
 		Instinct.act(game)
 		results.append(game.populations)
+	assert_true(results[0].size() > 2, "more than one claim: %s" % results[0])
 	assert_eq(results[0], results[1])
 
 

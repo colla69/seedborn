@@ -129,7 +129,8 @@ func test_the_picture_of_the_creature_comes_right_under_the_tabs() -> void:
 	assert_eq(picture.get_script(), CreatureView)
 	assert_eq(picture.mouse_filter, Control.MOUSE_FILTER_PASS, "a tap opens it, a drag scrolls")
 	await (Engine.get_main_loop() as SceneTree).process_frame
-	assert_true(picture.layers().is_empty(), "nothing but the creature")
+	assert_eq(picture.get_child_count(), 1, "nothing but the creature")
+	assert_eq(picture.get_child(0), (picture as CreatureView).shown_picture(), "its picture")
 	var biome := GroupCreature.shown_biome(game)
 	assert_eq(_drawn, [GroupCreature.of(game, biome)] as Array[Dictionary], "the group's creature")
 	screen.free()
