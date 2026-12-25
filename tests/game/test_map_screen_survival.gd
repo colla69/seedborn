@@ -99,11 +99,13 @@ func test_a_species_that_dies_out_keeps_the_map_until_the_book_is_asked_for() ->
 
 
 # Old tree: goes with its code
-## The old tree screen this button opened is gone; the button goes with the old remedies.
-func test_a_trait_that_could_have_helped_shows_on_the_end_panel() -> void:
-	var game := _dying_game(false)
-	game.tree.append(_fits())
-	var remedy := {"entry": _fits(), "left": 2600, "without": 1100, "short": 0}
+## The step named on the end panel is one of the Senses tree, which the tree screen does
+## not open on by itself.
+func test_a_trait_that_could_have_helped_opens_the_tree_over_the_end_panel() -> void:
+	var game := _dying_game()
+	var id: String = game.three.growth.choices("senses")[0]["id"]
+	var entry := {"id": id, "name": game.three.name_of(id), "biome": "", "short": 0}
+	var remedy := {"entry": entry, "left": 2600, "without": 1100, "short": 0}
 	game.decline.remedies[0] = {"region_id": 0, "remedies": [remedy]}
 	var screen := _open_screen(game)
 	_end_turn(screen)
@@ -112,8 +114,18 @@ func test_a_trait_that_could_have_helped_shows_on_the_end_panel() -> void:
 	assert_eq(buttons.size(), 1)
 	var button: Button = buttons[0]
 	assert_eq(button.text, EndInfo.missed_text(game, game.decline.missed(game)[0]))
-	assert_true(button.text.begins_with("Fits: 2,600 alive in place of 1,100 in the "), button.text)
+	var start := "%s: 2,600 alive in place of 1,100 in the " % entry["name"]
+	assert_true(button.text.begins_with(start), button.text)
 	assert_true(button.disabled, "held by the tap guard as it shows")
+	button.pressed.emit()
+	var tree: Control = screen.get("_tree_screen")
+	assert_true(tree != null, "the tree opens")
+	assert_eq(tree.tab(), "senses", "on the tree of %s" % id)
+	var panel: Control = screen.get_node("%EndPanel")
+	assert_true(tree.get_index() > panel.get_index(), "over the panel")
+	tree.closed.emit()
+	assert_eq(screen.get("_tree_screen"), null, "the tree closed")
+	_assert_end_panel(screen, "after the tree")
 	var root := (Engine.get_main_loop() as SceneTree).root
 	screen.get_node("%EndBookButton").pressed.emit()
 	var book: Control = root.get_child(root.get_child_count() - 1)

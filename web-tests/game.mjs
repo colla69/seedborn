@@ -1,8 +1,7 @@
 // Helpers that drive the game like a finger and read what web_test_hook.gd writes.
 import { expect } from "@playwright/test";
 
-// The seed every test plays. A random planet can have a tree too short to scroll, and the
-// drag tests then fail at random. tests/ui/test_web_test_hook.gd checks this seed's tree.
+// The seed every test plays, so a test does not depend on a random planet.
 export const TEST_SEED = 43;
 
 // extra goes to the end of the address, such as "&creature_size=96".

@@ -222,7 +222,7 @@ func test_the_menu_opens_beside_its_button() -> void:
 	phone.free()
 
 
-## What lies on the screen of a cover, its sheet below the bar, starts below the bar.
+## The first step of the tree the species can evolve now, or "" when none is open.
 func _open_choice(game: RefCounted, tree_id: String) -> String:
 	for choice: Dictionary in game.three.growth.choices(tree_id):
 		if choice["open"]:
@@ -230,6 +230,7 @@ func _open_choice(game: RefCounted, tree_id: String) -> String:
 	return ""
 
 
+## What lies on the screen of a cover, its sheet below the bar, starts below the bar.
 func _assert_bar_above(screen: Control, cover: Control, label: String) -> void:
 	var bar: Control = screen.get_node("%TopBar")
 	assert_true(cover.visible, "%s opens" % label)

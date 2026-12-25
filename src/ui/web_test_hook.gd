@@ -8,7 +8,7 @@
 ## processor. With ?test=1&creature_steps=a,b that page draws the steps a and b after the
 ## first one, one after another.
 ##
-##   window.__seedborn = {"screen": "ThreeTreeScreen", "scroll": [0, 120],
+##   window.__seedborn = {"screen": "Main", "scroll": [0, 120],
 ##       "buttons": {"BackButton": [24, 64, 200, 96]}}
 extends Node
 

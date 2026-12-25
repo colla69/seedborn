@@ -1,4 +1,4 @@
-// The web build on a phone: it starts, the buttons work, and a finger drag scrolls.
+// The web build on a phone: it starts, and the buttons and the fingers work.
 import { test, expect } from "@playwright/test";
 import { openGame, state, tapButton, buttonCenter, drag, pinch } from "./game.mjs";
 
