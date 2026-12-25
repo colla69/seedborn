@@ -8,15 +8,15 @@ const Instinct := preload("res://src/game/instinct.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
-const InstinctGame := preload("res://tests/game/instinct_game.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 
 const FULL := GameState.MAX_POPULATION
 ## A turn on which the SETTLE mood claims land, and one on which it does not.
 const CLAIM_TURN := Osmosis.CLAIM_SKIPS * 2
 const NO_CLAIM_TURN := CLAIM_TURN + 1
 ## The fit of every land in _game(), and of the rich land of _make_rich().
-const POOR_FIT := InstinctGame.POOR_FIT
-const RICH := InstinctGame.RICH
+const POOR_FIT := SetTreesGame.POOR_FIT
+const RICH := SetTreesGame.RICH
 ## New games that play skips with no tap, and the skips each may take to claim in SETTLE.
 const PLAYED_SEEDS: Array[int] = [1, 2, 3]
 const PLAYED_SKIPS := 9
@@ -335,7 +335,7 @@ func test_no_claim_into_closed_rival_or_event_land() -> void:
 		neighbours.erase(game.start_region)
 		var closed := neighbours[0]
 		# The home biome is always open, so the closed hex gets a biome of its own.
-		InstinctGame.close(game, closed, "test_closed")
+		SetTreesGame.close(game, closed, "test_closed")
 		assert_true(not game.is_open(closed), "closed")
 		var rival := neighbours[1]
 		game.rivals[0]["populations"] = {rival: 1000}
@@ -382,9 +382,9 @@ func test_a_skip_runs_the_instinct_and_a_later_skip_clears_its_claims() -> void:
 	assert_eq(game.last_instinct_claims, [] as Array[int], "a new skip clears the claims")
 
 
-## InstinctGame on a claim turn: the species fits every land POOR_FIT.
+## SetTreesGame on a claim turn: the species fits every land POOR_FIT.
 func _game() -> RefCounted:
-	var game := InstinctGame.make()
+	var game := SetTreesGame.make()
 	game.turn = CLAIM_TURN
 	return game
 
@@ -424,9 +424,9 @@ func _add_traits(game: RefCounted, kind: String, count: int) -> void:
 func _make_rich(game: RefCounted, region_id: int) -> void:
 	if game.three == null:
 		game.region_map.regions[region_id]["biome"] = RICH
-		game.land_weights[RICH] = {FitTraits.CARRIER: InstinctGame.RICH_WEIGHT}
+		game.land_weights[RICH] = {FitTraits.CARRIER: SetTreesGame.RICH_WEIGHT}
 	else:
-		InstinctGame.make_rich(game, region_id)
+		SetTreesGame.make_rich(game, region_id)
 	assert_true(game.fit(region_id) > POOR_FIT, "rich land fits better")
 
 

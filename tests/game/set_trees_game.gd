@@ -1,11 +1,12 @@
-## A game on the three trees for tests of the instinct: every land weighs each stat 1, and
-## the species and its one rival fit every land POOR_FIT, reach every land and live in it.
-## The rival holds no land, and there are no events, predators or choices, so each test
-## sets only what it looks at. make_rich() gives a hex a land that fits better, close() a
-## land that neither side may enter.
+## A game on the three trees whose stats the test sets, for tests that need a step with
+## chosen stats. Every land weighs each stat 1, and the species and its one rival fit
+## every land POOR_FIT, reach every land and live in it. The rival holds no land, and
+## there are no events, predators or choices, so each test sets only what it looks at.
+## make_rich() gives a hex a land that fits better, close() a land that neither side may
+## enter, and with_stats() the species stats of its own.
 ##
-##   var game := InstinctGame.make()
-##   InstinctGame.make_rich(game, id)
+##   var game := SetTreesGame.make()
+##   SetTreesGame.make_rich(game, id)
 ##   Instinct.act(game)
 extends RefCounted
 
@@ -45,11 +46,19 @@ static func make() -> RefCounted:
 	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
-	game.three = _set_trees(game.three)
-	game.rivals[0][Niche.RIVAL_TREES] = _set_trees(game.rivals[0][Niche.RIVAL_TREES])
+	var stats := TraitStats.of([FitTraits.at(POOR_FIT)])
+	game.three = set_trees(game.three, stats)
+	game.rivals[0][Niche.RIVAL_TREES] = set_trees(game.rivals[0][Niche.RIVAL_TREES], stats)
 	game.events = []
 	game.predators = {}
 	game.pending_choice = GameState.NO_CHOICE
+	return game
+
+
+## Gives the species the base stats with changes added, as one step of a tree would.
+static func with_stats(game: RefCounted, changes: Dictionary) -> RefCounted:
+	game.three.stats = TraitStats.of([{TraitStats.FIELD: changes}])
+	game.three._changed()
 	return game
 
 
@@ -74,11 +83,11 @@ static func changed(game: RefCounted) -> void:
 	game.rivals[0][Niche.RIVAL_TREES]._changed()
 
 
-## SetTrees in place of trees, with their steps, groups and owner, at POOR_FIT.
-static func _set_trees(trees: RefCounted) -> RefCounted:
+## SetTrees with the steps, groups and owner of trees, and these stats.
+static func set_trees(trees: RefCounted, stats: Dictionary) -> RefCounted:
 	var copy := SetTrees.new()
 	copy.growth = trees.growth
 	copy.groups = trees.groups
 	copy.owner = trees.owner
-	copy.stats = TraitStats.of([FitTraits.at(POOR_FIT)])
+	copy.stats = stats
 	return copy

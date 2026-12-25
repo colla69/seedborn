@@ -10,7 +10,7 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const Narration := preload("res://src/story/narration.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
-const InstinctGame := preload("res://tests/game/instinct_game.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const FULL := GameState.MAX_POPULATION
 
@@ -177,7 +177,7 @@ func test_the_instinct_claims_nothing_near_a_rival_that_beat_them() -> void:
 			func(id: int) -> bool: return _steps(game, id, rival) == 1
 		)
 		for id: int in near:
-			InstinctGame.make_rich(game, id)
+			SetTreesGame.make_rich(game, id)
 		game.populations = {middle: FULL}
 		game.set_mood(mood)
 		var before: Dictionary = game.populations.duplicate()
@@ -249,9 +249,9 @@ func _two_rival_fight() -> RefCounted:
 	return game
 
 
-## As in test_instinct.gd: InstinctGame on a turn on which the SETTLE mood claims land.
+## As in test_instinct.gd: SetTreesGame on a turn on which the SETTLE mood claims land.
 func _game() -> RefCounted:
-	var game := InstinctGame.make()
+	var game := SetTreesGame.make()
 	game.turn = 6
 	return game
 

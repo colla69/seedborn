@@ -11,12 +11,12 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 
-const InstinctGame := preload("res://tests/game/instinct_game.gd")
+const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 
 const FULL := GameState.MAX_POPULATION
 ## The fit of every land in _game(); the rich land of _make_rich() fits better.
-const POOR_FIT := InstinctGame.POOR_FIT
-const RICH := InstinctGame.RICH
+const POOR_FIT := SetTreesGame.POOR_FIT
+const RICH := SetTreesGame.RICH
 const FLOOD := "test_flood"
 const QUAKE := "test_quake"
 ## Lifts three stats that "fits" leaves at zero, so a kind with it lives apart: a neighbour.
@@ -164,9 +164,9 @@ func test_a_neighbour_that_meets_the_species_shares_its_hex() -> void:
 	assert_eq(game.contact.fights.size(), 0, "no fight was noted")
 
 
-## InstinctGame with the species on no land: the rival fits every land POOR_FIT.
+## SetTreesGame with the species on no land: the rival fits every land POOR_FIT.
 func _game() -> RefCounted:
-	var game := InstinctGame.make()
+	var game := SetTreesGame.make()
 	game.populations = {}
 	return game
 
@@ -210,9 +210,9 @@ func _add_traits(game: RefCounted, kind: String, count: int) -> void:
 func _make_rich(game: RefCounted, region_id: int) -> void:
 	if game.three == null:
 		game.region_map.regions[region_id]["biome"] = RICH
-		game.land_weights[RICH] = {FitTraits.CARRIER: InstinctGame.RICH_WEIGHT}
+		game.land_weights[RICH] = {FitTraits.CARRIER: SetTreesGame.RICH_WEIGHT}
 	else:
-		InstinctGame.make_rich(game, region_id)
+		SetTreesGame.make_rich(game, region_id)
 	assert_true(game.rival_fit(0, region_id) > POOR_FIT, "rich land fits better")
 
 
