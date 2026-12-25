@@ -11,10 +11,12 @@ const RivalTurn := preload("res://src/game/rival_turn.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 
+const InstinctGame := preload("res://tests/game/instinct_game.gd")
+
 const FULL := GameState.MAX_POPULATION
 ## The fit of every land in _game(); the rich land of _make_rich() fits better.
-const POOR_FIT := 20
-const RICH := "test_rich"
+const POOR_FIT := InstinctGame.POOR_FIT
+const RICH := InstinctGame.RICH
 const FLOOD := "test_flood"
 const QUAKE := "test_quake"
 ## Lifts three stats that "fits" leaves at zero, so a kind with it lives apart: a neighbour.
@@ -24,7 +26,7 @@ const APART := "apart"
 func test_a_rival_with_a_sense_trait_claims_land_farther_out() -> void:
 	var claimed: Array[bool] = []
 	for senses: int in 2:
-		var game := _game()
+		var game := _old_game()
 		_add_traits(game, "sense", senses)
 		var middle := _busy_region(game)
 		var good := _at_steps(game, middle, 3)
@@ -38,7 +40,7 @@ func test_a_rival_with_a_sense_trait_claims_land_farther_out() -> void:
 func test_a_rival_with_more_body_traits_claims_more_hexes_a_skip() -> void:
 	var counts: Array[int] = []
 	for bodies: int in [0, Instinct.BODY_TRAITS_PER_CLAIM]:
-		var game := _game()
+		var game := _old_game()
 		_add_traits(game, "body", bodies)
 		_held(game)[_busy_region(game)] = FULL
 		RivalInstinct.act(game, 0)
@@ -162,9 +164,16 @@ func test_a_neighbour_that_meets_the_species_shares_its_hex() -> void:
 	assert_eq(game.contact.fights.size(), 0, "no fight was noted")
 
 
-## A game with every biome open and one trait that fits every land POOR_FIT, for the
-## species and its one rival, which holds no land. No events or predators.
+## InstinctGame with the species on no land: the rival fits every land POOR_FIT.
 func _game() -> RefCounted:
+	var game := InstinctGame.make()
+	game.populations = {}
+	return game
+
+
+## _game() on the old tree, for the rule that only it has: sense and body traits, as kinds
+## of tree entries, widen the rival's reach and claims. The three trees have no such kinds.
+func _old_game() -> RefCounted:
 	# Old tree: goes with its code
 	var plain := GameState.new_game(3, true, false)
 	var game := FitTraits.level_lands(plain)
@@ -173,6 +182,7 @@ func _game() -> RefCounted:
 	game.starting_count = 1
 	for biome_id: String in game.opened_by:
 		game.opened_by[biome_id] = ["trait_0"]
+	game.opened_by[RICH] = ["trait_0"]
 	game.populations = {}
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
@@ -187,7 +197,8 @@ func _held(game: RefCounted) -> Dictionary:
 	return game.rivals[0]["populations"]
 
 
-## Gives the rival count traits of the kind, with no stats, so its fit stays.
+## Gives the rival of _old_game() count traits of the kind, with no stats, so its fit
+## stays.
 func _add_traits(game: RefCounted, kind: String, count: int) -> void:
 	for index: int in count:
 		var id := "%s_%d" % [kind, index]
@@ -197,9 +208,11 @@ func _add_traits(game: RefCounted, kind: String, count: int) -> void:
 
 ## Puts the hex in a land of its own where the rival fits three times as well.
 func _make_rich(game: RefCounted, region_id: int) -> void:
-	game.region_map.regions[region_id]["biome"] = RICH
-	game.opened_by[RICH] = ["trait_0"]
-	game.land_weights[RICH] = {FitTraits.CARRIER: 3}
+	if game.three == null:
+		game.region_map.regions[region_id]["biome"] = RICH
+		game.land_weights[RICH] = {FitTraits.CARRIER: InstinctGame.RICH_WEIGHT}
+	else:
+		InstinctGame.make_rich(game, region_id)
 	assert_true(game.rival_fit(0, region_id) > POOR_FIT, "rich land fits better")
 
 
