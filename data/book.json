@@ -101,11 +101,6 @@
     "Under the {event}, those born with {traits} lived on, and so did their young.",
     "The {event} changed them: they came out of it with {traits}."
   ],
-  "unlocks_for_hunters": [
-    "Against the {predators}, they grew {traits}.",
-    "Those with {traits} slipped the {predators}, and lived to have young.",
-    "With {traits}, they were harder prey for the {predators}."
-  ],
   "unlocks_for_wanted": [
     "To reach the {region} at last, they grew {traits}.",
     "The {region} still called them, and they grew {traits} to go there."

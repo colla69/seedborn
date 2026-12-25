@@ -7,8 +7,8 @@
 ## - predator_ate: the species holds the region, and the predators there ate some of it in
 ##   the stretch that ended;
 ## - predator_feast: they ate FEAST_PERCENT or more of those there at the last tell;
-## - predator_warded: the species holds the region, and has a trait that protects against
-##   the predators there;
+## - predator_warded: the species holds the region, predators live there, and the group in
+##   the region's land holds an answer to the danger "hunters" on one of the trees;
 ## - predator_starved: the species holds the region, and the predators there have starved
 ##   in the stretch that ended down to the fewest that live on, game.PREDATOR_MIN: there
 ##   were more of them at the last tell;
@@ -28,7 +28,9 @@
 ##   EnemyFacts.holds("predator_ate", game, region_id, before, predators_before)
 extends RefCounted
 
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+## The danger whose answers keep the predators off.
+const HUNTERS := "hunters"
 
 const FACTS: Array[String] = [
 	"predator_met",
@@ -81,10 +83,10 @@ static func _holds_predator_fact(
 			var was: int = before.get(subject, 0)
 			return was > 0 and eaten * 100 >= was * FEAST_PERCENT
 		"predator_warded":
-			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
-			var active: Array[String] = game.active_ids()
-			return TraitEffects.protectors(game.tree, kind).any(
-				func(id: String) -> bool: return active.has(id)
+			var biome: String = game.region_map.regions[subject]["biome"]
+			return ThreeTrees.trees().any(
+				func(tree: Dictionary) -> bool:
+					return game.three.groups.held_level(biome, HUNTERS, tree["id"]) > 0
 			)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"]

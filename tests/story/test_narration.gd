@@ -8,7 +8,6 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
-const TraitEffects := preload("res://src/evolution/trait_effects.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
@@ -623,8 +622,13 @@ static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictiona
 		"predator_feast":
 			return hunted and eaten * 100 >= before.get(subject, 0) * EnemyFacts.FEAST_PERCENT
 		"predator_warded":
-			var kind: Dictionary = game.predator_kinds[game.predators[subject]["kind"]]
-			return hunted and TraitEffects.protectors(game.tree, kind).any(game.unlocked.has)
+			if not hunted:
+				return false
+			var biome: String = game.region_map.regions[subject]["biome"]
+			return ThreeTrees.trees().any(
+				func(tree: Dictionary) -> bool:
+					return game.three.groups.held_level(biome, "hunters", tree["id"]) > 0
+			)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"] if hunted else 0
 			var fell: bool = seen["predators"].get(subject, 0) > count
@@ -667,8 +671,8 @@ static func _fact_holds(game: RefCounted, beat: Dictionary, seen: Dictionary) ->
 	if beat["beat"] == MomentPassage.HOOK:
 		return true
 	if beat["thread"] == Narration.EVOLVED_THREAD:
-		return game.species_traits().any(
-			func(entry: Dictionary) -> bool: return entry["name"] == beat["slots"]["trait"]
+		return game.three.growth.held().any(
+			func(id: String) -> bool: return game.three.name_of(id) == beat["slots"]["trait"]
 		)
 	# A tie moment is a fact the history shows: it was noted for that rival.
 	if beat["thread"] in MomentBeats.TIE_THREADS:

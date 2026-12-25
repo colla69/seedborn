@@ -1,9 +1,10 @@
 ## The handwritten texts of the three trees (issue #627), from data/three_tree_words.json:
-## each trait's journal note and its plain "does" line, and the story lines for what
-## happens to a group, three variants each.
+## each trait's journal note and its plain "does" line, a step's "to" phrase for the story,
+## and the story lines for what happens to a group, three variants each.
 ##
 ##   ThreeTreeWords.note("tool_hands")             # "Their hands had nothing left to carry. ..."
 ##   ThreeTreeWords.does("fins")                   # "Swims to new shores"
+##   ThreeTreeWords.to("fins")                     # "to swim to new shores"
 ##   ThreeTreeWords.variants("danger_came", "cold") # [{"text": ..., "spoken": ...}, ...]
 ##   ThreeTreeWords.variants("answer_taken")
 extends RefCounted
@@ -22,6 +23,12 @@ static func note(trait_id: String) -> String:
 ## Empty for an id the file does not know.
 static func does(trait_id: String) -> String:
 	return _trait(trait_id).get("does", "")
+
+
+## What a step of a tree lets them do, for the story's {trait_does}. Empty for an answer,
+## which has none, and for an id the file does not know.
+static func to(trait_id: String) -> String:
+	return _trait(trait_id).get("to", "")
 
 
 ## The variants of a line, each with "text" and "spoken". A line told per danger, such as
