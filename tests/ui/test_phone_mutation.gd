@@ -13,12 +13,11 @@ const SEEDS := 6
 
 ## A mutation waiting on the map screen of each seed, after its opening story: the passage
 ## and its two answers fit, and the clock is held.
-# Old tree: goes with its code
 func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, false)
-		game.stay()
-		OfferMutation.offer(game)
+		var game := OfferMutation.on_three_trees(
+			GameState.new_game(seed_value, seed_value % 2 == 0)
+		)
 		var phone := Phone.open(
 			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
 		)
@@ -38,7 +37,7 @@ func test_the_map_screen_with_a_mutation_fits_a_phone() -> void:
 func _assert_the_card_holds_only_the_choice(
 	screen: Control, game: RefCounted, label: String
 ) -> void:
-	var trait_name: String = game.tree_index.entry(game.tree, game.mutation.pending)["name"]
+	var trait_name: String = game.three.name_of(game.mutation.pending)
 	assert_true((screen.get_node("%ChoiceTitle") as Label).text.contains(trait_name), label)
 	var card_text: String = (screen.get_node("%ChoiceText") as Label).text
 	var story: String = Narration.text_of(game.last_story)
