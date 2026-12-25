@@ -311,6 +311,23 @@ func test_a_does_line_is_at_most_40_characters() -> void:
 		assert_true(does.length() <= 40, "%s: %s" % [name, does])
 
 
+## The story tells a step as "The {species} grew {trait}, {trait_does}." (issue #668).
+func test_every_step_has_its_own_to_phrase_of_at_most_40_characters() -> void:
+	var seen := {}
+	for name: String in PATH_TRAITS:
+		var to := ThreeTreeWords.to(_id(name))
+		assert_true(to.begins_with("to ") and to.length() <= 40, "%s: %s" % [name, to])
+		assert_true(not seen.has(to), "%s repeats %s" % [name, seen.get(to, "")])
+		seen[to] = name
+	assert_eq(seen.size(), 180)
+
+
+## An answer is told by its answer_taken line, so it has no phrase for the evolved beat.
+func test_an_answer_has_no_to_phrase() -> void:
+	for name: String in ANSWERS:
+		assert_eq(ThreeTreeWords.to(_id(name)), "", name)
+
+
 func test_a_path_trait_does_what_the_concept_says_word_for_word() -> void:
 	for name: String in PATH_TRAITS:
 		assert_eq(ThreeTreeWords.does(_id(name)), PATH_TRAITS[name], name)
@@ -395,6 +412,7 @@ func test_no_line_claims_what_other_groups_or_dangers_did() -> void:
 func test_an_unknown_id_or_line_is_empty() -> void:
 	assert_eq(ThreeTreeWords.note("no_such_trait"), "")
 	assert_eq(ThreeTreeWords.does("no_such_trait"), "")
+	assert_eq(ThreeTreeWords.to("no_such_trait"), "")
 	assert_eq(ThreeTreeWords.variants("no_such_line").size(), 0)
 	assert_eq(ThreeTreeWords.variants("danger_came", "no_such_danger").size(), 0)
 
@@ -424,6 +442,7 @@ func _all_texts() -> Array[String]:
 	for name: String in _all_names():
 		texts.append(ThreeTreeWords.note(_id(name)))
 		texts.append(ThreeTreeWords.does(_id(name)))
+		texts.append(ThreeTreeWords.to(_id(name)))
 	return texts
 
 

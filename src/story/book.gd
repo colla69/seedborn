@@ -20,7 +20,7 @@
 ##   drought still to come when the chapter ends, is left out, its answer too.
 ## - An unlock is told as the answer to what it answered, when the record keeps a reason
 ##   (src/story/unlock_reasons.gd): before the close of the event it helped them bear, or
-##   of the hunters it kept off, or before the first sentence that takes them into the land
+##   before the first sentence that takes them into the land
 ##   it opened, when that comes within JOIN_TURNS turns. Every other unlock waits, and
 ##   those of a paragraph are told together in one sentence at its end, or after the close
 ##   of the event told in it.
@@ -469,18 +469,6 @@ static func _answered_by(
 				"target": instance["end"],
 				"list": "unlocks_for_event",
 				"slots": {"event": instance["slots"]["event"]},
-			}
-		if (
-			instance["thread"] == PREDATOR_THREAD
-			and why.get("hunters", Narration.NO_REGION) == instance["subject"]
-			and instance["close"] > index
-			and not plan["skip"].has(instance["close"])
-			and instance["slots"].has("predators")
-		):
-			return {
-				"target": instance["close"],
-				"list": "unlocks_for_hunters",
-				"slots": {"predators": instance["slots"]["predators"]},
 			}
 	var land: int = why.get("opens", Narration.NO_REGION)
 	if land == Narration.NO_REGION:

@@ -25,6 +25,7 @@ static var _cases: Array = []
 ## first, then the one with most of them. A region whose numbers the passage already tells
 ## of is left out, since the beat would say it twice: seed 27 told "In the Volcanic Vents,
 ## the Ossapax held steady. In the Volcanic Vents, their numbers stayed as they were."
+## So is a region whose steady beat the skip told already: seed 3 told one twice.
 static func filling(
 	narration: RefCounted, game: RefCounted, told: Array[Dictionary]
 ) -> Array[Dictionary]:
@@ -46,7 +47,11 @@ static func filling(
 			continue
 		var slots: Dictionary = narration._slots(narration._kinds[NUMBERS_THREAD], region, game)
 		var thread := {"id": THREAD, "subject": region, "slots": slots}
-		if _name_taken_by_another(narration, region, slots):
+		# A skip tells a region's steady beat once, as it builds a thread once.
+		if (
+			narration._built_in_skip.has(narration._key(thread))
+			or _name_taken_by_another(narration, region, slots)
+		):
 			continue
 		var beat: Dictionary = narration._beat(thread, _case(narration), narration.BUILD)
 		if narration._fits(told, beat):

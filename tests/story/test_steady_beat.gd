@@ -52,6 +52,19 @@ func test_an_empty_passage_gets_the_steady_beat_of_a_level_region() -> void:
 		assert_eq(beats[0]["subject"], start)
 
 
+## Issue #668: seed 3 told "Their crowd in the Plains kept its size, and the land kept
+## feeding it." in two passages of one skip. The skip marks the steady beat as built, and a
+## region built in the skip gets no second steady beat.
+func test_a_region_gets_one_steady_beat_per_skip() -> void:
+	var game := GameState.new_game(42, true)
+	var start: int = game.start_region
+	game.populations = {start: 1000}
+	var narration: RefCounted = game.narration
+	narration._before = {start: 1000}
+	narration._built_in_skip["%s:%d" % [SteadyBeat.THREAD, start]] = true
+	assert_eq(SteadyBeat.filling(narration, game, [] as Array[Dictionary]), [] as Array[Dictionary])
+
+
 ## The steady beats of the passage, after checking that none repeats a numbers beat.
 func _check_steady(passage: Array[Dictionary], seed_value: int) -> int:
 	var steady := passage.filter(
