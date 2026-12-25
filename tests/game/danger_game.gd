@@ -10,7 +10,7 @@ const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
 const LIFE := 5000
 ## The first steps of the trees of seed 3 that keep the most alive under the flare, the
-## most first. Each costs 5 EP; the other first steps help nothing.
+## most first. Each costs 5 EP. Copper Blood helps too, less, so the cap of two cuts it.
 const SHIELD := "ray_skin"
 const SHIELD_NAME := "Ray Skin"
 const SECOND := "quick_skin"

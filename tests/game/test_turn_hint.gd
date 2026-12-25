@@ -178,4 +178,6 @@ func test_the_way_out_wins_over_a_remedy_on_the_region_info() -> void:
 	assert_true(not opener.is_empty(), "home is closed in")
 	if opener.is_empty():
 		return
+	var remedy: Dictionary = Remedies.for_region(game, home)[0]
+	assert_true(remedy["entry"]["id"] != opener["id"], "the two are told apart: %s" % [remedy])
 	assert_eq(TurnHint.region_hint(game, home)["trait"], opener["id"])
