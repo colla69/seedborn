@@ -719,15 +719,16 @@ func _close_globe() -> void:
 
 
 ## The tree opens over the map, not in its place, so the clock runs on while the player
-## chooses a trait. It hides a waiting choice's card. focus is the trait to tap, or "".
-func _open_tree(focus: String) -> void:
+## chooses a trait. It hides a waiting choice's card. focus is the trait to tap, or "";
+## biome the group to open on, or "" for the one it opens on by itself.
+func _open_tree(focus: String, biome := "") -> void:
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
 	_game.set_meta(CLOCK_META, _clock.saved())
 	_tree_screen = (load(THREE_TREE_SCREEN_PATH) as PackedScene).instantiate()
 	_tree_screen.start_with(_game)
-	if focus != "":
-		_tree_screen.focus_on(focus)
+	if focus != "" or biome != "":
+		_tree_screen.focus_on(focus, biome)
 	_tree_screen.closed.connect(_on_tree_closed)
 	add_child(_tree_screen)
 	_point_fly.add_cover(_tree_screen)
@@ -789,13 +790,14 @@ func _show_hints() -> void:
 	_hints.show_game(_game)
 
 
-## A line of "What's happening?" on a trait opens the tree on it. A line on a region opens
-## its answer inside the page, which shows it on the map through region_shown.
+## A line of "What's happening?" on a trait opens the tree on it, in the group of its
+## "biome"; a "trait" of "" opens the tree as Evolve does. A line on a region opens its
+## answer inside the page, which shows it on the map through region_shown.
 func _on_hint_line_chosen(line: Dictionary) -> void:
 	var target: Dictionary = line["target"]
 	if target.has("trait"):
 		_hints.close()
-		_open_tree(target["trait"])
+		_open_tree(target["trait"], target.get("biome", ""))
 
 
 ## The open tree shows the new EP, and which traits the species can afford now.

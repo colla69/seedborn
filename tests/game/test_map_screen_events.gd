@@ -159,11 +159,8 @@ func test_end_turn_tells_of_an_event_start_end_and_survival_points() -> void:
 	screen._show_hints()
 	var hints: Control = screen.get_node("HintPanel")
 	screen.get_node("%HintButton").pressed.emit()
-	# A species that fits needs no hint; the page only tells why its life rises.
-	assert_true(
-		hints.lines().all(func(line: String) -> bool: return line.ends_with(" is growing well.")),
-		str(hints.lines())
-	)
+	# A species that fits needs no hint; Right now says so.
+	assert_eq(hints.lines()[0], hints.NOTHING, str(hints.lines()))
 	assert_true(not screen.get_node("%HintDot").visible, "no dot without hints")
 	screen.free()
 
@@ -192,9 +189,9 @@ func test_two_banners_and_the_news_fit_a_720_by_1280_screen() -> void:
 	assert_eq(screen.get_node("%EventBanners").get_child_count(), 2, "two banners")
 	assert_eq((screen.get_node("%EventNews") as Label).text, "Quake starts\nDrought ends")
 	screen.get_node("%HintButton").pressed.emit()
-	var hints: Array[String] = screen.get_node("HintPanel").lines()
+	var lands: Array[String] = screen.get_node("HintPanel").lands()
 	assert_true(
-		hints.any(func(line: String) -> bool: return line.contains(" shrinks: ")), str(hints)
+		lands.any(func(header: String) -> bool: return header.ends_with(" · shrinking")), str(lands)
 	)
 	var visible_area := Rect2(0, 0, 720, 1280)
 	for node_path: String in ["%TopBar/%Turn", "%SpeedBar"]:

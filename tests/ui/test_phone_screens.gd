@@ -1179,6 +1179,32 @@ func _game_with_two_events_on_the_held_region() -> RefCounted:
 	return game
 
 
+## "What's happening?" with a card for each of at least 5 lands, at its top and its end:
+## it fits 720 x 1280 and scrolls only up and down.
+func test_the_happening_page_with_five_lands_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true)
+	var biomes: Array[String] = []
+	for region: Dictionary in game.region_map.regions:
+		var biome: String = region["biome"]
+		if biomes.size() < 6 and not biomes.has(biome) and game.rival_at(region["id"]) < 0:
+			biomes.append(biome)
+			game.populations[region["id"]] = 500
+			game.three.groups.settle(biome)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	var screen := Phone.screen_of(phone)
+	await _press(screen, "%HintButton", FullScreenSheet.FADE_SECONDS)
+	var panel: Control = screen.get_node("HintPanel")
+	assert_true(panel.lands().size() >= 5, "lands: %s" % [panel.lands()])
+	var scroll: ScrollContainer = panel.find_child("HintScroll", true, false)
+	for end: String in ["top", "bottom"]:
+		if end == "bottom":
+			scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+		await Phone.lay_out()
+		var found := Phone.problems(phone)
+		assert_true(found.is_empty(), "%s: %s" % [end, "; ".join(found.slice(0, 3))])
+	phone.free()
+
+
 ## after runs on the laid out screen before the check, and may await.
 func _expect_fit(
 	scene: PackedScene, setup: Callable, label: String, after: Callable = Callable()

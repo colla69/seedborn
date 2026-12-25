@@ -1,16 +1,26 @@
-## The "What's happening?" page as data: sections of lines that answer what goes on now,
-## why life rises or falls, what is coming and what the player can do. Every line comes from
-## the game's real state. Plain data, so it is tested headless; HintPanel only draws it.
+## The "What's happening?" page as data: the most urgent thing right now, a card for each
+## land the species lives in with its danger and what would help, what is coming, and the
+## way to the Spark of Mind. Every line comes from the game's real state. Plain data, so it
+## is tested headless; HintPanel only draws it.
 ##
-##   for section: Dictionary in Happening.sections(game):
-##       print(section["title"])  # "Right now"
-##       for line: Dictionary in section["lines"]:
-##           print(line["text"], " / ", line["why"], " ", line["target"])  # {"region": 3}
-##   Happening.answer(game, 3)["title"]  # "Tundra: hunger", the page behind a region line
+##   var page := Happening.page(game)
+##   print(page["now"]["text"])  # "Quake hits Tundra in about 2,000 years. ..."
+##   for land: Dictionary in page["lands"]:
+##       print(land["header"], " / ", land["dangers"], " / ", land["help"].get("text", ""))
+##   Happening.answer(game, 3)["title"]  # "Tundra: hunger", the page behind a land card
+## A line is {"text", "why", "kind", "target"}. Its target is {} without a tap, {"region"}
+## for an answer page, or {"trait", "biome"} for the tree on that trait in that group; a
+## "trait" of "" opens the tree as Evolve does.
 extends RefCounted
+
+## The order of the land cards: shrinking, then in danger with no answer, then the rest.
+enum LandRank { SHRINKING, UNANSWERED, OTHER }
 
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const Records := preload("res://src/game/records.gd")
 const Sparks := preload("res://src/game/sparks.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
@@ -27,34 +37,227 @@ const WARNING := "warning"
 const GOOD := "good"
 const INFO := "info"
 
-const MAX_WHY_LINES := 3
-const MAX_TRAIT_LINES := 2
 const ANSWER_STATS := 3
 
 ## The capstone trait of chapter 1 that opens chapter 2, in research/concept.md.
 const WAY_OUT_TRAIT := HeldTraits.SPARK_NAME
 ## The question of How it works whose row opens the Map guide; its answer is empty.
 const MARKS_QUESTION := "What do the marks on the map mean?"
+const DANGERS_QUESTION := "What are dangers and answers?"
+const NOTHING := "Nothing needs doing now."
+const GROWING := "growing"
+const SHRINKING := "shrinking"
+const STEADY := "steady"
+const SPARK_NOW := "You can evolve the Spark of Mind."
+const COST_WHY := "It costs %d EP, and you hold %d."
+const FADE_WHY := "An answer fades once its danger has stayed away for %d skips."
+const NO_ANSWER := "No answer yet."
+const DANGER_OPEN := "Danger: %s. " + NO_ANSWER
+const DANGER_ANSWERED := "Danger: %s. Answered by %s."
+const HELPS_FOR := "%s would help · %d EP"
+const HELPS_SAVE := "%s would help · needs %d more EP"
+const HELPS_CLOSED := "%s would help, but it needs a free step on the %s tree."
+const BETTER_NEXT_DOOR := "Better land next door: %s, fit %d%%"
 
 
-## The sections in page order, as {"id", "title", "lines"}; a section without lines is
-## left out.
-static func sections(game: RefCounted) -> Array[Dictionary]:
+## The whole page, as {"now", "lands", "coming", "spark"}: "now" the one line of
+## _now_line(), "lands" the cards of lands(), "coming" the lines of what is coming without
+## the event that stands in "now", and "spark" the needs of TreeGrowth.spark_needs(), empty
+## once the Spark is held.
+static func page(game: RefCounted) -> Dictionary:
 	var names := TurnHint.biome_names()
-	var rising: bool = game.last_population_change >= 0
 	# Once for the page: it plays the next skip for every trait it weighs.
 	var danger := Remedies.for_species(game)
-	var all: Array[Dictionary] = [
-		_section("now", "Right now", _now_lines(game, names, danger)),
-		_section(
-			"why",
-			"Why is my life rising?" if rising else "Why is my life falling?",
-			_why_lines(game, names)
-		),
-		_section("coming", "What's coming?", _coming_lines(game, names)),
-		_section("do", "What can I do?", _do_lines(game, names, danger)),
-	]
-	return all.filter(func(section: Dictionary) -> bool: return not section["lines"].is_empty())
+	var held := TurnHint.held_event(game)
+	var shown_event: Dictionary = held.get("event", {}) if danger.is_empty() else {}
+	var spark: Array[Dictionary] = []
+	if not game.unlocked.has(HeldTraits.SPARK_ID):
+		spark = game.three.growth.spark_needs(game.evolution_points)
+	return {
+		"now": _now_line(game, names, danger, held),
+		"lands": lands(game, names),
+		"coming": _coming_lines(game, names, shown_event),
+		"spark": spark,
+	}
+
+
+## A card for each biome the species lives in, as {"biome", "name", "life", "trend",
+## "header", "why", "dangers", "help", "region"}: "life" in all its hexes, "trend" GROWING,
+## SHRINKING or STEADY from the births and deaths of the last step there, "why" its biggest
+## cause while it shrinks, else "", "dangers" a line for each danger of the last skip,
+## "help" a line or {}, and "region" its hex with the most life, whose answer a tap opens.
+## Shrinking lands first, then those in danger with no answer, then the rest; within each,
+## the most life first, then the biome id.
+static func lands(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
+	var regions_of := {}
+	for region_id: int in game.populations:
+		var biome: String = game.region_map.regions[region_id]["biome"]
+		if not regions_of.has(biome):
+			regions_of[biome] = [] as Array[int]
+		regions_of[biome].append(region_id)
+	var cards: Array[Dictionary] = []
+	for biome: String in game.three.held_biomes(game):
+		cards.append(_land(game, biome, regions_of.get(biome, [] as Array[int]), names))
+	cards.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if a["rank"] != b["rank"]:
+				return a["rank"] < b["rank"]
+			if a["life"] != b["life"]:
+				return a["life"] > b["life"]
+			return a["biome"] < b["biome"]
+	)
+	for card: Dictionary in cards:
+		card.erase("rank")
+	return cards
+
+
+static func _land(
+	game: RefCounted, biome: String, regions: Array[int], names: Dictionary
+) -> Dictionary:
+	regions.sort()
+	var life := 0
+	var change := 0
+	var main := regions[0]
+	for region_id: int in regions:
+		var size: int = game.populations[region_id]
+		life += size
+		change += game.last_births.get(region_id, 0) - _died(game, region_id)
+		if size > game.populations[main]:
+			main = region_id
+	var trend := GROWING if change > 0 else SHRINKING if change < 0 else STEADY
+	var name: String = names.get(biome, biome)
+	var dangers := _danger_lines(game, biome)
+	var rank := LandRank.OTHER
+	if trend == SHRINKING:
+		rank = LandRank.SHRINKING
+	elif dangers.any(func(line: String) -> bool: return line.ends_with(NO_ANSWER)):
+		rank = LandRank.UNANSWERED
+	return {
+		"biome": biome,
+		"name": name,
+		"life": life,
+		"trend": trend,
+		"header": "%s · %s · %s" % [name, GameState.grouped(life), trend],
+		"why": _shrink_why(game, regions, main, life) if trend == SHRINKING else "",
+		"dangers": dangers,
+		"help": _help(game, biome, main, trend == SHRINKING, names),
+		"region": main,
+		"rank": rank,
+	}
+
+
+static func _died(game: RefCounted, region_id: int) -> int:
+	var died := 0
+	for count: int in game.last_deaths.get(region_id, {}).values():
+		died += count
+	return died
+
+
+## The biggest cause of loss over the land's hexes, in the words of a shrinking hex.
+static func _shrink_why(game: RefCounted, regions: Array[int], main: int, life: int) -> String:
+	var lost_by := {}
+	var born := 0
+	var fed := 0
+	for region_id: int in regions:
+		born += game.last_births.get(region_id, 0)
+		fed += GameState.food(game.fit(region_id))
+		for loss: Dictionary in game.decline.region_causes(region_id):
+			lost_by[loss["key"]] = lost_by.get(loss["key"], 0) + loss["count"]
+	var cause := Decline.TOO_FEW_BIRTHS
+	var lost := 0
+	for key: String in lost_by:
+		if lost_by[key] > lost:
+			cause = key
+			lost = lost_by[key]
+	if cause == GameState.DEATH_HUNGER:
+		return (
+			"At %d%% fit the land feeds %s, and %s live there. %s died of hunger."
+			% [
+				game.fit(main),
+				GameState.grouped(fed),
+				GameState.grouped(life),
+				GameState.grouped(lost)
+			]
+		)
+	return (
+		"%s %s, and %s were born."
+		% [GameState.grouped(lost), _lost_to(game, cause), GameState.grouped(born)]
+	)
+
+
+## A line for each danger present in the group, with every answer to it the group holds.
+static func _danger_lines(game: RefCounted, biome: String) -> Array[String]:
+	var lines: Array[String] = []
+	for danger: String in Remedies.ThreeTreeGame.dangers_in(game.three, biome):
+		var held: Array[String] = []
+		for tree: Dictionary in ThreeTrees.trees():
+			var level: int = game.three.groups.held_level(biome, danger, tree["id"])
+			if level > 0:
+				held.append(ThreeTrees.answer(danger, tree["id"], level)["name"])
+		if held.is_empty():
+			lines.append(DANGER_OPEN % danger)
+		else:
+			lines.append(DANGER_ANSWERED % [danger, _listed(held)])
+	return lines
+
+
+## "A", "A and B", "A, B and C".
+static func _listed(items: Array[String]) -> String:
+	if items.size() == 1:
+		return items[0]
+	return "%s and %s" % [", ".join(items.slice(0, -1)), items[-1]]
+
+
+## The one line of what would help the land, or {}: the first remedy of its hex with the
+## most life, else the cheapest open offer for a danger there, else, while it shrinks, a
+## better free land next door; without any, the first closed offer and its reason.
+static func _help(
+	game: RefCounted, biome: String, main: int, shrinking: bool, names: Dictionary
+) -> Dictionary:
+	var remedies := Remedies.for_region(game, main)
+	if not remedies.is_empty():
+		var entry: Dictionary = remedies[0]["entry"]
+		return _help_line(game, entry["id"], biome, remedies[0]["short"])
+	var present := Remedies.ThreeTreeGame.dangers_in(game.three, biome)
+	var cheapest := {}
+	var closed := {}
+	for offer: Dictionary in game.three.groups.offers(biome):
+		if not offer["open"]:
+			if closed.is_empty():
+				closed = offer
+		elif present.has(offer["danger"]):
+			if cheapest.is_empty() or offer["cost"] < cheapest["cost"]:
+				cheapest = offer
+	if not cheapest.is_empty():
+		var short := maxi(int(cheapest["cost"]) - game.evolution_points, 0)
+		return _help_line(game, cheapest["trait"], biome, short)
+	if shrinking:
+		var next_door := _neighbor_helps(game, main, names)
+		if not next_door.is_empty():
+			var there: int = next_door[0]["target"]["region"]
+			var text := (
+				BETTER_NEXT_DOOR % [TurnHint.region_name(game, there, names), game.fit(there)]
+			)
+			return _line(text, "", GOOD, {"region": there})
+	if closed.is_empty():
+		return {}
+	var text := HELPS_CLOSED % [game.three.name_of(closed["trait"]), _tree_name(closed["tree"])]
+	return _line(text, "", INFO, {})
+
+
+static func _help_line(game: RefCounted, trait_id: String, biome: String, short: int) -> Dictionary:
+	var trait_name: String = game.three.name_of(trait_id)
+	var text := HELPS_FOR % [trait_name, game.three.cost(trait_id)]
+	if short > 0:
+		text = HELPS_SAVE % [trait_name, short]
+	return _line(text, "", GOOD, {"trait": trait_id, "biome": biome})
+
+
+static func _tree_name(tree_id: String) -> String:
+	for tree: Dictionary in ThreeTrees.trees():
+		if tree["id"] == tree_id:
+			return tree["name"]
+	return tree_id
 
 
 ## The questions of "How it works" in page order, as {"question", "answer"}: the rules in
@@ -64,12 +267,14 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 	return [
 		_question("What is EP and how do I get more?", _ep_answer(game)),
 		_question("What does fit mean?", _fit_answer(game)),
+		_question(DANGERS_QUESTION, _dangers_answer()),
 		_question(
 			"Why do regions shrink?",
 			(
 				(
 					"Below %d%% fit the land cannot feed everyone, and the hungry die. "
-					+ "Events, predators and rivals take their share too."
+					+ "Events, predators and rivals take their share too. In a land too "
+					+ "harsh to raise young in, nobody is born, so the numbers there only fall."
 				)
 				% GameState.GROWTH_FIT
 			)
@@ -90,15 +295,39 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 			"How do I get off this planet?",
 			(
 				(
-					"Evolve the %s at the top of the tree. It needs a tier 5 trait and 2 sense "
-					+ "traits of tier 3 or higher. For now it ends chapter 1 and opens your book: "
-					+ "chapter 2, where your people build towns and leave the planet, comes later."
+					"Evolve the %s on the tree's Spark tab. It needs three things: step %d "
+					+ "on the Senses tree, %s or step %d on any tree, and %d EP. For now it ends chapter 1 "
+					+ "and opens your book: chapter 2, where your people build towns and leave "
+					+ "the planet, comes later."
 				)
-				% WAY_OUT_TRAIT
+				% [
+					WAY_OUT_TRAIT,
+					TreeGrowth.SENSES_STEP_FOR_SPARK,
+					ThreeTrees.trait_by_id(TreeGrowth.TOOL_HANDS)["name"],
+					ThreeTrees.STEPS,
+					TreeGrowth.SPARK_POINTS,
+				]
 			)
 		),
 		_question(MARKS_QUESTION, ""),
 	]
+
+
+static func _dangers_answer() -> String:
+	return (
+		(
+			"A danger, such as cold or hunters, opens gold branches on the tree for that land. "
+			+ "An answer costs %d EP, or %d for its second level, and needs a free step on its "
+			+ "tree. Each level cuts the harm by %d%%. An answer fades once its danger has "
+			+ "stayed away for %d skips."
+		)
+		% [
+			GroupAnswers.LEVEL_COST[1],
+			GroupAnswers.LEVEL_COST[2],
+			GroupAnswers.HARM_PER_LEVEL,
+			GroupAnswers.FADE_AFTER,
+		]
+	)
 
 
 static func _question(question: String, reply: String) -> Dictionary:
@@ -170,7 +399,7 @@ static func _rival_answer() -> String:
 ## the land weighs most for growth, each {"id", "name", "short", "color", "value", "max"}:
 ## "value" is the species' own, "max" the highest of the species and the rivals in this
 ## game, at least TraitStats.BASE. "causes" holds the losses of decline.gd in the last step,
-## as {"cause", "name", "count"}, biggest first. "helps" holds lines as sections() has.
+## as {"cause", "name", "count"}, biggest first. "helps" holds lines as _line() makes them.
 static func answer(game: RefCounted, region_id: int) -> Dictionary:
 	var names := TurnHint.biome_names()
 	var deaths: Dictionary = game.last_deaths.get(region_id, {})
@@ -250,17 +479,16 @@ static func _causes(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	return causes
 
 
-## The traits of Remedies.for_region() while the region is in trouble, else none.
+## The traits of Remedies.for_region() while the region is in trouble, else none. A tap
+## opens the tree on the trait in the region's group.
 static func _remedy_helps(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	var helps: Array[Dictionary] = []
+	var biome: String = game.region_map.regions[region_id]["biome"]
 	for remedy: Dictionary in Remedies.for_region(game, region_id):
-		helps.append(_remedy_line(game, remedy, GOOD))
+		var line := Remedies.answer_line(game, remedy)
+		var target := {"trait": remedy["entry"]["id"], "biome": biome}
+		helps.append(_line(line["text"], line["why"], GOOD, target))
 	return helps
-
-
-static func _remedy_line(game: RefCounted, remedy: Dictionary, kind: String) -> Dictionary:
-	var line := Remedies.answer_line(game, remedy)
-	return _line(line["text"], line["why"], kind, {"trait": remedy["entry"]["id"]})
 
 
 ## The free neighbour that fits best, if it fits the species better than the region.
@@ -291,111 +519,51 @@ static func _is_free(game: RefCounted, region_id: int) -> bool:
 	return not game.populations.has(region_id) and game.rival_at(region_id) < 0
 
 
-static func _section(id: String, title: String, lines: Array[Dictionary]) -> Dictionary:
-	return {"id": id, "title": title, "lines": lines}
-
-
 static func _line(text: String, why: String, kind: String, target: Dictionary) -> Dictionary:
 	return {"text": text, "why": why, "kind": kind, "target": target}
 
 
-## The danger of Remedies.for_species() first, then the event and the evolve hint.
-static func _now_lines(
-	game: RefCounted, names: Dictionary, danger: Dictionary
-) -> Array[Dictionary]:
-	var lines: Array[Dictionary] = []
+## The first that applies: the species in danger, an event on a held land, an answer that
+## fades, the Spark to evolve, anything to evolve, else NOTHING. danger is
+## Remedies.for_species() and held TurnHint.held_event().
+static func _now_line(
+	game: RefCounted, names: Dictionary, danger: Dictionary, held: Dictionary
+) -> Dictionary:
 	if not danger.is_empty():
-		var remedy: Dictionary = danger["remedies"][0]
-		lines.append(
-			_line(
-				TurnHint.danger_hint(game, danger, names),
-				(
-					"It costs %d EP, and you hold %d."
-					% [game.cost(remedy["entry"]["id"]), game.evolution_points]
-				),
-				URGENT,
-				{"trait": remedy["entry"]["id"]}
-			)
+		var remedy_id: String = danger["remedies"][0]["entry"]["id"]
+		var biome: String = game.region_map.regions[danger["region_id"]]["biome"]
+		return _line(
+			TurnHint.danger_hint(game, danger, names),
+			COST_WHY % [game.cost(remedy_id), game.evolution_points],
+			URGENT,
+			{"trait": remedy_id, "biome": biome}
 		)
-	var found := TurnHint.held_event(game)
-	if not found.is_empty():
-		var event: Dictionary = found["event"]
-		lines.append(
-			_line(
-				TurnHint.event_hint(game, names),
-				"It strikes in about %s." % GameState.years_text(event["start_turn"] - game.turn),
-				URGENT,
-				{"region": found["region_id"]}
-			)
+	if not held.is_empty():
+		return _line(
+			TurnHint.event_hint(game, names),
+			(
+				"It strikes in about %s."
+				% GameState.years_text(held["event"]["start_turn"] - game.turn)
+			),
+			URGENT,
+			{"region": held["region_id"]}
 		)
+	var fading := TurnHint.fading_answer(game)
+	if not fading.is_empty():
+		var land: String = names.get(fading["biome"], fading["biome"])
+		return _line(
+			TurnHint.FADING_TEXT % [game.three.name_of(fading["trait"]), land],
+			FADE_WHY % GroupAnswers.FADE_AFTER,
+			WARNING,
+			{"trait": fading["trait"], "biome": fading["biome"]}
+		)
+	if game.three.can_unlock(game, HeldTraits.SPARK_ID, Remedies.ThreeTreeGame.NO_BIOME) == "":
+		var why := COST_WHY % [TreeGrowth.SPARK_POINTS, game.evolution_points]
+		return _line(SPARK_NOW, why, GOOD, {"trait": HeldTraits.SPARK_ID})
 	var evolve := TurnHint.evolve_hint(game)
 	if not evolve.is_empty():
-		lines.append(_line(evolve, "You hold %d EP." % game.evolution_points, GOOD, {}))
-	return lines
-
-
-## The held regions that changed most in the last step, biggest change first. Not a region
-## the species only fought for or passed through: last_deaths counts those too.
-static func _why_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
-	var changes: Array[Dictionary] = []
-	for region_id: int in game.populations:
-		var deaths: Dictionary = game.last_deaths.get(region_id, {})
-		var died := 0
-		for count: int in deaths.values():
-			died += count
-		var born: int = game.last_births.get(region_id, 0)
-		if born != died:
-			changes.append({"region_id": region_id, "born": born, "died": died})
-	changes.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			var a_change := absi(a["born"] - a["died"])
-			var b_change := absi(b["born"] - b["died"])
-			return a_change > b_change if a_change != b_change else a["region_id"] < b["region_id"]
-	)
-	var lines: Array[Dictionary] = []
-	for change: Dictionary in changes.slice(0, MAX_WHY_LINES):
-		lines.append(_why_line(game, change, names))
-	return lines
-
-
-static func _why_line(game: RefCounted, change: Dictionary, names: Dictionary) -> Dictionary:
-	var region_id: int = change["region_id"]
-	var region := TurnHint.region_name(game, region_id, names)
-	var target := {"region": region_id}
-	if change["born"] > change["died"]:
-		return _line(
-			"%s is growing well." % region,
-			(
-				"%s born, %s died. Your species fits it %d%%."
-				% [
-					GameState.grouped(change["born"]),
-					GameState.grouped(change["died"]),
-					game.fit(region_id)
-				]
-			),
-			GOOD,
-			target
-		)
-	var main := _main_cause(game, region_id)
-	var cause: String = main["key"]
-	var lost: int = main["count"]
-	var why := (
-		"%s %s, and %s were born."
-		% [GameState.grouped(lost), _lost_to(game, cause), GameState.grouped(change["born"])]
-	)
-	if cause == GameState.DEATH_HUNGER:
-		var fit: int = game.fit(region_id)
-		why = (
-			"At %d%% fit the land feeds %s, and %s live there. %s died of hunger."
-			% [
-				fit,
-				GameState.grouped(GameState.food(fit)),
-				GameState.grouped(game.populations.get(region_id, 0)),
-				GameState.grouped(lost)
-			]
-		)
-	var kind := URGENT if cause == GameState.DEATH_HUNGER else WARNING
-	return _line("%s shrinks: %s." % [region, _words(game, cause)], why, kind, target)
+		return _line(evolve, "You hold %d EP." % game.evolution_points, GOOD, {"trait": ""})
+	return _line(NOTHING, "", INFO, {})
 
 
 ## The biggest loss of decline.gd in the region, as {"key", "count"}; too few births when
@@ -423,10 +591,15 @@ static func _lost_to(game: RefCounted, key: String) -> String:
 	return "lost to %s" % _words(game, key)
 
 
-## Every announced event on a held region, then every rival next to a held region.
-static func _coming_lines(game: RefCounted, names: Dictionary) -> Array[Dictionary]:
+## Every announced event on a held region but shown_event, which Right now names already,
+## then every rival next to a held region.
+static func _coming_lines(
+	game: RefCounted, names: Dictionary, shown_event: Dictionary
+) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	for event: Dictionary in game.upcoming(GameState.ANNOUNCE_TURNS):
+		if event == shown_event:
+			continue
 		var held: Array = event["regions"].filter(
 			func(region_id: int) -> bool: return game.populations.has(region_id)
 		)
@@ -477,31 +650,3 @@ static func _rival_regions_next_to_held(game: RefCounted) -> Dictionary:
 			if index >= 0 and not found.has(index):
 				found[index] = neighbor
 	return found
-
-
-## The better neighbour, then the traits of the danger: each trait once, MAX_TRAIT_LINES of
-## them in all.
-static func _do_lines(game: RefCounted, names: Dictionary, danger: Dictionary) -> Array[Dictionary]:
-	var lines: Array[Dictionary] = []
-	var neighbor := TurnHint.better_neighbor(game)
-	if not neighbor.is_empty():
-		lines.append(
-			_line(
-				TurnHint.neighbor_hint(game, names),
-				(
-					"%s, where you live now, fits %d%%."
-					% [
-						TurnHint.region_name(game, neighbor["from"], names),
-						game.fit(neighbor["from"])
-					]
-				),
-				GOOD,
-				{"region": neighbor["region_id"]}
-			)
-		)
-	var named := {}
-	for remedy: Dictionary in danger.get("remedies", []):
-		if named.size() < MAX_TRAIT_LINES:
-			named[remedy["entry"]["id"]] = true
-			lines.append(_remedy_line(game, remedy, GOOD))
-	return lines
