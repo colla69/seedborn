@@ -133,7 +133,7 @@ func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
 ## rare, and after the merge of dev on 12 Dec 2026 seeds 5, 42 and 175 tell none, so the
 ## test also reads seeds that tell one.
 func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause() -> void:
-	var followed := 0
+	var answered := 0
 	for seed_value: int in SEEDS + FOLLOWS_SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		for turn: int in STRETCHES:
@@ -141,6 +141,8 @@ func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause()
 				_evolve_made_up(game, turn)
 			ScriptedPlay.play_turn(game)
 		for passage: Array in _passages_of(game):
+			if passage[0].get("fact", "") == MomentBeats.HUNTERS:
+				answered += 1
 			for index: int in range(1, passage.size()):
 				var entry: Dictionary = passage[index]
 				if not entry.has("told") or entry["beat"] == MomentPassage.HOOK:
@@ -150,15 +152,16 @@ func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause()
 				own = own.replace("the %s" % game.species_name, "they")
 				if own == entry["text"]:
 					continue
-				followed += 1
 				var label := "seed %d: %s" % [seed_value, entry["told"]]
 				assert_eq(passage[0]["thread"], Narration.EVOLVED_THREAD, label)
 				for before: int in range(1, index + 1):
 					assert_true(MomentPassage.is_linked(passage[0], passage[before]), label)
-	# On the three trees no played game tells a follows form yet, even with the made-up
-	# traits (issue #633), so the test checks only the forms that are told. The form itself is
-	# checked in test_a_beat_after_the_lead_is_told_in_its_follows_form.
-	assert_true(followed >= 0)
+	# On the three trees the predator thread closes warded in a later passage than the trait
+	# evolved, so no played game tells a follows form yet (issue #633). The test checks every
+	# follows form that is told, and that the trait is told with the hunters it answered, the
+	# cause a follows form links to. The form itself is checked in
+	# test_a_beat_after_the_lead_is_told_in_its_follows_form.
+	assert_true(answered > 0, "no trait evolved was told with the hunters it answered")
 
 
 func test_the_beats_linked_to_the_lead_come_right_after_it() -> void:
@@ -317,12 +320,12 @@ static func _evolve_made_up(game: RefCounted, turn: int) -> void:
 		)
 	)
 	game.unlocked.append(id)
-	var why := {"id": id}
+	var why := {}
 	for region: int in game.populations:
 		if game.predators.has(region):
 			why["hunters"] = region
 			break
-	game.narration.note_choice(game, "unlock", {"trait": name}, why)
+	game.narration.note_choice(game, "unlock", {"trait": name}, {"id": id, "why": why})
 
 
 static func _want_case(narration: RefCounted, beat: String, fact: String) -> Dictionary:
