@@ -12,6 +12,8 @@ extends RefCounted
 const GameState := preload("res://src/game/game_state.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const Niche := preload("res://src/game/niche.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 ## Neighbours on every map: region 1 is next to region 0 in the same row.
 const SPECIES_REGION := 0
@@ -20,9 +22,9 @@ const RIVAL_REGION := 1
 const GUARD := "toughness"
 ## A biome no trait opens, for box_in().
 const CLOSED := "test_closed"
-## Every trait has a kind, which the picture of the creature reads. One that no part and
-## no line of the description knows, so the made-up traits add neither.
+## A kind that no line of the description knows, so the made-up traits add none.
 const KIND := "test_kind"
+const TREES_LABEL := "test_rival_trees:%d"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
@@ -53,8 +55,30 @@ static func make(species: Array[String], rival: Array[String]) -> RefCounted:
 		]
 		as Array[Dictionary]
 	)
+	give_trees(game)
 	changed(game)
 	return game
+
+
+## Gives each rival that a test built by hand trees of its own, as RivalTrees.begin() does
+## in a real game, with no step held yet, so its stats are those of its traits. A rival
+## copied from another one gets new trees too.
+static func give_trees(game: RefCounted) -> void:
+	var dials: Dictionary = game.planet.to_dict()
+	for index: int in game.rivals.size():
+		var rival: Dictionary = game.rivals[index]
+		var trees: RefCounted = rival.get(Niche.RIVAL_TREES)
+		if trees == null or trees.owner != index:
+			trees = ThreeTreeGame.create(game.world_seed, dials, TREES_LABEL % index)
+			trees.owner = index
+			rival[Niche.RIVAL_TREES] = trees
+
+
+## Gives the rival at index the traits, and clears the stats its trees keep, as changed()
+## does for the species.
+static func set_rival_traits(game: RefCounted, index: int, traits: Array) -> void:
+	game.rivals[index]["traits"] = traits
+	Niche.rival_trees(game, index)._changed()
 
 
 ## The three trees keep the species' stats until a change of their own; a test that gives

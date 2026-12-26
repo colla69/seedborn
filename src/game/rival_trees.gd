@@ -41,7 +41,7 @@ static func begin(game: RefCounted) -> void:
 		_first_steps(game, index)
 
 
-## The rival's ThreeTreeGame, or null in a game of the old tree.
+## The rival's ThreeTreeGame.
 static func of(game: RefCounted, index: int) -> RefCounted:
 	return Niche.rival_trees(game, index)
 
@@ -51,7 +51,7 @@ static func of(game: RefCounted, index: int) -> RefCounted:
 static func end_stretch(game: RefCounted) -> void:
 	for index: int in game.rivals.size():
 		var trees := of(game, index)
-		if trees == null or game.rivals[index]["populations"].is_empty():
+		if game.rivals[index]["populations"].is_empty():
 			continue
 		trees.end_stretch(game)
 		if (game.turn + index) % STEP_SKIPS == 0:
@@ -93,15 +93,13 @@ static func weight_of(game: RefCounted, index: int, step_id: String) -> int:
 	return maxi(1, after - game.rival_fit(index, home))
 
 
-## The names of the rival's traits for its info: those of the old tree, such as the seed
-## of life, then its trees' and the answers of its group in the biome.
+## The names of the rival's traits for its info: its held traits, such as the seed of
+## life, then its trees' and the answers of its group in the biome.
 static func trait_names(game: RefCounted, index: int, biome: String) -> Array[String]:
 	var names: Array[String] = []
 	for entry: Dictionary in game.rival_traits(index):
 		names.append(entry["name"])
 	var trees := of(game, index)
-	if trees == null:
-		return names
 	for trait_id: String in trees.growth.held():
 		names.append(trees.name_of(trait_id))
 	for found: Dictionary in ThreeTrees.answers():

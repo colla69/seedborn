@@ -2,6 +2,8 @@ extends "res://tests/test_case.gd"
 
 const StatIcons := preload("res://src/ui/stat_icons.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const ThreeTreeCard := preload("res://src/game/three_tree_card.gd")
 
 
 func test_every_stat_has_an_icon_that_loads() -> void:
@@ -10,11 +12,9 @@ func test_every_stat_has_an_icon_that_loads() -> void:
 
 
 func test_every_trait_kind_has_an_icon_that_loads() -> void:
-	var traits: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/traits.json"))
-	var kinds := {}
-	for entry: Dictionary in traits:
-		kinds[entry["kind"]] = true
-	assert_true(kinds.size() >= 4, "kinds: %s" % [kinds.keys()])
+	var kinds: Array = ThreeTreeCard.TREE_KINDS.values() + [ThreeTreeCard.SPARK_KIND]
+	for tree: Dictionary in ThreeTrees.trees():
+		assert_true(ThreeTreeCard.TREE_KINDS.has(tree["id"]), "a kind for the tree %s" % tree["id"])
 	for kind: String in kinds:
 		assert_true(StatIcons.kind_texture(kind) != null, kind)
 

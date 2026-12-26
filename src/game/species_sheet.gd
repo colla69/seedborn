@@ -125,8 +125,7 @@ func shown_group() -> String:
 	return _group
 
 
-## The tab of each group on the three trees, one per land in biome id order; none on the
-## old tree.
+## The tab of each group on the three trees, one per land in biome id order.
 func group_tabs() -> Array[Button]:
 	var tabs: Array[Button] = []
 	var row: Node = _list.get_node_or_null("GroupTabs")

@@ -43,7 +43,7 @@ func test_the_count_resets_on_a_turn_that_ends_with_the_two_as_competitors() -> 
 	var game := _game(LONER_STATS)
 	for turn: int in Bond.BOND_TURNS:
 		game.bond.count_turn(game)
-	game.rivals[LONERS]["traits"] = ["fits"]
+	FightGame.set_rival_traits(game, LONERS, ["fits"])
 	assert_true(not Niche.is_neighbour(game, LONERS), "now competitors")
 	game.bond.count_turn(game)
 	assert_eq(game.bond.turns[LONERS], 0)
@@ -72,6 +72,7 @@ func test_each_side_gets_one_in_the_partners_highest_stat() -> void:
 func test_several_bonds_add_up() -> void:
 	var game := _game(LONER_STATS)
 	game.rivals.append(game.rivals[LONERS].duplicate(true))
+	FightGame.give_trees(game)
 	_bond(game, LONERS)
 	_bond(game, LONERS + 1)
 	assert_eq(
@@ -148,6 +149,7 @@ func _game(loner_stats: Dictionary) -> RefCounted:
 			}
 		)
 	)
+	FightGame.give_trees(game)
 	return game
 
 

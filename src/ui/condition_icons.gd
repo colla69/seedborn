@@ -31,7 +31,8 @@ const NAMES := {"none": "No liquid"}
 const PLAIN_COLOR := Color.WHITE
 
 
-## What a "requires" object of data/traits.json asks for, such as "[sun] 2–4 [drop]".
+## What a "requires" object asks for, such as the planet needs of a three-tree trait:
+## "[sun] 2–4 [drop]".
 static func requires(requires_object: Dictionary) -> String:
 	var parts: Array[String] = []
 	for dial: String in requires_object:

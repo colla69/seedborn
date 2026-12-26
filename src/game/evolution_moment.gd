@@ -109,8 +109,8 @@ static func _biome_or_shown(game: RefCounted, biome: String) -> String:
 	return biome if biome != "" else GroupCreature.shown_biome(game)
 
 
-## The moment from the creature before the trait to the one after it, as GroupCreature.of() builds them. Both pictures are drawn before the moment
-## starts, so it does not stutter.
+## The moment from the creature before the trait to the one after it, as GroupCreature.of()
+## builds them. Both pictures are drawn before the moment starts, so it does not stutter.
 func play_creatures(before: Dictionary, after: Dictionary, trait_name: String) -> void:
 	before_creature = before
 	after_creature = after

@@ -63,9 +63,9 @@ func test_letting_a_mutation_go_and_an_event_answer_play_no_moment() -> void:
 	screen.free()
 
 
-## Only a waiting mutation reads the creature's form. Some test games hold made-up traits
-## with no look, which CreatureForm cannot read: there, reading it fails the run.
-func test_an_answer_with_no_mutation_reads_no_creature_form() -> void:
+## Only a waiting mutation builds the creature. A test game that holds only a made-up
+## trait answers with no moment.
+func test_an_answer_with_no_mutation_builds_no_creature() -> void:
 	var game := ChoiceGame.new_game()
 	game.trait_entries = [{"id": "plain", "name": "Plain", "tier": 1, "after": []}]
 	game.unlocked = ["plain"] as Array[String]

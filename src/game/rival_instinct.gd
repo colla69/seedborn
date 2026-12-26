@@ -30,17 +30,12 @@ static func play(game: RefCounted, index: int) -> void:
 ## Claims Instinct.claims_of() its Body tree hexes, one at a time, while it finds one.
 static func act(game: RefCounted, index: int) -> void:
 	var trees := RivalTrees.of(game, index)
-	var reach := Instinct.reach_of(_height(trees, TreeGrowth.SENSES))
+	var reach := Instinct.reach_of(trees.growth.height(TreeGrowth.SENSES))
 	# game.rival_fit() works out the rival's stats on each call, and they do not change here.
 	var fits := {}
-	for _claim: int in Instinct.claims_of(_height(trees, TreeGrowth.BODY)):
+	for _claim: int in Instinct.claims_of(trees.growth.height(TreeGrowth.BODY)):
 		if not _claim_one(game, index, reach, fits):
 			break
-
-
-## The height of the rival's tree, 0 for a rival with no trees, which has no steps.
-static func _height(trees: RefCounted, tree_id: String) -> int:
-	return 0 if trees == null else trees.growth.height(tree_id)
 
 
 ## Remembers, for each rival, the kinds of the events that end on this skip.

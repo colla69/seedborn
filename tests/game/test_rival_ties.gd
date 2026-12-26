@@ -60,7 +60,7 @@ func test_neighbours_turn_competitors_once_and_the_bond_ends_as_rivals() -> void
 	var game := _game()
 	game.bond.turns[LONERS] = Bond.BOND_TURNS
 	game.ties.check(game)
-	game.rivals[LONERS]["traits"] = ["fits"]
+	FightGame.set_rival_traits(game, LONERS, ["fits"])
 	game.ties.check(game)
 	assert_eq(_facts(game).back(), RivalTies.TURNED_COMPETITOR, "the bond still holds")
 	game.bond.count_turn(game)
@@ -81,9 +81,9 @@ func test_a_rival_that_turns_back_and_forth_is_told_turning_and_bonding_once() -
 		game.bond.turns[LONERS] = Bond.BOND_TURNS
 		game.ties.check(game)
 		game.bond.turns[LONERS] = 0
-		game.rivals[LONERS]["traits"] = ["fits"]
+		FightGame.set_rival_traits(game, LONERS, ["fits"])
 		game.ties.check(game)
-		game.rivals[LONERS]["traits"] = neighbour_traits.duplicate()
+		FightGame.set_rival_traits(game, LONERS, neighbour_traits.duplicate())
 		game.ties.check(game)
 	for fact: String in [
 		RivalTies.TURNED_COMPETITOR, RivalTies.BOND_FORMED, RivalTies.BOND_ENDED_RIVALS
@@ -111,7 +111,7 @@ func test_a_moment_put_back_is_taken_again() -> void:
 func test_the_turn_to_competitors_is_noted_before_the_fight_it_starts() -> void:
 	var game := _game()
 	game.end_turn()
-	game.rivals[LONERS]["traits"] = ["fits"]
+	FightGame.set_rival_traits(game, LONERS, ["fits"])
 	game.end_turn()
 	var turned := _history_index(game, "The Loners became competitors")
 	var fight := maxi(
@@ -125,7 +125,7 @@ func test_each_moment_is_told_once_on_the_turn_it_happens() -> void:
 	var game := _game()
 	for turn: int in Bond.BOND_TURNS:
 		game.end_turn()
-	game.rivals[LONERS]["traits"] = ["fits"]
+	FightGame.set_rival_traits(game, LONERS, ["fits"])
 	game.end_turn()
 	game.end_turn()
 	for moment: Dictionary in game.ties.moments:
@@ -148,7 +148,7 @@ func test_the_book_keeps_the_bond_and_the_turn_to_competitors() -> void:
 	var game := _game()
 	for turn: int in Bond.BOND_TURNS:
 		game.end_turn()
-	game.rivals[LONERS]["traits"] = ["fits"]
+	FightGame.set_rival_traits(game, LONERS, ["fits"])
 	game.end_turn()
 	var book := " ".join(Book.chapter_one(game))
 	for entry: Dictionary in game.narration.record:
@@ -169,6 +169,7 @@ func _game() -> RefCounted:
 	var loners := {"name": "Loners", "traits": ["loner"], "home": SPECIES_REGION}
 	loners["populations"] = {SPECIES_REGION: 10}
 	game.rivals.append(loners)
+	FightGame.give_trees(game)
 	assert_true(Niche.is_neighbour(game, LONERS), "the Loners are neighbours")
 	return game
 

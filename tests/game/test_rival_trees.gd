@@ -1,5 +1,5 @@
 ## Rivals on the three trees: their start, their free step or answer every six skips,
-## 60 turns on ten seeds, and the old tree left as it was.
+## and 60 turns on ten seeds.
 extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")

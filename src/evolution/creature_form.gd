@@ -32,7 +32,7 @@ static func of(world_seed: int) -> RefCounted:
 	# shifts an earlier one.
 	var rng := SeedRng.new(SeedRng.derive(world_seed, "creature"))
 	form.plan = rng.pick(PLANS)
-	var _contents: String = rng.pick(CONTENTS)
+	rng.pick(CONTENTS)  # Nothing paints what floats inside any more; the draw keeps the order.
 	form.thickness = rng.next_range(PROPORTION_MIN, PROPORTION_MAX)
 	form.length = rng.next_range(PROPORTION_MIN, PROPORTION_MAX)
 	form.eyes = rng.pick(EYES)

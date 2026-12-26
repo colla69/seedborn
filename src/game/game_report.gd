@@ -27,8 +27,7 @@ const KEPT_RIVALS := 5
 const SLOW_FRAME_MS := FrameLog.SLOW_FRAME_MS
 const QUESTION := "## What went wrong?"
 const NO_CHOICE := "none"
-## The kinds of evolution a game runs on, as the report names them.
-const OLD_TREE := "old tree"
+## The evolution the game runs on, as the report names it.
 const THREE_TREES := "three trees"
 
 
@@ -193,7 +192,7 @@ static func _text(report: Dictionary, cut: int) -> String:
 				report["speed"],
 			]
 		),
-		"- evolution: %s" % report.get("evolution", OLD_TREE),
+		"- evolution: %s" % report.get("evolution", THREE_TREES),
 		"- zoom: hex radius %d px, middle hex: %d" % [report["zoom"], report["middle_hex"]],
 		(
 			"- species: %d regions, population %s, %d evolution points"
