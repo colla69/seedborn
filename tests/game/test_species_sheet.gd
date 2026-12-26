@@ -157,15 +157,17 @@ func test_after_a_step_the_sheet_shows_the_new_creature() -> void:
 func test_a_closed_sheet_does_not_animate() -> void:
 	var screen := _open(GameState.new_game(42, true))
 	var sheet: Control = screen.get_node("SpeciesSheet")
-	screen.get_node("%TopBar").stats_pressed.emit()
-	var picture: Control = sheet.find_child("Creature", true, false)
+	_open_with_fake_drawer(screen)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var picture: CreatureView = sheet.find_child("Creature", true, false)
+	assert_true(picture.shown_picture() != null, "the creature's picture shows")
 	assert_true(picture.is_processing(), "the open sheet's creature moves")
 	sheet.close()
 	assert_true(not picture.is_processing(), "the closed sheet's creature stands still")
-	var still: Array[Vector2] = _scales(picture)
+	var still: Vector2 = picture.shown_picture().scale
 	for frame: int in 5:
 		await (Engine.get_main_loop() as SceneTree).process_frame
-	assert_eq(_scales(picture), still)
+	assert_eq(picture.shown_picture().scale, still)
 	screen.free()
 
 
@@ -229,13 +231,6 @@ func test_each_row_shows_the_line_of_its_stat() -> void:
 	screen.free()
 
 
-func _scales(view: Control) -> Array[Vector2]:
-	var found: Array[Vector2] = []
-	for layer: Node2D in view.layers():
-		found.append(layer.scale)
-	return found
-
-
 func _open(game: RefCounted) -> Control:
 	var screen: Control = MapScreenScene.instantiate()
 	screen.start_with(game)
@@ -254,7 +249,6 @@ func test_on_the_three_trees_the_sheet_shows_the_new_creature_and_keeps_its_pict
 	sheet.close()
 	sheet.open(game)
 	await (Engine.get_main_loop() as SceneTree).process_frame
-	assert_true(picture.layers().is_empty(), "no layers of the old drawing")
 	var biome := GroupCreature.shown_biome(game)
 	assert_eq(_drawn, [GroupCreature.of(game, biome)] as Array[Dictionary])
 	assert_true(picture.shown_picture().visible)

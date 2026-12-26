@@ -264,6 +264,7 @@ func _game_meeting_a_rival() -> RefCounted:
 		"populations": {RIVAL_REGION: 10}
 	}
 	game.rivals = [rival] as Array[Dictionary]
+	FightGame.give_trees(game)
 	game.contact.answers = {}
 	game.contact.pending = GameState.NO_RIVAL
 	return OpenMap.home_everywhere(game)

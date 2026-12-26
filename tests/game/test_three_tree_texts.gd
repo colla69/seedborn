@@ -11,9 +11,6 @@ const RegionInfo := preload("res://src/game/region_info.gd")
 const BiomeCatalog := preload("res://src/world/biome_catalog.gd")
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
-const HeldTraits := preload("res://src/evolution/held_traits.gd")
-## The handwritten traits of the old tree, whose names must not show in these texts.
-const OLD_TRAITS_PATH := "res://data/traits.json"
 const Narration := preload("res://src/story/narration.gd")
 const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
@@ -260,9 +257,8 @@ func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
 ## The texts the player reads on the three trees, over seeds 1 to 5 and 60 turns of a
 ## species that takes the first open trait each turn: the hints, the region info, the
 ## story strip with its three-tree lines, the book and the end panel. None shows an id,
-## an empty name or the name of a trait of the old tree.
-func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> void:
-	var old_names := _old_tree_names()
+## or an empty name.
+func test_the_texts_of_sixty_turns_show_no_id_and_no_empty_name() -> void:
 	var biomes := _biomes()
 	for world_seed: int in range(1, 6):
 		var game := GameState.new_game(world_seed, true)
@@ -302,8 +298,6 @@ func test_the_texts_of_sixty_turns_show_no_id_and_no_trait_of_the_old_tree() -> 
 			for line: String in shown.split("\n"):
 				if markup.search(line) == null:
 					assert_true(empty_name.search(line) == null, "an empty name: %s" % label)
-			for old: String in old_names:
-				assert_true(not text.contains(old), "names %s: %s" % [old, label])
 
 
 ## The people, answers and traits lines of the species sheet, for each land the species
@@ -321,21 +315,6 @@ func _sheet_texts(game: RefCounted) -> Array[String]:
 		texts.append(sheet.answers_text(biome))
 	sheet.free()
 	return texts
-
-
-## The names of the old tree's traits that no trait of the three trees shares.
-func _old_tree_names() -> Array[String]:
-	var three_names := _trait_names()
-	three_names.append(HeldTraits.SPARK_NAME)
-	for answer: Dictionary in ThreeTrees.answers():
-		three_names.append(answer["name"])
-	var names: Array[String] = []
-	var old: Array = JSON.parse_string(FileAccess.get_file_as_string(OLD_TRAITS_PATH))
-	for entry: Dictionary in old:
-		# The seed of life is the root of both.
-		if entry["id"] != ThreeTreeGame.ROOT_ID and not three_names.has(entry["name"]):
-			names.append(entry["name"])
-	return names
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a

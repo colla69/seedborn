@@ -41,7 +41,7 @@ func test_another_tree_gives_other_sheets() -> void:
 	var game := _big_game()
 	var first: RefCounted = game.sheets.of(game, game.unlocked)
 	game.trait_entries = game.trait_entries.duplicate(true)
-	assert_true(game.sheets.of(game, game.unlocked) != first, "the old tree's sheet")
+	assert_true(game.sheets.of(game, game.unlocked) != first, "the first entries' sheet")
 
 
 func test_the_clock_works_out_each_next_population_once_a_step() -> void:

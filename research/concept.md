@@ -415,7 +415,7 @@ of this section, they win.
     4×, which the owner found too slow when testing). The clock pauses itself only while
     a choice waits (an event, a rival meeting, a fight) and while the first-time intro is
     open. Changed on 12 Dec 2026: no other panel or page pauses time, such as the stats,
-    the globe, the history, the voice, the Map guide, the hints, the menu, the skill tree
+    the globe, the history, the voice, the Map guide, the hints, the menu, the trees
     and a trait's details. Life goes on while the player reads, and a choice that opens
     meanwhile shows over them. (11 Dec 2026 already took the skill tree off the list.)
   - Every rate that moves with time follows one number, years per second at 1×, so the
@@ -521,7 +521,7 @@ of this section, they win.
   colours that carry a meaning stay the same on every planet: warnings, fights, rivals
   and the red of too few points. Every tinted colour is darkened or lightened until text
   on it reads well.
-  Every screen, the skill tree included, sits on the same tinted background, with no box
+  Every screen, the trees included, sits on the same tinted background, with no box
   of its own colour around its content (decided 13 Dec 2026).
 - **One look for the whole game: Tide glass** (decided 22 Dec 2026, picked from three looks
   drawn on the target picture: https://claude.ai/artifact/B7vH1ZHECt7TA1ycWkA7AX). Every
@@ -545,7 +545,7 @@ of this section, they win.
   - The numbers on the map are white with a dark outline, so they read on every ground,
     ice included, and on every rival's colour (decided 23 Dec 2026).
   - One typeface everywhere: Outfit, light for the book, medium for buttons and numbers.
-  - An X at the top right closes everything that opens over the map: the skill tree, the
+  - An X at the top right closes everything that opens over the map: the trees, the
     globe page, the trait card and every panel (decided 22 Dec 2026). It replaces the
     words Back and Close. A "‹" stays only where it goes one step back inside a panel.
   - The mockup shows the direction, not exact sizes.
@@ -693,7 +693,7 @@ with an older point of this section, they win.
   species can enter a land at all, the stats decide how well it does there.
 - **What decides a moment is visible.** The top bar shows no stat values. A species
   sheet shows all eight. Changed on 11 Dec 2026: the top bar is visible on every screen,
-  the skill tree included, so the player can check the stats while choosing a trait.
+  the trees included, so the player can check the stats while choosing a trait.
   Changed on 23 Dec 2026: the stats button is gone, because a tap on the bar itself
   opens the species sheet over whatever screen is open. While a sheet is open the
   shading covers the whole screen, the bar included, and a tap on it closes the sheet.
@@ -1300,8 +1300,8 @@ the player still guides a population. The sketch the owner approved:
 https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
 `research/creature-sketch.html`.
 
-- **The traits build it.** Code puts the creature together from the traits the species
-  holds, with no image files. The same seed and the same traits give the same creature on
+- **The three trees build it.** Code puts the creature together from the traits the
+  species holds on its three trees, with no image files. The same seed and the same traits give the same creature on
   every device. The player never builds or shapes it by hand; they only choose traits.
 - **Style: Painted.** Soft light from the top left, brush marks and no outlines, like the
   land on the map. The planet gives the colours (changed on 23 Dec 2026; before, the traits'

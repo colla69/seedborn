@@ -1,11 +1,11 @@
 ## Issue #338 (12 Dec 2026): a passage is one or two vivid sentences, about 25 words at
-## most. Every line in data/threads.json and data/mutations.json is one sentence of 25
-## words or fewer, short enough to leave room in MAX_CHARS with names filled in.
+## most. Every line in data/threads.json is one sentence of 25 words or fewer, short enough
+## to leave room in MAX_CHARS with names filled in.
 extends "res://tests/test_case.gd"
 
 const Narration := preload("res://src/story/narration.gd")
 const Passage := preload("res://src/story/passage.gd")
-const FILES: Array[String] = ["res://data/threads.json", "res://data/mutations.json"]
+const FILES: Array[String] = ["res://data/threads.json"]
 const LINE_KEYS: Array[String] = ["lines", "spoken", "follows", "again", "text", "choice_again"]
 const MAX_WORDS := 25
 ## The longest line with its names filled: two of them and the species' name in place of

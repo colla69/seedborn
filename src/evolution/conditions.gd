@@ -1,6 +1,6 @@
-## Checks a "requires" object, as written in data/traits.json and data/chemistries.json,
-## against a planet's dials from Planet.to_dict(). A trait can also require a life
-## chemistry: then the dials also carry the chemistry id under CHEMISTRY_DIAL. The key
+## Checks a "requires" object, as written in data/chemistries.json, data/biomes.json and
+## data/events.json, against a planet's dials from Planet.to_dict(). A "requires" can also
+## name a life chemistry: then the dials also carry the chemistry id under CHEMISTRY_DIAL. The key
 ## ANY_OF holds a list of "requires" objects, of which at least one must be met. The
 ## other keys beside it must all be met as before.
 ##

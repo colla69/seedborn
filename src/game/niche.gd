@@ -64,16 +64,13 @@ static func of_species(game: RefCounted) -> Array[String]:
 
 ## The niche of the rival at index, without the bonus of its bond. Read-only.
 static func of_rival(game: RefCounted, index: int) -> Array[String]:
-	var trees := rival_trees(game, index)
-	if trees != null:
-		return trees.niche(game)
-	return game.sheets.of(game, game.rivals[index]["traits"]).niche
+	return rival_trees(game, index).niche(game)
 
 
-## The rival's own three trees, a ThreeTreeGame that rival_trees.gd gives it, or null in
-## a game of the old tree. Here, since this script loads no other of the game.
+## The rival's own three trees, a ThreeTreeGame that rival_trees.gd gives it in
+## GameState.new_game(). Here, since this script loads no other of the game.
 static func rival_trees(game: RefCounted, index: int) -> RefCounted:
-	return game.rivals[index].get(RIVAL_TREES, null)
+	return game.rivals[index][RIVAL_TREES]
 
 
 ## Whether a rival that is a competitor of the species holds the region: the species can

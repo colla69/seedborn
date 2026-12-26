@@ -96,12 +96,10 @@ static func _kind_lines(game: RefCounted, base: int) -> PackedStringArray:
 	return lines
 
 
-## The sentence of a trait: its own line for a trait of data/traits.json, or the line of
-## its part with its material for a trait made from a part and a material.
+## The sentence of a trait with a kind. Of the held traits only the Spark of Mind has one of
+## KINDS: the three trees' traits have no kind, so they leave the bare lines as they are.
 static func trait_line(entry: Dictionary) -> String:
-	if words()["trait"].has(entry["id"]):
-		return words()["trait"][entry["id"]]
-	return String(words()["part"][entry["part"]]).format({"material": entry["material"]})
+	return words()["trait"][entry["id"]]
 
 
 ## "soft", "slow", "blind" → "Soft, slow and blind."

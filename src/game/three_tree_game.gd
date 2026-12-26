@@ -141,8 +141,8 @@ func can_unlock(game: RefCounted, trait_id: String, biome: String) -> String:
 	return ""
 
 
-## Whether the trait is one of the three trees, an answer or the Spark of Mind. The old
-## tree screen still asks about the traits of the old tree.
+## Whether the trait is one of the three trees, an answer or the Spark of Mind, and not
+## the seed of life.
 static func owns(trait_id: String) -> bool:
 	return trait_id == HeldTraits.SPARK_ID or not ThreeTrees.trait_by_id(trait_id).is_empty()
 
@@ -353,8 +353,8 @@ func harsh_land(game: RefCounted, region_id: int, size: int, change: Dictionary)
 	change["next"] = left
 
 
-## The stats of the whole species: those of its held traits of the old tree, such as the
-## seed of life, and of its trees, without answers or bonds. Read-only.
+## The stats of the whole species: those of its held traits, such as the seed of life, and
+## of its trees, without answers or bonds. Read-only.
 func species_stats(game: RefCounted) -> Dictionary:
 	if _species_stats.is_empty():
 		_species_stats = _summed(
@@ -496,7 +496,7 @@ func _home_region(game: RefCounted) -> int:
 	return game.start_region if owner == SPECIES else game.rivals[owner]["home"]
 
 
-## The owner's traits of the old tree, such as the seed of life.
+## The owner's held traits, such as the seed of life: see HeldTraits.
 func _base_ids(game: RefCounted) -> Array:
 	return game.unlocked if owner == SPECIES else game.rivals[owner]["traits"]
 

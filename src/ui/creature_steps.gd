@@ -63,7 +63,7 @@ func _init() -> void:
 ## Call before the page enters the tree: the creature takes the seed's plan and proportions,
 ## the skin of game's planet and the land of the group a species screen shows.
 func start_with(game: RefCounted) -> void:
-	var seed_form: RefCounted = CreatureForm.of(game.world_seed, game.planet, [])
+	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
 	_plan = seed_form.plan
 	_seed_look = {
 		"thickness": seed_form.thickness, "length": seed_form.length, "eyes": seed_form.eyes

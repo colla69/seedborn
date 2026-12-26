@@ -9,7 +9,7 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
-## On the three trees a mutation is an answer, which the old tree does not hold.
+## On the three trees a mutation is an answer.
 func test_on_the_three_trees_the_card_names_the_answer_of_the_mutation() -> void:
 	var game := _game_with_a_mutation()
 	var trait_name: String = game.three.name_of(game.mutation.pending)

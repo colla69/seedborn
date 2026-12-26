@@ -1,11 +1,8 @@
 extends "res://tests/test_case.gd"
 
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
-const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
-const TRAITS_PATH := "res://data/traits.json"
-const WORDS_PATH := "res://data/trait_words.json"
 const ORDER: Array[String] = [
 	"fertility", "strength", "toughness", "stealth", "senses", "speed", "hardiness", "cunning"
 ]
@@ -40,54 +37,6 @@ func test_weighs_most_lists_the_heaviest_situations_in_order() -> void:
 	stat[TraitStats.WEIGHTS]["growth"] = TraitStats.HEAVIEST
 	stat[TraitStats.WEIGHTS]["attack"] = 2
 	assert_eq(TraitStats.weighs_most(stat), ["growth", "move"] as Array[String])
-
-
-func test_every_handwritten_trait_but_the_seed_of_life_rises_in_a_stat() -> void:
-	for entry: Dictionary in _catalog():
-		if entry["id"] == HeldTraits.SEED_ID:
-			assert_true(not entry.has(TraitStats.FIELD), "the seed of life has no stats")
-		else:
-			_expect_valid_stats(entry, "data/traits.json")
-
-
-func test_armoured_handwritten_traits_raise_toughness_and_keep_speed() -> void:
-	var armoured: Array[String] = [
-		"ironclad",
-		"sturdy_frame",
-		"geode_body",
-		"briar_back",
-		"diamond_plates",
-		"verdigris_plates",
-		"acid_armor",
-		"crust_coat",
-		"magma_crust",
-		"giant_growth"
-	]
-	for entry: Dictionary in _catalog():
-		if entry["id"] in armoured:
-			var stats: Dictionary = entry[TraitStats.FIELD]
-			assert_true(int(stats.get("toughness", 0)) > 0, entry["id"])
-			assert_true(int(stats.get("speed", 0)) <= 0, entry["id"])
-			armoured.erase(entry["id"])
-	assert_eq(armoured, [] as Array[String], "missing from data/traits.json")
-
-
-func test_a_tier_1_shell_gives_toughness_2_and_speed_minus_2() -> void:
-	var shell := _part("shell")
-	assert_eq(
-		TraitStats.changes(shell, _material("rust"), 1),
-		{"strength": 1, "toughness": 2, "speed": -2}
-	)
-	assert_eq(TraitStats.changes(shell, _material("basalt"), 1), {"toughness": 3, "speed": -2})
-	assert_eq(TraitStats.changes(shell, _material("basalt"), 3), {"toughness": 5, "speed": -4})
-
-
-func test_a_child_gives_back_half_of_each_fall_of_its_parent_rounded_up() -> void:
-	assert_eq(
-		TraitStats.softened({"toughness": 4, "speed": -3}, {"speed": -2, "senses": -3}),
-		{"toughness": 4, "senses": 2, "speed": -2}
-	)
-	assert_eq(TraitStats.softened({"toughness": 4}, {"toughness": 3}), {"toughness": 4})
 
 
 func test_two_games_from_the_same_seed_give_the_same_changes() -> void:
@@ -135,38 +84,7 @@ func test_the_label_puts_rises_first() -> void:
 	assert_eq(TraitStats.label({}), "")
 
 
-func _expect_valid_stats(entry: Dictionary, where: String) -> void:
-	var label := "%s: %s" % [where, entry["id"]]
-	var stats: Dictionary = entry.get(TraitStats.FIELD, {})
-	assert_true(stats.values().any(func(change: Variant) -> bool: return change > 0), label)
-	for id: String in stats:
-		assert_true(ORDER.has(id), "%s names unknown stat %s" % [label, id])
-
-
 func _changes_of(traits: Array) -> Array:
 	return traits.map(
 		func(entry: Dictionary) -> Array: return [entry["id"], entry.get(TraitStats.FIELD, {})]
 	)
-
-
-func _words() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(WORDS_PATH))
-
-
-func _catalog() -> Array:
-	return JSON.parse_string(FileAccess.get_file_as_string(TRAITS_PATH))
-
-
-func _part(id: String) -> Dictionary:
-	for kind: String in _words()["parts"]:
-		for part: Dictionary in _words()["parts"][kind]:
-			if part["id"] == id:
-				return part
-	return {}
-
-
-func _material(id: String) -> Dictionary:
-	for material: Dictionary in _words()["materials"]:
-		if material["id"] == id:
-			return material
-	return {}

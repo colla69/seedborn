@@ -1,9 +1,6 @@
 ## The eight stats of a species, from data/stats.json, and how traits change them. A
-## trait's "stats" maps stat ids to its own change. A generated trait gets them from its
-## part and its material in data/trait_words.json: the part's "up" stat rises by the tier
-## plus one, the material's "up" stat by one, and the part's "down" stat falls by the tier
-## plus one. A higher tier softens its parent: it gets back half of each of the parent's
-## falls, rounded up. A species starts at BASE in each stat and adds the changes of its traits.
+## trait's "stats" maps stat ids to its own change. A species starts at BASE in each stat
+## and adds the changes of its traits.
 ##
 ##   var stats := TraitStats.of(game.species_traits())  # {"fertility": 7, ...}
 ##   TraitStats.label(entry["stats"])  # "TGH+3 SPD−2"
@@ -72,40 +69,6 @@ static func ids() -> Array[String]:
 			_ids.append(stat["id"])
 		_ids.make_read_only()
 	return _ids
-
-
-## The changes of a trait of part and material at tier, by the rule at the top. An empty
-## material gives no material change. Stats that end at zero are left out.
-static func changes(part: Dictionary, material: Dictionary, tier: int) -> Dictionary:
-	var step := tier + 1
-	var raw := {}
-	raw[part["up"]] = step
-	if not material.is_empty():
-		raw[material["up"]] = raw.get(material["up"], 0) + 1
-	if part.has("down"):
-		raw[part["down"]] = raw.get(part["down"], 0) - step
-	return _ordered(raw)
-
-
-## own plus the give-back of a child whose parent has the changes parent: half of each of
-## the parent's falls, rounded up, on the same stat. "Ways out of a bad trade" in
-## research/concept.md.
-static func softened(own: Dictionary, parent: Dictionary) -> Dictionary:
-	var raw := own.duplicate()
-	for id: String in parent:
-		var fall := -int(parent[id])
-		if fall > 0:
-			raw[id] = int(raw.get(id, 0)) + ceili(fall / 2.0)
-	return _ordered(raw)
-
-
-## The changes in the order of the stats, without those that end at zero.
-static func _ordered(raw: Dictionary) -> Dictionary:
-	var ordered := {}
-	for id: String in ids():
-		if raw.get(id, 0) != 0:
-			ordered[id] = raw[id]
-	return ordered
 
 
 ## Each stat of a species with traits: BASE plus every trait's change, never below FLOOR.

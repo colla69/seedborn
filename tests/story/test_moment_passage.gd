@@ -9,7 +9,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS: Array[int] = [5, 42, 175]
-## Seeds whose played game told a beat in a follows form on the old tree.
+## Seeds whose played game tells a beat in a follows form.
 const FOLLOWS_SEEDS: Array[int] = [8, 9, 11, 13]
 const STRETCHES := 12
 

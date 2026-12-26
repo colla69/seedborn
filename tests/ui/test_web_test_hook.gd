@@ -4,7 +4,7 @@ const WebTestHook := preload("res://src/ui/web_test_hook.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const GroupCreature := preload("res://src/game/group_creature.gd")
 ## TEST_SEED in web-tests/game.mjs.
 const WEB_TEST_SEED := 43
 ## The browser plays the game's own map, so these tests do too.
@@ -50,8 +50,8 @@ func test_the_state_shows_the_tap_areas_and_the_zoom_of_the_creature() -> void:
 	map.get_node("%TopBar").stats_pressed.emit()
 	await Phone.lay_out()
 	assert_true(WebTestHook.state_of(map)["areas"].has("Creature"), "the creature on the sheet")
-	var form := CreatureForm.of(game.world_seed, game.planet, game.species_traits())
-	map.find_child("SpeciesSheet", true, false).call("full_view").call("open", form)
+	var creature := GroupCreature.of(game, GroupCreature.shown_biome(game))
+	map.find_child("SpeciesSheet", true, false).call("full_view").call("open_creature", creature)
 	assert_eq(WebTestHook.state_of(map)["creature_zoom"], 1.0)
 	phone.free()
 

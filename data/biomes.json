@@ -5,8 +5,7 @@
     "line": "Open grassland on firm ground.",
     "requires": {},
     "modifiers": {},
-    "weights": {"speed": 2, "fertility": 2},
-    "parts": ["legs", "hide", "lungs"]
+    "weights": {"speed": 2, "fertility": 2}
   },
   {
     "id": "highlands",
@@ -14,8 +13,7 @@
     "line": "High, cold ground with thin air and more light.",
     "requires": {},
     "modifiers": {"light": 1, "atmosphere": -1, "temperature": -1},
-    "weights": {"strength": 2, "hardiness": 2},
-    "parts": ["legs", "hide", "lungs", "blood"]
+    "weights": {"strength": 2, "hardiness": 2}
   },
   {
     "id": "deep_caves",
@@ -23,8 +21,7 @@
     "line": "Dark tunnels under the ground.",
     "requires": {},
     "modifiers": {"light": -2, "radiation": -1},
-    "weights": {"senses": 2, "stealth": 2},
-    "parts": ["whiskers", "claws", "eyes"]
+    "weights": {"senses": 2, "stealth": 2}
   },
   {
     "id": "open_sea",
@@ -32,8 +29,7 @@
     "line": "Deep water far from the coast.",
     "requires": {"liquid": {"in": ["water", "ammonia", "methane", "molten_rock"]}},
     "modifiers": {"gravity": -1, "light": -1},
-    "weights": {"speed": 2, "senses": 2},
-    "parts": ["fins", "tail", "fronds"]
+    "weights": {"speed": 2, "senses": 2}
   },
   {
     "id": "shallows",
@@ -41,8 +37,7 @@
     "line": "Shallow water along the coast.",
     "requires": {"liquid": {"in": ["water", "ammonia", "methane"]}},
     "modifiers": {"light": 1},
-    "weights": {"fertility": 2, "stealth": 2},
-    "parts": ["fins", "tail", "shell", "fronds"]
+    "weights": {"fertility": 2, "stealth": 2}
   },
   {
     "id": "ice_sheet",
@@ -50,8 +45,7 @@
     "line": "Frozen ground on a cold planet.",
     "requires": {"temperature": {"max": 1}},
     "modifiers": {"temperature": -1, "light": 1},
-    "weights": {"hardiness": 2, "toughness": 2},
-    "parts": ["hide", "legs", "blood"]
+    "weights": {"hardiness": 2, "toughness": 2}
   },
   {
     "id": "volcanic_vents",
@@ -59,8 +53,7 @@
     "line": "Hot cracks that breathe out gas.",
     "requires": {"geology": {"any": ["sulfur", "iron", "copper"]}},
     "modifiers": {"temperature": 1, "radiation": 1},
-    "weights": {"hardiness": 2, "fertility": 2},
-    "parts": ["gut", "shell", "cells"]
+    "weights": {"hardiness": 2, "fertility": 2}
   },
   {
     "id": "lava_field",
@@ -68,8 +61,7 @@
     "line": "Ground covered by molten rock.",
     "requires": {"temperature": {"min": 4}},
     "modifiers": {"radiation": 1, "atmosphere": -1},
-    "weights": {"hardiness": 2, "toughness": 2},
-    "parts": ["gut", "hide", "blood"]
+    "weights": {"hardiness": 2, "toughness": 2}
   },
   {
     "id": "crystal_spires",
@@ -77,8 +69,7 @@
     "line": "Tall towers of crystal.",
     "requires": {"geology": {"any": ["crystal"]}},
     "modifiers": {"light": 1, "radiation": 1},
-    "weights": {"senses": 2, "cunning": 2},
-    "parts": ["claws", "shell", "eyes"]
+    "weights": {"senses": 2, "cunning": 2}
   },
   {
     "id": "dust_desert",
@@ -86,7 +77,6 @@
     "line": "Dry dust and sand.",
     "requires": {"liquid": {"in": ["none"]}},
     "modifiers": {"temperature": 1, "atmosphere": -1},
-    "weights": {"hardiness": 2, "stealth": 2},
-    "parts": ["hide", "legs", "gut"]
+    "weights": {"hardiness": 2, "stealth": 2}
   }
 ]
