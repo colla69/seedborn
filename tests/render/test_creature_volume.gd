@@ -55,6 +55,19 @@ func test_the_shader_reads_the_size_of_the_picture() -> void:
 	)
 
 
+## Only the full view turns the camera. Every other picture, of every plan, keeps the
+## identity, so it looks as before the turn existed.
+func test_a_creature_without_a_turn_is_drawn_unturned() -> void:
+	for plan: String in ["walker", "coil", "star", "bell", "drop"]:
+		var creature := _creature(plan)
+		assert_true(not creature.has("turn"), "%s: the build gives no turn" % plan)
+		var turn: Basis = CreatureVolume.material(creature).get_shader_parameter("turn")
+		assert_eq(turn, Basis.IDENTITY, plan)
+	var turned := _creature()
+	turned["turn"] = Basis(Vector3.UP, 1.0)
+	assert_eq(CreatureVolume.material(turned).get_shader_parameter("turn"), Basis(Vector3.UP, 1.0))
+
+
 ## A plain rectangle, as a renderer that cannot run the shader leaves, is no drawing.
 func test_a_plain_picture_does_not_count_as_drawn() -> void:
 	var plain := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
@@ -67,9 +80,9 @@ func test_a_plain_picture_does_not_count_as_drawn() -> void:
 
 
 ## A walker with legs and eyes, in made-up colours.
-func _creature() -> Dictionary:
+func _creature(plan: String = "walker") -> Dictionary:
 	var look := {
-		"plan": "walker",
+		"plan": plan,
 		"traits": ["strong_legs", "big_eyes"],
 		"thickness": 100,
 		"length": 100,
