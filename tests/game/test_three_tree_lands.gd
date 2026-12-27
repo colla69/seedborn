@@ -112,7 +112,7 @@ func test_no_wings_cross_no_water() -> void:
 	assert_true(not game.can_spread(_line(game, 0), _line(game, 2)))
 
 
-func test_an_ice_sheet_group_shrinks_takes_woolly_coat_and_grows_again() -> void:
+func test_an_ice_sheet_group_shrinks_takes_winter_down_and_grows_again() -> void:
 	var game := _line_game()
 	var ice := _line(game, 1)
 	game.region_map.regions[ice]["biome"] = ICE
@@ -127,10 +127,10 @@ func test_an_ice_sheet_group_shrinks_takes_woolly_coat_and_grows_again() -> void
 	var offered: Array[String] = []
 	for offer: Dictionary in game.three.groups.offers(ICE):
 		offered.append(offer["trait"])
-	assert_true(offered.has("woolly_coat"), "Cold offers Woolly Coat: %s" % [offered])
+	assert_true(offered.has("winter_down"), "Cold offers Winter Down: %s" % [offered])
 	game.evolution_points = RICH
-	var why_not: String = game.can_unlock("woolly_coat", ICE)
-	assert_true(game.unlock("woolly_coat", ICE), "took Woolly Coat: %s" % why_not)
+	var why_not: String = game.can_unlock("winter_down", ICE)
+	assert_true(game.unlock("winter_down", ICE), "took Winter Down: %s" % why_not)
 	assert_true(game.lives_in(ice), "they can live there now")
 	var before: int = game.populations[ice]
 	for _turn: int in 3:
@@ -240,10 +240,10 @@ func test_a_spread_brings_the_answers_that_let_them_live_there_at_once() -> void
 	game.region_map.regions[ice]["biome"] = ICE
 	_give(game, ["walk"] as Array[String])
 	_grow_a_step(game, "body")
-	game.three.groups.give(HOME, "woolly_coat")
+	game.three.groups.give(HOME, "winter_down")
 	assert_true(not game.lives_in(ice), "nobody holds the ice yet")
 	assert_true(game.spread(home, ice))
-	assert_true(game.lives_in(ice), "the new group brought Woolly Coat")
+	assert_true(game.lives_in(ice), "the new group brought Winter Down")
 
 
 ## A three-trees game whose map is relinked into a line of LINE_SIZE hexes from the start

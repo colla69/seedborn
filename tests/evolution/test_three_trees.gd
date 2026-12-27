@@ -9,6 +9,7 @@ const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const Planet := preload("res://src/world/planet.gd")
 
 const PATH_TRAITS := 180
+const PART_TRAITS := "res://data/part_traits.json"
 ## The paths that need a rock in the ground: tree, path, rock.
 const ROCK_PATHS: Array = [
 	["body", "shards", "crystal"],
@@ -71,6 +72,21 @@ func test_names_and_ids_all_differ_and_ids_are_snake_case_names() -> void:
 		assert_eq(entry["id"], String(entry["name"]).to_lower().replace(" ", "_"))
 	assert_eq(ids.size(), PATH_TRAITS + ANSWERS)
 	assert_eq(names.size(), PATH_TRAITS + ANSWERS)
+
+
+## The traits of the body's parts take names that answers had, such as Night Eyes, so both
+## can live in one game only while no answer keeps such an id or name.
+func test_no_answer_shares_an_id_or_name_with_a_part_trait() -> void:
+	var parts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PART_TRAITS))
+	var ids := {}
+	var names := {}
+	for part_trait: Dictionary in parts["traits"]:
+		ids[part_trait["id"]] = true
+		names[part_trait["name"]] = true
+	assert_true(ids.has("night_eyes"), "the part traits are read")
+	for answer: Dictionary in ThreeTrees.answers():
+		assert_true(not ids.has(answer["id"]), "a part trait has the id %s" % answer["id"])
+		assert_true(not names.has(answer["name"]), "a part trait has the name %s" % answer["name"])
 
 
 func test_stats_and_abilities_are_known() -> void:
@@ -139,8 +155,8 @@ func test_lookups() -> void:
 func test_stat_numbers_follow_the_step() -> void:
 	assert_eq(ThreeTrees.stats("strong_legs"), {"speed": 2, "strength": 1, "hardiness": -1})
 	assert_eq(ThreeTrees.stats("tool_hands"), {"cunning": 5, "strength": 1, "toughness": -4})
-	assert_eq(ThreeTrees.stats("woolly_coat"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
-	assert_eq(ThreeTrees.stats("ever_fur"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
+	assert_eq(ThreeTrees.stats("winter_down"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
+	assert_eq(ThreeTrees.stats("deep_down"), {"toughness": ThreeTrees.ANSWER_PER_LEVEL})
 
 
 func test_a_trait_that_sees_raises_senses_and_does_not_lower_them() -> void:
