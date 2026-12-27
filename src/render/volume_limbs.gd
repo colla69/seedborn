@@ -31,7 +31,7 @@ const STAFF_ABOVE_FIST := 0.82
 static func add_legs(s: VolumeSculpt) -> void:
 	s.use("")
 	if s.eight_legs:
-		_add_eight_legs(s)
+		add_eight_legs(s)
 	elif s.stands:
 		_add_ape_legs(s)
 	elif s.is_round:
@@ -43,21 +43,28 @@ static func add_legs(s: VolumeSculpt) -> void:
 	else:
 		_add_walker_legs(s)
 	if s.has("gliding_fins") and not s.is_round:
-		var a := Vector3(0.36, s.y(0.78), 0.3)
-		var b := Vector3(-0.48, s.y(0.76), 0.3)
-		var c := Vector3(0.2, s.y(0.42), 0.86)
-		var d := Vector3(-0.52, s.y(0.4), 0.8)
-		s.triangle(a, b, c, 0.016, VolumeSculpt.ACCENT, 0.04)
-		s.triangle(b, c, d, 0.016)
-		s.cap(a, c, 0.05, 0.02, s.skin, 0.04)
-		s.cap(b, d, 0.05, 0.02, s.skin, 0.04)
+		add_gliding_flank(s)
+
+
+## Gliding Fins on a walker or a coil: a membrane along the flank, from the front leg back.
+static func add_gliding_flank(s: VolumeSculpt) -> void:
+	var a := Vector3(0.36, s.y(0.78), 0.3)
+	var b := Vector3(-0.48, s.y(0.76), 0.3)
+	var c := Vector3(0.2, s.y(0.42), 0.86)
+	var d := Vector3(-0.52, s.y(0.4), 0.8)
+	s.triangle(a, b, c, 0.016, VolumeSculpt.ACCENT, 0.04)
+	s.triangle(b, c, d, 0.016)
+	s.cap(a, c, 0.05, 0.02, s.skin, 0.04)
+	s.cap(b, d, 0.05, 0.02, s.skin, 0.04)
 
 
 ## The arms a star, a bell or a coil lifts as the hands path rises, then the pincers and
 ## the sucker arms. Knuckle Walk reaches with one arm, Upright Walk lifts both, and Tool
-## Hands holds the walker's lit staff in the front hand.
+## Hands holds the walker's lit staff in the front hand. With limbs apart, the arms rise
+## only when the front holds Knuckle Walk or Tool Hands.
 static func add_arms(s: VolumeSculpt) -> void:
-	if s.rise > 0 and not s.stands:
+	var lifts := not s.limbs_apart or s.front == "knuckle_walk" or s.front == "tool_hands"
+	if s.rise > 0 and not s.stands and lifts:
 		s.use("")
 		var a := Vector3(0.34, s.centre_y - 0.05, 0.3)
 		if s.is_coil:
@@ -248,41 +255,51 @@ static func _add_toes(s: VolumeSculpt, foot: Vector3, around: float, size: float
 
 
 static func _add_walker_legs(s: VolumeSculpt) -> void:
-	var toes := VolumeSculpt.mix(s.skin, s.dark, 0.35)
 	for leg: Vector2 in WALKER_LEGS:
-		var foot := Vector3(leg.y, 0.09, 0.27)
-		var knee := Vector3(leg.y - 0.02, 0.34, 0.26)
-		s.cap(Vector3(leg.x, s.y(0.62), 0.2), knee, 0.18, 0.125, s.skin, 0.09)
-		s.cap(knee, foot, 0.125, 0.12, s.skin, 0.05)
-		s.ellipsoid(Vector3(leg.y + 0.04, 0.07, 0.27), Vector3(0.17, 0.08, 0.13), s.skin, 0.05)
-		for z: float in [-0.075, 0.0, 0.075]:
-			s.ball(Vector3(foot.x + 0.17, 0.05, 0.27 + z), 0.05, toes, 0.02)
+		add_walker_leg(s, leg)
+
+
+## One leg of a walker on all fours, leg as in WALKER_LEGS.
+static func add_walker_leg(s: VolumeSculpt, leg: Vector2) -> void:
+	var toes := VolumeSculpt.mix(s.skin, s.dark, 0.35)
+	var foot := Vector3(leg.y, 0.09, 0.27)
+	var knee := Vector3(leg.y - 0.02, 0.34, 0.26)
+	s.cap(Vector3(leg.x, s.y(0.62), 0.2), knee, 0.18, 0.125, s.skin, 0.09)
+	s.cap(knee, foot, 0.125, 0.12, s.skin, 0.05)
+	s.ellipsoid(Vector3(leg.y + 0.04, 0.07, 0.27), Vector3(0.17, 0.08, 0.13), s.skin, 0.05)
+	for z: float in [-0.075, 0.0, 0.075]:
+		s.ball(Vector3(foot.x + 0.17, 0.05, 0.27 + z), 0.05, toes, 0.02)
 
 
 static func _add_walker_fins(s: VolumeSculpt) -> void:
 	for i: int in WALKER_LEGS.size():
-		var x := WALKER_LEGS[i].x
-		var root := Vector3(x, s.y(0.62), 0.26)
-		var size := 0.72 if i == 1 else 1.0
-		var tips: Array[Vector3] = []
-		for tip: Vector3 in [
-			Vector3(x - 0.02, 0.26, 0.62),
-			Vector3(x - 0.2, 0.12, 0.72),
-			Vector3(x - 0.38, 0.1, 0.66),
-			Vector3(x - 0.5, 0.18, 0.5)
-		]:
-			tips.append(
-				Vector3(
-					x + (tip.x - x) * size,
-					0.62 + (tip.y - 0.62) * size + s.lift * 0.6,
-					0.26 + (tip.z - 0.26) * size
-				)
+		add_walker_fin(s, i)
+
+
+## The fin of a walker where its leg i of WALKER_LEGS would be; the hind one is smaller.
+static func add_walker_fin(s: VolumeSculpt, i: int) -> void:
+	var x := WALKER_LEGS[i].x
+	var root := Vector3(x, s.y(0.62), 0.26)
+	var size := 0.72 if i == 1 else 1.0
+	var tips: Array[Vector3] = []
+	for tip: Vector3 in [
+		Vector3(x - 0.02, 0.26, 0.62),
+		Vector3(x - 0.2, 0.12, 0.72),
+		Vector3(x - 0.38, 0.1, 0.66),
+		Vector3(x - 0.5, 0.18, 0.5)
+	]:
+		tips.append(
+			Vector3(
+				x + (tip.x - x) * size,
+				0.62 + (tip.y - 0.62) * size + s.lift * 0.6,
+				0.26 + (tip.z - 0.26) * size
 			)
-		_add_fan(s, root, tips, 0.075, 0.05, 0.014)
+		)
+	add_fan(s, root, tips, 0.075, 0.05, 0.014)
 
 
 ## Spokes from root to each tip with webbing between them.
-static func _add_fan(
+static func add_fan(
 	s: VolumeSculpt, root: Vector3, tips: Array[Vector3], spoke: float, blend: float, web: float
 ) -> void:
 	for i: int in tips.size():
@@ -292,68 +309,97 @@ static func _add_fan(
 
 
 static func _add_coil_legs(s: VolumeSculpt) -> void:
-	var xs: Array = RISEN_COIL_LEGS if s.rise > 0 else COIL_LEGS
-	for x: float in xs:
+	for x: float in coil_legs(s):
 		if s.has_fins:
-			var tips: Array[Vector3] = [
-				Vector3(x + 0.02, 0.2, 0.58),
-				Vector3(x - 0.16, 0.1, 0.6),
-				Vector3(x - 0.28, 0.14, 0.48)
-			]
-			_add_fan(s, Vector3(x, 0.4, 0.24), tips, 0.06, 0.04, 0.014)
+			add_coil_fin(s, x)
 			continue
-		s.cap(Vector3(x, 0.36, 0.22), Vector3(x + 0.03, 0.09, 0.36), 0.097, 0.073, s.skin, 0.06)
-		_add_toes(s, Vector3(x + 0.05, 0.07, 0.37), 0.45, 0.62)
+		add_coil_leg(s, x)
+
+
+## Where the little feet of a coil sit along the body, front first.
+static func coil_legs(s: VolumeSculpt) -> Array:
+	return RISEN_COIL_LEGS if s.rise > 0 else COIL_LEGS
+
+
+static func add_coil_fin(s: VolumeSculpt, x: float) -> void:
+	var tips: Array[Vector3] = [
+		Vector3(x + 0.02, 0.2, 0.58), Vector3(x - 0.16, 0.1, 0.6), Vector3(x - 0.28, 0.14, 0.48)
+	]
+	add_fan(s, Vector3(x, 0.4, 0.24), tips, 0.06, 0.04, 0.014)
+
+
+static func add_coil_leg(s: VolumeSculpt, x: float) -> void:
+	s.cap(Vector3(x, 0.36, 0.22), Vector3(x + 0.03, 0.09, 0.36), 0.097, 0.073, s.skin, 0.06)
+	_add_toes(s, Vector3(x + 0.05, 0.07, 0.37), 0.45, 0.62)
 
 
 static func _add_round_legs(s: VolumeSculpt) -> void:
-	var angles: Array = RISEN_STAR_LEGS if s.rise > 0 and not s.is_bell else ROUND_LEGS
+	var angles := round_legs(s)
+	add_round_neck(s)
+	var legs: Array[Array] = []
+	for i: int in angles.size():
+		var p := round_leg(s, i, angles[i])
+		add_round_leg(s, p, angles[i])
+		legs.append(p)
+	# Fins web the legs down to the knees, half as far as Gliding Fins, which reach the feet.
+	if s.has_fins or s.has("gliding_fins"):
+		add_round_webs(s, legs, s.has("gliding_fins"))
+
+
+## The angles around the trunk of a star's or a bell's legs, front first.
+static func round_legs(s: VolumeSculpt) -> Array:
+	return RISEN_STAR_LEGS if s.rise > 0 and not s.is_bell else ROUND_LEGS
+
+
+## The neck a risen star or bell stands on, under the trunk.
+static func add_round_neck(s: VolumeSculpt) -> void:
 	var cy := s.centre_y
 	if s.long_neck:
 		s.cap(Vector3(0, cy - 0.2, 0), Vector3(0, cy - 0.75, 0), 0.2, 0.26, s.skin, 0.15)
+
+
+## The four points of the curve of leg i of a star or a bell at angle t: hip, two bends, foot.
+static func round_leg(s: VolumeSculpt, i: int, t: float) -> Array[Vector3]:
+	var cy := s.centre_y
 	var hip_y := cy - 0.75 if s.long_neck else cy - 0.16
-	var knees: Array[Vector3] = []
-	var hips: Array[Vector3] = []
-	var feet: Array[Vector3] = []
-	for i: int in angles.size():
-		var t: float = angles[i]
-		var out := Vector3(cos(t), 0, sin(t))
-		var p: Array[Vector3] = [
-			out * 0.25 + Vector3(0, hip_y, 0),
-			out * 0.6 + Vector3(0, hip_y + 0.22, 0),
-			out * 0.78 + Vector3(0, 0.3, 0),
-			out * 1.02 + Vector3(0, 0.08, 0)
+	var out := Vector3(cos(t), 0, sin(t))
+	if s.is_bell:
+		return [
+			out * 0.42 + Vector3(0, cy - 0.22, 0),
+			out * 0.62 + Vector3(0, cy - 0.45, 0),
+			out * 0.3 + Vector3(0, cy - 0.7, 0),
+			out * 0.55 + Vector3(0, 0.3 + 0.06 * (i % 2), 0)
 		]
-		if s.is_bell:
-			p = [
-				out * 0.42 + Vector3(0, cy - 0.22, 0),
-				out * 0.62 + Vector3(0, cy - 0.45, 0),
-				out * 0.3 + Vector3(0, cy - 0.7, 0),
-				out * 0.55 + Vector3(0, 0.3 + 0.06 * (i % 2), 0)
-			]
-		s.curve(
-			p,
-			0.12 if s.is_bell else 0.2,
-			0.06 if s.is_bell else 0.085,
-			s.skin,
-			0.1,
-			VolumeSculpt.FLESH,
-			7
-		)
-		hips.append(p[0])
-		knees.append((p[1] + p[2]) / 2.0)
-		feet.append(p[3])
-		_add_toes(s, p[3], t, 0.8 if s.is_bell else 0.95)
-	# Fins web the legs down to the knees, half as far as Gliding Fins, which reach the feet.
-	if s.has_fins or s.has("gliding_fins"):
-		for i: int in range(1, knees.size()):
-			s.triangle(hips[i - 1], knees[i - 1], knees[i], 0.016, VolumeSculpt.ACCENT, 0.04)
-			if s.has("gliding_fins"):
-				s.triangle(knees[i - 1], knees[i], feet[i - 1], 0.016)
-				s.triangle(knees[i], feet[i - 1], feet[i], 0.016)
+	return [
+		out * 0.25 + Vector3(0, hip_y, 0),
+		out * 0.6 + Vector3(0, hip_y + 0.22, 0),
+		out * 0.78 + Vector3(0, 0.3, 0),
+		out * 1.02 + Vector3(0, 0.08, 0)
+	]
 
 
-static func _add_eight_legs(s: VolumeSculpt) -> void:
+static func add_round_leg(s: VolumeSculpt, p: Array[Vector3], t: float) -> void:
+	s.curve(
+		p, 0.12 if s.is_bell else 0.2, 0.06 if s.is_bell else 0.085, s.skin, 0.1, VolumeSculpt.FLESH, 7
+	)
+	_add_toes(s, p[3], t, 0.8 if s.is_bell else 0.95)
+
+
+## The webbing between neighbouring legs, each leg as round_leg() gives it: to the knees, or
+## to the feet.
+static func add_round_webs(s: VolumeSculpt, legs: Array[Array], to_feet: bool) -> void:
+	for i: int in range(1, legs.size()):
+		var before: Array = legs[i - 1]
+		var leg: Array = legs[i]
+		var knee_before: Vector3 = (before[1] + before[2]) / 2.0
+		var knee: Vector3 = (leg[1] + leg[2]) / 2.0
+		s.triangle(before[0], knee_before, knee, 0.016, VolumeSculpt.ACCENT, 0.04)
+		if to_feet:
+			s.triangle(knee_before, knee, before[3], 0.016)
+			s.triangle(knee, before[3], leg[3], 0.016)
+
+
+static func add_eight_legs(s: VolumeSculpt) -> void:
 	var legs: Array[Vector2] = [
 		Vector2(0.3, 0.92), Vector2(0.1, 0.36), Vector2(-0.12, -0.34), Vector2(-0.34, -1)
 	]
@@ -375,22 +421,36 @@ static func _add_eight_legs(s: VolumeSculpt) -> void:
 
 ## Knuckle Walk leans on long arms; Upright Walk stands; Tool Hands holds a lit staff.
 static func _add_ape_legs(s: VolumeSculpt) -> void:
+	add_ape_back(s)
+	add_ape_front(s)
+
+
+## The hind legs of a walker that stands: bent behind it on its fists, straight under it
+## upright.
+static func add_ape_back(s: VolumeSculpt) -> void:
 	var toes := VolumeSculpt.mix(s.skin, s.dark, 0.35)
 	if s.rise == 1:
 		s.cap(Vector3(-0.4, 0.66, 0.2), Vector3(-0.24, 0.36, 0.3), 0.2, 0.13, s.skin, 0.08)
 		s.cap(Vector3(-0.24, 0.36, 0.3), Vector3(-0.42, 0.09, 0.28), 0.13, 0.09, s.skin, 0.05)
 		s.ellipsoid(Vector3(-0.33, 0.06, 0.29), Vector3(0.18, 0.07, 0.12), s.skin, 0.05)
-		s.cap(Vector3(0.3, 1.05, 0.3), Vector3(0.46, 0.58, 0.46), 0.15, 0.11, s.skin, 0.08)
-		s.cap(Vector3(0.46, 0.58, 0.46), Vector3(0.62, 0.14, 0.42), 0.11, 0.085, s.skin, 0.05)
-		s.ellipsoid(Vector3(0.66, 0.09, 0.42), Vector3(0.12, 0.09, 0.12), s.skin, 0.04)
-		for z: float in [-0.07, 0.0, 0.07]:
-			s.ball(Vector3(0.75, 0.06, 0.42 + z), 0.045, toes, 0.02)
 		return
 	s.cap(Vector3(-0.03, 0.95, 0.17), Vector3(0.07, 0.52, 0.2), 0.19, 0.125, s.skin, 0.08)
 	s.cap(Vector3(0.07, 0.52, 0.2), Vector3(-0.02, 0.1, 0.2), 0.125, 0.09, s.skin, 0.05)
 	s.ellipsoid(Vector3(0.08, 0.06, 0.21), Vector3(0.2, 0.07, 0.11), s.skin, 0.05)
 	for z: float in [-0.06, 0.0, 0.06]:
 		s.ball(Vector3(0.25, 0.045, 0.21 + z), 0.045, toes, 0.02)
+
+
+## The arms of a walker that stands: leaning on its fists, an open hand, or the lit staff.
+static func add_ape_front(s: VolumeSculpt) -> void:
+	if s.rise == 1:
+		var toes := VolumeSculpt.mix(s.skin, s.dark, 0.35)
+		s.cap(Vector3(0.3, 1.05, 0.3), Vector3(0.46, 0.58, 0.46), 0.15, 0.11, s.skin, 0.08)
+		s.cap(Vector3(0.46, 0.58, 0.46), Vector3(0.62, 0.14, 0.42), 0.11, 0.085, s.skin, 0.05)
+		s.ellipsoid(Vector3(0.66, 0.09, 0.42), Vector3(0.12, 0.09, 0.12), s.skin, 0.04)
+		for z: float in [-0.07, 0.0, 0.07]:
+			s.ball(Vector3(0.75, 0.06, 0.42 + z), 0.045, toes, 0.02)
+		return
 	if s.rise == 2:
 		s.cap(Vector3(0.04, 1.52, 0.32), Vector3(-0.02, 1.12, 0.5), 0.115, 0.09, s.skin, 0.07)
 		s.cap(Vector3(-0.02, 1.12, 0.5), Vector3(0.3, 0.9, 0.52), 0.09, 0.065, s.skin, 0.04)
