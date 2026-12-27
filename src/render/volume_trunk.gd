@@ -7,6 +7,7 @@
 extends RefCounted
 
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
+const VolumePartTails := preload("res://src/render/volume_part_tails.gd")
 
 ## The rim of little lights around a bell.
 const BELL_LIGHTS := 9
@@ -86,10 +87,14 @@ static func add_head(s: VolumeSculpt) -> void:
 		s.ball(s.on_head(0.475, -0.045, 0.055), 0.018, VolumeSculpt.INK, 0.004, VolumeSculpt.HORNY)
 
 
-## The tail, which Fat Belt and Double Belt make fat, and none under a sting.
+## The tail, which Fat Belt and Double Belt make fat, and none under a sting. A tail of the
+## parts of the animal takes its place, drawn by VolumePartTails; a coil keeps its body.
 static func add_tail(s: VolumeSculpt) -> void:
 	var fat := s.answer("famine", "body")
-	if s.is_coil:
+	if VolumePartTails.draws_tail(s):
+		if s.is_coil:
+			_add_coil_body(s, 0)
+	elif s.is_coil:
 		_add_coil_tail(s, fat)
 	elif s.has("sting_tail"):
 		pass
@@ -208,6 +213,27 @@ static func _add_walker_tail(s: VolumeSculpt, fat: int) -> void:
 
 
 static func _add_coil_tail(s: VolumeSculpt, fat: int) -> void:
+	_add_coil_body(s, fat)
+	if s.has("sting_tail"):
+		return
+	s.curve(
+		[
+			Vector3(-1.36, 0.2, 0),
+			Vector3(-1.42, 0.05, 0),
+			Vector3(-1.6, 0.12, 0),
+			Vector3(-1.66, 0.62, 0)
+		],
+		0.15,
+		0.04,
+		s.skin,
+		0.08,
+		VolumeSculpt.FLESH,
+		5
+	)
+
+
+## The coil's long body behind the trunk, up to where its tail begins.
+static func _add_coil_body(s: VolumeSculpt, fat: int) -> void:
 	s.curve(
 		[
 			Vector3(-0.4, s.y(0.72), 0),
@@ -244,19 +270,3 @@ static func _add_coil_tail(s: VolumeSculpt, fat: int) -> void:
 			VolumeSculpt.mix(s.skin, s.belly, 0.3),
 			0.08
 		)
-	if s.has("sting_tail"):
-		return
-	s.curve(
-		[
-			Vector3(-1.36, 0.2, 0),
-			Vector3(-1.42, 0.05, 0),
-			Vector3(-1.6, 0.12, 0),
-			Vector3(-1.66, 0.62, 0)
-		],
-		0.15,
-		0.04,
-		s.skin,
-		0.08,
-		VolumeSculpt.FLESH,
-		5
-	)

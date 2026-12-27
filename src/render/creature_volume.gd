@@ -19,6 +19,9 @@ const SIZE := Vector2i(720, 720)
 const TEXELS := 5
 const ROW_FLOATS := TEXELS * 4
 const FEATURES := 16
+## The most primitives the data image can hold: one row each, and OpenGL ES 3 and WebGL 2
+## promise textures only 2048 texels high.
+const MAX_PRIMITIVES := 2048
 ## The sketch turns its colours into linear light with this power, not the sRGB curve.
 const GAMMA := 2.2
 

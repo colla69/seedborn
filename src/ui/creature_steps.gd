@@ -107,6 +107,16 @@ func creature_of(index: int, plan: String) -> Dictionary:
 	return CreatureBuild.build(look, _paint)
 
 
+## The creature on plan holding the first body trait and then traits, in that order.
+func creature_holding(traits: Array[String], plan: String) -> Dictionary:
+	var look := _seed_look.duplicate()
+	look["plan"] = plan
+	var held: Array[String] = [FIRST_BODY]
+	held.append_array(traits)
+	look["traits"] = held
+	return CreatureBuild.build(look, _paint)
+
+
 ## Shows the step at index on plan. A choice made during a drawing shows once it ends.
 func choose(index: int, plan: String) -> void:
 	_step = index

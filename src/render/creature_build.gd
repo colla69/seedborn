@@ -23,7 +23,11 @@ const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const VolumeRockPaths := preload("res://src/render/volume_rock_paths.gd")
 const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
 const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
+const VolumePartSkins := preload("res://src/render/volume_part_skins.gd")
+const VolumePartHeads := preload("res://src/render/volume_part_heads.gd")
+const VolumePartTails := preload("res://src/render/volume_part_tails.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
@@ -65,7 +69,19 @@ const REACH_FORWARD := {
 	"long_tusks": 0.12,
 	"fire_glands": 0.12,
 	"ice_breaker": 0.1,
+	"long_neck": 0.3,
 }
+## Traits of the parts of the animal that draw as an answer. When both are held, the higher
+## level of the two shows.
+const DRAWN_AS_ANSWER := {
+	"woolly_coat": "winter_down",
+	"ever_fur": "deep_down",
+	"spiked_shell": "thorn_shell",
+}
+## The skins that colour the whole skin. The one held last gives its colour.
+const COLOURING_SKINS: Array[String] = [
+	"winter_down", "deep_down", "woolly_coat", "ever_fur", "mirror_hide"
+]
 ## Where the belly sits for the shader's belly colour when no frame moves it.
 const BELLY_FRAME := Vector3(-0.07, 0.58, 1)
 
@@ -87,7 +103,7 @@ static func colours(planet: RefCounted, biome: String) -> Dictionary:
 ## answers by id), thickness, length and eyes; colours comes from colours().
 static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
 	var s := read(look)
-	s.skin = paint["skin"]
+	s.skin = VolumePartSkins.skin_colour(s, paint["skin"])
 	s.belly = paint["belly"]
 	s.dark = paint["dark"]
 	var camera := DROP_CAMERA
@@ -122,8 +138,14 @@ static func read(look: Dictionary) -> VolumeSculpt:
 	var metabolism: Array[String] = []
 	var has_body := false
 	for id: String in look.get("traits", []):
+		if COLOURING_SKINS.has(id):
+			s.last_skin = id
 		var found := ThreeTrees.trait_by_id(id)
 		if found.is_empty():
+			var part := PartTraits.trait_by_id(id)
+			if not part.is_empty():
+				s.held[id] = true
+				has_body = has_body or part["tree"] == BODY
 			continue
 		if found.has("level"):
 			var key: String = found["danger"] + "/" + found["tree"]
@@ -147,6 +169,11 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			s.held[id] = true
 		else:
 			s.hints.append(id)
+	for id: String in DRAWN_AS_ANSWER:
+		if s.has(id):
+			var answer := ThreeTrees.trait_by_id(DRAWN_AS_ANSWER[id])
+			var key: String = answer["danger"] + "/" + answer["tree"]
+			s.answers[key] = maxi(s.answers.get(key, 0), int(answer["level"]))
 	s.plan = look.get("plan", "walker") if has_body else "drop"
 	s.eye_scale = EYE_SCALES.get(look.get("eyes", "pair"), 1.0)
 	_shape(s)
@@ -163,7 +190,7 @@ static func _shape(s: VolumeSculpt) -> void:
 	s.is_lean = s.has("hunter_gut")
 	s.is_giant = s.has("giant_body")
 	s.eight_legs = s.has("eight_legs")
-	s.long_neck = s.rise > 0 and (s.is_coil or s.is_star)
+	s.long_neck = (s.rise > 0 and (s.is_coil or s.is_star)) or s.has(VolumePartHeads.LONG_NECK)
 	s.centre_y = (1.22 if s.is_bell else 0.8) + (0.42 if s.is_round and s.long_neck else 0.0)
 	if s.is_round:
 		s.lift = s.centre_y - 0.72
@@ -178,6 +205,7 @@ static func _shape(s: VolumeSculpt) -> void:
 		s.head = Vector3(0.72, s.y(1.95 if s.long_neck else 1.5), 0)
 	else:
 		s.head = Vector3(0.78, s.y(1.2), 0)
+	s.head = VolumePartHeads.stretched_head(s)
 	s.frames = _frames(s)
 
 
@@ -230,6 +258,9 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumePlanetPaths.add_paths(s, top)
 	VolumeGravityAirPaths.add_paths(s, top)
 	VolumeSeaPaths.add_sea_paths(s)
+	VolumePartSkins.add_skins(s)
+	VolumePartHeads.add_parts(s)
+	VolumePartTails.add_tail(s)
 	_set_features(s)
 
 
@@ -254,6 +285,7 @@ static func _set_features(s: VolumeSculpt) -> void:
 	f[11] = belly_frame.x
 	f[12] = belly_frame.y
 	f[13] = belly_frame.z
+	f[14] = 1.0 if VolumePartSkins.mirror_shows(s) else 0.0
 
 
 static func _camera(s: VolumeSculpt) -> Vector3:
@@ -296,6 +328,10 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 	if s.has("twin_humps") or s.has("quills"):
 		zoom += 0.14
 		cy += 0.08
+	if VolumePartTails.draws_tail(s):
+		zoom += 0.5
+		cy += 0.15
+		cx -= 0.3
 	if s.has("sting_tail"):
 		zoom += 0.35
 		cy += 0.16

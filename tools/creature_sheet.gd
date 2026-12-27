@@ -1,7 +1,9 @@
 ## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
-## a column per step. Needs a display, since the creature is drawn by the shader.
+## a column per step. Needs a display, since the creature is drawn by the shader. In place of
+## a path, a comma list of trait ids draws a column per trait, each held after the first body.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
+##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fat_tail,gills
 extends SceneTree
 
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
@@ -34,16 +36,25 @@ func _run() -> void:
 				for i: int in all.size():
 					if all[i]["id"] == entry["id"]:
 						indices.append(i)
+	# Not a path: a comma list of trait ids, such as part traits, one column each.
+	var traits: Array[String] = []
+	if indices.is_empty():
+		traits.assign(path_id.split(","))
+	var columns := indices.size() if traits.is_empty() else traits.size()
 	var sheet := Image.create(
-		CELL * indices.size(), CELL * CreatureForm.PLANS.size(), false, Image.FORMAT_RGBA8
+		CELL * columns, CELL * CreatureForm.PLANS.size(), false, Image.FORMAT_RGBA8
 	)
 	sheet.fill(Color("1d2433"))
 	var row := 0
 	for plan: String in CreatureForm.PLANS:
-		for column: int in indices.size():
-			var picture: Texture2D = await CreatureVolume.draw(
-				root, page.creature_of(indices[column], plan), CELL
-			)
+		for column: int in columns:
+			var look: Dictionary
+			if traits.is_empty():
+				look = page.creature_of(indices[column], plan)
+			else:
+				var one: Array[String] = [traits[column]]
+				look = page.creature_holding(one, plan)
+			var picture: Texture2D = await CreatureVolume.draw(root, look, CELL)
 			if picture != null:
 				var image := picture.get_image()
 				image.convert(Image.FORMAT_RGBA8)
