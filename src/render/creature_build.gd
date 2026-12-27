@@ -53,7 +53,7 @@ const SKETCH_ASPECT := 300.0 / 212.0
 ## How far right the camera of a walker or a coil moves, so that what these traits put
 ## in front of the face stays inside the picture.
 const REACH_FORWARD := {
-	"acid_spit": 0.48,
+	"burning_bite": 0.48,
 	"far_scent": 0.44,
 	"trail_nose": 0.42,
 	"echo_clicks": 0.4,

@@ -1,6 +1,6 @@
 ## The answers to dangers on the Body and Metabolism trees, from build() of Beast in
 ## research/evolution-sketch.html. The Senses answers sit with the senses in volume_senses.gd;
-## fur, mirror skin and hot blood cover the whole skin through the shader's features.
+## down, pale skin and quick warmth cover the whole skin through the shader's features.
 ##
 ##   VolumeAnswers.add_answers(sculpt, tail_end)
 extends RefCounted
