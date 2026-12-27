@@ -1,0 +1,634 @@
+<title>Seedborn growing body</title>
+<meta name="claude:search" content="Playable sketch for the evolution game Seedborn. A small map with four lands, herds and an ice age sits above a hand-drawn animal. Tap a body part, try a trait on and grow it to reach new lands, live through the danger and wake the mind. Body, Senses and Metabolism trees, four starting drops, four planets.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Shantell+Sans:wght@500;700&display=swap">
+<style>
+/* Layout: one phone screen; on wide screens the history and planets sit beside it, on a phone below it. */
+:root{--bg:#eef1f7;--fg:#20242f;--soft:#566078;--line:#8793b0;--panel:#fbfcff;--ink:#20242f;--flesh:#c9d3ea;--mark:#b4491f;--c:#e8895a;
+--body:#eb9468;--sense:#7fbcee;--meta:#98d078;--g-bg:#3c4150;--g-card:#23262f;--g-fg:#f4f6fc;--g-soft:#b9c2d8;--g-line:#bfcff0;--paper:#eef1f7;--gold:#f5cf5b;
+--hand:"Shantell Sans","Comic Sans MS",cursive;--text:"Outfit",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a22;--fg:#eaeefa;--soft:#a7b1ca;--line:#5e6985;--panel:#212530;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171a22;--fg:#eaeefa;--soft:#a7b1ca;--line:#5e6985;--panel:#212530;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.45 var(--text)}
+main{max-width:900px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 44px;align-items:start}
+h1,h2,h3,p,ul{margin:0}h1,h2,h3{font-family:var(--hand);line-height:1.2}
+h1{font-size:28px}h3{font-size:20px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}.phone button:focus-visible{outline-color:#fff}
+.phone{background:var(--g-bg);color:var(--g-fg);border:3px solid var(--line);border-radius:34px 28px 36px 26px/28px 36px 26px 34px;padding:14px 12px;display:grid;gap:10px;width:100%;max-width:410px;justify-self:center;min-width:0}
+.bar{display:flex;justify-content:space-between;gap:8px;padding:0 8px;font-weight:500;font-variant-numeric:tabular-nums}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#tabs button{min-height:44px;border:2px solid var(--c);border-radius:18px 14px 20px 15px;font-weight:500}#tabs [aria-pressed=true]{background:var(--c);color:var(--ink);font-weight:600}
+#stage{position:relative}#stage svg{display:block;width:100%;height:auto;background:var(--paper);border-radius:24px 20px 26px 18px}
+.tag{position:absolute;background:#fbfcff;color:var(--ink);border:2px solid var(--ink);border-radius:16px;padding:0 10px;min-height:38px;font:700 13.5px var(--hand);white-space:nowrap}
+.tag b{color:var(--mark)}.tag[aria-pressed=true]{background:var(--c)}.tag[aria-pressed=true] b{color:var(--ink)}.phone .tag:focus-visible{outline-color:var(--mark)}
+#try{display:grid;gap:10px;min-height:172px;align-content:space-between;padding:0 8px}#try h2{font-size:20px}#try .stat{font-weight:500}#try .dim{color:var(--g-soft);font-size:14.5px}
+.main{background:var(--g-line);color:var(--ink);border-radius:22px;min-height:46px;font-weight:600;padding:6px 12px}.main:disabled{background:none;color:var(--g-soft);border:2px dashed var(--g-soft);cursor:default}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{background:var(--g-card);border:2px solid var(--c);border-radius:16px 20px 15px 18px;padding:5px 5px 8px;display:grid;gap:2px;align-content:start;text-align:center;line-height:1.2}
+.card svg{display:block;width:100%;height:auto;background:var(--paper);border-radius:12px;margin-bottom:3px}.card b{font-weight:600;font-size:14.5px}.card span{font-size:13px;color:var(--g-soft)}
+.card em{font-style:normal;font-size:12.5px;color:var(--c)}.card[aria-pressed=true] em{color:var(--ink)}.ways{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:14.5px;color:var(--g-soft)}.ways b{color:var(--c);font-weight:600}
+.card[aria-pressed=true]{background:var(--c);color:var(--ink)}.card[aria-pressed=true] span{color:var(--ink)}
+.help{border-color:var(--gold)!important;box-shadow:0 0 0 2px var(--gold)}.gold{color:var(--gold)}.good{color:#a9e39a}.bad{color:#ffab94}.card[aria-pressed=true] :is(.good,.bad){color:var(--ink)}.card .good{color:#a9e39a}.card .bad{color:#ffab94}
+#map{position:relative}#map>svg{display:block;width:100%;height:auto;border-radius:22px 26px 18px 24px}
+.land{position:absolute;background:#fbfcff;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:3px 9px 4px;min-height:40px;font-size:12.5px;line-height:1.2;text-align:left}.land b{display:block;font:700 13.5px/1.2 var(--hand)}.land span{display:block}.land[aria-pressed=true]{background:var(--g-line)}.phone .land:focus-visible{outline-color:var(--mark)}
+.at-shallows,.at-dust{left:6px;bottom:6px}.at-plains{left:36%;top:6px}.at-high{right:6px;top:6px}.at-caves{right:6px;bottom:6px}
+#news{display:grid;gap:7px;padding:0 8px;min-height:118px;align-content:start}#news h2{font-size:19px}#news .dim{color:var(--g-soft);font-size:14.5px}.needs{list-style:none;padding:0;display:grid;gap:3px}.needs li::before{display:inline-block;width:1.4em;font-weight:600}.yes::before{content:"✓";color:#a9e39a}.no::before{content:"✗";color:#ffab94}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:2px solid var(--gold);border-radius:15px;min-height:40px;padding:4px 11px;font-size:14.5px;font-weight:500}
+.how{padding-left:1.2em;display:grid;gap:4px}
+.acts{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:8px}.acts [aria-pressed=true]{background:var(--g-line);color:var(--ink)}.acts button{border:2px solid var(--g-line);border-radius:22px;min-height:46px;font-weight:500}.acts button:disabled{opacity:.45;cursor:default}
+aside{display:grid;gap:24px;min-width:0}aside>div{display:grid;gap:8px}
+.soft{color:var(--soft)}#story{list-style:none;padding:0;display:grid;gap:6px}#story li b{display:inline-block;background:var(--c);color:var(--ink);border-radius:10px;padding:0 8px;font-weight:500;margin-right:4px}
+.begin{grid-column:1/-1;display:grid;gap:8px;min-width:0}.begin h2{font-size:24px}
+#starts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#starts button{min-width:0;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:20px 16px 22px 18px;padding:8px 10px 10px;font-size:14.5px;line-height:1.3;display:grid;align-content:start}#starts b{font-size:16px;font-weight:600}#starts [aria-pressed=true]{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.pair{display:grid;grid-template-columns:2fr auto 3fr;gap:3px;align-items:center;background:#eef1f7;color:#20242f;border-radius:12px;margin-bottom:6px;padding:3px}.pair svg{display:block;width:100%;height:auto}.pair i{font-style:normal}
+#worlds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#worlds button{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:18px 22px 16px 20px;padding:8px 12px;font-size:14.5px;line-height:1.3}#worlds b{display:block;font-size:16px;font-weight:600}#worlds [aria-pressed=true]{border-color:var(--fg)}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="w" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></svg>
+<main>
+<section class="begin"><h1>Grow an animal</h1><p>This sketch tries out a new way for traits to grow in Seedborn. The animal is the skill tree: tap a part, try a change on, grow it. The map shows what each change is good for. Your animal is a coil in year 4,000 with two herds, and an ice age is on its way.</p>
+<ol class="how"><li>Get it through the ice age. Gold marks what helps.</li><li>Tap a land on the map, find a way there and send a herd.</li><li>Wake its mind with the Spark. The game's second chapter would start there.</li></ol></section>
+<section class="phone" aria-label="Game screen"><div class="bar"><span id="planet"></span><span id="purse"></span></div><div id="map"></div><div class="acts"><button id="skip">Skip 1,000 years</button><button id="undo">Undo</button><button id="mind"></button></div><div id="news" aria-live="polite"></div><div id="tabs" role="group" aria-label="Trees"></div><div id="stage"></div><div id="try" aria-live="polite"></div><div id="cards"></div></section>
+<aside><div><h3>How the trees work</h3><p> The number on a part shows how many choices it has now.</p><p>Every trait makes the next one 5 EP dearer, wherever it grows. The Spark asks for four senses, and for a sense and an energy that come late.</p><p>The three trees open each other. Pincers open feelers and shell food. Digging claws open whiskers and stone food. Each choice says what it comes from.</p><p>Senses add up: a third eye joins the eyes it has. Only a new shape of the same ears, nose or feelers takes the place of the old one. In Metabolism, start with the food. It decides the gut, and both decide the energy.</p><p class="soft">A sketch to try the idea. The numbers are not balanced, and the game keeps its own look.</p></div>
+<div><h3>How it grew</h3><ul id="story"></ul></div>
+<div><h3>Pick a planet</h3><p class="soft">Each planet has its own lands and lets other things grow. A new planet starts from a drop again. Undo brings your animal back.</p><div id="worlds"></div></div></aside>
+<section class="begin" aria-labelledby="begin"><h2 id="begin">Start with another drop</h2><p>The drop decides the body. Every body can grow everything. Each one also has its own head start.</p><div id="starts"></div></section>
+</main>
+<script>
+// The growing rules, with no page in them.
+// A trait: name | part (f front limbs, b back limbs, or a part id) | grows from (any of; * = always) | what it does | gives | takes | look | when
+const TREES=[
+ {id:'body',name:'Body',parts:{front:'Front limbs',back:'Back limbs',skin:'Hide',head:'Head',tail:'Tail',breath:'Breath'}},
+ {id:'senses',name:'Senses',parts:{eyes:'Eyes',ears:'Ears',nose:'Nose',feelers:'Feelers',voice:'Voice, glow'}},
+ {id:'metabolism',name:'Metabolism',parts:{food:'Food',gut:'Gut',energy:'Energy'}}];
+const WORLDS={
+ shore:{name:'Green shore',note:'Sea, mild, thick air',sea:1,heat:2,pull:2,air:3,light:3,land:''},
+ ice:{name:'Ice moon',note:'Sea, freezing, light pull',sea:1,heat:0,pull:1,air:2,light:2,land:'c'},
+ heavy:{name:'Heavy desert',note:'No sea, hot, strong pull',sea:0,heat:4,pull:4,air:2,light:4,land:'d'},
+ dark:{name:'Dark world',note:'Sea, little light, thick air',sea:1,heat:2,pull:2,air:3,light:0,land:'k'}};
+// The starting drop decides the body plan. It only ever adds: every body can grow everything, and each gets a head start of its own.
+const STARTS={
+ round:{name:'Round drop',body:'Walker',note:'A head, a trunk and a tail',first:['Strong Legs','Thin Legs','Thick Legs','Gliding Folds'],more:['Ram Head','Great Horns','Turning Ears','Fan Ears','Long Trunk','Store Tail','Giant Body']},
+ long:{name:'Long drop',body:'Coil',note:'A long body that lifts its front',first:['Digging Claws','Eight Legs','Skate Fins','Pincers'],more:['Sting Tail','Rolling Shell','Long Feelers','Spark Sense','Drill Nose','Neck Frill','Snare Net']},
+ star:{name:'Lobed drop',body:'Star',note:'Arms around a middle',first:['Sucker Arms','Climbing Hooks','Pincers','Eight Legs','Wide Paddles'],more:['Eight Eyes','Spiked Shell','Rolling Shell','Spark Sense','Shell Cracker']},
+ bell:{name:'Floating drop',body:'Bell',note:'A dome that hovers, limbs trail below',first:['Sucker Arms','Gliding Folds','Thin Legs','Eight Legs','Skate Fins'],more:['Air Sacs','Lure Lamp','Sound Map','Throat Pouch']}};
+const sea=w=>w.sea,cold=w=>w.heat<2,hot=w=>w.heat>2,flat=w=>w.pull<4,heavy=w=>w.pull>2,airy=w=>w.air>1,thick=w=>w.air>2,dark=w=>w.light<3,bright=w=>w.light>1;
+const LEGS=['Stubby Legs','Strong Legs','Thick Legs','Thin Legs','Stilt Legs','Digging Claws','Jumping Legs','Upright Walk','Root Feet'];
+const land=(w,h,s)=>LEGS.includes(now(s,'back'));
+const fed=s=>(T[now(s,'food')]?.look||'').split(' ').filter(Boolean).length>0;
+const eats=(...k)=>(w,h,s)=>(T[now(s,'food')]?.look||'').split(' ').some(e=>k.includes(e));
+const gut=(s,name)=>name?now(s,'gut')===name:!!now(s,'gut');
+const Q=(...a)=>a;
+const LIST=[
+Q('Fins','fb','*,Stubby Legs,Belly Slide,Wide Paddles,Flow Line','Swims to new shores','speed','strength',{k:'fin'},sea),
+Q('Stubby Legs','fb','*,Fins,Belly Slide,Wide Paddles,Sucker Arms','Crawls out of the water','hardiness','speed',{k:'leg',w:.85}),
+Q('Belly Slide','fb','*,Fins','Slides over ice and mud','stealth','strength',{k:'none'}),
+Q('Wide Paddles','fb','Fins,Belly Slide,Stubby Legs,Sieve Mouth','Pushes through water and snow','strength','stealth',{k:'fin'},w=>sea(w)||cold(w)),
+Q('Strong Legs','fb','Stubby Legs,Thick Legs,Thin Legs,Digging Claws','Walks far','speed','hardiness',{k:'leg'}),
+Q('Thick Legs','fb','Stubby Legs,Strong Legs,Two Stomachs','Carries weight under a strong pull','toughness','speed',{k:'leg',w:1.35},heavy),
+Q('Thin Legs','fb','Stubby Legs,Strong Legs','Hardly touches the ground','speed','toughness',{k:'leg',w:.5},flat),
+Q('Digging Claws','fb','Stubby Legs,Strong Legs,Thick Legs,Wide Paddles,Star Nose,Rock Licker','Digs for food and shelter','strength','speed',{k:'leg',foot:'claw'}),
+Q('Jumping Legs','b','Strong Legs,Thin Legs,Long Chase','Leaps over danger','speed','strength',{k:'leg',foot:'jump'}),
+Q('Eight Legs','b','Stubby Legs,Thin Legs,Digging Claws,Eight Eyes','Walks over anything','stealth','strength',{k:'eight'}),
+Q('Stilt Legs','b','Thin Legs,Jumping Legs,Eyestalks','Wades and sees over tall grass','cunning','toughness',{k:'leg',w:.5,lift:.35},flat),
+Q('Skate Fins','b','Fins,Wide Paddles','Glides on top of the water','speed','toughness',{k:'fin'},sea),
+Q('Root Feet','b','Stubby Legs,Thick Legs,Strong Legs,Sun Skin,Leaf Skin','Drinks from the ground','hardiness','speed',{k:'leg',foot:'root'},(w,h,s)=>eats('light')(w,h,s)||heavy(w)),
+Q('Upright Walk','b','Strong Legs,Jumping Legs,Thick Legs','Stands up and frees its hands','cunning','stealth',{k:'leg',up:1},(w,h,s)=>['Knuckle Walk','Tool Hands','Climbing Hooks','Sucker Arms','Pincers'].includes(now(s,'front'))),
+Q('Sucker Arms','f','Fins,Wide Paddles,Belly Slide,Stubby Legs,Long Feelers','Holds on and never lets go','strength','speed',{k:'arm',x:'suckers'}),
+Q('Pincers','f','Fins,Sucker Arms,Stubby Legs,Digging Claws,Shell Cracker','Cracks shells','strength','cunning',{k:'arm',x:'pincers'}),
+Q('Climbing Hooks','f','Digging Claws,Stubby Legs,Strong Legs,Gliding Folds,Thin Legs,Night Eyes','Climbs cliffs and giants','stealth','speed',{k:'arm',c:[0,2,0]}),
+Q('Knuckle Walk','f','Strong Legs,Digging Claws,Thick Legs','Leans on its fists','strength','speed',{k:'knuckle'},land),
+Q('Tool Hands','f','Knuckle Walk,Sucker Arms,Climbing Hooks,Pincers,Mind Touch','Makes tools. Can wake the mind','cunning','toughness',{k:'hand'}),
+Q('Gliding Folds','f','Fins,Wide Paddles,Stubby Legs,Thin Legs,Strong Legs,Gas Float,Feather Feelers','Sails from trees and waves','speed','toughness',{k:'glide',c:[0,2,2]},w=>airy(w)&&flat(w)),
+Q('Four Wings','f','Gliding Folds','Hovers and turns fast','speed','toughness',{k:'wing',c:[0,3,0]},w=>airy(w)&&flat(w)),
+Q('Sky Wings','f','Gliding Folds,Four Wings','Crosses any land or sea','speed','hardiness',{k:'wing',c:[0,4,0]},w=>airy(w)&&flat(w)),
+Q('Thick Plates','skin','*','Slows down every bite','toughness','speed',{g:{d0:1}}),
+Q('Quills','skin','*','Nobody bites twice','toughness','stealth',{x:'quills'}),
+Q('Woolly Coat','skin','*','Keeps the warmth in','hardiness','speed',{g:{c0:1}},w=>w.heat<3),
+Q('Ever Fur','skin','Woolly Coat,Hot Blood,Winter Sleep','Sleeps in the snow','hardiness','speed',{g:{c0:2}},cold),
+Q('Mirror Hide','skin','*,Thick Plates','Throws the heat back','hardiness','stealth',{g:{w0:1}},w=>hot(w)||w.light>2),
+Q('Rolling Shell','skin','Thick Plates,Metal Body','Closes up when hunted','toughness','speed',{g:{h0:1}}),
+Q('Spiked Shell','skin','Rolling Shell,Metal Body','Hurts whoever steps on it','toughness','speed',{g:{h0:2}}),
+Q('Giant Body','skin','Thick Legs,Thick Plates,Strong Legs,Ever Fur,Two Stomachs,Furnace Gut','Too big to be prey','strength','stealth',{c:[0,4,1]}),
+Q('Long Neck','head','*','Reaches what others cannot','cunning','toughness',{c:[0,3,1]}),
+Q('Ram Head','head','*','Wins every push','strength','cunning',{x:'ram'}),
+Q('Great Horns','head','Ram Head,Long Neck,Grazing Mouth','Pushes rivals away','strength','stealth',{x:'antlers'}),
+Q('Drill Nose','head','Digging Claws,Ram Head,Star Nose,Rock Licker','Bores through rock','strength','speed',{c:[1,2,2]}),
+Q('Neck Frill','head','Long Neck,Ram Head,Fins,Deep Call,Basking Blood','Looks twice as big','cunning','stealth',{g:{w0:2}}),
+Q('Fat Tail','tail','*','Carries food for bad years','hardiness','speed',{g:{f0:1}}),
+Q('Twin Tails','tail','*,Fins,Skate Fins','Steers and dazzles','speed','strength',{c:[0,4,2]}),
+Q('Sting Tail','tail','Quills,Pincers,Eight Legs,Twin Tails,Poison Gut,Poison Blood','Strikes over its back','strength','fertility',{x:'sting'}),
+Q('Store Tail','tail','Fat Tail,Twin Humps,Feast Belly','Feeds the whole herd','fertility','speed',{g:{f0:2}}),
+Q('Snare Net','tail','Eight Legs,Twin Tails,Eight Eyes','Lets the food come to it','cunning','speed',{x:'silk'}),
+
+Q('Big Eyes','eyes','*,Climbing Hooks,Gliding Folds,Four Wings,Sky Wings,Warm Spots,Shaded Eyes,Night Eyes','Finds food sooner','cunning','hardiness',{c:[1,0,0]}),
+Q('Warm Spots','eyes','*,Belly Slide,Blood Drinker,Big Eyes,Night Eyes,Eight Eyes','Sees warm bodies in the dark','stealth','cunning',{g:{c1:1}}),
+Q('Eyestalks','eyes','Big Eyes,Long Neck,Stilt Legs,Pincers,Skate Fins,Shaded Eyes','Looks around corners','cunning','toughness',{c:[1,1,0]}),
+Q('Eight Eyes','eyes','Big Eyes,Eight Legs,Warm Spots,Sting Tail,Snare Net,Eyestalks,Night Eyes','Sees behind itself','stealth','strength',{x:'eyes8'}),
+Q('Night Eyes','eyes','Big Eyes,Warm Spots,Climbing Hooks,Bug Snapper,Blood Drinker,Eight Eyes','Hunts after sunset','stealth','hardiness',{g:{h1:1}},w=>w.light<4),
+Q('Hawk Sight','eyes','Big Eyes,Eyestalks,Sky Wings,Long Neck,Gliding Folds,Four Wings,Big Jaws,Upright Walk,Shaded Eyes','Sees prey from far away','speed','toughness',{c:[1,2,0]},bright),
+Q('Shaded Eyes','eyes','Big Eyes,Mirror Hide,Sun Skin,Leaf Skin,Hawk Sight,Eyestalks','Looks into sun and storm','hardiness','cunning',{g:{d1:2}},bright),
+Q('Third Eye','eyes','Eight Eyes,Night Eyes,Hawk Sight,Warm Spots,Shaded Eyes,Glowing Body,Eyestalks,Mind Touch','Sees what hides','cunning','strength',{c:[1,3,0]}),
+Q('Star Sight','eyes','Third Eye,Hawk Sight,Night Eyes,Tool Hands,Star Blood','Reads the sky','cunning','toughness',{c:[1,4,0]}),
+Q('Big Ears','ears','*,Jumping Legs,Thin Legs,Drum Skin,Turning Ears,Fan Ears','Hears steps early','stealth','toughness',{c:[1,0,1]}),
+Q('Drum Skin','ears','*,Thick Legs,Knuckle Walk,Digging Claws,Big Ears,Flow Line','Feels deep sounds','hardiness','speed',{x:'drum'}),
+Q('Flow Line','ears','Fins,Wide Paddles,Skate Fins,Drum Skin,Sound Map','Feels every move in the water','speed','strength',{x:'flow'},sea),
+Q('Turning Ears','ears','Big Ears,Long Neck,Thin Legs,Strong Legs,Stilt Legs,Grazing Mouth,Fan Ears','Hears all around','stealth','strength',{c:[1,1,1]}),
+Q('Fan Ears','ears','Big Ears,Smoke Vents,Mirror Hide,Giant Body,Turning Ears','Cools itself while it listens','hardiness','stealth',{g:{w1:1}},w=>w.heat>1),
+Q('Sound Map','ears','Big Ears,Drum Skin,Flow Line,Turning Ears,Gliding Folds,Four Wings,Night Eyes','Sees with sound','cunning','hardiness',{c:[1,2,1]}),
+Q('World Hearing','ears','Sound Map,Turning Ears,Fan Ears,Root Feet,Giant Body,Drum Skin','Hears the ground move','cunning','strength',{c:[1,4,1]}),
+Q('Wide Nostrils','nose','*,Strong Legs,Grazing Mouth,Big Lungs,Forked Tongue,Long Trunk','Smells water and prey','speed','stealth',{x:'nostrils'}),
+Q('Forked Tongue','nose','*,Belly Slide,Bug Snapper,Wide Nostrils,Smell Horn','Tastes the way in the air','stealth','toughness',{x:'tongue'}),
+Q('Long Trunk','nose','Wide Nostrils,Thick Legs,Giant Body,Wood Grinder,Star Nose,Stubby Legs','Smells, drinks and grabs','cunning','stealth',{g:{f1:1}}),
+Q('Star Nose','nose','Long Trunk,Long Whiskers,Drill Nose,Wide Nostrils,Digging Claws','Knows a friend from a mile off','cunning','toughness',{g:{f1:2}}),
+Q('Smell Horn','nose','Wide Nostrils,Forked Tongue,Ram Head,Great Horns,Long Trunk','Smells the weather','hardiness','speed',{c:[1,2,2]}),
+Q('Long Whiskers','feelers','*,Digging Claws,Night Eyes,Feather Feelers,Long Feelers','Feels its way','stealth','strength',{c:[1,0,2]}),
+Q('Feather Feelers','feelers','*,Gliding Folds,Four Wings,Long Whiskers,Long Feelers,Spark Sense','Feels a storm coming','hardiness','toughness',{g:{d1:1}}),
+Q('Long Feelers','feelers','Long Whiskers,Feather Feelers,Eight Legs,Pincers,Sucker Arms,Spark Sense','Tastes what it holds','cunning','toughness',{c:[1,1,2]}),
+Q('Spark Sense','feelers','Long Whiskers,Long Feelers,Flow Line,Skate Fins,Charge Coils,Lightning Eater,Feather Feelers,Belly Slide','Feels living bodies','stealth','hardiness',{c:[1,3,2]}),
+Q('Glow Spots','voice','*,Stored Light,Glowing Body,Deep Call,Lure Lamp','Finds its own in the dark','fertility','stealth',{c:[2,3,1]}),
+Q('Deep Call','voice','*,Drum Skin,Big Lungs,Air Sacs,Throat Pouch,Glow Spots,Mind Touch','Talks across valleys','fertility','stealth',{c:[1,3,1]}),
+Q('Lure Lamp','voice','Glow Spots,Sieve Mouth,Snare Net,Deep Call','Food swims to the light','cunning','speed',{x:'lure'},dark),
+Q('Mind Touch','voice','Deep Call,Spark Sense,Lure Lamp,Third Eye,Tool Hands,Upright Walk','Shares a thought','cunning','strength',{c:[1,4,2]}),
+
+Q('Brood Pouch','skin','*','Keeps the young safe','fertility','speed'),
+Q('Big Lungs','breath','*','Runs without stopping','speed','stealth'),
+Q('Gills','breath','*,Fins','Breathes under water','speed','hardiness',0,sea),
+Q('Smoke Vents','breath','*','Lets the heat out','hardiness','stealth',0,w=>w.heat>1),
+Q('Air Sacs','breath','Big Lungs,Gills,Gas Belly,Deep Call','Floats and calls louder','speed','toughness'),
+
+// Food: one at a time. The seventh field is what it eats.
+Q('Sun Skin','food','*,Garden Back,Root Feet,Mirror Hide,Leaf Skin,Lightning Eater','Eats light','hardiness','strength','light',bright),
+Q('Grazing Mouth','food','*,Eat Anything,Garden Back,Flower Drinker,Long Neck,Thin Legs,Strong Legs,Thick Legs,Turning Ears,Wood Grinder','Eats grass and leaves','hardiness','cunning','plant'),
+Q('Bug Snapper','food','*,Eat Anything,Blood Drinker,Sieve Mouth,Forked Tongue,Eight Legs,Climbing Hooks,Jumping Legs','Catches small, quick food','speed','toughness','meat'),
+Q('Rock Licker','food','*,Grazing Mouth,Metal Teeth,Digging Claws,Drill Nose,Thick Plates','Eats salt and soft stone','toughness','speed','rock'),
+Q('Sieve Mouth','food','*,Fins,Wide Paddles,Skate Fins,Gills,Throat Pouch','Strains crumbs from sea and air','fertility','strength','drift',w=>sea(w)||thick(w)),
+Q('Leaf Skin','food','Sun Skin,Garden Back,Trap Leaf,Root Feet','Grows its own leaves','fertility','speed','light',bright),
+Q('Garden Back','food','Sun Skin,Grazing Mouth,Leaf Skin,Eat Anything,Giant Body,Rolling Shell,Root Feet','Grows its food on its back','fertility','stealth','light plant',bright),
+Q('Trap Leaf','food','Leaf Skin,Sun Skin,Garden Back,Big Jaws,Snare Net','A leaf that bites','strength','speed','light meat',bright),
+Q('Lightning Eater','food','Sun Skin,Metal Teeth,Leaf Skin,Rock Licker,Spark Sense,Feather Feelers','Waits for the storm','strength','stealth','light rock',airy),
+Q('Flower Drinker','food','Grazing Mouth,Bug Snapper,Garden Back,Blood Drinker,Gliding Folds,Climbing Hooks,Four Wings,Sky Wings,Long Feelers,Thin Legs','Drinks from deep flowers','speed','strength','plant'),
+Q('Wood Grinder','food','Grazing Mouth,Rock Licker,Metal Teeth,Eat Anything,Shell Cracker,Knuckle Walk,Giant Body,Thick Legs','Eats whole trees','strength','speed','plant'),
+Q('Eat Anything','food','Grazing Mouth,Bug Snapper,Big Jaws,Flower Drinker,Throat Pouch,Wood Grinder,Trap Leaf,Shell Cracker,Tool Hands,Upright Walk,Wide Nostrils,Long Trunk,Stubby Legs','Never picky','hardiness','strength','plant meat'),
+Q('Big Jaws','food','Bug Snapper,Eat Anything,Throat Pouch,Shell Cracker,Trap Leaf,Blood Drinker,Metal Teeth,Night Eyes,Hawk Sight,Warm Spots,Strong Legs','Takes bigger prey','strength','stealth','meat'),
+Q('Blood Drinker','food','Flower Drinker,Bug Snapper,Trap Leaf,Big Jaws,Warm Spots,Belly Slide,Four Wings','Feeds on sleeping giants','stealth','toughness','meat'),
+Q('Throat Pouch','food','Sieve Mouth,Big Jaws,Lure Lamp,Wide Paddles,Shell Cracker,Fins','Swallows a whole swarm','hardiness','speed','drift meat'),
+Q('Shell Cracker','food','Bug Snapper,Rock Licker,Sieve Mouth,Big Jaws,Metal Teeth,Throat Pouch,Pincers,Sucker Arms,Star Nose','Eats the shell and what is inside','strength','speed','rock meat'),
+Q('Metal Teeth','food','Rock Licker,Shell Cracker,Wood Grinder,Lightning Eater,Drill Nose,Digging Claws','Bites through ore','toughness','stealth','rock'),
+// Gut: one at a time. It must fit the food.
+Q('Short Gut','gut','*,Long Gut,Acid Gut,Poison Gut,Feast Belly,Twin Humps,Thin Legs,Sky Wings','Fast food, light body','speed','hardiness',0,eats('meat')),
+Q('Long Gut','gut','*,Short Gut,Thin Gut,Water Belly,Two Stomachs,Grinding Gut,Helper Gut','Slow food, round belly','hardiness','speed',0,eats('plant','drift')),
+Q('Grinding Gut','gut','*,Long Gut,Furnace Gut,Acid Gut,Two Stomachs','Swallowed stones do the chewing','toughness','speed',0,eats('rock','plant')),
+Q('Thin Gut','gut','*,Sap Veins,Helper Gut','Hardly needs a belly','stealth','strength',0,eats('light')),
+Q('Water Belly','gut','*,Long Gut,Thin Gut,Twin Humps,Helper Gut,Sap Veins,Fat Tail','Drinks once a season','hardiness','stealth',0,(w,h,s)=>eats('drift')(w,h,s)||hot(w)&&fed(s)),
+Q('Feast Belly','gut','Short Gut,Water Belly,Twin Humps,Poison Gut','One big meal a month','strength','speed',0,eats('meat')),
+Q('Acid Gut','gut','Short Gut,Feast Belly,Grinding Gut,*,Poison Gut,Furnace Gut','Melts bones and shells','strength','fertility',0,eats('meat','rock')),
+Q('Poison Gut','gut','Short Gut,Long Gut,Thin Gut,*,Acid Gut,Helper Gut','Eats poison and keeps it','toughness','fertility',0,eats('meat','plant')),
+Q('Two Stomachs','gut','Long Gut,Grinding Gut,Twin Humps,Gas Belly','Eats everything twice','hardiness','speed',0,eats('plant')),
+Q('Gas Belly','gut','Long Gut,Two Stomachs,Helper Gut,Water Belly','Old leaves turn into gas','speed','stealth',0,eats('plant','drift')),
+Q('Twin Humps','gut','Long Gut,Water Belly,Feast Belly,Two Stomachs,*,Short Gut,Fat Tail,Store Tail','Carries food for bad years','hardiness','stealth',0,eats('plant','meat','drift')),
+Q('Furnace Gut','gut','Grinding Gut,Acid Gut,Feast Belly','Melts metal','strength','stealth',0,eats('rock')),
+Q('Sap Veins','gut','Thin Gut,*,Helper Gut,Water Belly','Sugar runs through the whole body','fertility','toughness',0,eats('light')),
+Q('Helper Gut','gut','Long Gut,Thin Gut,Water Belly,Two Stomachs,Sap Veins,*,Poison Gut,Gas Belly','Tiny helpers live inside','cunning','hardiness',0,eats('light','plant','drift')),
+// Energy: one at a time. Food and gut make it possible.
+Q('Hot Blood','energy','*,Basking Blood,Slow Burn,Long Chase,Winter Sleep,Woolly Coat,Four Wings,Sky Wings','Stays awake in the cold','speed','hardiness',0,(w,h,s)=>w.heat<4&&(eats('meat')(w,h,s)||h('Flower Drinker'))&&gut(s)),
+Q('Basking Blood','energy','*,Slow Burn,Stored Light,Mirror Hide,Neck Frill','Warms up in the sun','stealth','speed',0,(w,h,s)=>w.heat>1&&gut(s)),
+Q('Slow Burn','energy','*,Basking Blood,Hot Blood,Winter Sleep,Metal Body','Lives on little','hardiness','speed',0,(w,h,s)=>gut(s)),
+Q('Stored Light','energy','*,Slow Burn,Bloom,Basking Blood','Keeps the day for the night','hardiness','stealth',0,(w,h,s)=>eats('light')(w,h,s)&&gut(s)),
+Q('Gas Float','energy','*,Slow Burn,Basking Blood','Drifts over the ground','speed','toughness',0,(w,h,s)=>flat(w)&&gut(s,'Gas Belly')),
+Q('Blood Rush','energy','Hot Blood,Basking Blood,Long Chase,Poison Blood,Ram Head,Blood Drinker','Runs on fury','strength','cunning',0,eats('meat')),
+Q('Long Chase','energy','Hot Blood,Blood Rush,Basking Blood,Strong Legs,Big Lungs','Never gets tired','speed','toughness',0,eats('meat')),
+Q('Fire Breath','energy','Hot Blood,Blood Rush,Gas Float,Furnace Heart,Acid Spit,Smoke Vents','Nobody argues with it','strength','fertility'),
+Q('Poison Blood','energy','Hot Blood,Basking Blood,Slow Burn,Blood Rush,Bloom,Acid Spit','Its colours say: do not bite','toughness','stealth',0,(w,h,s)=>gut(s,'Poison Gut')),
+Q('Acid Spit','energy','Hot Blood,Basking Blood,Slow Burn,Blood Rush,Poison Blood','Melts shells from a distance','strength','hardiness',0,(w,h,s)=>gut(s,'Acid Gut')),
+Q('Winter Sleep','energy','Slow Burn,Hot Blood,Basking Blood,Stored Light,Cold Breath,Ever Fur,Fat Tail,Digging Claws','Sleeps through the bad years','hardiness','speed'),
+Q('Metal Body','energy','Slow Burn,Basking Blood,Charge Coils,Furnace Heart,Thick Plates,Metal Teeth','The ore goes into its hide','toughness','speed',0,eats('rock')),
+Q('Furnace Heart','energy','Slow Burn,Metal Body,Fire Breath','A fire that never goes out','strength','stealth',0,(w,h,s)=>gut(s,'Furnace Gut')),
+Q('Glowing Body','energy','Stored Light,Bloom,Charge Coils,Slow Burn,Glow Spots','Shines all night','fertility','stealth',0,eats('light')),
+Q('Bloom','energy','Stored Light,Basking Blood,Glowing Body,Slow Burn,Leaf Skin,Garden Back','Flowers, then seeds','fertility','speed',0,eats('light')),
+Q('Charge Coils','energy','Stored Light,Metal Body,Basking Blood,Slow Burn,Lightning Eater,Spark Sense','Stores the lightning','strength','stealth',0,eats('light','rock')),
+Q('Cold Breath','energy','Winter Sleep,Slow Burn,Hot Blood','Freezes what it breathes on','strength','fertility',0,cold),
+Q('Ageless Blood','energy','Winter Sleep,Glowing Body,Bloom,Long Chase,Poison Blood,Metal Body,Star Blood,Cold Breath','Hardly grows old','toughness','fertility'),
+Q('Star Blood','energy','Glowing Body,Furnace Heart,Charge Coils,Fire Breath,Ageless Blood,Star Sight','Burns like a small sun','strength','hardiness'),
+].map(([name,part,from,does,up,down,look,when])=>({name,on:part==='fb'?['front','back']:part==='f'?['front']:part==='b'?['back']:[part],from:from.split(','),does,up,down,look,when}));
+const T=Object.fromEntries(LIST.map(t=>[t.name,t])),COST=[5,10,20,35,60],LIMBS=['front','back'],CHAIN=['food','gut','energy'],ORGANS=['eyes','ears','nose','feelers','voice'];
+const isLimb=p=>LIMBS.includes(p),isOne=p=>isLimb(p)||CHAIN.includes(p);
+// Only two shapes of the same organ swap. Everything else on the head stays and adds up.
+const SWAPS=[['Night Eyes','Hawk Sight','Shaded Eyes','Star Sight'],['Big Ears','Turning Ears','Fan Ears'],['Wide Nostrils','Long Trunk','Star Nose'],['Long Whiskers','Feather Feelers','Long Feelers']];
+const swapOf=n=>SWAPS.find(g=>g.includes(n));
+const now=(s,p)=>s.parts[p][s.parts[p].length-1];
+const fresh=(world,start='round')=>({world,start,ep:30,years:0,parts:Object.fromEntries(TREES.flatMap(t=>Object.keys(t.parts)).map(p=>[p,[]]))});
+// Limbs, food, gut and energy are one thing at a time. Every other part keeps all it has grown, but for the swaps.
+const held=s=>new Set(Object.keys(s.parts).flatMap(p=>isOne(p)?s.parts[p].slice(-1):s.parts[p].filter((n,i,all)=>!swapOf(n)||!all.slice(i+1).some(m=>swapOf(n).includes(m)))));
+// What the animal loses when this one grows, or undefined.
+const replaced=(s,p,name)=>isOne(p)?now(s,p):s.parts[p].filter(n=>held(s).has(n)).find(n=>swapOf(name)?.includes(n));
+// The step in this part, and 5 more for every trait the animal has ever grown, so a little of everything is not cheap.
+const cost=(s,p)=>COST[Math.min(s.parts[p].length,COST.length-1)]+5*(s.grown||0);
+// A way of life and an organ can change for ever. The body is fully grown after five steps.
+const done=(s,p)=>!CHAIN.includes(p)&&!ORGANS.includes(p)&&s.parts[p].length>=COST.length;
+const allowed=(s,t)=>(t.on[0]!=='energy'||gut(s))&&(!t.when||!!t.when(WORLDS[s.world],n=>held(s).has(n),s));
+// False when the animal changed its food and this gut or energy no longer suits it. It may then start over.
+const fits=(s,p)=>!CHAIN.includes(p)||!now(s,p)||allowed(s,T[now(s,p)]);
+// A held trait of another part that opens this one. Legs never open arms, and finished wings and hands stay what they are.
+const bridge=(s,p,t)=>['Four Wings','Sky Wings','Tool Hands'].includes(now(s,p))?null:t.from.find(f=>f!=='*'&&held(s).has(f)&&!T[f].on.includes(p)&&!(isLimb(p)&&isLimb(T[f].on[0])))||null;
+// The trait this one would grow from, '*' when it needs none, or null when it can't grow here.
+function origin(s,p,t){
+ const drop=STARTS[s.start];
+ if(!t.on.includes(p)||done(s,p)||!allowed(s,t))return null;
+ const has=held(s),here=now(s,p),root=(t.from.includes('*')||drop.first.includes(t.name)||drop.more.includes(t.name))?'*':null;
+ if(isOne(p)){if(here===t.name)return null;const other=bridge(s,p,t);if(!here)return other||root;return t.from.includes(here)?here:other||(fits(s,p)?null:root)}
+ if(has.has(t.name))return null;
+ const old=replaced(s,p,t.name);if(old)return t.from.includes(old)?old:bridge(s,p,t);
+ return t.from.find(f=>f!=='*'&&has.has(f))||root}
+const options=(s,p)=>LIST.map(t=>({t,from:origin(s,p,t)})).filter(o=>o.from);
+function grow(s,p,name){const n=structuredClone(s);n.ep-=cost(s,p);n.grown=(s.grown||0)+1;
+ (isLimb(p)&&!s.parts.front.length&&!s.parts.back.length?T[name].on:[p]).forEach(q=>n.parts[q].push(name));return n}
+const skip=s=>({...s,years:s.years+1000,ep:s.ep+20+3*held(s).size});
+// The lands, the great danger and the Spark: what the trees are for.
+const ABLE={
+ swim:['Fins','Wide Paddles','Skate Fins'],
+ walk:['Stubby Legs','Strong Legs','Thick Legs','Thin Legs','Digging Claws','Jumping Legs','Eight Legs','Stilt Legs','Root Feet','Upright Walk','Knuckle Walk','Belly Slide'],
+ climb:['Climbing Hooks','Sucker Arms','Eight Legs','Tool Hands'],
+ dig:['Digging Claws','Drill Nose'],
+ fly:['Gliding Folds','Four Wings','Sky Wings','Gas Float'],
+ warm:['Woolly Coat','Fat Tail','Hot Blood','Ever Fur','Winter Sleep','Store Tail','Twin Humps','Fire Breath','Cold Breath','Furnace Heart'],
+ cool:['Mirror Hide','Smoke Vents','Fan Ears','Basking Blood','Water Belly','Twin Humps','Neck Frill'],
+ lungs:['Big Lungs','Air Sacs'],
+ dark:['Warm Spots','Long Whiskers','Glow Spots','Night Eyes','Sound Map','Star Nose','Spark Sense'],
+ frugal:['Fat Tail','Slow Burn','Water Belly','Twin Humps','Store Tail','Winter Sleep','Stored Light','Root Feet'],
+ hold:['Pincers','Sucker Arms','Climbing Hooks','Long Trunk','Tool Hands'],
+ keen:['Star Sight','World Hearing','Mind Touch'],
+ strong:['Ageless Blood','Star Blood','Furnace Heart'],
+ many:LIST.filter(t=>ORGANS.includes(t.on[0])).map(t=>t.name)};
+const HIGH={id:'high',name:'Highlands',reach:['climb','fly'],way:'climb, glide or fly',live:['warm','lungs'],need:'stay warm or have big lungs'};
+const CAVES={id:'caves',name:'Deep Caves',reach:['climb','dig'],way:'climb or dig',live:['dark'],need:'find its way in the dark'};
+const PLAINS={id:'plains',name:'Plains',reach:['walk','climb','fly'],way:'walk, climb or fly'};
+const SHALLOWS={id:'shallows',name:'Shallows',reach:['swim'],way:'swim'};
+const DUST={id:'dust',name:'Dust Desert',reach:['walk','fly'],way:'walk or fly',live:['frugal'],need:'live on little'};
+const landsOf=s=>[WORLDS[s.world].sea?SHALLOWS:DUST,PLAINS,HIGH,CAVES];
+const homeOf=s=>WORLDS[s.world].sea?'shallows':'plains';
+const dangerOf=s=>WORLDS[s.world].heat>2?{name:'great heat',the:'a great heat',keep:'cool'}:{name:'ice age',the:'an ice age',keep:'warm'};
+const MIND=[['hold','Something to hold with'],['many','Four senses'],['keen','A late sense'],['strong','A late source of energy']],MINDCOST=150;
+// The trait that gives an ability now, or undefined. A gut or energy that no longer suits the food gives nothing.
+const senses=s=>{const h=held(s);return ABLE.many.filter(x=>h.has(x)).length};
+function able(s,...kinds){const h=held(s);if(kinds[0]==='many')return senses(s)<4?undefined:`${senses(s)} grown`;
+ return kinds.flatMap(k=>ABLE[k]).find(n=>h.has(n)&&T[n].on.every(p=>fits(s,p)))}
+const wayTo=(s,l)=>l.id===homeOf(s)?'home':able(s,...l.reach);
+const livesIn=(s,l)=>l.id===homeOf(s)?'home':l.live?able(s,...l.live):'anyone';
+const GONE=0,PERIOD=12000,WARN=4000,HITS=6000,ENDS=9000;
+function phase(s){const y=s.years%PERIOD;return y<WARN?'calm':y<HITS?'warning':y<ENDS?'now':'calm'}
+const settle=(s,herds)=>({...s,herds:herds||{[homeOf(s)]:100},news:[]});
+const deadOut=s=>!Object.keys(s.herds).length;
+const send=(s,l)=>({...s,herds:{...s.herds,[l.id]:40},news:[]});
+// 1,000 years. The danger strikes everywhere but in the caves, unless the animal is made for it.
+function skipLands(s){
+ const herds={},news=[],danger=dangerOf(s),hit=phase(s)==='now'&&!able(s,danger.keep);let living=0;
+ for(const l of landsOf(s)){const n=s.herds[l.id];if(!n)continue;
+  const lives=livesIn(s,l),struck=hit&&l.id!=='caves',left=Math.min(100,n+(struck?-40:0)+(!lives?-30:struck?0:20));
+  if(left<=GONE)news.push([`The herd in the ${l.name} died out.`,0]);else{herds[l.id]=left;if(left<n)news.push([struck?`The ${danger.name} takes part of the herd in the ${l.name}.`:`The herd in the ${l.name} shrinks. It can't ${l.need}.`,0]);else living++}}
+ const n={...skip(s),herds,news};n.ep+=5*living;
+ if(phase(n)!==phase(s)&&phase(s)==='now')news.push([`The ${danger.name} is over.`,1]);return n}
+// What a choice changes on the map. [text, good]
+function effects(s,p,name){
+ const n=grow(s,p,name),out=[],d=dangerOf(s);
+ for(const l of landsOf(s)){const r0=wayTo(s,l),r1=wayTo(n,l),v0=livesIn(s,l),v1=livesIn(n,l);
+  if(r1&&v1&&!(r0&&v0))out.push([`Opens the ${l.name}`,1]);
+  else if(r1&&!r0)out.push([`A way to the ${l.name}`,1]);
+  else if(v1&&!v0)out.push([`Can live in the ${l.name}`,1]);
+  if(v0&&!v1)out.push([`Can't live in the ${l.name} any more`,0]);
+  else if(r0&&!r1)out.push([`No more way to the ${l.name}`,0])}
+ const k0=able(s,d.keep),k1=able(n,d.keep);if(k1&&!k0)out.push([`Keeps it ${d.keep} in ${d.the}`,1,1]);if(k0&&!k1)out.push([`No longer keeps it ${d.keep}`,0]);
+ for(const[k,t]of MIND){const a=able(s,k),b=able(n,k);if(b&&!a)out.push([`Spark: ${t.toLowerCase()}`,1]);if(a&&!b)out.push([`Spark: loses ${t.toLowerCase()}`,0])}
+ return out.sort((a,b)=>(b[2]||0)-(a[2]||0))}
+// Choices that are open now and give one of these abilities.
+// Does growing from s to n bring it nearer? Senses are counted one by one, all else is there or not.
+const nearer=(s,n,kinds)=>kinds[0]==='many'?senses(n)>senses(s):able(n,...kinds);
+const helpers=(s,kinds)=>Object.keys(s.parts).flatMap(p=>options(s,p).filter(o=>kinds.some(k=>ABLE[k].includes(o.t.name))&&nearer(s,grow(s,p,o.t.name),kinds)).map(o=>[p,o.t.name])).filter(([,n],i,a)=>a.findIndex(x=>x[1]===n)===i);
+// The shortest way to one of these abilities, as [[part, name], ...], or null. It looks at each trait once.
+const known=new WeakMap();
+function wayUp(s,kinds){
+ const key=kinds.join(),memo=known.get(s)||{};known.set(s,memo);if(key in memo)return memo[key];
+ const goal=kinds.flatMap(k=>ABLE[k]),seen=new Set(),line=[[s,[]]];memo[key]=null;
+ for(let i=0;i<line.length;i++){const[q,path]=line[i];
+  for(const p in q.parts)for(const{t}of options(q,p)){if(seen.has(t.name))continue;seen.add(t.name);
+   const n=grow(q,p,t.name),next=[...path,[p,t.name]];if(goal.includes(t.name)&&nearer(s,n,kinds))return memo[key]=next;line.push([n,next])}}
+ return null}
+
+const GROUND={shore:['#dcecf5','#a9d08e','#8ac4dc','#b9a58c'],ice:['#e3e9f5','#dbe7ee','#a5c8dd','#aeb4c4'],heavy:['#fae3c6','#e6b678','#eac48f','#c28e6b'],dark:['#6f6a91','#8a83ab','#54628f','#5a5270']};
+const STAND={shallows:[[2,104],[50,112],[26,140]],dust:[[2,72],[42,82],[4,108]],plains:[[104,66],[146,62],[126,80]],high:[[250,56],[296,60],[272,72]],caves:[[128,162],[172,166],[210,164]]};
+function mapArt(s){
+ const[sky,ground,sea,rock]=GROUND[s.world],now=phase(s)==='now',d=dangerOf(s),snow=now&&d.keep==='warm',heat=now&&d.keep==='cool',ink='#20242f',p=(d,f,w=2)=>`<path d="${d}" fill="${f}" stroke="${ink}" stroke-width="${w}" stroke-linejoin="round"/>`;
+ let a=`<rect width="360" height="230" fill="${snow?'#cfdbec':heat?'#f6b178':sky}"/>`+(heat?'<circle cx="112" cy="26" r="34" fill="#f3723c"/>':snow?'':`<circle cx="112" cy="24" r="13" fill="${s.world==='dark'?'#c6c3dd':'#f7d774'}"/>`);
+ a+=p('M196 112 L238 44 L252 58 L276 16 L300 52 L318 40 L366 104 V240 H196Z',rock)+p('M262 40 L276 16 L292 41 L283 37 L276 46 L269 37Z','#fff',1.5);
+ a+=p('M-6 126 C40 118 70 112 92 106 C130 98 170 102 214 108 C236 104 240 100 262 100 C300 98 330 100 366 98 V240 H-6Z',snow?'#f4f8fc':heat?'#dba063':ground);
+ a+=p('M92 128 C150 118 260 122 366 122 V240 H84Z',rock)+p('M122 214 C112 178 132 152 176 158 C214 146 262 150 300 154 C344 150 356 182 346 214 C300 220 180 222 122 214Z','#3a3650');
+ if(WORLDS[s.world].sea)a+=p('M-6 122 q14 -6 27 0 t27 0 t27 0 C94 132 100 170 98 240 H-6Z',snow?'#d9ebf5':sea)+(snow?`<path d="M10 140 l14 10 l-6 14 M50 134 l8 14 l16 4" fill="none" stroke="${ink}" stroke-width="1.2"/>`:'');
+ else a+=p('M-6 116 C20 92 40 104 56 114 C74 100 92 108 108 122 C104 170 92 200 94 240 H-6Z',heat?'#efa45c':'#f0cd96');
+ if(snow)a+=Array.from({length:34},(_,i)=>`<circle cx="${(i*67)%360}" cy="${(i*41)%118}" r="${1.4+i%3*.6}" fill="#fff"/>`).join('');
+ const herd=landsOf(s).filter(l=>s.herds[l.id]).map(l=>STAND[l.id].slice(0,Math.ceil(s.herds[l.id]/34)).map(([x,y])=>`<svg x="${x}" y="${y}" width="50" height="45" viewBox="-34 -48 188 168">${animal(look(s))}</svg>`).join('')).join('');
+ return`<svg viewBox="0 0 360 230" aria-hidden="true"><g filter="url(#w)">${a}</g>${herd}</svg>`}
+// Draws one animal from the names of its traits. a: {front, back, has:Set, blob}, hot: trait being tried on, tint: its colour
+const INK='var(--ink)',FLESH='var(--flesh)';
+const WALK=['Stubby Legs','Strong Legs','Thick Legs','Thin Legs','Stilt Legs','Digging Claws','Jumping Legs','Upright Walk','Root Feet','Eight Legs'];
+const ARMS=['Sucker Arms','Pincers','Climbing Hooks','Knuckle Walk','Tool Hands','Four Wings','Sky Wings'];
+const tube=(d,w,f)=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w+3.4}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shape=(d,f,w=2)=>`<path d="${d}" fill="${f}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const line=(d,w=2,s=INK)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const dot=(x,y,r,f,w=1.8)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${INK}" stroke-width="${w}"/>`;
+const glow=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r*2.1}" fill="${f}" opacity=".35"/>`+dot(x,y,r,f,1.4);
+const star=(x,y,r,f)=>shape(Array.from({length:10},(_,i)=>{const q=i%2?r*.42:r,t=i*Math.PI/5-Math.PI/2;return(i?'L':'M')+(x+q*Math.cos(t)).toFixed(1)+' '+(y+q*Math.sin(t)).toFixed(1)}).join('')+'Z',f,1.6);
+const SKIN={shore:'#c9d3ea',ice:'#d5e6ee',heavy:'#e6cfae',dark:'#b9b2d6'};
+const G=94;
+// Two plans have no head of their own: the face sits in the middle of the body.
+const mirror=q=>`<g transform="translate(108 0) scale(-1 1)">${q}</g>`;
+function pose(a){
+ const around=a.plan==='star'||a.plan==='bell',neck0=a.has.has('Long Neck');
+ if(around){const y=a.plan==='star'?46:44,base=[60,28],same=q=>q,bell=a.plan==='bell';
+  return{around,hover:bell||a.back==='Upright Walk'?14:0,up:false,ang:0,lift:0,neck:neck0,base,head:neck0?[68,2]:[60,y],F:bell?[73,62]:[80,56],B:bell?[62,64]:[66,68],tail:[18,46],back:[52,28],belly:[54,60],turn:same}}
+ const armed=ARMS.includes(a.front),up=armed&&(a.back==='Upright Walk'||a.front==='Tool Hands'&&WALK.includes(a.back)&&a.back!=='Eight Legs');
+ const lift=a.back==='Stilt Legs'?-14:0,turn=([x,y])=>{const ang=up?-52:a.plan==='long'?-20:0;if(!ang)return[x,y+lift];const t=ang*Math.PI/180,u=x-54,v=y-52;return[54+u*Math.cos(t)-v*Math.sin(t),52+u*Math.sin(t)+v*Math.cos(t)+lift]};
+ const neck=a.has.has('Long Neck'),base=turn([86,42]),head=neck?[base[0]+(up?5:12),base[1]-26]:turn([90,40]);
+ return{up,hover:0,ang:up?-52:a.plan==='long'?-20:0,lift,base,head,neck,F:turn([72,60]),B:turn([40,62]),tail:a.plan==='long'?[-6,62]:turn([18,46]),back:turn([52,32]),belly:turn([54,58]),turn}}
+function limb(k,[a,b],f,far){a+=far?-9:0;const foot=(w,x=0)=>tube(`M${a} ${b} L${a-3} ${(b+G)/2} L${a+x} ${G-3} l6 0`,w,f);
+ switch(k){
+ case'Fins':return shape(`M${a+6} ${b} C${a+4} ${b+14} ${a-6} ${b+22} ${a-15} ${b+24} C${a-12} ${b+14} ${a-10} ${b+8} ${a-8} ${b}Z`,f);
+ case'Wide Paddles':return shape(`M${a+8} ${b} C${a+14} ${b+16} ${a+4} ${b+32} ${a-14} ${b+31} C${a-22} ${b+24} ${a-12} ${b+10} ${a-8} ${b}Z`,f);
+ case'Skate Fins':return shape(`M${a+7} ${b} C${a+8} ${b+14} ${a} ${b+20} ${a-12} ${b+24} L${a-38} ${b+26} C${a-24} ${b+16} ${a-12} ${b+12} ${a-7} ${b}Z`,f);
+ case'Stubby Legs':return tube(`M${a} ${b+6} L${a} ${G-6} l4 0`,9,f);
+ case'Strong Legs':case'Upright Walk':return foot(8);
+ case'Thin Legs':case'Stilt Legs':return foot(3.4);
+ case'Thick Legs':return tube(`M${a} ${b} L${a} ${G-8} l3 0`,14,f);
+ case'Digging Claws':return foot(8,1)+line(`M${a+4} ${G-5} l9 6 M${a+7} ${G-9} l10 4 M${a} ${G-3} l3 7`,2.6);
+ case'Jumping Legs':return tube(`M${a+2} ${b} L${a+9} ${b+13} L${a-10} ${b+22} L${a+4} ${G-3} l8 0`,5.5,f)+shape(`M${a-7} ${b-6} q16 -4 18 16 q-14 6 -20 -4Z`,f,1.6);
+ case'Root Feet':return foot(8)+line(`M${a} ${G-3} l-8 8 M${a+3} ${G-2} l0 10 M${a+7} ${G-3} l9 8 M${a-3} ${G-6} l-9 3`,2.6);
+ case'Eight Legs':return[-16,-2,14,30].map(s=>tube(`M${a+s*.8+8} ${b-2} L${a+s*1.5+4} ${b-6} L${a+s*1.6+2} ${G-2}`,2.8,f)).join('');
+ case'Climbing Hooks':return tube(`M${a} ${b} L${a+16} ${b+8} L${a+24} ${b-6}`,6,f)+line(`M${a+24} ${b-8} q2 -12 11 -7 q3 4 -1 8`,3);
+ case'Sucker Arms':return tube(`M${a} ${b} C${a+10} ${b+26} ${a+28} ${b+24} ${a+30} ${b+8} q0 -8 -7 -6`,7,f)+(far?'':[[8,16],[16,20],[24,18],[29,11]].map(([p,q])=>`<circle cx="${a+p}" cy="${b+q}" r="1.8" fill="${INK}"/>`).join(''));
+ case'Pincers':return tube(`M${a} ${b} L${a+14} ${b+14} L${a+22} ${b+8}`,6,f)+shape(`M${a+20} ${b+11} C${a+18} ${b-6} ${a+32} ${b-10} ${a+38} ${b-2} L${a+29} ${b+3} L${a+39} ${b+8} C${a+34} ${b+17} ${a+24} ${b+17} ${a+20} ${b+11}Z`,f);
+ case'Knuckle Walk':return tube(`M${a} ${b-4} L${a+9} ${(b+G)/2-4} L${a+7} ${G-8}`,8,f)+dot(a+8,G-6,7,f)+line(`M${a+6} ${G-3} v4 M${a+10} ${G-3} v4`,1.6);
+ case'Tool Hands':return tube(`M${a} ${b} L${a+15} ${b+9} L${a+27} ${b-5}`,6,f)+[[-4,-11],[4,-12],[11,-6]].map(([p,q])=>tube(`M${a+27} ${b-6} l${p} ${q}`,2.8,f)).join('')+`<circle cx="${a+27}" cy="${b-6}" r="3.6" fill="${f}"/>`;
+ case'Gliding Folds':return far?'':shape(`M${a+4} ${b-6} L${a+16} ${b+22} C${a} ${b+12} ${a-18} ${b+18} ${a-34} ${b+22} L${a-30} ${b-2}Z`,f);}
+ return''}
+// each food's mouth: what lies behind the head, then what lies in front
+const teeth=q=>line(q,1.7),snout=(f,d='M2 -3 C12 -7 25 -3 25 4 C25 12 12 15 2 12Z')=>shape(d,f);
+const MOUTH={
+ 'Sun Skin':[0,()=>line('M7 7 q2 1 3 -1')],
+ 'Leaf Skin':[f=>[-50,-15,25].map(r=>`<g transform="rotate(${r}) translate(0 -9)">${shape('M0 0 C-7 -5 -6 -15 0 -20 C6 -15 7 -5 0 0Z','#6fae55',1.6)}</g>`).join(''),()=>line('M7 7 q2 1 3 -1')],
+ 'Garden Back':[0,f=>snout(f)+line('M12 8 h9')+line('M20 8 q7 -1 9 -6 M20 8 q7 3 10 1',2,'#5f9a48')],
+ 'Trap Leaf':[f=>shape('M-2 0 C4 -20 26 -24 36 -12 C30 -6 16 2 6 4Z M-2 4 C6 22 26 22 36 14 C28 8 16 6 4 4Z','#d8637a')+line('M14 -4 l3 6 M22 -7 l2 6 M30 -10 l1 6 M14 8 l3 -4 M22 11 l2 -6 M30 13 l1 -6',1.7),()=>''],
+ 'Lightning Eater':[0,()=>line('M3 8 q5 2 8 -2')+line('M16 6 l7 -4 l-1 7 l8 -4',2.2,'#e8a91f')],
+ 'Grazing Mouth':[0,f=>snout(f)+line('M12 8 h10')+line('M21 8 q7 -1 10 -7 M21 8 q8 2 11 0 M21 8 q5 5 9 6',2,'#5f9a48')],
+ 'Flower Drinker':[0,f=>snout(f,'M4 0 C12 -2 18 2 19 5 C16 9 10 10 4 10Z')+tube('M18 6 C30 6 38 14 34 22 q-4 6 -8 1',2.4,'#e57f8f')],
+ 'Wood Grinder':[0,f=>snout(f,'M1 -5 C12 -9 27 -4 27 5 C27 13 12 16 2 13Z')+shape('M16 10 h5 v9 h-5Z M21 10 h5 v8 h-5Z','#fff6dc',1.5)],
+ 'Eat Anything':[0,f=>snout(f)+teeth('M10 8 h13 M14 8 l2 4 l2 -4 M19 8 v3 h3 v-3')],
+ 'Bug Snapper':[0,f=>snout(f,'M4 -4 C14 -4 25 2 28 5 C20 10 10 11 3 10Z')+teeth('M11 7 h13 M15 7 l1.5 4 l1.5 -4 M20 7 l1 3 l1 -3')],
+ 'Big Jaws':[f=>shape('M-6 4 C-4 24 18 26 34 17 L30 11 L4 6Z',f),f=>snout(f,'M2 -8 C14 -12 32 -6 34 5 L4 7Z')+shape('M10 6 l2.5 7 l2.5 -7Z M18 6 l2.5 7 l2.5 -7Z M26 5 l2.5 7 l2.5 -7Z M13 17 l2.5 -6 l2.5 7Z M21 18 l2.5 -6 l2.5 5Z','#fff',1.3)],
+ 'Blood Drinker':[0,f=>snout(f,'M4 -2 C12 -4 18 0 19 4 C16 9 10 11 4 10Z')+shape('M14 5 L42 14 L15 10Z','#8e2f42',1.6)+dot(43,18,2.2,'#d8455c',1.1)],
+ 'Sieve Mouth':[0,f=>shape('M0 2 C10 -4 24 -2 28 4 C28 16 14 22 0 16Z',f)+shape('M4 6 H27 C25 14 14 18 4 14Z','#f5ecd8',1.5)+line('M8 6 v9 M12 6 v10 M16 6 v9 M20 6 v8 M24 6 v6',1.3)],
+ 'Throat Pouch':[f=>shape('M-10 6 C-16 38 30 40 29 8Z',f===FLESH?'#ecc3ae':f),f=>shape('M2 -2 C14 -5 28 0 33 6 L2 10Z',f)+line('M4 18 q8 5 17 0 M2 24 q9 6 19 0',1.4)],
+ 'Rock Licker':[0,f=>snout(f,'M1 -4 C12 -7 23 -4 23 4 C23 13 12 16 1 13Z')+tube('M18 9 q8 2 9 8',4,'#e57f8f')+shape('M24 20 l4 -5 l8 1 l3 6 l-5 4 h-8Z','#8d8580',1.5)],
+ 'Shell Cracker':[0,f=>shape('M4 -8 C20 -12 32 0 25 15 C23 8 16 7 5 7Z',f===FLESH?'#d9a84a':f)+shape('M5 7 C14 7 18 9 20 13 C14 17 8 16 3 12Z',f===FLESH?'#c08f38':f)],
+ 'Metal Teeth':[f=>shape('M-8 4 C-6 22 16 24 28 18 V8Z',f),f=>snout(f,'M1 -6 H22 L29 0 V6 H2Z')+shape('M6 6 h5 v6 h-5Z M12 6 h5 v6 h-5Z M18 6 h5 v6 h-5Z M24 6 h5 v6 h-5Z','#e8edf5',1.3)]};
+const FLESHES={light:'#a9cf87',plant:'#dcc897',meat:'#e2a583',rock:'#b9b3ae',drift:'#a3cbe0'};
+const FOODFLESH={'Eat Anything':'#c9ab93','Garden Back':'#c3cf90','Trap Leaf':'#9ccb7a','Lightning Eater':'#b7b3e2','Metal Teeth':'#a5a3ab','Blood Drinker':'#c98f9b','Flower Drinker':'#f0c3b2','Wood Grinder':'#c79f74','Shell Cracker':'#d5a99a'};
+const POWERFLESH={'Blood Rush':'#e0705a','Metal Body':'#c2cad6','Furnace Heart':'#6d5a5e','Star Blood':'#6a6fb8','Poison Blood':'#f2d34e','Winter Sleep':'#cfd6e8','Glowing Body':'#e6f09a','Charge Coils':'#8fb4e6','Ageless Blood':'#ece6da','Cold Breath':'#bfe3f2'};
+// back, chest and belly depth, length
+const FOODSHAPE={light:[14,13,12,35],plant:[18,19,22,31],meat:[17,20,13,33],rock:[18,23,22,34],drift:[17,21,19,32]};
+const GUTSHAPE={'Short Gut':[0,1,-5,2],'Long Gut':[0,1,11,0],'Grinding Gut':[0,5,6,2],'Thin Gut':[-1,-2,-3,2],'Water Belly':[0,5,18,0],'Feast Belly':[0,3,24,1],'Acid Gut':[0,1,2,0],'Poison Gut':[0,1,3,0],'Two Stomachs':[0,9,11,2],'Gas Belly':[7,5,8,2],'Twin Humps':[0,0,3,0],'Furnace Gut':[1,6,8,2],'Sap Veins':[0,0,0,2],'Helper Gut':[0,2,6,0]};
+function roundBody(plan,[t0,c,b,x0]){
+ const star=plan==='star',t=t0+(star?17:15),m=star?(c+b)/2+13:(c+b)*.36,x=x0+(star?7:1),at=(a,b)=>a.toFixed(1)+' '+b.toFixed(1);let d;
+ if(star)d=Array.from({length:72},(_,i)=>{const w=i*Math.PI/36,r=(1+.24*Math.cos(5*(w+Math.PI/2)))/1.24;return(i?'L':'M')+at(54+x*1.08*r*Math.cos(w),52+(Math.sin(w)<0?t:m)*r*Math.sin(w))}).join('')+'Z';
+ else{const y=52+m,n=5,L=54-x-3,w=(x+3)*2/n;d=`M${at(L,y)} C${at(L-1,52-t*1.3)} ${at(108-L+1,52-t*1.3)} ${at(108-L,y)}`+Array.from({length:n},()=>` q${at(-w/2,8)} ${at(-w,0)}`).join('')+'Z'}
+ return{t,c,b,x,m,d}}
+function build(a,big){
+ const eat=(T[a.food]?.look||'').split(' ')[0],q=(FOODSHAPE[eat]||[19,19,19,31]).map((v,i)=>v+(GUTSHAPE[a.gut]?.[i]||0)+(big?6:0)+(a.energy==='Long Chase'?[0,2,-3,3][i]:a.energy==='Gas Float'?[5,3,4,0][i]:0));
+ if(a.plan==='star'||a.plan==='bell')return{eat,...roundBody(a.plan,q)};
+ if(a.plan==='long'){q[0]-=2;q[1]-=2;q[3]-=3}
+ const[t,c,b,x]=q,m=(c+b)/2*1.02,k=(c-b)*.3,L=54-x,R=54+x;
+ return{eat,t,c,b,x,m,d:`M${L} 52 C${L} ${52-t*1.33} ${R} ${52-t*1.33} ${R} 52 C${R} ${52+c*.75} ${54+x*.55} ${52+m+k} 54 ${52+m} C${54-x*.55} ${52+m-k} ${L} ${52+b*.75} ${L} 52Z`}}
+const wingArt=(kind,f0)=>{const f=f0===FLESH?'#b9c6e4':f0;return kind==='Sky Wings'?shape('M66 40 C60 6 30 -18 -4 -14 C4 -4 4 2 2 8 C12 6 16 10 18 18 C26 14 32 18 34 28 C44 26 54 32 58 44Z',f)+line('M62 38 C50 14 30 0 6 -8 M54 34 C44 22 32 14 18 14',1.6):shape('M64 40 C64 6 46 -12 30 -8 C26 10 40 30 58 42Z',f)+shape('M56 42 C40 18 16 12 4 22 C12 36 34 44 52 46Z',f)};
+let clips=0;
+function blob(plan){
+ const face=(x,y)=>dot(x-7,y,3,INK)+dot(x+8,y,3,INK)+line(`M${x-4} ${y+10} q5 5 9 0`);
+ if(plan==='long')return shape('M-8 80 C10 74 20 60 44 48 C66 36 98 42 96 64 C94 84 66 86 44 85 C22 84 6 84 -8 80Z',FLESH)+face(76,60);
+ if(plan==='star')return shape(roundBody('star',[14,13,13,24]).d,FLESH)+face(54,48);
+ return'<ellipse cx="54" cy="96" rx="22" ry="3" fill="#7c88a5" opacity=".45"/>'+line('M42 62 q-5 8 0 15 M54 64 q5 8 0 16 M66 62 q-5 8 0 15',2.6)+shape('M54 10 C64 26 78 34 78 48 A24 20 0 0 1 30 48 C30 34 44 26 54 10Z',FLESH)+face(54,44)}
+function animal(a,hot,tint){
+ if(a.blob&&a.plan!=='round')return blob(a.plan);
+ if(a.blob)return shape('M60 18 C74 38 84 48 84 62 A24 24 0 0 1 36 62 C36 48 46 38 60 18Z',FLESH)+dot(53,60,3,INK)+dot(68,60,3,INK)+line('M56 70 q5 5 9 0');
+ const has=n=>a.has.has(n),any=(...n)=>n.some(has),c=(n,own=FLESH)=>n===hot?tint:own,last=(...n)=>n.includes(hot)&&has(hot)?hot:[...a.has].filter(x=>n.includes(x)).pop();
+ const p=pose(a),front=c(a.front),back=c(a.back),big=has('Giant Body'),body=build(a,big),id='k'+clips++,eat=body.eat,low=52+body.m;
+ const wing=a.front==='Sky Wings'||a.front==='Four Wings';
+ // everything fixed to the trunk is drawn lying down, then turned with it
+ let under='',trunk='',over='',tails='';
+ const long=a.plan==='long',around=p.around,face=around&&!p.neck;
+ const tail=[...a.has].some(n=>T[n].on[0]==='tail');
+ if(has('Twin Tails'))under+=shape('M32 50 C18 50 8 40 4 24 C18 26 28 34 36 44Z M32 54 C18 58 8 66 2 76 C18 76 30 68 38 60Z',c('Twin Tails'));
+ else if(!has('Sting Tail')||hot!=='Sting Tail')under+=any('Fat Tail','Store Tail')||a.plan==='star'||a.plan==='bell'?'':tube('M32 52 Q18 52 10 38',7,FLESH);
+ if(any('Fat Tail','Store Tail')){const n=last('Fat Tail','Store Tail');under+=n==='Store Tail'?shape('M34 50 C24 36 -6 32 -4 52 C-4 70 24 70 34 58Z',c(n))+line('M4 46 q5 6 0 12 M14 42 q6 9 0 19',1.8):shape('M34 48 C24 40 4 40 4 52 C4 64 24 66 34 58Z',c(n))}
+ if(has('Sting Tail'))under+=tube('M32 48 C10 50 -2 24 14 10 q8 -6 14 -2',5.5,c('Sting Tail'))+shape('M26 4 l13 7 l-13 5Z',c('Sting Tail','#7b4a5a'));
+ if(has('Snare Net'))under+=line('M12 40 L-10 26 M12 42 L-12 44 M12 44 L-10 62 M-4 30 L-6 57 M2 34 L1 53',1.5,hot==='Snare Net'?tint:'#7c88a5');
+ if(long){tails=under;under=''}
+ if(has('Twin Humps'))under+=shape('M34 42 C34 18 52 18 53 38 C54 18 72 20 72 44Z',c('Twin Humps'));
+ if(has('Quills'))under+=shape('M26 44 L16 22 L33 36 L32 12 L43 33 L47 6 L55 33 L64 9 L66 34 L80 16 L76 40Z',c('Quills','#8d7f9e'));
+ if(has('Air Sacs'))under+=[[36,28,9],[52,22,11],[68,28,9]].map(([x,y,r])=>dot(x,y,r,c('Air Sacs','#f0dfe6'))).join('');
+ if(has('Smoke Vents'))under+=[[40,34],[62,34]].map(([x,y])=>shape(`M${x-5} ${y+2} L${x-3} ${y-9} h7 L${x+6} ${y+2}Z`,c('Smoke Vents','#8f8796'))+line(`M${x} ${y-14} q5 -5 0 -10 q-4 -5 1 -9`,2,hot==='Smoke Vents'?tint:'#9aa3b8')).join('');
+ // food and energy colour the whole animal, the gut shapes the belly; patterns stay inside the outline
+ const inside=q=>`<g clip-path="url(#${id})">${q}</g>`,G2=a.gut===hot?tint:null,E=a.energy,own=['Metal Body','Furnace Heart','Star Blood','Poison Blood','Charge Coils','Ageless Blood'].includes(E);
+ const bellyY=52+body.b*.62,patch=(f,o=1)=>inside(`<ellipse cx="48" cy="${low}" rx="${body.x*1.15}" ry="${body.m*.8}" fill="${G2||f}" opacity="${o}"/>`);
+ let halo='';
+ if(E==='Glowing Body')halo='<ellipse cx="60" cy="50" rx="66" ry="46" fill="#ffe96b" opacity=".35"/><ellipse cx="60" cy="50" rx="52" ry="35" fill="#ffe96b" opacity=".45"/>';
+ if(E==='Star Blood')halo='<ellipse cx="60" cy="50" rx="62" ry="44" fill="#8f7bea" opacity=".3"/>'+[[2,8],[112,2],[24,-14],[120,66]].map(([x,y])=>star(x,y,5,'#fff0a0')).join('');
+ if(E==='Hot Blood'||E==='Blood Rush')under+=line('M28 26 q5 -6 0 -12 M44 20 q5 -6 0 -12 M60 22 q5 -6 0 -12',2.2,'#d9604c');
+ if(E==='Blood Rush')under+=shape(`M24 44 L22 28 L34 34 L38 20 L48 31 L56 18 L63 31 L74 22 L76 42Z`,'#a93b35');
+ if(E==='Bloom')under+=[[32,30],[47,22],[63,23],[76,33]].map(([x,y])=>line(`M${x} ${y} L${x+1} 42`,2.2,'#5f9a48')+[0,1,2,3,4].map(i=>dot(x+5*Math.cos(i*1.257),y+5*Math.sin(i*1.257),3.6,'#f291b2',1.2)).join('')+dot(x,y,2.8,'#ffe27a',1.2)).join('');
+ if(E==='Gas Float')under+=line('M22 92 q8 4 16 0 M50 95 q8 4 16 0 M78 92 q8 4 16 0',1.8,'#7c88a5');
+ const leaf=(x,y,r,f='#6fae55')=>`<g transform="translate(${x} ${y}) rotate(${r})">${shape('M0 0 C-8 -7 -7 -18 0 -24 C7 -18 8 -7 0 0Z',f,1.7)+line('M0 -1 V-17',1.2)}</g>`;
+ const top=52-body.t;
+ if(a.food==='Leaf Skin')under+=[[32,-48],[42,-24],[54,0],[66,24],[76,46]].map(([x,r],i)=>leaf(x,top+(i%4?6:11),r)).join('');
+ if(a.food==='Sun Skin')under+=shape(`M28 46 C26 ${top-14} 78 ${top-18} 80 46Z`,'#f3d25e')+line(`M42 ${top+2} L38 ${top-6} M54 ${top} V${top-9} M66 ${top+2} L70 ${top-7}`,1.5);
+ if(a.food==='Trap Leaf')under+=leaf(30,top+10,-55)+leaf(42,top+5,-25);
+ if(a.food==='Garden Back')under+=[[34,7],[44,3],[54,1],[64,3],[73,8]].map(([x,y],i)=>line(`M${x} ${top+y+4} q-2 -8 -5 -12 M${x} ${top+y+4} q1 -9 1 -15 M${x} ${top+y+4} q3 -7 6 -10`,2.4,i%2?'#5f9a48':'#7fb85f')).join('')+dot(48,top-11,3,'#e5646a',1.2)+dot(66,top-9,3,'#e5646a',1.2);
+ if(a.food==='Lightning Eater')under+=line(`M38 ${top+8} L34 ${top-14} M54 ${top+4} L54 ${top-22} M70 ${top+8} L75 ${top-13}`,2.6)+[[34,-14],[54,-22],[75,-13]].map(([x,y])=>dot(x,top+y,3.2,'#ffe27a',1.3)).join('');
+ if(['Rock Licker','Metal Teeth'].includes(a.food)&&!own)under+=shape(`M28 46 L30 ${top+2} L40 ${top-5} L48 ${top+1} L57 ${top-7} L68 ${top-1} L79 ${top+8} L80 46Z`,a.food==='Metal Teeth'?'#8d93a3':'#948b84');
+ if(a.gut==='Gas Belly')under+=line('M14 58 q-7 2 -9 -3 M13 63 q-8 5 -14 0',1.8,'#7f9b5a');
+ trunk+=`<clipPath id="${id}"><path d="${body.d}"/></clipPath><path d="${body.d}" fill="${hot==='Giant Body'?tint:FLESH}"/>`;
+ if(eat==='drift')trunk+=patch('#e9f3f7',.9);
+ const BELLY={'Water Belly':'#7fc0ea','Acid Gut':'#b9df58','Poison Gut':'#b483cc','Furnace Gut':'#f39a4a'};
+ if(BELLY[a.gut])trunk+=patch(BELLY[a.gut]);else if(G2)trunk+=patch(tint,.75);
+ if(!own){
+  if(eat==='meat'&&E!=='Blood Rush')trunk+=inside([30,41,52,63,74].map(x=>shape(`M${x-3} 28 L${x+4} 28 L${x-1} ${50+(x%3)*2}Z`,'#8c4f3b',.6)).join(''));
+  if(eat==='plant')trunk+=inside([[36,43,6],[52,37,7],[69,45,6],[60,53,4]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r*1.25}" ry="${r*.85}" fill="#a8895a" opacity=".65"/>`).join(''));
+  if(eat==='rock')trunk+=inside([[34,46],[45,41],[58,46],[70,42],[76,54],[40,56]].map(([x,y])=>shape(`M${x-4} ${y+2} l3 -5 l5 1 l1 5 l-5 2Z`,'#8d8580',1)).join(''));
+  if(['Leaf Skin','Trap Leaf'].includes(a.food))trunk+=inside(line('M24 52 Q54 44 84 50 M38 49 l-6 -8 M50 47 l-5 -9 M62 47 l-3 -9 M42 49 l-2 9 M56 48 l0 10 M68 48 l3 9',1.5,'#55873f'));
+ }
+ if(a.gut==='Long Gut')trunk+=line(`M32 ${low-6} q8 5 14 0 q8 6 16 0 M38 ${low-13} q8 5 18 0`,1.7);
+ if(a.gut==='Grinding Gut')trunk+=inside([[36,-7],[47,-5],[58,-6],[68,-8],[42,-14],[54,-13]].map(([x,y])=>dot(x,low+y,4.4,G2||'#d8cfc6',1.4)).join(''));
+ if(a.gut==='Two Stomachs')trunk+=line(`M55 ${low-1} Q50 ${low-13} 57 ${low-19} M32 ${low-9} q7 6 14 1 M64 ${low-9} q6 5 12 -1`,2);
+ if(a.gut==='Water Belly')trunk+=inside(line(`M22 ${low-11} q5 -4 10 0 t10 0 t10 0 t10 0 t10 0`,1.8,'#fff'));
+ if(a.gut==='Feast Belly')trunk+=line(`M28 ${low-14} Q26 ${low-4} 38 ${low-4} M60 ${low-6} q8 -3 9 -10`,1.7);
+ if(a.gut==='Acid Gut')trunk+=inside([[38,-5,3],[47,-8,2.2],[55,-4,3.2],[62,-8,2]].map(([x,y,r])=>dot(x,low+y,r,'#eaf7a8',1.1)).join(''));
+ if(a.gut==='Poison Gut')trunk+=inside([[34,-7],[43,-4],[53,-6],[62,-5]].map(([x,y])=>`<circle cx="${x}" cy="${low+y}" r="2.8" fill="#5d3a78"/>`).join(''));
+ if(a.gut==='Furnace Gut')trunk+=inside(shape(`M34 ${low} q-1 -10 5 -13 q1 5 4 5 q1 -9 8 -14 q0 8 4 10 q3 -2 3 -6 q6 8 5 18Z`,'#ffd36b',1.2));
+ if(a.gut==='Helper Gut')trunk+=[[36,-9],[46,-6],[56,-9],[65,-8],[51,-14]].map(([x,y])=>dot(x,low+y,2.6,G2||'#8fd6a4',1.1)+`<circle cx="${x+.6}" cy="${low+y}" r=".8" fill="${INK}"/>`).join('');
+ if(a.gut==='Sap Veins')trunk+=inside(line('M24 54 Q54 60 86 50 M36 57 l-6 9 M48 58 l-2 9 M60 57 l5 8 M42 57 l5 -12 M56 57 l7 -12 M70 55 l6 -10',2.4,G2||'#f0e15c'));
+ if(E==='Basking Blood')trunk+=inside(`<ellipse cx="54" cy="${top}" rx="${body.x}" ry="9" fill="#e79a4c" opacity=".8"/>`);
+ if(E==='Slow Burn')trunk+=inside(`<ellipse cx="54" cy="${top+2}" rx="${body.x}" ry="10" fill="#7c6f68" opacity=".55"/>`)+line('M72 40 q5 6 2 14 M78 42 q4 5 2 11',1.6);
+ if(E==='Hot Blood')trunk+=inside(`<ellipse cx="68" cy="54" rx="17" ry="13" fill="#e8674f" opacity=".6"/>`);
+ if(E==='Long Chase')trunk+=inside(line('M20 50 Q54 42 90 48 M22 56 Q54 48 88 54',2.6,'#fff'));
+ if(E==='Fire Breath')trunk+=inside('<ellipse cx="78" cy="54" rx="22" ry="17" fill="#f2843a" opacity=".6"/><ellipse cx="84" cy="54" rx="12" ry="10" fill="#ffd36b" opacity=".8"/>');
+ if(E==='Stored Light')trunk+=inside(`<ellipse cx="54" cy="52" rx="${body.x*.75}" ry="8" fill="#ffe96b" opacity=".85"/>`);
+ if(E==='Metal Body')trunk+=inside(line('M36 20 V90 M54 20 V90 M72 20 V90 M20 50 H90',1.6)+[[31,44],[41,44],[49,44],[59,44],[67,44],[77,44],[41,57],[59,57]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="${INK}"/>`).join('')+line('M28 38 L34 34 M60 37 L66 33',2.4,'#fff'));
+ if(E==='Furnace Heart')trunk+=inside(line('M26 46 L36 52 L44 44 L54 54 L64 45 L74 53 L86 46 M36 52 L34 66 M54 54 L52 70 M74 53 L72 64 M44 44 L46 32 M64 45 L66 34',3,'#ff9d3c'));
+ if(E==='Star Blood')trunk+=inside([[36,46,4],[50,40,3],[60,52,5],[74,44,3.4],[44,58,3]].map(([x,y,r])=>star(x,y,r,'#fff0a0')).join(''));
+ if(E==='Poison Blood')trunk+=inside([32,46,60,74].map(x=>`<path d="M${x} 20 q5 30 -1 70" fill="none" stroke="#2f2b3a" stroke-width="6"/>`).join(''));
+ if(E==='Charge Coils')trunk+=inside(line('M30 20 q-5 30 2 70 M40 20 q-5 30 2 70 M50 20 q-5 30 2 70 M60 20 q-5 30 2 70 M70 20 q-5 30 2 70',2.8,'#3f6fc4'))+shape(`M52 ${top+3} l-6 -13 l6 1 l-3 -11 l11 15 l-6 -1Z`,'#ffe27a',1.4)+line(`M26 ${top} l5 4 l-1 -7 l6 4 M72 ${top-4} l4 5 l2 -7 l5 5`,2,'#e8a91f');
+ if(E==='Ageless Blood')trunk+=inside([5,11,17,23,30].map(r=>`<ellipse cx="50" cy="52" rx="${r*1.15}" ry="${r*.75}" fill="none" stroke="#a68f6a" stroke-width="1.7"/>`).join(''));
+ if(E==='Winter Sleep')trunk+=inside(`<ellipse cx="54" cy="${top}" rx="${body.x}" ry="11" fill="#fff"/>`)+line(`M30 ${top+10} l3 4 l4 -4 l4 5 l4 -5 l5 5 l4 -5 l5 5 l4 -5 l5 5 l4 -4`,1.5);
+ trunk+=`<path d="${body.d}" fill="none" stroke="${INK}" stroke-width="2.2"/>`;
+ if(has('Mirror Hide'))trunk+=line('M38 40 l-7 12 M48 37 l-11 20 M68 40 l-9 16 M75 46 l-6 11',3,'#fff');
+ if(any('Woolly Coat','Ever Fur')){const n=last('Woolly Coat','Ever Fur'),f=c(n,'#e9dfcf');trunk+=n==='Ever Fur'?shape('M22 50 q0 -14 9 -14 q3 -9 11 -7 q6 -7 13 -2 q8 -5 13 3 q9 0 11 9 q8 4 6 12 l-3 14 l-5 -6 l-3 12 l-6 -8 l-4 12 l-6 -9 l-5 11 l-6 -10 l-6 9 l-4 -11 l-7 6 l-2 -11 l-6 3Z',f):shape('M24 54 q-4 -8 4 -12 q1 -9 10 -8 q5 -7 12 -3 q7 -5 12 1 q9 -2 11 6 q9 2 7 11 q5 7 -4 11 q-3 8 -11 5 q-5 6 -11 2 q-7 5 -12 -1 q-9 2 -10 -5 q-7 0 -8 -7Z',f);trunk+=line('M38 46 q3 5 6 0 M54 44 q3 5 6 0 M46 57 q3 5 6 0 M62 56 q3 5 6 0',1.8)}
+ if(has('Brood Pouch'))over+=shape('M40 62 Q55 82 70 62 Q55 68 40 62Z',c('Brood Pouch'))+dot(51,63,4.2,FLESH,1.3)+dot(60,62,4.2,FLESH,1.3)+`<circle cx="52" cy="62" r="1" fill="${INK}"/><circle cx="61" cy="61" r="1" fill="${INK}"/>`;
+ if(has('Thick Plates')&&!any('Rolling Shell','Spiked Shell'))over+=shape('M26 44 C28 28 40 30 41 46Z M38 40 C40 24 55 24 56 40Z M54 40 C56 25 70 27 71 42Z M68 44 C70 32 82 36 82 48Z',c('Thick Plates','#9c98a8'));
+ if(any('Rolling Shell','Spiked Shell')){const n=last('Rolling Shell','Spiked Shell');over+=(n==='Spiked Shell'?shape('M30 32 L24 14 L41 26 L46 6 L55 24 L66 8 L68 28 L84 18 L78 38Z',c(n,'#8b7560')):'')+shape('M22 54 C20 20 86 18 88 54 Q55 62 22 54Z',c(n,'#b39470'))+line('M38 30 Q34 44 38 57 M55 26 V59 M71 30 Q76 44 72 57',1.8)}
+ if(has('Flow Line'))over+=[30,39,48,57,66,75].map((x,i)=>glow(x,50+(i%2),2.1,c('Flow Line','#66b8f0'))).join('');
+ if(has('Glow Spots'))over+=[[36,48,3],[50,45,3.6],[64,48,3],[73,53,2.4]].map(([x,y,r])=>glow(x,y,r,c('Glow Spots','#ffe27a'))).join('');
+ if(has('Big Lungs'))over+=shape('M68 44 q-10 2 -9 14 q8 2 9 -5Z M72 44 q10 2 9 13 q-8 2 -9 -5Z',c('Big Lungs','#eaa9b4'),1.6);
+ if(has('Gills'))over+=line('M76 42 q-5 6 0 13 M71 41 q-5 7 0 15 M66 41 q-5 7 0 15',3,c('Gills','#b0505e'));
+ if(wing&&!around)over+=wingArt(a.front,front);
+ const H=p.head,behind=[];let h=[];const s=(q)=>h.push(q);
+ if(has('Neck Frill'))s(shape('M-6 16 L-22 14 L-19 4 L-28 -4 L-19 -10 L-20 -22 L-9 -19 L-2 -28 L4 -16Z',c('Neck Frill','#e59a8a')));
+ const ear=last('Big Ears','Turning Ears','Fan Ears','World Hearing');
+ if(ear){const f=c(ear);s({'Big Ears':()=>shape('M-10 -8 C-22 -22 -14 -34 -8 -32 C0 -30 0 -20 -2 -12Z',f),'Turning Ears':()=>shape('M-10 -8 C-26 -18 -22 -32 -14 -31 C-4 -28 -4 -18 -4 -12Z M2 -12 C2 -28 12 -34 17 -28 C19 -20 12 -12 7 -10Z',f)+line('M-26 -30 q-4 6 -1 12 M22 -34 q6 4 4 11',1.8),'Fan Ears':()=>shape('M-7 -8 C-14 -32 -42 -24 -38 -4 C-36 14 -16 18 -8 6Z',f)+line('M-12 -4 L-30 -14 M-12 0 L-33 0 M-12 3 L-26 10',1.5),'World Hearing':()=>shape('M-8 -8 C-34 -24 -26 -44 -14 -42 C-2 -40 0 -24 -2 -12Z',f)+line('M-34 -40 q-8 10 -4 22 M-41 -46 q-11 14 -6 32',2)}[ear]())}
+ if(has('Great Horns'))s(line('M-4 -13 L-12 -30 L-24 -34 M-12 -30 L-8 -42 M4 -14 L10 -31 L4 -42 M10 -31 L22 -36',4,c('Great Horns','#7a6650')));
+ if(MOUTH[a.food]?.[0])s(MOUTH[a.food][0](FLESH));
+ if(face)behind.push(...h.splice(0));else s(dot(0,0,eat==='light'?13.5:eat==='rock'?16.5:15,FLESH,2.2));
+ if(a.food==='Eat Anything')s(shape('M-8 -9 Q4 -18 14 -5 L12 3 Q2 -3 -9 2Z','#7d6455',1.4));
+ if(has('Ram Head'))s(shape('M-6 -14 C-2 -24 16 -20 16 -8 C10 -12 2 -12 -4 -8Z',c('Ram Head','#a48f74'))+line('M-6 -10 C-20 -14 -22 4 -12 5 C-6 5 -7 -2 -11 -2',3.6,c('Ram Head','#7a6650')));
+ if(has('Drum Skin'))s(dot(-6,1,6,c('Drum Skin','#e6d6b8'))+`<circle cx="-6" cy="1" r="2.4" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
+ s(MOUTH[a.food]?MOUTH[a.food][1](FLESH):line('M3 8 q5 2 8 -2'));
+ if(a.energy==='Acid Spit')s([[24,12,3],[32,15,3.6],[41,20,2.6],[36,25,2]].map(([x,y,r])=>dot(x,y,r,'#b6e04a',1.3)).join(''));
+ if(has('Wide Nostrils'))s(dot(13,0,2.8,c('Wide Nostrils',INK),1.6)+dot(8,2,2.4,c('Wide Nostrils',INK),1.6)+line('M20 -4 q5 -2 8 1 M20 2 q6 0 9 4',1.6));
+ if(has('Long Trunk')||has('Star Nose'))s(tube('M12 1 C28 2 28 20 20 26 q-5 4 -8 -1',5,c('Long Trunk')));
+ if(has('Star Nose'))s(has('Long Trunk')?star(12,26,9,c('Star Nose','#ef9fae')):star(18,2,9,c('Star Nose','#ef9fae')));
+ if(has('Smell Horn'))s(shape('M9 -6 L27 -22 L17 1Z',c('Smell Horn','#d8c19a')));
+ if(has('Drill Nose'))s(shape('M10 -8 L36 1 L11 9Z',c('Drill Nose','#a9a4b0'))+line('M17 -5 L15 8 M23 -3 L21 5 M29 -1 L28 3',1.6));
+ if(has('Forked Tongue'))s(line('M12 8 q9 5 14 1 l6 -3 M26 9 l6 4',2.4,c('Forked Tongue','#d8455c')));
+ if(has('Long Whiskers'))s(line('M10 3 L30 -4 M10 5 L32 5 M10 7 L29 14',1.6,c('Long Whiskers',INK)));
+ if(any('Feather Feelers'))s(line('M-2 -14 Q-6 -30 -20 -34 M5 -14 Q10 -30 24 -32 M-7 -24 l-7 0 M-11 -29 l-3 -7 M-6 -26 l3 -6 M9 -24 l7 1 M13 -28 l0 -7 M17 -30 l5 5',2.6,c('Feather Feelers','#8a6bb5')));
+ if(has('Long Feelers'))s(line('M2 -14 C2 -40 28 -46 40 -30 M6 -13 C12 -30 34 -32 44 -16',2.4,c('Long Feelers',INK))+dot(40,-30,2.6,c('Long Feelers'),1.4)+dot(44,-16,2.6,c('Long Feelers'),1.4));
+ if(has('Spark Sense'))s([[24,-10],[28,6],[18,-22]].map(([x,y])=>line(`M${x-4} ${y} h8 M${x} ${y-4} v8`,2.2,c('Spark Sense','#e8a91f'))).join(''));
+ if(has('Warm Spots'))s([[8,3],[12,-1],[4,5]].map(([x,y])=>dot(x-2,y+1,2.2,c('Warm Spots','#e8674f'),1.2)).join(''));
+ const eye=last('Big Eyes','Night Eyes','Hawk Sight','Shaded Eyes','Star Sight'),stalk=has('Eyestalks'),ec=eye?c(eye,{'Night Eyes':'#e9d65a','Star Sight':'#bcd4ff','Hawk Sight':'#f2b850'}[eye]||'#fff'):'#fff';
+ const one=(x,y,k)=>({'Night Eyes':()=>dot(x,y,9*k,ec)+`<ellipse cx="${x+1}" cy="${y}" rx="${2*k}" ry="${7*k}" fill="${INK}"/>`,'Hawk Sight':()=>dot(x,y,6.5*k,ec)+`<circle cx="${x+1}" cy="${y}" r="${2.6*k}" fill="${INK}"/>`+line(`M${x-9*k} ${y-9*k} L${x+8*k} ${y-4*k}`,3.4),'Shaded Eyes':()=>dot(x,y,7*k,ec)+shape(`M${x-8*k} ${y} a${8*k} ${8*k} 0 0 1 ${16*k} 0Z`,hot===eye?tint:INK)+`<circle cx="${x+1}" cy="${y+3*k}" r="${2.4*k}" fill="${INK}"/>`,'Star Sight':()=>star(x,y,10*k,ec)+`<circle cx="${x}" cy="${y}" r="${2*k}" fill="${INK}"/>`}[eye]||(()=>dot(x,y,7*k,ec)+`<circle cx="${x+1}" cy="${y}" r="${3*k}" fill="${INK}"/>`))();
+ if(stalk)s(tube('M-2 -10 L-6 -24 M6 -10 L11 -23',3,c('Eyestalks'))+one(-6,-27,.8)+one(12,-26,.8));
+ else s(eye?one(4,-3,1):`<circle cx="5" cy="-3" r="2.6" fill="${INK}"/>`);
+ if(has('Eight Eyes'))s([[13,-7],[-5,-9],[-8,-2],[12,3],[-3,4],[4,-13]].map(([x,y])=>dot(x,y,2.8,c('Eight Eyes','#fff'),1.3)+`<circle cx="${x}" cy="${y}" r="1.1" fill="${INK}"/>`).join(''));
+ if(has('Third Eye'))s(dot(1,-14,6,c('Third Eye','#e5c8ff'))+`<circle cx="2" cy="-14" r="2.6" fill="${INK}"/>`+line('M-9 -21 l-4 -4 M1 -23 v-5 M11 -21 l4 -4',1.8,c('Third Eye','#8a5bd0')));
+ if(has('Sound Map'))s(line('M22 -12 q6 8 0 18 M29 -17 q9 12 0 28 M36 -22 q12 16 0 38',2.4,c('Sound Map','#5b86c9')));
+ if(has('Deep Call'))s(shape('M-4 14 q8 16 16 -2Z',c('Deep Call','#e6b7a4'))+line('M20 12 q6 6 3 14 M27 8 q10 10 5 24',2.4,c('Deep Call',INK)));
+ if(has('Lure Lamp'))s(line('M0 -14 Q4 -34 20 -26')+glow(22,-22,4.6,c('Lure Lamp','#ffd75a')));
+ if(has('Mind Touch'))s(line('M-14 -18 a20 20 0 0 1 28 -2 M-19 -25 a28 28 0 0 1 38 -3 M-24 -32 a37 37 0 0 1 48 -4',2.4,c('Mind Touch','#a06be0')));
+ if(has('Cold Breath'))s([[26,8],[36,3],[37,15]].map(([x,y])=>line(`M${x-4} ${y} h8 M${x-2} ${y-4} l4 8 M${x+2} ${y-4} l-4 8`,1.8,c('Cold Breath','#4fa8d8'))).join(''));
+ if(has('Fire Breath'))s(shape('M15 7 C26 -6 34 4 46 0 C40 7 48 10 44 16 C36 14 28 22 15 9Z',c('Fire Breath','#f2843a'),1.6)+shape('M18 8 C26 3 30 9 37 8 C31 12 27 14 18 9Z','#ffe08a',1));
+ const water=n=>['Fins','Wide Paddles','Skate Fins'].includes(n),slide=[a.back,a.front].map(n=>n==='Belly Slide');
+ const spin=q=>`<g transform="translate(0 ${p.lift})${p.ang?` rotate(${p.ang} 54 52)`:''}">${q}</g>`;
+ const skin=has('Mirror Hide')&&hot==='Mirror Hide'?tint:POWERFLESH[a.energy]||FOODFLESH[a.food]||FLESHES[eat];
+ let o=halo?spin(halo):'';
+ if(water(a.back)&&!WALK.includes(a.front))o+=line('M4 93 q8 -5 16 0 t16 0 M66 96 q8 -5 16 0 t16 0',1.8,'#7f9ed0');
+ if(slide[0])o+=line('M10 84 q8 -6 16 0 t16 0',3,hot==='Belly Slide'?tint:INK);
+ if(slide[1])o+=line('M52 84 q8 -6 16 0 t16 0',3,hot==='Belly Slide'?tint:INK);
+ const open=`<g${skin?` style="--flesh:${skin}"`:''}>`;
+ if(around){
+  const tall=tube(`M${p.B[0]} ${p.B[1]} L${p.B[0]+2} ${G+p.hover-3} l6 0`,8,back),pair=(k,at)=>k==='Upright Walk'?mirror(tall)+tall:k?mirror(limb(k,at,k===a.front?front:back))+limb(k,at,k===a.front?front:back):'';
+  const threads=a.plan==='bell'?line('M36 60 q-7 12 0 20 q5 8 -1 15 M46 62 q6 12 0 20 q-5 7 0 12 M62 62 q-6 12 0 20 q5 7 0 12 M72 60 q7 12 0 20 q-5 8 1 15',2.6):'';
+  const fly=wing?wingArt(a.front,front):'';
+  return open+(a.plan==='bell'?'<ellipse cx="54" cy="97" rx="26" ry="3" fill="#7c88a5" opacity=".45"/>':'')+`<g transform="translate(0 ${-p.hover})">`+o+under
+   +(face?`<g transform="translate(${H[0]} ${H[1]-15})">${behind.join('')}</g>`:'')+fly+(fly&&mirror(fly))+threads+pair(a.back,p.B)
+   +(p.neck?tube(`M${p.base[0]-4} ${p.base[1]+10} Q${p.base[0]+2} ${p.base[1]} ${H[0]-2} ${H[1]+8}`,11,c('Long Neck')):'')
+   +trunk+(wing?'':pair(a.front,p.F))+over+`<g transform="translate(${H[0]} ${H[1]})">${h.join('')}</g></g></g>`}
+ // a coil drags a chain of rounds behind it, each on its own little feet
+ let chain='';
+ if(long){const g=(body.t+body.m)/36,rounds=[[-4,72,9],[11,69,12],[28,66,14.5],[42,64,15.5]].map(([x,y,r])=>[x,y,r*(.6+.4*g)]),row=far=>a.back&&a.back!=='Eight Legs'?rounds.slice(0,3).map(([x,y])=>limb(a.back,[x+2,y+4],back,far)).join(''):'';
+  chain=`<g transform="translate(-34 16)">${tails}</g>`+row(1)+rounds.map(([x,y,r])=>dot(x,y,r,FLESH,2.2)).join('')+row(0)}
+ return`<g${skin?` style="--flesh:${skin}"`:''}>`+o+chain+spin(under)+limb(a.back,p.B,back,1)+(wing?'':limb(a.front,p.F,front,1))
+ +(p.neck?tube(`M${p.base[0]-10} ${p.base[1]+6} Q${p.base[0]+2} ${p.base[1]} ${H[0]-2} ${H[1]+8}`,11,c('Long Neck')):'')
+ +spin(trunk)+limb(a.back,p.B,back)+(a.front==='Gliding Folds'?'':wing?'':limb(a.front,p.F,front))+spin(over)+(a.front==='Gliding Folds'?limb(a.front,p.F,front):'')
+ +`<g transform="translate(${H[0].toFixed(1)} ${H[1].toFixed(1)})${big?' scale(.86)':''}">${h.join('')}</g></g>`}
+const $=id=>document.getElementById(id),COLOR={body:'var(--body)',senses:'var(--sense)',metabolism:'var(--meta)'};
+const partName=Object.assign({},...TREES.map(t=>t.parts)),treeOf=p=>TREES.find(t=>p in t.parts);
+const look=s=>({plan:s.start,front:now(s,'front'),back:now(s,'back'),food:now(s,'food'),gut:now(s,'gut'),energy:now(s,'energy'),has:held(s),blob:!held(s).size});
+let game,past=[],tree=TREES[0],part='skin',pick='Woolly Coat',sel=null;
+function example(){let s=fresh('shore','long');s=grow(s,'front','Stubby Legs');s=grow(s,'front','Pincers');s=grow(s,'eyes','Eyestalks');s=grow(s,'food','Bug Snapper');s=grow(s,'gut','Short Gut');return{...settle(s,{shallows:100,plains:60}),ep:60,years:4000}}
+const picture=(s,box,hot,tint)=>`<svg viewBox="${box}" aria-hidden="true"><g filter="url(#w)">${animal(look(s),hot,tint)}</g></svg>`;
+function crop(s,p){if(CHAIN.includes(p))return'-20 -30 164 130';if(isLimb(p))return s.start==='round'?'-8 2 132 100':'-22 -4 146 111';const q=pose(look(s));
+ if(['head','eyes','ears','nose','feelers','voice'].includes(p))return q.around?`${q.head[0]-56} ${q.head[1]-62-q.hover} 118 90`:`${q.head[0]-42} ${q.head[1]-46} 92 70`;return s.start==='long'?'-44 -14 158 120':q.around?'-14 -14 136 104':q.up?'4 -4 118 104':'-14 -6 124 94'}
+const opened=(s,p,n)=>{const all=q=>new Set(Object.keys(q.parts).flatMap(k=>options(q,k).map(o=>o.t.name))),a=all(s);return[...all(grow(s,p,n))].filter(x=>!a.has(x)&&x!==n)};
+// Why this choice is open, in words.
+function why(s,p,{t,from}){const drop=STARTS[s.start],body=`Because of its ${drop.body.toLowerCase()} body`;
+ if(from!=='*')return T[from].on.includes(p)?`Grows from ${from}`:`Because it has ${from}`;
+ if(p==='gut')return`Because it has ${now(s,'food')}`;if(p==='energy')return`Because it has ${now(s,'gut')}`;
+ return t.from.includes('*')?'Open to every animal':body}
+const SPOT={body:[['tail','4%','6%'],['skin','50%','3%'],['head','96%','6%'],['back','4%','94%'],['breath','50%','94%'],['front','96%','94%']],senses:[['feelers','4%','4%'],['ears','50%','3%'],['eyes','96%','6%'],['voice','4%','94%'],['nose','96%','94%']],metabolism:[['energy','4%','5%'],['food','96%','6%'],['gut','50%','94%']]};
+function target(s,p){const q=pose(look(s));if(look(s).blob)return[60,50];const[h,v]=q.head,spot=
+{tail:q.tail,skin:q.back,head:[h+4,v-14],back:[q.B[0]-4,q.B[1]+20],front:[q.F[0]+4,q.F[1]+18],feelers:[h-10,v-10],ears:[h-6,v-13],eyes:[h+7,v-6],voice:[h-9,v+13],nose:[h+13,v+4],breath:q.turn([71,50]),food:[h+12,v+7],gut:q.turn([52,64]),energy:q.turn([36,42])}[p];return[spot[0],spot[1]-q.hover]}
+// Under the map: the news, the chosen land, or the way to the Spark.
+const chips=l=>`<p class="chips">${l.slice(0,5).map(([p,n])=>`<button data-go="${p}" data-name="${n}" id="go-${n.replace(/ /g,'-')}">${n}</button>`).join('')}</p>`;
+const check=(ok,text)=>`<li class="${ok?'yes':'no'}">${text}</li>`;
+const ways=kinds=>{const l=helpers(game,kinds);if(l.length)return chips(l);const way=wayUp(game,kinds);
+ return way?`<p class="dim">A way there: ${way.map(x=>x[1]).join(' → ')}</p>${chips(way.slice(0,1))}`:'<p class="dim">No way there yet.</p>'};
+function news(){const d=dangerOf(game),ph=phase(game),y=game.years%PERIOD,safe=able(game,d.keep),said=game.news.map(([t,ok])=>`<p class="${ok?'good':'bad'}">${t}</p>`).join('');
+ if(deadOut(game))return`<h2>Your animal died out</h2>${said}<p>Tap Undo to try another way, or pick a new drop.</p>`;
+ if(ph==='calm')return`<h2>Quiet years</h2>${said}<p>${game.mind?'Its mind is awake. Chapter 2, the tribe, would start here.':'Tap a land on the map to see how your animal gets there.'}</p>`;
+ const head=ph==='now'?`The ${d.name} is here`:`${d.the[0].toUpperCase()+d.the.slice(1)} comes in ${(HITS-y).toLocaleString('en')} years`;
+ return`<h2 class="gold">${head}</h2>${said}`+(safe?`<p>${safe} keeps your animal ${d.keep}. The herds are safe.</p>`:`<p>Nothing keeps your animal ${d.keep}. ${ph==='now'?'Every herd outside the caves shrinks':'Every herd outside the caves will shrink'}. These would help:</p>${ways([d.keep])}`)}
+function landCard(l){const w=wayTo(game,l),v=livesIn(game,l),herd=game.herds[l.id],home=l.id===homeOf(game);
+ if(home)return`<h2>${l.name}</h2><p>${herd?`Home. The herd here is ${herd} strong. It can always live here.`:'Home, but no herd is left here.'}</p>${herd?'':'<button class="main" id="send">Send a herd</button>'}`;
+ return`<h2>${l.name}${herd?`: herd of ${herd}`:''}</h2><ul class="needs">${check(w,w?`It gets there with ${w}`:`To get there it must ${l.way}`)}${check(v,v==='anyone'?'Anyone can live there':v?`It lives there with ${v}`:`To live there it must ${l.need}`)}</ul>`
+  +(!w&&!herd?ways(l.reach):!v?ways(l.live):'')+(herd||!w?'':`<button class="main" id="send">Send a herd${v?'':'. It will slowly die back'}</button>`)}
+function mindCard(){if(game.mind)return'<h2>The mind is awake</h2><p>It looks at the fire and wonders. Chapter 2, the tribe, would start here.</p>';
+ const miss=MIND.find(([k])=>!able(game,k));
+ return`<h2>Spark of Mind</h2><ul class="needs">${MIND.map(([k,t])=>check(able(game,k),`${t}${able(game,k)?`: ${able(game,k)}`:''}`)).join('')}</ul>${miss?`<p class="dim">Next, ${miss[1].toLowerCase()}: ${miss[0]==='many'?`${senses(game)} grown so far`:ABLE[miss[0]].slice(0,5).join(', ').replace(/, ([^,]*)$/,' or $1')}.</p>${ways([miss[0]])}`:`<button class="main" id="wake" ${game.ep<MINDCOST?'disabled':''}>${game.ep<MINDCOST?`Needs ${MINDCOST} EP. Skip some years.`:`Wake its mind for ${MINDCOST} EP`}</button>`}`}
+function showMap(){
+ $('map').innerHTML=mapArt(game)+landsOf(game).map(l=>{const n=game.herds[l.id],w=wayTo(game,l),v=livesIn(game,l);return`<button class="land at-${l.id}" data-land="${l.id}" id="land-${l.id}" aria-pressed="${sel===l.id}"><b>${l.name}</b><span>${n?(v?`Herd ${n}`:`Herd ${n}, dying`):w&&v?'Can go there':w?"Can't live there":'No way there'}</span></button>`}).join('');
+ $('news').innerHTML=sel==='mind'?mindCard():sel?landCard(landsOf(game).find(l=>l.id===sel)):news();
+ $('mind').textContent=game.mind?'Mind awake':`Spark ${MIND.filter(([k])=>able(game,k)).length}/4`;$('mind').setAttribute('aria-pressed',sel==='mind');
+ $('skip').disabled=deadOut(game)}
+function show(){
+ showMap();const keep=dangerOf(game).keep,gold=phase(game)!=='calm'&&!able(game,keep)?helpers(game,[keep]):[];
+ const color=COLOR[tree.id],shown=pick?grow(game,part,pick):game,open=options(game,part),steps=game.parts[part],price=cost(game,part);
+ document.documentElement.style.setProperty('--c',color);document.documentElement.style.setProperty('--flesh',SKIN[game.world]);
+ $('planet').textContent=WORLDS[game.world].name+' · '+STARTS[game.start].body;$('purse').textContent=`${game.years.toLocaleString('en')} years · ${game.ep} EP`;
+ $('tabs').innerHTML=TREES.map(t=>`<button data-tree="${t.id}" id="tab-${t.id}" aria-pressed="${t===tree}" class="${gold.some(([p])=>p in t.parts)?'help':''}" style="--c:${COLOR[t.id]}">${t.name}</button>`).join('');
+ const spots=SPOT[tree.id],pct=v=>parseFloat(v)/100,V=[-34,-48,188,168];
+ $('stage').innerHTML=`<svg viewBox="${V.join(' ')}" role="img" aria-label="Your animal"><g filter="url(#w)">${animal(look(shown),pick,color)}</g>${spots.map(([p,x,y])=>{const[a,b]=target(shown,p),tx=V[0]+V[2]*(pct(x)<.3?.16:pct(x)>.7?.84:.5),ty=V[1]+V[3]*(pct(y)<.5?.11:.89);return`<path d="M${tx} ${ty} L${a.toFixed(1)} ${b.toFixed(1)}" stroke="${p===part?'var(--mark)':'#7c88a5'}" stroke-width="${p===part?1.6:.9}" stroke-dasharray="3 3" fill="none"/><circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${p===part?2.2:1.3}" fill="${p===part?'var(--mark)':'#7c88a5'}"/>`}).join('')}</svg>`
+  +spots.map(([p,x,y])=>{const n=options(game,p).length;return`<button class="tag${gold.some(g=>g[0]===p)?' help':''}" data-part="${p}" id="tag-${p}" aria-pressed="${p===part}" aria-label="${partName[p]}, ${n} choices" style="${pct(x)<.3?'left:6px':pct(x)>.7?'right:6px':'left:50%;translate:-50% 0'};${pct(y)<.5?'top:6px':'bottom:6px'}">${partName[p]} <b>${n}</b></button>`}).join('');
+ const t=T[pick],o=pick&&open.find(o=>o.t.name===pick),leads=pick?opened(game,part,pick):[],change=pick?effects(game,part,pick):[];
+ $('try').innerHTML=t?`<div><h2>${t.name}</h2><p>${t.does}.</p>${change.map(([x,ok])=>`<p class="${ok?'good':'bad'}">${x}</p>`).join('')}<p class="dim">+ ${t.up} &nbsp; − ${t.down}</p><p class="dim">${why(game,part,o)}.${replaced(game,part,pick)?` Takes the place of ${replaced(game,part,pick)}.`:''}</p>${leads.length?`<ul class="ways">${TREES.map(q=>[q,leads.filter(n=>T[n].on[0]in q.parts)]).filter(([,l])=>l.length).map(([q,l])=>`<li style="--c:${COLOR[q.id]}"><b>Opens in ${q.name}</b> ${l.slice(0,4).join(', ')}${l.length>4?` and ${l.length-4} more`:''}</li>`).join('')}</ul>`:'<p class="dim">Opens nothing new.</p>'}</div><button id="grow" class="main" ${game.ep<price||deadOut(game)?'disabled':''}>${game.ep<price?`Needs ${price} EP. Skip some years.`:`Grow it for ${price} EP`}</button>`
+  :`<div><h2>${partName[part]}${steps.length?`: ${isOne(part)?now(game,part):steps.filter(n=>held(game).has(n)).join(', ')}`:''}</h2><p>${!fits(game,part)?`${now(game,part)} no longer suits its food (${now(game,'food')}), so this part can start again. `:''}${open.length?(look(game).blob&&isLimb(part)?'Fins and legs grow at both ends at first. Later each pair goes its own way.':'Tap a choice below to try it on.'):done(game,part)?'This part is fully grown.':part==='gut'&&!now(game,'food')?'First choose what it eats. The gut grows from the food.':part==='energy'&&!now(game,'gut')?'First it needs a food and a gut. They decide what it can run on.':'Nothing grows here now. Another part may open it.'}</p></div>`;
+ $('cards').innerHTML=open.map(({t,from})=>{const fx=effects(game,part,t.name),[top]=fx;return`<button class="card${gold.some(g=>g[1]===t.name)?' help':''}" data-pick="${t.name}" id="card-${t.name.replace(/ /g,'-')}" aria-pressed="${t.name===pick}">${picture(grow(game,part,t.name),crop(grow(game,part,t.name),part),t.name,color)}<b>${t.name}</b><span class="${top?top[1]?'good':'bad':''}">${top?top[0]:t.does}</span><em>${why(game,part,{t,from})}</em></button>`}).join('');
+ $('undo').disabled=!past.length;
+ $('story').innerHTML=Object.keys(game.parts).filter(p=>game.parts[p].length).map(p=>`<li style="--c:${COLOR[treeOf(p).id]}"><b>${partName[p]}</b> ${(isOne(p)?game.parts[p].join(' → '):game.parts[p].filter(n=>held(game).has(n)).join(', '))}</li>`).join('')||'<li>Still a drop. Pick its first trait.</li>';
+ $('starts').innerHTML=Object.entries(STARTS).map(([k,d])=>{const egg=fresh(game.world,k),grown=grow(egg,'front',{round:'Strong Legs',long:'Stubby Legs',star:'Sucker Arms',bell:'Sucker Arms'}[k]);return`<button data-start="${k}" id="start-${k}" aria-pressed="${k===game.start}"><span class="pair">${picture(egg,'-14 0 124 104')}<i aria-hidden="true">→</i>${picture(grown,'-30 -4 160 112')}</span><b>${d.name}</b>${d.note}</button>`}).join('');
+ $('worlds').innerHTML=Object.entries(WORLDS).map(([k,w])=>`<button data-world="${k}" id="world-${k}" aria-pressed="${k===game.world}"><b>${w.name}</b>${w.note}</button>`).join('')}
+function act(next){past.push(game);game=next;pick=null;show()}
+// A new land shows its card at once, so the herd can go there.
+function growNow(){const fx=effects(game,part,pick),land=landsOf(game).find(l=>fx.some(([t])=>t===`Opens the ${l.name}`));sel=land&&phase(game)==='calm'?land.id:null;act({...grow(game,part,pick),news:fx.map(([t,ok])=>[t+'.',ok])})}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,id=b.id;
+ if(d.tree){tree=TREES.find(t=>t.id===d.tree);part=Object.keys(tree.parts)[0];pick=null;show()}
+ else if(d.part){part=d.part;pick=null;show()}
+ else if(d.pick){pick=pick===d.pick?null:d.pick;show()}
+ else if(d.go){part=d.go;tree=treeOf(part);pick=d.name;show();$('tabs').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});$('tag-'+part).focus({preventScroll:true});return}
+ else if(d.land){sel=sel===d.land?null:d.land;show()}
+ else if(id==='mind'){sel=sel==='mind'?null:'mind';show()}
+ else if(id==='send')act(send(game,landsOf(game).find(l=>l.id===sel)));
+ else if(id==='wake')act({...game,ep:game.ep-MINDCOST,mind:true});
+ else if(id==='grow')growNow();
+ else if(id==='skip'){past.push(game);game=skipLands(game);sel=null;show()}
+ else if(id==='undo'){game=past.pop();pick=null;sel=null;show()}
+ else if(d.world){sel=null;act(settle(fresh(d.world,game.start)))}
+ else if(d.start){tree=TREES[0];part='front';sel=null;act(settle(fresh(game.world,d.start)))}
+ const again=document.getElementById(id);if(again)again.focus({preventScroll:true});else $('stage').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+game=example();show();
+</script>
