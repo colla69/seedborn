@@ -18,6 +18,10 @@ const SIZE := Vector2i(720, 720)
 ## Texels in one row of the data image, each of four numbers: one row per primitive.
 const TEXELS := 5
 const ROW_FLOATS := TEXELS * 4
+## The most primitives a creature may have. The shader runs through every row at each step
+## of each ray, so the time to draw grows with the count; a phone must still draw a creature
+## that holds the heaviest trait of each of the 14 parts, about 310 rows on 28 Dec 2026.
+const MAX_PRIMITIVES := 400
 const FEATURES := 16
 ## The sketch turns its colours into linear light with this power, not the sRGB curve.
 const GAMMA := 2.2
