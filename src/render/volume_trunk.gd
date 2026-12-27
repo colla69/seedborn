@@ -10,8 +10,8 @@ const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 
 ## The rim of little lights around a bell.
 const BELL_LIGHTS := 9
-## How much thicker a walker's Store Tail is than its Fat Tail.
-const STORE_TAIL_GROW := 1.5
+## How much thicker a walker's tail is under Double Belt than under Fat Belt.
+const DOUBLE_BELT_GROW := 1.5
 
 
 static func add_trunk(s: VolumeSculpt) -> void:
@@ -86,7 +86,7 @@ static func add_head(s: VolumeSculpt) -> void:
 		s.ball(s.on_head(0.475, -0.045, 0.055), 0.018, VolumeSculpt.INK, 0.004, VolumeSculpt.HORNY)
 
 
-## The tail, which a fat tail of the famine answer replaces, and none under a sting.
+## The tail, which Fat Belt and Double Belt make fat, and none under a sting.
 static func add_tail(s: VolumeSculpt) -> void:
 	var fat := s.answer("famine", "body")
 	if s.is_coil:
@@ -186,7 +186,7 @@ static func _add_walker_tail(s: VolumeSculpt, fat: int) -> void:
 			6
 		)
 		return
-	var grow := STORE_TAIL_GROW if fat > 1 else 1.0
+	var grow := DOUBLE_BELT_GROW if fat > 1 else 1.0
 	s.cap(
 		Vector3(-0.6, s.y(0.76), 0),
 		Vector3(-0.82, s.y(0.8), 0),

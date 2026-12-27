@@ -93,11 +93,11 @@ func test_right_now_reads_an_answer_that_fades() -> void:
 	var biome := _biome(game, _held(game))
 	_take_cold_answer(game, biome)
 	game.three.last_stretch = {
-		"fading": [{"biome": biome, "danger": "cold", "trait": "woolly_coat"}]
+		"fading": [{"biome": biome, "danger": "cold", "trait": "winter_down"}]
 	}
 	var now: Dictionary = Happening.page(game)["now"]
-	assert_eq(now["text"], TurnHint.FADING_TEXT % ["Woolly Coat", _land_name(biome)])
-	assert_eq(now["target"], {"trait": "woolly_coat", "biome": biome})
+	assert_eq(now["text"], TurnHint.FADING_TEXT % ["Winter Down", _land_name(biome)])
+	assert_eq(now["target"], {"trait": "winter_down", "biome": biome})
 	assert_true(_has_number(now["why"], GroupAnswers.FADE_AFTER), now["why"])
 
 
@@ -143,7 +143,7 @@ func test_a_danger_reads_no_answer_then_the_answer_and_reading_counts_no_hunters
 	assert_eq(_land_of(game, biome)["dangers"], ["Danger: cold. No answer yet."])
 	_take_cold_answer(game, biome)
 	game.three._present = {biome: ["cold"]}
-	assert_eq(_land_of(game, biome)["dangers"], ["Danger: cold. Answered by Woolly Coat."])
+	assert_eq(_land_of(game, biome)["dangers"], ["Danger: cold. Answered by Winter Down."])
 	Happening.page(game)
 	assert_eq(game.three._eaten_streak, streak, "the page counts up no streak")
 
