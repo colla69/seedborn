@@ -11,7 +11,7 @@ const NONE := {}
 func test_a_danger_that_comes_opens_level_1_on_every_tree() -> void:
 	var groups := _group_at(ICE)
 	var happened := _cold_comes(groups, ROOMY)
-	assert_eq(_traits(happened["sprouted"]), ["woolly_coat", "heat_pits", "hot_blood"])
+	assert_eq(_traits(happened["sprouted"]), ["winter_down", "heat_pits", "quick_warmth"])
 	assert_eq(groups.offers(ICE).size(), 3)
 	for offer: Dictionary in groups.offers(ICE):
 		assert_eq(offer["level"], 1)
@@ -25,7 +25,7 @@ func test_level_2_opens_only_when_the_danger_comes_again() -> void:
 	assert_eq(lasting["sprouted"], [], "a lasting danger opens nothing new")
 	_calm(groups, ROOMY)
 	var again := _cold_comes(groups, ROOMY)
-	assert_true(_traits(again["sprouted"]).has("ever_fur"))
+	assert_true(_traits(again["sprouted"]).has("deep_down"))
 	assert_true(_traits(again["sprouted"]).has("heat_pits"))
 
 
@@ -35,14 +35,14 @@ func test_offers_wither_at_the_end_of_the_first_stretch_without_the_danger() -> 
 	groups.end_stretch({ICE: ["cold"]}, NONE, ROOMY, NONE)
 	assert_eq(groups.offers(ICE).size(), 3, "offers stay while the danger stays")
 	var calm := _calm(groups, ROOMY)
-	assert_eq(_traits(calm["withered"]), ["woolly_coat", "heat_pits", "hot_blood"])
+	assert_eq(_traits(calm["withered"]), ["winter_down", "heat_pits", "quick_warmth"])
 	assert_eq(groups.offers(ICE), [])
 
 
 func test_entries_name_the_biome_danger_and_trait() -> void:
 	var groups := _group_at(ICE)
 	var happened := _cold_comes(groups, ROOMY)
-	assert_eq(happened["sprouted"][0], {"biome": ICE, "danger": "cold", "trait": "woolly_coat"})
+	assert_eq(happened["sprouted"][0], {"biome": ICE, "danger": "cold", "trait": "winter_down"})
 
 
 func test_a_side_branch_takes_the_lowest_free_step() -> void:
@@ -134,8 +134,8 @@ func test_an_answer_warns_after_two_calm_stretches_and_fades_at_the_third() -> v
 	_cold_comes(groups, ROOMY)
 	groups.take(ICE, "cold", "body")
 	assert_eq(_calm(groups, ROOMY)["fading"], [])
-	assert_eq(_traits(_calm(groups, ROOMY)["fading"]), ["woolly_coat"])
-	assert_eq(_traits(_calm(groups, ROOMY)["faded"]), ["woolly_coat"])
+	assert_eq(_traits(_calm(groups, ROOMY)["fading"]), ["winter_down"])
+	assert_eq(_traits(_calm(groups, ROOMY)["faded"]), ["winter_down"])
 	assert_eq(groups.held_level(ICE, "cold", "body"), 0)
 
 
@@ -155,7 +155,7 @@ func test_an_answer_stays_while_it_alone_lets_the_group_live_there() -> void:
 	assert_eq(groups.harm_percent(ICE, "cold"), 80, "the last warm answer never fades")
 	var trees_warm := {ICE: ["warm"]}
 	var warned := groups.end_stretch(NONE, NONE, ROOMY, needs_warmth, trees_warm)
-	assert_eq(_traits(warned["fading"]), ["hot_blood"], "a kept answer is announced first")
+	assert_eq(_traits(warned["fading"]), ["quick_warmth"], "a kept answer is announced first")
 	assert_eq(groups.harm_percent(ICE, "cold"), 80)
 	groups.end_stretch(NONE, NONE, ROOMY, needs_warmth, trees_warm)
 	assert_eq(groups.harm_percent(ICE, "cold"), 100, "it fades once the trees keep it warm")
@@ -168,7 +168,7 @@ func test_a_gift_does_not_hold_off_the_fading_of_other_answers() -> void:
 	_calm(groups, ROOMY)
 	_calm(groups, ROOMY)
 	groups.give(ICE, "heat_pits")
-	assert_eq(_traits(_calm(groups, ROOMY)["faded"]), ["woolly_coat"])
+	assert_eq(_traits(_calm(groups, ROOMY)["faded"]), ["winter_down"])
 	assert_eq(groups.held_level(ICE, "cold", "senses"), 1, "the gift has its own three stretches")
 	assert_eq(groups.stretches_away(ICE, "cold"), 3)
 
@@ -208,12 +208,12 @@ func test_a_mutation_gives_a_level_1_answer_that_has_a_place() -> void:
 	var body_only := {"body": 1, "senses": 0, "metabolism": 0}
 	groups.set_places(body_only)
 	var free := groups.free_answers(ICE)
-	assert_true(free.has("woolly_coat"))
+	assert_true(free.has("winter_down"))
 	assert_true(not free.has("heat_pits"), "the senses tree has no step")
-	assert_true(not free.has("ever_fur"), "only level 1")
-	groups.give(ICE, "woolly_coat")
+	assert_true(not free.has("deep_down"), "only level 1")
+	groups.give(ICE, "winter_down")
 	assert_eq(groups.held_level(ICE, "cold", "body"), 1)
-	assert_eq(groups.free_answers(ICE).has("woolly_coat"), false)
+	assert_eq(groups.free_answers(ICE).has("winter_down"), false)
 	assert_eq(groups.free_answers(ICE).has("hard_shell"), false, "the one body step is used")
 	assert_eq(groups.shed(ICE, "cold", "body"), 0)
 
@@ -226,7 +226,7 @@ func test_a_step_with_a_side_branch_cannot_be_shed_while_no_other_is_free() -> v
 	groups.take(ICE, "heat", "body")
 	groups.take(ICE, "cold", "body")
 	assert_eq(
-		groups.can_shed_step("body", two_steps), {"ok": false, "reason": "Shed Woolly Coat first"}
+		groups.can_shed_step("body", two_steps), {"ok": false, "reason": "Shed Winter Down first"}
 	)
 	groups.shed(ICE, "heat", "body")
 	assert_eq(groups.can_shed_step("body", two_steps)["ok"], true)
@@ -238,13 +238,13 @@ func test_a_long_run_from_one_danger_to_calm() -> void:
 	var groups := _group_at(ICE)
 	_cold_comes(groups, ROOMY)
 	groups.take(ICE, "cold", "body")
-	assert_eq(_traits(_calm(groups, ROOMY)["withered"]), ["heat_pits", "hot_blood"])
+	assert_eq(_traits(_calm(groups, ROOMY)["withered"]), ["heat_pits", "quick_warmth"])
 	var again := _cold_comes(groups, ROOMY)
-	assert_eq(_traits(again["sprouted"]), ["ever_fur", "heat_pits", "hot_blood"])
+	assert_eq(_traits(again["sprouted"]), ["deep_down", "heat_pits", "quick_warmth"])
 	assert_eq(groups.take(ICE, "cold", "body"), 25)
 	_calm(groups, ROOMY)
-	assert_eq(_traits(_calm(groups, ROOMY)["fading"]), ["ever_fur"])
-	assert_eq(_traits(_calm(groups, ROOMY)["faded"]), ["ever_fur"])
+	assert_eq(_traits(_calm(groups, ROOMY)["fading"]), ["deep_down"])
+	assert_eq(_traits(_calm(groups, ROOMY)["faded"]), ["deep_down"])
 	assert_eq(groups.held_level(ICE, "cold", "body"), 0)
 	assert_eq(groups.harm_percent(ICE, "cold"), 100)
 

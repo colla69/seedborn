@@ -27,8 +27,8 @@ func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() 
 	assert_eq(_step("fire_breath")["name"], "Ember 5: Fire Breath", "cold and heat too")
 	var knuckle := _step("knuckle_walk")
 	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
-	var second := _step("ever_fur")
-	assert_eq(second["traits"], ["strong_legs", "woolly_coat", "ever_fur"], "level 2 with 1")
+	var second := _step("deep_down")
+	assert_eq(second["traits"], ["strong_legs", "winter_down", "deep_down"], "level 2 with 1")
 
 
 func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
