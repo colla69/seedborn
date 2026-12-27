@@ -862,7 +862,7 @@ visibly grows one thing out of another.
 This replaces, from the design of 23 and 24 Dec 2026 (copy in `research/evolution-sketch.html`):
 the three dealt paths of five steps in each tree, one choice per step, crossing to a neighbour
 path, the deal of 36 paths by planet and seed, the Hands rule, and shedding a trait of a tree.
-All traits of those paths stay in the game, under the new rules. Until the new trees are
+All traits of those paths stay in the game, under the new rules; Gliding Fins became Gliding Folds. Until the new trees are
 switched on for every new game, the game still plays on the old ones.
 
 ### How a tree grows
@@ -1105,8 +1105,9 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
     are drawn as parts.
 - **A step changes the form, not only the size.** A higher step makes a part more elaborate
   or adds a new one. A part gets bigger only when the trait is about size.
-- **One metabolism leads.** The energy shows in full, or the gut or the food while there is no
-  energy, and the others only as a small hint, such as a faint glow, so that they do not pile up.
+- **Each part of the Metabolism has its own place** (27 Dec 2026): the food shows on the mouth
+  and the face, the gut on the belly, and the energy as glow, veins and colour over the whole
+  body. So one of each shows in full and they do not pile up.
 - **New drawings** (decided 23 Dec 2026, after the owner called the old ones "ungodly
   awful"). The creature becomes one soft body: its parts blend into each other and are lit
   together, instead of flat shapes laid on top of each other. The approved drawings are in
