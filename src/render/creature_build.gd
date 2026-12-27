@@ -165,7 +165,7 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			if found["path"] == HANDS_PATH:
 				# Steps count from 1, and Strong Legs, the first, still walks on all fours.
 				s.rise = maxi(s.rise, step - 1)
-		if found["tree"] == METABOLISM and not (of_parts and PartTraits.parts_of(id).has(FOOD)):
+		if found["tree"] == METABOLISM and not (of_parts and _parts_of_trait(id).has(FOOD)):
 			metabolism.append(id)
 			if step > top_step:
 				top_step = step
@@ -190,10 +190,15 @@ static func _is_only_a_part_trait(id: String) -> bool:
 	return ThreeTrees.trait_by_id(id).is_empty() and not PartTraits.trait_by_id(id).is_empty()
 
 
+## The parts of the animal the trait of data/part_traits.json grows on, or empty.
+static func _parts_of_trait(id: String) -> Array:
+	return PartTraits.trait_by_id(id).get("parts", [])
+
+
 ## Of the eye traits that replace each other, only the one grown last shows.
 static func _keep_one_eye(s: VolumeSculpt, traits: Array) -> void:
 	for group: Array in PartTraits.swaps():
-		if not PartTraits.parts_of(group[0]).has(EYES):
+		if not _parts_of_trait(group[0]).has(EYES):
 			continue
 		var last := ""
 		for id: String in traits:

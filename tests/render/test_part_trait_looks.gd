@@ -30,6 +30,10 @@ const DRAWN_PART_TRAITS: Array[String] = [
 ]
 
 
+func _parts(id: String) -> Array:
+	return PartTraits.trait_by_id(id).get("parts", [])
+
+
 func test_every_part_trait_changes_every_plan_inside_the_picture() -> void:
 	var unchanged: Array[String] = []
 	var broken: Array[String] = []
@@ -58,7 +62,7 @@ func test_no_two_part_traits_of_one_part_look_alike() -> void:
 			for j: int in range(i + 1, DRAWN_PART_TRAITS.size()):
 				var a := DRAWN_PART_TRAITS[i]
 				var b := DRAWN_PART_TRAITS[j]
-				if PartTraits.parts_of(a) != PartTraits.parts_of(b):
+				if _parts(a) != _parts(b):
 					continue
 				var first := Build._build(plan, ["strong_legs", a])
 				if not Build._differs(first, Build._build(plan, ["strong_legs", b])):
@@ -116,7 +120,7 @@ func test_a_trait_on_every_part_fits_the_shader() -> void:
 		var most := {}
 		for id: String in Build._all_ids() + DRAWN_PART_TRAITS:
 			var added: int = Build._build(plan, ["strong_legs", id])["primitives"].size() - base
-			for part: String in PartTraits.parts_of(id):
+			for part: String in _parts(id):
 				if added > most.get(part, -1):
 					most[part] = added
 					heaviest[part] = id
