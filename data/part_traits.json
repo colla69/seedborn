@@ -1,0 +1,421 @@
+{
+	"parts": [
+		{
+			"tree": "body",
+			"parts": [
+				{
+					"id": "front",
+					"name": "Front limbs"
+				},
+				{
+					"id": "back",
+					"name": "Back limbs"
+				},
+				{
+					"id": "skin",
+					"name": "Hide"
+				},
+				{
+					"id": "head",
+					"name": "Head"
+				},
+				{
+					"id": "tail",
+					"name": "Tail"
+				},
+				{
+					"id": "breath",
+					"name": "Breath"
+				}
+			]
+		},
+		{
+			"tree": "senses",
+			"parts": [
+				{
+					"id": "eyes",
+					"name": "Eyes"
+				},
+				{
+					"id": "ears",
+					"name": "Ears"
+				},
+				{
+					"id": "nose",
+					"name": "Nose"
+				},
+				{
+					"id": "feelers",
+					"name": "Feelers"
+				},
+				{
+					"id": "voice",
+					"name": "Voice, glow"
+				}
+			]
+		},
+		{
+			"tree": "metabolism",
+			"parts": [
+				{
+					"id": "food",
+					"name": "Food"
+				},
+				{
+					"id": "gut",
+					"name": "Gut"
+				},
+				{
+					"id": "energy",
+					"name": "Energy"
+				}
+			]
+		}
+	],
+	"one_at_a_time": [
+		"front",
+		"back",
+		"food",
+		"gut",
+		"energy"
+	],
+	"swaps": [
+		[
+			"night_eyes",
+			"hawk_sight",
+			"shaded_eyes",
+			"star_sight",
+			"prism_eyes",
+			"mirror_eyes",
+			"light_weaver"
+		],
+		[
+			"big_ears",
+			"turning_ears",
+			"fan_ears"
+		],
+		[
+			"wide_nostrils",
+			"long_trunk",
+			"star_nose"
+		],
+		[
+			"long_whiskers",
+			"feather_feelers",
+			"long_feelers"
+		]
+	],
+	"no_bridge_from": [
+		"four_wings",
+		"sky_wings",
+		"tool_hands"
+	],
+	"plans": {
+		"walker": {
+			"first": [
+				"strong_legs",
+				"thin_legs",
+				"thick_legs",
+				"gliding_folds"
+			],
+			"more": [
+				"ram_head",
+				"great_horns",
+				"turning_ears",
+				"fan_ears",
+				"long_trunk",
+				"store_tail",
+				"giant_body"
+			]
+		},
+		"coil": {
+			"first": [
+				"digging_claws",
+				"eight_legs",
+				"skate_fins",
+				"pincers"
+			],
+			"more": [
+				"sting_tail",
+				"rolling_shell",
+				"long_feelers",
+				"spark_sense",
+				"drill_nose",
+				"neck_frill",
+				"snare_net"
+			]
+		},
+		"star": {
+			"first": [
+				"sucker_arms",
+				"climbing_hooks",
+				"pincers",
+				"eight_legs",
+				"wide_paddles"
+			],
+			"more": [
+				"eight_eyes",
+				"spiked_shell",
+				"rolling_shell",
+				"spark_sense",
+				"shell_cracker"
+			]
+		},
+		"bell": {
+			"first": [
+				"sucker_arms",
+				"gliding_folds",
+				"thin_legs",
+				"eight_legs",
+				"skate_fins"
+			],
+			"more": [
+				"air_sacs",
+				"lure_lamp",
+				"sound_map",
+				"throat_pouch"
+			]
+		}
+	},
+	"traits": [
+		{"id":"fins","name":"Fins","tree":"body","parts":["front","back"],"from":["*","stubby_legs","belly_slide","wide_paddles","flow_line"],"does":"Swims to new shores","up":"speed","also":"fertility","down":"strength","abilities":["swim"],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane"]}}}},
+		{"id":"stubby_legs","name":"Stubby Legs","tree":"body","parts":["front","back"],"from":["*","fins","belly_slide","wide_paddles","sucker_arms"],"does":"Crawls out of the water","up":"hardiness","also":"","down":"speed","abilities":["walk"]},
+		{"id":"belly_slide","name":"Belly Slide","tree":"body","parts":["front","back"],"from":["*","fins"],"does":"Slides over ice and mud","up":"speed","also":"toughness","down":"cunning","abilities":["walk"]},
+		{"id":"wide_paddles","name":"Wide Paddles","tree":"body","parts":["front","back"],"from":["fins","belly_slide","stubby_legs","sieve_mouth"],"does":"Pushes through water and snow","up":"strength","also":"","down":"stealth","abilities":["swim"],"needs":{"planet":{"any_of":[{"liquid":{"in":["water","ammonia","methane"]}},{"temperature":{"max":1}}]}}},
+		{"id":"strong_legs","name":"Strong Legs","tree":"body","parts":["front","back"],"from":["stubby_legs","thick_legs","thin_legs","digging_claws"],"does":"Walks far","up":"speed","also":"strength","down":"hardiness","abilities":["walk"]},
+		{"id":"thick_legs","name":"Thick Legs","tree":"body","parts":["front","back"],"from":["stubby_legs","strong_legs","two_stomachs"],"does":"Carries weight under a strong pull","up":"toughness","also":"","down":"speed","abilities":["walk"],"needs":{"planet":{"gravity":{"min":3}}}},
+		{"id":"thin_legs","name":"Thin Legs","tree":"body","parts":["front","back"],"from":["stubby_legs","strong_legs"],"does":"Hardly touches the ground","up":"speed","also":"stealth","down":"strength","abilities":["walk"],"needs":{"planet":{"gravity":{"max":3}}}},
+		{"id":"digging_claws","name":"Digging Claws","tree":"body","parts":["front","back"],"from":["stubby_legs","strong_legs","thick_legs","wide_paddles","star_nose","rock_licker"],"does":"Digs for food and shelter","up":"strength","also":"hardiness","down":"speed","abilities":["walk","dig"]},
+		{"id":"jumping_legs","name":"Jumping Legs","tree":"body","parts":["back"],"from":["strong_legs","thin_legs","long_chase"],"does":"Leaps over danger","up":"speed","also":"","down":"strength","abilities":["walk"]},
+		{"id":"eight_legs","name":"Eight Legs","tree":"body","parts":["back"],"from":["stubby_legs","thin_legs","digging_claws","eight_eyes"],"does":"Walks over anything","up":"stealth","also":"speed","down":"strength","abilities":["walk","climb"]},
+		{"id":"stilt_legs","name":"Stilt Legs","tree":"body","parts":["back"],"from":["thin_legs","jumping_legs","eyestalks"],"does":"Wades and sees over tall grass","up":"senses","also":"speed","down":"stealth","abilities":["walk"],"needs":{"planet":{"gravity":{"max":3}}}},
+		{"id":"skate_fins","name":"Skate Fins","tree":"body","parts":["back"],"from":["fins","wide_paddles"],"does":"Glides on top of the water","up":"speed","also":"strength","down":"hardiness","abilities":["swim"],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane"]}}}},
+		{"id":"root_feet","name":"Root Feet","tree":"body","parts":["back"],"from":["stubby_legs","thick_legs","strong_legs","sun_skin","leaf_skin"],"does":"Drinks from the ground","up":"hardiness","also":"","down":"speed","abilities":["walk","frugal"],"needs":{"any_of":[{"eats":["light"]},{"planet":{"gravity":{"min":3}}}]}},
+		{"id":"upright_walk","name":"Upright Walk","tree":"body","parts":["back"],"from":["strong_legs","jumping_legs","thick_legs"],"does":"Stands up and frees its hands","up":"cunning","also":"speed","down":"stealth","abilities":["walk"],"needs":{"front":["knuckle_walk","tool_hands","climbing_hooks","sucker_arms","pincers"]}},
+		{"id":"sucker_arms","name":"Sucker Arms","tree":"body","parts":["front"],"from":["fins","wide_paddles","belly_slide","stubby_legs","long_feelers"],"does":"Holds on and never lets go","up":"strength","also":"stealth","down":"speed","abilities":["climb","hold"]},
+		{"id":"pincers","name":"Pincers","tree":"body","parts":["front"],"from":["fins","sucker_arms","stubby_legs","digging_claws","shell_cracker"],"does":"Cracks shells","up":"strength","also":"toughness","down":"speed","abilities":["hold"]},
+		{"id":"climbing_hooks","name":"Climbing Hooks","tree":"body","parts":["front"],"from":["digging_claws","stubby_legs","strong_legs","gliding_folds","thin_legs","night_eyes"],"does":"Climbs cliffs and giants","up":"stealth","also":"","down":"speed","abilities":["climb","hold"]},
+		{"id":"knuckle_walk","name":"Knuckle Walk","tree":"body","parts":["front"],"from":["strong_legs","digging_claws","thick_legs"],"does":"Leans on its fists","up":"strength","also":"toughness","down":"speed","abilities":["walk"],"needs":{"back":["stubby_legs","strong_legs","thick_legs","thin_legs","stilt_legs","digging_claws","jumping_legs","upright_walk","root_feet"]}},
+		{"id":"tool_hands","name":"Tool Hands","tree":"body","parts":["front"],"from":["knuckle_walk","sucker_arms","climbing_hooks","pincers","mind_touch"],"does":"Makes tools. Can wake the mind","up":"cunning","also":"strength","down":"toughness","abilities":["climb","hold"]},
+		{"id":"gliding_folds","name":"Gliding Folds","tree":"body","parts":["front"],"from":["fins","wide_paddles","stubby_legs","thin_legs","strong_legs","gas_float","feather_feelers"],"does":"Sails from trees and waves","up":"speed","also":"","down":"toughness","abilities":["glide"],"needs":{"planet":{"atmosphere":{"min":2},"gravity":{"max":3}}}},
+		{"id":"four_wings","name":"Four Wings","tree":"body","parts":["front"],"from":["gliding_folds"],"does":"Hovers and turns fast","up":"speed","also":"stealth","down":"toughness","abilities":["fly_few"],"needs":{"planet":{"atmosphere":{"min":2},"gravity":{"max":3}}}},
+		{"id":"sky_wings","name":"Sky Wings","tree":"body","parts":["front"],"from":["gliding_folds","four_wings"],"does":"Crosses any land or sea","up":"speed","also":"strength","down":"hardiness","abilities":["fly_far"],"needs":{"planet":{"atmosphere":{"min":2},"gravity":{"max":3}}}},
+		{"id":"thick_plates","name":"Thick Plates","tree":"body","parts":["skin"],"from":["*"],"does":"Slows down every bite","up":"toughness","also":"hardiness","down":"senses","abilities":[]},
+		{"id":"quills","name":"Quills","tree":"body","parts":["skin"],"from":["*"],"does":"Nobody bites twice","up":"toughness","also":"stealth","down":"fertility","abilities":[]},
+		{"id":"woolly_coat","name":"Woolly Coat","tree":"body","parts":["skin"],"from":["*"],"does":"Keeps the warmth in","up":"hardiness","also":"","down":"speed","abilities":["warm"],"needs":{"planet":{"temperature":{"max":2}}}},
+		{"id":"ever_fur","name":"Ever Fur","tree":"body","parts":["skin"],"from":["woolly_coat","hot_blood","winter_sleep"],"does":"Sleeps in the snow","up":"hardiness","also":"","down":"speed","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}}},
+		{"id":"mirror_hide","name":"Mirror Hide","tree":"body","parts":["skin"],"from":["*","thick_plates"],"does":"Throws the heat back","up":"hardiness","also":"","down":"stealth","abilities":["heatproof"],"needs":{"planet":{"any_of":[{"temperature":{"min":3}},{"light":{"min":3}}]}}},
+		{"id":"rolling_shell","name":"Rolling Shell","tree":"body","parts":["skin"],"from":["thick_plates","metal_body"],"does":"Closes up when hunted","up":"speed","also":"toughness","down":"cunning","abilities":[]},
+		{"id":"spiked_shell","name":"Spiked Shell","tree":"body","parts":["skin"],"from":["rolling_shell","metal_body"],"does":"Hurts whoever steps on it","up":"toughness","also":"","down":"speed","abilities":[]},
+		{"id":"giant_body","name":"Giant Body","tree":"body","parts":["skin"],"from":["thick_legs","thick_plates","strong_legs","ever_fur","two_stomachs","furnace_gut"],"does":"Too big to be prey","up":"toughness","also":"strength","down":"stealth","abilities":[]},
+		{"id":"long_neck","name":"Long Neck","tree":"body","parts":["head"],"from":["*"],"does":"Reaches what others cannot","up":"cunning","also":"","down":"toughness","abilities":[]},
+		{"id":"ram_head","name":"Ram Head","tree":"body","parts":["head"],"from":["*"],"does":"Wins every push","up":"strength","also":"toughness","down":"senses","abilities":[]},
+		{"id":"great_horns","name":"Great Horns","tree":"body","parts":["head"],"from":["ram_head","long_neck","grazing_mouth"],"does":"Pushes rivals away","up":"strength","also":"toughness","down":"speed","abilities":[]},
+		{"id":"drill_nose","name":"Drill Nose","tree":"body","parts":["head"],"from":["digging_claws","ram_head","star_nose","rock_licker"],"does":"Bores through rock","up":"strength","also":"senses","down":"fertility","abilities":["dig"]},
+		{"id":"neck_frill","name":"Neck Frill","tree":"body","parts":["head"],"from":["long_neck","ram_head","fins","deep_call","basking_blood"],"does":"Looks twice as big","up":"cunning","also":"","down":"stealth","abilities":["heatproof"]},
+		{"id":"fat_tail","name":"Fat Tail","tree":"body","parts":["tail"],"from":["*"],"does":"Carries food for bad years","up":"hardiness","also":"","down":"speed","abilities":["warm","frugal"]},
+		{"id":"twin_tails","name":"Twin Tails","tree":"body","parts":["tail"],"from":["*","fins","skate_fins"],"does":"Steers and dazzles","up":"speed","also":"","down":"strength","abilities":[]},
+		{"id":"sting_tail","name":"Sting Tail","tree":"body","parts":["tail"],"from":["quills","pincers","eight_legs","twin_tails","poison_gut","poison_blood"],"does":"Strikes over its back","up":"strength","also":"cunning","down":"fertility","abilities":[]},
+		{"id":"store_tail","name":"Store Tail","tree":"body","parts":["tail"],"from":["fat_tail","twin_humps","feast_belly"],"does":"Feeds the whole herd","up":"fertility","also":"","down":"speed","abilities":["warm","frugal"]},
+		{"id":"snare_net","name":"Snare Net","tree":"body","parts":["tail"],"from":["eight_legs","twin_tails","eight_eyes"],"does":"Lets the food come to it","up":"cunning","also":"strength","down":"speed","abilities":[]},
+		{"id":"big_eyes","name":"Big Eyes","tree":"senses","parts":["eyes"],"from":["*","climbing_hooks","gliding_folds","four_wings","sky_wings","warm_spots","shaded_eyes","night_eyes"],"does":"Finds food sooner","up":"senses","also":"cunning","down":"toughness","abilities":[]},
+		{"id":"warm_spots","name":"Warm Spots","tree":"senses","parts":["eyes"],"from":["*","belly_slide","blood_drinker","big_eyes","night_eyes","eight_eyes"],"does":"Sees warm bodies in the dark","up":"senses","also":"strength","down":"hardiness","abilities":["dark"]},
+		{"id":"eyestalks","name":"Eyestalks","tree":"senses","parts":["eyes"],"from":["big_eyes","long_neck","stilt_legs","pincers","skate_fins","shaded_eyes"],"does":"Looks around corners","up":"senses","also":"cunning","down":"toughness","abilities":[]},
+		{"id":"eight_eyes","name":"Eight Eyes","tree":"senses","parts":["eyes"],"from":["big_eyes","eight_legs","warm_spots","sting_tail","snare_net","eyestalks","night_eyes"],"does":"Sees behind itself","up":"senses","also":"stealth","down":"strength","abilities":[]},
+		{"id":"night_eyes","name":"Night Eyes","tree":"senses","parts":["eyes"],"from":["big_eyes","warm_spots","climbing_hooks","bug_snapper","blood_drinker","eight_eyes"],"does":"Hunts after sunset","up":"senses","also":"stealth","down":"hardiness","abilities":["dark"],"needs":{"planet":{"light":{"max":3}}}},
+		{"id":"hawk_sight","name":"Hawk Sight","tree":"senses","parts":["eyes"],"from":["big_eyes","eyestalks","sky_wings","long_neck","gliding_folds","four_wings","big_jaws","upright_walk","shaded_eyes"],"does":"Sees prey from far away","up":"senses","also":"speed","down":"hardiness","abilities":[],"needs":{"planet":{"light":{"min":2}}}},
+		{"id":"shaded_eyes","name":"Shaded Eyes","tree":"senses","parts":["eyes"],"from":["big_eyes","mirror_hide","sun_skin","leaf_skin","hawk_sight","eyestalks"],"does":"Looks into sun and storm","up":"senses","also":"hardiness","down":"stealth","abilities":[],"needs":{"planet":{"light":{"min":2}}}},
+		{"id":"third_eye","name":"Third Eye","tree":"senses","parts":["eyes"],"from":["eight_eyes","night_eyes","hawk_sight","warm_spots","shaded_eyes","glowing_body","eyestalks","mind_touch"],"does":"Sees what hides","up":"cunning","also":"senses","down":"toughness","abilities":[]},
+		{"id":"star_sight","name":"Star Sight","tree":"senses","parts":["eyes"],"from":["third_eye","hawk_sight","night_eyes","tool_hands","star_blood"],"does":"Reads the sky","up":"cunning","also":"senses","down":"strength","abilities":["late_sense"]},
+		{"id":"big_ears","name":"Big Ears","tree":"senses","parts":["ears"],"from":["*","jumping_legs","thin_legs","drum_skin","turning_ears","fan_ears"],"does":"Hears steps early","up":"senses","also":"stealth","down":"toughness","abilities":[]},
+		{"id":"drum_skin","name":"Drum Skin","tree":"senses","parts":["ears"],"from":["*","thick_legs","knuckle_walk","digging_claws","big_ears","flow_line"],"does":"Feels deep sounds","up":"senses","also":"hardiness","down":"speed","abilities":[]},
+		{"id":"flow_line","name":"Flow Line","tree":"senses","parts":["ears"],"from":["fins","wide_paddles","skate_fins","drum_skin","sound_map"],"does":"Feels every move in the water","up":"senses","also":"speed","down":"toughness","abilities":[],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane"]}}}},
+		{"id":"turning_ears","name":"Turning Ears","tree":"senses","parts":["ears"],"from":["big_ears","long_neck","thin_legs","strong_legs","stilt_legs","grazing_mouth","fan_ears"],"does":"Hears all around","up":"stealth","also":"senses","down":"strength","abilities":[]},
+		{"id":"fan_ears","name":"Fan Ears","tree":"senses","parts":["ears"],"from":["big_ears","smoke_vents","mirror_hide","giant_body","turning_ears"],"does":"Cools itself while it listens","up":"senses","also":"hardiness","down":"stealth","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":2}}}},
+		{"id":"sound_map","name":"Sound Map","tree":"senses","parts":["ears"],"from":["big_ears","drum_skin","flow_line","turning_ears","gliding_folds","four_wings","night_eyes"],"does":"Sees with sound","up":"senses","also":"cunning","down":"fertility","abilities":["dark"]},
+		{"id":"world_hearing","name":"World Hearing","tree":"senses","parts":["ears"],"from":["sound_map","turning_ears","fan_ears","root_feet","giant_body","drum_skin"],"does":"Hears the ground move","up":"senses","also":"cunning","down":"hardiness","abilities":["late_sense"]},
+		{"id":"wide_nostrils","name":"Wide Nostrils","tree":"senses","parts":["nose"],"from":["*","strong_legs","grazing_mouth","big_lungs","forked_tongue","long_trunk"],"does":"Smells water and prey","up":"senses","also":"speed","down":"toughness","abilities":[]},
+		{"id":"forked_tongue","name":"Forked Tongue","tree":"senses","parts":["nose"],"from":["*","belly_slide","bug_snapper","wide_nostrils","smell_horn"],"does":"Tastes the way in the air","up":"senses","also":"stealth","down":"strength","abilities":[]},
+		{"id":"long_trunk","name":"Long Trunk","tree":"senses","parts":["nose"],"from":["wide_nostrils","thick_legs","giant_body","wood_grinder","star_nose","stubby_legs"],"does":"Smells, drinks and grabs","up":"senses","also":"cunning","down":"stealth","abilities":["hold"]},
+		{"id":"star_nose","name":"Star Nose","tree":"senses","parts":["nose"],"from":["long_trunk","long_whiskers","drill_nose","wide_nostrils","digging_claws"],"does":"Knows a friend from a mile off","up":"senses","also":"cunning","down":"toughness","abilities":["dark"]},
+		{"id":"smell_horn","name":"Smell Horn","tree":"senses","parts":["nose"],"from":["wide_nostrils","forked_tongue","ram_head","great_horns","long_trunk"],"does":"Smells the weather","up":"senses","also":"strength","down":"hardiness","abilities":[]},
+		{"id":"long_whiskers","name":"Long Whiskers","tree":"senses","parts":["feelers"],"from":["*","digging_claws","night_eyes","feather_feelers","long_feelers"],"does":"Feels its way","up":"stealth","also":"senses","down":"strength","abilities":["dark"]},
+		{"id":"feather_feelers","name":"Feather Feelers","tree":"senses","parts":["feelers"],"from":["*","gliding_folds","four_wings","long_whiskers","long_feelers","spark_sense"],"does":"Feels a storm coming","up":"senses","also":"hardiness","down":"toughness","abilities":[]},
+		{"id":"long_feelers","name":"Long Feelers","tree":"senses","parts":["feelers"],"from":["long_whiskers","feather_feelers","eight_legs","pincers","sucker_arms","spark_sense"],"does":"Tastes what it holds","up":"senses","also":"fertility","down":"toughness","abilities":[]},
+		{"id":"spark_sense","name":"Spark Sense","tree":"senses","parts":["feelers"],"from":["long_whiskers","long_feelers","flow_line","skate_fins","charge_coils","lightning_eater","feather_feelers","belly_slide"],"does":"Feels living bodies","up":"senses","also":"cunning","down":"fertility","abilities":["dark"]},
+		{"id":"glow_spots","name":"Glow Spots","tree":"senses","parts":["voice"],"from":["*","stored_light","glowing_body","deep_call","lure_lamp"],"does":"Finds its own in the dark","up":"senses","also":"fertility","down":"stealth","abilities":["dark"]},
+		{"id":"deep_call","name":"Deep Call","tree":"senses","parts":["voice"],"from":["*","drum_skin","big_lungs","air_sacs","throat_pouch","glow_spots","mind_touch"],"does":"Talks across valleys","up":"cunning","also":"fertility","down":"stealth","abilities":[]},
+		{"id":"lure_lamp","name":"Lure Lamp","tree":"senses","parts":["voice"],"from":["glow_spots","sieve_mouth","snare_net","deep_call"],"does":"Food swims to the light","up":"cunning","also":"strength","down":"speed","abilities":[],"needs":{"planet":{"light":{"max":2}}}},
+		{"id":"mind_touch","name":"Mind Touch","tree":"senses","parts":["voice"],"from":["deep_call","spark_sense","lure_lamp","third_eye","tool_hands","upright_walk"],"does":"Shares a thought","up":"cunning","also":"fertility","down":"strength","abilities":["late_sense"]},
+		{"id":"brood_pouch","name":"Brood Pouch","tree":"body","parts":["skin"],"from":["*"],"does":"Keeps the young safe","up":"fertility","also":"toughness","down":"speed","abilities":[]},
+		{"id":"big_lungs","name":"Big Lungs","tree":"body","parts":["breath"],"from":["*"],"does":"Runs without stopping","up":"hardiness","also":"speed","down":"cunning","abilities":["thin_air"]},
+		{"id":"gills","name":"Gills","tree":"body","parts":["breath"],"from":["*","fins"],"does":"Breathes under water","up":"speed","also":"","down":"hardiness","abilities":[],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane"]}}}},
+		{"id":"smoke_vents","name":"Smoke Vents","tree":"body","parts":["breath"],"from":["*"],"does":"Lets the heat out","up":"hardiness","also":"stealth","down":"senses","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":2}}}},
+		{"id":"air_sacs","name":"Air Sacs","tree":"body","parts":["breath"],"from":["big_lungs","gills","gas_belly","deep_call"],"does":"Floats and calls louder","up":"hardiness","also":"toughness","down":"strength","abilities":["thin_air"]},
+		{"id":"sun_skin","name":"Sun Skin","tree":"metabolism","parts":["food"],"from":["*","garden_back","root_feet","mirror_hide","leaf_skin","lightning_eater"],"does":"Eats light","up":"fertility","also":"hardiness","down":"strength","abilities":["light"],"eats":["light"],"needs":{"planet":{"light":{"min":2}}}},
+		{"id":"grazing_mouth","name":"Grazing Mouth","tree":"metabolism","parts":["food"],"from":["*","eat_anything","garden_back","flower_drinker","long_neck","thin_legs","strong_legs","thick_legs","turning_ears","wood_grinder"],"does":"Eats grass and leaves","up":"hardiness","also":"","down":"cunning","abilities":[],"eats":["plant"]},
+		{"id":"bug_snapper","name":"Bug Snapper","tree":"metabolism","parts":["food"],"from":["*","eat_anything","blood_drinker","sieve_mouth","forked_tongue","eight_legs","climbing_hooks","jumping_legs"],"does":"Catches small, quick food","up":"speed","also":"","down":"toughness","abilities":[],"eats":["meat"]},
+		{"id":"rock_licker","name":"Rock Licker","tree":"metabolism","parts":["food"],"from":["*","grazing_mouth","metal_teeth","digging_claws","drill_nose","thick_plates"],"does":"Eats salt and soft stone","up":"toughness","also":"","down":"speed","abilities":[],"eats":["rock"]},
+		{"id":"sieve_mouth","name":"Sieve Mouth","tree":"metabolism","parts":["food"],"from":["*","fins","wide_paddles","skate_fins","gills","throat_pouch"],"does":"Strains crumbs from sea and air","up":"fertility","also":"hardiness","down":"strength","abilities":[],"eats":["drift"],"needs":{"planet":{"any_of":[{"liquid":{"in":["water","ammonia","methane"]}},{"atmosphere":{"min":3}}]}}},
+		{"id":"leaf_skin","name":"Leaf Skin","tree":"metabolism","parts":["food"],"from":["sun_skin","garden_back","trap_leaf","root_feet"],"does":"Grows its own leaves","up":"hardiness","also":"fertility","down":"speed","abilities":["light"],"eats":["light"],"needs":{"planet":{"light":{"min":2}}}},
+		{"id":"garden_back","name":"Garden Back","tree":"metabolism","parts":["food"],"from":["sun_skin","grazing_mouth","leaf_skin","eat_anything","giant_body","rolling_shell","root_feet"],"does":"Grows its food on its back","up":"fertility","also":"","down":"stealth","abilities":["light"],"eats":["light","plant"],"needs":{"planet":{"light":{"min":2}}}},
+		{"id":"trap_leaf","name":"Trap Leaf","tree":"metabolism","parts":["food"],"from":["leaf_skin","sun_skin","garden_back","big_jaws","snare_net"],"does":"A leaf that bites","up":"strength","also":"","down":"speed","abilities":["light"],"eats":["light","meat"],"needs":{"planet":{"light":{"min":2}}}},
+		{"id":"lightning_eater","name":"Lightning Eater","tree":"metabolism","parts":["food"],"from":["sun_skin","metal_teeth","leaf_skin","rock_licker","spark_sense","feather_feelers"],"does":"Waits for the storm","up":"strength","also":"","down":"stealth","abilities":["light"],"eats":["light","rock"],"needs":{"planet":{"atmosphere":{"min":2}}}},
+		{"id":"flower_drinker","name":"Flower Drinker","tree":"metabolism","parts":["food"],"from":["grazing_mouth","bug_snapper","garden_back","blood_drinker","gliding_folds","climbing_hooks","four_wings","sky_wings","long_feelers","thin_legs"],"does":"Drinks from deep flowers","up":"speed","also":"","down":"strength","abilities":[],"eats":["plant"]},
+		{"id":"wood_grinder","name":"Wood Grinder","tree":"metabolism","parts":["food"],"from":["grazing_mouth","rock_licker","metal_teeth","eat_anything","shell_cracker","knuckle_walk","giant_body","thick_legs"],"does":"Eats whole trees","up":"strength","also":"","down":"speed","abilities":[],"eats":["plant"]},
+		{"id":"eat_anything","name":"Eat Anything","tree":"metabolism","parts":["food"],"from":["grazing_mouth","bug_snapper","big_jaws","flower_drinker","throat_pouch","wood_grinder","trap_leaf","shell_cracker","tool_hands","upright_walk","wide_nostrils","long_trunk","stubby_legs"],"does":"Never picky","up":"fertility","also":"hardiness","down":"speed","abilities":[],"eats":["plant","meat"]},
+		{"id":"big_jaws","name":"Big Jaws","tree":"metabolism","parts":["food"],"from":["bug_snapper","eat_anything","throat_pouch","shell_cracker","trap_leaf","blood_drinker","metal_teeth","night_eyes","hawk_sight","warm_spots","strong_legs"],"does":"Takes bigger prey","up":"strength","also":"fertility","down":"hardiness","abilities":[],"eats":["meat"]},
+		{"id":"blood_drinker","name":"Blood Drinker","tree":"metabolism","parts":["food"],"from":["flower_drinker","bug_snapper","trap_leaf","big_jaws","warm_spots","belly_slide","four_wings"],"does":"Feeds on sleeping giants","up":"stealth","also":"","down":"toughness","abilities":[],"eats":["meat"]},
+		{"id":"throat_pouch","name":"Throat Pouch","tree":"metabolism","parts":["food"],"from":["sieve_mouth","big_jaws","lure_lamp","wide_paddles","shell_cracker","fins"],"does":"Swallows a whole swarm","up":"fertility","also":"strength","down":"speed","abilities":[],"eats":["drift","meat"]},
+		{"id":"shell_cracker","name":"Shell Cracker","tree":"metabolism","parts":["food"],"from":["bug_snapper","rock_licker","sieve_mouth","big_jaws","metal_teeth","throat_pouch","pincers","sucker_arms","star_nose"],"does":"Eats the shell and what is inside","up":"strength","also":"","down":"speed","abilities":[],"eats":["rock","meat"]},
+		{"id":"metal_teeth","name":"Metal Teeth","tree":"metabolism","parts":["food"],"from":["rock_licker","shell_cracker","wood_grinder","lightning_eater","drill_nose","digging_claws"],"does":"Bites through ore","up":"toughness","also":"","down":"stealth","abilities":[],"eats":["rock"]},
+		{"id":"short_gut","name":"Short Gut","tree":"metabolism","parts":["gut"],"from":["*","long_gut","acid_gut","poison_gut","feast_belly","twin_humps","thin_legs","sky_wings"],"does":"Fast food, light body","up":"speed","also":"","down":"hardiness","abilities":[],"needs":{"eats":["meat"]}},
+		{"id":"long_gut","name":"Long Gut","tree":"metabolism","parts":["gut"],"from":["*","short_gut","thin_gut","water_belly","two_stomachs","grinding_gut","helper_gut"],"does":"Slow food, round belly","up":"hardiness","also":"","down":"speed","abilities":[],"needs":{"eats":["plant","drift"]}},
+		{"id":"grinding_gut","name":"Grinding Gut","tree":"metabolism","parts":["gut"],"from":["*","long_gut","furnace_gut","acid_gut","two_stomachs"],"does":"Swallowed stones do the chewing","up":"toughness","also":"","down":"speed","abilities":[],"needs":{"eats":["rock","plant"]}},
+		{"id":"thin_gut","name":"Thin Gut","tree":"metabolism","parts":["gut"],"from":["*","sap_veins","helper_gut"],"does":"Hardly needs a belly","up":"stealth","also":"","down":"strength","abilities":[],"needs":{"eats":["light"]}},
+		{"id":"water_belly","name":"Water Belly","tree":"metabolism","parts":["gut"],"from":["*","long_gut","thin_gut","twin_humps","helper_gut","sap_veins","fat_tail"],"does":"Drinks once a season","up":"hardiness","also":"","down":"stealth","abilities":["heatproof","frugal"],"needs":{"any_of":[{"eats":["drift"]},{"planet":{"temperature":{"min":3}},"eats":["light","plant","meat","rock","drift"]}]}},
+		{"id":"feast_belly","name":"Feast Belly","tree":"metabolism","parts":["gut"],"from":["short_gut","water_belly","twin_humps","poison_gut"],"does":"One big meal a month","up":"strength","also":"","down":"speed","abilities":[],"needs":{"eats":["meat"]}},
+		{"id":"acid_gut","name":"Acid Gut","tree":"metabolism","parts":["gut"],"from":["short_gut","feast_belly","grinding_gut","*","poison_gut","furnace_gut"],"does":"Melts bones and shells","up":"strength","also":"","down":"fertility","abilities":[],"needs":{"eats":["meat","rock"]}},
+		{"id":"poison_gut","name":"Poison Gut","tree":"metabolism","parts":["gut"],"from":["short_gut","long_gut","thin_gut","*","acid_gut","helper_gut"],"does":"Eats poison and keeps it","up":"toughness","also":"","down":"fertility","abilities":[],"needs":{"eats":["meat","plant"]}},
+		{"id":"two_stomachs","name":"Two Stomachs","tree":"metabolism","parts":["gut"],"from":["long_gut","grinding_gut","twin_humps","gas_belly"],"does":"Eats everything twice","up":"hardiness","also":"","down":"speed","abilities":[],"needs":{"eats":["plant"]}},
+		{"id":"gas_belly","name":"Gas Belly","tree":"metabolism","parts":["gut"],"from":["long_gut","two_stomachs","helper_gut","water_belly"],"does":"Old leaves turn into gas","up":"speed","also":"","down":"stealth","abilities":[],"needs":{"eats":["plant","drift"]}},
+		{"id":"twin_humps","name":"Twin Humps","tree":"metabolism","parts":["gut"],"from":["long_gut","water_belly","feast_belly","two_stomachs","*","short_gut","fat_tail","store_tail"],"does":"Carries food for bad years","up":"hardiness","also":"fertility","down":"speed","abilities":["warm","heatproof","frugal"],"needs":{"eats":["plant","meat","drift"]}},
+		{"id":"furnace_gut","name":"Furnace Gut","tree":"metabolism","parts":["gut"],"from":["grinding_gut","acid_gut","feast_belly"],"does":"Melts metal","up":"strength","also":"","down":"stealth","abilities":[],"needs":{"eats":["rock"]}},
+		{"id":"sap_veins","name":"Sap Veins","tree":"metabolism","parts":["gut"],"from":["thin_gut","*","helper_gut","water_belly"],"does":"Sugar runs through the whole body","up":"fertility","also":"","down":"toughness","abilities":[],"needs":{"eats":["light"]}},
+		{"id":"helper_gut","name":"Helper Gut","tree":"metabolism","parts":["gut"],"from":["long_gut","thin_gut","water_belly","two_stomachs","sap_veins","*","poison_gut","gas_belly"],"does":"Tiny helpers live inside","up":"cunning","also":"","down":"hardiness","abilities":[],"needs":{"eats":["light","plant","drift"]}},
+		{"id":"hot_blood","name":"Hot Blood","tree":"metabolism","parts":["energy"],"from":["*","basking_blood","slow_burn","long_chase","winter_sleep","woolly_coat","four_wings","sky_wings"],"does":"Stays awake in the cold","up":"speed","also":"","down":"hardiness","abilities":["warm"],"needs":{"planet":{"temperature":{"max":3}},"any_of":[{"eats":["meat"]},{"food":["flower_drinker"]}]}},
+		{"id":"basking_blood","name":"Basking Blood","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","stored_light","mirror_hide","neck_frill"],"does":"Warms up in the sun","up":"stealth","also":"","down":"speed","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":2}}}},
+		{"id":"slow_burn","name":"Slow Burn","tree":"metabolism","parts":["energy"],"from":["*","basking_blood","hot_blood","winter_sleep","metal_body"],"does":"Lives on little","up":"hardiness","also":"stealth","down":"fertility","abilities":["frugal"]},
+		{"id":"stored_light","name":"Stored Light","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","bloom","basking_blood"],"does":"Keeps the day for the night","up":"hardiness","also":"","down":"stealth","abilities":["frugal"],"needs":{"eats":["light"]}},
+		{"id":"gas_float","name":"Gas Float","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","basking_blood"],"does":"Drifts over the ground","up":"speed","also":"","down":"toughness","abilities":["glide"],"needs":{"planet":{"gravity":{"max":3}},"gut":["gas_belly"]}},
+		{"id":"blood_rush","name":"Blood Rush","tree":"metabolism","parts":["energy"],"from":["hot_blood","basking_blood","long_chase","poison_blood","ram_head","blood_drinker"],"does":"Runs on fury","up":"speed","also":"strength","down":"hardiness","abilities":[],"needs":{"eats":["meat"]}},
+		{"id":"long_chase","name":"Long Chase","tree":"metabolism","parts":["energy"],"from":["hot_blood","blood_rush","basking_blood","strong_legs","big_lungs"],"does":"Never gets tired","up":"speed","also":"","down":"toughness","abilities":[],"needs":{"eats":["meat"]}},
+		{"id":"fire_breath","name":"Fire Breath","tree":"metabolism","parts":["energy"],"from":["hot_blood","blood_rush","gas_float","furnace_heart","acid_spit","smoke_vents"],"does":"Nobody argues with it","up":"strength","also":"cunning","down":"stealth","abilities":["warm"]},
+		{"id":"poison_blood","name":"Poison Blood","tree":"metabolism","parts":["energy"],"from":["hot_blood","basking_blood","slow_burn","blood_rush","bloom","acid_spit"],"does":"Its colours say: do not bite","up":"toughness","also":"","down":"stealth","abilities":[],"needs":{"gut":["poison_gut"]}},
+		{"id":"acid_spit","name":"Acid Spit","tree":"metabolism","parts":["energy"],"from":["hot_blood","basking_blood","slow_burn","blood_rush","poison_blood"],"does":"Melts shells from a distance","up":"strength","also":"","down":"hardiness","abilities":[],"needs":{"gut":["acid_gut"]}},
+		{"id":"winter_sleep","name":"Winter Sleep","tree":"metabolism","parts":["energy"],"from":["slow_burn","hot_blood","basking_blood","stored_light","cold_breath","ever_fur","fat_tail","digging_claws"],"does":"Sleeps through the bad years","up":"hardiness","also":"","down":"speed","abilities":["warm","frugal"]},
+		{"id":"metal_body","name":"Metal Body","tree":"metabolism","parts":["energy"],"from":["slow_burn","basking_blood","charge_coils","furnace_heart","thick_plates","metal_teeth"],"does":"The ore goes into its hide","up":"toughness","also":"","down":"speed","abilities":[],"needs":{"eats":["rock"]}},
+		{"id":"furnace_heart","name":"Furnace Heart","tree":"metabolism","parts":["energy"],"from":["slow_burn","metal_body","fire_breath"],"does":"A fire that never goes out","up":"strength","also":"","down":"stealth","abilities":["warm","late_energy"],"needs":{"gut":["furnace_gut"]}},
+		{"id":"glowing_body","name":"Glowing Body","tree":"metabolism","parts":["energy"],"from":["stored_light","bloom","charge_coils","slow_burn","glow_spots"],"does":"Shines all night","up":"fertility","also":"","down":"stealth","abilities":[],"needs":{"eats":["light"]}},
+		{"id":"bloom","name":"Bloom","tree":"metabolism","parts":["energy"],"from":["stored_light","basking_blood","glowing_body","slow_burn","leaf_skin","garden_back"],"does":"Flowers, then seeds","up":"fertility","also":"","down":"speed","abilities":[],"needs":{"eats":["light"]}},
+		{"id":"charge_coils","name":"Charge Coils","tree":"metabolism","parts":["energy"],"from":["stored_light","metal_body","basking_blood","slow_burn","lightning_eater","spark_sense"],"does":"Stores the lightning","up":"strength","also":"hardiness","down":"stealth","abilities":[],"needs":{"eats":["light","rock"]}},
+		{"id":"cold_breath","name":"Cold Breath","tree":"metabolism","parts":["energy"],"from":["winter_sleep","slow_burn","hot_blood"],"does":"Freezes what it breathes on","up":"strength","also":"stealth","down":"speed","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}}},
+		{"id":"ageless_blood","name":"Ageless Blood","tree":"metabolism","parts":["energy"],"from":["winter_sleep","glowing_body","bloom","long_chase","poison_blood","metal_body","star_blood","cold_breath"],"does":"Hardly grows old","up":"toughness","also":"hardiness","down":"fertility","abilities":["late_energy"]},
+		{"id":"star_blood","name":"Star Blood","tree":"metabolism","parts":["energy"],"from":["glowing_body","furnace_heart","charge_coils","fire_breath","ageless_blood","star_sight"],"does":"Burns like a small sun","up":"hardiness","also":"strength","down":"stealth","abilities":["late_energy"]},
+		{"id":"shard_feet","name":"Shard Feet","tree":"body","parts":["front","back"],"from":["*","stubby_legs","thick_legs"],"does":"Holds on to smooth stone","up":"toughness","also":"speed","down":"fertility","abilities":["walk","climb"],"needs":{"planet":{"geology":{"any":["crystal"]}}},"planet_path":true},
+		{"id":"crystal_spikes","name":"Crystal Spikes","tree":"body","parts":["skin"],"from":["shard_feet","quills","thick_plates"],"does":"Hurts to touch","up":"strength","also":"toughness","down":"stealth","abilities":[],"needs":{"planet":{"geology":{"any":["crystal"]}}},"planet_path":true},
+		{"id":"clear_skin","name":"Clear Skin","tree":"body","parts":["skin"],"from":["crystal_spikes","thin_gut","glow_spots"],"does":"Can hardly be seen","up":"stealth","also":"senses","down":"strength","abilities":[],"needs":{"planet":{"geology":{"any":["crystal"]}}},"planet_path":true},
+		{"id":"ringing_plates","name":"Ringing Plates","tree":"body","parts":["skin"],"from":["thick_plates","crystal_spikes","drum_skin"],"does":"Rings when danger is near","up":"senses","also":"toughness","down":"stealth","abilities":[],"needs":{"planet":{"geology":{"any":["crystal"]}}},"planet_path":true},
+		{"id":"facet_body","name":"Facet Body","tree":"body","parts":["skin"],"from":["crystal_spikes","ringing_plates","clear_skin","giant_body"],"does":"Throws the light back","up":"toughness","also":"cunning","down":"fertility","abilities":["heatproof"],"needs":{"planet":{"geology":{"any":["crystal"]}}},"planet_path":true},
+		{"id":"clinging_roots","name":"Clinging Roots","tree":"body","parts":["back"],"from":["*","root_feet","stubby_legs"],"does":"Holds on to any slope","up":"toughness","also":"hardiness","down":"speed","abilities":["walk","climb"],"needs":{"planet":{"geology":{"any":["carbon"]}}},"planet_path":true},
+		{"id":"bark_hide","name":"Bark Hide","tree":"body","parts":["skin"],"from":["*","clinging_roots","root_feet"],"does":"Looks like an old stump","up":"stealth","also":"toughness","down":"speed","abilities":[],"needs":{"planet":{"geology":{"any":["carbon"]}}},"planet_path":true},
+		{"id":"branch_arms","name":"Branch Arms","tree":"body","parts":["front"],"from":["climbing_hooks","sucker_arms","bark_hide","leaf_skin"],"does":"Reaches high and far","up":"strength","also":"senses","down":"speed","abilities":["hold"],"needs":{"planet":{"geology":{"any":["carbon"]}}},"planet_path":true},
+		{"id":"seed_pods","name":"Seed Pods","tree":"body","parts":["skin"],"from":["bark_hide","brood_pouch","bloom"],"does":"Throws its young far away","up":"fertility","also":"speed","down":"senses","abilities":[],"needs":{"planet":{"geology":{"any":["carbon"]}}},"planet_path":true},
+		{"id":"walking_tree","name":"Walking Tree","tree":"body","parts":["skin"],"from":["bark_hide","seed_pods","branch_arms"],"does":"A forest that moves","up":"hardiness","also":"fertility","down":"speed","abilities":["frugal"],"needs":{"planet":{"geology":{"any":["carbon"]}}},"planet_path":true},
+		{"id":"glass_threads","name":"Glass Threads","tree":"body","parts":["tail"],"from":["*","twin_tails","snare_net"],"does":"Climbs on its own thread","up":"speed","also":"cunning","down":"toughness","abilities":["walk","climb"],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
+		{"id":"trip_lines","name":"Trip Lines","tree":"body","parts":["tail"],"from":["glass_threads","snare_net"],"does":"Knows who touched them","up":"cunning","also":"senses","down":"strength","abilities":[],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
+		{"id":"thread_wings","name":"Thread Wings","tree":"body","parts":["front"],"from":["gliding_folds","glass_threads","trip_lines"],"does":"Flies on a sheet of threads","up":"speed","also":"stealth","down":"toughness","abilities":["glide"],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
+		{"id":"great_web","name":"Great Web","tree":"body","parts":["tail"],"from":["snare_net","trip_lines"],"does":"Lives in what it wove","up":"cunning","also":"toughness","down":"speed","abilities":["glide"],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
+		{"id":"float_bladder","name":"Float Bladder","tree":"body","parts":["breath"],"from":["*","air_sacs","gas_belly"],"does":"Bobs over the ground","up":"speed","also":"stealth","down":"strength","abilities":["walk","glide"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
+		{"id":"trailing_threads","name":"Trailing Threads","tree":"body","parts":["tail"],"from":["float_bladder","twin_tails"],"does":"Fishes from above","up":"stealth","also":"strength","down":"toughness","abilities":["glide"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
+		{"id":"wind_sail","name":"Wind Sail","tree":"body","parts":["skin"],"from":["float_bladder","neck_frill","gliding_folds"],"does":"Rides the wind","up":"speed","also":"senses","down":"toughness","abilities":["fly_few"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
+		{"id":"cloud_body","name":"Cloud Body","tree":"body","parts":["skin"],"from":["float_bladder","gas_float","wind_sail"],"does":"Looks like a cloud","up":"stealth","also":"hardiness","down":"strength","abilities":["fly_few"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
+		{"id":"living_island","name":"Living Island","tree":"body","parts":["skin"],"from":["cloud_body","giant_body","garden_back"],"does":"Carries its young on its back","up":"fertility","also":"toughness","down":"speed","abilities":["fly_few"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
+		{"id":"low_legs","name":"Low Legs","tree":"body","parts":["front","back"],"from":["*","thick_legs","stubby_legs"],"does":"Stands firm on short legs","up":"toughness","also":"strength","down":"speed","abilities":["walk","climb"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"living_rock","name":"Living Rock","tree":"body","parts":["skin"],"from":["thick_plates","rolling_shell","rock_licker"],"does":"Nothing can move it","up":"toughness","also":"stealth","down":"fertility","abilities":["heatproof"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"oil_feet","name":"Oil Feet","tree":"body","parts":["back"],"from":["fins","thin_legs","skate_fins","stilt_legs"],"does":"Leaves no ripple","up":"stealth","also":"speed","down":"toughness","abilities":["swim"],"needs":{"planet":{"liquid":{"in":["methane"]}}},"planet_path":true},
+		{"id":"sea_strider","name":"Sea Strider","tree":"body","parts":["back"],"from":["oil_feet","skate_fins","stilt_legs"],"does":"Walks from shore to shore","up":"speed","also":"toughness","down":"stealth","abilities":["swim","glide"],"needs":{"planet":{"liquid":{"in":["methane"]}}},"planet_path":true},
+		{"id":"slag_fins","name":"Slag Fins","tree":"body","parts":["front","back"],"from":["*","stubby_legs","belly_slide"],"does":"Paddles through lava","up":"toughness","also":"speed","down":"senses","abilities":["swim","heatproof"],"needs":{"planet":{"liquid":{"in":["molten_rock"]}}},"planet_path":true},
+		{"id":"crust_feet","name":"Crust Feet","tree":"body","parts":["front","back"],"from":["slag_fins","stubby_legs","thick_legs"],"does":"Climbs out and cools down","up":"strength","also":"speed","down":"stealth","abilities":["walk","climb","heatproof"],"needs":{"planet":{"liquid":{"in":["molten_rock"]}}},"planet_path":true},
+		{"id":"fire_mane","name":"Fire Mane","tree":"body","parts":["head"],"from":["slag_fins","crust_feet","neck_frill","furnace_gut"],"does":"Trails flames behind it","up":"strength","also":"fertility","down":"stealth","abilities":["heatproof"],"needs":{"planet":{"liquid":{"in":["molten_rock"]}}},"planet_path":true},
+		{"id":"glass_hide","name":"Glass Hide","tree":"body","parts":["skin"],"from":["slag_fins","crust_feet","mirror_hide"],"does":"Wears what the lava left","up":"toughness","also":"stealth","down":"speed","abilities":["heatproof"],"needs":{"planet":{"liquid":{"in":["molten_rock"]}}},"planet_path":true},
+		{"id":"lava_whale","name":"Lava Whale","tree":"body","parts":["skin"],"from":["glass_hide","slag_fins","giant_body"],"does":"The fire sea carries it","up":"toughness","also":"fertility","down":"speed","abilities":["swim","heatproof"],"needs":{"planet":{"liquid":{"in":["molten_rock"]}}},"planet_path":true},
+		{"id":"ring_body","name":"Ring Body","tree":"body","parts":["skin"],"from":["digging_claws","belly_slide","thick_plates"],"does":"Squeezes through the ground","up":"stealth","also":"speed","down":"senses","abilities":["dark"],"needs":{"planet":{"liquid":{"in":["none"]}}},"planet_path":true},
+		{"id":"tunnel_builder","name":"Tunnel Builder","tree":"body","parts":["front"],"from":["digging_claws","pincers","drill_nose"],"does":"Raises its young below","up":"fertility","also":"cunning","down":"speed","abilities":["dark","dig"],"needs":{"planet":{"liquid":{"in":["none"]}}},"planet_path":true},
+		{"id":"great_burrower","name":"Great Burrower","tree":"body","parts":["skin"],"from":["ring_body","digging_claws","tunnel_builder"],"does":"The ground moves with it","up":"toughness","also":"strength","down":"senses","abilities":["dark","dig"],"needs":{"planet":{"liquid":{"in":["none"]}}},"planet_path":true},
+		{"id":"ice_hooks","name":"Ice Hooks","tree":"body","parts":["front"],"from":["belly_slide","stubby_legs","climbing_hooks","digging_claws"],"does":"Never slips","up":"strength","also":"speed","down":"fertility","abilities":["hold"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"snow_paddles","name":"Snow Paddles","tree":"body","parts":["front","back"],"from":["belly_slide","wide_paddles","stubby_legs"],"does":"Digs and swims through snow","up":"speed","also":"stealth","down":"strength","abilities":["swim"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"long_tusks","name":"Long Tusks","tree":"body","parts":["head"],"from":["*","ram_head"],"does":"Opens the ice","up":"strength","also":"senses","down":"stealth","abilities":[],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"ice_breaker","name":"Ice Breaker","tree":"body","parts":["head"],"from":["long_tusks","ram_head","great_horns"],"does":"Goes straight through","up":"strength","also":"toughness","down":"stealth","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"quick_skin","name":"Quick Skin","tree":"body","parts":["skin"],"from":["*"],"does":"Its wounds close fast","up":"toughness","also":"speed","down":"senses","abilities":["walk","climb"],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"spare_limbs","name":"Spare Limbs","tree":"body","parts":["skin"],"from":["quick_skin"],"does":"Has one leg too many","up":"speed","also":"strength","down":"cunning","abilities":[],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"lost_tail","name":"Lost Tail","tree":"body","parts":["tail"],"from":["*","quick_skin","fat_tail"],"does":"Leaves its tail to the hunter","up":"stealth","also":"speed","down":"strength","abilities":[],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"twin_heads","name":"Twin Heads","tree":"body","parts":["head"],"from":["quick_skin","spare_limbs","long_neck"],"does":"One sleeps, one watches","up":"cunning","also":"senses","down":"speed","abilities":[],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"endless_body","name":"Endless Body","tree":"body","parts":["skin"],"from":["quick_skin","spare_limbs","ageless_blood"],"does":"Grows back from one piece","up":"toughness","also":"fertility","down":"cunning","abilities":[],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"iron_nose","name":"Iron Nose","tree":"senses","parts":["nose"],"from":["*","rock_licker"],"does":"Feels where north is","up":"senses","also":"hardiness","down":"stealth","abilities":["dark"],"needs":{"planet":{"geology":{"any":["iron"]}}},"planet_path":true},
+		{"id":"rust_whorls","name":"Rust Whorls","tree":"senses","parts":["feelers"],"from":["*","iron_nose"],"does":"Feels iron in the ground","up":"senses","also":"toughness","down":"speed","abilities":["dark"],"needs":{"planet":{"geology":{"any":["iron"]}}},"planet_path":true},
+		{"id":"path_memory","name":"Path Memory","tree":"senses","parts":["feelers"],"from":["rust_whorls","iron_nose"],"does":"Never gets lost","up":"cunning","also":"speed","down":"fertility","abilities":["dark"],"needs":{"planet":{"geology":{"any":["iron"]}}},"planet_path":true},
+		{"id":"pull_sense","name":"Pull Sense","tree":"senses","parts":["feelers"],"from":["path_memory","rust_whorls","spark_sense"],"does":"Feels bodies move nearby","up":"senses","also":"stealth","down":"strength","abilities":["dark"],"needs":{"planet":{"geology":{"any":["iron"]}}},"planet_path":true},
+		{"id":"field_sight","name":"Field Sight","tree":"senses","parts":["eyes"],"from":["pull_sense","third_eye","iron_nose"],"does":"Sees the lines around the world","up":"cunning","also":"senses","down":"toughness","abilities":["dark","late_sense"],"needs":{"planet":{"geology":{"any":["iron"]}}},"planet_path":true},
+		{"id":"listening_feet","name":"Listening Feet","tree":"senses","parts":["ears"],"from":["*","drum_skin"],"does":"Feels steps in the ground","up":"senses","also":"toughness","down":"speed","abilities":["dark"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"drum_belly","name":"Drum Belly","tree":"senses","parts":["ears"],"from":["listening_feet","drum_skin"],"does":"Answers with a thump","up":"senses","also":"fertility","down":"stealth","abilities":["dark"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"ground_map","name":"Ground Map","tree":"senses","parts":["ears"],"from":["listening_feet","sound_map"],"does":"Knows the land by its echo","up":"senses","also":"cunning","down":"speed","abilities":["dark"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"step_reader","name":"Step Reader","tree":"senses","parts":["ears"],"from":["listening_feet","ground_map"],"does":"Knows who is coming","up":"cunning","also":"stealth","down":"fertility","abilities":["dark"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"land_feeler","name":"Land Feeler","tree":"senses","parts":["ears"],"from":["ground_map","step_reader","world_hearing"],"does":"Feels the whole land at once","up":"senses","also":"hardiness","down":"speed","abilities":["dark","late_sense"],"needs":{"planet":{"gravity":{"min":3}}},"planet_path":true},
+		{"id":"scent_trail","name":"Scent Trail","tree":"senses","parts":["nose"],"from":["wide_nostrils","forked_tongue","smell_horn"],"does":"Marks the way home","up":"fertility","also":"cunning","down":"stealth","abilities":["dark"],"needs":{"planet":{"atmosphere":{"min":3}}},"planet_path":true},
+		{"id":"scent_mask","name":"Scent Mask","tree":"senses","parts":["nose"],"from":["scent_trail","forked_tongue"],"does":"Smells like nothing at all","up":"stealth","also":"cunning","down":"strength","abilities":["dark"],"needs":{"planet":{"atmosphere":{"min":3}}},"planet_path":true},
+		{"id":"weather_nose","name":"Weather Nose","tree":"senses","parts":["nose"],"from":["scent_trail","scent_mask","smell_horn"],"does":"Smells tomorrow's storm","up":"cunning","also":"hardiness","down":"strength","abilities":["dark"],"needs":{"planet":{"atmosphere":{"min":3}}},"planet_path":true},
+		{"id":"ripple_sense","name":"Ripple Sense","tree":"senses","parts":["ears"],"from":["flow_line"],"does":"Feels who swims where","up":"senses","also":"stealth","down":"strength","abilities":["dark"],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane","molten_rock"]}}},"planet_path":true},
+		{"id":"tide_clock","name":"Tide Clock","tree":"senses","parts":["feelers"],"from":["flow_line","ripple_sense","feather_feelers"],"does":"Knows when the sea turns","up":"cunning","also":"hardiness","down":"strength","abilities":["dark"],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane","molten_rock"]}}},"planet_path":true},
+		{"id":"deep_ear","name":"Deep Ear","tree":"senses","parts":["ears"],"from":["ripple_sense","flow_line","sound_map"],"does":"Hears the bottom of the sea","up":"senses","also":"fertility","down":"speed","abilities":["dark"],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane","molten_rock"]}}},"planet_path":true},
+		{"id":"sea_reader","name":"Sea Reader","tree":"senses","parts":["ears"],"from":["deep_ear","ripple_sense","tide_clock"],"does":"Reads the whole sea","up":"cunning","also":"senses","down":"strength","abilities":["dark","late_sense"],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane","molten_rock"]}}},"planet_path":true},
+		{"id":"soft_hum","name":"Soft Hum","tree":"senses","parts":["voice"],"from":["*"],"does":"Hums to its own kind","up":"fertility","also":"senses","down":"stealth","abilities":[],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"huddle_call","name":"Huddle Call","tree":"senses","parts":["voice"],"from":["soft_hum","deep_call"],"does":"Calls all to one warm heap","up":"fertility","also":"toughness","down":"speed","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"shared_alarm","name":"Shared Alarm","tree":"senses","parts":["voice"],"from":["soft_hum","huddle_call","turning_ears"],"does":"One sees it, all know it","up":"senses","also":"fertility","down":"strength","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"joined_feelers","name":"Joined Feelers","tree":"senses","parts":["feelers"],"from":["soft_hum","long_feelers","feather_feelers"],"does":"Passes on what it learned","up":"cunning","also":"senses","down":"toughness","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"one_mind","name":"One Mind","tree":"senses","parts":["voice"],"from":["shared_alarm","joined_feelers","mind_touch"],"does":"Many bodies, one thought","up":"cunning","also":"fertility","down":"stealth","abilities":["warm","late_sense"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"heat_eyes","name":"Heat Eyes","tree":"senses","parts":["eyes"],"from":["warm_spots","big_eyes"],"does":"Sees who is warm","up":"senses","also":"stealth","down":"toughness","abilities":["dark"],"needs":{"planet":{"temperature":{"min":3}}},"planet_path":true},
+		{"id":"track_sight","name":"Track Sight","tree":"senses","parts":["eyes"],"from":["heat_eyes","warm_spots","hawk_sight"],"does":"Sees where feet have been","up":"cunning","also":"senses","down":"fertility","abilities":["dark"],"needs":{"planet":{"temperature":{"min":3}}},"planet_path":true},
+		{"id":"ember_sight","name":"Ember Sight","tree":"senses","parts":["eyes"],"from":["heat_eyes","track_sight","night_eyes"],"does":"Sees the fire in the rock","up":"senses","also":"hardiness","down":"stealth","abilities":["dark","heatproof"],"needs":{"planet":{"temperature":{"min":3}}},"planet_path":true},
+		{"id":"stone_sight","name":"Stone Sight","tree":"senses","parts":["eyes"],"from":["ember_sight","third_eye","track_sight"],"does":"Sees through stone","up":"senses","also":"cunning","down":"fertility","abilities":["dark","heatproof","late_sense"],"needs":{"planet":{"temperature":{"min":3}}},"planet_path":true},
+		{"id":"light_beam","name":"Light Beam","tree":"senses","parts":["voice"],"from":["glow_spots","lure_lamp"],"does":"Lights up what it looks at","up":"senses","also":"speed","down":"stealth","abilities":["dark"],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"flash_burst","name":"Flash Burst","tree":"senses","parts":["voice"],"from":["glow_spots","light_beam"],"does":"Blinds a hunter","up":"stealth","also":"toughness","down":"fertility","abilities":["dark"],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"light_speech","name":"Light Speech","tree":"senses","parts":["voice"],"from":["light_beam","flash_burst","deep_call"],"does":"Talks in light","up":"cunning","also":"fertility","down":"stealth","abilities":["dark","late_sense"],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"prism_eyes","name":"Prism Eyes","tree":"senses","parts":["eyes"],"from":["shaded_eyes","big_eyes"],"does":"Sees more colours","up":"senses","also":"cunning","down":"toughness","abilities":[],"needs":{"planet":{"light":{"min":3}}},"planet_path":true},
+		{"id":"bent_sight","name":"Bent Sight","tree":"senses","parts":["eyes"],"from":["prism_eyes","eyestalks"],"does":"Sees around corners","up":"senses","also":"stealth","down":"strength","abilities":[],"needs":{"planet":{"light":{"min":3}}},"planet_path":true},
+		{"id":"mirror_eyes","name":"Mirror Eyes","tree":"senses","parts":["eyes"],"from":["prism_eyes","shaded_eyes"],"does":"Dazzles who looks at it","up":"stealth","also":"senses","down":"fertility","abilities":[],"needs":{"planet":{"light":{"min":3}}},"planet_path":true},
+		{"id":"light_weaver","name":"Light Weaver","tree":"senses","parts":["eyes"],"from":["prism_eyes","mirror_eyes","star_sight"],"does":"Paints pictures in the air","up":"cunning","also":"stealth","down":"toughness","abilities":["late_sense"],"needs":{"planet":{"light":{"min":3}}},"planet_path":true},
+		{"id":"sun_sail","name":"Sun Sail","tree":"body","parts":["skin"],"from":["sun_skin","leaf_skin","neck_frill"],"does":"Catches more light","up":"fertility","also":"senses","down":"speed","abilities":["light"],"needs":{"planet":{"light":{"min":2}}},"planet_path":true},
+		{"id":"light_store","name":"Light Store","tree":"metabolism","parts":["energy"],"from":["*","stored_light","bloom","slow_burn"],"does":"Keeps light for the night","up":"hardiness","also":"fertility","down":"speed","abilities":["light","frugal"],"needs":{"planet":{"light":{"min":2}},"eats":["light"]},"planet_path":true},
+		{"id":"hunter_gut","name":"Hunter Gut","tree":"metabolism","parts":["gut"],"from":["*","short_gut","acid_gut"],"does":"Lives on meat","up":"strength","also":"speed","down":"cunning","abilities":[],"needs":{"eats":["meat"]},"planet_path":true},
+		{"id":"glow_veins","name":"Glow Veins","tree":"metabolism","parts":["energy"],"from":["blood_rush","hot_blood","long_chase"],"does":"Heals at night","up":"hardiness","also":"toughness","down":"stealth","abilities":["warm"],"needs":{"eats":["meat"]},"planet_path":true},
+		{"id":"stone_gut","name":"Stone Gut","tree":"metabolism","parts":["gut"],"from":["*","grinding_gut","acid_gut"],"does":"Digests rock","up":"hardiness","also":"toughness","down":"speed","abilities":["frugal"],"needs":{"planet":{"liquid":{"in":["none"]}},"eats":["rock"]},"planet_path":true},
+		{"id":"copper_blood","name":"Copper Blood","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","basking_blood"],"does":"Tingles to the touch","up":"speed","also":"hardiness","down":"toughness","abilities":[],"needs":{"planet":{"geology":{"any":["copper"]}}},"planet_path":true},
+		{"id":"shock_skin","name":"Shock Skin","tree":"body","parts":["skin"],"from":["copper_blood","spark_sense","charge_coils"],"does":"Gives small shocks","up":"toughness","also":"speed","down":"fertility","abilities":[],"needs":{"planet":{"geology":{"any":["copper"]}}},"planet_path":true},
+		{"id":"arc_spines","name":"Arc Spines","tree":"body","parts":["skin"],"from":["shock_skin","quills","charge_coils"],"does":"Sparks jump between its spines","up":"strength","also":"toughness","down":"stealth","abilities":["warm"],"needs":{"planet":{"geology":{"any":["copper"]}}},"planet_path":true},
+		{"id":"living_lightning","name":"Living Lightning","tree":"metabolism","parts":["energy"],"from":["charge_coils","copper_blood","star_blood"],"does":"Strikes and is gone","up":"speed","also":"strength","down":"hardiness","abilities":["warm","late_energy"],"needs":{"planet":{"geology":{"any":["copper"]}}},"planet_path":true},
+		{"id":"yellow_gut","name":"Yellow Gut","tree":"metabolism","parts":["gut"],"from":["*","grinding_gut","stone_gut"],"does":"Eats yellow stone","up":"hardiness","also":"strength","down":"senses","abilities":["heatproof"],"needs":{"planet":{"geology":{"any":["sulfur"]}},"eats":["rock"]},"planet_path":true},
+		{"id":"gas_bladder","name":"Gas Bladder","tree":"metabolism","parts":["gut"],"from":["yellow_gut","gas_belly","helper_gut"],"does":"Leaves a stink behind","up":"stealth","also":"hardiness","down":"cunning","abilities":["heatproof"],"needs":{"planet":{"geology":{"any":["sulfur"]}},"eats":["plant","drift","rock"]},"planet_path":true},
+		{"id":"boiling_belly","name":"Boiling Belly","tree":"metabolism","parts":["gut"],"from":["yellow_gut","furnace_gut","acid_gut"],"does":"Cooks what it swallows","up":"strength","also":"fertility","down":"stealth","abilities":["warm","heatproof"],"needs":{"planet":{"geology":{"any":["sulfur"]}},"eats":["rock","meat"]},"planet_path":true},
+		{"id":"etched_teeth","name":"Etched Teeth","tree":"metabolism","parts":["food"],"from":["rock_licker","metal_teeth","shell_cracker"],"does":"Bites through rock","up":"strength","also":"hardiness","down":"speed","abilities":["heatproof","frugal"],"eats":["rock"],"needs":{"planet":{"geology":{"any":["sulfur"]}}},"planet_path":true},
+		{"id":"acid_heart","name":"Acid Heart","tree":"metabolism","parts":["energy"],"from":["acid_spit","fire_breath","poison_blood"],"does":"Even its blood fights back","up":"toughness","also":"strength","down":"fertility","abilities":["warm","heatproof","late_energy"],"needs":{"planet":{"geology":{"any":["sulfur"]}}},"planet_path":true},
+		{"id":"breathing_skin","name":"Breathing Skin","tree":"body","parts":["breath"],"from":["big_lungs","gills","belly_slide"],"does":"Breathes all over","up":"speed","also":"hardiness","down":"toughness","abilities":["thin_air"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
+		{"id":"air_garden","name":"Air Garden","tree":"body","parts":["breath"],"from":["breathing_skin","air_sacs"],"does":"Grows its own air","up":"fertility","also":"hardiness","down":"strength","abilities":["thin_air"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
+		{"id":"breathless","name":"Breathless","tree":"body","parts":["breath"],"from":["breathing_skin","air_garden"],"does":"Lives without air","up":"hardiness","also":"stealth","down":"fertility","abilities":["thin_air","frugal"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
+		{"id":"comb_gills","name":"Comb Gills","tree":"body","parts":["breath"],"from":["gills","big_lungs","sieve_mouth"],"does":"Eats while it breathes","up":"hardiness","also":"speed","down":"toughness","abilities":["frugal"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
+		{"id":"food_net","name":"Food Net","tree":"metabolism","parts":["food"],"from":["sieve_mouth","throat_pouch"],"does":"Spreads a net of slime","up":"cunning","also":"fertility","down":"speed","abilities":["frugal"],"eats":["drift"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
+		{"id":"swarm_gulp","name":"Swarm Gulp","tree":"metabolism","parts":["food"],"from":["throat_pouch","food_net","big_jaws"],"does":"Swallows whole swarms","up":"fertility","also":"toughness","down":"stealth","abilities":["frugal"],"eats":["drift","meat"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
+		{"id":"bitter_blood","name":"Bitter Blood","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","poison_blood"],"does":"Drinks the stinging sea","up":"hardiness","also":"toughness","down":"fertility","abilities":["warm"],"needs":{"planet":{"liquid":{"in":["ammonia"]}}},"planet_path":true},
+		{"id":"salt_beads","name":"Salt Beads","tree":"body","parts":["skin"],"from":["bitter_blood","thick_plates","rock_licker"],"does":"Sweats out the sting","up":"toughness","also":"hardiness","down":"senses","abilities":["warm"],"needs":{"planet":{"liquid":{"in":["ammonia"]}}},"planet_path":true},
+		{"id":"sting_mist","name":"Sting Mist","tree":"metabolism","parts":["energy"],"from":["bitter_blood","acid_spit"],"does":"Its breath keeps others away","up":"stealth","also":"toughness","down":"speed","abilities":["warm"],"needs":{"planet":{"liquid":{"in":["ammonia"]}}},"planet_path":true},
+		{"id":"bitter_milk","name":"Bitter Milk","tree":"body","parts":["skin"],"from":["brood_pouch","bitter_blood","salt_beads"],"does":"Feeds its young the sting","up":"fertility","also":"hardiness","down":"speed","abilities":["warm"],"needs":{"planet":{"liquid":{"in":["ammonia"]}}},"planet_path":true},
+		{"id":"burning_sweat","name":"Burning Sweat","tree":"body","parts":["skin"],"from":["bitter_blood","salt_beads","sting_mist"],"does":"Nobody bites it twice","up":"toughness","also":"strength","down":"fertility","abilities":["warm","frugal"],"needs":{"planet":{"liquid":{"in":["ammonia"]}}},"planet_path":true},
+		{"id":"slow_blood","name":"Slow Blood","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","basking_blood"],"does":"Hardly feels the cold","up":"hardiness","also":"stealth","down":"speed","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"frost_crystals","name":"Frost Crystals","tree":"body","parts":["skin"],"from":["*","slow_blood","cold_breath"],"does":"Wears the frost as armour","up":"toughness","also":"hardiness","down":"fertility","abilities":["warm"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"ice_heart","name":"Ice Heart","tree":"metabolism","parts":["energy"],"from":["slow_blood","cold_breath"],"does":"Rests between two beats","up":"hardiness","also":"toughness","down":"speed","abilities":["warm","frugal"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"frozen_sleep","name":"Frozen Sleep","tree":"metabolism","parts":["energy"],"from":["slow_blood","winter_sleep","ice_heart"],"does":"Freezes and wakes again","up":"hardiness","also":"fertility","down":"speed","abilities":["warm","frugal"],"needs":{"planet":{"temperature":{"max":1}}},"planet_path":true},
+		{"id":"warm_belly","name":"Warm Belly","tree":"metabolism","parts":["gut"],"from":["*","long_gut","furnace_gut"],"does":"Keeps a coal inside","up":"hardiness","also":"strength","down":"cunning","abilities":["warm","heatproof"],"needs":{"planet":{"temperature":{"min":3}},"eats":["plant","meat","rock","drift"]},"planet_path":true},
+		{"id":"ash_coat","name":"Ash Coat","tree":"body","parts":["skin"],"from":["*","smoke_vents","warm_belly"],"does":"Hides in grey dust","up":"stealth","also":"toughness","down":"speed","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":3}}},"planet_path":true},
+		{"id":"fire_glands","name":"Fire Glands","tree":"metabolism","parts":["energy"],"from":["fire_breath","basking_blood","slow_burn"],"does":"Spits sparks","up":"strength","also":"speed","down":"fertility","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":3}}},"planet_path":true},
+		{"id":"rot_gut","name":"Rot Gut","tree":"metabolism","parts":["gut"],"from":["*","helper_gut","long_gut"],"does":"Eats what is dead","up":"hardiness","also":"stealth","down":"speed","abilities":["frugal"],"needs":{"planet":{"light":{"max":1}},"eats":["plant","meat","drift"]},"planet_path":true},
+		{"id":"mould_skin","name":"Mould Skin","tree":"body","parts":["skin"],"from":["rot_gut","garden_back","bark_hide"],"does":"Wears a soft green fur","up":"stealth","also":"hardiness","down":"senses","abilities":["frugal"],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"spore_cloud","name":"Spore Cloud","tree":"body","parts":["skin"],"from":["mould_skin","seed_pods","rot_gut"],"does":"Hides in its own dust","up":"stealth","also":"fertility","down":"strength","abilities":[],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"root_threads","name":"Root Threads","tree":"body","parts":["tail"],"from":["mould_skin","rot_gut","root_feet"],"does":"Feeds through the ground","up":"fertility","also":"hardiness","down":"speed","abilities":["frugal"],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"fungus_garden","name":"Fungus Garden","tree":"metabolism","parts":["food"],"from":["garden_back","grazing_mouth","eat_anything"],"does":"Grows food on its back","up":"fertility","also":"toughness","down":"speed","abilities":["frugal"],"eats":["plant"],"needs":{"planet":{"light":{"max":1}}},"planet_path":true},
+		{"id":"ray_skin","name":"Ray Skin","tree":"metabolism","parts":["food"],"from":["*","sun_skin"],"does":"Feeds on the rays","up":"hardiness","also":"toughness","down":"fertility","abilities":["light"],"eats":["light"],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"dark_coat","name":"Dark Coat","tree":"body","parts":["skin"],"from":["*","ray_skin","thick_plates"],"does":"Drinks in every ray","up":"hardiness","also":"stealth","down":"speed","abilities":["light"],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"ray_sacs","name":"Ray Sacs","tree":"metabolism","parts":["gut"],"from":["thin_gut","sap_veins","helper_gut"],"does":"Saves rays for bad days","up":"hardiness","also":"fertility","down":"cunning","abilities":["light","frugal"],"needs":{"planet":{"radiation":{"min":3}},"eats":["light"]},"planet_path":true},
+		{"id":"burning_touch","name":"Burning Touch","tree":"body","parts":["skin"],"from":["ray_skin","dark_coat","ray_sacs"],"does":"Nobody holds it for long","up":"strength","also":"toughness","down":"fertility","abilities":["light","warm"],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true},
+		{"id":"inner_sun","name":"Inner Sun","tree":"metabolism","parts":["energy"],"from":["star_blood","furnace_heart","stored_light","glowing_body"],"does":"Glows with all it has eaten","up":"strength","also":"hardiness","down":"stealth","abilities":["light","warm","heatproof","late_energy"],"needs":{"planet":{"radiation":{"min":3}}},"planet_path":true}
+	]
+}
