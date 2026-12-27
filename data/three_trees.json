@@ -489,7 +489,7 @@
     {"biome": "ice_sheet", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["warm"], "danger": "cold"},
     {"biome": "volcanic_vents", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["heatproof"], "danger": "heat"},
     {"biome": "lava_field", "reach": ["walk", "climb", "glide", "fly_few", "fly_far"], "live": ["heatproof"], "danger": "heat"},
-    {"biome": "deep_caves", "reach": ["climb"], "live": ["dark"], "danger": "hunters"},
+    {"biome": "deep_caves", "reach": ["climb", "dig"], "live": ["dark"], "danger": "hunters"},
     {"biome": "crystal_spires", "reach": ["climb", "glide", "fly_few", "fly_far"], "live": ["heatproof", "light"], "danger": "heat"}
   ],
   "dangers": [

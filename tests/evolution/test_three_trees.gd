@@ -32,6 +32,7 @@ const ABILITIES: Array[String] = [
 	"warm",
 	"heatproof",
 	"thin_air",
+	"dig",
 ]
 const ORDERS_OF_THREE := 6
 const SEEDS := 50
