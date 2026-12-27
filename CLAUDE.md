@@ -23,7 +23,7 @@ builds it, with agents through minion-army (issues → pull requests into `dev`)
 | Lint (format, gdlint, determinism rule) | `./scripts/lint.sh`, or `./scripts/lint.sh --fix` to format first |
 | Run Godot (editor, game, any flag) | `./scripts/godot.sh <args>` |
 | Open the globe preview | `./scripts/godot.sh --path . res://src/render/globe_preview.tscn` |
-| Browser tests of the web build (Playwright, emulated iPhone Safari and Android) | `./scripts/web_test.sh`, or `--no-export` to test the build in `build/web/` |
+| Browser tests of the web build (Playwright, emulated iPhone Safari and Android). CI runs them on every push to `dev`, and on a pull request only when it touches shaders, the export or the web tests (`.github/workflows/web-test.yml`) | `./scripts/web_test.sh`, or `--no-export` to test the build in `build/web/` |
 | Build for phones | `./scripts/export.sh web` or `./scripts/export.sh android` (Android needs an SDK and the key from `scripts/make_signing_key.sh`) |
 | Screenshot of a screen at 720×1280 (needs a display) | `./scripts/screenshot.sh build/shots/map.png map 42 turns=3 press=LegendButton`; screens: `debug`, `map`, `tree`, `book`, `creature`; options in `tools/screenshot.gd` |
 | Attach screenshots to a pull request | `./scripts/pr_shots.sh <pr number> <png>...` pushes them to the branch `shots/pr-<n>` and prints Markdown image links for the PR body or a comment |

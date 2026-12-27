@@ -54,9 +54,9 @@ func test_every_pair_of_limbs_builds_and_the_front_leaves_the_back_alone() -> vo
 	var broken: Array[String] = []
 	var moved: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
-		for back: String in PartTraits.on_part("back") + [""]:
+		for back: String in PartTraits.ids_on_part("back") + [""]:
 			var alone := CreatureBuild.sculpted(_look(plan, "", back), PAINT)
-			for front: String in PartTraits.on_part("front") + [""]:
+			for front: String in PartTraits.ids_on_part("front") + [""]:
 				var s := CreatureBuild.sculpted(_look(plan, front, back), PAINT)
 				if not _finite(s.rows):
 					broken.append("%s %s/%s" % [plan, front, back])
@@ -106,7 +106,7 @@ func test_each_limb_changes_the_drawing_at_its_place_on_every_plan() -> void:
 	for plan: String in CreatureForm.PLANS:
 		for place: String in PartTraits.LIMB_PARTS:
 			var other := _other(place)
-			for id: String in PartTraits.on_part(place):
+			for id: String in PartTraits.ids_on_part(place):
 				var ends := other.duplicate()
 				ends[0 if place == "front" else 1] = id
 				var with_it := _build(plan, ends[0], ends[1])
@@ -121,7 +121,7 @@ func test_no_two_limbs_on_one_place_build_the_same_parts() -> void:
 		for place: String in PartTraits.LIMB_PARTS:
 			var other := _other(place)
 			var seen := {}
-			for id: String in PartTraits.on_part(place):
+			for id: String in PartTraits.ids_on_part(place):
 				var ends := other.duplicate()
 				ends[0 if place == "front" else 1] = id
 				var rows: Array = _build(plan, ends[0], ends[1])["primitives"]
@@ -187,7 +187,7 @@ func test_fourteen_parts_at_once_fit_into_the_shader() -> void:
 		for part: String in _parts():
 			var biggest := ""
 			var most := -1
-			for id: String in PartTraits.on_part(part):
+			for id: String in PartTraits.ids_on_part(part):
 				var count: int = (
 					CreatureBuild.build(_with(plan, part, id), PAINT)["primitives"].size()
 				)
