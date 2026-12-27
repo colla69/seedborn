@@ -5,6 +5,7 @@ const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 
 const PAINT := {
@@ -24,7 +25,7 @@ const NEW_LIMBS: Array[String] = [
 ]
 ## The fingerprint of every trait of the old trees and every answer on every plan, without
 ## limbs, as the code before the limbs were drawn apart built them.
-const OLD_LOOKS_PRINT := 0
+const OLD_LOOKS_PRINT := 1937777175
 
 
 func _look(plan: String, front: String, back: String, traits: Array = []) -> Dictionary:
@@ -44,7 +45,9 @@ func _build(plan: String, front: String, back: String) -> Dictionary:
 
 ## The other end's limb, so that the body has something to stand on.
 func _other(place: String) -> Array[String]:
-	return ["", "strong_legs"] if place == "front" else ["strong_legs", ""]
+	if place == "front":
+		return ["", "strong_legs"] as Array[String]
+	return ["strong_legs", ""] as Array[String]
 
 
 func test_every_pair_of_limbs_builds_and_the_front_leaves_the_back_alone() -> void:
@@ -57,11 +60,41 @@ func test_every_pair_of_limbs_builds_and_the_front_leaves_the_back_alone() -> vo
 				var s := CreatureBuild.sculpted(_look(plan, front, back), PAINT)
 				if not _finite(s.rows):
 					broken.append("%s %s/%s" % [plan, front, back])
-				# Knuckle Walk lifts a walker onto its fists, and so moves its hips.
-				if front != "knuckle_walk" and s.limb_rows.get("back") != alone.limb_rows.get("back"):
+				# Knuckle Walk lifts a walker onto its fists, and so moves its hips. A front
+				# limb takes the first pair of Eight Legs, as the next test checks.
+				if (
+					front != "knuckle_walk"
+					and back != "eight_legs"
+					and s.limb_rows.get("back", []) != alone.limb_rows.get("back", [])
+				):
 					moved.append("%s %s/%s" % [plan, front, back])
 	assert_eq(broken, [] as Array[String], "no NaN or infinite value")
 	assert_eq(moved, [] as Array[String], "the back limbs stay as they are")
+
+
+func test_a_front_limb_takes_the_place_of_the_first_spider_legs() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var all_eight := CreatureBuild.sculpted(_look(plan, "", "eight_legs"), PAINT)
+		var under_wings := CreatureBuild.sculpted(_look(plan, "four_wings", "eight_legs"), PAINT)
+		var behind := CreatureBuild.sculpted(_look(plan, "stubby_legs", "eight_legs"), PAINT)
+		var pair: int = all_eight.limb_rows["back"].size() / VolumeLimbs.SPIDER_LEGS.size()
+		assert_eq(under_wings.limb_rows["back"].size(), pair * 4, plan + " wings draw elsewhere")
+		assert_eq(behind.limb_rows["back"].size(), pair * 3, plan + " three pairs behind")
+
+
+func test_gliding_folds_on_a_round_body_reach_only_feet_that_are_there() -> void:
+	for plan: String in ["star", "bell"]:
+		var over_strong := CreatureBuild.sculpted(
+			_look(plan, "gliding_folds", "strong_legs"), PAINT
+		)
+		var over_stubby := CreatureBuild.sculpted(
+			_look(plan, "gliding_folds", "stubby_legs"), PAINT
+		)
+		var over_none := CreatureBuild.sculpted(_look(plan, "gliding_folds", ""), PAINT)
+		var webs: int = over_strong.limb_rows["front"].size()
+		assert_true(over_stubby.limb_rows["front"].size() < webs, plan + " webs stop at the knees")
+		assert_true(over_none.limb_rows["front"].size() > 0, plan + " folds without legs")
+		assert_true(over_none.limb_rows["front"].size() < webs, plan + " a flank, not webs")
 
 
 func test_a_look_without_limbs_builds_the_same_parts_as_before() -> void:
@@ -127,7 +160,7 @@ func test_the_creature_stands_up_by_its_limbs() -> void:
 		rises.append(CreatureBuild.read(_look("walker", ends[0], ends[1])).rise)
 	assert_eq(rises, [0, 1, 2, 3, 0] as Array[int])
 	for plan: String in CreatureForm.PLANS:
-		var hands := _build(plan, "tool_hands", "strong_legs")["primitives"]
+		var hands: Variant = _build(plan, "tool_hands", "strong_legs")["primitives"]
 		assert_true(hands != _build(plan, "", "strong_legs")["primitives"], plan + " has hands")
 
 
@@ -155,7 +188,9 @@ func test_fourteen_parts_at_once_fit_into_the_shader() -> void:
 			var biggest := ""
 			var most := -1
 			for id: String in PartTraits.on_part(part):
-				var count := CreatureBuild.build(_with(plan, part, id), PAINT)["primitives"].size()
+				var count: int = (
+					CreatureBuild.build(_with(plan, part, id), PAINT)["primitives"].size()
+				)
 				if count > most:
 					most = count
 					biggest = id

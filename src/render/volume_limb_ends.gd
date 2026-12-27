@@ -40,7 +40,10 @@ static func _add_end(s: VolumeSculpt, place: String, id: String) -> void:
 	if id == "gliding_folds":
 		_add_gliding_folds(s)
 	elif id == "eight_legs":
-		VolumeLimbs.add_eight_legs(s)
+		# A front limb drawn here takes the place of the first spider pair.
+		var first := 0 if s.front == "" or DRAWN_ELSEWHERE.has(s.front) else 1
+		for i: int in range(first, VolumeLimbs.SPIDER_LEGS.size()):
+			VolumeLimbs.add_spider_leg(s, i)
 	elif s.stands and place == "front" and HANDS.has(id):
 		VolumeLimbs.add_ape_front(s)
 	elif s.stands and place == "back" and (id == "strong_legs" or id == "upright_walk"):
@@ -93,13 +96,13 @@ static func sockets(s: VolumeSculpt, place: String) -> Array[Dictionary]:
 			if (i == 0) == front or s.rise > 0:
 				var x: float = xs[i]
 				var ahead := Vector3(cos(0.45), 0, sin(0.45))
-				out.append(
-					_socket(Vector3(x, 0.36, 0.22), Vector3(x + 0.05, 0.07, 0.37), ahead, i)
-				)
+				out.append(_socket(Vector3(x, 0.36, 0.22), Vector3(x + 0.05, 0.07, 0.37), ahead, i))
 		return out
 	var i := 0 if front else 1
 	var leg := VolumeLimbs.WALKER_LEGS[i]
-	out.append(_socket(Vector3(leg.x, s.y(0.62), 0.2), Vector3(leg.y, 0.09, 0.27), Vector3.RIGHT, i))
+	out.append(
+		_socket(Vector3(leg.x, s.y(0.62), 0.2), Vector3(leg.y, 0.09, 0.27), Vector3.RIGHT, i)
+	)
 	return out
 
 
@@ -283,13 +286,15 @@ static func _add_tool_hand(s: VolumeSculpt, socket: Dictionary) -> void:
 
 
 ## Gliding Folds: the drawing of Gliding Fins, a membrane along the flank, or on a star or a
-## bell the webbing between the legs down to the feet.
+## bell the webbing between the legs. The webbing reaches the feet only over Strong Legs,
+## whose feet it was drawn for; over other legs it stops at the knees. With no legs behind,
+## a star or a bell gets the flank membrane too, as there is nothing to hang a web from.
 static func _add_gliding_folds(s: VolumeSculpt) -> void:
-	if not s.is_round:
+	if not s.is_round or s.back == "":
 		VolumeLimbs.add_gliding_flank(s)
 		return
 	var angles := VolumeLimbs.round_legs(s)
 	var legs: Array[Array] = []
 	for i: int in angles.size():
 		legs.append(VolumeLimbs.round_leg(s, i, angles[i]))
-	VolumeLimbs.add_round_webs(s, legs, true)
+	VolumeLimbs.add_round_webs(s, legs, s.back == "strong_legs")

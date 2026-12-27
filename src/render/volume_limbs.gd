@@ -21,6 +21,10 @@ const ROUND_LEGS := [0.55, 1.95, 3.14]
 const RISEN_STAR_LEGS := [1.35, 2.5, 3.14]
 const COIL_LEGS := [0.38, 0.1, -0.18, -0.46, -1.2]
 const RISEN_COIL_LEGS := [0.1, -0.18, -0.46, -1.2]
+## Where each spider leg meets the body (x) and where its foot lands (y), front pair first.
+const SPIDER_LEGS: Array[Vector2] = [
+	Vector2(0.3, 0.92), Vector2(0.1, 0.36), Vector2(-0.12, -0.34), Vector2(-0.34, -1)
+]
 const QUILLS := 26
 ## Where the second arm of a risen star, bell or coil sits, from the front shoulder.
 const BACK_SHOULDER := Vector3(-0.28, 0.02, 0.1)
@@ -380,7 +384,13 @@ static func round_leg(s: VolumeSculpt, i: int, t: float) -> Array[Vector3]:
 
 static func add_round_leg(s: VolumeSculpt, p: Array[Vector3], t: float) -> void:
 	s.curve(
-		p, 0.12 if s.is_bell else 0.2, 0.06 if s.is_bell else 0.085, s.skin, 0.1, VolumeSculpt.FLESH, 7
+		p,
+		0.12 if s.is_bell else 0.2,
+		0.06 if s.is_bell else 0.085,
+		s.skin,
+		0.1,
+		VolumeSculpt.FLESH,
+		7
 	)
 	_add_toes(s, p[3], t, 0.8 if s.is_bell else 0.95)
 
@@ -400,23 +410,25 @@ static func add_round_webs(s: VolumeSculpt, legs: Array[Array], to_feet: bool) -
 
 
 static func add_eight_legs(s: VolumeSculpt) -> void:
-	var legs: Array[Vector2] = [
-		Vector2(0.3, 0.92), Vector2(0.1, 0.36), Vector2(-0.12, -0.34), Vector2(-0.34, -1)
-	]
+	for i: int in SPIDER_LEGS.size():
+		add_spider_leg(s, i)
+
+
+## The spider leg pair i of SPIDER_LEGS.
+static func add_spider_leg(s: VolumeSculpt, i: int) -> void:
 	var hip_y := s.centre_y - 0.05 if s.is_round else s.y(0.72)
 	var reach := 0.9 if s.is_round else 1.0
-	for i: int in legs.size():
-		var x := legs[i].x
-		var f := legs[i].y
-		var bend := 0.05 if i < 2 else -0.05
-		var leg: Array[Vector3] = [
-			Vector3(x, hip_y, 0.26),
-			Vector3((x + f) / 2 + bend, hip_y + 0.52, 0.62 * reach),
-			Vector3(f * 0.92, hip_y * 0.6, 0.86 * reach),
-			Vector3(f, 0.02, 0.98 * reach)
-		]
-		s.curve(leg, 0.085, 0.022, s.skin, 0.05, VolumeSculpt.FLESH, 8)
-		s.ball(VolumeSculpt.highest_on(leg), 0.075, VolumeSculpt.mix(s.skin, s.dark, 0.55), 0.05)
+	var x := SPIDER_LEGS[i].x
+	var f := SPIDER_LEGS[i].y
+	var bend := 0.05 if i < 2 else -0.05
+	var leg: Array[Vector3] = [
+		Vector3(x, hip_y, 0.26),
+		Vector3((x + f) / 2 + bend, hip_y + 0.52, 0.62 * reach),
+		Vector3(f * 0.92, hip_y * 0.6, 0.86 * reach),
+		Vector3(f, 0.02, 0.98 * reach)
+	]
+	s.curve(leg, 0.085, 0.022, s.skin, 0.05, VolumeSculpt.FLESH, 8)
+	s.ball(VolumeSculpt.highest_on(leg), 0.075, VolumeSculpt.mix(s.skin, s.dark, 0.55), 0.05)
 
 
 ## Knuckle Walk leans on long arms; Upright Walk stands; Tool Hands holds a lit staff.
