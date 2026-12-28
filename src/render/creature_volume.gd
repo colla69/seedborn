@@ -22,6 +22,11 @@ const ROW_FLOATS := TEXELS * 4
 ## The most primitives the shader can hold: the data image has a row for each, and OpenGL ES 3
 ## and WebGL 2 promise textures only this many texels high.
 const MOST_PRIMITIVES := 2048
+## A budget for the primitives of one creature, which tests check, far below MOST_PRIMITIVES.
+## The shader runs through every row at each step of each ray, so the time to draw grows
+## with the count. The heaviest trait of each of the 14 parts gave about 310 rows on
+## 28 Dec 2026. Nobody has timed 400 rows on a phone yet.
+const MAX_PRIMITIVES := 400
 const FEATURES := 16
 ## The most primitives the data image can hold: one row each, and OpenGL ES 3 and WebGL 2
 ## promise textures only 2048 texels high.

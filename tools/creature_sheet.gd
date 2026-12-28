@@ -1,10 +1,10 @@
 ## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
-## a column per step. Needs a display, since the creature is drawn by the shader. In place of
-## a path, a comma list of trait ids draws a column per trait, each held after the first body;
-## a + joins traits held together in one column.
+## a column per step. In place of a path, a list of trait ids split by commas draws each
+## trait on its own beside Strong Legs, such as the part trees' traits; a + joins traits
+## held together in one column. Needs a display, since the creature is drawn by the shader.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
-##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fat_tail,gills
+##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fan_ears
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
 ##
 ## With the path "limbs" instead, a column is one new limb of the part trees at one of its
@@ -19,6 +19,7 @@ const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 const CELL := 240
+const FIRST_BODY := "strong_legs"
 const NEW_LIMBS: Array[String] = [
 	"stubby_legs",
 	"wide_paddles",
@@ -87,12 +88,13 @@ func _step_columns(page: CreatureSteps, path_id: String) -> Array[Callable]:
 	return columns
 
 
-## A column per entry of a comma list of trait ids; a + joins traits held together.
+## A column per entry of a comma list of trait ids, each beside Strong Legs; a + joins
+## traits held together.
 func _trait_columns(page: CreatureSteps, list: String) -> Array[Callable]:
 	var columns: Array[Callable] = []
 	for entry: String in list.split(","):
-		var held: Array[String] = []
-		held.assign(entry.split("+"))
+		var held: Array = [FIRST_BODY]
+		held.append_array(entry.split("+"))
 		columns.append(func(plan: String) -> Dictionary: return page.creature_holding(held, plan))
 	return columns
 
@@ -102,8 +104,8 @@ func _limb_columns(page: CreatureSteps) -> Array[Callable]:
 	var columns: Array[Callable] = []
 	for id: String in NEW_LIMBS:
 		for place: String in PartTraits.trait_by_id(id)["parts"]:
-			var front := id if place == "front" else "strong_legs"
-			var back := id if place == "back" else "strong_legs"
+			var front := id if place == "front" else FIRST_BODY
+			var back := id if place == "back" else FIRST_BODY
 			columns.append(
 				func(plan: String) -> Dictionary: return page.creature_with_limbs(plan, front, back)
 			)

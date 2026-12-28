@@ -2,7 +2,8 @@
 ## CreatureVolume draws, for every trait the creature holds on any of the four body plans.
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
 ## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
-## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd,
+## volume_answers.gd, for the part trees volume_part_senses.gd and volume_mouths.gd, and,
+## for the paths of the planets, volume_planet_paths.gd,
 ## volume_gravity_air_paths.gd and, for each kind of sea, volume_sea_paths.gd.
 ## Before any Body trait the creature is still the drop.
 ##
@@ -27,6 +28,8 @@ const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
 const VolumePartSkins := preload("res://src/render/volume_part_skins.gd")
 const VolumePartHeads := preload("res://src/render/volume_part_heads.gd")
 const VolumePartTails := preload("res://src/render/volume_part_tails.gd")
+const VolumePartSenses := preload("res://src/render/volume_part_senses.gd")
+const VolumeMouths := preload("res://src/render/volume_mouths.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
@@ -36,6 +39,11 @@ const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const BODY := "body"
 const METABOLISM := "metabolism"
 const HANDS_PATH := "hands"
+## The parts of data/part_traits.json that change how the traits are read.
+const FOOD := "food"
+const EYES := "eyes"
+## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
+const LIMBS := "limbs"
 const KNUCKLE_WALK := "knuckle_walk"
 const UPRIGHT_WALK := "upright_walk"
 const TOOL_HANDS := "tool_hands"
@@ -52,7 +60,11 @@ const RAISE_HEAD: Array[String] = [
 	"turning_ears",
 	"world_hearing",
 	"joined_feelers",
-	"one_mind"
+	"one_mind",
+	"eyestalks",
+	"fan_ears",
+	"feather_feelers",
+	"lightning_eater",
 ]
 const DROP_CAMERA := Vector3(0, 0.6, 1.2)
 ## The sketch draws on a canvas of 300×212 and the shader measures the camera by the
@@ -74,6 +86,16 @@ const REACH_FORWARD := {
 	"fire_glands": 0.12,
 	"ice_breaker": 0.1,
 	"long_neck": 0.3,
+	"long_trunk": 0.5,
+	"flower_drinker": 0.5,
+	"bug_snapper": 0.42,
+	"trap_leaf": 0.2,
+	"star_nose": 0.12,
+	"shell_cracker": 0.12,
+	"rock_licker": 0.12,
+	"wood_grinder": 0.12,
+	"blood_drinker": 0.12,
+	"metal_teeth": 0.12,
 }
 ## How much higher Long Neck lifts the head of a coil or star whose neck is long already.
 const LONGER_NECK := 0.36
@@ -148,8 +170,10 @@ static func read(look: Dictionary) -> VolumeSculpt:
 	var top_step := -1
 	var metabolism: Array[String] = []
 	var has_body := false
-	s.limbs_apart = look.has("limbs")
-	for id: String in look.get("traits", []):
+	var traits: Array = look.get("traits", [])
+	s.limbs_apart = look.has(LIMBS)
+	var of_parts := s.limbs_apart or traits.any(_is_only_a_part_trait)
+	for id: String in traits:
 		if COLOURING_SKINS.has(id):
 			s.last_skin = id
 		var found := _trait_of(id)
@@ -167,7 +191,7 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			if found.get("path", "") == HANDS_PATH:
 				# Steps count from 1, and Strong Legs, the first, still walks on all fours.
 				s.rise = maxi(s.rise, step - 1)
-		if found["tree"] == METABOLISM:
+		if found["tree"] == METABOLISM and not (of_parts and _parts_of_trait(id).has(FOOD)):
 			metabolism.append(id)
 			if step > top_step:
 				top_step = step
@@ -184,12 +208,38 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			var answer := ThreeTrees.trait_by_id(DRAWN_AS_ANSWER[id])
 			var key: String = answer["danger"] + "/" + answer["tree"]
 			s.answers[key] = maxi(s.answers.get(key, 0), int(answer["level"]))
+	if of_parts:
+		_keep_one_eye(s, traits)
 	if s.limbs_apart:
-		has_body = _read_limbs(s, look["limbs"]) or has_body
+		has_body = _read_limbs(s, look[LIMBS]) or has_body
 	s.plan = look.get("plan", "walker") if has_body else "drop"
 	s.eye_scale = EYE_SCALES.get(look.get("eyes", "pair"), 1.0)
 	_shape(s)
 	return s
+
+
+## Whether only data/part_traits.json knows the trait: a look of the part trees.
+static func _is_only_a_part_trait(id: String) -> bool:
+	return ThreeTrees.trait_by_id(id).is_empty() and not PartTraits.trait_by_id(id).is_empty()
+
+
+## The parts of the animal the trait of data/part_traits.json grows on, or empty.
+static func _parts_of_trait(id: String) -> Array:
+	return PartTraits.trait_by_id(id).get("parts", [])
+
+
+## Of the eye traits that replace each other, only the one grown last shows.
+static func _keep_one_eye(s: VolumeSculpt, traits: Array) -> void:
+	for group: Array in PartTraits.swaps():
+		if not _parts_of_trait(group[0]).has(EYES):
+			continue
+		var last := ""
+		for id: String in traits:
+			if group.has(id) and s.has(id):
+				last = id
+		for id: String in group:
+			if id != last:
+				s.held.erase(id)
 
 
 ## A trait of the old trees or, when they do not know it, of the part trees.
@@ -298,6 +348,8 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeMetabolism.add_metabolism(s, top)
 	VolumeRockPaths.add_rock_paths(s, top)
 	VolumeSenses.add_senses(s)
+	VolumePartSenses.add_senses(s)
+	VolumeMouths.add_mouths(s, top)
 	VolumeColdHeat.add_parts(s)
 	VolumePlanetPaths.add_paths(s, top)
 	VolumeGravityAirPaths.add_paths(s, top)

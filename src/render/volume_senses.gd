@@ -27,6 +27,10 @@ const CREST := Color("f3dcae")
 const HEAT_PIT := Color("5a1420")
 const HEAT_GLOW := Color("ff4a2a")
 const NOSE_TIP := Color("ff8f86")
+## Night Eyes: very large dark eyes inside a bright ring.
+const NIGHT_RING := Color("9ff0ff")
+const NIGHT_DARK := Color("141a3a")
+const NIGHT_EYES_SCALE := 1.5
 ## The Prism path sees: each of its steps gives the pair of eyes.
 const PRISM: Array[String] = [
 	"shaded_eyes", "prism_eyes", "bent_sight", "mirror_eyes", "light_weaver"
@@ -49,7 +53,9 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 	var lids := s.answer("storm", "senses") > 1
 	var sleepy := s.answer("famine", "metabolism") > 0
 	var prism := PRISM.any(func(id: String) -> bool: return s.has(id))
-	if not (s.has("big_eyes") or hawk or star or night or lids or prism):
+	var dark_eyes := s.has("night_eyes")
+	var sees := s.has("big_eyes") or hawk or star or night or lids or prism
+	if not (sees or dark_eyes or s.has("eyestalks")):
 		if sleepy:
 			s.curve(
 				[s.on_head(0.1, 0.06, 0.28), s.on_head(0.18, 0, 0.3), s.on_head(0.25, 0.07, 0.24)],
@@ -64,14 +70,18 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 	var eyes := eye_places(s)
 	var r := eye_radius(s)
 	var iris := EYE_WHITE
-	if star:
+	if dark_eyes:
+		iris = NIGHT_RING
+	elif star:
 		iris = STAR_EYE
 	elif night:
 		iris = NIGHT_EYE
 	elif hawk:
 		iris = HAWK_EYE
 	var lid := 0.55
-	if hawk:
+	if dark_eyes:
+		lid = 0.8
+	elif hawk:
 		lid = 0.25
 	elif sleepy:
 		lid = -0.02
@@ -81,8 +91,11 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 		var c: Vector3 = eye[0]
 		var d: Vector3 = eye[1]
 		s.ball(c, r * 1.16, VolumeSculpt.mix(s.skin, s.dark, 0.5), 0.025)
-		s.ball(_on_eye(c, d, r, 0.18), r, iris, 0.004, VolumeSculpt.WET)
-		if star:
+		var shine := VolumeSculpt.GLOWING if dark_eyes else VolumeSculpt.WET
+		s.ball(_on_eye(c, d, r, 0.18), r, iris, 0.004, shine)
+		if dark_eyes:
+			s.ball(_on_eye(c, d, r, 0.36), r * 0.84, NIGHT_DARK, 0.002, VolumeSculpt.WET)
+		elif star:
 			for dot: Vector3 in [
 				Vector3(0.98, 0.3, 0.24), Vector3(1.02, -0.35, 0.14), Vector3(1.1, 0, 0.1)
 			]:
@@ -124,11 +137,22 @@ static func _add_pair_eyes(s: VolumeSculpt) -> void:
 static func eye_radius(s: VolumeSculpt) -> float:
 	var r := 0.074 * 1.38 if s.is_round else (0.105 if s.has("hawk_sight") else 0.1) * s.head_scale
 	var night := s.answer("hunters", "senses") > 0
+	if s.has("night_eyes"):
+		r *= NIGHT_EYES_SCALE
 	return r * (1.3 if night else 1.0) * s.eye_scale
 
 
-## Where the pair of eyes sits, each as [centre, the way it looks].
+## Where the pair of eyes sits, each as [centre, the way it looks]. Eyestalks lift them.
 static func eye_places(s: VolumeSculpt) -> Array[Array]:
+	var places := eye_roots(s)
+	if s.has("eyestalks"):
+		for place: Array in places:
+			place[0] += stalk_reach(s)
+	return places
+
+
+## Where the pair of eyes sits on the head, before any stalk lifts it.
+static func eye_roots(s: VolumeSculpt) -> Array[Array]:
 	if s.is_round:
 		var reach := 1.03 if s.is_bell else 0.93
 		return [
@@ -136,6 +160,11 @@ static func eye_places(s: VolumeSculpt) -> Array[Array]:
 			[s.on_sphere(1.55, 0.38, reach), Vector3(cos(1.45), 0.08, sin(1.45))]
 		]
 	return [[s.on_head(0.13, 0.09, 0.235), Vector3(0.6, 0.06, 0.79)]]
+
+
+## How far an eyestalk lifts its eye off the head.
+static func stalk_reach(s: VolumeSculpt) -> Vector3:
+	return Vector3(0.1, 0.46, 0.1) * s.head_scale
 
 
 ## A point on an eye of radius r at c that looks along d: k along the look, up above it.
