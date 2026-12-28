@@ -6,6 +6,7 @@ const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
+const VolumeMouths := preload("res://src/render/volume_mouths.gd")
 
 ## The senses and foods of the part trees that have a drawing of their own.
 const DRAWN_PART_TRAITS: Array[String] = [
@@ -53,6 +54,17 @@ func test_every_part_trait_changes_every_plan_inside_the_picture() -> void:
 	assert_eq(unchanged, [] as Array[String], "every part trait changes the drawing")
 	assert_eq(broken, [] as Array[String], "no NaN or infinite value")
 	assert_eq(outside, [] as Array[String], "every part lies inside the square picture")
+
+
+## The shader mirrors every primitive in z, so a berry off the middle line would show twice.
+func test_garden_back_grows_two_berries_on_the_middle_line() -> void:
+	var berry := CreatureVolume.linear(VolumeMouths.BERRY)
+	for plan: String in CreatureForm.PLANS:
+		var berries: Array[float] = []
+		for row: Array in Build._build(plan, ["strong_legs", "garden_back"])["primitives"]:
+			if Vector3(row[16], row[17], row[18]) == berry:
+				berries.append(row[6])
+		assert_eq(berries, [0.0, 0.0] as Array[float], plan + ": two berries, on the middle line")
 
 
 func test_no_two_part_traits_of_one_part_look_alike() -> void:

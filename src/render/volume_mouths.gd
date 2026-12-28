@@ -103,8 +103,9 @@ static func _add_garden_back(s: VolumeSculpt, top: float) -> void:
 		var end := root + Vector3(0.05 - 0.03 * (i % 2), 0.3 + 0.06 * (i % 3), 0.06)
 		s.cap(root, end, 0.03, 0.018, SHOOT, 0.02)
 		s.ellipsoid(end, Vector3(0.07, 0.11, 0.025), SHOOT, 0.015, VolumeSculpt.FLESH, -0.5)
-	for berry: Vector3 in [Vector3(0.04, 0.16, 0.12), Vector3(-0.26, 0.14, 0.14)]:
-		s.ball(Vector3(berry.x, s.y(top + berry.y), berry.z), 0.075, BERRY, 0.015, VolumeSculpt.WET)
+	# On the middle line, so the shader mirror does not make each berry a pair.
+	for berry: Vector2 in [Vector2(0.04, 0.16), Vector2(-0.26, 0.14)]:
+		s.ball(Vector3(berry.x, s.y(top + berry.y), 0), 0.075, BERRY, 0.015, VolumeSculpt.WET)
 	s.use("")
 
 
