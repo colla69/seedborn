@@ -17,6 +17,7 @@ const DRAWN_ELSEWHERE: Array[String] = [
 	"pincers", "sucker_arms", "four_wings", "sky_wings", "thread_wings"
 ]
 const HANDS := VolumeLimbs.HANDS
+const TOOL_HANDS := VolumeLimbs.TOOL_HANDS
 const STUBBY_LEGS := "stubby_legs"
 ## Where the pad under a stump of Stubby Legs has its centre, so that it touches the ground.
 const STUMP_PAD_Y := 0.07
@@ -141,7 +142,7 @@ static func _add_limb(s: VolumeSculpt, id: String, socket: Dictionary) -> void:
 			_add_root_foot(s, socket)
 		"climbing_hooks":
 			_add_climbing_hook(s, socket)
-		"tool_hands":
+		TOOL_HANDS:
 			_add_tool_hand(s, socket)
 		"fins":
 			_add_fin(s, socket)
