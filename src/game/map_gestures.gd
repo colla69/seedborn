@@ -30,6 +30,14 @@ signal panned(shift: Vector2)
 signal zoomed(factor: float, at: Vector2)
 ## A finger or the mouse lifted at, without a drag.
 signal tapped(at: Vector2)
+## One finger or the mouse dragged by shift px. It pans as well, but never rolls on.
+signal dragged(shift: Vector2)
+## The point between two fingers moved by shift px. It pans as well.
+signal pinch_moved(shift: Vector2)
+## Two fingers twisted by angle radians, clockwise on the screen. Only once they have
+## twisted farther than TWIST_THRESHOLD since they went down: the first signal brings all
+## of it, so fingers that only move or pinch never twist.
+signal twisted(angle: float)
 
 ## How far, in px, a finger or the mouse may go from where it went down and still tap when
 ## it lifts. The map moves with every drag event either way.
@@ -57,6 +65,12 @@ const ROLL_STOP_SPEED := 15.0
 ## A finger with no event for this long is taken as lifted when a new finger goes down,
 ## since its release may have been lost.
 const STALE_FINGER_SECONDS := 3.0
+## Radians two fingers must twist before twisted() starts, a starting value to tune by feel.
+const TWIST_THRESHOLD := 0.12
+
+## Whether a drag that lets go while it moves rolls on. A view that must stay where the
+## finger left it, such as the creature's full view, turns it off.
+var rolls := true
 
 ## Finger index → position, for the fingers down.
 var _fingers: Dictionary = {}
@@ -69,6 +83,11 @@ var _pinched := false
 var _mouse_down := false
 var _pinch_distance: float = 0.0
 var _pinch_middle := Vector2.ZERO
+## The angle of the line from the first finger to the second.
+var _pinch_angle := 0.0
+## How far the fingers twisted since the pinch started, and whether that passed the threshold.
+var _pinch_twist := 0.0
+var _twisting := false
 ## The zoom the wheel's glide still has to go, as the log of a zoom factor.
 var _wheel_left := 0.0
 var _wheel_seconds_left := 0.0
@@ -208,7 +227,7 @@ func _release_drag() -> void:
 		shift += sample[1] as Vector2
 	_samples.clear()
 	_frame_shift = Vector2.ZERO
-	if seconds <= 0.0:
+	if seconds <= 0.0 or not rolls:
 		return
 	var velocity := shift / seconds
 	if velocity.length() >= ROLL_MIN_SPEED:
@@ -264,11 +283,15 @@ func _on_finger_drag(drag: InputEventScreenDrag) -> void:
 	var b: Vector2 = points[1]
 	var middle := (a + b) / 2.0
 	var distance := a.distance_to(b)
+	var angle := (b - a).angle()
 	if _pinch_distance > 0.0:
 		zoomed.emit(distance / _pinch_distance, middle)
 		panned.emit(middle - _pinch_middle)
+		pinch_moved.emit(middle - _pinch_middle)
+		_twist(angle_difference(_pinch_angle, angle))
 	_pinch_distance = distance
 	_pinch_middle = middle
+	_pinch_angle = angle
 
 
 func _forget_stale_fingers() -> void:
@@ -286,6 +309,19 @@ func _start_pinch() -> void:
 	var b: Vector2 = points[1]
 	_pinch_middle = (a + b) / 2.0
 	_pinch_distance = a.distance_to(b)
+	_pinch_angle = (b - a).angle()
+	_pinch_twist = 0.0
+	_twisting = false
+
+
+func _twist(angle: float) -> void:
+	if _twisting:
+		twisted.emit(angle)
+		return
+	_pinch_twist += angle
+	if absf(_pinch_twist) > TWIST_THRESHOLD:
+		_twisting = true
+		twisted.emit(_pinch_twist)
 
 
 func _on_mouse_button(button: InputEventMouseButton) -> void:
@@ -328,7 +364,12 @@ func _wheel(notch: float, at: Vector2) -> void:
 ## relative at once. Once the press has gone farther than DRAG_THRESHOLD from where it went
 ## down, it lifts without a tap, even if it comes back.
 func _drag_to(at: Vector2, relative: Vector2) -> void:
-	if at.distance_to(_press_at) > DRAG_THRESHOLD:
-		_dragged = true
 	_frame_shift += relative
 	panned.emit(relative)
+	# A finger that shakes a little while it taps is no drag: dragged starts only past
+	# DRAG_THRESHOLD, with the whole shift since the press.
+	if _dragged:
+		dragged.emit(relative)
+	elif at.distance_to(_press_at) > DRAG_THRESHOLD:
+		_dragged = true
+		dragged.emit(at - _press_at)

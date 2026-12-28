@@ -101,9 +101,23 @@ static func steps() -> Array[Dictionary]:
 
 ## The creature the page draws for the step at index on plan.
 func creature_of(index: int, plan: String) -> Dictionary:
+	return creature_holding(_steps[index]["traits"], plan)
+
+
+## The creature of this game's seed and planet that holds traits, on plan.
+func creature_holding(traits: Array, plan: String) -> Dictionary:
 	var look := _seed_look.duplicate()
 	look["plan"] = plan
-	look["traits"] = _steps[index]["traits"]
+	look["traits"] = traits
+	return CreatureBuild.build(look, _paint)
+
+
+## The seed's creature on plan with the limbs front and back, each "" for none.
+func creature_with_limbs(plan: String, front: String, back: String) -> Dictionary:
+	var look := _seed_look.duplicate()
+	look["plan"] = plan
+	look["traits"] = []
+	look["limbs"] = {"front": front, "back": back}
 	return CreatureBuild.build(look, _paint)
 
 

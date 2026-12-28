@@ -56,7 +56,8 @@ var is_round := false
 var is_coil := false
 var is_bell := false
 var is_star := false
-## How far the hands path has risen: 1 Knuckle Walk, 2 Upright Walk, 3 Tool Hands.
+## How far the hands path has risen: 1 Knuckle Walk, 2 Upright Walk, 3 Tool Hands. With
+## limbs_apart, Knuckle Walk in front gives 1, Upright Walk behind 2, and Tool Hands on top 3.
 var rise := 0
 var stands := false
 var has_fins := false
@@ -64,6 +65,13 @@ var is_lean := false
 var is_giant := false
 var long_neck := false
 var eight_legs := false
+## Whether the look names its limbs: then only front and back draw limbs, each at its end,
+## and "" leaves that end bare.
+var limbs_apart := false
+var front := ""
+var back := ""
+## The rows each end of the limbs drew, by "front" and "back", once limbs_apart drew them.
+var limb_rows: Dictionary = {}
 ## The height of the trunk's centre, and how far the body sits above or below a walker's.
 var centre_y := 0.0
 var lift := 0.0
@@ -254,8 +262,8 @@ func curve(
 		var from := float(i) / pieces
 		var to := float(i + 1) / pieces
 		cap(
-			_bezier(points, from),
-			_bezier(points, to),
+			bezier(points, from),
+			bezier(points, to),
 			lerpf(start_radius, end_radius, from),
 			lerpf(start_radius, end_radius, to),
 			colour,
@@ -277,14 +285,14 @@ static func mix(from: Color, to: Color, amount: float) -> Color:
 static func highest_on(points: Array[Vector3]) -> Vector3:
 	var top := points[0]
 	for i: int in range(1, HIGHEST_SAMPLES + 1):
-		var at := _bezier(points, float(i) / HIGHEST_SAMPLES)
+		var at := bezier(points, float(i) / HIGHEST_SAMPLES)
 		if at.y > top.y:
 			top = at
 	return top
 
 
 ## A point on the Bézier curve through any number of control points, by de Casteljau.
-static func _bezier(points: Array[Vector3], t: float) -> Vector3:
+static func bezier(points: Array[Vector3], t: float) -> Vector3:
 	var level: Array[Vector3] = points.duplicate()
 	while level.size() > 1:
 		for i: int in level.size() - 1:

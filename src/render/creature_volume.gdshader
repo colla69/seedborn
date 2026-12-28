@@ -23,6 +23,9 @@ uniform vec3 l0;
 uniform vec3 l1;
 uniform vec3 l2;
 uniform vec3 cam = vec3(0.0, 0.8, 1.42);
+// Turns the camera and the light around the point the camera looks at. Only the full view
+// of the creature sets it; every other picture keeps the identity.
+uniform mat3 turn = mat3(1.0);
 
 float h3(vec3 p) {
 	p = fract(p * 0.3183 + 0.1);
@@ -221,12 +224,28 @@ void fragment() {
 	vec2 frag = vec2(UV.x, 1.0 - UV.y) * R;
 	vec2 u = (frag - 0.5 * R) / R.y;
 	vec3 V = normalize(vec3(0.62, 0.2, 1.0));
-	vec3 X = normalize(cross(vec3(0.0, 1.0, 0.0), V));
-	vec3 U = cross(V, X);
+	vec3 X = turn * normalize(cross(vec3(0.0, 1.0, 0.0), V));
+	vec3 U = cross(turn * V, X);
+	V = turn * V;
 	vec3 ta = vec3(cam.x, cam.y, 0.0);
 	vec3 ro = ta + V * 7.0;
 	vec3 rd = normalize((X * u.x + U * u.y) * cam.z * 1.35 - V * 7.0);
-	vec3 S = normalize(vec3(-0.35, 0.95, 0.75));
+	vec3 S = turn * normalize(vec3(-0.35, 0.95, 0.75));
+	// The angle of the turn. The ground fades out over its first 25 degrees.
+	float turned = acos(clamp((turn[0][0] + turn[1][1] + turn[2][2] - 1.0) * 0.5, -1.0, 1.0));
+	float ground = 1.0 - smoothstep(0.0, radians(25.0), turned);
+	// Turned, the ray marches through a sphere around the creature as well, since the fixed
+	// start and end fit only the first view. Unturned, the picture is exactly the old one.
+	float start = 4.5;
+	float end = 9.8;
+	vec3 oc = ro - ta;
+	float along = dot(oc, rd);
+	float reach = cam.z * 1.35;
+	float disc = along * along - dot(oc, oc) + reach * reach;
+	if (turned > 1e-4 && disc > 0.0) {
+		start = max(min(start, -along - sqrt(disc)), 0.0);
+		end = max(end, -along + sqrt(disc));
+	}
 
 	float br = fb(vec3(u * vec2(5.0, 16.0), 3.0));
 	vec3 bg = mix(l0 * 1.08, l0 * 0.9, smoothstep(0.5, -0.1, u.y) + br * 0.3 - 0.15);
@@ -236,7 +255,7 @@ void fragment() {
 	vec3 gr = mix(l2, l1, 0.25) * (0.86 + 0.3 * fb(vec3(u * vec2(7.0, 26.0), 9.0)));
 	bg = mix(bg, gr, smoothstep(0.012, -0.012, u.y - gy));
 
-	float t = 4.5;
+	float t = start;
 	float d = 0.0;
 	bool hit = false;
 	for (int i = 0; i < 110; i++) {
@@ -246,7 +265,7 @@ void fragment() {
 			break;
 		}
 		t += d * (F[4] > 0.5 ? 0.55 : 0.82);
-		if (t > 9.8) {
+		if (t > end) {
 			break;
 		}
 	}
@@ -381,9 +400,9 @@ void fragment() {
 				* (gl * 0.75 * pow(max(0.0, dot(n, hv)), shine)
 						+ 0.07 * pow(max(0.0, dot(n, hv)), 10.0))
 				* s;
-	} else if (rd.y < 0.0) {
+	} else if (rd.y < 0.0 && ground > 0.0) {
 		vec3 p = ro + rd * (-ro.y / rd.y);
-		float w = smoothstep(2.3, 0.9, length(p.xz * vec2(0.85, 1.0)));
+		float w = smoothstep(2.3, 0.9, length(p.xz * vec2(0.85, 1.0))) * ground;
 		if (w > 0.0 && p.z > -3.0) {
 			float s = sha(p + vec3(0.0, 0.012, 0.0), S);
 			float a = clamp(map(p + vec3(0.0, 0.1, 0.0)) / 0.14, 0.0, 1.0);
@@ -391,7 +410,7 @@ void fragment() {
 			c *= mix(1.0, 0.62 + 0.38 * a, w);
 		}
 	}
-	c += halo(ro, rd, hit ? t : 9.8);
+	c += halo(ro, rd, hit ? t : end);
 	c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.8) * 0.6);
 	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.08);
 	c *= 1.0 - 0.22 * dot(u, u);
