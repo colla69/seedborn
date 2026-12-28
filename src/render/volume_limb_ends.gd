@@ -35,7 +35,9 @@ static func add_limbs(s: VolumeSculpt) -> void:
 		var start := s.rows.size()
 		_add_end(s, place, s.get(place))
 		s.limb_rows[place] = s.rows.slice(start)
+	var once_start := s.rows.size()
 	VolumeOlderLimbs.add_once(s)
+	s.limb_rows["once"] = s.rows.slice(once_start)
 
 
 ## Whether a walker rests on its stumps: Stubby Legs at one end, and Stubby Legs or nothing

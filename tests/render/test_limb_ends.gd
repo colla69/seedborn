@@ -146,7 +146,25 @@ func test_an_older_limb_at_both_ends_draws_only_its_limbs_twice() -> void:
 			var added: int = both.rows.size() - front_only.rows.size()
 			if added != both.limb_rows["back"].size() or added == 0:
 				doubled.append("%s %s: %d more" % [plan, id, added])
-	assert_eq(doubled, [] as Array[String], "the old drawers draw nothing, a mark is drawn once")
+	assert_eq(doubled, [] as Array[String], "a mark that is not a limb is drawn once")
+
+
+func test_an_older_limb_apart_is_drawn_only_at_its_end() -> void:
+	var extra: Array[String] = []
+	for plan: String in CreatureForm.PLANS:
+		# A look without any limb grows no body, so the body to compare with stands on Strong Legs.
+		var body := _rows_beside_limbs(
+			CreatureBuild.sculpted(_look(plan, "", "strong_legs"), PAINT)
+		)
+		for id: String in OLDER_LIMBS:
+			for place: String in PartTraits.trait_by_id(id)["parts"]:
+				var front := id if place == "front" else ""
+				var back := id if place == "back" else ""
+				var s := CreatureBuild.sculpted(_look(plan, front, back), PAINT)
+				var added := _rows_beside_limbs(s) - body
+				if added != 0:
+					extra.append("%s %s/%s: %d rows beside its limb" % [plan, place, id, added])
+	assert_eq(extra, [] as Array[String], "the old drawers draw nothing over limbs apart")
 
 
 func test_a_walker_s_stubby_legs_touch_the_ground() -> void:
@@ -312,6 +330,14 @@ func _old_looks_print() -> int:
 	return "|".join(text).hash()
 
 
+## How many rows the sculpt drew that neither end of the limbs nor add_once() drew.
+func _rows_beside_limbs(s: VolumeSculpt) -> int:
+	var limbs: int = 0
+	for key: String in ["front", "back", "once"]:
+		limbs += s.limb_rows[key].size()
+	return s.rows.size() - limbs
+
+
 func _near_any(point: Vector3, among: Array[Vector3]) -> bool:
 	return among.any(func(other: Vector3) -> bool: return other.distance_to(point) < 0.001)
 
@@ -322,7 +348,7 @@ func _lowest(rows: Array) -> float:
 	for row: Array in rows:
 		var shape: int = row[0]
 		if shape == VolumeSculpt.ELLIPSOID:
-			lowest = minf(lowest, row[5] - row[7])
+			lowest = minf(lowest, row[5] - row[9])
 		elif shape == VolumeSculpt.CAPSULE:
 			lowest = minf(lowest, minf(row[5] - row[3], row[9] - row[7]))
 	return lowest
