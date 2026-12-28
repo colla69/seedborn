@@ -176,6 +176,15 @@ vec2 vo(vec2 p) {
 
 // The skin colour an energy of the part trees gives, at q with normal n: a is the colour,
 // isS how much of it is skin, em the light it gives and gl its shine.
+vec3 hunter_stripes(vec3 q, float isS, vec3 a) {
+	float st = sin(q.x * 21.0 + 3.0 * fb(q * 4.0));
+	return mix(
+		a,
+		vec3(0.03, 0.02, 0.03),
+		isS * smoothstep(0.35, 0.6, st) * smoothstep(0.45, 0.75, q.y) * step(q.x, 0.62)
+	);
+}
+
 void paint_energy(vec3 q, vec3 n, vec3 rd, float isS, inout vec3 a, inout vec3 em, inout float gl) {
 	if (energy == 1) {
 		// Basking Blood: a warm red back that fades to the belly.
@@ -337,12 +346,7 @@ void fragment() {
 			float sp = smoothstep(0.6, 0.72, no(q * 9.0));
 			a = mix(a, mix(sk, dk, 0.65), isS * sp * 0.4 * smoothstep(-0.1, 0.5, n.y));
 			if (F[0] > 0.5) {
-				float st = sin(q.x * 21.0 + 3.0 * fb(q * 4.0));
-				a = mix(
-					a,
-					vec3(0.03, 0.02, 0.03),
-					isS * smoothstep(0.35, 0.6, st) * smoothstep(0.45, 0.75, q.y) * step(q.x, 0.62)
-				);
+				a = hunter_stripes(q, isS, a);
 			}
 			if (F[1] > 0.5) {
 				vec2 v = vo(vec2(q.x, q.y + q.z * 0.9) * 5.2);
@@ -395,6 +399,10 @@ void fragment() {
 			}
 			if (energy > 0) {
 				paint_energy(q, n, rd, isS, a, em, gl);
+				// Painted again on top of the energy skin, so an energy never hides them.
+				if (F[0] > 0.5) {
+					a = hunter_stripes(q, isS, a);
+				}
 			}
 			if (F[8] > 0.5 && F[8] < 2.5) {
 				vec2 spot = (q.xy - vec2(F[11], F[12])) / (vec2(0.36, 0.24) * F[13]);

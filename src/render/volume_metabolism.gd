@@ -78,7 +78,29 @@ static func add_metabolism(s: VolumeSculpt, top: float) -> void:
 				var at := Vector3(x, s.y(0.9 - (i % 2) * 0.06), 0.31 - (0.03 if i == 4 else 0.0))
 				s.ball(at, 0.062, HINT, 0.02, VolumeSculpt.GLOWING)
 	_add_hints(s)
+	_add_pushed_off_belly(s)
 	s.features[8] = BELLY_LOOK.get(_strongest_belly(s), -1) + 1
+
+
+## An energy that lost the belly to a gut shows as a row of marks high on the flanks instead.
+static func _add_pushed_off_belly(s: VolumeSculpt) -> void:
+	if not _gut_has_belly(s):
+		return
+	var lost := ""
+	for id: String in ENERGY_BELLIES:
+		if s.has(id):
+			lost = id
+			break
+	if lost.is_empty():
+		return
+	var tint := STAR_DOT if lost == "star_blood" else EMBER
+	for i: int in 4:
+		var at := Vector3(0.24 - i * 0.2, s.y(0.97), 0.2)
+		if s.is_round:
+			at = s.on_sphere(0.4 + i * 0.5, 0.75, 1.0)
+		elif s.stands:
+			at = Vector3(-0.1, 1.5 - i * 0.12, 0.22)
+		s.ball(at, 0.05, tint, 0.02, VolumeSculpt.GLOWING)
 
 
 ## The lower Metabolism traits, as small faint lights in a row across the chest.
@@ -94,11 +116,15 @@ static func _add_hints(s: VolumeSculpt) -> void:
 
 ## On a creature of the part trees, a gut wins the belly over an energy that paints it.
 static func _strongest_belly(s: VolumeSculpt) -> String:
-	var gut_has_belly := s.of_parts and (not s.gut.is_empty() or s.has("stone_gut"))
+	var gut_has_belly := _gut_has_belly(s)
 	for id: String in BELLY_ORDER:
 		if s.has(id) and not (gut_has_belly and ENERGY_BELLIES.has(id)):
 			return id
 	return ""
+
+
+static func _gut_has_belly(s: VolumeSculpt) -> bool:
+	return s.of_parts and (not s.gut.is_empty() or s.has("stone_gut"))
 
 
 static func _add_belly(s: VolumeSculpt) -> void:

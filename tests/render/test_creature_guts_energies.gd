@@ -136,6 +136,14 @@ func test_the_gut_wins_the_belly_over_an_energy_of_today() -> void:
 			gut_only["features"][8],
 			energy + " does not paint the belly over the gut"
 		)
+		for plan: String in CreatureForm.PLANS:
+			assert_true(
+				(
+					_build(plan, BASE + [energy, "short_gut"], true)["primitives"]
+					!= _build(plan, BASE + ["short_gut"], true)["primitives"]
+				),
+				energy + " still shows on a " + plan + " that has a gut"
+			)
 
 
 func test_todays_traits_draw_no_new_look() -> void:
