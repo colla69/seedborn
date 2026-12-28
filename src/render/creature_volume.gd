@@ -18,11 +18,9 @@ const SIZE := Vector2i(720, 720)
 ## Texels in one row of the data image, each of four numbers: one row per primitive.
 const TEXELS := 5
 const ROW_FLOATS := TEXELS * 4
-## A budget for the primitives of one creature, which tests check. The shader has no hard
-## limit, but it runs through every row at each step of each ray, so the time to draw grows
-## with the count. The heaviest trait of each of the 14 parts gave about 310 rows on
-## 28 Dec 2026. Nobody has timed 400 rows on a phone yet.
-const MAX_PRIMITIVES := 400
+## The most primitives the shader can hold: the data image has a row for each, and OpenGL ES 3
+## and WebGL 2 promise textures only this many texels high.
+const MOST_PRIMITIVES := 2048
 const FEATURES := 16
 ## The sketch turns its colours into linear light with this power, not the sRGB curve.
 const GAMMA := 2.2

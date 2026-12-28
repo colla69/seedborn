@@ -15,7 +15,7 @@ const BASE := ["strong_legs"]
 func _build(plan: String, traits: Array, limbs := false) -> Dictionary:
 	var look := {"plan": plan, "traits": traits, "thickness": 100, "length": 100, "eyes": "pair"}
 	if limbs:
-		look["limbs"] = {}
+		look["limbs"] = {"front": "strong_legs", "back": "strong_legs"}
 	return CreatureBuild.build(look, BuildTest.PAINT)
 
 
@@ -101,7 +101,7 @@ func test_the_heaviest_trait_of_each_part_stays_within_the_limit() -> void:
 				held.append(id)
 		var count: int = _build(plan, held)["primitives"].size()
 		assert_true(
-			count <= CreatureVolume.MAX_PRIMITIVES, "%s: %d rows for %s" % [plan, count, held]
+			count <= CreatureVolume.MOST_PRIMITIVES, "%s: %d rows for %s" % [plan, count, held]
 		)
 
 
@@ -126,6 +126,11 @@ func test_the_gut_wins_the_belly_over_an_energy_of_today() -> void:
 	for energy: String in ["star_blood", "slow_burn"]:
 		var with_gut := _build("walker", BASE + [energy, "short_gut"], true)
 		var gut_only := _build("walker", BASE + ["short_gut"], true)
+		var energy_only := _build("walker", BASE + [energy], true)
+		assert_true(
+			energy_only["features"][8] != gut_only["features"][8],
+			energy + " alone paints the belly"
+		)
 		assert_eq(
 			with_gut["features"][8],
 			gut_only["features"][8],

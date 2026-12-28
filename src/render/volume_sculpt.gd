@@ -56,7 +56,8 @@ var is_round := false
 var is_coil := false
 var is_bell := false
 var is_star := false
-## How far the hands path has risen: 1 Knuckle Walk, 2 Upright Walk, 3 Tool Hands.
+## How far the hands path has risen: 1 Knuckle Walk, 2 Upright Walk, 3 Tool Hands. With
+## limbs_apart, Knuckle Walk in front gives 1, Upright Walk behind 2, and Tool Hands on top 3.
 var rise := 0
 var stands := false
 var has_fins := false
@@ -64,6 +65,13 @@ var is_lean := false
 var is_giant := false
 var long_neck := false
 var eight_legs := false
+## Whether the look names its limbs: then only front and back draw limbs, each at its end,
+## and "" leaves that end bare.
+var limbs_apart := false
+var front := ""
+var back := ""
+## The rows each end of the limbs drew, by "front" and "back", once limbs_apart drew them.
+var limb_rows: Dictionary = {}
 ## The height of the trunk's centre, and how far the body sits above or below a walker's.
 var centre_y := 0.0
 var lift := 0.0
