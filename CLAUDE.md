@@ -59,9 +59,11 @@ Haiku and reports only what failed.
   `project.godot` turns untyped, unused and shadowing warnings into errors.
 - Tests live in `tests/`, mirroring `src/`, as `test_<name>.gd` extending
   `res://tests/test_case.gd`.
-- A screen is a phone screen: 720 px wide, and it scrolls only up and down. The one
-  exception is a map that pans both ways, such as the world map: its ScrollContainer
-  sets the meta `pans_both_ways` to true. Every screen
+- A screen is a phone screen: 720 px wide, and it scrolls only up and down. There
+  are two exceptions. A map that pans both ways, such as the world map: its ScrollContainer
+  sets the meta `pans_both_ways` to true. A row of tiles that scrolls only sideways on a
+  screen that does not scroll itself, such as the trait tiles of Evolve (decided
+  28 Dec 2026): its ScrollContainer sets the meta `scrolls_sideways` to true. Every screen
   has a test in `tests/ui/test_phone_screens.gd`. Tests that look at layout open the
   screen with `tests/ui/phone.gd`, since the headless test window is 1280 px wide.
 - Do work only for what changed (decided 22 Dec 2026, after the map and the tree were found

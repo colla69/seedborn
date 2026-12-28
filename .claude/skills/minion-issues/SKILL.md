@@ -44,7 +44,8 @@ Write it in the order below, in plain English that a worker cannot misread.
   - names of new constants, files and buttons.
 - **Done when**: checks a worker can run.
   - A bug fix: a test on the cause that fails without the fix (`CLAUDE.md`).
-  - A screen: it fits 720×1280 and scrolls only up and down, with a test in
+  - A screen: it fits 720×1280 and scrolls only up and down (`CLAUDE.md` names the
+    two exceptions), with a test in
     `tests/ui/test_phone_screens.gd`. No screenshots.
   - Story text: the narrator agent reviews it, and the PR quotes the seeds to read.
   - Played-game tests: if the change alters what happens in a game, such as the map,
