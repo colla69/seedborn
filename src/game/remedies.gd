@@ -20,6 +20,7 @@ const CRISIS_PERCENT := 80
 const HELP_PERCENT := 10
 const MAX_REMEDIES := 2
 const WAY_TEXT := "Grow %s"
+const WAY_MORE := "more"
 const WAY_DANGER_TEXT := "Your species is in danger. %s, so they can live in the %s."
 const WAY_REGION_TEXT := "%s, so they can live here."
 const WAY_WHY_TEXT := "%s costs %d EP."
@@ -100,7 +101,8 @@ static func _way_remedy(game: RefCounted, region_id: int, without: int) -> Array
 ## On the part trees, what gives one of the wanted abilities to the group in biome, as
 ## {"ids", "names", "way"}, in this order: the open answers of the group that do, else
 ## PartGrowth.giving(): the open traits that do, or the way to the nearest, with "way"
-## true. Empty "ids" when nothing does.
+## true. Empty "ids" when nothing does. "names" are the names to read: for a way that goes
+## on after the named traits, WAY_MORE comes last, so the text does not promise the end.
 static func helps(game: RefCounted, wanted: Array, biome: String) -> Dictionary:
 	var ids: Array[String] = []
 	for offer: Dictionary in game.three.groups.offers(biome):
@@ -108,17 +110,21 @@ static func helps(game: RefCounted, wanted: Array, biome: String) -> Dictionary:
 		if offer["open"] and (found["abilities"] as Array).any(wanted.has):
 			ids.append(found["id"])
 	var way := false
+	var more := false
 	if ids.is_empty():
 		var giving: Dictionary = game.three.growth.giving(wanted, biome)
 		ids.assign(giving["ids"])
 		way = giving["way"]
+		more = giving["more"]
 	var names: Array[String] = []
 	for id: String in ids:
 		names.append(game.three.name_of(id))
+	if more:
+		names.append(WAY_MORE)
 	return {"ids": ids, "names": names, "way": way}
 
 
-## "Grow A, then B, then C" for the names of a way.
+## "Grow A, then B, then C", or "Grow A, then B, then C, then more", for the names of a way.
 static func way_text(names: Array) -> String:
 	return WAY_TEXT % ", then ".join(names)
 

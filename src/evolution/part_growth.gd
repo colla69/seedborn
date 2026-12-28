@@ -198,10 +198,11 @@ func names_giving(wanted: Array, biome: String) -> Array[String]:
 	return names
 
 
-## What gives one of the wanted abilities in the biome, as {"ids", "way"}: at most
+## What gives one of the wanted abilities in the biome, as {"ids", "way", "more"}: at most
 ## MOST_NAMED open choices that do, each once, with "way" false; when none does, the first
-## MOST_NAMED traits of way_to(wanted), to grow in that order, with "way" true. "ids" is
-## empty when nothing on this planet gives one.
+## MOST_NAMED traits of way_to(wanted), to grow in that order, with "way" true, and "more"
+## true when the way goes on after them. "ids" is empty when nothing on this planet gives
+## one.
 func giving(wanted: Array, biome: String) -> Dictionary:
 	var ids: Array[String] = []
 	for tree: String in PartTraits.trees():
@@ -214,12 +215,12 @@ func giving(wanted: Array, biome: String) -> Dictionary:
 			):
 				ids.append(choice["id"])
 	if not ids.is_empty():
-		return {"ids": ids.slice(0, MOST_NAMED), "way": false}
+		return {"ids": ids.slice(0, MOST_NAMED), "way": false, "more": false}
 	var wanted_ids: Array[String] = []
 	wanted_ids.assign(wanted)
 	var way := way_to(wanted_ids)
 	ids.assign(way.slice(0, MOST_NAMED))
-	return {"ids": ids, "way": not ids.is_empty()}
+	return {"ids": ids, "way": not ids.is_empty(), "more": way.size() > MOST_NAMED}
 
 
 ## The abilities of the held traits that work in the biome, each once.
@@ -289,6 +290,11 @@ func held_at(tree_id: String, step: int) -> String:
 	return ""
 
 
+## The body plan of the starting drop: walker, coil, star or bell.
+func body_plan() -> String:
+	return _animal._plan
+
+
 ## The trait held on each limb, "" where none is.
 func limbs() -> Dictionary:
 	return {FRONT: _animal.now(FRONT), BACK: _animal.now(BACK)}
@@ -297,11 +303,6 @@ func limbs() -> Dictionary:
 ## The first part that holds the trait now, or "".
 func part_of(trait_id: String) -> String:
 	return _animal.part_of(trait_id)
-
-
-## The body plan of the starting drop: walker, coil, star or bell.
-func body_plan() -> String:
-	return _animal._plan
 
 
 ## Whether the part can grow no more traits.

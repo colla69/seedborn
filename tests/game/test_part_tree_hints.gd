@@ -9,6 +9,7 @@ const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const Remedies := preload("res://src/game/remedies.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const RegionInfo := preload("res://src/game/region_info.gd")
 const Happening := preload("res://src/game/happening.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -47,7 +48,7 @@ func test_helps_names_the_way_when_nothing_open_gives_it() -> void:
 	var found := _harsh(WAY)
 	var help: Dictionary = found["help"]
 	assert_true(help["way"], "a way")
-	assert_true(help["names"].size() <= PartGrowth.MOST_NAMED, "at most three")
+	assert_true(help["ids"].size() <= PartGrowth.MOST_NAMED, "at most three")
 	assert_true(Remedies.way_text(help["names"]).begins_with("Grow "), "Grow A, then B")
 
 
@@ -81,6 +82,43 @@ func test_whats_happening_helps_with_what_lets_them_live_there_in_each_case() ->
 		_assert_no_steps(said, kind)
 		for question: Dictionary in Happening.how_it_works(game):
 			_assert_no_steps(JSON.stringify(question), kind)
+
+
+func test_an_open_answer_comes_before_a_trait_that_keeps_more_alive() -> void:
+	# for_region() finds both only in a crisis where each saves a tenth more, which no seed
+	# sets up: a crowded land is a crisis, but there no trait saves more. So this sorts
+	# remedies built from a real game's candidates, as _worked_out() does.
+	var found := _harsh(ANSWER)
+	var game: RefCounted = found["game"]
+	var answer := {}
+	var part_trait := {}
+	for entry: Dictionary in Remedies.three_candidates(game, found["biome"]):
+		if entry["id"] == found["answer"]:
+			answer = entry
+		elif part_trait.is_empty() and _is_part_trait(entry["id"]):
+			part_trait = entry
+	assert_true(not answer.is_empty() and not part_trait.is_empty(), "an answer and a trait")
+	var found_remedies: Array[Dictionary] = [
+		{"entry": part_trait, "left": 900, "without": 100, "short": 0, "order": 0},
+		{"entry": answer, "left": 500, "without": 100, "short": 0, "order": 1},
+	]
+	var answers_first := ThreeTreeGame.has_parts(game.three)
+	assert_true(answers_first, "a part-trees game sorts answers first")
+	var sorted := Remedies._sorted(found_remedies, Remedies.MAX_REMEDIES, answers_first)
+	assert_eq(sorted[0]["entry"]["id"], found["answer"], "the answer first")
+	assert_eq(sorted[1]["entry"]["id"], part_trait["id"], "then the trait that keeps more")
+
+
+func test_a_way_that_goes_on_after_the_named_traits_says_so() -> void:
+	var names: Array = ["Thin Legs", "Big Lungs", "Fat Tail", Remedies.WAY_MORE]
+	var text := Remedies.way_text(names)
+	assert_eq(text, "Grow Thin Legs, then Big Lungs, then Fat Tail, then more")
+	var found := _harsh(WAY)
+	var game: RefCounted = found["game"]
+	var live: Array = ThreeTrees.land(found["biome"]).get("live", [])
+	var giving: Dictionary = game.three.growth.giving(live, found["biome"])
+	var help: Dictionary = found["help"]
+	assert_eq(help["names"].has(Remedies.WAY_MORE), giving["more"], "more only when cut")
 
 
 func test_the_remedy_of_a_way_reads_grow_a_then_b() -> void:

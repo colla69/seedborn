@@ -13,6 +13,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const ThreeTreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
 const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
 const ThreeTreeGames := preload("res://tests/game/three_tree_screen_games.gd")
+const PartTreeScreenScene := preload("res://src/game/part_tree_screen.tscn")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const TideBox := preload("res://src/ui/tide_box.gd")
@@ -1080,6 +1081,54 @@ func _open_three_tree_card(screen: Control) -> void:
 	screen.pill(look["id"]).pressed.emit()
 	await screen.get_tree().create_timer(ThreeTreeScreen.SLIDE_SECONDS + 0.1).timeout
 	await Phone.lay_out()
+
+
+## The part-tree screen fits on each tab, with the cards of the part with most choices
+## open, and with a trait tried on and its card open.
+func test_the_part_tree_screen_fits_a_phone() -> void:
+	var game := GameState.new_game(42, true, true)
+	game.evolution_points = ThreeTreeGames.RICH
+	for tab_id: String in ["body", "senses", "metabolism", "spark"]:
+		await _expect_fit(
+			PartTreeScreenScene,
+			func(screen: Control) -> void: screen.start_with(game),
+			"parts, %s" % tab_id,
+			func(screen: Control) -> void:
+				screen.show_tab(tab_id)
+				await Phone.lay_out()
+		)
+	await _expect_fit(
+		PartTreeScreenScene,
+		func(screen: Control) -> void: screen.start_with(game),
+		"parts, most cards",
+		_open_most_cards
+	)
+	await _expect_fit(
+		PartTreeScreenScene,
+		func(screen: Control) -> void: screen.start_with(game),
+		"parts, trait card open",
+		func(screen: Control) -> void:
+			var part: String = await _open_most_cards(screen)
+			var on_part := func(c: Dictionary) -> bool: return c["part"] == part
+			var first: Dictionary = game.three.growth.choices("body").filter(on_part)[0]
+			screen.try_on(first["id"])
+			await Phone.lay_out()
+	)
+
+
+## Opens the body part with the most cards, and gives its id.
+func _open_most_cards(screen: Control) -> String:
+	screen.show_tab("body")
+	var counts := {}
+	for choice: Dictionary in screen._game.three.growth.choices("body"):
+		counts[choice["part"]] = counts.get(choice["part"], 0) + 1
+	var most := ""
+	for part: String in counts:
+		if most == "" or counts[part] > counts[most]:
+			most = part
+	screen.open(most)
+	await Phone.lay_out()
+	return most
 
 
 ## The globe of the player's own planet, opened from the map's top bar. It scrolls only up
