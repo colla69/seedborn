@@ -149,8 +149,15 @@ func test_a_drag_on_the_full_screen_creature_turns_it_on_the_evolve_screen() -> 
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(PartTreeScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
-	var tree: ScrollContainer = Phone.screen_of(phone).get_node("%Scroll")
-	await _assert_drags_turn_the_creature(phone, [tree.get_global_rect().get_center()])
+	var screen := Phone.screen_of(phone)
+	var tiles: ScrollContainer = screen.get_node("%TileScroll")
+	var gap: Control = screen.get_node("%Gap")
+	var tab: String = screen.tab()
+	var starts: Array[Vector2] = [
+		tiles.get_global_rect().get_center(), gap.get_global_rect().get_center()
+	]
+	await _assert_drags_turn_the_creature(phone, starts)
+	assert_eq(screen.tab(), tab, "a drag over the sheet changes no tab")
 	phone.free()
 
 

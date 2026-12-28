@@ -1,124 +1,75 @@
 ## The plain rules of the part-tree screen, src/game/part_tree_screen.gd, apart from its
-## nodes so tests reach them headless: where the tags stand, why an empty part has no card,
-## what a group wants, what glows gold and the way when nothing does.
+## nodes so tests reach them headless: which window of the creature's picture the screen
+## shows, why an empty part has no card, what a group wants, what glows gold and the way
+## when nothing does.
 ##
-##   var placed := PartTreeRules.layout("walker", "body", Vector2(672, 420))
+##   var whole := PartTreeRules.whole_window(creature["places"]["animal"], view, gap)
+##   var close := PartTreeRules.close_window(creature["places"]["eyes"], whole, view, gap)
 extends RefCounted
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const PartGrowth := preload("res://src/evolution/part_growth.gd")
+const GroupAnswers := preload("res://src/evolution/group_answers.gd")
+const ThreeTreeCard := preload("res://src/game/three_tree_card.gd")
 
 const TREE_IDS: Array[String] = ["body", "senses", "metabolism"]
-const PLANS: Array[String] = ["walker", "coil", "star", "bell"]
-const TAG_SIZE := Vector2(184, 88)
-const TAGS_PER_SIDE := 3
+
+## The whole animal leaves this many pixels free across the view, and its feet stand this
+## far under the bottom of the gap.
+const WHOLE_SIDE_ROOM := 36.0
+const FEET_UNDER_GAP := 66.0
+## A close-up grows the place by this share and is at least this wide, in shares of the
+## picture; it zooms at least this much more than the whole animal, and puts the middle of
+## the place this far under the middle of the gap.
+const CLOSE_GROWTH := 1.35
+const CLOSE_LEAST_WIDTH := 0.4
+const CLOSE_ZOOM := 1.15
+const CLOSE_UNDER_MIDDLE := 22.0
+## The side of a tile's picture is at least this share of the picture.
+const TILE_LEAST_SIDE := 0.28
 
 const NO_FOOD_TEXT := "First choose what it eats."
 const NO_GUT_TEXT := "First it needs a food and a gut."
 const FULL_TEXT := "This part is fully grown."
 const NOTHING_TEXT := "Nothing grows here now. Another part may open it."
 
-## Where each part's line meets the creature, as a share of the animal box, plan by plan.
-## The tags stand at the sides; the line runs from the tag to this point.
-const POINTS := {
-	"walker":
-	{
-		"front": Vector2(0.36, 0.72),
-		"back": Vector2(0.64, 0.74),
-		"skin": Vector2(0.5, 0.5),
-		"head": Vector2(0.38, 0.3),
-		"tail": Vector2(0.7, 0.48),
-		"breath": Vector2(0.44, 0.42),
-		"eyes": Vector2(0.4, 0.28),
-		"ears": Vector2(0.6, 0.26),
-		"nose": Vector2(0.44, 0.38),
-		"feelers": Vector2(0.56, 0.22),
-		"voice": Vector2(0.58, 0.42),
-		"food": Vector2(0.42, 0.4),
-		"gut": Vector2(0.52, 0.56),
-		"energy": Vector2(0.6, 0.5),
-	},
-	"coil":
-	{
-		"front": Vector2(0.4, 0.62),
-		"back": Vector2(0.62, 0.7),
-		"skin": Vector2(0.5, 0.52),
-		"head": Vector2(0.42, 0.26),
-		"tail": Vector2(0.66, 0.78),
-		"breath": Vector2(0.46, 0.38),
-		"eyes": Vector2(0.42, 0.24),
-		"ears": Vector2(0.58, 0.24),
-		"nose": Vector2(0.46, 0.32),
-		"feelers": Vector2(0.54, 0.18),
-		"voice": Vector2(0.56, 0.36),
-		"food": Vector2(0.44, 0.34),
-		"gut": Vector2(0.52, 0.56),
-		"energy": Vector2(0.58, 0.48),
-	},
-	"star":
-	{
-		"front": Vector2(0.34, 0.4),
-		"back": Vector2(0.66, 0.6),
-		"skin": Vector2(0.5, 0.5),
-		"head": Vector2(0.5, 0.24),
-		"tail": Vector2(0.5, 0.8),
-		"breath": Vector2(0.44, 0.56),
-		"eyes": Vector2(0.42, 0.34),
-		"ears": Vector2(0.62, 0.36),
-		"nose": Vector2(0.46, 0.46),
-		"feelers": Vector2(0.56, 0.24),
-		"voice": Vector2(0.58, 0.54),
-		"food": Vector2(0.46, 0.44),
-		"gut": Vector2(0.5, 0.56),
-		"energy": Vector2(0.56, 0.5),
-	},
-	"bell":
-	{
-		"front": Vector2(0.4, 0.76),
-		"back": Vector2(0.6, 0.8),
-		"skin": Vector2(0.5, 0.4),
-		"head": Vector2(0.5, 0.22),
-		"tail": Vector2(0.54, 0.86),
-		"breath": Vector2(0.44, 0.5),
-		"eyes": Vector2(0.42, 0.3),
-		"ears": Vector2(0.6, 0.3),
-		"nose": Vector2(0.46, 0.4),
-		"feelers": Vector2(0.54, 0.16),
-		"voice": Vector2(0.58, 0.46),
-		"food": Vector2(0.44, 0.46),
-		"gut": Vector2(0.5, 0.56),
-		"energy": Vector2(0.58, 0.52),
-	},
-}
+
+## The window of the picture that shows the whole animal in a view of view pixels: as big as
+## fits across the view and from the top of gap to under its bottom, centred across, its
+## feet FEET_UNDER_GAP under the gap. animal is its place in shares of the picture, gap the
+## free area of the screen in the view's pixels. The window has the shape of the view.
+static func whole_window(animal: Rect2, view: Vector2, gap: Rect2) -> Rect2:
+	var k := minf(
+		(view.x - WHOLE_SIDE_ROOM) / animal.size.x, (gap.size.y + FEET_UNDER_GAP) / animal.size.y
+	)
+	var feet := gap.end.y + FEET_UNDER_GAP
+	var at := Vector2(animal.get_center().x - view.x / 2.0 / k, animal.end.y - feet / k)
+	return Rect2(at, view / k)
 
 
-## Where each tag of the tree stands in an animal box of box_size, and where its line meets
-## the creature: part id to {"rect": Rect2, "point": Vector2}. The parts left of the middle
-## stand on the left, up to TAGS_PER_SIDE a side, each side spread from top to bottom in the
-## order of their points, so no tag covers another.
-static func layout(plan: String, tree_id: String, box_size: Vector2) -> Dictionary:
-	var points: Dictionary = POINTS.get(plan, POINTS[PLANS[0]])
-	var parts: Array[String] = PartTraits.parts_of(tree_id).duplicate()
-	parts.sort_custom(func(a: String, b: String) -> bool: return points[a].x < points[b].x)
-	var left_count := mini(ceili(parts.size() / 2.0), TAGS_PER_SIDE)
-	var sides: Array[Array] = [parts.slice(0, left_count), parts.slice(left_count)]
-	var placed := {}
-	for side: int in sides.size():
-		var on_side: Array = sides[side]
-		on_side.sort_custom(func(a: String, b: String) -> bool: return points[a].y < points[b].y)
-		var x := 0.0 if side == 0 else box_size.x - TAG_SIZE.x
-		var room := box_size.y - TAG_SIZE.y
-		for at: int in on_side.size():
-			var y := room / 2.0
-			if on_side.size() > 1:
-				y = room * at / (on_side.size() - 1)
-			var part: String = on_side[at]
-			placed[part] = {
-				"rect": Rect2(Vector2(x, y), TAG_SIZE),
-				"point": (points[part] as Vector2) * box_size,
-			}
-	return placed
+## The window that shows place close: the place grown by CLOSE_GROWTH, at least
+## CLOSE_LEAST_WIDTH wide, fills the view across, and the view is at least CLOSE_ZOOM times
+## as close as whole. The middle of the place lies in the middle across, CLOSE_UNDER_MIDDLE
+## under the middle of gap.
+static func close_window(place: Rect2, whole: Rect2, view: Vector2, gap: Rect2) -> Rect2:
+	var width := maxf(place.size.x * CLOSE_GROWTH, CLOSE_LEAST_WIDTH)
+	var k := maxf(CLOSE_ZOOM * view.x / whole.size.x, view.x / width)
+	var middle := Vector2(view.x / 2.0, gap.get_center().y + CLOSE_UNDER_MIDDLE)
+	return Rect2(place.get_center() - middle / k, view / k)
+
+
+## Where a point of the picture, in its shares, lands in a view view_width pixels wide that
+## shows window.
+static func on_view(point: Vector2, window: Rect2, view_width: float) -> Vector2:
+	return (point - window.position) * view_width / window.size.x
+
+
+## The square window of a tile's picture around the place a trait shows, at least
+## TILE_LEAST_SIDE wide.
+static func tile_window(place: Rect2) -> Rect2:
+	var side := maxf(maxf(place.size.x, place.size.y), TILE_LEAST_SIDE)
+	return Rect2(place.get_center() - Vector2(side, side) / 2.0, Vector2(side, side))
 
 
 ## Why a part shows no card, in the order of "Empty parts" in research/concept.md: no food
@@ -181,3 +132,85 @@ static func ability_of_need(text: String) -> String:
 		PartGrowth.LATE_ENERGY_TEXT:
 			return PartGrowth.LATE_ENERGY
 	return ""
+
+
+## The choices of the tree as tiles: each with "shown_part", the part it stands in. A trait
+## that fits both limbs, while there are none, grows on the front but stands in both.
+static func tree_entries(growth: RefCounted, tree_id: String) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var on_back := {}
+	for choice: Dictionary in growth.choices(tree_id):
+		var entry := choice.duplicate()
+		entry["shown_part"] = choice["part"]
+		found.append(entry)
+		if choice["part"] == PartGrowth.BACK:
+			on_back[choice["id"]] = true
+	if not PartTraits.parts_of(tree_id).has(PartGrowth.BACK):
+		return found
+	var limbs: Dictionary = growth.limbs()
+	for entry: Dictionary in found.duplicate():
+		var fits_both: bool = (entry["parts"] as Array).has(PartGrowth.BACK)
+		if (
+			entry["part"] == PartGrowth.FRONT
+			and fits_both
+			and limbs[PartGrowth.BACK] == ""
+			and not on_back.has(entry["id"])
+		):
+			var back := entry.duplicate()
+			back["shown_part"] = PartGrowth.BACK
+			found.append(back)
+	return found
+
+
+## The answers of the group in biome on the tree, as looks of ThreeTreeCard: an offer, or the
+## answer held, for each danger, with "shed_id" the answer held, or "".
+static func answer_looks(groups: RefCounted, biome: String, tree_id: String) -> Array[Dictionary]:
+	var dangers: Array[String] = []
+	for danger: String in groups.branch_steps(tree_id):
+		dangers.append(danger)
+	var offers: Dictionary = {}
+	for offer: Dictionary in groups.offers(biome):
+		if offer["tree"] == tree_id:
+			offers[offer["danger"]] = offer
+			if not dangers.has(offer["danger"]):
+				dangers.append(offer["danger"])
+	dangers.sort()
+	var looks: Array[Dictionary] = []
+	for danger: String in dangers:
+		var level: int = groups.held_level(biome, danger, tree_id)
+		var held_id := ""
+		if level > 0:
+			held_id = ThreeTrees.answer(danger, tree_id, level)["id"]
+		if offers.has(danger):
+			var offer: Dictionary = offers[danger]
+			var look := _answer_look(offer["trait"], biome, ThreeTreeCard.OFFER)
+			look["open"] = offer["open"]
+			look["reason"] = offer["reason"]
+			look["shed_id"] = held_id
+			looks.append(look)
+		elif held_id != "":
+			var answer := _answer_look(held_id, biome, ThreeTreeCard.ANSWER)
+			answer["fades"] = groups.fades_soon(biome, danger, tree_id)
+			answer["shed_id"] = held_id
+			looks.append(answer)
+	return looks
+
+
+## Half of what the answer cost, as shed() gives it back: an answer sheds all its levels.
+static func shed_back(trait_id: String) -> int:
+	var found := ThreeTrees.trait_by_id(trait_id)
+	var paid := 0
+	for level: int in range(1, int(found.get("level", 0)) + 1):
+		paid += GroupAnswers.LEVEL_COST[level]
+	return floori(paid / 2.0)
+
+
+static func _answer_look(id: String, biome: String, role: String) -> Dictionary:
+	return {
+		"id": id,
+		"biome": biome,
+		"role": role,
+		"name": ThreeTrees.trait_by_id(id)["name"],
+		"open": true,
+		"reason": "",
+	}

@@ -4,11 +4,13 @@
 [ext_resource type="Theme" path="res://src/ui/theme.tres" id="2_theme"]
 [ext_resource type="Script" path="res://src/game/part_tree_card.gd" id="3_card"]
 [ext_resource type="PackedScene" path="res://src/ui/top_bar.tscn" id="3_top_bar"]
+[ext_resource type="Script" path="res://src/ui/creature_backdrop.gd" id="4_backdrop"]
 [ext_resource type="Script" path="res://src/ui/close_button.gd" id="5_close"]
 [ext_resource type="Texture2D" path="res://assets/icons/kind_body.svg" id="6_body"]
 [ext_resource type="Texture2D" path="res://assets/icons/kind_sense.svg" id="7_sense"]
 [ext_resource type="Texture2D" path="res://assets/icons/kind_metabolism.svg" id="8_metabolism"]
 [ext_resource type="Texture2D" path="res://assets/icons/kind_origin.svg" id="9_origin"]
+[ext_resource type="Script" path="res://src/game/part_tree_spark.gd" id="10_spark"]
 
 [node name="PartTreeScreen" type="Control"]
 layout_mode = 3
@@ -20,6 +22,18 @@ grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_tree")
 
+[node name="Creature" type="Control" parent="."]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_backdrop")
+
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -27,6 +41,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 64
 theme_override_constants/margin_right = 24
@@ -34,6 +49,7 @@ theme_override_constants/margin_bottom = 32
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 12
 
 [node name="TopBar" parent="Margin/Column" instance=ExtResource("3_top_bar")]
@@ -51,7 +67,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="BodyTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -64,7 +80,7 @@ clip_text = true
 metadata/tab = "body"
 
 [node name="SensesTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -77,7 +93,7 @@ clip_text = true
 metadata/tab = "senses"
 
 [node name="MetabolismTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -90,7 +106,7 @@ clip_text = true
 metadata/tab = "metabolism"
 
 [node name="SparkTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 104)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -102,156 +118,274 @@ expand_icon = true
 clip_text = true
 metadata/tab = "spark"
 
-[node name="Animal" type="Control" parent="Margin/Column"]
+[node name="Gap" type="Control" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 420)
+custom_minimum_size = Vector2(0, 300)
 layout_mode = 2
+size_flags_vertical = 3
 
-[node name="Scroll" type="ScrollContainer" parent="Margin/Column"]
+[node name="GroupPanel" type="PanelContainer" parent="Margin/Column/Gap"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 200.0
+offset_bottom = 100.0
+
+[node name="GroupMargin" type="MarginContainer" parent="Margin/Column/Gap/GroupPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="GroupColumn" type="VBoxContainer" parent="Margin/Column/Gap/GroupPanel/GroupMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LandLabel" type="Label" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(176, 0)
+layout_mode = 2
+text_overrun_behavior = 3
+
+[node name="DangerLabel" type="Label" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(176, 0)
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text_overrun_behavior = 3
+
+[node name="GroupButtons" type="HBoxContainer" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PrevGroupButton" type="Button" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn/GroupButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = "‹"
+
+[node name="NextGroupButton" type="Button" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn/GroupButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = "›"
+
+[node name="AnswerScroll" type="ScrollContainer" parent="Margin/Column/Gap"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 280.0
+horizontal_scroll_mode = 0
+
+[node name="Answers" type="VBoxContainer" parent="Margin/Column/Gap/AnswerScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="WayButton" type="Button" parent="Margin/Column/Gap"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -88.0
+grow_horizontal = 2
+grow_vertical = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Bottom" type="VBoxContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 588)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Parts" type="VBoxContainer" parent="Margin/Column/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TilesBox" type="VBoxContainer" parent="Margin/Column/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
+theme_override_constants/separation = 8
 
-[node name="Page" type="VBoxContainer" parent="Margin/Column/Scroll"]
+[node name="HeadRow" type="HBoxContainer" parent="Margin/Column/Bottom/TilesBox"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="GroupRow" type="HBoxContainer" parent="Margin/Column/Scroll/Page"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="PrevGroupButton" type="Button" parent="Margin/Column/Scroll/Page/GroupRow"]
+[node name="HasLabel" type="Label" parent="Margin/Column/Bottom/TilesBox/HeadRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
-layout_mode = 2
-text = "<"
-
-[node name="GroupLabels" type="VBoxContainer" parent="Margin/Column/Scroll/Page/GroupRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 0
-
-[node name="LandLabel" type="Label" parent="Margin/Column/Scroll/Page/GroupRow/GroupLabels"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
+theme_type_variation = &"SmallLabel"
+vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="DangerLabel" type="Label" parent="Margin/Column/Scroll/Page/GroupRow/GroupLabels"]
+[node name="PlacesLabel" type="Label" parent="Margin/Column/Bottom/TilesBox/HeadRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SmallLabel"
-horizontal_alignment = 1
-text_overrun_behavior = 3
+horizontal_alignment = 2
+vertical_alignment = 1
 
-[node name="NextGroupButton" type="Button" parent="Margin/Column/Scroll/Page/GroupRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
-layout_mode = 2
-text = ">"
-
-[node name="Answers" type="HFlowContainer" parent="Margin/Column/Scroll/Page"]
+[node name="TileScroll" type="ScrollContainer" parent="Margin/Column/Bottom/TilesBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+size_flags_vertical = 3
+vertical_scroll_mode = 0
+metadata/scrolls_sideways = true
 
-[node name="WayButton" type="Button" parent="Margin/Column/Scroll/Page"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="CardPanel" type="PanelContainer" parent="Margin/Column/Scroll/Page"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="CardMargin" type="MarginContainer" parent="Margin/Column/Scroll/Page/CardPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="CardColumn" type="VBoxContainer" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 12
-script = ExtResource("3_card")
-
-[node name="TitleRow" type="HBoxContainer" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Gem" type="Control" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn/TitleRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="KindIcon" type="TextureRect" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn/TitleRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 96)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 1
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CloseButton" type="Button" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn/TitleRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 0
-script = ExtResource("5_close")
-
-[node name="Title" type="Label" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Body" type="VBoxContainer" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="UnlockButton" type="Button" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-text = "Grow it"
-
-[node name="ShedButton" type="Button" parent="Margin/Column/Scroll/Page/CardPanel/CardMargin/CardColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-text = "Shed"
-autowrap_mode = 3
-
-[node name="EmptyLabel" type="Label" parent="Margin/Column/Scroll/Page"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Cards" type="GridContainer" parent="Margin/Column/Scroll/Page"]
+[node name="Tiles" type="GridContainer" parent="Margin/Column/Bottom/TilesBox/TileScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 3
 
-[node name="SparkBox" type="VBoxContainer" parent="Margin/Column/Scroll/Page"]
+[node name="EmptyLabel" type="Label" parent="Margin/Column/Bottom/TilesBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="CardPanel" type="PanelContainer" parent="Margin/Column/Bottom"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CardMargin" type="MarginContainer" parent="Margin/Column/Bottom/CardPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="CardColumn" type="VBoxContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("3_card")
+
+[node name="TitleRow" type="HBoxContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CardBackButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = "←"
+
+[node name="Title" type="Label" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="PrevTraitButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = "‹"
+
+[node name="NextTraitButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+text = "›"
+
+[node name="CardScroll" type="ScrollContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CardContent" type="VBoxContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/CardScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="IconRow" type="HBoxContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/CardScroll/CardContent"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Gem" type="Control" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/CardScroll/CardContent/IconRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KindIcon" type="TextureRect" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/CardScroll/CardContent/IconRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Body" type="VBoxContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/CardScroll/CardContent"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="ActionRow" type="HBoxContainer" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="UnlockButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Grow it"
+
+[node name="ShedButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Shed"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SparkPanel" type="PanelContainer" parent="Margin/Column/Bottom"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SparkMargin" type="MarginContainer" parent="Margin/Column/Bottom/SparkPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="SparkScroll" type="ScrollContainer" parent="Margin/Column/Bottom/SparkPanel/SparkMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SparkBox" type="VBoxContainer" parent="Margin/Column/Bottom/SparkPanel/SparkMargin/SparkScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10_spark")
+size_flags_horizontal = 3
 theme_override_constants/separation = 16
