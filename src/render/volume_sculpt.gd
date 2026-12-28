@@ -76,6 +76,11 @@ var held: Dictionary = {}
 var answers: Dictionary = {}
 ## The Metabolism traits under the highest one: each shows as a faint glow.
 var hints: Array[String] = []
+## Whether the look is one of the part trees, and the gut and the energy of the part trees
+## that show in full, "" for none.
+var of_parts := false
+var gut := ""
+var energy := ""
 ## The frames by name: a group of parts drawn elsewhere on the body, moved and scaled.
 var frames: Dictionary = {}
 

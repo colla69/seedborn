@@ -18,6 +18,11 @@ const SIZE := Vector2i(720, 720)
 ## Texels in one row of the data image, each of four numbers: one row per primitive.
 const TEXELS := 5
 const ROW_FLOATS := TEXELS * 4
+## A budget for the primitives of one creature, which tests check. The shader has no hard
+## limit, but it runs through every row at each step of each ray, so the time to draw grows
+## with the count. The heaviest trait of each of the 14 parts gave about 310 rows on
+## 28 Dec 2026. Nobody has timed 400 rows on a phone yet.
+const MAX_PRIMITIVES := 400
 const FEATURES := 16
 ## The sketch turns its colours into linear light with this power, not the sRGB curve.
 const GAMMA := 2.2
@@ -65,6 +70,7 @@ static func material(creature: Dictionary, size: Vector2i = SIZE) -> ShaderMater
 	shader.set_shader_parameter("N", primitives.size())
 	shader.set_shader_parameter("R", Vector2(size))
 	shader.set_shader_parameter("F", creature["features"])
+	shader.set_shader_parameter("energy", creature.get("energy", 0))
 	shader.set_shader_parameter("sk", linear(creature["skin"]))
 	shader.set_shader_parameter("be", linear(creature["belly"]))
 	shader.set_shader_parameter("dk", linear(creature["dark"]))

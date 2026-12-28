@@ -3,7 +3,8 @@
 ## A port of build() of Beast in research/evolution-sketch.html. The parts live by what they
 ## draw in volume_trunk.gd, volume_limbs.gd, volume_senses.gd, volume_metabolism.gd,
 ## volume_answers.gd and, for the paths of the planets, volume_planet_paths.gd,
-## volume_gravity_air_paths.gd and, for each kind of sea, volume_sea_paths.gd.
+## volume_gravity_air_paths.gd and, for each kind of sea, volume_sea_paths.gd. The guts
+## and the energies of data/part_traits.json live in volume_guts.gd and volume_energies.gd.
 ## Before any Body trait the creature is still the drop.
 ##
 ##   var look := {"plan": "walker", "traits": ["strong_legs", "big_eyes"],
@@ -23,7 +24,10 @@ const VolumeAnswers := preload("res://src/render/volume_answers.gd")
 const VolumeRockPaths := preload("res://src/render/volume_rock_paths.gd")
 const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
 const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
+const VolumeGuts := preload("res://src/render/volume_guts.gd")
+const VolumeEnergies := preload("res://src/render/volume_energies.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
@@ -31,6 +35,11 @@ const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const BODY := "body"
 const METABOLISM := "metabolism"
 const HANDS_PATH := "hands"
+## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
+const LIMBS := "limbs"
+## The parts of the Metabolism that each show in full on a creature of the part trees,
+## instead of only the leading Metabolism trait.
+const IN_FULL_PARTS: Array[String] = ["gut", "energy"]
 ## How big each seed's eyes are against a pair.
 const EYE_SCALES := {"one_big": 1.25, "pair": 1.0, "many_small": 0.8}
 ## The seed proportions run from 80 to 120 around this.
@@ -106,6 +115,7 @@ static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
 		"name": s.plan,
 		"primitives": s.rows,
 		"features": s.features,
+		"energy": VolumeEnergies.shader_look(s),
 		"skin": s.skin,
 		"belly": s.belly,
 		"dark": s.dark,
@@ -121,9 +131,15 @@ static func read(look: Dictionary) -> VolumeSculpt:
 	var top_step := -1
 	var metabolism: Array[String] = []
 	var has_body := false
-	for id: String in look.get("traits", []):
+	var traits: Array = look.get("traits", [])
+	s.of_parts = look.has(LIMBS) or traits.any(_is_only_a_part_trait)
+	for id: String in traits:
 		var found := ThreeTrees.trait_by_id(id)
 		if found.is_empty():
+			var part_trait := PartTraits.trait_by_id(id)
+			if not part_trait.is_empty():
+				has_body = has_body or part_trait["tree"] == BODY
+				s.held[id] = true
 			continue
 		if found.has("level"):
 			var key: String = found["danger"] + "/" + found["tree"]
@@ -135,7 +151,7 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			if found["path"] == HANDS_PATH:
 				# Steps count from 1, and Strong Legs, the first, still walks on all fours.
 				s.rise = maxi(s.rise, step - 1)
-		if found["tree"] == METABOLISM:
+		if found["tree"] == METABOLISM and not (s.of_parts and _shows_in_full(id)):
 			metabolism.append(id)
 			if step > top_step:
 				top_step = step
@@ -147,10 +163,31 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			s.held[id] = true
 		else:
 			s.hints.append(id)
+	s.gut = _last_held(s, traits, VolumeGuts.TRAITS)
+	s.energy = _last_held(s, traits, VolumeEnergies.TRAITS)
 	s.plan = look.get("plan", "walker") if has_body else "drop"
 	s.eye_scale = EYE_SCALES.get(look.get("eyes", "pair"), 1.0)
 	_shape(s)
 	return s
+
+
+## Whether only data/part_traits.json knows the trait: a look of the part trees.
+static func _is_only_a_part_trait(id: String) -> bool:
+	return ThreeTrees.trait_by_id(id).is_empty() and not PartTraits.trait_by_id(id).is_empty()
+
+
+## Whether the Metabolism trait grows on a part that shows in full on the part trees.
+static func _shows_in_full(id: String) -> bool:
+	return PartTraits.parts_of(id).any(func(part: String) -> bool: return IN_FULL_PARTS.has(part))
+
+
+## Of the ids in among, the one held that traits names last, "" for none.
+static func _last_held(s: VolumeSculpt, traits: Array, among: Array[String]) -> String:
+	var last := ""
+	for id: String in traits:
+		if among.has(id) and s.has(id):
+			last = id
+	return last
 
 
 static func _shape(s: VolumeSculpt) -> void:
@@ -160,7 +197,11 @@ static func _shape(s: VolumeSculpt) -> void:
 	s.is_round = s.is_bell or s.is_star
 	s.stands = s.plan == "walker" and s.rise > 0
 	s.has_fins = s.has("fins")
-	s.is_lean = s.has("hunter_gut")
+	s.is_lean = (
+		s.has("hunter_gut")
+		or VolumeGuts.NARROWING.has(s.gut)
+		or VolumeEnergies.NARROWING.has(s.energy)
+	)
 	s.is_giant = s.has("giant_body")
 	s.eight_legs = s.has("eight_legs")
 	s.long_neck = s.rise > 0 and (s.is_coil or s.is_star)
@@ -230,20 +271,40 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumePlanetPaths.add_paths(s, top)
 	VolumeGravityAirPaths.add_paths(s, top)
 	VolumeSeaPaths.add_sea_paths(s)
+	VolumeGuts.add_gut(s)
+	VolumeEnergies.add_energy(s, top)
 	_set_features(s)
+	_raise(s, VolumeEnergies.hover(s))
+
+
+## Lifts every part by height off the ground, and the shader's skin patterns with them.
+static func _raise(s: VolumeSculpt, height: float) -> void:
+	if height == 0.0:
+		return
+	for row: Array in s.rows:
+		var shape: int = row[0]
+		row[5] += height
+		if shape == VolumeSculpt.CAPSULE or shape == VolumeSculpt.TRIANGLE:
+			row[9] += height
+		if shape == VolumeSculpt.TRIANGLE:
+			row[13] += height
+		elif shape == VolumeSculpt.DOME:
+			# A dome keeps its cut height in point C's x.
+			row[12] += height
+	s.features[10] += height
 
 
 ## What covers the whole skin, read by the shader.
 static func _set_features(s: VolumeSculpt) -> void:
 	var f := s.features
-	f[0] = 1.0 if s.is_lean else 0.0
+	f[0] = 1.0 if s.has("hunter_gut") else 0.0
 	f[1] = 1.0 if s.has("sun_skin") else 0.0
 	f[2] = 1.0 if s.has("blood_rush") else 0.0
 	f[3] = 1.0 if s.has("glow_veins") else 0.0
 	f[4] = s.answer("cold", BODY)
 	f[5] = 1.0 if s.answer("heat", BODY) > 0 else 0.0
 	f[6] = 1.0 if s.has("ageless_blood") else 0.0
-	f[7] = s.answer("cold", METABOLISM)
+	f[7] = maxf(s.answer("cold", METABOLISM), VolumeEnergies.warmth(s))
 	f[9] = 1.0 if s.is_giant else 0.0
 	f[10] = s.lift
 	var belly: Dictionary = s.frames.get("belly", {})
@@ -317,7 +378,7 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 			if _holds(s, id):
 				shift = maxf(shift, REACH_FORWARD[id])
 		cx += shift
-	var room := VolumeGravityAirPaths.camera_room(s)
+	var room := VolumeGravityAirPaths.camera_room(s) + VolumeEnergies.camera_room(s)
 	return Vector3(cx, cy + room.y, zoom + room.x)
 
 

@@ -22,6 +22,8 @@ const HINT := Color("fff0a0")
 ## What the belly shows by the strongest trait there, and the number F8 hands the shader.
 const BELLY_LOOK := {"stone_gut": 0, "slow_burn": 3, "star_blood": 4, "eat_anything": 5}
 const BELLY_ORDER: Array[String] = ["star_blood", "eat_anything", "slow_burn", "stone_gut"]
+## The belly looks that belong to an energy, not to a gut.
+const ENERGY_BELLIES: Array[String] = ["star_blood", "slow_burn"]
 const LEAVES := 6
 const HINT_RADIUS := 0.045
 
@@ -90,9 +92,11 @@ static func _add_hints(s: VolumeSculpt) -> void:
 		s.ball(at, HINT_RADIUS, HINT, 0.01, VolumeSculpt.GLOWING)
 
 
+## On a creature of the part trees, a gut wins the belly over an energy that paints it.
 static func _strongest_belly(s: VolumeSculpt) -> String:
+	var gut_has_belly := s.of_parts and (not s.gut.is_empty() or s.has("stone_gut"))
 	for id: String in BELLY_ORDER:
-		if s.has(id):
+		if s.has(id) and not (gut_has_belly and ENERGY_BELLIES.has(id)):
 			return id
 	return ""
 

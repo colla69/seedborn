@@ -101,9 +101,14 @@ static func steps() -> Array[Dictionary]:
 
 ## The creature the page draws for the step at index on plan.
 func creature_of(index: int, plan: String) -> Dictionary:
+	return creature_with(_steps[index]["traits"], plan)
+
+
+## The creature the page draws for a look that holds traits on plan.
+func creature_with(traits: Array, plan: String) -> Dictionary:
 	var look := _seed_look.duplicate()
 	look["plan"] = plan
-	look["traits"] = _steps[index]["traits"]
+	look["traits"] = traits
 	return CreatureBuild.build(look, _paint)
 
 
