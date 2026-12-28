@@ -1,14 +1,16 @@
 ## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
 ## a column per step. In place of a path, a list of trait ids split by commas draws each
 ## trait on its own beside Strong Legs, such as the part trees' traits; a + joins traits
-## held together in one column. Needs a display, since the creature is drawn by the shader.
+## held together in one column. Prints how long the drawings took. Needs a display, since
+## the creature is drawn by the shader.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fan_ears
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
 ##
 ## With the path "limbs" instead, a column is one new limb of the part trees at one of its
-## places, with Strong Legs at the other end.
+## places, with Strong Legs at the other end. With "gut" or "energy", a column is one new gut
+## or energy of the part trees, after Strong Legs.
 extends SceneTree
 
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
@@ -17,6 +19,8 @@ const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const VolumeGuts := preload("res://src/render/volume_guts.gd")
+const VolumeEnergies := preload("res://src/render/volume_energies.gd")
 
 const CELL := 240
 const FIRST_BODY := "strong_legs"
@@ -29,6 +33,7 @@ const NEW_LIMBS: Array[String] = [
 	"climbing_hooks",
 	"gliding_folds",
 ]
+const NEW_PARTS := {"gut": VolumeGuts.TRAITS, "energy": VolumeEnergies.TRAITS}
 
 
 func _initialize() -> void:
@@ -42,6 +47,8 @@ func _run() -> void:
 	var world_seed := int(args[2]) if args.size() > 2 else 42
 	var page := CreatureSteps.new()
 	page.start_with(GameState.new_game(world_seed, true))
+	if NEW_PARTS.has(path_id):
+		path_id = ",".join(PackedStringArray(NEW_PARTS[path_id]))
 	var columns: Array[Callable] = (
 		_limb_columns(page) if path_id == "limbs" else _step_columns(page, path_id)
 	)
@@ -52,6 +59,7 @@ func _run() -> void:
 	)
 	sheet.fill(Color("1d2433"))
 	var row := 0
+	var started := Time.get_ticks_usec()
 	for plan: String in CreatureForm.PLANS:
 		for column: int in columns.size():
 			var creature: Dictionary = columns[column].call(plan)
@@ -65,6 +73,9 @@ func _run() -> void:
 					Vector2i(column * CELL, row * CELL)
 				)
 		row += 1
+	var count := columns.size() * CreatureForm.PLANS.size()
+	var took := (Time.get_ticks_usec() - started) / 1000.0
+	print("%d drawings in %.0f ms, %.1f ms each" % [count, took, took / maxi(count, 1)])
 	sheet.save_png(out)
 	page.free()
 	quit()

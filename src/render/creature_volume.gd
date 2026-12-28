@@ -74,6 +74,7 @@ static func material(creature: Dictionary, size: Vector2i = SIZE) -> ShaderMater
 	shader.set_shader_parameter("N", primitives.size())
 	shader.set_shader_parameter("R", Vector2(size))
 	shader.set_shader_parameter("F", creature["features"])
+	shader.set_shader_parameter("energy", creature.get("energy", 0))
 	shader.set_shader_parameter("sk", linear(creature["skin"]))
 	shader.set_shader_parameter("be", linear(creature["belly"]))
 	shader.set_shader_parameter("dk", linear(creature["dark"]))
