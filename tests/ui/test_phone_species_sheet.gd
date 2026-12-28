@@ -125,3 +125,28 @@ func test_a_tap_on_the_picture_opens_it_full_screen_and_the_x_leads_back() -> vo
 	assert_eq(scroll.scroll_vertical, 40, "scrolled where it was")
 	assert_eq(screen.clock_runs(), runs_before, "the clock as before")
 	phone.free()
+
+
+## The sheet's DragScroll reads every touch first: without the full view among its covers it
+## took the drag, scrolled the hidden sheet, and the creature never turned.
+func test_a_drag_on_the_full_screen_creature_turns_it_and_leaves_the_sheet() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%StayButton").pressed.emit()
+	screen.get_node("%TopBar").stats_pressed.emit()
+	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
+	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
+	var picture: Control = scroll.get_child(0).get_node("Creature")
+	var at := picture.get_global_rect().get_center()
+	await DragInput.drag(at, at, DragInput.FINGER, phone)
+	var full: Control = screen.find_child("CreatureFullView", true, false)
+	assert_true(full.is_visible_in_tree(), "the tap opened it")
+	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
+	var middle := Vector2(Phone.SIZE) / 2.0
+	await DragInput.drag(middle, middle + Vector2(-200, -200), DragInput.FINGER, phone)
+	assert_true(full.turn() != Basis.IDENTITY, "the drag turned the creature")
+	assert_eq(scroll.scroll_vertical, 0, "the sheet behind it stays")
+	phone.free()
