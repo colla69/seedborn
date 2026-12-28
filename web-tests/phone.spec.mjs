@@ -16,11 +16,11 @@ test("the globe page shows the planet among stars", async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath("globe-stars.png") });
 });
 
-test("Evolve opens the three trees and Back returns to the map", async ({ page }, info) => {
+test("Evolve opens the part trees and Back returns to the map", async ({ page }, info) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("ThreeTreeScreen");
-  await page.screenshot({ path: info.outputPath("three-trees.png") });
+  await expect.poll(async () => (await state(page)).screen).toBe("PartTreeScreen");
+  await page.screenshot({ path: info.outputPath("part-trees.png") });
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
 });
