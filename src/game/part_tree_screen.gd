@@ -148,7 +148,7 @@ func _ready() -> void:
 	_card.frame = card_style
 	_gold_box = _gold(_palette["button"])
 	_gold_open_box = _gold(_palette["foam"])
-	DragScroll.attach(_scroll)
+	DragScroll.attach(_scroll).covers.append(_species_sheet)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 	_creature.name = "Creature"
 	_creature.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
