@@ -178,7 +178,8 @@ static func _is_only_a_part_trait(id: String) -> bool:
 
 ## Whether the Metabolism trait grows on a part that shows in full on the part trees.
 static func _shows_in_full(id: String) -> bool:
-	return PartTraits.parts_of(id).any(func(part: String) -> bool: return IN_FULL_PARTS.has(part))
+	var parts: Array = PartTraits.trait_by_id(id).get("parts", [])
+	return parts.any(func(part: String) -> bool: return IN_FULL_PARTS.has(part))
 
 
 ## Of the ids in among, the one held that traits names last, "" for none.

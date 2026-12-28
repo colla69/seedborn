@@ -33,9 +33,9 @@ func _new_traits() -> Array[String]:
 
 func test_the_traits_drawn_are_the_guts_and_energies_of_the_part_trees() -> void:
 	for id: String in VolumeGuts.TRAITS:
-		assert_true(PartTraits.parts_of(id).has("gut"), id + " grows on the gut")
+		assert_true(PartTraits.ids_on_part("gut").has(id), id + " grows on the gut")
 	for id: String in VolumeEnergies.TRAITS:
-		assert_true(PartTraits.parts_of(id).has("energy"), id + " is an energy")
+		assert_true(PartTraits.ids_on_part("energy").has(id), id + " is an energy")
 	assert_eq(VolumeGuts.TRAITS.size(), 13)
 	assert_eq(VolumeEnergies.TRAITS.size(), 12)
 
@@ -87,7 +87,7 @@ func test_the_heaviest_trait_of_each_part_stays_within_the_limit() -> void:
 	for plan: String in CreatureForm.PLANS:
 		var heaviest := {}
 		var rows := {}
-		for entry: Dictionary in PartTraits._loaded()["traits"]:
+		for entry: Dictionary in PartTraits.all():
 			var id: String = entry["id"]
 			var count: int = _build(plan, BASE + [id])["primitives"].size()
 			for part: String in entry.get("parts", []):
