@@ -364,7 +364,8 @@ void fragment() {
 					em += vec3(0.05, 0.85, 0.75) * o * 0.9;
 				}
 			}
-			if (F[4] > 0.5) {
+			// F[14]: a skin held after the coat, such as Mirror Hide, keeps its own colour.
+			if (F[4] > 0.5 && F[14] < 0.5) {
 				float f = no(vec3(q.x * 42.0, q.y * 14.0, q.z * 42.0));
 				a = mix(mix(a, vec3(0.93, 0.96, 1.0), 0.72), sk, 0.25 * f) * (0.8 + 0.35 * f);
 			}

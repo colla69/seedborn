@@ -89,6 +89,8 @@ var hints: Array[String] = []
 var of_parts := false
 var gut := ""
 var energy := ""
+## The last held skin that colours the whole skin, such as a coat or Mirror Hide.
+var last_skin := ""
 ## The frames by name: a group of parts drawn elsewhere on the body, moved and scaled.
 var frames: Dictionary = {}
 

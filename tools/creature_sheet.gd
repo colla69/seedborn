@@ -1,10 +1,12 @@
 ## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
 ## a column per step. In place of a path, a list of trait ids split by commas draws each
-## trait on its own beside Strong Legs, such as the part trees' traits. Prints how long the
-## drawings took. Needs a display, since the creature is drawn by the shader.
+## trait on its own beside Strong Legs, such as the part trees' traits; a + joins traits
+## held together in one column. Prints how long the drawings took. Needs a display, since
+## the creature is drawn by the shader.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fan_ears
+##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
 ##
 ## With the path "limbs" instead, a column is one new limb of the part trees at one of its
 ## places, with Strong Legs at the other end. With "gut" or "energy", a column is one new gut
@@ -97,6 +99,17 @@ func _step_columns(page: CreatureSteps, path_id: String) -> Array[Callable]:
 	return columns
 
 
+## A column per entry of a comma list of trait ids, each beside Strong Legs; a + joins
+## traits held together.
+func _trait_columns(page: CreatureSteps, list: String) -> Array[Callable]:
+	var columns: Array[Callable] = []
+	for entry: String in list.split(","):
+		var held: Array = [FIRST_BODY]
+		held.append_array(entry.split("+"))
+		columns.append(func(plan: String) -> Dictionary: return page.creature_holding(held, plan))
+	return columns
+
+
 ## A column per new limb and place, with Strong Legs at the other end.
 func _limb_columns(page: CreatureSteps) -> Array[Callable]:
 	var columns: Array[Callable] = []
@@ -107,13 +120,4 @@ func _limb_columns(page: CreatureSteps) -> Array[Callable]:
 			columns.append(
 				func(plan: String) -> Dictionary: return page.creature_with_limbs(plan, front, back)
 			)
-	return columns
-
-
-## A column per trait id of the list split by commas, each beside Strong Legs.
-func _trait_columns(page: CreatureSteps, ids: String) -> Array[Callable]:
-	var columns: Array[Callable] = []
-	for id: String in ids.split(","):
-		var traits: Array = [FIRST_BODY, id]
-		columns.append(func(plan: String) -> Dictionary: return page.creature_holding(traits, plan))
 	return columns
