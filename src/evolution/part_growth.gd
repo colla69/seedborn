@@ -249,6 +249,11 @@ func held_at(tree_id: String, step: int) -> String:
 	return ""
 
 
+## The body plan of the starting drop: walker, coil, star or bell.
+func body_plan() -> String:
+	return _animal._plan
+
+
 ## The trait held on each limb, "" where none is.
 func limbs() -> Dictionary:
 	return {FRONT: _animal.now(FRONT), BACK: _animal.now(BACK)}

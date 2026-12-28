@@ -1,8 +1,10 @@
 ## The Debug switch "Part trees": saved like the pace, counted for the next new game only,
-## and with a list of what the running game can take now.
+## and the tree screen the map opens for each kind of game.
 extends "res://tests/test_case.gd"
 
 const DebugScene := preload("res://src/main.tscn")
+const PartTreeScreen := preload("res://src/game/part_tree_screen.gd")
+const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
 const MapScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
@@ -52,42 +54,34 @@ func test_a_new_game_from_debug_takes_the_kind_of_the_switch() -> void:
 		debug.free()
 
 
-func test_the_list_takes_what_the_running_game_can_take_now() -> void:
-	var game := GameState.new_game(SEED, true, true)
-	game.evolution_points += 1000
-	var debug := _open_debug(game)
-	var list: Control = debug.get_node("%PartChoices")
-	assert_true(list.visible, "shown for a game of part trees")
-	var offers: Array[Dictionary] = game.three.open_now(game)
-	assert_eq(list.get_child_count(), offers.size(), "a button for each")
-	var points: int = game.evolution_points
-	(list.get_child(0) as Button).pressed.emit()
-	var first: Dictionary = offers[0]
-	assert_true(ThreeTreeGame.holds(game.three, first["id"], first["biome"]), "taken")
-	assert_eq(game.evolution_points, points - int(first["cost"]), "paid")
+func test_the_debug_screen_has_no_list_of_choices_any_more() -> void:
+	var debug := _open_debug(GameState.new_game(SEED, true, true))
+	assert_eq(debug.find_child("PartChoices", true, false), null, "the plain list is gone")
 	debug.free()
 
 
-func test_the_list_is_hidden_for_a_game_on_dealt_paths() -> void:
-	var debug := _open_debug(GameState.new_game(SEED, true))
-	assert_true(not debug.get_node("%PartChoices").visible, "hidden")
-	debug.free()
+func test_evolve_on_the_map_opens_the_part_tree_screen_for_a_game_of_part_trees() -> void:
+	var map := _open_map(GameState.new_game(SEED, true, true))
+	map.get_node("%EvolveButton").pressed.emit()
+	var shown: Control = map.shown_screen()
+	assert_eq(shown.get_script(), PartTreeScreen, "the screen of the part trees")
+	map.free()
 
 
-func test_evolve_on_the_map_opens_the_list_for_a_game_of_part_trees() -> void:
-	var game := GameState.new_game(SEED, true, true)
+func test_evolve_on_the_map_opens_the_old_tree_screen_with_part_trees_off() -> void:
+	var map := _open_map(GameState.new_game(SEED, true))
+	map.get_node("%EvolveButton").pressed.emit()
+	var shown: Control = map.shown_screen()
+	assert_eq(shown.get_script(), ThreeTreeScreen, "the screen of the dealt paths")
+	map.free()
+
+
+func _open_map(game: RefCounted) -> Control:
 	var map: Control = MapScene.instantiate()
 	map.clock_settings_path = SETTINGS_PATH
 	map.start_with(game)
-	var root := (Engine.get_main_loop() as SceneTree).root
-	root.add_child(map)
-	map.get_node("%EvolveButton").pressed.emit()
-	var shown: Control = root.get_child(root.get_child_count() - 1)
-	assert_true(shown.has_node("%PartChoices"), "the Debug screen")
-	assert_true(shown.get_node("%PartChoices").visible, "with the list")
-	shown.free()
-	if is_instance_valid(map):
-		map.free()
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	return map
 
 
 func _open_debug(game: RefCounted) -> Control:
