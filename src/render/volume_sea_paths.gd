@@ -76,7 +76,7 @@ static func _add_skimmer(s: VolumeSculpt) -> void:
 	s.use("belly")
 	# Thin Legs: two pairs of long, bent legs stand far out from the belly.
 	var tips: Array[Vector3] = []
-	if s.has("thin_legs"):
+	if s.has_whole_limb("thin_legs"):
 		for ahead: float in [1.0, -1.0]:
 			var hip := Vector3(0.1 * ahead - 0.06, s.y(0.6), 0.3)
 			var knee := Vector3(0.36 * ahead - 0.06, s.y(0.98), 0.46)
@@ -85,32 +85,29 @@ static func _add_skimmer(s: VolumeSculpt) -> void:
 			s.cap(knee, tip, 0.03, 0.014, STRIDER_LEG, 0.01, VolumeSculpt.HORNY)
 			tips.append(tip)
 	# Oil Feet: a dark, shining pad under every foot that floats it.
-	if s.has("oil_feet"):
+	if s.has_whole_limb("oil_feet"):
 		var pads := tips.duplicate()
 		if pads.is_empty():
 			pads = [Vector3(0.38, s.y(0.12), 0.86), Vector3(-0.1, s.y(0.12), 0.86)]
 		for at: Vector3 in pads:
 			s.ellipsoid(at, Vector3(0.13, 0.025, 0.07), OIL, 0.01, VolumeSculpt.WET)
 	# Stilt Legs: one tall pair rises high over the back before it reaches down.
-	if s.has("stilt_legs"):
+	if s.has_whole_limb("stilt_legs"):
 		var hip := Vector3(-0.44, s.y(0.66), 0.28)
 		var knee := Vector3(-0.56, s.y(1.38), 0.5)
 		s.cap(hip, knee, 0.05, 0.035, STRIDER_LEG, 0.02, VolumeSculpt.HORNY)
 		s.cap(knee, Vector3(-0.9, s.y(0.1), 0.72), 0.035, 0.015, STRIDER_LEG, 0.01)
 		s.ball(knee, 0.05, VolumeSculpt.ACCENT, 0.01, VolumeSculpt.HORNY)
 	# Skate Fins: a wide, flat fin along each flank, for gliding over the sea.
-	if s.has("skate_fins"):
+	if s.has_whole_limb("skate_fins"):
 		var front := Vector3(0.38, s.y(0.64), 0.3)
 		var back := Vector3(-0.5, s.y(0.62), 0.3)
 		var out := Vector3(-0.1, s.y(0.5), 0.84)
 		s.triangle(front, back, out, 0.014, SKATE, 0.03)
 		s.cap(front, out, 0.03, 0.016, s.dark, 0.02)
 	# Sea Strider: a pale raft of shell over the back and two long oars reaching ahead.
-	if s.has("sea_strider"):
-		s.use("back")
-		s.ellipsoid(
-			Vector3(-0.08, s.y(1.08), 0), Vector3(0.56, 0.06, 0.42), HULL, 0.06, VolumeSculpt.SHELL
-		)
+	if s.has_whole_limb("sea_strider"):
+		add_strider_hull(s)
 		s.use("belly")
 		s.curve(
 			[
@@ -127,10 +124,18 @@ static func _add_skimmer(s: VolumeSculpt) -> void:
 		)
 
 
+## Sea Strider's pale raft of shell over the back.
+static func add_strider_hull(s: VolumeSculpt) -> void:
+	s.use("back")
+	s.ellipsoid(
+		Vector3(-0.08, s.y(1.08), 0), Vector3(0.56, 0.06, 0.42), HULL, 0.06, VolumeSculpt.SHELL
+	)
+
+
 static func _add_lava_swimmer(s: VolumeSculpt) -> void:
 	s.use("tail")
 	# Slag Fins: black stone fins on the hind back, glowing at the edge.
-	if s.has("slag_fins"):
+	if s.has_whole_limb("slag_fins"):
 		for i: int in 2:
 			var x := -0.5 - i * 0.26
 			var base_a := Vector3(x + 0.14, s.y(0.94), 0)
@@ -140,7 +145,7 @@ static func _add_lava_swimmer(s: VolumeSculpt) -> void:
 			s.cap(base_a, tip, 0.02, 0.012, LAVA, 0.005, VolumeSculpt.GLOWING)
 	# Crust Feet: a thick boot of cooled stone around every foot.
 	s.use("")
-	if s.has("crust_feet"):
+	if s.has_whole_limb("crust_feet"):
 		for foot: Vector3 in feet(s):
 			s.ellipsoid(
 				foot + Vector3(0.02, 0.06, 0),
@@ -209,7 +214,7 @@ static func _add_lava_swimmer(s: VolumeSculpt) -> void:
 static func _add_digger(s: VolumeSculpt) -> void:
 	s.use("")
 	# Digging Claws: three long shovel claws on each front foot.
-	if s.has("digging_claws"):
+	if s.has_whole_limb("digging_claws"):
 		var front := feet(s)[0]
 		var ahead := (
 			Vector3(1, 0, 0) if not s.is_round else Vector3(front.x, 0, front.z).normalized()
@@ -253,23 +258,8 @@ static func _add_digger(s: VolumeSculpt) -> void:
 				VolumeSculpt.HORNY
 			)
 	# Tunnel Builder: a flat spade tail to pack the walls, with clods of earth on the back.
-	s.use("tail")
-	if s.has("tunnel_builder"):
-		s.ellipsoid(
-			Vector3(-0.92, s.y(0.9), 0),
-			Vector3(0.28, 0.045, 0.26),
-			RING,
-			0.05,
-			VolumeSculpt.HORNY,
-			0.3
-		)
-		for i: int in 3:
-			s.ball(
-				Vector3(-0.26 - i * 0.14, s.y(1.16 - absf(i - 1) * 0.05), 0.08 * (i - 1)),
-				0.09,
-				EARTH,
-				0.03
-			)
+	if s.has_whole_limb("tunnel_builder"):
+		add_tunnel_tail(s)
 	# Great Burrower: a wide shield over the head that pushes the earth aside.
 	s.use("")
 	if s.has("great_burrower"):
@@ -284,6 +274,21 @@ static func _add_digger(s: VolumeSculpt) -> void:
 			RING,
 			0.01,
 			VolumeSculpt.HORNY
+		)
+
+
+## Tunnel Builder's flat spade tail, and the clods of earth on the back.
+static func add_tunnel_tail(s: VolumeSculpt) -> void:
+	s.use("tail")
+	s.ellipsoid(
+		Vector3(-0.92, s.y(0.9), 0), Vector3(0.28, 0.045, 0.26), RING, 0.05, VolumeSculpt.HORNY, 0.3
+	)
+	for i: int in 3:
+		s.ball(
+			Vector3(-0.26 - i * 0.14, s.y(1.16 - absf(i - 1) * 0.05), 0.08 * (i - 1)),
+			0.09,
+			EARTH,
+			0.03
 		)
 
 

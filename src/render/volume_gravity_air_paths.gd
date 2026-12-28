@@ -142,7 +142,7 @@ static func _add_island(s: VolumeSculpt, float_y: float) -> void:
 
 
 static func _add_crust(s: VolumeSculpt, top: float) -> void:
-	if s.has("low_legs"):
+	if s.has_whole_limb("low_legs"):
 		var pillar := VolumeSculpt.mix(s.skin, s.dark, 0.35)
 		for foot: Vector3 in _feet(s):
 			s.cap(foot + Vector3(0, 0.24, 0), foot + Vector3(0, 0.02, 0), 0.15, 0.17, pillar, 0.08)

@@ -47,9 +47,7 @@ const FOOD := "food"
 const EYES := "eyes"
 ## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
 const LIMBS := "limbs"
-const KNUCKLE_WALK := "knuckle_walk"
 const UPRIGHT_WALK := "upright_walk"
-const TOOL_HANDS := "tool_hands"
 ## The parts of the Metabolism that each show in full on a creature of the part trees,
 ## instead of only the leading Metabolism trait.
 const IN_FULL_PARTS: Array[String] = [FOOD, "gut", "energy"]
@@ -282,8 +280,8 @@ static func _read_limbs(s: VolumeSculpt, limbs: Dictionary) -> bool:
 		if id != "":
 			s.held[id] = true
 	if s.back == UPRIGHT_WALK:
-		s.rise = 3 if s.front == TOOL_HANDS else 2
-	elif s.front == KNUCKLE_WALK:
+		s.rise = 3 if s.front == VolumeLimbs.TOOL_HANDS else 2
+	elif s.front == VolumeLimbs.KNUCKLE_WALK:
 		s.rise = 1
 	return s.front != "" or s.back != ""
 
@@ -312,7 +310,7 @@ static func _shape(s: VolumeSculpt) -> void:
 	)
 	if s.is_round:
 		s.lift = s.centre_y - 0.72
-	elif s.is_coil or s.has_fins:
+	elif s.is_coil or s.has_fins or VolumeLimbEnds.sinks_on_stumps(s):
 		s.lift = -0.2
 	s.head_scale = 1.38 if s.is_round else (0.86 if s.is_giant else 1.0)
 	if s.is_round:

@@ -6,6 +6,7 @@ const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
+const VolumeLimbEnds := preload("res://src/render/volume_limb_ends.gd")
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 
 const PAINT := {
@@ -22,6 +23,25 @@ const NEW_LIMBS: Array[String] = [
 	"root_feet",
 	"climbing_hooks",
 	"gliding_folds"
+]
+## The limbs of the old trees that are drawn at their end too.
+const OLDER_LIMBS: Array[String] = [
+	"thin_legs",
+	"digging_claws",
+	"belly_slide",
+	"stilt_legs",
+	"skate_fins",
+	"shard_feet",
+	"branch_arms",
+	"clinging_roots",
+	"low_legs",
+	"oil_feet",
+	"sea_strider",
+	"slag_fins",
+	"crust_feet",
+	"tunnel_builder",
+	"ice_hooks",
+	"snow_paddles"
 ]
 ## The fingerprint of every trait of the old trees and every answer on every plan, without
 ## limbs, as the code before the limbs were drawn apart built them.
@@ -61,10 +81,13 @@ func test_every_pair_of_limbs_builds_and_the_front_leaves_the_back_alone() -> vo
 				if not _finite(s.rows):
 					broken.append("%s %s/%s" % [plan, front, back])
 				# Knuckle Walk lifts a walker onto its fists, and so moves its hips. A front
-				# limb takes the first pair of Eight Legs, as the next test checks.
+				# limb takes the first pair of Eight Legs, as the next test checks. A walker
+				# sinks onto Stubby Legs only when nothing else stands at the other end, as
+				# test_a_walker_s_stubby_legs_touch_the_ground checks.
 				if (
 					front != "knuckle_walk"
 					and back != "eight_legs"
+					and VolumeLimbEnds.sinks_on_stumps(s) == VolumeLimbEnds.sinks_on_stumps(alone)
 					and s.limb_rows.get("back", []) != alone.limb_rows.get("back", [])
 				):
 					moved.append("%s %s/%s" % [plan, front, back])
@@ -94,7 +117,72 @@ func test_gliding_folds_on_a_round_body_reach_only_feet_that_are_there() -> void
 		var webs: int = over_strong.limb_rows["front"].size()
 		assert_true(over_stubby.limb_rows["front"].size() < webs, plan + " webs stop at the knees")
 		assert_true(over_none.limb_rows["front"].size() > 0, plan + " folds without legs")
-		assert_true(over_none.limb_rows["front"].size() < webs, plan + " a flank, not webs")
+
+
+func test_gliding_folds_on_a_round_body_hang_from_the_back_limbs_drawn() -> void:
+	for plan: String in ["star", "bell"]:
+		for back: String in ["strong_legs", "stubby_legs", "jumping_legs", "thin_legs"]:
+			var s := CreatureBuild.sculpted(_look(plan, "gliding_folds", back), PAINT)
+			var corners: Array[Vector3] = []
+			for row: Array in s.limb_rows["front"]:
+				if row[0] == VolumeSculpt.TRIANGLE:
+					corners.append(Vector3(row[4], row[5], row[6]))
+			var behind := VolumeLimbEnds.sockets(s, "back")
+			for i: int in behind.size() - 1:
+				var hip: Vector3 = behind[i]["hip"]
+				assert_true(_near_any(hip, corners), "%s %s: a web from leg %d" % [plan, back, i])
+			var front_hip: Vector3 = VolumeLimbEnds.sockets(s, "front")[0]["hip"]
+			assert_true(not _near_any(front_hip, corners), "%s %s: none in front" % [plan, back])
+
+
+func test_an_older_limb_at_both_ends_draws_only_its_limbs_twice() -> void:
+	var doubled: Array[String] = []
+	for plan: String in CreatureForm.PLANS:
+		for id: String in OLDER_LIMBS:
+			if PartTraits.trait_by_id(id)["parts"].size() < 2:
+				continue
+			var both := CreatureBuild.sculpted(_look(plan, id, id), PAINT)
+			var front_only := CreatureBuild.sculpted(_look(plan, id, ""), PAINT)
+			var added: int = both.rows.size() - front_only.rows.size()
+			if added != both.limb_rows["back"].size() or added == 0:
+				doubled.append("%s %s: %d more" % [plan, id, added])
+	assert_eq(doubled, [] as Array[String], "a mark that is not a limb is drawn once")
+
+
+func test_an_older_limb_apart_is_drawn_only_at_its_end() -> void:
+	var extra: Array[String] = []
+	for plan: String in CreatureForm.PLANS:
+		# A look without any limb grows no body, so the body to compare with stands on Strong Legs.
+		var body := _rows_beside_limbs(
+			CreatureBuild.sculpted(_look(plan, "", "strong_legs"), PAINT)
+		)
+		for id: String in OLDER_LIMBS:
+			for place: String in PartTraits.trait_by_id(id)["parts"]:
+				var front := id if place == "front" else ""
+				var back := id if place == "back" else ""
+				var s := CreatureBuild.sculpted(_look(plan, front, back), PAINT)
+				var added := _rows_beside_limbs(s) - body
+				if added != 0:
+					extra.append("%s %s/%s: %d rows beside its limb" % [plan, place, id, added])
+	assert_eq(extra, [] as Array[String], "the old drawers draw nothing over limbs apart")
+
+
+func test_a_walker_s_stubby_legs_touch_the_ground() -> void:
+	for ends: Array[String] in [
+		["stubby_legs", "stubby_legs"] as Array[String],
+		["stubby_legs", ""] as Array[String],
+		["", "stubby_legs"] as Array[String],
+		["stubby_legs", "strong_legs"] as Array[String],
+		["thick_legs", "stubby_legs"] as Array[String],
+		["jumping_legs", "stubby_legs"] as Array[String],
+	]:
+		var s := CreatureBuild.sculpted(_look("walker", ends[0], ends[1]), PAINT)
+		var alone := ends.all(func(id: String) -> bool: return id == "stubby_legs" or id == "")
+		assert_eq(s.lift < 0.0, alone, "%s: the body sinks only on stumps alone" % [ends])
+		for place: String in PartTraits.LIMB_PARTS:
+			if s.get(place) == "stubby_legs":
+				var lowest := _lowest(s.limb_rows[place])
+				assert_true(absf(lowest) < 0.03, "%s %s stands at %.3f" % [ends, place, lowest])
 
 
 func test_a_look_without_limbs_builds_the_same_parts_as_before() -> void:
@@ -135,7 +223,7 @@ func test_no_two_limbs_on_one_place_build_the_same_parts() -> void:
 func test_the_new_limbs_lie_inside_the_picture() -> void:
 	var outside: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
-		for id: String in NEW_LIMBS:
+		for id: String in NEW_LIMBS + OLDER_LIMBS:
 			for place: String in PartTraits.trait_by_id(id)["parts"]:
 				var front := id if place == "front" else "strong_legs"
 				var back := id if place == "back" else "strong_legs"
@@ -240,6 +328,30 @@ func _old_looks_print() -> int:
 					text.append("%.3f" % value)
 			text.append(str(creature["camera"].snapped(Vector3.ONE * 0.001)))
 	return "|".join(text).hash()
+
+
+## How many rows the sculpt drew that neither end of the limbs nor add_once() drew.
+func _rows_beside_limbs(s: VolumeSculpt) -> int:
+	var limbs: int = 0
+	for key: String in ["front", "back", "once"]:
+		limbs += s.limb_rows[key].size()
+	return s.rows.size() - limbs
+
+
+func _near_any(point: Vector3, among: Array[Vector3]) -> bool:
+	return among.any(func(other: Vector3) -> bool: return other.distance_to(point) < 0.001)
+
+
+## The lowest point of the rows, as far down as each shape reaches.
+func _lowest(rows: Array) -> float:
+	var lowest := INF
+	for row: Array in rows:
+		var shape: int = row[0]
+		if shape == VolumeSculpt.ELLIPSOID:
+			lowest = minf(lowest, row[5] - row[9])
+		elif shape == VolumeSculpt.CAPSULE:
+			lowest = minf(lowest, minf(row[5] - row[3], row[9] - row[7]))
+	return lowest
 
 
 func _finite(rows: Array) -> bool:

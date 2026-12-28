@@ -70,7 +70,8 @@ var eight_legs := false
 var limbs_apart := false
 var front := ""
 var back := ""
-## The rows each end of the limbs drew, by "front" and "back", once limbs_apart drew them.
+## The rows each end of the limbs drew, by "front" and "back", once limbs_apart drew them,
+## and by "once" the parts of the old limbs that are not a limb, such as a keel.
 var limb_rows: Dictionary = {}
 ## The height of the trunk's centre, and how far the body sits above or below a walker's.
 var centre_y := 0.0
@@ -103,6 +104,12 @@ func _init() -> void:
 
 func has(trait_id: String) -> bool:
 	return held.has(trait_id)
+
+
+## Whether a limb trait held is drawn over the whole body as the old trees drew it: not once
+## limbs_apart draws it at its end.
+func has_whole_limb(trait_id: String) -> bool:
+	return has(trait_id) and not limbs_apart
 
 
 ## The level held of the answer to danger on tree_id, 0 when none.

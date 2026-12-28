@@ -72,7 +72,7 @@ static func camera_lift(s: VolumeSculpt) -> Vector2:
 
 
 static func _add_shards(s: VolumeSculpt, top: float) -> void:
-	if s.has("shard_feet"):
+	if s.has_whole_limb("shard_feet"):
 		s.use("low")
 		for foot: Vector2 in FEET:
 			for i: int in 3:
@@ -161,7 +161,7 @@ static func _add_shards(s: VolumeSculpt, top: float) -> void:
 
 
 static func _add_roots(s: VolumeSculpt, top: float) -> void:
-	if s.has("clinging_roots"):
+	if s.has_whole_limb("clinging_roots"):
 		s.use("low")
 		for foot: Vector2 in FEET:
 			for side: float in [-1.0, 1.0]:
@@ -182,7 +182,7 @@ static func _add_roots(s: VolumeSculpt, top: float) -> void:
 				VolumeSculpt.HORNY,
 				0.4
 			)
-	if s.has("branch_arms"):
+	if s.has_whole_limb("branch_arms"):
 		s.use("back")
 		for x: float in [0.18, -0.3]:
 			var root := Vector3(x, s.y(top - 0.06), 0.1)
