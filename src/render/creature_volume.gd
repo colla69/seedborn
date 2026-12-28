@@ -6,6 +6,7 @@
 ##   skin, belly, dark  Color
 ##   land        Array of three Color, from the sky down to the ground
 ##   camera      Vector3: x, y and zoom
+##   turn        Basis, optional: how the full view turned the camera around the creature
 ##
 ##   var creature := CreatureBuild.build(look, CreatureBuild.colours(planet, biome))
 ##   var picture: Texture2D = await CreatureVolume.draw(self, creature)
@@ -18,6 +19,9 @@ const SIZE := Vector2i(720, 720)
 ## Texels in one row of the data image, each of four numbers: one row per primitive.
 const TEXELS := 5
 const ROW_FLOATS := TEXELS * 4
+## The most primitives the shader can hold: the data image has a row for each, and OpenGL ES 3
+## and WebGL 2 promise textures only this many texels high.
+const MOST_PRIMITIVES := 2048
 const FEATURES := 16
 ## The most primitives the data image can hold: one row each, and OpenGL ES 3 and WebGL 2
 ## promise textures only 2048 texels high.
@@ -75,6 +79,7 @@ static func material(creature: Dictionary, size: Vector2i = SIZE) -> ShaderMater
 	shader.set_shader_parameter("l1", linear(land[1]))
 	shader.set_shader_parameter("l2", linear(land[2]))
 	shader.set_shader_parameter("cam", creature["camera"])
+	shader.set_shader_parameter("turn", creature.get("turn", Basis.IDENTITY))
 	return shader
 
 

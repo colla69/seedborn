@@ -6,15 +6,28 @@
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fat_tail,gills
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
+##
+## With the path "limbs" instead, a column is one new limb of the part trees at one of its
+## places, with Strong Legs at the other end.
 extends SceneTree
 
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 const CELL := 240
+const NEW_LIMBS: Array[String] = [
+	"stubby_legs",
+	"wide_paddles",
+	"thick_legs",
+	"jumping_legs",
+	"root_feet",
+	"climbing_hooks",
+	"gliding_folds",
+]
 
 
 func _initialize() -> void:
@@ -28,36 +41,20 @@ func _run() -> void:
 	var world_seed := int(args[2]) if args.size() > 2 else 42
 	var page := CreatureSteps.new()
 	page.start_with(GameState.new_game(world_seed, true))
-	var all := CreatureSteps.steps()
-	var indices: Array[int] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			if path["id"] != path_id:
-				continue
-			for entry: Dictionary in path["traits"]:
-				for i: int in all.size():
-					if all[i]["id"] == entry["id"]:
-						indices.append(i)
-	# Not a path: a comma list of trait ids, such as part traits, one column each.
-	var traits: Array[String] = []
-	if indices.is_empty():
-		traits.assign(path_id.split(","))
-	var columns := indices.size() if traits.is_empty() else traits.size()
+	var columns: Array[Callable] = (
+		_limb_columns(page) if path_id == "limbs" else _step_columns(page, path_id)
+	)
+	if columns.is_empty():
+		columns = _trait_columns(page, path_id)
 	var sheet := Image.create(
-		CELL * columns, CELL * CreatureForm.PLANS.size(), false, Image.FORMAT_RGBA8
+		CELL * columns.size(), CELL * CreatureForm.PLANS.size(), false, Image.FORMAT_RGBA8
 	)
 	sheet.fill(Color("1d2433"))
 	var row := 0
 	for plan: String in CreatureForm.PLANS:
-		for column: int in columns:
-			var look: Dictionary
-			if traits.is_empty():
-				look = page.creature_of(indices[column], plan)
-			else:
-				var held: Array[String] = []
-				held.assign(traits[column].split("+"))
-				look = page.creature_holding(held, plan)
-			var picture: Texture2D = await CreatureVolume.draw(root, look, CELL)
+		for column: int in columns.size():
+			var creature: Dictionary = columns[column].call(plan)
+			var picture: Texture2D = await CreatureVolume.draw(root, creature, CELL)
 			if picture != null:
 				var image := picture.get_image()
 				image.convert(Image.FORMAT_RGBA8)
@@ -70,3 +67,44 @@ func _run() -> void:
 	sheet.save_png(out)
 	page.free()
 	quit()
+
+
+## A column per step of the path: each builds the creature of that step on a plan.
+func _step_columns(page: CreatureSteps, path_id: String) -> Array[Callable]:
+	var all := CreatureSteps.steps()
+	var columns: Array[Callable] = []
+	for tree: Dictionary in ThreeTrees.trees():
+		for path: Dictionary in tree["paths"]:
+			if path["id"] != path_id:
+				continue
+			for entry: Dictionary in path["traits"]:
+				for i: int in all.size():
+					if all[i]["id"] == entry["id"]:
+						var index := i
+						columns.append(
+							func(plan: String) -> Dictionary: return page.creature_of(index, plan)
+						)
+	return columns
+
+
+## A column per entry of a comma list of trait ids; a + joins traits held together.
+func _trait_columns(page: CreatureSteps, list: String) -> Array[Callable]:
+	var columns: Array[Callable] = []
+	for entry: String in list.split(","):
+		var held: Array[String] = []
+		held.assign(entry.split("+"))
+		columns.append(func(plan: String) -> Dictionary: return page.creature_holding(held, plan))
+	return columns
+
+
+## A column per new limb and place, with Strong Legs at the other end.
+func _limb_columns(page: CreatureSteps) -> Array[Callable]:
+	var columns: Array[Callable] = []
+	for id: String in NEW_LIMBS:
+		for place: String in PartTraits.trait_by_id(id)["parts"]:
+			var front := id if place == "front" else "strong_legs"
+			var back := id if place == "back" else "strong_legs"
+			columns.append(
+				func(plan: String) -> Dictionary: return page.creature_with_limbs(plan, front, back)
+			)
+	return columns

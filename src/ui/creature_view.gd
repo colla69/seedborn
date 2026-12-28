@@ -59,6 +59,18 @@ func show_creature(creature: Dictionary) -> void:
 	_show_picture(picture)
 
 
+## Draws creature and shows it, without keeping the picture: for a view that changes often,
+## such as a creature the full view turned. Gives whether it shows, and not a newer one.
+func show_once(creature: Dictionary) -> bool:
+	_shown += 1
+	var shown := _shown
+	var picture: Texture2D = await drawer.call(_draw_host(), creature, picture_side)
+	if picture == null or shown != _shown:
+		return false
+	_show_picture(picture)
+	return true
+
+
 ## Whether show_creature() keeps a picture of creature, so it shows without a draw.
 func has_picture_of(creature: Dictionary) -> bool:
 	return _cache.has(creature.hash())
