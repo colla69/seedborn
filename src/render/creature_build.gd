@@ -71,6 +71,8 @@ const REACH_FORWARD := {
 	"ice_breaker": 0.1,
 	"long_neck": 0.3,
 }
+## How much higher Long Neck lifts the head of a coil or star whose neck is long already.
+const LONGER_NECK := 0.36
 ## Traits of the parts of the animal that draw as an answer. When both are held, the higher
 ## level of the two shows.
 const DRAWN_AS_ANSWER := {
@@ -190,8 +192,13 @@ static func _shape(s: VolumeSculpt) -> void:
 	s.is_lean = s.has("hunter_gut")
 	s.is_giant = s.has("giant_body")
 	s.eight_legs = s.has("eight_legs")
-	s.long_neck = (s.rise > 0 and (s.is_coil or s.is_star)) or s.has(VolumePartHeads.LONG_NECK)
-	s.centre_y = (1.22 if s.is_bell else 0.8) + (0.42 if s.is_round and s.long_neck else 0.0)
+	var risen_neck := s.rise > 0 and (s.is_coil or s.is_star)
+	s.long_neck = risen_neck or s.has(VolumePartHeads.LONG_NECK)
+	# A coil or star that stands already has the long neck; the trait grows it once more.
+	var neck_more := LONGER_NECK if risen_neck and s.has(VolumePartHeads.LONG_NECK) else 0.0
+	s.centre_y = (
+		(1.22 if s.is_bell else 0.8) + (0.42 if s.is_round and s.long_neck else 0.0) + neck_more
+	)
 	if s.is_round:
 		s.lift = s.centre_y - 0.72
 	elif s.is_coil or s.has_fins:
@@ -202,7 +209,7 @@ static func _shape(s: VolumeSculpt) -> void:
 	elif s.stands:
 		s.head = Vector3(0.17, 2.08, 0) if s.rise > 1 else Vector3(0.72, 1.46, 0)
 	elif s.is_coil:
-		s.head = Vector3(0.72, s.y(1.95 if s.long_neck else 1.5), 0)
+		s.head = Vector3(0.72, s.y(1.95 if s.long_neck else 1.5) + neck_more, 0)
 	else:
 		s.head = Vector3(0.78, s.y(1.2), 0)
 	s.head = VolumePartHeads.stretched_head(s)

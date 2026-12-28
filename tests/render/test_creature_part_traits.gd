@@ -42,13 +42,15 @@ func test_part_traits_load_from_their_file() -> void:
 	assert_eq(PartTraits.trait_by_id("no_such_trait"), {})
 
 
+## Also on a body that stands up, since a risen coil or star has a long neck already.
 func test_each_part_trait_changes_every_plan() -> void:
 	var unchanged: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
-		var plain := _build(plan, ["strong_legs"])
-		for id: String in DRAWN:
-			if not _differs(_build(plan, ["strong_legs", id]), plain):
-				unchanged.append(plan + "/" + id)
+		for base: Array in [["strong_legs"], ["strong_legs", "knuckle_walk"]]:
+			var plain := _build(plan, base)
+			for id: String in DRAWN:
+				if not _differs(_build(plan, base + [id]), plain):
+					unchanged.append("%s/%s/%s" % [plan, base.back(), id])
 	assert_eq(unchanged, [] as Array[String], "every trait changes the drawing")
 
 

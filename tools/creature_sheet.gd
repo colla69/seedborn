@@ -1,9 +1,11 @@
 ## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
 ## a column per step. Needs a display, since the creature is drawn by the shader. In place of
-## a path, a comma list of trait ids draws a column per trait, each held after the first body.
+## a path, a comma list of trait ids draws a column per trait, each held after the first body;
+## a + joins traits held together in one column.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fat_tail,gills
+##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
 extends SceneTree
 
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
@@ -52,8 +54,9 @@ func _run() -> void:
 			if traits.is_empty():
 				look = page.creature_of(indices[column], plan)
 			else:
-				var one: Array[String] = [traits[column]]
-				look = page.creature_holding(one, plan)
+				var held: Array[String] = []
+				held.assign(traits[column].split("+"))
+				look = page.creature_holding(held, plan)
 			var picture: Texture2D = await CreatureVolume.draw(root, look, CELL)
 			if picture != null:
 				var image := picture.get_image()
