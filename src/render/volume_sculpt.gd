@@ -84,6 +84,8 @@ var held: Dictionary = {}
 var answers: Dictionary = {}
 ## The Metabolism traits under the highest one: each shows as a faint glow.
 var hints: Array[String] = []
+## The last held skin that colours the whole skin, such as a coat or Mirror Hide.
+var last_skin := ""
 ## The frames by name: a group of parts drawn elsewhere on the body, moved and scaled.
 var frames: Dictionary = {}
 

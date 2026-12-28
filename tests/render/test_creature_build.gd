@@ -16,6 +16,19 @@ const PAINT := {
 	"dark": Color(0.2, 0.25, 0.2),
 	"land": [Color(0.5, 0.7, 0.9), Color(0.4, 0.5, 0.4), Color(0.3, 0.3, 0.2)],
 }
+## The traits of the parts of the animal that have a drawing, and are no path trait.
+const DRAWN_PART_TRAITS: Array[String] = [
+	"woolly_coat",
+	"ever_fur",
+	"spiked_shell",
+	"mirror_hide",
+	"long_neck",
+	"neck_frill",
+	"fat_tail",
+	"twin_tails",
+	"store_tail",
+	"gills",
+]
 
 
 ## The helpers are static, since test_part_trait_looks.gd uses them too.
@@ -260,8 +273,10 @@ func test_each_step_and_level_changes_against_the_one_before() -> void:
 
 func test_every_trait_lies_inside_the_picture() -> void:
 	var outside: Array[String] = []
+	var ids := _all_ids()
+	ids.append_array(DRAWN_PART_TRAITS)
 	for plan: String in CreatureForm.PLANS:
-		for id: String in _all_ids():
+		for id: String in ids:
 			var base: Array = [] if id == "strong_legs" else ["strong_legs"]
 			var creature := _build(plan, base + [id])
 			for end: Vector3 in _ends(creature["primitives"]):
