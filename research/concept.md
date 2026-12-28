@@ -871,9 +871,12 @@ plays on the new trees, and the Debug switch is gone (issue #688).
 
   | Tree | Parts |
   |---|---|
-  | Body | front limbs, back limbs, skin, head, tail, breath |
+  | Body | front limbs, back limbs, skin, head, tail |
   | Senses | eyes, ears, nose, feelers, voice and glow |
-  | Metabolism | food, gut, energy |
+  | Metabolism | food, gut, energy, breath |
+
+  Breath moved from Body to Metabolism on 28 Dec 2026: like food, gut and energy, it is how
+  the body runs. A species whose first trait is a breath trait stays a drop, as with food.
 
 - **A trait grows from another trait.** Each trait names the traits it grows from, and holding
   any one of them opens it. Some traits are open to every animal. `data/part_traits.json` is
@@ -891,8 +894,8 @@ plays on the new trees, and the Debug switch is gone (issue #688).
   - Long Whiskers, Feather Feelers, Long Feelers
 - **The first limbs grow at both ends** when the trait fits both. After that each pair of limbs
   goes its own way.
-- **A part of the Body is fully grown after five traits.** Senses and Metabolism can change for
-  ever.
+- **A part of the Body is fully grown after five traits, and so is breath,** since breath traits
+  add up. Senses and the other parts of Metabolism can change for ever.
 - **Food, gut and energy fit together.** A gut must suit the food, and energy needs a gut. When
   the food changes and the gut or the energy no longer fits, it stays but gives no stats and no
   abilities, and that part may start over from the traits open to every animal.
@@ -1114,7 +1117,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   or adds a new one. A part gets bigger only when the trait is about size.
 - **Each part of the Metabolism has its own place** (27 Dec 2026): the food shows on the mouth
   and the face, the gut on the belly, and the energy as glow, veins and colour over the whole
-  body. So one of each shows in full and they do not pile up.
+  body. So one of each shows in full and they do not pile up. Breath collects traits, and all of
+  them show: gills, vents and air sacs sit on the outside (28 Dec 2026).
 - **New drawings** (decided 23 Dec 2026, after the owner called the old ones "ungodly
   awful"). The creature becomes one soft body: its parts blend into each other and are lit
   together, instead of flat shapes laid on top of each other. The approved drawings are in
