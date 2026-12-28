@@ -59,6 +59,12 @@ static func trait_by_id(id: String) -> Dictionary:
 	return PartTraits.trait_by_id(id)
 
 
+## Whether id is a path trait or an answer of these trees, not only a trait of the parts.
+static func knows(id: String) -> bool:
+	_loaded()
+	return _traits.has(id)
+
+
 static func trait_at(tree_id: String, path_id: String, step: int) -> Dictionary:
 	for tree: Dictionary in trees():
 		if tree["id"] != tree_id:

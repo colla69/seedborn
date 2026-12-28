@@ -100,15 +100,16 @@ func test_a_species_that_replaces_its_legs_cannot_reach_the_plains_but_keeps_its
 	assert_true(three.groups.has_group(PLAINS), "and stays a group")
 
 
-func test_the_creature_holds_its_limbs_and_draws_only_what_it_knows() -> void:
+func test_the_creature_holds_its_limbs_and_its_traits_of_the_parts() -> void:
 	var game := GameState.new_game(5, true, true)
 	game.evolution_points = 1000
 	var first := _take_limb(game, "", "")
 	var look := GroupCreature.look(game, GroupCreature.shown_biome(game))
 	assert_eq(look["limbs"], game.three.growth.limbs())
-	assert_true(not look["traits"].has(first), "a trait of the parts is not drawn yet")
-	assert_true(GroupCreature.holds(game, "", first), "but the creature holds it")
-	GroupCreature.of(game, GroupCreature.shown_biome(game))
+	assert_true(look["traits"].has(first), "the trait of the parts is in the look")
+	assert_true(GroupCreature.holds(game, "", first), "the creature holds it")
+	var drawn := GroupCreature.of(game, GroupCreature.shown_biome(game))
+	assert_true(not drawn["primitives"].is_empty(), "the creature is drawn")
 
 
 ## The first game from seed 1 on where fins can grow and the plains are not the home land.

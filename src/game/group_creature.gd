@@ -20,13 +20,7 @@ static func of(game: RefCounted, biome: String) -> Dictionary:
 static func look(game: RefCounted, biome: String) -> Dictionary:
 	# No traits: only the seed's draws, in the order CreatureForm makes them.
 	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
-	var on_parts := ThreeTreeGame.has_parts(game.three)
-	var held: Array[String] = game.three.growth.held().duplicate()
-	# CreatureBuild draws path traits by their path and step, which a trait of the parts
-	# has not: until it draws the parts, they wait in "parts" and do not show.
-	var traits: Array[String] = []
-	if not on_parts:
-		traits = held
+	var traits: Array[String] = game.three.growth.held().duplicate()
 	for found: Dictionary in ThreeTrees.answers():
 		var level: int = game.three.groups.held_level(biome, found["danger"], found["tree"])
 		if int(found["level"]) <= level:
@@ -38,9 +32,9 @@ static func look(game: RefCounted, biome: String) -> Dictionary:
 		"length": seed_form.length,
 		"eyes": seed_form.eyes,
 	}
-	if on_parts:
-		shown["parts"] = held
-		shown["limbs"] = game.three.growth.limbs()
+	# CreatureBuild reads a look with limbs by the rules of the part trees.
+	if ThreeTreeGame.has_parts(game.three):
+		shown[CreatureBuild.LIMBS] = game.three.growth.limbs()
 	return shown
 
 
@@ -49,7 +43,7 @@ static func look(game: RefCounted, biome: String) -> Dictionary:
 static func holds(game: RefCounted, biome: String, trait_id: String) -> bool:
 	var place := biome if biome != "" else shown_biome(game)
 	var shown := look(game, place)
-	return shown["traits"].has(trait_id) or shown.get("parts", []).has(trait_id)
+	return shown["traits"].has(trait_id)
 
 
 ## The biome of the group a screen of the whole species shows: the group at home while it
