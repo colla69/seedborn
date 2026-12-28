@@ -28,9 +28,6 @@ const MOST_PRIMITIVES := 2048
 ## 28 Dec 2026. Nobody has timed 400 rows on a phone yet.
 const MAX_PRIMITIVES := 400
 const FEATURES := 16
-## The most primitives the data image can hold: one row each, and OpenGL ES 3 and WebGL 2
-## promise textures only 2048 texels high.
-const MAX_PRIMITIVES := 2048
 ## The sketch turns its colours into linear light with this power, not the sRGB curve.
 const GAMMA := 2.2
 
