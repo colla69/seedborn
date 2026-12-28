@@ -8,6 +8,7 @@ extends RefCounted
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 
 ## The creature of the group in biome, ready for CreatureVolume.draw().
@@ -19,25 +20,36 @@ static func of(game: RefCounted, biome: String) -> Dictionary:
 static func look(game: RefCounted, biome: String) -> Dictionary:
 	# No traits: only the seed's draws, in the order CreatureForm makes them.
 	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
-	var traits: Array[String] = game.three.growth.held().duplicate()
+	var on_parts := ThreeTreeGame.has_parts(game.three)
+	var held: Array[String] = game.three.growth.held().duplicate()
+	# CreatureBuild draws path traits by their path and step, which a trait of the parts
+	# has not: until it draws the parts, they wait in "parts" and do not show.
+	var traits: Array[String] = []
+	if not on_parts:
+		traits = held
 	for found: Dictionary in ThreeTrees.answers():
 		var level: int = game.three.groups.held_level(biome, found["danger"], found["tree"])
 		if int(found["level"]) <= level:
 			traits.append(found["id"])
-	return {
+	var shown := {
 		"plan": seed_form.plan,
 		"traits": traits,
 		"thickness": seed_form.thickness,
 		"length": seed_form.length,
 		"eyes": seed_form.eyes,
 	}
+	if on_parts:
+		shown["parts"] = held
+		shown["limbs"] = game.three.growth.limbs()
+	return shown
 
 
 ## Whether the creature of the group in biome shows trait_id: a step the species holds,
 ## or an answer of that group. An empty biome reads the group of shown_biome().
 static func holds(game: RefCounted, biome: String, trait_id: String) -> bool:
 	var place := biome if biome != "" else shown_biome(game)
-	return look(game, place)["traits"].has(trait_id)
+	var shown := look(game, place)
+	return shown["traits"].has(trait_id) or shown.get("parts", []).has(trait_id)
 
 
 ## The biome of the group a screen of the whole species shows: the group at home while it

@@ -250,8 +250,8 @@ var _biome_names_by_id: Dictionary = {}
 var _total_before_skip: int = 0
 
 
-## Plays on the three trees (three_tree_game.gd).
-static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
+## Plays on the three trees (three_tree_game.gd), with on_parts on the parts of the animal.
+static func new_game(seed_value: int, is_mild: bool, on_parts := false) -> RefCounted:
 	var game: RefCounted = load("res://src/game/game_state.gd").new()
 	game.world_seed = seed_value
 	game.mild = is_mild
@@ -259,7 +259,7 @@ static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
 	game.evolution_points = START_POINTS
-	ThreeTreeGame.begin(game)
+	ThreeTreeGame.begin(game, on_parts)
 	game.populations[game.start_region] = START_POPULATION
 	game.records_passed = SkipEnd.Records.passed(START_POPULATION)
 	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)

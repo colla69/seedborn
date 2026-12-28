@@ -24,7 +24,11 @@ const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
+const PartTreeSetting := preload("res://src/game/part_tree_setting.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const COPIED_TEXT := "Copied"
+const CHOICE_TEXT := "%s %s (%d EP)"
+const NO_CHOICES_TEXT := "Nothing to take now"
 ## The evolution points one press of the test button adds.
 const TEST_POINTS := 500
 
@@ -83,6 +87,10 @@ func _ready() -> void:
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
 	%PaceButton.pressed.connect(_save_pace)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
+	%PartTreesToggle.button_pressed = PartTreeSetting.is_on(clock_settings_path)
+	%PartTreesToggle.toggled.connect(
+		func(on: bool) -> void: PartTreeSetting.save(clock_settings_path, on)
+	)
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
 	var voice := get_tree().root.get_node_or_null(VOICE_AUTOLOAD)
 	%VoiceStatus.text = "Voice: not loaded" if voice == null else _voice_text(voice.status())
@@ -97,7 +105,7 @@ func _ready() -> void:
 func _on_creature_steps_pressed() -> void:
 	var game := _kept_game
 	if game == null:
-		game = GameState.new_game(_seed, _mild_toggle.button_pressed)
+		game = _new_game()
 	var page := CreatureSteps.new()
 	page.start_with(game)
 	add_child(page)
@@ -135,9 +143,14 @@ func _on_back_pressed() -> void:
 	# Only an unchanged seed and setting give back the kept game, so a look at this
 	# screen does not lose a game in progress.
 	if not _back_keeps_game():
-		_kept_game = GameState.new_game(_seed, _mild_toggle.button_pressed)
+		_kept_game = _new_game()
 	map.start_with(_kept_game)
 	ScreenSwap.replace(self, map)
+
+
+## A new game of the shown seed and Mild, of the kind the Part trees switch names now.
+func _new_game() -> RefCounted:
+	return GameState.new_game(_seed, _mild_toggle.button_pressed, %PartTreesToggle.button_pressed)
 
 
 func _on_seed_submitted(text: String) -> void:
@@ -188,6 +201,46 @@ func _show_last_points() -> void:
 	if label.visible:
 		label.text = _last_points_text(_kept_game)
 		_show_points_button()
+	_show_part_choices()
+
+
+## On a kept game of part trees: a button for each trait or answer it can take now. A press
+## takes it, as the tree screen would.
+func _show_part_choices() -> void:
+	var list: VBoxContainer = %PartChoices
+	# The pressed button calls this, so it is only queued for freeing.
+	for old: Node in list.get_children():
+		list.remove_child(old)
+		old.queue_free()
+	list.visible = _back_keeps_game() and ThreeTreeGame.has_parts(_kept_game.three)
+	if not list.visible:
+		return
+	var choices: Array[Dictionary] = _kept_game.three.open_now(_kept_game)
+	if choices.is_empty():
+		var none := Label.new()
+		none.text = NO_CHOICES_TEXT
+		list.add_child(none)
+	for choice: Dictionary in choices:
+		var take := Button.new()
+		take.custom_minimum_size.y = ROW_HEIGHT * 2
+		take.text = CHOICE_TEXT % [choice["name"], _where(choice), choice["cost"]]
+		take.pressed.connect(_take_choice.bind(choice))
+		list.add_child(take)
+
+
+func _take_choice(choice: Dictionary) -> void:
+	_kept_game.three.unlock(_kept_game, choice["id"], choice["biome"], choice["part"])
+	_show_points_button()
+	_show_part_choices()
+
+
+## Where a choice grows: its part of the animal, or the group's biome for an answer.
+static func _where(choice: Dictionary) -> String:
+	if choice["part"] != "":
+		return "on the %s" % choice["part"]
+	if choice["biome"] != "":
+		return "in %s" % choice["biome"]
+	return ""
 
 
 ## True while the shown seed and Mild are the kept game's own, so Back returns to it.

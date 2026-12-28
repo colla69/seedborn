@@ -135,12 +135,14 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 ## biomes asks to get there, by ThreeTrees.gives_in() as the region info names them; {}
 ## without one.
 static func _three_way_out(game: RefCounted, biomes: Array) -> Dictionary:
+	var growth: RefCounted = game.three.growth
 	for offer: Dictionary in game.three.open_now(game):
 		if offer["biome"] != Remedies.ThreeTreeGame.NO_BIOME:
 			continue
+		var gives: Array = growth.trait_of(offer["id"]).get("abilities", [])
 		for biome: String in biomes:
 			var reach: Array = ThreeTrees.land(biome).get("reach", [])
-			if ThreeTrees.gives_in(offer["id"], reach, biome):
+			if not growth.is_useless_in(offer["id"], biome) and gives.any(reach.has):
 				return offer
 	return {}
 

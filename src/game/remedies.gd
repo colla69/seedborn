@@ -82,7 +82,11 @@ static func _add_three_trees(
 	var biome: String = game.region_map.regions[region_id]["biome"]
 	for entry: Dictionary in three_candidates(game, biome):
 		var left: int = ThreeTreeGame.try_with(
-			game.three, entry["id"], entry["biome"], func() -> int: return ahead(game, region_id)
+			game.three,
+			entry["id"],
+			entry["biome"],
+			func() -> int: return ahead(game, region_id),
+			entry["part"],
 		)
 		if left * 100 < without * (100 + HELP_PERCENT) or left <= without:
 			continue
@@ -102,16 +106,25 @@ static func three_candidates(game: RefCounted, biome: String) -> Array[Dictionar
 	for tree: Dictionary in ThreeTrees.trees():
 		for choice: Dictionary in game.three.growth.choices(tree["id"]):
 			if choice["open"]:
-				found.append(_candidate(game, choice["id"], ThreeTreeGame.NO_BIOME))
+				var part: String = choice.get("part", "")
+				found.append(_candidate(game, choice["id"], ThreeTreeGame.NO_BIOME, part))
 	for offer: Dictionary in game.three.groups.offers(biome):
 		if offer["open"]:
-			found.append(_candidate(game, offer["trait"], biome))
+			found.append(_candidate(game, offer["trait"], biome, ""))
 	return found
 
 
-static func _candidate(game: RefCounted, trait_id: String, biome: String) -> Dictionary:
-	var short := maxi(game.three.cost(trait_id) - game.evolution_points, 0)
-	return {"id": trait_id, "name": game.three.name_of(trait_id), "biome": biome, "short": short}
+static func _candidate(
+	game: RefCounted, trait_id: String, biome: String, part: String
+) -> Dictionary:
+	var short := maxi(game.three.cost(trait_id, part) - game.evolution_points, 0)
+	return {
+		"id": trait_id,
+		"name": game.three.name_of(trait_id),
+		"biome": biome,
+		"part": part,
+		"short": short,
+	}
 
 
 ## How many live in the region after the next skip if nothing changes: SKIP_STEPS inner

@@ -15,6 +15,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const FrameLog := preload("res://src/ui/frame_log.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 const NEW_ISSUE_URL := "https://github.com/colla69/seedborn/issues/new?title=%s&body=%s"
 ## Longer links fail in some browsers and on GitHub.
@@ -29,6 +30,7 @@ const QUESTION := "## What went wrong?"
 const NO_CHOICE := "none"
 ## The evolution the game runs on, as the report names it.
 const THREE_TREES := "three trees"
+const PART_TREES := "part trees"
 
 
 ## The report of game, as plain values. place holds what the game alone does not know:
@@ -43,7 +45,7 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 	var report := {
 		"seed": game.world_seed,
 		"mild": game.mild,
-		"evolution": THREE_TREES,
+		"evolution": PART_TREES if ThreeTreeGame.has_parts(game.three) else THREE_TREES,
 		"turn": game.turn,
 		"population": game.total_population(),
 		"points": game.evolution_points,
@@ -65,7 +67,7 @@ static func _trees(game: RefCounted) -> Dictionary:
 	for tree: Dictionary in ThreeTrees.trees():
 		trees[tree["id"]] = []
 	for trait_id: String in game.three.growth.held():
-		var tree_id: String = ThreeTrees.trait_by_id(trait_id).get("tree", "")
+		var tree_id: String = game.three.growth.trait_of(trait_id).get("tree", "")
 		if trees.has(tree_id):
 			trees[tree_id].append(trait_id)
 	return trees

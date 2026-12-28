@@ -149,7 +149,7 @@ func answers_text(biome: String) -> String:
 func traits_text() -> String:
 	var names: Array[String] = []
 	for trait_id: String in _game.three.growth.held():
-		names.append(ThreeTrees.trait_by_id(trait_id)["name"])
+		names.append(_game.three.name_of(trait_id))
 	return TRAITS_TEXT % ", ".join(names) if not names.is_empty() else NO_TRAITS
 
 

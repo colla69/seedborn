@@ -34,6 +34,8 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
+const PartTreeSetting := preload("res://src/game/part_tree_setting.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const StoryFade := preload("res://src/game/story_fade.gd")
 const VOICE_AUTOLOAD := "Voice"
 ## The menu's reason for a closed land that no step of the trees gets the species to.
@@ -162,7 +164,9 @@ func _ready() -> void:
 		var start_seed := WebTestHook.requested_seed()
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
-		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
+		_game = GameState.new_game(
+			start_seed, FIRST_GAME_MILD, PartTreeSetting.is_on(clock_settings_path)
+		)
 	PlanetPalette.apply_game(_game)
 	# A dark dot, since the Evolve button under it is the yellow action fill.
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]
@@ -722,6 +726,11 @@ func _close_globe() -> void:
 ## chooses a trait. It hides a waiting choice's card. focus is the trait to tap, or "";
 ## biome the group to open on, or "" for the one it opens on by itself.
 func _open_tree(focus: String, biome := "") -> void:
+	# The tree screen draws dealt paths only; a game of part trees takes its traits from the
+	# plain list on the Debug screen until it has a screen of its own.
+	if ThreeTreeGame.has_parts(_game.three):
+		_on_debug_pressed()
+		return
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
 	_game.set_meta(CLOCK_META, _clock.saved())
