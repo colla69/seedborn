@@ -23,6 +23,8 @@ uniform vec3 l0;
 uniform vec3 l1;
 uniform vec3 l2;
 uniform vec3 cam = vec3(0.0, 0.8, 1.42);
+// The energy of the part trees that colours the skin, by VolumeEnergies.SHADER_LOOK; 0 none.
+uniform int energy = 0;
 // Turns the camera and the light around the point the camera looks at. Only the full view
 // of the creature sets it; every other picture keeps the identity.
 uniform mat3 turn = mat3(1.0);
@@ -172,6 +174,58 @@ vec2 vo(vec2 p) {
 	return vec2(a, b);
 }
 
+// The skin colour an energy of the part trees gives, at q with normal n: a is the colour,
+// isS how much of it is skin, em the light it gives and gl its shine.
+vec3 hunter_stripes(vec3 q, float isS, vec3 a) {
+	float st = sin(q.x * 21.0 + 3.0 * fb(q * 4.0));
+	return mix(
+		a,
+		vec3(0.03, 0.02, 0.03),
+		isS * smoothstep(0.35, 0.6, st) * smoothstep(0.45, 0.75, q.y) * step(q.x, 0.62)
+	);
+}
+
+void paint_energy(vec3 q, vec3 n, vec3 rd, float isS, inout vec3 a, inout vec3 em, inout float gl) {
+	if (energy == 1) {
+		// Basking Blood: a warm red back that fades to the belly.
+		float back = smoothstep(0.05, 0.75, n.y + 0.15 * sin(q.x * 9.0));
+		a = mix(a, vec3(0.8, 0.12, 0.07), isS * back * 0.9);
+		em += vec3(0.12, 0.02, 0.01) * isS * back;
+	} else if (energy == 2) {
+		// Long Chase: three long dark stripes along the flanks.
+		float st = 0.0;
+		for (int k = 0; k < 3; k++) {
+			float at = F[12] + (float(k) * 0.13 - 0.02) * F[13] + 0.025 * sin(q.x * 5.0);
+			st = max(st, smoothstep(0.034, 0.018, abs(q.y - at)));
+		}
+		st *= smoothstep(0.08, 0.2, q.z) * smoothstep(0.62, 0.48, abs(q.x - F[11]));
+		a = mix(a, vec3(0.05, 0.03, 0.04), isS * st);
+	} else if (energy == 3) {
+		// Poison Blood: bright yellow skin with black spots.
+		vec2 v = vo(vec2(q.x + q.z * 0.7, q.y) * 6.5);
+		a = mix(a, vec3(1.0, 0.82, 0.05), isS * 0.92);
+		a = mix(a, vec3(0.03, 0.02, 0.02), isS * smoothstep(0.26, 0.18, v.x));
+	} else if (energy == 4) {
+		// Winter Sleep: a pale body under frost.
+		float fr = no(q * 38.0);
+		a = mix(a, vec3(0.86, 0.92, 1.0), isS * 0.72);
+		a = mix(a, vec3(1.0), isS * smoothstep(0.68, 0.82, fr));
+		em += vec3(0.05, 0.08, 0.12) * isS * smoothstep(0.7, 0.85, fr);
+	} else if (energy == 5) {
+		// Metal Body: blue-grey skin with a metal shine.
+		float sky = smoothstep(-0.1, 0.9, reflect(rd, n).y + 0.12 * sin(q.x * 18.0));
+		a = mix(a, mix(vec3(0.24, 0.29, 0.38), vec3(0.78, 0.84, 0.92), sky), isS * 0.95);
+		gl = mix(gl, 1.6, isS);
+	} else if (energy == 6) {
+		// Furnace Heart: dark skin; VolumeEnergies puts the glowing heart in the chest.
+		a = mix(a, vec3(0.1, 0.07, 0.07), isS * 0.82);
+	} else if (energy == 7) {
+		// Glowing Body: the whole body glows soft yellow.
+		a = mix(a, vec3(1.0, 0.9, 0.5), isS * 0.55);
+		em += vec3(0.6, 0.48, 0.16) * isS;
+	}
+}
+
 float sha(vec3 o, vec3 l) {
 	float r = 1.0;
 	float t = 0.04;
@@ -292,12 +346,7 @@ void fragment() {
 			float sp = smoothstep(0.6, 0.72, no(q * 9.0));
 			a = mix(a, mix(sk, dk, 0.65), isS * sp * 0.4 * smoothstep(-0.1, 0.5, n.y));
 			if (F[0] > 0.5) {
-				float st = sin(q.x * 21.0 + 3.0 * fb(q * 4.0));
-				a = mix(
-					a,
-					vec3(0.03, 0.02, 0.03),
-					isS * smoothstep(0.35, 0.6, st) * smoothstep(0.45, 0.75, q.y) * step(q.x, 0.62)
-				);
+				a = hunter_stripes(q, isS, a);
 			}
 			if (F[1] > 0.5) {
 				vec2 v = vo(vec2(q.x, q.y + q.z * 0.9) * 5.2);
@@ -347,6 +396,13 @@ void fragment() {
 				} else {
 					a = mix(a, vec3(1.0, 0.25, 0.12), lo * 0.75);
 					em += vec3(0.7, 0.13, 0.04) * lo * 0.6;
+				}
+			}
+			if (energy > 0) {
+				paint_energy(q, n, rd, isS, a, em, gl);
+				// Painted again on top of the energy skin, so an energy never hides them.
+				if (F[0] > 0.5) {
+					a = hunter_stripes(q, isS, a);
 				}
 			}
 			if (F[8] > 0.5 && F[8] < 2.5) {

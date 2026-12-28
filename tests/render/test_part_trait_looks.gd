@@ -93,9 +93,9 @@ func test_a_part_trait_is_read_from_the_part_trees() -> void:
 func test_every_food_shows_in_full_on_a_look_of_the_part_trees() -> void:
 	var traits := ["strong_legs", "stone_gut", "brood_pouch", "big_jaws", "grazing_mouth"]
 	var s := CreatureBuild.read(Build._look("walker", traits))
-	for id: String in ["brood_pouch", "big_jaws", "grazing_mouth"]:
+	for id: String in ["stone_gut", "brood_pouch", "big_jaws", "grazing_mouth"]:
 		assert_true(s.has(id), id)
-	assert_eq(s.hints, ["stone_gut"] as Array[String])
+	assert_eq(s.hints, [] as Array[String])
 	var limbs := Build._look("walker", ["strong_legs", "brood_pouch", "big_jaws"])
 	limbs["limbs"] = {}
 	assert_true(CreatureBuild.read(limbs).has("big_jaws"), "a look with limbs is of the part trees")
