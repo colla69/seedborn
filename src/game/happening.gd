@@ -19,7 +19,6 @@ enum LandRank { SHRINKING, UNANSWERED, OTHER }
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const Records := preload("res://src/game/records.gd")
 const Sparks := preload("res://src/game/sparks.gd")
@@ -58,11 +57,14 @@ const HELPS_FOR := "%s would help · %d EP"
 const HELPS_SAVE := "%s would help · needs %d more EP"
 const HELPS_CLOSED := "%s would help, but it needs a free step on the %s tree."
 const BETTER_NEXT_DOOR := "Better land next door: %s, fit %d%%"
+const ANSWER_ROOM := "needs a free step on its tree"
+## On the part trees a tree has one place for an answer per level of its height.
+const ANSWER_ROOM_PARTS := "needs room on its tree: one place for each level of its height"
 
 
 ## The whole page, as {"now", "lands", "coming", "spark"}: "now" the one line of
 ## _now_line(), "lands" the cards of lands(), "coming" the lines of what is coming without
-## the event that stands in "now", and "spark" the needs of TreeGrowth.spark_needs(), empty
+## the event that stands in "now", and "spark" the needs of the growth's spark_needs(), empty
 ## once the Spark is held.
 static func page(game: RefCounted) -> Dictionary:
 	var names := TurnHint.biome_names()
@@ -210,13 +212,17 @@ static func _listed(items: Array[String]) -> String:
 
 ## The one line of what would help the land, or {}: the first remedy of its hex with the
 ## most life, else the cheapest open offer for a danger there, else, while it shrinks, a
-## better free land next door; without any, the first closed offer and its reason.
+## better free land next door; without any, the first closed offer and its reason, or on
+## the part trees _parts_help().
 static func _help(
 	game: RefCounted, biome: String, main: int, shrinking: bool, names: Dictionary
 ) -> Dictionary:
 	var remedies := Remedies.for_region(game, main)
 	if not remedies.is_empty():
 		var entry: Dictionary = remedies[0]["entry"]
+		if remedies[0].has("way"):
+			var way := Remedies.answer_line(remedies[0])
+			return _line(way["text"], way["why"], GOOD, {"trait": entry["id"], "biome": biome})
 		return _help_line(game, entry["id"], biome, entry["cost"], remedies[0]["short"])
 	var present := Remedies.ThreeTreeGame.dangers_in(game.three, biome)
 	var cheapest := {}
@@ -239,10 +245,28 @@ static func _help(
 				BETTER_NEXT_DOOR % [TurnHint.region_name(game, there, names), game.fit(there)]
 			)
 			return _line(text, "", GOOD, {"region": there})
+	if Remedies.ThreeTreeGame.has_parts(game.three):
+		return _parts_help(game, biome)
 	if closed.is_empty():
 		return {}
 	var text := HELPS_CLOSED % [game.three.name_of(closed["trait"]), _tree_name(closed["tree"])]
 	return _line(text, "", INFO, {})
+
+
+## On the part trees, while the group cannot live in its land, what lets it live there
+## by Remedies.helps(): an answer or trait to evolve, or the way to grow; else {}.
+static func _parts_help(game: RefCounted, biome: String) -> Dictionary:
+	if game.three.lives_in(game, biome):
+		return {}
+	var help := Remedies.helps(game, ThreeTrees.land(biome).get("live", []), biome)
+	if help["ids"].is_empty():
+		return {}
+	var first: String = help["ids"][0]
+	if help["way"]:
+		var text := Remedies.way_text(help["names"]) + "."
+		return _line(text, "", GOOD, {"trait": first, "biome": biome})
+	var cost: int = game.three.cost(first)
+	return _help_line(game, first, biome, cost, maxi(cost - game.evolution_points, 0))
 
 
 static func _help_line(
@@ -269,7 +293,7 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 	return [
 		_question("What is EP and how do I get more?", _ep_answer(game)),
 		_question("What does fit mean?", _fit_answer(game)),
-		_question(DANGERS_QUESTION, _dangers_answer()),
+		_question(DANGERS_QUESTION, _dangers_answer(game)),
 		_question(
 			"Why do regions shrink?",
 			(
@@ -297,35 +321,29 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 			"How do I get off this planet?",
 			(
 				(
-					"Evolve the %s on the tree's Spark tab. It needs three things: step %d "
-					+ "on the Senses tree, %s or step %d on any tree, and %d EP. For now it ends chapter 1 "
+					"Evolve the %s on the tree's Spark tab. %s For now it ends chapter 1 "
 					+ "and opens your book: chapter 2, where your people build towns and leave "
 					+ "the planet, comes later."
 				)
-				% [
-					WAY_OUT_TRAIT,
-					TreeGrowth.SENSES_STEP_FOR_SPARK,
-					ThreeTrees.trait_by_id(TreeGrowth.TOOL_HANDS)["name"],
-					ThreeTrees.STEPS,
-					TreeGrowth.SPARK_POINTS,
-				]
+				% [WAY_OUT_TRAIT, game.three.growth.spark_how()]
 			)
 		),
 		_question(MARKS_QUESTION, ""),
 	]
 
 
-static func _dangers_answer() -> String:
+static func _dangers_answer(game: RefCounted) -> String:
+	var room := ANSWER_ROOM_PARTS if Remedies.ThreeTreeGame.has_parts(game.three) else ANSWER_ROOM
 	return (
 		(
 			"A danger, such as cold or hunters, opens gold branches on the tree for that land. "
-			+ "An answer costs %d EP, or %d for its second level, and needs a free step on its "
-			+ "tree. Each level cuts the harm by %d%%. An answer fades once its danger has "
-			+ "stayed away for %d skips."
+			+ "An answer costs %d EP, or %d for its second level, and %s. Each level cuts the "
+			+ "harm by %d%%. An answer fades once its danger has stayed away for %d skips."
 		)
 		% [
 			GroupAnswers.LEVEL_COST[1],
 			GroupAnswers.LEVEL_COST[2],
+			room,
 			GroupAnswers.HARM_PER_LEVEL,
 			GroupAnswers.FADE_AFTER,
 		]
@@ -561,7 +579,7 @@ static func _now_line(
 			{"trait": fading["trait"], "biome": fading["biome"]}
 		)
 	if game.three.can_unlock(game, HeldTraits.SPARK_ID, Remedies.ThreeTreeGame.NO_BIOME) == "":
-		var why := COST_WHY % [TreeGrowth.SPARK_POINTS, game.evolution_points]
+		var why := COST_WHY % [game.three.cost(HeldTraits.SPARK_ID), game.evolution_points]
 		return _line(SPARK_NOW, why, GOOD, {"trait": HeldTraits.SPARK_ID})
 	var evolve := TurnHint.evolve_hint(game)
 	if not evolve.is_empty():

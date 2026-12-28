@@ -209,6 +209,8 @@ func unlock(game: RefCounted, trait_id: String, biome: String, part := "") -> bo
 		game.narration.note_choice(game, "unlock", slots, {"why": why, "id": trait_id})
 	if is_answer:
 		lines.after_action(game, ThreeTreeStory.ANSWER_TAKEN, trait_id, biome)
+	elif replaced != "":
+		lines.after_replaced(game, replaced, trait_id)
 	game.story.after_action(game)
 	_changed()
 	return true

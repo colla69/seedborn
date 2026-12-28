@@ -162,7 +162,9 @@ func _add_missed(game: RefCounted, named: Array[Dictionary], test: Callable) -> 
 			if named.size() == MAX_MISSED:
 				return
 			var entry: Dictionary = remedy["entry"]
-			if remedy["short"] != 0 or _holds(game, entry) or not test.call(entry):
+			# A way takes more than one skip, so it has no count of who would have lived.
+			var is_way := remedy.has("way")
+			if is_way or remedy["short"] != 0 or _holds(game, entry) or not test.call(entry):
 				continue
 			if named.any(
 				func(other: Dictionary) -> bool: return other["entry"]["id"] == entry["id"]

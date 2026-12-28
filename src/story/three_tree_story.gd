@@ -11,7 +11,6 @@ extends RefCounted
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const THREAD := "three_trees"
 const DANGER_CAME := "danger_came"
@@ -19,8 +18,7 @@ const ANSWER_TAKEN := "answer_taken"
 const ANSWER_FADING := "answer_fading"
 const ANSWER_FADED := "answer_faded"
 const STEP_SHED := "step_shed"
-## A trait that took the place of another on the same part, with {old} and {new}. Nothing
-## tells it yet.
+## A trait that took the place of another on the same part, with {old} and {new}.
 const REPLACED := "replaced"
 ## At most this many lines follow one passage, so the strip stays short on a phone.
 const MOST_TOLD := 2
@@ -40,16 +38,26 @@ func after_stretch(game: RefCounted, came: Dictionary, stretch: Dictionary) -> v
 		for danger: String in came[biome]:
 			_add(lines, _beat(game, lines, DANGER_CAME, danger, biome, ""))
 	for entry: Dictionary in stretch.get("faded", []):
-		_add(lines, _beat(game, lines, ANSWER_FADED, "", entry["biome"], _name(entry["trait"])))
+		var faded := _name(game, entry["trait"])
+		_add(lines, _beat(game, lines, ANSWER_FADED, "", entry["biome"], faded))
 	for entry: Dictionary in stretch.get("fading", []):
-		_add(lines, _beat(game, lines, ANSWER_FADING, "", entry["biome"], _name(entry["trait"])))
+		var fading := _name(game, entry["trait"])
+		_add(lines, _beat(game, lines, ANSWER_FADING, "", entry["biome"], fading))
 	told = lines
 
 
 ## The line after the species took an answer for the group in biome, or shed a step.
 func after_action(game: RefCounted, line: String, trait_id: String, biome: String) -> void:
 	var lines: Array[Dictionary] = []
-	_add(lines, _beat(game, lines, line, "", biome, _name(trait_id)))
+	_add(lines, _beat(game, lines, line, "", biome, _name(game, trait_id)))
+	told = lines
+
+
+## The line after the trait new_id took the place of old_id on the same part.
+func after_replaced(game: RefCounted, old_id: String, new_id: String) -> void:
+	var lines: Array[Dictionary] = []
+	var names := {"old": _name(game, old_id), "new": _name(game, new_id)}
+	_add(lines, _beat(game, lines, REPLACED, "", "", names["new"], names))
 	told = lines
 
 
@@ -67,7 +75,8 @@ static func _beat(
 	line: String,
 	danger: String,
 	biome: String,
-	trait_name: String
+	trait_name: String,
+	more: Dictionary = {}
 ) -> Dictionary:
 	var variants := ThreeTreeWords.variants(line, danger)
 	if variants.is_empty():
@@ -80,6 +89,7 @@ static func _beat(
 	var index := (drawn + before.size()) % variants.size()
 	var land: String = "the " + game.biome_name(biome) if biome != "" else "the land"
 	var filled := {"trait": trait_name, "land": land}
+	filled.merge(more)
 	return {
 		"thread": THREAD,
 		"beat": line,
@@ -90,5 +100,6 @@ static func _beat(
 	}
 
 
-static func _name(trait_id: String) -> String:
-	return ThreeTrees.trait_by_id(trait_id).get("name", "")
+## The name of a step, an answer or a trait of the parts, from the growth the game runs on.
+static func _name(game: RefCounted, trait_id: String) -> String:
+	return game.three.growth.trait_of(trait_id).get("name", "")

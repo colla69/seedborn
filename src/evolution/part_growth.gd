@@ -19,6 +19,8 @@ const MAX_HEIGHT := 5
 const HELD_PER_LEVEL := 2
 const SPARK_EP := 150
 const SENSES_FOR_SPARK := 4
+## A text names at most this many traits that give an ability, so it fits a phone.
+const MOST_NAMED := 3
 
 const FRONT := "front"
 const BACK := "back"
@@ -50,6 +52,13 @@ const LATE_ENERGY_TEXT := "A late energy"
 const SPARK_EP_TEXT := "150 EP"
 const HELD_TEXT := "%s held"
 const NOT_YET_TEXT := "Not yet"
+const PARTS_SPARK_HOW_TEXT := (
+	"It needs something to hold with, %d traits on the Senses tree, one of the last senses, "
+	+ "such as %s, one of the last energy traits, such as %s, and %d EP."
+)
+## The traits the help page names as a late sense and a late energy.
+const LATE_SENSE_EXAMPLE := "star_sight"
+const LATE_ENERGY_EXAMPLE := "ageless_blood"
 
 var _animal: Animal
 
@@ -189,6 +198,30 @@ func names_giving(wanted: Array, biome: String) -> Array[String]:
 	return names
 
 
+## What gives one of the wanted abilities in the biome, as {"ids", "way"}: at most
+## MOST_NAMED open choices that do, each once, with "way" false; when none does, the first
+## MOST_NAMED traits of way_to(wanted), to grow in that order, with "way" true. "ids" is
+## empty when nothing on this planet gives one.
+func giving(wanted: Array, biome: String) -> Dictionary:
+	var ids: Array[String] = []
+	for tree: String in PartTraits.trees():
+		for choice: Dictionary in choices(tree):
+			var gives := (choice["abilities"] as Array).any(wanted.has)
+			if (
+				gives
+				and not PartTraits.is_useless_in(choice["id"], biome)
+				and not ids.has(choice["id"])
+			):
+				ids.append(choice["id"])
+	if not ids.is_empty():
+		return {"ids": ids.slice(0, MOST_NAMED), "way": false}
+	var wanted_ids: Array[String] = []
+	wanted_ids.assign(wanted)
+	var way := way_to(wanted_ids)
+	ids.assign(way.slice(0, MOST_NAMED))
+	return {"ids": ids, "way": not ids.is_empty()}
+
+
 ## The abilities of the held traits that work in the biome, each once.
 func abilities(biome: String) -> Array[String]:
 	var found: Array[String] = []
@@ -233,6 +266,13 @@ func spark_needs(points: int) -> Array[Dictionary]:
 	]
 
 
+## What the Spark of Mind needs, as one sentence for the help page.
+func spark_how() -> String:
+	var sense: String = PartTraits.trait_by_id(LATE_SENSE_EXAMPLE)["name"]
+	var energy: String = PartTraits.trait_by_id(LATE_ENERGY_EXAMPLE)["name"]
+	return PARTS_SPARK_HOW_TEXT % [SENSES_FOR_SPARK, sense, energy, SPARK_EP]
+
+
 ## The parts grown so far have no paths.
 func path_ids(_tree_id: String) -> Array:
 	return []
@@ -257,6 +297,11 @@ func limbs() -> Dictionary:
 ## The first part that holds the trait now, or "".
 func part_of(trait_id: String) -> String:
 	return _animal.part_of(trait_id)
+
+
+## The body plan of the starting drop: walker, coil, star or bell.
+func body_plan() -> String:
+	return _animal._plan
 
 
 ## Whether the part can grow no more traits.

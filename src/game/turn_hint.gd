@@ -21,6 +21,8 @@ const DANGER_CAME := {
 }
 const ANSWER_TEXT := "Your trees have an answer."
 const FADING_TEXT := "%s fades in the %s after the next skip: its danger has stayed away."
+const EVOLVE_TEXT := "You can evolve: %d EP. Open Evolve."
+const EVOLVE_HELPS_TEXT := "You can evolve: %d EP. %s would let them live in the %s."
 
 ## The name of each biome by its id, read from the file once.
 static var _names_by_biome: Dictionary = {}
@@ -251,10 +253,34 @@ static func _shrink_hint(game: RefCounted, names: Dictionary) -> String:
 	)
 
 
-static func _evolve_hint(game: RefCounted, _names: Dictionary) -> String:
-	if not can_evolve(game):
+static func _evolve_hint(game: RefCounted, names: Dictionary) -> String:
+	var open: Array[Dictionary] = game.three.open_now(game)
+	if open.is_empty():
 		return ""
-	return "You can evolve: %d EP. Open Evolve." % game.evolution_points
+	if Remedies.ThreeTreeGame.has_parts(game.three):
+		var helping := helping_now(game, open)
+		if not helping.is_empty():
+			var land: String = names.get(helping["biome"], game.biome_name(helping["biome"]))
+			return EVOLVE_HELPS_TEXT % [game.evolution_points, helping["name"], land]
+	return EVOLVE_TEXT % game.evolution_points
+
+
+## On the part trees, the first of open, as open_now() gives it, that lets a group live in
+## a held land it cannot live in, as {"name", "biome"} with that land; {} without one.
+static func helping_now(game: RefCounted, open: Array[Dictionary]) -> Dictionary:
+	var affordable := {}
+	for offer: Dictionary in open:
+		affordable[offer["id"]] = true
+	for biome: String in game.three.held_biomes(game):
+		if game.three.lives_in(game, biome):
+			continue
+		var help := Remedies.helps(game, ThreeTrees.land(biome).get("live", []), biome)
+		if help["way"]:
+			continue
+		for index: int in help["ids"].size():
+			if affordable.has(help["ids"][index]):
+				return {"name": help["names"][index], "biome": biome}
+	return {}
 
 
 static func _neighbor_hint(game: RefCounted, names: Dictionary) -> String:

@@ -56,6 +56,9 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 		"regions_held": held,
 	}
 	report["trees"] = _trees(game)
+	if ThreeTreeGame.has_parts(game.three):
+		report["plan"] = game.three.growth.body_plan()
+		report["parts"] = _parts(game)
 	report["groups"] = _groups(game)
 	report.merge(place)
 	return report
@@ -71,6 +74,19 @@ static func _trees(game: RefCounted) -> Dictionary:
 		if trees.has(tree_id):
 			trees[tree_id].append(trait_id)
 	return trees
+
+
+## Part id → the ids of the traits held on it, replaced traits left out. Part trees only.
+static func _parts(game: RefCounted) -> Dictionary:
+	var parts := {}
+	for trait_id: String in game.three.growth.held():
+		var part: String = game.three.growth.part_of(trait_id)
+		if part == "":
+			continue
+		if not parts.has(part):
+			parts[part] = []
+		parts[part].append(trait_id)
+	return parts
 
 
 ## Each group as {"biome", "answers", "offers"}: the ids of the answers it holds, and of
@@ -209,6 +225,11 @@ static func _text(report: Dictionary, cut: int) -> String:
 	var trees: Dictionary = report.get("trees", {})
 	for tree_id: String in trees:
 		lines.append("- tree %s: %s" % [tree_id, ", ".join(trees[tree_id])])
+	if report.has("plan"):
+		lines.append("- body plan: %s" % report["plan"])
+	var parts: Dictionary = report.get("parts", {})
+	for part: String in parts:
+		lines.append("- part %s: %s" % [part, ", ".join(parts[part])])
 	for group: Dictionary in report.get("groups", []):
 		lines.append(
 			(
