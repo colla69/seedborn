@@ -9,8 +9,9 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS: Array[int] = [5, 42, 175]
-## Seeds whose played game tells a beat in a follows form.
-const FOLLOWS_SEEDS: Array[int] = [8, 9, 11, 13]
+## Seeds whose played game tells a beat in a follows form. On the part trees, only 16 and 50
+## of seeds 0 to 59 tell one in the first STRETCHES.
+const FOLLOWS_SEEDS: Array[int] = [16, 50]
 const STRETCHES := 12
 
 

@@ -252,7 +252,7 @@ func _fake_drawer(_host: Node, _creature: Dictionary, _side: int) -> Texture2D:
 
 
 func _game() -> RefCounted:
-	var game := GameState.new_game(SEED, true, true)
+	var game := GameState.new_game(SEED, true)
 	game.evolution_points = RICH
 	return game
 

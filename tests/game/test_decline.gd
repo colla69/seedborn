@@ -129,7 +129,7 @@ func test_a_game_without_skips_has_no_fall() -> void:
 ## Seed 6 until 25 Dec 2026: once the scripted play evolved on the three trees, its species
 ## spent the points that a missed trait needs.
 func test_seed_2_dies_out_of_the_ice_age() -> void:
-	var game := GameState.new_game(2, true)
+	var game := GameState.new_game_on_paths(2, true)
 	for turn: int in MOST_TURNS:
 		if game.populations.is_empty():
 			break

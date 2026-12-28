@@ -127,7 +127,10 @@ func _big_game() -> RefCounted:
 
 
 func test_the_report_names_the_kind_of_game() -> void:
-	var three := GameReport.take(GameState.new_game(4, true), _place(10))
+	var parts := GameReport.take(GameState.new_game(4, true), _place(10))
+	assert_eq(parts["evolution"], GameReport.PART_TREES)
+	assert_true(GameReport.text(parts).contains("- evolution: part trees"))
+	var three := GameReport.take(GameState.new_game_on_paths(4, true), _place(10))
 	assert_eq(three["evolution"], GameReport.THREE_TREES)
 	assert_true(GameReport.text(three).contains("- evolution: three trees"))
 

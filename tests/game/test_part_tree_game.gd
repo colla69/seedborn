@@ -1,4 +1,4 @@
-## A game on the parts of the animal, behind the Debug switch "Part trees": 60 turns on ten
+## A game on the parts of the animal, as every new game is: 60 turns on ten
 ## seeds, its rivals, and what a trait that takes the place of another does.
 extends "res://tests/test_case.gd"
 
@@ -20,7 +20,7 @@ const DEEP_CAVES := "deep_caves"
 
 func test_sixty_turns_on_ten_seeds_run_the_same_way_twice_and_rivals_grow() -> void:
 	for seed_value: int in range(1, 11):
-		var game := GameState.new_game(seed_value, seed_value % 2 == 0, true)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		assert_true(ThreeTreeGame.has_parts(game.three), "seed %d on parts" % seed_value)
 		var start: Array[int] = []
 		for index: int in game.rivals.size():
@@ -33,23 +33,23 @@ func test_sixty_turns_on_ten_seeds_run_the_same_way_twice_and_rivals_grow() -> v
 			var grown: int = RivalTrees.of(game, index).growth.held().size()
 			assert_true(grown > start[index], "seed %d rival %d grew" % [seed_value, index])
 		if seed_value <= 2:
-			var again := GameState.new_game(seed_value, seed_value % 2 == 0, true)
+			var again := GameState.new_game(seed_value, seed_value % 2 == 0)
 			_play(again)
 			assert_eq(_summary(again), _summary(game), "seed %d twice" % seed_value)
 
 
 func test_the_species_grows_from_the_plan_of_its_seed() -> void:
-	var game := GameState.new_game(3, true, true)
+	var game := GameState.new_game(3, true)
 	var plan: String = CreatureForm.of(3).plan
 	assert_eq(game.three.growth._animal._plan, plan)
 	assert_eq(GameReport.take(game, {})["evolution"], GameReport.PART_TREES)
-	var old := GameState.new_game(3, true)
-	assert_true(not ThreeTreeGame.has_parts(old.three), "off by default")
+	var old := GameState.new_game_on_paths(3, true)
+	assert_true(not ThreeTreeGame.has_parts(old.three), "the old paths")
 	assert_eq(GameReport.take(old, {})["evolution"], GameReport.THREE_TREES)
 
 
 func test_open_now_names_the_part_and_unlock_grows_there() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	game.evolution_points = 1000
 	var offers: Array[Dictionary] = game.three.open_now(game)
 	assert_true(not offers.is_empty(), "something is open")
@@ -104,7 +104,7 @@ func test_a_species_that_replaces_its_legs_cannot_reach_the_plains_but_keeps_its
 
 
 func test_the_creature_holds_its_limbs_and_its_traits_of_the_parts() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	game.evolution_points = 1000
 	var first := _take_limb(game, "", "")
 	var look := GroupCreature.look(game, GroupCreature.shown_biome(game))
@@ -116,7 +116,7 @@ func test_the_creature_holds_its_limbs_and_its_traits_of_the_parts() -> void:
 
 
 func test_the_parts_answer_for_the_spark_and_an_answer_as_the_three_trees_do() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	var growth: RefCounted = game.three.growth
 	var spark := ThreeTreeGame.HeldTraits.SPARK_ID
 	var answer: String = ThreeTrees.answers()[0]["id"]
@@ -171,7 +171,7 @@ func test_a_rival_never_takes_a_trait_that_shuts_it_out_of_its_land() -> void:
 ## A part-trees game where one trait is open on both limbs, and the front has grown more.
 func _trait_with_two_prices() -> Dictionary:
 	for seed_value: int in range(1, 60):
-		var game := GameState.new_game(seed_value, true, true)
+		var game := GameState.new_game(seed_value, true)
 		game.evolution_points = 10000
 		var legs := _take_limb(game, "", "")
 		if legs == "" or _take_limb(game, legs, PartGrowth.FRONT) == "":
@@ -190,7 +190,7 @@ func _trait_with_two_prices() -> Dictionary:
 ## The first game from seed 1 on where fins can grow and the plains are not the home land.
 func _water_game_with_plains_away() -> RefCounted:
 	for seed_value: int in range(1, 60):
-		var game := GameState.new_game(seed_value, true, true)
+		var game := GameState.new_game(seed_value, true)
 		var home: String = game.region_map.regions[game.start_region]["biome"]
 		if home == PLAINS or not game.three.growth.can_grow("fins"):
 			continue

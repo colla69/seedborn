@@ -12,7 +12,7 @@ const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 
 
 func test_the_way_off_the_planet_names_the_needs_of_the_spark() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game_on_paths(42, true)
 	var way_out: String = Happening.how_it_works(game)[6]["answer"]
 	assert_eq(Happening.how_it_works(game)[6]["question"], "How do I get off this planet?")
 	for number: int in [
@@ -25,7 +25,7 @@ func test_the_way_off_the_planet_names_the_needs_of_the_spark() -> void:
 
 
 func test_how_it_works_answers_eight_questions_with_the_game_numbers() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game_on_paths(42, true)
 	game.end_turn()
 	var last_step := 0
 	for payment: Dictionary in game.last_step_points:
@@ -69,7 +69,7 @@ func test_how_it_works_answers_eight_questions_with_the_game_numbers() -> void:
 
 
 func test_the_ep_answer_ranks_pressure_hexes_by_what_they_earn_not_by_fit() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game_on_paths(42, true)
 	var ep: String = Happening.how_it_works(game)[0]["answer"]
 	var hexes := "in the %d hexes that earn the most" % GameState.SkipEnd.PRESSURE_HEXES
 	assert_true(ep.contains(hexes), ep)
@@ -77,7 +77,7 @@ func test_the_ep_answer_ranks_pressure_hexes_by_what_they_earn_not_by_fit() -> v
 
 
 func test_the_fit_answer_names_the_stats_the_best_land_weighs_most() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game_on_paths(42, true)
 	var region: int = game.populations.keys()[0]
 	var answer: String = Happening.how_it_works(game)[1]["answer"]
 	assert_true(_has_number(answer, GameState.FIT_MAX), answer)

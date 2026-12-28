@@ -271,20 +271,20 @@ func test_the_plans_more_traits_open_once_it_holds_a_body_trait() -> void:
 
 func test_the_price_rises_by_the_traits_in_the_part_and_all_traits_grown() -> void:
 	var growth := _walker()
-	assert_eq(growth.cost("thick_plates"), 5)
+	assert_eq(growth.cost("thick_plates"), 3)
 	_grow(growth, "thick_plates")
-	assert_eq(growth.cost("quills"), 10 + 5)
-	assert_eq(growth.cost("long_neck"), 5 + 5)
+	assert_eq(growth.cost("quills"), 6 + 2)
+	assert_eq(growth.cost("long_neck"), 3 + 2)
 	for id: String in ["quills", "brood_pouch", "rolling_shell"]:
 		_grow(growth, id)
-	assert_eq(growth.cost("spiked_shell"), 60 + 4 * 5)
+	assert_eq(growth.cost("spiked_shell"), 25 + 4 * 2)
 
 
 func test_the_price_stays_at_the_last_cost_after_five_traits() -> void:
 	var growth := _walker()
 	for id: String in ["big_eyes", "warm_spots", "eyestalks", "eight_eyes", "third_eye"]:
 		_grow(growth, id)
-	assert_eq(growth.cost("hawk_sight"), 60 + 5 * 5)
+	assert_eq(growth.cost("hawk_sight"), 25 + 5 * 2)
 
 
 func test_replaced_traits_still_count_for_the_cost() -> void:
@@ -292,7 +292,7 @@ func test_replaced_traits_still_count_for_the_cost() -> void:
 	for id: String in ["big_eyes", "night_eyes", "star_sight"]:
 		_grow(growth, id)
 	assert_eq(growth.held().size(), 2)
-	assert_eq(growth.cost("warm_spots"), 35 + 3 * 5)
+	assert_eq(growth.cost("warm_spots"), 16 + 3 * 2)
 
 
 # A trait is never shed.
@@ -338,14 +338,14 @@ func test_the_height_counts_only_held_traits_and_stops_at_five() -> void:
 
 
 func test_the_spark_has_four_trait_needs_and_its_points() -> void:
-	var needs := _walker().spark_needs(150)
+	var needs := _walker().spark_needs(420)
 	var texts: Array[String] = []
 	for need: Dictionary in needs:
 		texts.append(need["text"])
 	assert_eq(
 		texts,
 		(
-			["Something to hold with", "Four senses", "A late sense", "A late energy", "150 EP"]
+			["Something to hold with", "Four senses", "A late sense", "A late energy", "420 EP"]
 			as Array[String]
 		)
 	)

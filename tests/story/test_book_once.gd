@@ -21,9 +21,10 @@ func test_no_trait_is_told_gained_twice_or_lost_twice() -> void:
 	for seed_value: int in SEEDS:
 		var game := _game(seed_value)
 		var told := Book.sentences(game)
-		for trait_name: String in _traits_of(game):
-			var gains := _told_in(told, trait_name, Book.TRAITS)
-			var losses := _told_in(told, trait_name, Narration.RECORD_CHOICE)
+		var traits := _traits_of(game)
+		for trait_name: String in traits:
+			var gains := _told_in(told, trait_name, traits, Book.TRAITS)
+			var losses := _told_in(told, trait_name, traits, Narration.RECORD_CHOICE)
 			var label := "seed %d: %s" % [seed_value, trait_name]
 			assert_true(gains.size() <= 1, "%s gained %s" % [label, gains])
 			assert_true(losses.size() <= 1, "%s lost %s" % [label, losses])
@@ -36,10 +37,16 @@ func test_no_sentence_names_more_than_three_gained_traits() -> void:
 		for sentence: Dictionary in Book.sentences(game):
 			if sentence["kind"] != Book.TRAITS:
 				continue
-			var named := traits.filter(
-				func(name: String) -> bool: return (sentence["text"] as String).contains(name)
-			)
+			var named := _names_in(sentence["text"], traits)
 			assert_true(named.size() <= BookOnce.MAX_NAMES, sentence["text"])
+
+
+## On the part trees, seed 5 grows both Fins and Skate Fins. Read by substring, "Skate Fins"
+## also named Fins, so Fins looked gained twice and the sentence looked to name four traits.
+func test_a_trait_whose_name_is_in_a_longer_name_is_not_found_in_it() -> void:
+	var traits: Array[String] = ["Fins", "Skate Fins", "Big Eyes"]
+	assert_eq(_names_in("Skate Fins and Big Eyes took shape.", traits), ["Skate Fins", "Big Eyes"])
+	assert_eq(_names_in("Fins, then Skate Fins.", traits), ["Fins", "Skate Fins"])
 
 
 ## A plain trait sentence is found by its words, from "unlock" or "unlocks_grouped", so
@@ -202,7 +209,7 @@ func test_a_cut_name_is_not_told_lost() -> void:
 	var told := Book.sentences(game)
 	var text := " ".join(told.map(func(s: Dictionary) -> String: return s["text"]))
 	for trait_name: String in names.slice(0, 3):
-		var lost := _told_in(told, trait_name, Narration.RECORD_CHOICE)
+		var lost := _told_in(told, trait_name, names, Narration.RECORD_CHOICE)
 		assert_eq(lost.size(), 1, "%s is told lost: %s" % [trait_name, text])
 	assert_true(not text.contains("Dd Fin"), "Dd Fin is cut, its loss too: " + text)
 
@@ -337,14 +344,34 @@ static func _traits_of(game: RefCounted) -> Array[String]:
 	return names
 
 
-## The indices of the sentences of the kind that name the trait.
-static func _told_in(told: Array[Dictionary], trait_name: String, kind: String) -> Array[int]:
+## The indices of the sentences of the kind that name the trait, one of traits.
+static func _told_in(
+	told: Array[Dictionary], trait_name: String, traits: Array[String], kind: String
+) -> Array[int]:
 	var found: Array[int] = []
 	for index: int in told.size():
 		var sentence: Dictionary = told[index]
-		if sentence["kind"] == kind and (sentence["text"] as String).contains(trait_name):
+		if sentence["kind"] == kind and _names_in(sentence["text"], traits).has(trait_name):
 			found.append(index)
 	return found
+
+
+## The traits the text names, in the order of traits. A name inside a longer one of traits,
+## such as Fins in Skate Fins, is not counted.
+static func _names_in(text: String, traits: Array[String]) -> Array[String]:
+	var longest_first: Array[String] = traits.duplicate()
+	longest_first.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	var found := {}
+	var rest := text
+	for name: String in longest_first:
+		if rest.contains(name):
+			found[name] = true
+			rest = rest.replace(name, "|")
+	var named: Array[String] = []
+	for name: String in traits:
+		if found.has(name):
+			named.append(name)
+	return named
 
 
 ## The text with every sign a RegEx reads escaped.

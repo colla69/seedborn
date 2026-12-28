@@ -223,7 +223,7 @@ func test_the_map_marks_land_they_can_get_to_but_not_live_in() -> void:
 	for mark: Dictionary in HexBoard.MARKS:
 		ids.append(mark["id"])
 	assert_true(ids.has("Harsh"), "the Map guide has the row")
-	assert_eq(BoardMarks.harsh_regions(GameState.new_game(SEED, true)), [] as Array[int])
+	assert_eq(BoardMarks.harsh_regions(GameState.new_game_on_paths(SEED, true)), [] as Array[int])
 
 
 func test_the_map_guide_shows_the_harsh_row() -> void:
@@ -249,7 +249,7 @@ func test_a_spread_brings_the_answers_that_let_them_live_there_at_once() -> void
 ## A three-trees game whose map is relinked into a line of LINE_SIZE hexes from the start
 ## region, all of the home biome HOME, with no rival on it and 2,000 at the start.
 func _line_game() -> RefCounted:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	for rival: Dictionary in game.rivals:
 		rival["populations"].clear()
 	for region: Dictionary in game.region_map.regions:

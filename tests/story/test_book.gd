@@ -16,6 +16,7 @@ const RICH := 1000
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 ## How the history begins the line of a kept mutation, in Mutation.keep().
 const KEPT_MUTATION := "Kept a mutation"
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const TURNS := PlayedGames.TURNS
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const Instinct := preload("res://src/game/instinct.gd")
@@ -24,6 +25,8 @@ static var _printout_cache: Array[RefCounted] = []
 
 
 func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
+	# The words of the second history line of an unlock whose trait took another's place.
+	var took_place: String = ThreeTreeGame.TOOK_PLACE.split("%s")[1]
 	var choices_seen := 0
 	var closes_seen := 0
 	for seed_value: int in SEEDS:
@@ -34,13 +37,15 @@ func test_the_book_holds_every_choice_and_every_close_in_turn_order() -> void:
 			func(s: Dictionary) -> bool: return s["kind"] == Narration.RECORD_CHOICE
 		)
 		# The instinct claims and moves with no tap, so its history lines are no choice of the
-		# player. A kept mutation is told as a beat, not as a choice.
+		# player. A kept mutation is told as a beat, not as a choice. On the part trees, an
+		# unlock whose trait takes the place of another logs a second line for the same tap.
 		var made: Array = game.history.filter(
 			func(h: Dictionary) -> bool:
 				return (
 					(h["kind"] == GameState.HISTORY_ACTION or h["kind"] == GameState.HISTORY_EVOLVE)
 					and not h.get(Instinct.BY_INSTINCT, false)
 					and not h["text"].begins_with(KEPT_MUTATION)
+					and not h["text"].contains(took_place)
 				)
 		)
 		var noted: Array = game.narration.record.filter(

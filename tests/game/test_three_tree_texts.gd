@@ -82,7 +82,7 @@ func test_the_hint_names_the_danger_and_the_land_of_an_open_answer() -> void:
 
 
 func test_the_hint_says_when_an_answer_is_about_to_fade() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	var home := _biome(game, game.start_region)
 	var answer := _free_answer(game, home)
 	game.three.give(home, answer)
@@ -93,7 +93,7 @@ func test_the_hint_says_when_an_answer_is_about_to_fade() -> void:
 
 
 func test_the_evolve_badge_counts_the_three_trees() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	game.evolution_points = RICH
 	assert_true(TurnHint.can_evolve(game), "a step is open")
 	game.evolution_points = 0
@@ -101,7 +101,7 @@ func test_the_evolve_badge_counts_the_three_trees() -> void:
 
 
 func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	var biomes := _biomes()
 	var names := _trait_names()
 	var checked := 0
@@ -119,7 +119,7 @@ func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() ->
 
 
 func test_the_openers_of_a_closed_region_are_steps_whose_reach_gets_there() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	var by_name := {}
 	for tree: Dictionary in ThreeTrees.trees():
 		for path: Dictionary in tree["paths"]:
@@ -175,7 +175,7 @@ func test_a_harsh_land_names_only_answers_its_group_is_offered() -> void:
 
 
 func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	var home := _biome(game, game.start_region)
 	var answer := _free_answer(game, home)
 	assert_true(not ThreeTreeGame.holds(game.three, answer, home), "not before")
@@ -185,7 +185,7 @@ func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
 
 
 func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_label() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	var home := _biome(game, game.start_region)
 	_free_answer(game, home)
 	var turn := 1
@@ -209,7 +209,7 @@ func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_labe
 
 
 func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	game.evolution_points = RICH
 	var checked := 0
 	for region: Dictionary in game.region_map.regions:
@@ -233,7 +233,7 @@ func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -
 
 
 func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
-	var game := GameState.new_game(SEED, true)
+	var game := GameState.new_game_on_paths(SEED, true)
 	var last := _biome(game, game.start_region)
 	game.last_deaths = {game.start_region: {}}
 	var answers: Array = ThreeTrees.answers()
@@ -261,7 +261,7 @@ func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
 func test_the_texts_of_sixty_turns_show_no_id_and_no_empty_name() -> void:
 	var biomes := _biomes()
 	for world_seed: int in range(1, 6):
-		var game := GameState.new_game(world_seed, true)
+		var game := GameState.new_game_on_paths(world_seed, true)
 		var texts: Array[String] = []
 		for turn: int in 60:
 			if game.populations.is_empty():
@@ -322,7 +322,7 @@ func _sheet_texts(game: RefCounted) -> Array[String]:
 ## land must be open to them, so the first seed from SEED on that has one is taken.
 func _harsh_game() -> RefCounted:
 	for world_seed: int in range(SEED, SEED + HARSH_SEEDS):
-		var game := GameState.new_game(world_seed, true)
+		var game := GameState.new_game_on_paths(world_seed, true)
 		game.evolution_points = RICH
 		for tree: Dictionary in ThreeTrees.trees():
 			for choice: Dictionary in game.three.growth.choices(tree["id"]):
@@ -341,7 +341,7 @@ func _harsh_game() -> RefCounted:
 			game.three.end_stretch(game)
 			return game
 	assert_true(false, "no seed from %d has an open harsh land" % SEED)
-	return GameState.new_game(SEED, true)
+	return GameState.new_game_on_paths(SEED, true)
 
 
 func _only_region(game: RefCounted) -> int:
