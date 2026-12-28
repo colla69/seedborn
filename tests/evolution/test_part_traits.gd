@@ -98,7 +98,11 @@ func test_in_the_deep_caves_light_food_wings_and_eyes_without_dark_are_useless()
 
 func test_the_parts_and_their_trees() -> void:
 	assert_eq(PartTraits.trees(), ["body", "senses", "metabolism"] as Array[String])
-	assert_eq(PartTraits.parts_of("metabolism"), ["food", "gut", "energy"] as Array[String])
+	assert_eq(
+		PartTraits.parts_of("metabolism"), ["food", "gut", "energy", "breath"] as Array[String]
+	)
+	assert_eq(PartTraits.parts_of("body"), ["front", "back", "skin", "head", "tail"] as Array[String])
+	assert_eq(PartTraits.tree_of("breath"), "metabolism")
 	assert_eq(PartTraits.tree_of("feelers"), "senses")
 	assert_eq(PartTraits.swap_family("fan_ears"), ["big_ears", "turning_ears", "fan_ears"])
 	assert_eq(PartTraits.swap_family("third_eye"), [])

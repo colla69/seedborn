@@ -44,14 +44,10 @@ const BODY := "body"
 const METABOLISM := "metabolism"
 const HANDS_PATH := "hands"
 ## The parts of data/part_traits.json that change how the traits are read.
-const FOOD := "food"
 const EYES := "eyes"
 ## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
 const LIMBS := "limbs"
 const UPRIGHT_WALK := "upright_walk"
-## The parts of the Metabolism that each show in full on a creature of the part trees,
-## instead of only the leading Metabolism trait.
-const IN_FULL_PARTS: Array[String] = [FOOD, "gut", "energy"]
 ## How big each seed's eyes are against a pair.
 const EYE_SCALES := {"one_big": 1.25, "pair": 1.0, "many_small": 0.8}
 ## The seed proportions run from 80 to 120 around this.
@@ -188,7 +184,7 @@ static func read(look: Dictionary) -> VolumeSculpt:
 	for id: String in traits:
 		if COLOURING_SKINS.has(id):
 			s.last_skin = id
-		var found := _trait_of(id)
+		var found := _part_trait_of(id) if s.of_parts else _trait_of(id)
 		if found.is_empty():
 			continue
 		if s.limbs_apart and PartTraits.is_limb(id):
@@ -203,7 +199,9 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			if found.get("path", "") == HANDS_PATH:
 				# Steps count from 1, and Strong Legs, the first, still walks on all fours.
 				s.rise = maxi(s.rise, step - 1)
-		if found["tree"] == METABOLISM and not (s.of_parts and _shows_in_full(id)):
+		# Only a look of the old paths shows one leading Metabolism trait; the part trees
+		# show every held trait.
+		if found["tree"] == METABOLISM and not s.of_parts:
 			metabolism.append(id)
 			if step > top_step:
 				top_step = step
@@ -235,11 +233,6 @@ static func read(look: Dictionary) -> VolumeSculpt:
 ## Whether only data/part_traits.json knows the trait: a look of the part trees.
 static func _is_only_a_part_trait(id: String) -> bool:
 	return not ThreeTrees.knows(id) and not PartTraits.trait_by_id(id).is_empty()
-
-
-## Whether the Metabolism trait grows on a part that shows in full on the part trees.
-static func _shows_in_full(id: String) -> bool:
-	return _parts_of_trait(id).any(func(part: String) -> bool: return IN_FULL_PARTS.has(part))
 
 
 ## Of the ids in among, the one held that traits names last, "" for none.
@@ -274,6 +267,13 @@ static func _keep_one_eye(s: VolumeSculpt, traits: Array) -> void:
 static func _trait_of(id: String) -> Dictionary:
 	var found := ThreeTrees.trait_by_id(id)
 	return found if not found.is_empty() else PartTraits.trait_by_id(id)
+
+
+## A trait of the part trees or, when they do not know it, such as an answer, of the old
+## trees.
+static func _part_trait_of(id: String) -> Dictionary:
+	var found := PartTraits.trait_by_id(id)
+	return found if not found.is_empty() else ThreeTrees.trait_by_id(id)
 
 
 ## Holds the front and the back limbs of limbs, and stands the creature up by them. Whether
