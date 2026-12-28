@@ -267,8 +267,8 @@ func curve(
 		var from := float(i) / pieces
 		var to := float(i + 1) / pieces
 		cap(
-			_bezier(points, from),
-			_bezier(points, to),
+			bezier(points, from),
+			bezier(points, to),
 			lerpf(start_radius, end_radius, from),
 			lerpf(start_radius, end_radius, to),
 			colour,
@@ -290,14 +290,14 @@ static func mix(from: Color, to: Color, amount: float) -> Color:
 static func highest_on(points: Array[Vector3]) -> Vector3:
 	var top := points[0]
 	for i: int in range(1, HIGHEST_SAMPLES + 1):
-		var at := _bezier(points, float(i) / HIGHEST_SAMPLES)
+		var at := bezier(points, float(i) / HIGHEST_SAMPLES)
 		if at.y > top.y:
 			top = at
 	return top
 
 
 ## A point on the Bézier curve through any number of control points, by de Casteljau.
-static func _bezier(points: Array[Vector3], t: float) -> Vector3:
+static func bezier(points: Array[Vector3], t: float) -> Vector3:
 	var level: Array[Vector3] = points.duplicate()
 	while level.size() > 1:
 		for i: int in level.size() - 1:
