@@ -9,6 +9,7 @@ const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
+const CreaturePlaces := preload("res://src/render/creature_places.gd")
 
 const PAINT := {
 	"skin": Color(0.5, 0.6, 0.4),
@@ -337,11 +338,6 @@ static func _ends(rows: Array) -> Array[Vector3]:
 
 
 ## Where point lands on the picture as creature_volume.gdshader casts its rays, from -0.5
-## to 0.5 across and up.
+## to 0.5 across and down from the middle.
 static func _project(point: Vector3, camera: Vector3) -> Vector2:
-	var view := Vector3(0.62, 0.2, 1.0).normalized()
-	var across := Vector3.UP.cross(view).normalized()
-	var up := view.cross(across)
-	var p := point - Vector3(camera.x, camera.y, 0.0)
-	var spread := camera.z * 1.35 * (7.0 - p.dot(view)) / 7.0
-	return Vector2(p.dot(across), p.dot(up)) / spread
+	return CreaturePlaces.project(point, camera) - Vector2(0.5, 0.5)

@@ -78,6 +78,8 @@ func test_queued_steps_are_drawn_one_after_another() -> void:
 	await _frames(8)
 	var first: String = CreatureSteps.steps()[0]["id"]
 	assert_eq(page.drawn_steps(), [first, "inner_sun", "lava_whale"])
+	assert_eq(_drawn[0].get("window"), CreatureSteps.TALL_WINDOW, "the untimed first is tall")
+	assert_true(not _drawn.back().has("window"), "the steps show the whole square")
 	page.free()
 
 

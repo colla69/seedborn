@@ -14,7 +14,9 @@ render_mode unshaded;
 
 uniform sampler2D T : filter_nearest;
 uniform int N = 0;
-uniform vec2 R = vec2(720.0, 720.0);
+// The window of the picture, as x, y, width and height in shares of the usual square
+// picture, whose top left is (0, 0). The camera stays, so a window is a cut-out of one view.
+uniform vec4 W = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float F[16];
 uniform vec3 sk;
 uniform vec3 be;
@@ -274,9 +276,10 @@ vec3 halo(vec3 ro, vec3 rd, float far) {
 }
 
 void fragment() {
-	// The sketch reads gl_FragCoord, whose y grows upwards; UV grows downwards.
-	vec2 frag = vec2(UV.x, 1.0 - UV.y) * R;
-	vec2 u = (frag - 0.5 * R) / R.y;
+	// The sketch's u runs from -0.5 to 0.5 over the square, and its y grows upwards; UV
+	// grows downwards.
+	vec2 at = W.xy + UV * W.zw;
+	vec2 u = vec2(at.x - 0.5, 0.5 - at.y);
 	vec3 V = normalize(vec3(0.62, 0.2, 1.0));
 	vec3 X = turn * normalize(cross(vec3(0.0, 1.0, 0.0), V));
 	vec3 U = cross(turn * V, X);
@@ -470,6 +473,7 @@ void fragment() {
 	c += halo(ro, rd, hit ? t : end);
 	c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.8) * 0.6);
 	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.08);
-	c *= 1.0 - 0.22 * dot(u, u);
+	// No darker than at the corner of the square, so a tall window does not turn black.
+	c *= 1.0 - 0.22 * min(dot(u, u), 0.5);
 	COLOR = vec4(pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
 }
