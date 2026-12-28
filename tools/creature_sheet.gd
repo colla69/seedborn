@@ -1,7 +1,10 @@
 ## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
-## a column per step. Needs a display, since the creature is drawn by the shader.
+## a column per step. In place of a path, a list of trait ids split by commas draws each
+## trait on its own beside Strong Legs, such as the part trees' traits. Needs a display,
+## since the creature is drawn by the shader.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
+##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fan_ears
 ##
 ## With the path "limbs" instead, a column is one new limb of the part trees at one of its
 ## places, with Strong Legs at the other end.
@@ -15,6 +18,7 @@ const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 const CELL := 240
+const FIRST_BODY := "strong_legs"
 const NEW_LIMBS: Array[String] = [
 	"stubby_legs",
 	"wide_paddles",
@@ -40,6 +44,8 @@ func _run() -> void:
 	var columns: Array[Callable] = (
 		_limb_columns(page) if path_id == "limbs" else _step_columns(page, path_id)
 	)
+	if columns.is_empty():
+		columns = _trait_columns(page, path_id)
 	var sheet := Image.create(
 		CELL * columns.size(), CELL * CreatureForm.PLANS.size(), false, Image.FORMAT_RGBA8
 	)
@@ -86,9 +92,18 @@ func _limb_columns(page: CreatureSteps) -> Array[Callable]:
 	var columns: Array[Callable] = []
 	for id: String in NEW_LIMBS:
 		for place: String in PartTraits.trait_by_id(id)["parts"]:
-			var front := id if place == "front" else "strong_legs"
-			var back := id if place == "back" else "strong_legs"
+			var front := id if place == "front" else FIRST_BODY
+			var back := id if place == "back" else FIRST_BODY
 			columns.append(
 				func(plan: String) -> Dictionary: return page.creature_with_limbs(plan, front, back)
 			)
+	return columns
+
+
+## A column per trait id of the list split by commas, each beside Strong Legs.
+func _trait_columns(page: CreatureSteps, ids: String) -> Array[Callable]:
+	var columns: Array[Callable] = []
+	for id: String in ids.split(","):
+		var traits: Array = [FIRST_BODY, id]
+		columns.append(func(plan: String) -> Dictionary: return page.creature_holding(traits, plan))
 	return columns

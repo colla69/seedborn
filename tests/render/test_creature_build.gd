@@ -18,15 +18,16 @@ const PAINT := {
 }
 
 
-func _look(plan: String, traits: Array) -> Dictionary:
+## The helpers are static, since test_part_trait_looks.gd uses them too.
+static func _look(plan: String, traits: Array) -> Dictionary:
 	return {"plan": plan, "traits": traits, "thickness": 100, "length": 100, "eyes": "pair"}
 
 
-func _build(plan: String, traits: Array) -> Dictionary:
+static func _build(plan: String, traits: Array) -> Dictionary:
 	return CreatureBuild.build(_look(plan, traits), PAINT)
 
 
-func _all_ids() -> Array[String]:
+static func _all_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for tree: Dictionary in ThreeTrees.trees():
 		for path: Dictionary in tree["paths"]:
@@ -37,7 +38,7 @@ func _all_ids() -> Array[String]:
 	return ids
 
 
-func _is_finite(creature: Dictionary) -> bool:
+static func _is_finite(creature: Dictionary) -> bool:
 	for row: Array in creature["primitives"]:
 		for value: float in row:
 			if is_nan(value) or is_inf(value):
@@ -49,7 +50,7 @@ func _is_finite(creature: Dictionary) -> bool:
 	return camera.is_finite()
 
 
-func _differs(a: Dictionary, b: Dictionary) -> bool:
+static func _differs(a: Dictionary, b: Dictionary) -> bool:
 	return a["primitives"] != b["primitives"] or a["features"] != b["features"]
 
 
@@ -300,7 +301,7 @@ func test_the_knee_balls_of_eight_legs_sit_on_the_legs() -> void:
 
 ## The ends of the primitives, on both sides, since the shader mirrors z. The scenery,
 ## such as the trees of Giant Body, is left out.
-func _ends(rows: Array) -> Array[Vector3]:
+static func _ends(rows: Array) -> Array[Vector3]:
 	var scenery: Array[Vector3] = [
 		CreatureVolume.linear(VolumeLimbs.TREE_TRUNK), CreatureVolume.linear(VolumeLimbs.TREE_TOP)
 	]
@@ -322,7 +323,7 @@ func _ends(rows: Array) -> Array[Vector3]:
 
 ## Where point lands on the picture as creature_volume.gdshader casts its rays, from -0.5
 ## to 0.5 across and up.
-func _project(point: Vector3, camera: Vector3) -> Vector2:
+static func _project(point: Vector3, camera: Vector3) -> Vector2:
 	var view := Vector3(0.62, 0.2, 1.0).normalized()
 	var across := Vector3.UP.cross(view).normalized()
 	var up := view.cross(across)
