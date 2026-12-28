@@ -8,6 +8,7 @@ extends RefCounted
 
 const Conditions := preload("res://src/evolution/conditions.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 ## Settled with tools/three_tree_balance.gd: a down of step + 1 killed half the games
 ## before turn 100, so a trait now lowers by its step alone. A path trait raises its `up` stat by
@@ -50,9 +51,18 @@ static func dangers() -> Array:
 
 
 ## A path trait or an answer. A path trait also carries its "tree", "path" and "step".
+## For an id it does not know, the trait of part_traits.gd, which has no "path" or "step".
 static func trait_by_id(id: String) -> Dictionary:
 	_loaded()
-	return _traits.get(id, {})
+	if _traits.has(id):
+		return _traits[id]
+	return PartTraits.trait_by_id(id)
+
+
+## Whether id is a path trait or an answer of these trees, not only a trait of the parts.
+static func knows(id: String) -> bool:
+	_loaded()
+	return _traits.has(id)
 
 
 static func trait_at(tree_id: String, path_id: String, step: int) -> Dictionary:

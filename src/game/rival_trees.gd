@@ -17,23 +17,33 @@ const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const Bond := preload("res://src/game/bond.gd")
 const Niche := preload("res://src/game/niche.gd")
 const SituationFit := preload("res://src/game/situation_fit.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 
 const STEP_SKIPS := 6
 const PATHS_LABEL := "three_trees_paths:%d"
 const START_LABEL := "three_trees_rival:%d"
 const STEP_LABEL := "three_trees_rival_step:%d:%d"
+const PLAN_LABEL := "part_trees_rival_plan:%d"
 ## A rival starts with step 1 in at least one and at most this many trees.
 const MOST_START_TREES := 2
 
 
 ## Gives each rival its traits, only the seed of life, and its trees: a deal of paths of
-## its own, step 1 in one or two trees, and its
-## first group at home.
+## its own, step 1 in one or two trees, and its first group at home. When the species
+## grows on the parts of the animal, so does each rival, from a body plan of its own,
+## with one open trait in one or two trees.
 static func begin(game: RefCounted) -> void:
 	var dials: Dictionary = game.planet.to_dict()
+	var on_parts := ThreeTreeGame.has_parts(game.three)
 	for index: int in game.rivals.size():
 		var rival: Dictionary = game.rivals[index]
-		var trees: RefCounted = ThreeTreeGame.create(game.world_seed, dials, PATHS_LABEL % index)
+		var plan := ThreeTreeGame.NO_PLAN
+		if on_parts:
+			var plan_rng := SeedRng.new(SeedRng.derive(game.world_seed, PLAN_LABEL % index))
+			plan = plan_rng.pick(CreatureForm.PLANS)
+		var trees: RefCounted = ThreeTreeGame.create(
+			game.world_seed, dials, PATHS_LABEL % index, plan
+		)
 		trees.owner = index
 		rival["traits"] = [ThreeTreeGame.ROOT_ID] as Array[String]
 		rival[Niche.RIVAL_TREES] = trees
@@ -69,24 +79,31 @@ static func grow(game: RefCounted, index: int) -> String:
 		var answer: String = rng.pick(_open_answers(trees, biome))
 		trees.unlock(game, answer, biome)
 		return answer
-	var steps := _open_steps(trees)
+	var steps := _open_choices(game, trees)
 	if steps.is_empty():
 		return ""
 	var weights: Array[int] = []
-	for step_id: String in steps:
-		weights.append(weight_of(game, index, step_id))
-	var picked := _weighted(rng, steps, weights)
-	trees.unlock(game, picked, ThreeTreeGame.NO_BIOME)
-	return picked
+	for step: Dictionary in steps:
+		weights.append(weight_of(game, index, step["id"], step.get("replaces", "")))
+	var picked: Dictionary = steps[_weighted(rng, weights)]
+	trees.unlock(game, picked["id"], ThreeTreeGame.NO_BIOME, picked.get("part", ""))
+	return picked["id"]
 
 
-## How much the step raises the rival's growth fit in its home region, at least 1.
-static func weight_of(game: RefCounted, index: int, step_id: String) -> int:
+## How much the step raises the rival's growth fit in its home region, at least 1. A trait
+## that takes the place of replaced counts by the difference between the two.
+static func weight_of(game: RefCounted, index: int, step_id: String, replaced := "") -> int:
 	var home: int = game.rivals[index]["home"]
-	if ThreeTrees.is_useless_in(step_id, game.region_map.regions[home]["biome"]):
+	var biome: String = game.region_map.regions[home]["biome"]
+	var growth: RefCounted = of(game, index).growth
+	if growth.is_useless_in(step_id, biome):
 		return 1
 	var stats: Dictionary = Bond.rival_region_stats(game, index, home).duplicate()
-	var changes := ThreeTrees.stats(step_id)
+	var changes: Dictionary = growth.stats_of(step_id).duplicate()
+	if replaced != "" and not growth.is_useless_in(replaced, biome):
+		var lost: Dictionary = growth.stats_of(replaced)
+		for stat: String in lost:
+			changes[stat] = changes.get(stat, 0) - lost[stat]
 	for stat: String in changes:
 		stats[stat] = stats.get(stat, 0) + changes[stat]
 	var after := SituationFit.growth(game, game.rival_traits(index), stats, home)
@@ -119,12 +136,13 @@ static func _first_steps(game: RefCounted, index: int) -> void:
 	for _tree: int in rng.next_range(1, MOST_START_TREES):
 		var tree_id: String = rng.pick(tree_ids)
 		tree_ids.erase(tree_id)
-		var open: Array[String] = []
+		var open: Array[Dictionary] = []
 		for choice: Dictionary in trees.growth.choices(tree_id):
 			if choice["open"]:
-				open.append(choice["id"])
+				open.append(choice)
 		if not open.is_empty():
-			trees.unlock(game, rng.pick(open), ThreeTreeGame.NO_BIOME)
+			var picked: Dictionary = rng.pick(open)
+			trees.unlock(game, picked["id"], ThreeTreeGame.NO_BIOME, picked.get("part", ""))
 
 
 ## The biome of the rival's group with the most members among those with an open offer,
@@ -152,23 +170,53 @@ static func _open_answers(trees: RefCounted, biome: String) -> Array[String]:
 	return ids
 
 
-## The open next steps of the three trees, the trees in their order.
+## The ids of the open next steps of the three trees, the trees in their order.
 static func _open_steps(trees: RefCounted) -> Array[String]:
 	var ids: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in trees.growth.choices(tree["id"]):
-			if choice["open"]:
-				ids.append(choice["id"])
+	for choice: Dictionary in _choices(trees):
+		ids.append(choice["id"])
 	return ids
 
 
-static func _weighted(rng: SeedRng, ids: Array[String], weights: Array[int]) -> String:
+## The open choices of the three trees, the trees in their order. On the parts of the
+## animal, without those that would shut the rival out of a land where a group of it
+## lives and is at home now, by getting there or living there.
+static func _open_choices(game: RefCounted, trees: RefCounted) -> Array[Dictionary]:
+	if not ThreeTreeGame.has_parts(trees):
+		return _choices(trees)
+	var biomes: Array[String] = []
+	for biome: String in trees.held_biomes(game):
+		if _keeps(biome, game, trees):
+			biomes.append(biome)
+	var kept: Array[Dictionary] = []
+	for choice: Dictionary in _choices(trees):
+		var keeps_all := func() -> bool: return biomes.all(_keeps.bind(game, trees))
+		if trees.try_with(trees, choice["id"], ThreeTreeGame.NO_BIOME, keeps_all, choice["part"]):
+			kept.append(choice)
+	return kept
+
+
+static func _choices(trees: RefCounted) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for tree: Dictionary in ThreeTrees.trees():
+		for choice: Dictionary in trees.growth.choices(tree["id"]):
+			if choice["open"]:
+				found.append(choice)
+	return found
+
+
+static func _keeps(biome: String, game: RefCounted, trees: RefCounted) -> bool:
+	return trees.reaches(game, biome) and trees.lives_in(game, biome)
+
+
+## The index drawn, each with the chance of its weight.
+static func _weighted(rng: SeedRng, weights: Array[int]) -> int:
 	var total := 0
 	for weight: int in weights:
 		total += weight
 	var roll := rng.next_int(total)
-	for at: int in ids.size():
+	for at: int in weights.size():
 		if roll < weights[at]:
-			return ids[at]
+			return at
 		roll -= weights[at]
-	return ids.back()
+	return weights.size() - 1

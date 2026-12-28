@@ -1,3 +1,5 @@
+# gdlint: disable=max-public-methods
+# It overrides every public method of tree_growth.gd, so the count follows that script.
 ## One species' traits on the parts of the animal, by "How a tree grows" in
 ## research/concept.md and the rules of research/growing-sketch.html. It keeps the public
 ## methods of tree_growth.gd with the same return shapes, so ThreeTreeGame.growth can hold
@@ -100,6 +102,41 @@ func cost(trait_id: String, part: String = "") -> int:
 	if where == "":
 		where = PartTraits.trait_by_id(trait_id)["parts"][0]
 	return _animal.price(where)
+
+
+## The trait of the parts with this id, or else the answer, or an empty Dictionary. Read
+## it, do not change it.
+func trait_of(trait_id: String) -> Dictionary:
+	var found := PartTraits.trait_by_id(trait_id)
+	return found if not found.is_empty() else ThreeTrees.trait_by_id(trait_id)
+
+
+## What the trait of the parts, or else the answer, does to the stats.
+func stats_of(trait_id: String) -> Dictionary:
+	if PartTraits.trait_by_id(trait_id).is_empty():
+		return ThreeTrees.stats(trait_id)
+	return PartTraits.stats(trait_id)
+
+
+## Whether the planet lets the trait of the parts, or else the answer, grow.
+func can_grow(trait_id: String) -> bool:
+	if PartTraits.trait_by_id(trait_id).is_empty():
+		return ThreeTrees.can_grow(trait_id, _dials)
+	return _animal._planet_lets_grow(PartTraits.trait_by_id(trait_id))
+
+
+## Whether the trait of the parts, or else the answer, is useless in the biome.
+func is_useless_in(trait_id: String, biome: String) -> bool:
+	if PartTraits.trait_by_id(trait_id).is_empty():
+		return ThreeTrees.is_useless_in(trait_id, biome)
+	return PartTraits.is_useless_in(trait_id, biome)
+
+
+## A growth with the same traits that grows on without changing this one.
+func copy() -> RefCounted:
+	var twin: RefCounted = load("res://src/evolution/part_growth.gd").new(_animal._plan, _dials)
+	twin._animal = _animal._copy()
+	return twin
 
 
 ## A trait is never shed.

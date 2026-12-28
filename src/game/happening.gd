@@ -217,7 +217,7 @@ static func _help(
 	var remedies := Remedies.for_region(game, main)
 	if not remedies.is_empty():
 		var entry: Dictionary = remedies[0]["entry"]
-		return _help_line(game, entry["id"], biome, remedies[0]["short"])
+		return _help_line(game, entry["id"], biome, entry["cost"], remedies[0]["short"])
 	var present := Remedies.ThreeTreeGame.dangers_in(game.three, biome)
 	var cheapest := {}
 	var closed := {}
@@ -230,7 +230,7 @@ static func _help(
 				cheapest = offer
 	if not cheapest.is_empty():
 		var short := maxi(int(cheapest["cost"]) - game.evolution_points, 0)
-		return _help_line(game, cheapest["trait"], biome, short)
+		return _help_line(game, cheapest["trait"], biome, cheapest["cost"], short)
 	if shrinking:
 		var next_door := _neighbor_helps(game, main, names)
 		if not next_door.is_empty():
@@ -245,9 +245,11 @@ static func _help(
 	return _line(text, "", INFO, {})
 
 
-static func _help_line(game: RefCounted, trait_id: String, biome: String, short: int) -> Dictionary:
+static func _help_line(
+	game: RefCounted, trait_id: String, biome: String, cost: int, short: int
+) -> Dictionary:
 	var trait_name: String = game.three.name_of(trait_id)
-	var text := HELPS_FOR % [trait_name, game.three.cost(trait_id)]
+	var text := HELPS_FOR % [trait_name, cost]
 	if short > 0:
 		text = HELPS_SAVE % [trait_name, short]
 	return _line(text, "", GOOD, {"trait": trait_id, "biome": biome})
@@ -485,7 +487,7 @@ static func _remedy_helps(game: RefCounted, region_id: int) -> Array[Dictionary]
 	var helps: Array[Dictionary] = []
 	var biome: String = game.region_map.regions[region_id]["biome"]
 	for remedy: Dictionary in Remedies.for_region(game, region_id):
-		var line := Remedies.answer_line(game, remedy)
+		var line := Remedies.answer_line(remedy)
 		var target := {"trait": remedy["entry"]["id"], "biome": biome}
 		helps.append(_line(line["text"], line["why"], GOOD, target))
 	return helps
@@ -530,11 +532,12 @@ static func _now_line(
 	game: RefCounted, names: Dictionary, danger: Dictionary, held: Dictionary
 ) -> Dictionary:
 	if not danger.is_empty():
-		var remedy_id: String = danger["remedies"][0]["entry"]["id"]
+		var remedy: Dictionary = danger["remedies"][0]["entry"]
+		var remedy_id: String = remedy["id"]
 		var biome: String = game.region_map.regions[danger["region_id"]]["biome"]
 		return _line(
 			TurnHint.danger_hint(game, danger, names),
-			COST_WHY % [game.cost(remedy_id), game.evolution_points],
+			COST_WHY % [remedy["cost"], game.evolution_points],
 			URGENT,
 			{"trait": remedy_id, "biome": biome}
 		)
