@@ -97,8 +97,8 @@ static func _add_three_trees(
 
 
 ## What could help the group in the biome: each open step of the trees, then each open
-## offer of the group, as {"id", "name", "biome", "short"}, short the EP still missing and
-## biome NO_BIOME for a step. Nothing while the species has died out.
+## offer of the group, as {"id", "name", "biome", "part", "cost", "short"}, short the EP
+## still missing and biome NO_BIOME for a step. Nothing while the species has died out.
 static func three_candidates(game: RefCounted, biome: String) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	if game.populations.is_empty():
@@ -117,13 +117,14 @@ static func three_candidates(game: RefCounted, biome: String) -> Array[Dictionar
 static func _candidate(
 	game: RefCounted, trait_id: String, biome: String, part: String
 ) -> Dictionary:
-	var short := maxi(game.three.cost(trait_id, part) - game.evolution_points, 0)
+	var cost: int = game.three.cost(trait_id, part)
 	return {
 		"id": trait_id,
 		"name": game.three.name_of(trait_id),
 		"biome": biome,
 		"part": part,
-		"short": short,
+		"cost": cost,
+		"short": maxi(cost - game.evolution_points, 0),
 	}
 
 
@@ -175,11 +176,11 @@ static func region_text(remedy: Dictionary) -> String:
 
 ## A line of the answer page, "Evolve Basalt Scraps." or "Save 6 more EP for Basalt
 ## Scraps.", as {"text", "why"}.
-static func answer_line(game: RefCounted, remedy: Dictionary) -> Dictionary:
+static func answer_line(remedy: Dictionary) -> Dictionary:
 	var why := (
 		"%d EP. In %s about %s live here, not %s."
 		% [
-			game.cost(remedy["entry"]["id"]),
+			remedy["entry"]["cost"],
 			GameState.years_text(1),
 			GameState.grouped(remedy["left"]),
 			GameState.grouped(remedy["without"]),

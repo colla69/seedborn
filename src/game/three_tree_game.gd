@@ -573,10 +573,15 @@ func _choice_of(trait_id: String, part: String) -> Dictionary:
 	var found := growth.trait_of(trait_id)
 	if found.is_empty():
 		return {}
+	var first := {}
 	for choice: Dictionary in growth.choices(found["tree"]):
-		if choice["id"] == trait_id and (part == "" or choice.get("part", "") == part):
+		if choice["id"] != trait_id or (part != "" and choice.get("part", "") != part):
+			continue
+		if choice["open"]:
 			return choice
-	return {}
+		if first.is_empty():
+			first = choice
+	return first
 
 
 func _offer_of(trait_id: String, biome: String) -> Dictionary:

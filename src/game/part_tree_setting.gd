@@ -6,7 +6,9 @@
 ##   GameState.new_game(seed, mild, PartTreeSetting.is_on(PartTreeSetting.DEFAULT_PATH))
 extends RefCounted
 
-const DEFAULT_PATH := "user://settings.cfg"
+const ClockSettings := preload("res://src/game/clock_settings.gd")
+
+const DEFAULT_PATH := ClockSettings.DEFAULT_PATH
 const SECTION := "evolution"
 const KEY := "part_trees"
 

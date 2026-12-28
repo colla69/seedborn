@@ -118,12 +118,17 @@ func stats_of(trait_id: String) -> Dictionary:
 	return PartTraits.stats(trait_id)
 
 
-## Whether the planet lets the trait grow.
+## Whether the planet lets the trait of the parts, or else the answer, grow.
 func can_grow(trait_id: String) -> bool:
+	if PartTraits.trait_by_id(trait_id).is_empty():
+		return ThreeTrees.can_grow(trait_id, _dials)
 	return _animal._planet_lets_grow(PartTraits.trait_by_id(trait_id))
 
 
+## Whether the trait of the parts, or else the answer, is useless in the biome.
 func is_useless_in(trait_id: String, biome: String) -> bool:
+	if PartTraits.trait_by_id(trait_id).is_empty():
+		return ThreeTrees.is_useless_in(trait_id, biome)
 	return PartTraits.is_useless_in(trait_id, biome)
 
 

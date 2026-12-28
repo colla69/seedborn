@@ -10,9 +10,12 @@ const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const Remedies := preload("res://src/game/remedies.gd")
 
 const TURNS := 60
 const PLAINS := "plains"
+const DEEP_CAVES := "deep_caves"
 
 
 func test_sixty_turns_on_ten_seeds_run_the_same_way_twice_and_rivals_grow() -> void:
@@ -110,6 +113,78 @@ func test_the_creature_holds_its_limbs_and_its_traits_of_the_parts() -> void:
 	assert_true(GroupCreature.holds(game, "", first), "the creature holds it")
 	var drawn := GroupCreature.of(game, GroupCreature.shown_biome(game))
 	assert_true(not drawn["primitives"].is_empty(), "the creature is drawn")
+
+
+func test_the_parts_answer_for_the_spark_and_an_answer_as_the_three_trees_do() -> void:
+	var game := GameState.new_game(5, true, true)
+	var growth: RefCounted = game.three.growth
+	var spark := ThreeTreeGame.HeldTraits.SPARK_ID
+	var answer: String = ThreeTrees.answers()[0]["id"]
+	for id: String in [spark, answer]:
+		assert_eq(
+			growth.is_useless_in(id, DEEP_CAVES), ThreeTrees.is_useless_in(id, DEEP_CAVES), id
+		)
+		assert_eq(growth.can_grow(id), ThreeTrees.can_grow(id, growth._dials), id)
+
+
+func test_the_answer_line_names_the_price_of_the_part_it_grows_on() -> void:
+	var found := _trait_with_two_prices()
+	var game: RefCounted = found["game"]
+	var id: String = found["id"]
+	var back: int = game.three.cost(id, PartGrowth.BACK)
+	assert_true(back != game.three.cost(id, PartGrowth.FRONT), "the two limbs cost apart")
+	var entry := {}
+	for candidate: Dictionary in Remedies.three_candidates(game, ""):
+		if candidate["id"] == id and candidate["part"] == PartGrowth.BACK:
+			entry = candidate
+	assert_eq(entry["cost"], back, "the candidate holds the price of its part")
+	var remedy := {"entry": entry, "left": 20, "without": 10, "short": 0}
+	var why: String = Remedies.answer_line(remedy)["why"]
+	assert_true(why.begins_with("%d EP." % back), why)
+
+
+func test_a_rival_never_takes_a_trait_that_shuts_it_out_of_its_land() -> void:
+	var game := _water_game_with_plains_away()
+	var plains := -1
+	for region: Dictionary in game.region_map.regions:
+		if region["biome"] == PLAINS:
+			plains = region["id"]
+	game.rivals[0]["home"] = game.start_region
+	game.rivals[0]["populations"] = {plains: game.START_POPULATION}
+	var rival: RefCounted = RivalTrees.of(game, 0)
+	rival.growth = PartGrowth.new(game.three.growth._animal._plan, game.three.growth._dials)
+	rival.growth.take("stubby_legs", 0, PartGrowth.FRONT)
+	rival.growth.take("fins", 0, PartGrowth.FRONT)
+	rival._changed()
+	rival.sync_groups(game)
+	assert_true(rival.reaches(game, PLAINS), "the back legs walk into the plains")
+	var shuts := func(choice: Dictionary) -> bool:
+		return choice["id"] == "fins" and choice["part"] == PartGrowth.BACK
+	assert_true(RivalTrees._choices(rival).any(shuts), "fins behind are open")
+	var kept := RivalTrees._open_choices(game, rival)
+	assert_true(not kept.any(shuts), "but fins behind would shut the plains")
+	var elsewhere := func(choice: Dictionary) -> bool:
+		return not PartGrowth.LIMBS.has(choice["part"])
+	assert_true(kept.any(elsewhere), "a trait away from the limbs is kept")
+
+
+## A part-trees game where one trait is open on both limbs, and the front has grown more.
+func _trait_with_two_prices() -> Dictionary:
+	for seed_value: int in range(1, 60):
+		var game := GameState.new_game(seed_value, true, true)
+		game.evolution_points = 10000
+		var legs := _take_limb(game, "", "")
+		if legs == "" or _take_limb(game, legs, PartGrowth.FRONT) == "":
+			continue
+		var on_front := {}
+		for choice: Dictionary in game.three.growth.choices("body"):
+			if choice["part"] == PartGrowth.FRONT:
+				on_front[choice["id"]] = true
+		for choice: Dictionary in game.three.growth.choices("body"):
+			if choice["part"] == PartGrowth.BACK and on_front.has(choice["id"]):
+				return {"game": game, "id": choice["id"]}
+	assert_true(false, "a trait open on both limbs")
+	return {}
 
 
 ## The first game from seed 1 on where fins can grow and the plains are not the home land.
