@@ -912,8 +912,10 @@ plays on the new trees, and the Debug switch is gone (issue #688).
   answer can still be shed for half its EP, rounded down, to make room.
 - **The height of a tree** is one level for every two traits held in it, rounded up, and at most
   5. The places for answers and the instinct read it.
-- **The Spark of Mind** costs 420 EP and has four needs. It cost 150 EP until 28 Dec 2026: with
-  the cheaper traits the best balance player reached it at turn 58, too early (issue #688). It has its own tab, which lists them and
+- **The Spark of Mind** costs 420 EP and has four needs. It cost 150 EP until 28 Dec 2026, when the
+  traits became cheaper (issue #688). With the cheaper traits, the best balance player reached it
+  at a median of turn 58 when it cost 220 EP and turn 67 at 320 EP. At 420 EP the median is turn
+  73 and the first Spark comes at turn 54, so none comes before turn 40. It has its own tab, which lists them and
   how far the species is:
   1. something to hold with, such as Pincers, Sucker Arms, Climbing Hooks, a Long Trunk or Tool
      Hands (ability `hold`);

@@ -9,8 +9,9 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 
 const SEEDS: Array[int] = [5, 42, 175]
-## Seeds whose played game tells a beat in a follows form.
-const FOLLOWS_SEEDS: Array[int] = [8, 9, 11, 13]
+## Seeds whose played game tells a beat in a follows form. On the part trees, only 16 and 50
+## of seeds 0 to 59 tell one in the first STRETCHES.
+const FOLLOWS_SEEDS: Array[int] = [16, 50]
 const STRETCHES := 12
 
 
@@ -37,7 +38,7 @@ func test_one_skip_never_tells_the_same_line_twice() -> void:
 func test_a_trait_evolved_is_named_with_the_species_and_a_passage_has_one_hook_at_most() -> void:
 	var evolved := 0
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game_on_paths(seed_value, true)
+		var game := GameState.new_game(seed_value, true)
 		for turn: int in STRETCHES:
 			ScriptedPlay.play_turn(game)
 			for passage: Array[Dictionary] in game.story.last_turn_passages(game):
@@ -56,7 +57,7 @@ func test_a_trait_evolved_is_named_with_the_species_and_a_passage_has_one_hook_a
 
 
 func test_the_lead_comes_first_and_a_choice_last() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var quiet := _beat("want", "build")
 	var numbers := _beat("numbers", "build")
 	var event := _beat("planet_event", "peak")
@@ -68,7 +69,7 @@ func test_the_lead_comes_first_and_a_choice_last() -> void:
 
 
 func test_a_beat_after_the_lead_is_told_in_its_follows_form() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var narration: RefCounted = game.narration
 	var case: Dictionary = _want_case(narration, "peak", "region_opened")
 	var slots := {"region": "Highlands", "near": "Plains"}
@@ -88,7 +89,7 @@ func test_a_beat_after_the_lead_is_told_in_its_follows_form() -> void:
 
 
 func test_a_passage_with_no_name_names_the_species_once() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var first := _beat("numbers", "build")
 	first["text"] = "Their numbers rose. They ate well."
 	var second := _beat("want", "build")
@@ -102,7 +103,7 @@ func test_a_passage_with_no_name_names_the_species_once() -> void:
 ## Review of #274: "The radiation storm broke over the Open Sea… Because of it, many were
 ## born in the Volcanic Vents." A cause opener on a beat the game did not link to the lead.
 func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var narration: RefCounted = game.narration
 	var case: Dictionary = _want_case(narration, "peak", "region_opened")
 	var slots := {"region": "Highlands", "near": "Plains"}
@@ -127,7 +128,7 @@ func test_a_beat_not_linked_to_the_lead_keeps_its_own_line() -> void:
 func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause() -> void:
 	var followed := 0
 	for seed_value: int in SEEDS + FOLLOWS_SEEDS:
-		var game := GameState.new_game_on_paths(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		for turn: int in STRETCHES:
 			ScriptedPlay.play_turn(game)
 		for passage: Array in _passages_of(game):
@@ -149,7 +150,7 @@ func test_over_the_story_seeds_a_follows_form_comes_only_right_after_its_cause()
 
 
 func test_the_beats_linked_to_the_lead_come_right_after_it() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var lead := _beat(Narration.EVOLVED_THREAD, "close")
 	lead["slots"] = {"region": "Crystal Spires"}
 	var fight := _beat("rival", "peak")
@@ -188,7 +189,7 @@ func test_only_the_facts_a_trait_causes_are_linked_to_it() -> void:
 ## Review of #274: a "follows" form on a case no trait can cause is never told, or tells a
 ## false cause. Only the cases in MomentPassage.CAUSES carry one.
 func test_only_a_case_a_trait_causes_has_a_follows_form() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var narration: RefCounted = game.narration
 	var found := 0
 	for thread: String in narration._kinds:
@@ -243,13 +244,13 @@ func test_no_passage_tells_both_the_trait_and_the_peak_that_open_a_land() -> voi
 ## open beats are fights. A rival hook could never be told, yet its spoken lines would go
 ## on the list to record.
 func test_the_rival_thread_has_no_hook() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	assert_true(not game.narration._kinds["rival"].has(MomentPassage.HOOK))
 
 
 ## Review of #274: "The cinder maws were still out there, and the Kirola were still hungry."
 func test_the_species_is_not_named_in_a_they_that_means_the_predators() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var beat := _beat("predator", "open")
 	beat["slots"] = {"predators": "cinder maws"}
 	beat["text"] = "The cinder maws lived there, and they were hungry. They hid."
@@ -263,7 +264,7 @@ func test_the_species_is_not_named_in_a_they_that_means_the_predators() -> void:
 ## Review of #274: "Lodestone Claws… Soon all of them used it". A trait's name may be
 ## plural, so its lines never call it "it".
 func test_no_evolved_line_calls_the_trait_it() -> void:
-	var game := GameState.new_game_on_paths(5, true)
+	var game := GameState.new_game(5, true)
 	var it := RegEx.create_from_string("\\b[Ii]t\\b")
 	for case: Dictionary in game.narration._evolved:
 		for line: String in case["lines"]:

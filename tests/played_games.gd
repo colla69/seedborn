@@ -100,10 +100,8 @@ static func play(seed_value: int) -> RefCounted:
 ## never closes, seed 42 tells short passages in stretches 6 and 10, `trait_payoff` never
 ## opens, and the book misses a flee that reached a new land. Remove the line that pays the
 ## records once the narrator handles those games.
-## On the old dealt paths: on the part trees the book of seeds 2, 3, 5, 13 and 15 misses a
-## choice (issue #688 names it for its own issue).
 static func new_game(seed_value: int, mild: bool) -> RefCounted:
-	var game: RefCounted = GameState.new_game_on_paths(seed_value, mild)
+	var game: RefCounted = GameState.new_game(seed_value, mild)
 	game.records_passed = GameState.SkipEnd.Records.MARKS.size()
 	return game
 
