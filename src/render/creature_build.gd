@@ -15,6 +15,7 @@ extends RefCounted
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 const VolumeTrunk := preload("res://src/render/volume_trunk.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
+const VolumeLimbEnds := preload("res://src/render/volume_limb_ends.gd")
 const VolumeSenses := preload("res://src/render/volume_senses.gd")
 const VolumeMetabolism := preload("res://src/render/volume_metabolism.gd")
 const VolumePlanetPaths := preload("res://src/render/volume_planet_paths.gd")
@@ -24,6 +25,7 @@ const VolumeRockPaths := preload("res://src/render/volume_rock_paths.gd")
 const VolumeSeaPaths := preload("res://src/render/volume_sea_paths.gd")
 const VolumeColdHeat := preload("res://src/render/volume_cold_heat.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
@@ -31,6 +33,9 @@ const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const BODY := "body"
 const METABOLISM := "metabolism"
 const HANDS_PATH := "hands"
+const KNUCKLE_WALK := "knuckle_walk"
+const UPRIGHT_WALK := "upright_walk"
+const TOOL_HANDS := "tool_hands"
 ## How big each seed's eyes are against a pair.
 const EYE_SCALES := {"one_big": 1.25, "pair": 1.0, "many_small": 0.8}
 ## The seed proportions run from 80 to 120 around this.
@@ -86,16 +91,8 @@ static func colours(planet: RefCounted, biome: String) -> Dictionary:
 ## The creature for CreatureVolume.draw(): look holds plan, traits (path traits and
 ## answers by id), thickness, length and eyes; colours comes from colours().
 static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
-	var s := read(look)
-	s.skin = paint["skin"]
-	s.belly = paint["belly"]
-	s.dark = paint["dark"]
-	var camera := DROP_CAMERA
-	if s.plan == "drop":
-		_add_drop(s)
-	else:
-		_add_body(s)
-		camera = _camera(s)
+	var s := sculpted(look, paint)
+	var camera := DROP_CAMERA if s.plan == "drop" else _camera(s)
 	var length: float = look.get("length", NORMAL_PROPORTION) / NORMAL_PROPORTION
 	var thickness: float = look.get("thickness", NORMAL_PROPORTION) / NORMAL_PROPORTION
 	_stretch(s.rows, length, thickness)
@@ -114,6 +111,19 @@ static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
 	}
 
 
+## The body with every part added, before the seed's proportions stretch it.
+static func sculpted(look: Dictionary, paint: Dictionary) -> VolumeSculpt:
+	var s := read(look)
+	s.skin = paint["skin"]
+	s.belly = paint["belly"]
+	s.dark = paint["dark"]
+	if s.plan == "drop":
+		_add_drop(s)
+	else:
+		_add_body(s)
+	return s
+
+
 ## What the traits make of the body, before anything is drawn.
 static func read(look: Dictionary) -> VolumeSculpt:
 	var s := VolumeSculpt.new()
@@ -121,18 +131,21 @@ static func read(look: Dictionary) -> VolumeSculpt:
 	var top_step := -1
 	var metabolism: Array[String] = []
 	var has_body := false
+	s.limbs_apart = look.has("limbs")
 	for id: String in look.get("traits", []):
-		var found := ThreeTrees.trait_by_id(id)
+		var found := _trait_of(id)
 		if found.is_empty():
+			continue
+		if s.limbs_apart and PartTraits.is_limb(id):
 			continue
 		if found.has("level"):
 			var key: String = found["danger"] + "/" + found["tree"]
 			s.answers[key] = maxi(s.answers.get(key, 0), int(found["level"]))
 			continue
-		var step: int = found["step"]
+		var step: int = found.get("step", 0)
 		if found["tree"] == BODY:
 			has_body = true
-			if found["path"] == HANDS_PATH:
+			if found.get("path", "") == HANDS_PATH:
 				# Steps count from 1, and Strong Legs, the first, still walks on all fours.
 				s.rise = maxi(s.rise, step - 1)
 		if found["tree"] == METABOLISM:
@@ -147,10 +160,35 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			s.held[id] = true
 		else:
 			s.hints.append(id)
+	if s.limbs_apart:
+		has_body = _read_limbs(s, look["limbs"]) or has_body
 	s.plan = look.get("plan", "walker") if has_body else "drop"
 	s.eye_scale = EYE_SCALES.get(look.get("eyes", "pair"), 1.0)
 	_shape(s)
 	return s
+
+
+## A trait of the old trees or, when they do not know it, of the part trees.
+static func _trait_of(id: String) -> Dictionary:
+	var found := ThreeTrees.trait_by_id(id)
+	return found if not found.is_empty() else PartTraits.trait_by_id(id)
+
+
+## Holds the front and the back limbs of limbs, and stands the creature up by them. Whether
+## any limb grew.
+static func _read_limbs(s: VolumeSculpt, limbs: Dictionary) -> bool:
+	for place: String in PartTraits.LIMB_PARTS:
+		var id: String = limbs.get(place, "")
+		if _trait_of(id).is_empty():
+			id = ""
+		s.set(place, id)
+		if id != "":
+			s.held[id] = true
+	if s.back == UPRIGHT_WALK:
+		s.rise = 3 if s.front == TOOL_HANDS else 2
+	elif s.front == KNUCKLE_WALK:
+		s.rise = 1
+	return s.front != "" or s.back != ""
 
 
 static func _shape(s: VolumeSculpt) -> void:
@@ -159,7 +197,8 @@ static func _shape(s: VolumeSculpt) -> void:
 	s.is_coil = s.plan == "coil"
 	s.is_round = s.is_bell or s.is_star
 	s.stands = s.plan == "walker" and s.rise > 0
-	s.has_fins = s.has("fins")
+	# With limbs apart the body sinks only on hind fins, so the front leaves the back as it is.
+	s.has_fins = s.back == "fins" if s.limbs_apart else s.has("fins")
 	s.is_lean = s.has("hunter_gut")
 	s.is_giant = s.has("giant_body")
 	s.eight_legs = s.has("eight_legs")
@@ -218,7 +257,10 @@ static func _add_body(s: VolumeSculpt) -> void:
 	VolumeTrunk.add_trunk(s)
 	VolumeTrunk.add_head(s)
 	VolumeTrunk.add_tail(s)
-	VolumeLimbs.add_legs(s)
+	if s.limbs_apart:
+		VolumeLimbEnds.add_limbs(s)
+	else:
+		VolumeLimbs.add_legs(s)
 	VolumeLimbs.add_arms(s)
 	var top := VolumeAnswers.back_top(s)
 	VolumeAnswers.add_answers(s, VolumeTrunk.tail_end(s))
