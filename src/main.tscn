@@ -108,6 +108,18 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 text = "Add 500 EP"
 
+[node name="PartTreesToggle" type="CheckButton" parent="Margin/Scroll/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Part trees (next new game)"
+
+[node name="PartChoices" type="VBoxContainer" parent="Margin/Scroll/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
 [node name="PaceLabel" type="Label" parent="Margin/Scroll/Column"]
 layout_mode = 2
 theme_type_variation = &"SmallLabel"

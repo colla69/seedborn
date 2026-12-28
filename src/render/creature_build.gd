@@ -229,7 +229,7 @@ static func read(look: Dictionary) -> VolumeSculpt:
 
 ## Whether only data/part_traits.json knows the trait: a look of the part trees.
 static func _is_only_a_part_trait(id: String) -> bool:
-	return ThreeTrees.trait_by_id(id).is_empty() and not PartTraits.trait_by_id(id).is_empty()
+	return not ThreeTrees.knows(id) and not PartTraits.trait_by_id(id).is_empty()
 
 
 ## Whether the Metabolism trait grows on a part that shows in full on the part trees.

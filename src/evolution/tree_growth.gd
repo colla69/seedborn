@@ -70,8 +70,8 @@ func choices(tree_id: String) -> Array[Dictionary]:
 
 
 ## Takes an open choice of the next step. paid is what the caller paid for it, 0 for a
-## free step.
-func take(trait_id: String, paid: int) -> void:
+## free step. The part is for PartGrowth; a path has none.
+func take(trait_id: String, paid: int, _part: String = "") -> void:
 	var found := ThreeTrees.trait_by_id(trait_id)
 	var tree_id: String = found["tree"]
 	assert(_is_open_choice(tree_id, trait_id), "%s is not an open choice" % trait_id)
@@ -79,9 +79,29 @@ func take(trait_id: String, paid: int) -> void:
 	_paid[tree_id].append(paid)
 
 
-func cost(trait_id: String) -> int:
+func cost(trait_id: String, _part: String = "") -> int:
 	var step: int = ThreeTrees.trait_by_id(trait_id)["step"]
 	return COSTS[step - 1]
+
+
+## The trait or answer with this id, or an empty Dictionary. Read it, do not change it.
+func trait_of(trait_id: String) -> Dictionary:
+	return ThreeTrees.trait_by_id(trait_id)
+
+
+## What the trait or answer does to the stats, as stat id to amount.
+func stats_of(trait_id: String) -> Dictionary:
+	return ThreeTrees.stats(trait_id)
+
+
+## Whether the planet lets the trait grow.
+func can_grow(trait_id: String) -> bool:
+	return ThreeTrees.can_grow(trait_id, _dials)
+
+
+## Whether the trait changes no stat and gives no ability in the biome.
+func is_useless_in(trait_id: String, biome: String) -> bool:
+	return ThreeTrees.is_useless_in(trait_id, biome)
 
 
 ## Removes the topmost step of the tree and returns half of what was paid for it,
