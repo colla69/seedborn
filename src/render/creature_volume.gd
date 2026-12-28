@@ -7,6 +7,9 @@
 ##   land        Array of three Color, from the sky down to the ground
 ##   camera      Vector3: x, y and zoom
 ##   turn        Basis, optional: how the full view turned the camera around the creature
+##   window      Rect2, optional: the part of the usual square picture to show, in shares of
+##               it, (0, 0) its top left; it may reach outside the square. WHOLE without it
+##   places      by CreatureBuild: each part's Rect2 in the same shares, by CreaturePlaces
 ##
 ##   var creature := CreatureBuild.build(look, CreatureBuild.colours(planet, biome))
 ##   var picture: Texture2D = await CreatureVolume.draw(self, creature)
@@ -16,6 +19,8 @@ extends RefCounted
 
 const SHADER := preload("res://src/render/creature_volume.gdshader")
 const SIZE := Vector2i(720, 720)
+## The window of the usual square picture.
+const WHOLE := Rect2(0, 0, 1, 1)
 ## Texels in one row of the data image, each of four numbers: one row per primitive.
 const TEXELS := 5
 const ROW_FLOATS := TEXELS * 4
@@ -39,18 +44,19 @@ static func can_draw() -> bool:
 
 ## Renders creature in a SubViewport added to parent, reads the pixels back, so the
 ## graphics chip has really finished, and frees the viewport. Gives null when the renderer
-## drew nothing, such as when it cannot run the shader. The picture is side × side pixels;
-## the game always draws SIZE, and only a browser test asks for less.
+## drew nothing, such as when it cannot run the shader. The picture is side pixels wide, and
+## as high as the creature's window makes it; the game always draws SIZE, and only a browser
+## test asks for less.
 static func draw(parent: Node, creature: Dictionary, side: int = SIZE.x) -> Texture2D:
 	if not can_draw():
 		return null
-	var size := Vector2i(side, side)
+	var size := size_of(creature, side)
 	var viewport := SubViewport.new()
 	viewport.size = size
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var canvas := ColorRect.new()
 	canvas.size = Vector2(size)
-	canvas.material = material(creature, size)
+	canvas.material = material(creature)
 	viewport.add_child(canvas)
 	parent.add_child(viewport)
 	await RenderingServer.frame_post_draw
@@ -64,15 +70,29 @@ static func draw(parent: Node, creature: Dictionary, side: int = SIZE.x) -> Text
 	return ImageTexture.create_from_image(image)
 
 
-## The shader and its uniforms for creature, drawn into a picture of size.
-static func material(creature: Dictionary, size: Vector2i = SIZE) -> ShaderMaterial:
+## The pixels of the picture of creature that is side wide: as high as its window, rounded.
+static func size_of(creature: Dictionary, side: int) -> Vector2i:
+	var shown := window_of(creature)
+	return Vector2i(side, roundi(side * shown.size.y / shown.size.x))
+
+
+## The part of the usual square picture that the picture of creature shows.
+static func window_of(creature: Dictionary) -> Rect2:
+	return creature.get("window", WHOLE)
+
+
+## The shader and its uniforms for creature.
+static func material(creature: Dictionary) -> ShaderMaterial:
 	var primitives: Array = creature["primitives"]
 	var land: Array[Color] = creature["land"]
 	var shader := ShaderMaterial.new()
 	shader.shader = SHADER
 	shader.set_shader_parameter("T", ImageTexture.create_from_image(data_image(primitives)))
 	shader.set_shader_parameter("N", primitives.size())
-	shader.set_shader_parameter("R", Vector2(size))
+	var shown := window_of(creature)
+	shader.set_shader_parameter(
+		"W", Vector4(shown.position.x, shown.position.y, shown.size.x, shown.size.y)
+	)
 	shader.set_shader_parameter("F", creature["features"])
 	shader.set_shader_parameter("energy", creature.get("energy", 0))
 	shader.set_shader_parameter("sk", linear(creature["skin"]))

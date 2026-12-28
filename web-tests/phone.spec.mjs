@@ -246,7 +246,7 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   } finally {
     console.log(`${info.project.name}: browser errors and warnings: ${JSON.stringify(problems.slice(0, 20))}`);
   }
-  const { creature_ms: ms, creature_cannot_draw: cannotDraw } = await state(page);
+  const { creature_ms: ms, creature_cannot_draw: cannotDraw, creature_tall_size: tall } = await state(page);
   const times = Object.entries(ms)
     .map(([plan, v]) => `${plan} ${Math.round(v)} ms`)
     .join(", ");
@@ -255,6 +255,10 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   await page.screenshot({ path: info.outputPath("creature-steps.png") });
   expect(cannotDraw).toBe(false);
   expect(Object.keys(ms).sort()).toEqual(Object.keys(PLANS).sort());
+  // The first drawing shows a window twice as high as wide (TALL_WINDOW of creature_steps.gd).
+  const [tallWidth, tallHeight] = tall;
+  expect(tallWidth).toBeGreaterThan(0);
+  expect(tallHeight).toBe(tallWidth * 2);
   expect(shaderErrors).toEqual([]);
 });
 

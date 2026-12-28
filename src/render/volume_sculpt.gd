@@ -73,6 +73,8 @@ var back := ""
 ## The rows each end of the limbs drew, by "front" and "back", once limbs_apart drew them,
 ## and by "once" the parts of the old limbs that are not a limb, such as a keel.
 var limb_rows: Dictionary = {}
+## The rows the trunk, the head and the tail drew, by "trunk", "head" and "tail".
+var part_rows: Dictionary = {}
 ## The height of the trunk's centre, and how far the body sits above or below a walker's.
 var centre_y := 0.0
 var lift := 0.0

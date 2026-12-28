@@ -35,6 +35,7 @@ const VolumePartSenses := preload("res://src/render/volume_part_senses.gd")
 const VolumeMouths := preload("res://src/render/volume_mouths.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
+const CreaturePlaces := preload("res://src/render/creature_places.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
 const BiomePalettes := preload("res://src/render/biome_palettes.gd")
 const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
@@ -142,6 +143,11 @@ static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
 	camera.x *= length
 	camera.z *= SKETCH_ASPECT
 	s.features[11] *= length
+	var places := (
+		CreaturePlaces.everywhere(s.rows, camera)
+		if s.plan == "drop"
+		else CreaturePlaces.of_sculpt(s, camera, VolumeEnergies.hover(s), length)
+	)
 	return {
 		"name": s.plan,
 		"primitives": s.rows,
@@ -152,6 +158,7 @@ static func build(look: Dictionary, paint: Dictionary) -> Dictionary:
 		"dark": s.dark,
 		"land": paint["land"],
 		"camera": camera,
+		"places": places,
 	}
 
 
@@ -359,9 +366,15 @@ static func _frames(s: VolumeSculpt) -> Dictionary:
 
 
 static func _add_body(s: VolumeSculpt) -> void:
+	var start := s.rows.size()
 	VolumeTrunk.add_trunk(s)
+	s.part_rows["trunk"] = s.rows.slice(start)
+	start = s.rows.size()
 	VolumeTrunk.add_head(s)
+	s.part_rows["head"] = s.rows.slice(start)
+	start = s.rows.size()
 	VolumeTrunk.add_tail(s)
+	s.part_rows["tail"] = s.rows.slice(start)
 	if s.limbs_apart:
 		VolumeLimbEnds.add_limbs(s)
 	else:
