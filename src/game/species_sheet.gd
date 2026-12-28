@@ -77,11 +77,13 @@ func _init() -> void:
 	_list.add_theme_constant_override("separation", ROW_GAP)
 	scroll.add_child(_list)
 	# A press that became a drag is no tap, even if it comes back to where it went down.
-	DragScroll.attach(scroll).drag_started.connect(func() -> void: _press_at = Vector2.INF)
+	var drag := DragScroll.attach(scroll)
+	drag.drag_started.connect(func() -> void: _press_at = Vector2.INF)
 	_creature = _creature_view()
 	# Last, so it covers the sheet, its dim and the top bar.
 	_full_view = CreatureFullView.new()
 	add_child(_full_view)
+	drag.covers.append(_full_view)
 	# A screen may hide the sheet without close(), such as when another cover opens.
 	visibility_changed.connect(
 		func() -> void:
