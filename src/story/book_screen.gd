@@ -10,7 +10,6 @@ const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const TapGuard := preload("res://src/ui/tap_guard.gd")
-const PartTreeSetting := preload("res://src/game/part_tree_setting.gd")
 # Loaded on press, not preloaded: the map screen loads this scene too, and two preloads
 # would form a cycle.
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
@@ -42,6 +41,5 @@ func _ready() -> void:
 
 func _on_new_game_pressed() -> void:
 	var screen: Control = (load(MAP_SCREEN_PATH) as PackedScene).instantiate()
-	var on_parts := PartTreeSetting.is_on(PartTreeSetting.DEFAULT_PATH)
-	screen.start_with(GameState.new_game(_game.world_seed, _game.mild, on_parts))
+	screen.start_with(GameState.new_game(_game.world_seed, _game.mild))
 	ScreenSwap.replace(self, screen)

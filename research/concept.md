@@ -862,8 +862,8 @@ visibly grows one thing out of another.
 This replaces, from the design of 23 and 24 Dec 2026 (copy in `research/evolution-sketch.html`):
 the three dealt paths of five steps in each tree, one choice per step, crossing to a neighbour
 path, the deal of 36 paths by planet and seed, the Hands rule, and shedding a trait of a tree.
-All traits of those paths stay in the game, under the new rules; Gliding Fins became Gliding Folds. Until the new trees are
-switched on for every new game, the game still plays on the old ones.
+All traits of those paths stay in the game, under the new rules; Gliding Fins became Gliding Folds. Since 28 Dec 2026 every new game
+plays on the new trees, and the Debug switch is gone (issue #688).
 
 ### How a tree grows
 
@@ -903,14 +903,17 @@ switched on for every new game, the game still plays on the old ones.
 - **The starting drop gives a head start** (see "The creature"). Each body plan has a few traits
   open from the first choice, and more that open once it holds a Body trait. No body is shut out
   of anything: every body can grow everything in the end.
-- **Costs:** the first trait in a part costs 5 EP, then 10, 20, 35 and 60, and 60 for each one
-  after. Every trait the species has ever grown, in any part, adds 5 EP. An answer to a danger
+- **Costs:** the first trait in a part costs 3 EP, then 6, 10, 16 and 25, and 25 for each one
+  after. Every trait the species has ever grown, in any part, adds 2 EP. Set on 28 Dec 2026
+  (issue #688), down from 5, 10, 20, 35, 60 and 5: with the old prices half the games of the
+  balance players died out before turn 100, as they could not grow traits fast enough. An answer to a danger
   costs 10 EP, and 25 more for its second level.
 - **A trait is never shed.** It goes only when another takes its place, and gives no EP back. An
   answer can still be shed for half its EP, rounded down, to make room.
 - **The height of a tree** is one level for every two traits held in it, rounded up, and at most
   5. The places for answers and the instinct read it.
-- **The Spark of Mind** costs 150 EP and has four needs. It has its own tab, which lists them and
+- **The Spark of Mind** costs 420 EP and has four needs. It cost 150 EP until 28 Dec 2026: with
+  the cheaper traits the best balance player reached it at turn 58, too early (issue #688). It has its own tab, which lists them and
   how far the species is:
   1. something to hold with, such as Pincers, Sucker Arms, Climbing Hooks, a Long Trunk or Tool
      Hands (ability `hold`);
@@ -1000,8 +1003,10 @@ they do not make a species at home there.
 ### The traits
 
 - Each trait raises one stat most, may raise a second a little, and lowers a third. A trait open
-  to every animal raises its first stat by 2 and lowers by 1; every other trait raises by 3 and
-  lowers by 2. The second stat rises by 1. The balance runs may change these four numbers.
+  to every animal raises its first stat by 2 and lowers by 1; every other trait raises by 4 and
+  lowers by 1. The second stat rises by 1. The balance runs may change these four numbers. Set on
+  28 Dec 2026 (issue #688), from 3 and 2 for the other traits: a stronger trait keeps more
+  species alive past turn 100.
 - An answer raises its stat by 2 per level and lowers nothing.
 - A test checks the list: every trait can be reached from an animal with no traits, and every
   trait it grows from exists.

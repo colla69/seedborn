@@ -15,7 +15,7 @@ const THREE_PATH := "res://src/game/three_tree_screen.tscn"
 
 
 func test_the_map_opens_the_three_trees() -> void:
-	var game: RefCounted = Games.GameState.new_game(Games.SEED, true)
+	var game: RefCounted = Games.GameState.new_game_on_paths(Games.SEED, true)
 	var phone := Phone.open(MapScene, func(map: Control) -> void: map.start_with(game))
 	await Phone.lay_out()
 	var map := Phone.screen_of(phone)
@@ -28,7 +28,7 @@ func test_the_map_opens_the_three_trees() -> void:
 ## A remedy on the map names a trait: the three-tree screen opens on that trait's tree,
 ## not on the tab it would open on by itself.
 func test_the_map_opens_the_three_trees_on_the_tree_of_the_focused_trait() -> void:
-	var game: RefCounted = Games.GameState.new_game(Games.SEED, true)
+	var game: RefCounted = Games.GameState.new_game_on_paths(Games.SEED, true)
 	var phone := Phone.open(MapScene, func(map: Control) -> void: map.start_with(game))
 	await Phone.lay_out()
 	var map := Phone.screen_of(phone)

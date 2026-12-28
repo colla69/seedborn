@@ -12,8 +12,8 @@ const EVERYONE := "*"
 ## The balance runs may change these four numbers.
 const EVERYONE_UP := 2
 const EVERYONE_DOWN := 1
-const OTHER_UP := 3
-const OTHER_DOWN := 2
+const OTHER_UP := 4
+const OTHER_DOWN := 1
 const ALSO_RAISE := 1
 
 const DEEP_CAVES := "deep_caves"

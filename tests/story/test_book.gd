@@ -212,7 +212,7 @@ func test_every_kept_event_beat_follows_the_warning_of_its_own_event() -> void:
 
 
 func test_the_book_opens_with_the_arrival_and_closes_when_the_species_dies_out() -> void:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game_on_paths(42, true)
 	var sentences := Book.sentences(game)
 	assert_eq(sentences[0]["kind"], Narration.RECORD_ARRIVAL)
 	# new_game() also tells the beats of an event announced before the first turn.
@@ -290,7 +290,7 @@ func test_the_book_tells_a_spread_or_move_into_a_region_once() -> void:
 ## so it told the volcano finding none of them there and then them meeting the next event
 ## there. A return into a land the book named is told.
 func test_the_book_tells_a_return_into_a_land_the_species_had_left() -> void:
-	var game := OpenMap.home_everywhere(OpenMap.all_open(GameState.new_game(42, true)))
+	var game := OpenMap.home_everywhere(OpenMap.all_open(GameState.new_game_on_paths(42, true)))
 	var start: int = game.populations.keys()[0]
 	var home: String = game.narration._region_names[start]
 	var away := -1
@@ -509,7 +509,9 @@ func test_a_flee_into_land_of_the_same_name_does_not_name_it() -> void:
 ## for nothing and that the species walks into.
 static func _fleeing_at_once(same_name: bool) -> RefCounted:
 	for seed_value: int in 300:
-		var game := OpenMap.home_everywhere(GameState.new_game(seed_value, seed_value % 2 == 0))
+		var game := OpenMap.home_everywhere(
+			GameState.new_game_on_paths(seed_value, seed_value % 2 == 0)
+		)
 		if not game.can_flee():
 			continue
 		if not same_name and not _refuges_made_new_land(game):

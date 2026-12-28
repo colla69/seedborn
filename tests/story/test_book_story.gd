@@ -95,7 +95,7 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 ## Seed 12 had two lands named Open Sea: Fin Tail opened the other one, but the book told it
 ## before a line on the one they lived in. The land is matched by id, not by name.
 func test_an_unlock_answers_the_land_it_opened_not_one_of_the_same_name() -> void:
-	var narration: RefCounted = GameState.new_game(5, true).narration
+	var narration: RefCounted = GameState.new_game_on_paths(5, true).narration
 	narration.record.assign(_fin_tail_record(2))
 	var plan := {"answer_open": {}, "skip": {}, "told_for_choice": {}}
 	assert_eq(Book._first_into(2, 0, narration, plan), 2, "the spread into the land it opened")
@@ -107,7 +107,7 @@ func test_an_unlock_answers_the_land_it_opened_not_one_of_the_same_name() -> voi
 ## spread into before is left out, unless the story tells it as a return or the book told
 ## them gone from it since.
 func test_a_spread_back_into_a_land_lost_untold_is_left_out() -> void:
-	var narration: RefCounted = GameState.new_game(5, true).narration
+	var narration: RefCounted = GameState.new_game_on_paths(5, true).narration
 	var record: Array[Dictionary] = [
 		_spread_into_open_sea(2, false),
 		_spread_into_open_sea(4, false),
@@ -144,7 +144,7 @@ static func _spread_into_open_sea(turn: int, returning: bool) -> Dictionary:
 ## Seed 12 told Stubby Legs, grown during the solar flare, after a fight long after it: a
 ## trait is told as the answer to a land only when they go there soon after.
 func test_an_unlock_is_not_told_for_a_land_reached_long_after() -> void:
-	var narration: RefCounted = GameState.new_game(5, true).narration
+	var narration: RefCounted = GameState.new_game_on_paths(5, true).narration
 	narration.record.assign(_fin_tail_record(1 + Book.JOIN_TURNS))
 	var plan := {"answer_open": {}, "skip": {}, "told_for_choice": {}}
 	assert_eq(Book._first_into(2, 0, narration, plan), -1)
@@ -173,7 +173,7 @@ func test_a_want_open_takes_no_time_lead() -> void:
 func test_an_unlock_during_an_event_gets_no_event_reason() -> void:
 	var checked := 0
 	for seed_value: int in [36, 117, 226]:
-		var game := GameState.new_game(seed_value, true)
+		var game := GameState.new_game_on_paths(seed_value, true)
 		for turn: int in TURNS:
 			ScriptedPlay.play_turn(game)
 		for entry: Dictionary in game.narration.record:

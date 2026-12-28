@@ -318,7 +318,9 @@ static func _game(seed_value: int) -> RefCounted:
 
 
 static func _played(seed_value: int) -> RefCounted:
-	var game: RefCounted = GameState.new_game(seed_value, true)
+	# On the old dealt paths: on the part trees seed 5 grows Fins twice, as another trait
+	# takes their place between, and the book tells both (issue #688 names it).
+	var game: RefCounted = GameState.new_game_on_paths(seed_value, true)
 	for turn: int in TURNS:
 		if game.populations.is_empty():
 			break

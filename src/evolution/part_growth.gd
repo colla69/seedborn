@@ -13,11 +13,14 @@ extends "res://src/evolution/tree_growth.gd"
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
+## The price of the first, second... trait grown in one part, the last for all later ones.
+## Their own numbers, apart from the COSTS of the old paths (balance of issue #688).
+const PART_COSTS: Array[int] = [3, 6, 10, 16, 25]
 ## Every trait the species has ever grown, in any part, adds this to the price.
-const PER_GROWN := 5
+const PER_GROWN := 2
 const MAX_HEIGHT := 5
 const HELD_PER_LEVEL := 2
-const SPARK_EP := 150
+const SPARK_EP := 420
 const SENSES_FOR_SPARK := 4
 ## A text names at most this many traits that give an ability, so it fits a phone.
 const MOST_NAMED := 3
@@ -49,7 +52,7 @@ const HOLD_TEXT := "Something to hold with"
 const FOUR_SENSES_TEXT := "Four senses"
 const LATE_SENSE_TEXT := "A late sense"
 const LATE_ENERGY_TEXT := "A late energy"
-const SPARK_EP_TEXT := "150 EP"
+const SPARK_EP_TEXT := "420 EP"
 const HELD_TEXT := "%s held"
 const NOT_YET_TEXT := "Not yet"
 const PARTS_SPARK_HOW_TEXT := (
@@ -412,12 +415,14 @@ class Animal:
 
 	func price(part: String) -> int:
 		var count: int = (_parts[part] as Array).size()
-		return COSTS[mini(count, COSTS.size() - 1)] + PER_GROWN * _grown
+		return PART_COSTS[mini(count, PART_COSTS.size() - 1)] + PER_GROWN * _grown
 
 	## A part of the Body is fully grown after five traits. Senses and Metabolism can
 	## change for ever.
 	func is_full(part: String) -> bool:
-		return PartTraits.tree_of(part) == BODY and (_parts[part] as Array).size() >= COSTS.size()
+		return (
+			PartTraits.tree_of(part) == BODY and (_parts[part] as Array).size() >= PART_COSTS.size()
+		)
 
 	func part_of(id: String) -> String:
 		if not held_set().has(id):

@@ -34,7 +34,6 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
-const PartTreeSetting := preload("res://src/game/part_tree_setting.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const StoryFade := preload("res://src/game/story_fade.gd")
 const VOICE_AUTOLOAD := "Voice"
@@ -165,9 +164,7 @@ func _ready() -> void:
 		var start_seed := WebTestHook.requested_seed()
 		if start_seed == WebTestHook.NO_SEED:
 			start_seed = randi()
-		_game = GameState.new_game(
-			start_seed, FIRST_GAME_MILD, PartTreeSetting.is_on(clock_settings_path)
-		)
+		_game = GameState.new_game(start_seed, FIRST_GAME_MILD)
 	PlanetPalette.apply_game(_game)
 	# A dark dot, since the Evolve button under it is the yellow action fill.
 	%EvolveBadge.get_theme_stylebox("panel").bg_color = PlanetPalette.current()["background"]

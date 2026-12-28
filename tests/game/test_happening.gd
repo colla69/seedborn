@@ -378,8 +378,9 @@ func test_an_answer_in_trouble_names_the_traits_that_keep_more_alive() -> void:
 
 
 ## Seed 42 with no events and no births or deaths yet, so each test sets what it needs.
+## On the old dealt paths: tests/game/test_part_tree_hints.gd checks the page on the parts.
 func _game_of_seed_42() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game_on_paths(42, true)
 	game.events = []
 	game.pending_choice = -1
 	game.last_births = {}

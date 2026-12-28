@@ -82,7 +82,7 @@ func _lets_a_missing_trait_grow(dials: Dictionary, reached: Dictionary) -> bool:
 
 func test_a_trait_open_to_every_animal_raises_less_and_lowers_less() -> void:
 	assert_eq(PartTraits.stats("stubby_legs"), {"hardiness": 2, "speed": -1})
-	assert_eq(PartTraits.stats("strong_legs"), {"speed": 3, "strength": 1, "hardiness": -2})
+	assert_eq(PartTraits.stats("strong_legs"), {"speed": 4, "strength": 1, "hardiness": -1})
 	assert_eq(PartTraits.stats("fins"), {"speed": 2, "fertility": 1, "strength": -1})
 
 

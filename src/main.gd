@@ -24,7 +24,6 @@ const ClockSettings := preload("res://src/game/clock_settings.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
-const PartTreeSetting := preload("res://src/game/part_tree_setting.gd")
 const COPIED_TEXT := "Copied"
 ## The evolution points one press of the test button adds.
 const TEST_POINTS := 500
@@ -84,10 +83,6 @@ func _ready() -> void:
 	%PaceEdit.text_submitted.connect(func(_text: String) -> void: _save_pace())
 	%PaceButton.pressed.connect(_save_pace)
 	_mild_toggle.toggled.connect(func(_on: bool) -> void: _show_planet())
-	%PartTreesToggle.button_pressed = PartTreeSetting.is_on(clock_settings_path)
-	%PartTreesToggle.toggled.connect(
-		func(on: bool) -> void: PartTreeSetting.save(clock_settings_path, on)
-	)
 	%Credits.text = "Credits\n%s" % FileAccess.get_file_as_string(CREDITS_PATH)
 	var voice := get_tree().root.get_node_or_null(VOICE_AUTOLOAD)
 	%VoiceStatus.text = "Voice: not loaded" if voice == null else _voice_text(voice.status())
@@ -145,9 +140,9 @@ func _on_back_pressed() -> void:
 	ScreenSwap.replace(self, map)
 
 
-## A new game of the shown seed and Mild, of the kind the Part trees switch names now.
+## A new game of the shown seed and Mild.
 func _new_game() -> RefCounted:
-	return GameState.new_game(_seed, _mild_toggle.button_pressed, %PartTreesToggle.button_pressed)
+	return GameState.new_game(_seed, _mild_toggle.button_pressed)
 
 
 func _on_seed_submitted(text: String) -> void:

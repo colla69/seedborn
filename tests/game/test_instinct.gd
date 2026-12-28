@@ -29,7 +29,7 @@ const PLAYED_SKIPS := 9
 
 
 func test_a_new_game_settles_with_no_heading() -> void:
-	var game := GameState.new_game(3, true)
+	var game := GameState.new_game_on_paths(3, true)
 	assert_eq(game.mood, Instinct.SETTLE)
 	assert_eq(game.heading, GameState.NO_REGION)
 	game.set_mood(Instinct.EXPAND)
@@ -80,7 +80,7 @@ func test_settle_lets_only_the_largest_full_edge_region_claim() -> void:
 
 func test_settle_claims_land_in_played_skips_of_a_new_game() -> void:
 	for seed_value: int in PLAYED_SEEDS:
-		var game := GameState.new_game(seed_value, true)
+		var game := GameState.new_game_on_paths(seed_value, true)
 		assert_eq(game.mood, Instinct.SETTLE)
 		var claimed := false
 		for _skip: int in PLAYED_SKIPS:
@@ -177,7 +177,7 @@ func test_expand_claims_one_hex_a_skip_as_a_spread_of_half() -> void:
 
 ## Every BODY_STEPS_PER_CLAIM steps of the Body tree claim one more hex a skip.
 func test_body_step_3_claims_two_hexes_a_skip() -> void:
-	var game := GameState.new_game(TREE_SEED, true)
+	var game := GameState.new_game_on_paths(TREE_SEED, true)
 	assert_eq(Instinct.claims_per_skip(game), 1)
 	_climb(game.three, TreeGrowth.BODY, 2)
 	_climb(game.three, TreeGrowth.SENSES, ThreeTrees.STEPS)
@@ -188,7 +188,7 @@ func test_body_step_3_claims_two_hexes_a_skip() -> void:
 
 ## Each step of the Senses tree reaches one hex further.
 func test_each_senses_step_reaches_one_hex_further() -> void:
-	var game := GameState.new_game(TREE_SEED, true)
+	var game := GameState.new_game_on_paths(TREE_SEED, true)
 	assert_eq(Instinct.sense_reach(game), 2)
 	_climb(game.three, TreeGrowth.BODY, ThreeTrees.STEPS)
 	assert_eq(Instinct.sense_reach(game), 2, "Body steps do not count")
@@ -199,7 +199,7 @@ func test_each_senses_step_reaches_one_hex_further() -> void:
 
 
 func test_shedding_a_senses_step_lowers_the_reach() -> void:
-	var game := GameState.new_game(TREE_SEED, true)
+	var game := GameState.new_game_on_paths(TREE_SEED, true)
 	_climb(game.three, TreeGrowth.SENSES, 3)
 	game.three.growth.shed(TreeGrowth.SENSES)
 	assert_eq(Instinct.sense_reach(game), 4)
@@ -207,7 +207,7 @@ func test_shedding_a_senses_step_lowers_the_reach() -> void:
 
 ## An answer belongs to one group, not to the species, so it does not count.
 func test_an_answer_changes_neither_reach_nor_claims() -> void:
-	var game := GameState.new_game(TREE_SEED, true)
+	var game := GameState.new_game_on_paths(TREE_SEED, true)
 	_climb(game.three, TreeGrowth.SENSES, 1)
 	_climb(game.three, TreeGrowth.BODY, 2)
 	var biome: String = game.three.held_biomes(game)[0]

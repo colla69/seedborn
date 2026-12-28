@@ -206,10 +206,10 @@ func test_the_history_button_is_big_enough_to_tap() -> void:
 	screen.free()
 
 
-## A game on seed 42 that the scripted play played for LONG_TURNS turns, so the story is
-## longer than the panel.
+## A game on seed 16 that the scripted play played for LONG_TURNS turns, so the story is
+## longer than the panel. On the part trees seed 42 dies out first.
 static func _long_story_game() -> RefCounted:
-	var game := GameState.new_game(42, true)
+	var game := GameState.new_game(16, true)
 	for turn: int in LONG_TURNS:
 		if game.populations.is_empty():
 			break

@@ -61,11 +61,14 @@ static func book_of(world_seed: int, mild: bool) -> Array[String]:
 
 
 ## Chapter 1 of the book after DYING_TURNS turns of the scripted play, then one more
-## turn in which the species dies out, so its closing line can be read in context.
+## turn in which the species dies out, so its closing line can be read in context. It plays
+## on the old dealt paths, since a trait of trait_entries makes a species die only there.
 static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
-	var game := GameState.new_game(world_seed, mild)
+	var game := GameState.new_game_on_paths(world_seed, mild)
 	for turn: int in DYING_TURNS:
 		ScriptedPlay.play_turn(game)
+		if game.populations.is_empty():
+			return Book.chapter_one(game)
 	game.trait_entries = [never_trait()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {game.populations.keys()[0]: 1}

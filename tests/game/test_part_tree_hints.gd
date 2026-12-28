@@ -1,4 +1,4 @@
-## With "Part trees" on, the hints, "What's happening?", the region info, the species
+## On the part trees, the hints, "What's happening?", the region info, the species
 ## sheet, the report and the story name traits of the parts, never steps or paths. Each
 ## screen is checked in three cases for a group that cannot live in its land: an open
 ## answer of the group, an open trait of the parts, and a way of traits to grow.
@@ -151,7 +151,7 @@ func test_the_turn_hint_names_an_open_trait_that_lets_them_live_there() -> void:
 
 
 func test_the_species_sheet_lists_held_traits_by_part_without_replaced_ones() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	game.evolution_points = RICH
 	var first: Dictionary = game.three.open_now(game)[0]
 	game.three.unlock(game, first["id"], "", first["part"])
@@ -165,15 +165,15 @@ func test_the_species_sheet_lists_held_traits_by_part_without_replaced_ones() ->
 
 
 func test_the_report_holds_the_plan_and_the_traits_by_part() -> void:
-	var game := GameState.new_game(5, true, true)
+	var game := GameState.new_game(5, true)
 	game.evolution_points = RICH
 	var first: Dictionary = game.three.open_now(game)[0]
 	game.three.unlock(game, first["id"], "", first["part"])
 	var report := GameReport.take(game, {"zoom": 30, "middle_hex": 0})
 	assert_eq(report["plan"], game.three.growth.body_plan())
 	assert_true(report["parts"][first["part"]].has(first["id"]), "held on its part")
-	var off := GameReport.take(GameState.new_game(5, true), {})
-	assert_true(not off.has("parts") and not off.has("plan"), "nothing new with parts off")
+	var off := GameReport.take(GameState.new_game_on_paths(5, true), {})
+	assert_true(not off.has("parts") and not off.has("plan"), "nothing new on the old paths")
 
 
 func test_the_story_tells_a_trait_that_took_the_place_of_another() -> void:
@@ -196,7 +196,7 @@ func test_the_story_tells_a_trait_that_took_the_place_of_another() -> void:
 ## "answer"}.
 func _harsh(kind: String, fewest: int = 1) -> Dictionary:
 	for seed_value: int in range(1, SEEDS):
-		var game := GameState.new_game(seed_value, true, true)
+		var game := GameState.new_game(seed_value, true)
 		game.evolution_points = RICH
 		for region: Dictionary in game.region_map.regions:
 			var biome: String = region["biome"]
@@ -254,7 +254,7 @@ func _assert_no_steps(text: String, label: String) -> void:
 ## The first part-trees game from seed 1 on where fins can grow.
 func _water_game() -> RefCounted:
 	for seed_value: int in range(1, SEEDS):
-		var game := GameState.new_game(seed_value, true, true)
+		var game := GameState.new_game(seed_value, true)
 		if game.three.growth.can_grow("fins"):
 			return game
 	assert_true(false, "a seed with water")

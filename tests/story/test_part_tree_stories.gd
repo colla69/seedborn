@@ -1,4 +1,4 @@
-## The story of seeds 1, 7 and 42 over 60 turns with "Part trees" on: the narrator's
+## The story of seeds 1, 7 and 42 over 60 turns on the part trees: the narrator's
 ## passages and the lines of the story strip have no empty slot and say nothing about steps
 ## or paths of the trees.
 extends "res://tests/test_case.gd"
@@ -39,7 +39,7 @@ func test_no_replaced_line_says_the_change_lasts_for_ever() -> void:
 
 ## Each narrator passage and each line of the story strip, as "turn <n>: <text>".
 static func _story(seed_value: int) -> Array[String]:
-	var game := GameState.new_game(seed_value, seed_value % 2 == 0, true)
+	var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 	var lines: Array[String] = []
 	var strip: Array[Dictionary] = []
 	for turn: int in range(1, TURNS + 1):

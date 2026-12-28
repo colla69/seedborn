@@ -1086,7 +1086,7 @@ func _open_three_tree_card(screen: Control) -> void:
 ## The part-tree screen fits on each tab, with the cards of the part with most choices
 ## open, and with a trait tried on and its card open.
 func test_the_part_tree_screen_fits_a_phone() -> void:
-	var game := GameState.new_game(42, true, true)
+	var game := GameState.new_game(42, true)
 	game.evolution_points = ThreeTreeGames.RICH
 	for tab_id: String in ["body", "senses", "metabolism", "spark"]:
 		await _expect_fit(

@@ -162,7 +162,7 @@ func test_the_texts_say_how_many_live_on() -> void:
 ## The issue asks for below 10 ms on a late game of about 60 regions. Here a looser bound,
 ## so a slow CI machine does not fail it; the PR states the time measured.
 func test_for_species_is_quick_in_a_big_game() -> void:
-	var game := GameState.new_game(3, true)
+	var game := GameState.new_game_on_paths(3, true)
 	for region_id: int in mini(60, game.region_map.regions.size()):
 		game.populations[region_id] = DangerGame.LIFE
 	game.evolution_points = 200
