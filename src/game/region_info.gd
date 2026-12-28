@@ -10,10 +10,13 @@ const ShrinkInfo := preload("res://src/game/shrink_info.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const ConditionIcons := preload("res://src/ui/condition_icons.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const Remedies := preload("res://src/game/remedies.gd")
 
 const CLOSED_TEXT := "Closed. Opened by: %s"
 const UNREACHABLE := "Closed. Nothing on your trees gets them there."
 const LIVE_BY_TEXT := "They could live here with: %s"
+const WAY_CLOSED_TEXT := "Closed. To get there: %s."
+const WAY_LIVE_TEXT := "To live here: %s."
 
 
 ## biomes holds each biome of data/biomes.json by its id.
@@ -61,7 +64,9 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 static func _add_three_trees(
 	game: GameState, biome: String, region_id: int, lines: Array[String]
 ) -> void:
-	if not game.is_open(region_id):
+	if Remedies.ThreeTreeGame.has_parts(game.three):
+		_add_parts(game, biome, region_id, lines)
+	elif not game.is_open(region_id):
 		var openers := game.openers_of(region_id)
 		lines.insert(1, CLOSED_TEXT % ", ".join(openers) if not openers.is_empty() else UNREACHABLE)
 	elif not game.lives_in(region_id):
@@ -69,6 +74,33 @@ static func _add_three_trees(
 		if not settlers.is_empty():
 			lines.insert(1, LIVE_BY_TEXT % ", ".join(settlers))
 		lines.insert(1, BoardMarks.HARSH_TEXT)
+
+
+## On the part trees: what Remedies.helps() finds for the land's "reach" while it is
+## closed, else for its "live" while they cannot live there.
+static func _add_parts(
+	game: GameState, biome: String, region_id: int, lines: Array[String]
+) -> void:
+	var land := ThreeTrees.land(biome)
+	if not game.is_open(region_id):
+		var openers := Remedies.helps(game, land.get("reach", []), biome)
+		lines.insert(1, help_line(openers, CLOSED_TEXT, WAY_CLOSED_TEXT, UNREACHABLE))
+	elif not game.lives_in(region_id):
+		var settlers := Remedies.helps(game, land.get("live", []), biome)
+		var line := help_line(settlers, LIVE_BY_TEXT, WAY_LIVE_TEXT, "")
+		if not line.is_empty():
+			lines.insert(1, line)
+		lines.insert(1, BoardMarks.HARSH_TEXT)
+
+
+## The line for a Remedies.helps() result: listed in the names format, as a way in the
+## way format, or none when nothing helps.
+static func help_line(help: Dictionary, names: String, way: String, none: String) -> String:
+	if help["names"].is_empty():
+		return none
+	if help["way"]:
+		return way % Remedies.way_text(help["names"])
+	return names % ", ".join(help["names"])
 
 
 ## The names of the traits the species could still take that would let it live in the

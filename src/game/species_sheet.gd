@@ -27,6 +27,8 @@ const CreatureView := preload("res://src/ui/creature_view.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
+const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 const ROW_GAP := 16
 const VALUE_WIDTH := 64
@@ -37,6 +39,9 @@ const ANSWERS_TEXT := "Answers here: %s"
 const NO_ANSWERS := "No answers here yet."
 const TRAITS_TEXT := "Traits of the trees, shared by every group: %s"
 const NO_TRAITS := "The trees have no traits yet."
+const PARTS_TITLE := "Traits of the trees, shared by every group:"
+const TREE_TEXT := "%s — %s"
+const PART_TEXT := "%s: %s"
 const TAB_GAP := 8
 ## A group's tab is as tall as a finger needs.
 const TAB_HEIGHT := 88
@@ -145,8 +150,12 @@ func answers_text(biome: String) -> String:
 	return ANSWERS_TEXT % ", ".join(names) if not names.is_empty() else NO_ANSWERS
 
 
-## The traits of the trees, each once, in the order the trees hold them.
+## The traits of the trees, each once, in the order the trees hold them. On the part
+## trees one line per tree, its held traits by part: "Body — Front limbs: Thin Legs;
+## Hide: Scales, Spines". A trait that another took the place of is not held, so not shown.
 func traits_text() -> String:
+	if ThreeTreeGame.has_parts(_game.three):
+		return _parts_text()
 	var names: Array[String] = []
 	for trait_id: String in _game.three.growth.held():
 		names.append(_game.three.name_of(trait_id))
@@ -155,6 +164,28 @@ func traits_text() -> String:
 
 func close() -> void:
 	hide()
+
+
+func _parts_text() -> String:
+	var growth: RefCounted = _game.three.growth
+	var by_part := {}
+	for trait_id: String in growth.held():
+		var part: String = growth.part_of(trait_id)
+		if not by_part.has(part):
+			by_part[part] = [] as Array[String]
+		(by_part[part] as Array[String]).append(_game.three.name_of(trait_id))
+	if by_part.is_empty():
+		return NO_TRAITS
+	var lines: Array[String] = [PARTS_TITLE]
+	for tree: Dictionary in ThreeTrees.trees():
+		var parts: Array[String] = []
+		for part: String in PartTraits.parts_of(tree["id"]):
+			if by_part.has(part):
+				var held: Array[String] = by_part[part]
+				parts.append(PART_TEXT % [PartTraits.part_name(part), ", ".join(held)])
+		if not parts.is_empty():
+			lines.append(TREE_TEXT % [tree["name"], "; ".join(parts)])
+	return "\n".join(lines)
 
 
 ## A sheet that never opened still holds its creature outside the tree.

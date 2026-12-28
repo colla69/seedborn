@@ -34,13 +34,6 @@ static var _on_part: Dictionary = {}
 static var _part_names: Dictionary = {}
 
 
-## The name the player reads for the part, such as "Front limbs", or the id when the data
-## has none.
-static func part_name(part: String) -> String:
-	_loaded()
-	return _part_names.get(part, part)
-
-
 ## The trait with this id, or an empty Dictionary. Read it, do not change it.
 static func trait_by_id(id: String) -> Dictionary:
 	_loaded()
@@ -70,6 +63,12 @@ static func parts_of(tree: String) -> Array[String]:
 static func tree_of(part: String) -> String:
 	_loaded()
 	return _tree_of_part.get(part, "")
+
+
+## The name the player reads for the part, such as "Front limbs", or the id itself.
+static func part_name(part: String) -> String:
+	_loaded()
+	return _part_names.get(part, part)
 
 
 ## The ids of the family in which a new trait takes the place of the old, or empty.

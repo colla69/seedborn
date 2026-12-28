@@ -382,6 +382,18 @@ func test_names_giving_names_the_end_of_the_way_when_nothing_open_gives_it() -> 
 	assert_eq(growth.names_giving(["late_energy"], ""), [last] as Array[String])
 
 
+func test_giving_marks_a_way_that_goes_on_after_the_named_traits() -> void:
+	var growth := _walker()
+	var way := growth.way_to(["late_energy"] as Array[String])
+	assert_true(way.size() > PartGrowth.MOST_NAMED, "a long way: %s" % [way])
+	var giving := growth.giving(["late_energy"], "")
+	assert_eq(giving["ids"], way.slice(0, PartGrowth.MOST_NAMED), "the first traits")
+	assert_true(giving["way"], "a way")
+	assert_true(giving["more"], "more to grow after them")
+	var short := growth.giving(["hold"], "")
+	assert_true(not short["more"], "nothing more on a short way")
+
+
 # way_to().
 
 

@@ -32,6 +32,9 @@ const POINTS_NEED_TEXT := "100 EP"
 const NO_PATH := -1
 const PROGRESS_TEXT := "%d of %d"
 const TOOL_HANDS_PROGRESS := "Tool Hands held"
+const SPARK_HOW_TEXT := (
+	"It needs three things: step %d on the Senses tree, " + "%s or step %d on any tree, and %d EP."
+)
 
 var _dials: Dictionary
 ## Tree id to its three dealt path ids, in the order they stand in.
@@ -179,6 +182,19 @@ func stats(biome: String) -> Dictionary:
 		for stat: String in changes:
 			sums[stat] = sums.get(stat, 0) + changes[stat]
 	return sums
+
+
+## What the Spark of Mind needs, as one sentence for the help page.
+func spark_how() -> String:
+	return (
+		SPARK_HOW_TEXT
+		% [
+			SENSES_STEP_FOR_SPARK,
+			ThreeTrees.trait_by_id(TOOL_HANDS)["name"],
+			ThreeTrees.STEPS,
+			SPARK_POINTS,
+		]
+	)
 
 
 ## The three needs of the Spark of Mind, each with its "text", whether it is "met" and

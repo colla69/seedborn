@@ -19,6 +19,11 @@ const CRISIS_PERCENT := 80
 ## A trait helps when it leaves at least this percent more alive than without it.
 const HELP_PERCENT := 10
 const MAX_REMEDIES := 2
+const WAY_TEXT := "Grow %s"
+const WAY_MORE := "more"
+const WAY_DANGER_TEXT := "Your species is in danger. %s, so they can live in the %s."
+const WAY_REGION_TEXT := "%s, so they can live here."
+const WAY_WHY_TEXT := "%s costs %d EP."
 
 ## The state for_region() last worked from, and its results by region id. One refresh of
 ## the map asks from the hint dot, the hints page, the answer page and the region info,
@@ -67,7 +72,61 @@ static func _worked_out(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	var ready: Array[Dictionary] = []
 	var saving: Array[Dictionary] = []
 	_add_three_trees(game, region_id, without, ready, saving)
-	return _sorted(ready, MAX_REMEDIES) if not ready.is_empty() else _sorted(saving, 1)
+	var answers_first := ThreeTreeGame.has_parts(game.three)
+	if not ready.is_empty():
+		return _sorted(ready, MAX_REMEDIES, answers_first)
+	if not saving.is_empty():
+		return _sorted(saving, 1, answers_first)
+	if answers_first:
+		return _way_remedy(game, region_id, without)
+	return []
+
+
+## On the part trees, when no open trait or answer helps a group that cannot live in its
+## land: the way to a trait that lets it live there, as one remedy with "way", the names
+## to grow in order, and the first of them as its "entry". Its "left" is 0, since the way
+## takes more than one skip.
+static func _way_remedy(game: RefCounted, region_id: int, without: int) -> Array[Dictionary]:
+	var biome: String = game.region_map.regions[region_id]["biome"]
+	if game.three.lives_in(game, biome):
+		return []
+	var help := helps(game, ThreeTrees.land(biome).get("live", []), biome)
+	if not help["way"]:
+		return []
+	var entry := _candidate(game, help["ids"][0], ThreeTreeGame.NO_BIOME, "")
+	var short: int = entry["short"]
+	return [{"entry": entry, "way": help["names"], "left": 0, "without": without, "short": short}]
+
+
+## On the part trees, what gives one of the wanted abilities to the group in biome, as
+## {"ids", "names", "way"}, in this order: the open answers of the group that do, else
+## PartGrowth.giving(): the open traits that do, or the way to the nearest, with "way"
+## true. Empty "ids" when nothing does. "names" are the names to read: for a way that goes
+## on after the named traits, WAY_MORE comes last, so the text does not promise the end.
+static func helps(game: RefCounted, wanted: Array, biome: String) -> Dictionary:
+	var ids: Array[String] = []
+	for offer: Dictionary in game.three.groups.offers(biome):
+		var found := ThreeTrees.answer(offer["danger"], offer["tree"], offer["level"])
+		if offer["open"] and (found["abilities"] as Array).any(wanted.has):
+			ids.append(found["id"])
+	var way := false
+	var more := false
+	if ids.is_empty():
+		var giving: Dictionary = game.three.growth.giving(wanted, biome)
+		ids.assign(giving["ids"])
+		way = giving["way"]
+		more = giving["more"]
+	var names: Array[String] = []
+	for id: String in ids:
+		names.append(game.three.name_of(id))
+	if more:
+		names.append(WAY_MORE)
+	return {"ids": ids, "names": names, "way": way}
+
+
+## "Grow A, then B, then C", or "Grow A, then B, then C, then more", for the names of a way.
+static func way_text(names: Array) -> String:
+	return WAY_TEXT % ", then ".join(names)
 
 
 ## Each open step of the trees and each open offer of the region's group that keeps
@@ -152,6 +211,8 @@ static func ahead(game: RefCounted, region_id: int) -> int:
 ## The first line of the hints for for_species(): what to evolve, or save for, and how
 ## many live through the next skip with it and without it. land names the region.
 static func danger_text(remedy: Dictionary, land: String) -> String:
+	if remedy.has("way"):
+		return WAY_DANGER_TEXT % [way_text(remedy["way"]), land]
 	var would := "" if remedy["short"] == 0 else "would "
 	return (
 		"Your species is in danger. %s: about %s %slive through the next %s in the %s, not %s."
@@ -168,6 +229,8 @@ static func danger_text(remedy: Dictionary, land: String) -> String:
 
 ## The text of the region info's button for the region's first remedy.
 static func region_text(remedy: Dictionary) -> String:
+	if remedy.has("way"):
+		return WAY_REGION_TEXT % way_text(remedy["way"])
 	return (
 		"%s: about %s live on here, not %s."
 		% [_action(remedy), GameState.grouped(remedy["left"]), GameState.grouped(remedy["without"])]
@@ -177,6 +240,12 @@ static func region_text(remedy: Dictionary) -> String:
 ## A line of the answer page, "Evolve Basalt Scraps." or "Save 6 more EP for Basalt
 ## Scraps.", as {"text", "why"}.
 static func answer_line(remedy: Dictionary) -> Dictionary:
+	if remedy.has("way"):
+		var first: Dictionary = remedy["entry"]
+		return {
+			"text": way_text(remedy["way"]) + ".",
+			"why": WAY_WHY_TEXT % [first["name"], first["cost"]],
+		}
 	var why := (
 		"%d EP. In %s about %s live here, not %s."
 		% [
@@ -218,9 +287,14 @@ static func _key_of(game: RefCounted) -> int:
 
 
 ## The first count of found, most left first, then tree order, without their "order".
-static func _sorted(found: Array[Dictionary], count: int) -> Array[Dictionary]:
+## With answers_first an open answer of the group comes before every trait.
+static func _sorted(found: Array[Dictionary], count: int, answers_first: bool) -> Array[Dictionary]:
 	found.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
+			var a_answer: bool = a["entry"]["biome"] != ThreeTreeGame.NO_BIOME
+			var b_answer: bool = b["entry"]["biome"] != ThreeTreeGame.NO_BIOME
+			if answers_first and a_answer != b_answer:
+				return a_answer
 			return a["left"] > b["left"] if a["left"] != b["left"] else a["order"] < b["order"]
 	)
 	var best := found.slice(0, count)

@@ -375,7 +375,7 @@
 			{"text": "{new} took the place of {old}. Within a few broods, nobody was born the old way.", "spoken": "{new} took the place of {old}. Within a few broods, nobody was born the old way."},
 			{"text": "The young came out with {new}, and {old} grew rare. In time none of them remembered {old}.", "spoken": "The young came out with {new}, and {old} grew rare. In time none of them remembered {old}."},
 			{"text": "Over the years, {old} gave way to {new}. The ones born the old way left fewer young.", "spoken": "Over the years, {old} gave way to {new}. The ones born the old way left fewer young."},
-			{"text": "Where {old} had grown, {new} grew instead. The change took many lifetimes and was never undone.", "spoken": "Where {old} had grown, {new} grew instead. The change took many lifetimes and was never undone."},
+			{"text": "Where {old} had grown, {new} grew instead. The change took many lifetimes.", "spoken": "Where {old} had grown, {new} grew instead. The change took many lifetimes."},
 			{"text": "Few of them still carried {old}. The rest had {new}, and they were the ones who bred.", "spoken": "Few of them still carried {old}. The rest had {new}, and they were the ones who bred."},
 			{"text": "{old} went out of the group a little at a time. {new} came in the same way, brood by brood.", "spoken": "{old} went out of the group a little at a time. {new} came in the same way, brood by brood."},
 			{"text": "The old ones kept {old} to the end. Their young grew {new} in that place, and the old kind died with them.", "spoken": "The old ones kept {old} to the end. Their young grew {new} in that place, and the old kind died with them."}
