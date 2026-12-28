@@ -9,7 +9,8 @@
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
 ##
 ## With the path "limbs" instead, a column is one new limb of the part trees at one of its
-## places, with Strong Legs at the other end. With "gut" or "energy", a column is one new gut
+## places, with Strong Legs at the other end; "older_limbs" does the same for the limbs of the
+## old trees. With "gut" or "energy", a column is one new gut
 ## or energy of the part trees, after Strong Legs.
 extends SceneTree
 
@@ -33,6 +34,26 @@ const NEW_LIMBS: Array[String] = [
 	"climbing_hooks",
 	"gliding_folds",
 ]
+## The limbs of the old trees, drawn at their end too.
+const OLDER_LIMBS: Array[String] = [
+	"thin_legs",
+	"digging_claws",
+	"belly_slide",
+	"stilt_legs",
+	"skate_fins",
+	"shard_feet",
+	"branch_arms",
+	"clinging_roots",
+	"low_legs",
+	"oil_feet",
+	"sea_strider",
+	"slag_fins",
+	"crust_feet",
+	"tunnel_builder",
+	"ice_hooks",
+	"snow_paddles",
+]
+const LIMB_SHEETS := {"limbs": NEW_LIMBS, "older_limbs": OLDER_LIMBS}
 const NEW_PARTS := {"gut": VolumeGuts.TRAITS, "energy": VolumeEnergies.TRAITS}
 
 
@@ -50,7 +71,9 @@ func _run() -> void:
 	if NEW_PARTS.has(path_id):
 		path_id = ",".join(PackedStringArray(NEW_PARTS[path_id]))
 	var columns: Array[Callable] = (
-		_limb_columns(page) if path_id == "limbs" else _step_columns(page, path_id)
+		_limb_columns(page, LIMB_SHEETS[path_id])
+		if LIMB_SHEETS.has(path_id)
+		else _step_columns(page, path_id)
 	)
 	if columns.is_empty():
 		columns = _trait_columns(page, path_id)
@@ -110,10 +133,10 @@ func _trait_columns(page: CreatureSteps, list: String) -> Array[Callable]:
 	return columns
 
 
-## A column per new limb and place, with Strong Legs at the other end.
-func _limb_columns(page: CreatureSteps) -> Array[Callable]:
+## A column per limb of ids and place, with Strong Legs at the other end.
+func _limb_columns(page: CreatureSteps, ids: Array[String]) -> Array[Callable]:
 	var columns: Array[Callable] = []
-	for id: String in NEW_LIMBS:
+	for id: String in ids:
 		for place: String in PartTraits.trait_by_id(id)["parts"]:
 			var front := id if place == "front" else FIRST_BODY
 			var back := id if place == "back" else FIRST_BODY

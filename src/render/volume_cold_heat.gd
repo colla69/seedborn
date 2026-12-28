@@ -75,12 +75,17 @@ static func add_parts(s: VolumeSculpt) -> void:
 	s.use("")
 
 
+## Belly Slide's pale keel under the belly, in the frame in use.
+static func add_keel(s: VolumeSculpt) -> void:
+	s.ellipsoid(
+		Vector3(-0.08, s.y(0.5), 0), Vector3(0.62, 0.12, 0.36), KEEL, 0.05, VolumeSculpt.HORNY
+	)
+
+
 static func _add_slider(s: VolumeSculpt) -> void:
 	s.use("belly")
-	if s.has("belly_slide"):
-		s.ellipsoid(
-			Vector3(-0.08, s.y(0.5), 0), Vector3(0.62, 0.12, 0.36), KEEL, 0.05, VolumeSculpt.HORNY
-		)
+	if s.has_whole_limb("belly_slide"):
+		add_keel(s)
 		s.curve(
 			[
 				Vector3(-0.66, s.y(0.42), 0.4),
@@ -95,7 +100,7 @@ static func _add_slider(s: VolumeSculpt) -> void:
 			VolumeSculpt.HORNY,
 			6
 		)
-	if s.has("ice_hooks"):
+	if s.has_whole_limb("ice_hooks"):
 		for x: float in HOOK_XS:
 			s.curve(
 				[
@@ -111,7 +116,7 @@ static func _add_slider(s: VolumeSculpt) -> void:
 				4
 			)
 	s.use("arms")
-	if s.has("snow_paddles"):
+	if s.has_whole_limb("snow_paddles"):
 		for x: float in [0.3, -0.4]:
 			s.ellipsoid(
 				Vector3(x, s.y(0.6), 0.44),

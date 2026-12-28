@@ -10,14 +10,16 @@ extends RefCounted
 
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
+const VolumeOlderLimbs := preload("res://src/render/volume_older_limbs.gd")
 
 ## The traits drawn elsewhere that take the front limbs' place.
 const DRAWN_ELSEWHERE: Array[String] = [
 	"pincers", "sucker_arms", "four_wings", "sky_wings", "thread_wings"
 ]
-## The traits that hold a hand: they lift the arms of a walker that stands, or of any other
-## body that rises.
-const HANDS: Array[String] = ["knuckle_walk", "tool_hands"]
+const HANDS := VolumeLimbs.HANDS
+const STUBBY_LEGS := "stubby_legs"
+## Where the pad under a stump of Stubby Legs has its centre, so that it touches the ground.
+const STUMP_PAD_Y := 0.07
 const ROOT := Color("8a6a45")
 const HOOK := Color("efe3c8")
 ## Where the front of a body that stands holds its hand, from its shoulder.
@@ -32,6 +34,19 @@ static func add_limbs(s: VolumeSculpt) -> void:
 		var start := s.rows.size()
 		_add_end(s, place, s.get(place))
 		s.limb_rows[place] = s.rows.slice(start)
+	VolumeOlderLimbs.add_once(s)
+
+
+## Whether a walker rests on its stumps: Stubby Legs at one end, and Stubby Legs or nothing
+## at the other. Then the body sinks as it does on a pair of fins.
+static func sinks_on_stumps(s: VolumeSculpt) -> bool:
+	if not s.limbs_apart or s.plan != "walker":
+		return false
+	var ends: Array[String] = [s.front, s.back]
+	return (
+		ends.has(STUBBY_LEGS)
+		and ends.all(func(id: String) -> bool: return id == STUBBY_LEGS or id == "")
+	)
 
 
 static func _add_end(s: VolumeSculpt, place: String, id: String) -> void:
@@ -130,6 +145,38 @@ static func _add_limb(s: VolumeSculpt, id: String, socket: Dictionary) -> void:
 			_add_tool_hand(s, socket)
 		"fins":
 			_add_fin(s, socket)
+		"thin_legs":
+			VolumeOlderLimbs.add_thin_leg(s, socket)
+		"digging_claws":
+			VolumeOlderLimbs.add_digging_claws(s, socket)
+		"belly_slide":
+			VolumeOlderLimbs.add_slide_runner(s, socket)
+		"stilt_legs":
+			VolumeOlderLimbs.add_stilt_leg(s, socket)
+		"skate_fins":
+			VolumeOlderLimbs.add_skate_fin(s, socket)
+		"shard_feet":
+			VolumeOlderLimbs.add_shard_foot(s, socket)
+		"branch_arms":
+			VolumeOlderLimbs.add_branch_arm(s, socket)
+		"clinging_roots":
+			VolumeOlderLimbs.add_clinging_roots(s, socket)
+		"low_legs":
+			VolumeOlderLimbs.add_low_leg(s, socket)
+		"oil_feet":
+			VolumeOlderLimbs.add_oil_foot(s, socket)
+		"sea_strider":
+			VolumeOlderLimbs.add_strider_oar(s, socket)
+		"slag_fins":
+			VolumeOlderLimbs.add_slag_fin(s, socket)
+		"crust_feet":
+			VolumeOlderLimbs.add_crust_foot(s, socket)
+		"tunnel_builder":
+			VolumeOlderLimbs.add_tunnel_spade(s, socket)
+		"ice_hooks":
+			VolumeOlderLimbs.add_ice_hooks(s, socket)
+		"snow_paddles":
+			VolumeOlderLimbs.add_snow_paddle(s, socket)
 		_:
 			_add_strong_leg(s, socket)
 
@@ -176,10 +223,14 @@ static func _add_arm(s: VolumeSculpt, socket: Dictionary, start: float, end: flo
 	s.cap(elbow, foot, (start + end) / 2.0, end, s.skin, 0.04)
 
 
-## Stubby Legs: short, thick stumps, half the length of Strong Legs, with no toes.
+## Stubby Legs: short, thick stumps, half the length of Strong Legs, with no toes. A walker's
+## stumps stand on the ground: on stumps alone it sinks onto them, and beside another limb
+## they reach down to the ground.
 static func _add_stubby_leg(s: VolumeSculpt, socket: Dictionary) -> void:
 	var hip: Vector3 = socket["hip"]
 	var end := hip.lerp(socket["foot"], 0.5)
+	if s.plan == "walker" and not socket["lifted"]:
+		end.y = STUMP_PAD_Y + 0.1
 	s.cap(hip, end, 0.21, 0.18, s.skin, 0.1)
 	s.ellipsoid(
 		end + Vector3(0, -0.1, 0),
@@ -286,15 +337,24 @@ static func _add_tool_hand(s: VolumeSculpt, socket: Dictionary) -> void:
 
 
 ## Gliding Folds: the drawing of Gliding Fins, a membrane along the flank, or on a star or a
-## bell the webbing between the legs. The webbing reaches the feet only over Strong Legs,
-## whose feet it was drawn for; over other legs it stops at the knees. With no legs behind,
-## a star or a bell gets the flank membrane too, as there is nothing to hang a web from.
+## bell the webbing between the back limbs that are drawn. The webbing reaches the feet only
+## over Strong Legs, whose feet it was drawn for; over other legs it stops at the knees, half
+## way to the foot. With fewer than two legs behind, or legs drawn elsewhere, a star or a
+## bell gets the flank membrane too, as there is nothing to hang a web from.
 static func _add_gliding_folds(s: VolumeSculpt) -> void:
-	if not s.is_round or s.back == "":
+	var behind := sockets(s, "back")
+	if not s.is_round or behind.size() < 2 or s.back == "" or s.back == "eight_legs":
 		VolumeLimbs.add_gliding_flank(s)
 		return
+	var on_strong_legs := s.back == "strong_legs"
 	var angles := VolumeLimbs.round_legs(s)
 	var legs: Array[Array] = []
-	for i: int in angles.size():
-		legs.append(VolumeLimbs.round_leg(s, i, angles[i]))
-	VolumeLimbs.add_round_webs(s, legs, s.back == "strong_legs")
+	for socket: Dictionary in behind:
+		var index: int = socket["index"]
+		if on_strong_legs:
+			legs.append(VolumeLimbs.round_leg(s, index, angles[index]))
+		else:
+			var hip: Vector3 = socket["hip"]
+			var knee := hip.lerp(socket["foot"], 0.5)
+			legs.append([hip, knee, knee, socket["foot"]])
+	VolumeLimbs.add_round_webs(s, legs, on_strong_legs)

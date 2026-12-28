@@ -105,6 +105,12 @@ func has(trait_id: String) -> bool:
 	return held.has(trait_id)
 
 
+## Whether a limb trait held is drawn over the whole body as the old trees drew it: not once
+## limbs_apart draws it at its end.
+func has_whole_limb(trait_id: String) -> bool:
+	return has(trait_id) and not limbs_apart
+
+
 ## The level held of the answer to danger on tree_id, 0 when none.
 func answer(danger: String, tree_id: String) -> int:
 	return answers.get(danger + "/" + tree_id, 0)

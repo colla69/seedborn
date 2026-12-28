@@ -25,6 +25,11 @@ const RISEN_COIL_LEGS := [0.1, -0.18, -0.46, -1.2]
 const SPIDER_LEGS: Array[Vector2] = [
 	Vector2(0.3, 0.92), Vector2(0.1, 0.36), Vector2(-0.12, -0.34), Vector2(-0.34, -1)
 ]
+const KNUCKLE_WALK := "knuckle_walk"
+const TOOL_HANDS := "tool_hands"
+## The traits that hold a hand: they lift the arms of a walker that stands, or of any other
+## body that rises.
+const HANDS: Array[String] = [KNUCKLE_WALK, TOOL_HANDS]
 const QUILLS := 26
 ## Where the second arm of a risen star, bell or coil sits, from the front shoulder.
 const BACK_SHOULDER := Vector3(-0.28, 0.02, 0.1)
@@ -67,7 +72,7 @@ static func add_gliding_flank(s: VolumeSculpt) -> void:
 ## Hands holds the walker's lit staff in the front hand. With limbs apart, the arms rise
 ## only when the front holds Knuckle Walk or Tool Hands.
 static func add_arms(s: VolumeSculpt) -> void:
-	var lifts := not s.limbs_apart or s.front == "knuckle_walk" or s.front == "tool_hands"
+	var lifts := not s.limbs_apart or HANDS.has(s.front)
 	if s.rise > 0 and not s.stands and lifts:
 		s.use("")
 		var a := Vector3(0.34, s.centre_y - 0.05, 0.3)
