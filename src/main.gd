@@ -25,10 +25,7 @@ const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
 const PartTreeSetting := preload("res://src/game/part_tree_setting.gd")
-const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const COPIED_TEXT := "Copied"
-const CHOICE_TEXT := "%s %s (%d EP)"
-const NO_CHOICES_TEXT := "Nothing to take now"
 ## The evolution points one press of the test button adds.
 const TEST_POINTS := 500
 
@@ -201,46 +198,6 @@ func _show_last_points() -> void:
 	if label.visible:
 		label.text = _last_points_text(_kept_game)
 		_show_points_button()
-	_show_part_choices()
-
-
-## On a kept game of part trees: a button for each trait or answer it can take now. A press
-## takes it, as the tree screen would.
-func _show_part_choices() -> void:
-	var list: VBoxContainer = %PartChoices
-	# The pressed button calls this, so it is only queued for freeing.
-	for old: Node in list.get_children():
-		list.remove_child(old)
-		old.queue_free()
-	list.visible = _back_keeps_game() and ThreeTreeGame.has_parts(_kept_game.three)
-	if not list.visible:
-		return
-	var choices: Array[Dictionary] = _kept_game.three.open_now(_kept_game)
-	if choices.is_empty():
-		var none := Label.new()
-		none.text = NO_CHOICES_TEXT
-		list.add_child(none)
-	for choice: Dictionary in choices:
-		var take := Button.new()
-		take.custom_minimum_size.y = ROW_HEIGHT * 2
-		take.text = CHOICE_TEXT % [choice["name"], _where(choice), choice["cost"]]
-		take.pressed.connect(_take_choice.bind(choice))
-		list.add_child(take)
-
-
-func _take_choice(choice: Dictionary) -> void:
-	_kept_game.three.unlock(_kept_game, choice["id"], choice["biome"], choice["part"])
-	_show_points_button()
-	_show_part_choices()
-
-
-## Where a choice grows: its part of the animal, or the group's biome for an answer.
-static func _where(choice: Dictionary) -> String:
-	if choice["part"] != "":
-		return "on the %s" % choice["part"]
-	if choice["biome"] != "":
-		return "in %s" % choice["biome"]
-	return ""
 
 
 ## True while the shown seed and Mild are the kept game's own, so Back returns to it.

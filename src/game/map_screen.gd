@@ -64,6 +64,7 @@ const INFO_HEIGHT := 160.0
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 ## The game plays the three trees: research/concept.md, "Evolution: three trees".
 const THREE_TREE_SCREEN_PATH := "res://src/game/three_tree_screen.tscn"
+const PART_TREE_SCREEN_PATH := "res://src/game/part_tree_screen.tscn"
 const GLOBE_SCREEN_PATH := "res://src/render/globe_preview.tscn"
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
 ## The first game plays the seed's own planet, softened, while the player learns.
@@ -726,15 +727,14 @@ func _close_globe() -> void:
 ## chooses a trait. It hides a waiting choice's card. focus is the trait to tap, or "";
 ## biome the group to open on, or "" for the one it opens on by itself.
 func _open_tree(focus: String, biome := "") -> void:
-	# The tree screen draws dealt paths only; a game of part trees takes its traits from the
-	# plain list on the Debug screen until it has a screen of its own.
-	if ThreeTreeGame.has_parts(_game.three):
-		_on_debug_pressed()
-		return
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
 	_game.set_meta(CLOCK_META, _clock.saved())
-	_tree_screen = (load(THREE_TREE_SCREEN_PATH) as PackedScene).instantiate()
+	# The old screen draws dealt paths only; a game of part trees has a screen of its own.
+	var path := (
+		PART_TREE_SCREEN_PATH if ThreeTreeGame.has_parts(_game.three) else THREE_TREE_SCREEN_PATH
+	)
+	_tree_screen = (load(path) as PackedScene).instantiate()
 	_tree_screen.start_with(_game)
 	if focus != "" or biome != "":
 		_tree_screen.focus_on(focus, biome)
