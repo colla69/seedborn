@@ -22,6 +22,8 @@ const EYES := "eyes"
 const FINDS_ITS_WAY_IN_THE_DARK := "dark"
 ## Wings and gliders are no use under a roof of rock.
 const FLYING: Array[String] = ["glide", "fly_few", "fly_far"]
+## The parts the creature's limbs grow on, drawn apart by the look's key "limbs".
+const LIMB_PARTS: Array[String] = ["front", "back"]
 
 static var _data: Dictionary = {}
 static var _by_id: Dictionary = {}
@@ -83,6 +85,22 @@ static func starts(plan: String) -> Dictionary:
 static func on_part(part: String) -> Array:
 	_loaded()
 	return _on_part.get(part, [])
+
+
+## The ids of the traits that can grow on the part, in the order of the data.
+static func ids_on_part(part: String) -> Array[String]:
+	var ids: Array[String] = []
+	for entry: Dictionary in on_part(part):
+		ids.append(entry["id"])
+	return ids
+
+
+## Whether the trait grows on the front or the back limbs.
+static func is_limb(id: String) -> bool:
+	for place: String in trait_by_id(id).get("parts", []):
+		if LIMB_PARTS.has(place):
+			return true
+	return false
 
 
 ## The parts that hold one trait at a time.
