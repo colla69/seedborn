@@ -1084,10 +1084,16 @@ stay painted as they are today (owner, 27 Dec 2026).
   `research/evolve-screen-sketch.html`.
 - **The screen:** the group's creature and its land fill the whole background, and the
   controls float over it as glass. From top to bottom: the bar with the year and the points;
-  the tabs Body, Senses, Metabolism and Spark; a free gap where the creature stands, with its
-  land and danger at the left; the parts of the open tree, three in a row, each with its name
+  the tabs Body, Senses, Metabolism and Spark; a free gap where the creature stands, with
+  an upright zoom bar at the left and the answers at the right; the parts of the open tree, three in a row, each with its name
   and how many traits it can grow now; and the traits of the chosen part. One part is always
   chosen.
+- **No panel with the land and no ‹ › between the groups** (29 Dec 2026). The page opens on the
+  group that has an answer waiting, the home group first, and otherwise on the home group. A tap
+  on an answer shows the animal of that answer's group.
+- **The zoom bar** (29 Dec 2026) goes from a little further out than the whole creature, 0.7
+  times, to 3 times as close. It zooms towards the chosen part. When a tap makes the view glide,
+  the bar moves along.
 - **Small borders and small buttons, so that the creature has room** (29 Dec 2026): 12 px free
   at the sides and the bottom, 16 px at the top or the height of the phone's notch. The part
   buttons are 64 px high, with name and number on one line, and the other buttons 72 px. This
@@ -1099,7 +1105,8 @@ stay painted as they are today (owner, 27 Dec 2026).
   the creature. A tap on the creature glides between the close-up and the whole creature. Close
   up, the creature may reach behind the glass. The close-up shows the area, not the part alone
   (29 Dec 2026): for feelers or eyes the whole head, for legs the lower body, for a tail the
-  rear. It never comes closer than 1.6 times the whole creature. The view finds the place from the drawing
+  rear. By itself it never comes closer than 1.6 times the whole creature; only the zoom bar
+  goes closer. The view finds the place from the drawing
   itself, never from a list of positions typed by hand: Listening Feet are ears that sit on
   the feet.
 - **A tap on a tile tries it on:** the large creature wears it, and the trait card takes the
@@ -1114,10 +1121,11 @@ stay painted as they are today (owner, 27 Dec 2026).
   - what it opens next, tree by tree.
 - **An empty part says why:** "First choose what it eats.", "First it needs a food and a gut.",
   "This part is fully grown." or "Nothing grows here now. Another part may open it."
-- **Gold is a glow** around the tab, part and tile that help against a danger of the group.
-  When no open trait helps yet, one line names the shortest way: "A way there: A → B → C".
+- **Gold is a glow** around the tab, part and tile that help against a danger of the group
+  shown, and around a tab with an answer that any group can take. When no open trait helps yet, one line names the shortest way: "A way there: A → B → C".
   The grow button stays the only button filled with gold.
-- **Answers** stand on the open tree as gold glass pills at the right of the gap. The places
+- **Answers** stand on the open tree as gold glass pills at the right of the gap: those of all
+  groups, each with its name and, under it, the land of its group (29 Dec 2026). The places
   that are left stand over the tiles, beside the price.
 - **Evolving** goes straight to the full-screen moment of the creature (23 Dec 2026). Only
   the Spark of Mind plays its soft round glow.
@@ -1167,6 +1175,9 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   - Everything else is earned. The first Senses trait gives it eyes or feelers, the first
     Body trait fins or a shell, and the first Metabolism trait changes the core and the
     belly. A species with no Senses trait stays without eyes.
+  - A head and a tail are earned too (29 Dec 2026). Limbs give a body with limbs and nothing
+    more. The head comes with the first Head trait and the tail with the first Tail trait.
+    Until then eyes, ears and mouth sit on the front of the body, as they do on the drop.
   - Having no eyes is a normal way to evolve (decided 23 Dec 2026). A Senses trait that is
     not an eye, such as whiskers or a horn, gives no eye on the side. Its own part must be
     big and bold enough to see at first glance, from step 1.
@@ -1178,7 +1189,7 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
 
   | Drop | Body plan |
   |---|---|
-  | Round | Walker: head, trunk and tail in a line, on legs or with fins |
+  | Round | Walker: a trunk on legs or with fins, with the head in front and the tail behind once it has them |
   | Long | Coil: a long body that lifts its front |
   | Lobed | Star: arms around a middle, with no front or back |
   | Round, and it floats | Bell: a dome that hovers, with limbs trailing below |
@@ -1187,8 +1198,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
     a flat drop, and the Colony from many beads. Until then the seed picks no such drop.
   - The same trait lands differently on each plan. Legs are four strong legs on a walker, a
     row of little feet on a coil, the arms of a star and the trailing limbs of a bell. A
-    shell is a dome, a chain of plates or a cap. Eyes sit on a head, or look out all around
-    a star and a bell.
+    shell is a dome, a chain of plates or a cap. Eyes sit on the head, or on the front of the
+    body while there is no head, or look out all around a star and a bell.
   - The seed also varies the proportions: thick or thin, long or short, one big eye or
     several small ones.
   - A trait can bend the plan: a coil that gets wings lifts its front half off the ground.
