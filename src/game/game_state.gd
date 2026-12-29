@@ -176,9 +176,9 @@ var last_step_points: Array[Dictionary] = []
 var last_population_change: int = 0
 ## Every hex instinct.gd claimed in the last skip.
 var last_instinct_claims: Array[int] = []
-## How the instinct acts, one of Instinct.MOODS, and the hex it leans toward or NO_REGION.
-var mood: String = Instinct.SETTLE
-var heading: int = NO_REGION
+## False keeps the species still: Instinct.act() then only evens out its hexes. Only tests
+## set it; nothing in src/ does.
+var instinct_acts := true
 ## Region id → births in the last end_turn(), for each region that had a population.
 var last_births: Dictionary = {}
 ## Region id → {cause: deaths} in the last end_turn(), one entry for each DEATH_ cause,
@@ -546,16 +546,6 @@ func can_move(from_id: int, to_id: int) -> bool:
 	return populations.get(from_id, 0) > 0 and MoveRange.reachable(self, from_id).has(to_id)
 
 
-## The player's steer of the instinct; see instinct.gd.
-func set_mood(value: String) -> void:
-	assert(Instinct.MOODS.has(value), "no mood %s" % value)
-	mood = value
-
-
-func set_heading(region_id: int) -> void:
-	heading = region_id
-
-
 ## The species may enter the region: it is of the biome where life began, or the species
 ## has a trait that opens the region's biome.
 func is_open(region_id: int) -> bool:
@@ -570,9 +560,9 @@ func lives_in(region_id: int) -> bool:
 	return three.lives_in(self, region_map.regions[region_id]["biome"])
 
 
-## On its own the species settles only land it can get to and live in, or the heading.
+## On its own the species settles only land it can get to and live in.
 func may_settle(region_id: int) -> bool:
-	return is_open(region_id) and (region_id == heading or lives_in(region_id))
+	return is_open(region_id) and lives_in(region_id)
 
 
 ## Names of the steps and answers of the three trees that let the species reach the

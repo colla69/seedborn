@@ -32,7 +32,9 @@ func test_nothing_overlaps_after_a_turn_with_a_tapped_region() -> void:
 			await Phone.lay_out()
 			var label := "seed %d at %s" % [seed_value, screen_size]
 			assert_eq(Phone.overlaps(screen), [] as Array[String], label)
-			assert_true(screen.get_node("%Story").is_visible_in_tree(), "%s: the story" % label)
+			# A new event's choice card takes the story's place.
+			var story_place: String = "%ChoiceCard" if screen.get("_choice_waits") else "%Story"
+			assert_true(screen.get_node(story_place).is_visible_in_tree(), "%s: the story" % label)
 			phone.free()
 
 
@@ -65,7 +67,6 @@ func test_every_button_lies_on_the_screen_and_the_bottom_is_at_most_720_wide() -
 		var area := Rect2(Vector2.ZERO, Vector2(screen_size))
 		var buttons: Array[Node] = screen.get_node("%Rail").get_children()
 		buttons.append_array(screen.get_node("%SpeedBar").get_children())
-		buttons.append_array(screen.get_node("%MoodButtons").get_children())
 		buttons.append(screen.get_node("%EvolveButton"))
 		buttons.append(screen.get_node("%Board/FindSpeciesButton"))
 		for node: Node in buttons:

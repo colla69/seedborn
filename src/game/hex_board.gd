@@ -50,8 +50,6 @@ const UNKNOWN_BIOME_INDEX := 10
 ## How far the seed may shift each biome's texture, in pattern units. Small, since the
 ## shader's sin-based hash loses precision on phone GPUs for large positions.
 const TILE_SHIFT_RANGE := 64
-## Outlines the hex the species heads for.
-const HEADING_COLOR := Color("ffe14d")
 ## The selected hex lifts off the map: it grows to LIFT_SCALE around its center and floats
 ## over its neighbours on a soft shadow, LIFT_SHADOW_OFFSET below it, with a short spring.
 const LIFT_SCALE := 1.2
@@ -137,12 +135,6 @@ const SIDE_TURNS: Array[Array] = [[0, 1, 2, 3, 4, 5], MapPlane.MIRRORED_SIDES]
 ## cannot explain it. swatch holds the LegendPanel.Swatch fields that draw the mark on a
 ## plain hex. A mark with per_rival gets one row per rival, in that rival's color.
 const MARKS: Array[Dictionary] = [
-	{
-		"id": "Heading",
-		"title": "Heading",
-		"line": "Your species leans toward this hex as it spreads. Tap a free hex, then Head here.",
-		"swatch": {"outline": HEADING_COLOR},
-	},
 	{
 		"id": "Selected",
 		"title": "Selected",
@@ -279,8 +271,6 @@ var blend: float = 1.0:
 		if detail_alpha() < 1.0:
 			_dots.queue_redraw()
 var selected: int = -1
-## The hex the species heads for, or GameState.NO_REGION.
-var heading: int = GameState.NO_REGION
 ## Hexes an upcoming event will hit.
 var warned: Array[int] = []
 ## Hexes an active event hits.
@@ -389,8 +379,8 @@ var _copies: Dictionary = {}
 ## The zoom the marks were drawn at: they keep their sizes in px, so a zoom step draws them
 ## again.
 var _marks_zoom: float = 0.0
-## The heading outline, over the far map's dots, at detail_alpha(), in px around _anchor.
-## Over it its children, from the back: _warnings, the line around each coming event's area,
+## The layers over the far map's dots, at detail_alpha(), in px around _anchor. Its
+## children, from the back: _warnings, the line around each coming event's area,
 ## in hex radii; _marks, the fight outlines, populations, fight icons and shrink marks, which
 ## the clock redraws on every frame; and _sparks, the sparks.
 var _detail := Node2D.new()
@@ -455,7 +445,6 @@ func _init() -> void:
 	add_child(_weather)
 	_dots.draw.connect(_draw_dots)
 	add_child(_dots)
-	_detail.draw.connect(_draw_detail)
 	_warnings.draw.connect(_draw_warnings_layer)
 	_marks.draw.connect(_draw_marks_layer)
 	_sparks.draw.connect(_draw_sparks)
@@ -753,13 +742,6 @@ func show_selection(selected_id: int) -> void:
 	lift = 0.0
 	_lift_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_lift_tween.tween_property(self, "lift", 1.0, LIFT_SECONDS)
-
-
-func show_heading(region_id: int) -> void:
-	if region_id == heading:
-		return
-	heading = region_id
-	_redraw_detail()
 
 
 ## The hex the lifted layer draws, or -1 when nothing is selected.
@@ -1561,13 +1543,6 @@ func _add_warning_lines(
 		art.draw_circle(outline[drawn + 1], thick / 2.0, WARNING_COLOR)
 
 
-func _draw_detail() -> void:
-	if detail_alpha() <= 0.0:
-		return
-	for hex: Dictionary in _drawn_in([{heading: true}]):
-		_draw_heading(_detail, hex["id"], _px_center(hex))
-
-
 ## The center of the drawn hex in the layers drawn in px around _anchor.
 func _px_center(hex: Dictionary) -> Vector2:
 	var at: Vector2 = hex["at"]
@@ -1724,13 +1699,6 @@ func _add_far(art: HexArt, id: int, center: Vector2, radius: float) -> void:
 		art.draw_circle(center - shift, dot, SPECIES_DOT_COLOR)
 
 
-func _draw_heading(canvas: CanvasItem, id: int, center: Vector2) -> void:
-	if id == heading:
-		canvas.draw_polyline(
-			MapPlane.corners(center, _radius() - OUTLINE_WIDTH), HEADING_COLOR, OUTLINE_WIDTH
-		)
-
-
 ## The fading outline of a hex of the newest fights.
 func _draw_fight_glow(canvas: CanvasItem, id: int, center: Vector2) -> void:
 	if fight_glow > 0.0 and _flashed.has(id):
@@ -1850,7 +1818,6 @@ func _draw_lifted_marks() -> void:
 	var lines := HexArt.new()
 	_add_warning_lines(lines, id, center, radius, turn, WARNING_WIDTH)
 	lines.draw_on(_lifted_marks)
-	_draw_heading(_lifted_marks, id, center)
 	_draw_marks(_lifted_marks, [{"id": id, "center": center}])
 
 
@@ -1876,19 +1843,12 @@ func _redraw() -> void:
 	_redraw_at_zoom()
 
 
-## The layers whose sizes are in px: the heading outline, marks, sparks and the lifted hex.
+## The layers whose sizes are in px: marks, sparks and the lifted hex.
 func _redraw_at_zoom() -> void:
 	_marks_zoom = zoom_radius
-	_redraw_detail()
 	_redraw_marks()
 	_redraw_sparks()
 	_redraw_lifted()
-
-
-## The layers that show the heading outline: the detail and the lifted hex's marks.
-func _redraw_detail() -> void:
-	_detail.queue_redraw()
-	_lifted_marks.queue_redraw()
 
 
 func _redraw_marks() -> void:

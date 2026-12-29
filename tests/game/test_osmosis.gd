@@ -98,6 +98,8 @@ func test_a_skip_lets_a_rival_claim_a_free_region_open_to_it_and_not_the_species
 	var species := neighbours[0]
 	var closed := neighbours[1]
 	game.region_map.regions[closed]["biome"] = CLOSED_BIOME
+	# Still, so only the rival claims.
+	game.instinct_acts = false
 	game.start_skip()
 	game.populations = {species: 1000}
 	game.rivals[0]["populations"] = {middle: FULL}

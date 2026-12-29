@@ -92,7 +92,6 @@ static func floating_pieces(screen: Control) -> Array[Control]:
 		"%StoryStrip",
 		"%InfoScroll",
 		"%ChoiceCard",
-		"%MoodBar",
 		"%EvolveButton",
 		"%SpeedBar",
 		"%ActionMenu",

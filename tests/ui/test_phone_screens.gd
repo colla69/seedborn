@@ -33,6 +33,7 @@ const PartTraits := preload("res://src/evolution/part_traits.gd")
 const Happening := preload("res://src/game/happening.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
+const Niche := preload("res://src/game/niche.gd")
 
 ## Wild and mild seeds enough for every case here. A played game takes seconds, so more
 ## seeds make the suite slow without finding more.
@@ -196,8 +197,11 @@ func _open_menu(screen: Control, game: RefCounted) -> void:
 	var board: Control = screen.get_node("%Board")
 	# A tap on a spark only collects it, and would not select the source.
 	game.sparks.clear()
+	# The menu opens only to fight a competitor, so one holds the neighbor.
+	var target: int = game.region_map.regions[source]["neighbors"][0]
+	game.rivals[_a_competitor(game)]["populations"] = {target: 10}
 	board.region_tapped.emit(source)
-	board.region_tapped.emit(game.region_map.regions[source]["neighbors"][0])
+	board.region_tapped.emit(target)
 	assert_true(screen.get_node("%ActionMenu").visible, "the action menu opens")
 
 
@@ -459,8 +463,8 @@ func test_the_map_screen_with_a_choice_fits_a_phone() -> void:
 		var phone_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
 		var rect := (screen.get_node("%ChoiceCard") as Control).get_global_rect()
 		assert_true(phone_rect.encloses(rect), "%s: the card on screen" % label)
-		# The card takes the place of the story, the info, the moods and the bottom row.
-		for replaced: String in ["%StoryRow", "%MoodBar", "%BottomBar", "%Board/FindSpeciesButton"]:
+		# The card takes the place of the story, the info and the bottom row.
+		for replaced: String in ["%StoryRow", "%BottomBar", "%Board/FindSpeciesButton"]:
 			assert_true(not screen.get_node(replaced).visible, "%s: %s hides" % [label, replaced])
 		assert_true(not (screen.get_node("%ChoiceTitle") as Label).text.is_empty(), label)
 		var found := Phone.problems(phone)
@@ -560,6 +564,7 @@ func test_the_map_screen_after_a_turn_fits_a_phone_on_every_tapped_region() -> v
 ## within one hex's height of it, and off the stat lines at the top. It is opaque, and its
 ## disabled choices are readable.
 func test_the_action_menu_fits_a_phone_on_every_region() -> void:
+	var tested := 0
 	for seed_value: int in SEEDS:
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		var phone := Phone.open(
@@ -572,12 +577,22 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 		var board: Control = screen.get_node("%Board")
 		var menu: Control = screen.get_node("%ActionMenu")
 		var top_bar: Control = screen.get_node("%TopBar")
+		# The menu opens only to fight a competitor, so a competitor alone holds each target.
+		var competitor := _a_competitor(game)
+		if competitor < 0:
+			phone.free()
+			continue
+		tested += 1
+		game.sparks.clear()
+		for rival: Dictionary in game.rivals:
+			rival["populations"] = {}
 		for target: int in game.region_map.regions.size():
-			# A closed hex opens no menu: the species could never head there.
+			# A closed hex opens no menu: the species could never get there.
 			if not game.is_open(target):
 				continue
 			var source: int = game.region_map.regions[target]["neighbors"][0]
 			game.populations = {source: 10}
+			game.rivals[competitor]["populations"] = {target: 10}
 			# A finger taps only a field it sees. The view opens on the start region, and
 			# a field far from it can lie off the board.
 			board.focus(target)
@@ -601,9 +616,18 @@ func test_the_action_menu_fits_a_phone_on_every_region() -> void:
 			)
 			var found := Phone.problems(phone)
 			assert_true(found.is_empty(), "%s: %s" % [label, "; ".join(found.slice(0, 3))])
-			# Tapping the selected region again clears the selection for the next one.
-			board.region_tapped.emit(source)
+			# Tapping the lifted target again clears the selection for the next one.
+			board.region_tapped.emit(target)
 		phone.free()
+	assert_true(tested > 0, "no seed has a competitor")
+
+
+## The first rival that competes with the species, or -1.
+func _a_competitor(game: RefCounted) -> int:
+	for index: int in game.rivals.size():
+		if not Niche.is_neighbour(game, index):
+			return index
+	return -1
 
 
 ## The menu hides what lies behind it, and a choice that cannot be taken stays as easy to
@@ -984,23 +1008,24 @@ func _expect_fit_scrolled_to_both_ends(phone: SubViewport, scroll: ScrollContain
 
 
 ## The clock replaced the skip, and the instinct Spread and Move: none of their buttons is
-## left. The four speed buttons lie on the screen in one row beside Evolve, and the three
-## mood buttons in a row above it, each tall enough to tap.
-func test_the_map_screens_speed_and_mood_buttons_fit_a_phone_and_the_old_ones_are_gone() -> void:
+## left. The species spreads by itself, so the mood row and Head here are gone too. The
+## four speed buttons lie on the screen in one row beside Evolve, each tall enough to tap.
+func test_the_map_screens_speed_buttons_fit_a_phone_and_the_old_ones_are_gone() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
-	# Seed 42 opens on a choice, whose card hides the speeds and the moods.
+	# Seed 42 opens on a choice, whose card hides the speeds.
 	screen.get_node("%StayButton").pressed.emit()
 	await Phone.lay_out()
-	for gone: String in ["EndTurnButton", "SkipVoiceButton", "SpreadChoice", "MoveChoice"]:
+	var gone_buttons: Array[String] = [
+		"EndTurnButton", "SkipVoiceButton", "SpreadChoice", "MoveChoice", "MoodBar", "HeadChoice"
+	]
+	for gone: String in gone_buttons:
 		assert_eq(screen.find_child(gone, true, false), null, "%s is gone" % gone)
 	var visible_area := Rect2(0, 0, 720, 1280)
 	var bar: Control = screen.get_node("%SpeedBar")
-	var moods: Control = screen.get_node("%MoodButtons")
 	assert_eq(bar.get_child_count(), 4, "Pause, 1×, 5× and 10×")
-	assert_eq(moods.get_child_count(), 3, "Expand, Settle and Hold")
-	for node: Node in bar.get_children() + moods.get_children():
+	for node: Node in bar.get_children():
 		var button := node as Button
 		assert_true(button.is_visible_in_tree(), button.name)
 		assert_true(visible_area.encloses(button.get_global_rect()), button.name)

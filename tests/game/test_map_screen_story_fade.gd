@@ -13,7 +13,7 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
 
 func test_without_the_voice_the_strip_fades_after_the_show_seconds() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	var screen := _open_screen(_still_game())
 	var voice := _silent_voice(screen)
 	var strip: Control = screen.get_node("%StoryStrip")
 	MapClock.run_skip(screen)
@@ -29,7 +29,7 @@ func test_without_the_voice_the_strip_fades_after_the_show_seconds() -> void:
 
 
 func test_the_strip_stays_while_the_voice_speaks_the_passage() -> void:
-	var screen := _open_screen(GameState.new_game(42, true))
+	var screen := _open_screen(_still_game())
 	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
 	voice.settings.enabled = true
 	VoiceTestAudio.give_every_line_audio(voice)
@@ -152,6 +152,14 @@ func _finish_fade(screen: Control) -> void:
 	var tween: Tween = screen.get_node("StoryFade").get("_tween")
 	if tween != null and tween.is_valid():
 		tween.custom_step(1.0)
+
+
+## Seed 42, still: its species would spread into a new event's path, whose choice card
+## hides the strip.
+func _still_game() -> RefCounted:
+	var game := GameState.new_game(42, true)
+	game.instinct_acts = false
+	return game
 
 
 func _open_screen(game: RefCounted) -> Control:

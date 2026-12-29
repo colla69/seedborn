@@ -150,6 +150,8 @@ func test_the_book_of_a_species_a_rival_ended_tells_the_fight_and_the_cause() ->
 func _lost_to_rival() -> RefCounted:
 	var game := FightGame.make(["fits", "never"], ["fits"])
 	game.rivals[0]["populations"][FightGame.RIVAL_REGION] = 6000
+	# Still, so the species keeps its one region: its instinct would spread out of the box.
+	game.instinct_acts = false
 	game.end_turn()
 	# The species meets the rival and fights, and loses: the book has a fight to tell.
 	assert_true(game.contact.fight(game), "the species fights the rival it met")

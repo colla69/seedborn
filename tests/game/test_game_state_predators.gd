@@ -85,6 +85,7 @@ func test_predators_and_prey_rise_and_fall_in_cycles() -> void:
 func test_predators_starve_down_to_a_few_without_prey() -> void:
 	var game := _game_with_predators(10)
 	game.populations = {5: 1000}
+	game.instinct_acts = false
 	for _turn: int in 10:
 		game.end_turn()
 	assert_eq(game.predators[0]["count"], GameState.PREDATOR_MIN)

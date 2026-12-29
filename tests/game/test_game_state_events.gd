@@ -50,6 +50,7 @@ func test_survivors_of_an_event_get_points_and_the_dead_do_not() -> void:
 	# The quake cuts births below the deaths of age: region 0 shrinks but survives with
 	# 10,000, 2 dies with 100. Region 1 is empty.
 	game.populations = {0: 10000, 2: 100}
+	game.instinct_acts = false
 	game.end_turn()
 	assert_eq(game.populations.keys(), [0])
 	assert_eq(game.last_survival_points, GameState.EVENT_SURVIVAL_POINTS)

@@ -171,33 +171,30 @@ func test_a_won_fight_is_not_remembered() -> void:
 
 
 func test_the_instinct_claims_nothing_near_a_rival_that_beat_them() -> void:
-	for mood: String in [Instinct.SETTLE, Instinct.EXPAND]:
-		var game := _game()
-		var middle := _busy_region(game)
-		var rival := _at_steps(game, middle, 2)
-		game.rivals[0]["populations"] = {rival: 1000}
-		var near: Array[int] = _neighbours(game, middle).filter(
-			func(id: int) -> bool: return _steps(game, id, rival) == 1
-		)
-		for id: int in near:
-			SetTreesGame.make_rich(game, id)
-		game.populations = {middle: FULL}
-		game.set_mood(mood)
-		var before: Dictionary = game.populations.duplicate()
-		Instinct.act(game)
-		var claimed: Array = game.last_instinct_claims.duplicate()
-		var label := "%s: without the memory, the rich land" % mood
-		assert_true(not claimed.is_empty() and near.has(claimed[0]), label)
-		game.populations = before
-		game.last_instinct_claims.clear()
-		game.memory.note_loss(0)
-		# The heading draws the instinct toward the rival, and does not open its land.
-		game.set_heading(near[0])
-		Instinct.act(game)
-		assert_true(not game.last_instinct_claims.is_empty(), "%s claims other land" % mood)
-		for id: int in game.populations:
-			if id != middle:
-				assert_true(_steps(game, id, rival) > InstinctMemory.AVOID_REACH, "%d" % id)
+	var game := _game()
+	var middle := _busy_region(game)
+	var rival := _at_steps(game, middle, 2)
+	game.rivals[0]["populations"] = {rival: 1000}
+	var near: Array[int] = _neighbours(game, middle).filter(
+		func(id: int) -> bool: return _steps(game, id, rival) == 1
+	)
+	for id: int in near:
+		SetTreesGame.make_rich(game, id)
+	game.populations = {middle: FULL}
+	var before: Dictionary = game.populations.duplicate()
+	Instinct.act(game)
+	var claimed: Array = game.last_instinct_claims.duplicate()
+	assert_true(
+		not claimed.is_empty() and near.has(claimed[0]), "without the memory, the rich land"
+	)
+	game.populations = before
+	game.last_instinct_claims.clear()
+	game.memory.note_loss(0)
+	Instinct.act(game)
+	assert_true(not game.last_instinct_claims.is_empty(), "claims other land")
+	for id: int in game.populations:
+		if id != middle:
+			assert_true(_steps(game, id, rival) > InstinctMemory.AVOID_REACH, "%d" % id)
 
 
 func test_kept_away_reaches_two_steps_from_remembered_rivals_only() -> void:
@@ -222,7 +219,7 @@ func _announcing_game() -> RefCounted:
 	event["end_turn"] = event["start_turn"] + length
 	game.events = [event]
 	game.pending_choice = GameState.NO_CHOICE
-	game.set_mood(Instinct.HOLD)
+	game.instinct_acts = false
 	return game
 
 

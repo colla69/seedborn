@@ -30,14 +30,16 @@ func test_same_seed_stays_equal_over_twenty_turns() -> void:
 func test_new_game_gets_two_base_points_in_its_first_turn() -> void:
 	var game := GameState.new_game(42, true)
 	game.end_turn()
-	assert_eq(game.populations.size(), 1)
-	assert_eq(game.last_regions_held, 1)
+	# The species spreads by itself, but fewer than five hexes still earn only the base 2.
+	assert_true(game.populations.size() < 5, "%d hexes" % game.populations.size())
+	assert_eq(game.last_regions_held, game.populations.size())
 	assert_eq(game.last_base_points, 2)
 
 
 func test_five_regions_held_give_three_base_points() -> void:
 	var game := _game_with_traits([FitTraits.full()])
 	game.populations = {0: 1000, 1: 1000, 2: 1000, 3: 1000, 4: 1000}
+	game.instinct_acts = false
 	game.end_turn()
 	assert_eq(game.last_regions_held, 5)
 	assert_eq(game.last_base_points, 3)
@@ -69,6 +71,7 @@ func test_low_fit_that_survives_gives_pressure_points() -> void:
 	var game := _game_with_traits([FitTraits.at(25)])
 	assert_eq(game.fit(0), 25)
 	game.populations[0] = 2000
+	game.instinct_acts = false
 	game.end_turn()
 	# Base 2 for one region. Pressure size * 25 / 100 / 3, per 100 individuals.
 	var size: int = game.populations[0]

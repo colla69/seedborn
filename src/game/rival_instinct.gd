@@ -1,9 +1,9 @@
 ## A rival's instinct, by the species' rules in instinct.gd, shaped by the rival's own
 ## trees and memory: its Senses steps reach farther, its Body steps claim more hexes per
-## skip, and it ranks land by game.rival_fit(). A rival has no player, so its mood is always
-## EXPAND and it has no heading. It keeps away from the owners it lost a fight to, and it
-## flees an announced event of a kind it lived through. See research/concept.md, "Instinct:
-## the species moves by itself". Fully determined by the state, so it draws nothing.
+## skip, and it ranks land by game.rival_fit(). It keeps away from the owners it lost a
+## fight to, and it flees an announced event of a kind it lived through. See
+## research/concept.md, "Instinct: the species moves by itself". Fully determined by the
+## state, so it draws nothing.
 ##
 ##   RivalInstinct.play(game, 0)  # in GameState.start_skip(): rival 0 lives, then claims
 ##   RivalInstinct.note_skip_end(game)  # beside game.memory.note_skip_end()

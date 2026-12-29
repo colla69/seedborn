@@ -66,16 +66,14 @@ func test_a_trait_to_unlock_now_gives_the_evolve_hint() -> void:
 	assert_eq(TurnHint.text(game), "You can evolve: 12 EP. Open Evolve.")
 
 
-func test_a_neighbor_that_fits_better_comes_last() -> void:
+## The species goes to a better neighbour by itself, so no hint asks the player to.
+func test_a_neighbor_that_fits_better_gives_no_hint() -> void:
 	var game := _game_on_region_0(FitTraits.at(50))
 	var better: int = game.region_map.regions[0]["neighbors"][0]
 	game.region_map.regions[better]["biome"] = "rich_test_land"
 	game.land_weights["rich_test_land"] = {FitTraits.CARRIER: 2}
 	assert_eq(game.fit(0), 50, "region 0 holds, it does not shrink")
-	assert_eq(
-		TurnHint.text(game),
-		"%s next to you would fit 100%%. Tap it, then press Head here." % _name(game, better)
-	)
+	assert_eq(TurnHint.text(game), "")
 
 
 func test_no_hint_when_nothing_needs_doing() -> void:

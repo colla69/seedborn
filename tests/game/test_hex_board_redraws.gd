@@ -100,12 +100,6 @@ func test_a_setter_draws_only_when_its_value_changed() -> void:
 		await _frame()
 		assert_true(draws.values().max() > 0, "%s with a changed array draws" % setter)
 		_stop_counting()
-	board.show_heading(id)
-	await _frame()
-	var heading_draws := _count_draws(board)
-	board.show_heading(id)
-	await _frame()
-	assert_eq(heading_draws.values().max(), 0, "show_heading again draws nothing")
 	board.free()
 
 

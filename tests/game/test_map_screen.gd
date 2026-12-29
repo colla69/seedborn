@@ -10,7 +10,7 @@ const DebugScene := preload("res://src/main.tscn")
 const MapClock := preload("res://tests/game/map_clock.gd")
 const FitTraits := preload("res://tests/game/fit_traits.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
-const Instinct := preload("res://src/game/instinct.gd")
+const RegionInfo := preload("res://src/game/region_info.gd")
 const Niche := preload("res://src/game/niche.gd")
 
 var _year_after_one_skip := "Year %s" % GameState.grouped(GameState.SKIP_YEARS)
@@ -37,6 +37,8 @@ func test_end_turn_raises_the_turn_by_one() -> void:
 
 func test_end_turn_shows_the_narrators_text_of_the_turn() -> void:
 	var game := GameState.new_game(42, true)
+	# Still, so no new event's choice card hides the story: the species would spread into one.
+	game.instinct_acts = false
 	var screen := _open_screen(game)
 	var story: Label = screen.get_node("%Story")
 	var strip: Control = screen.get_node("%StoryStrip")
@@ -58,6 +60,7 @@ func test_debug_screen_shows_base_and_pressure_points_of_the_last_turn() -> void
 	game.unlocked = ["fits"] as Array[String]
 	FightGame.changed(game)
 	game.populations = {0: 10000}
+	game.instinct_acts = false
 	var screen := _open_screen(game)
 	assert_eq(_last_points_on_debug(game), "Last 1,000 years: none yet")
 	MapClock.run_skip(screen)
@@ -101,67 +104,33 @@ func _last_points_on_debug(game: RefCounted) -> String:
 	return text
 
 
-## A tap on a free hex opens a menu with one button, Head here, which makes it the heading
-## and marks it. A second tap on it offers Stop heading, which clears it.
-func test_head_here_on_a_free_hex_sets_the_heading_and_stop_heading_clears_it() -> void:
+## A tap on a free hex opens no menu: the species goes there by itself. It lifts the hex
+## and tells about it in the Info box.
+func test_a_tap_on_a_free_hex_opens_no_menu_and_shows_its_info() -> void:
 	var game := GameState.new_game(42, true)
 	game.populations = {7: 1000}
 	var target := _free_hex(game)
 	var screen := _open_screen(game)
 	var board: Control = screen.get_node("%Board")
-	var menu: Control = screen.get_node("%ActionMenu")
-	var head: Button = screen.get_node("%HeadChoice")
 	board.region_tapped.emit(target)
-	assert_true(menu.visible, "a menu on the free hex")
-	var shown: Array[String] = []
-	for choice: Button in screen.get_node("%ActionMenu/Choices").get_children():
-		if choice.visible:
-			shown.append(choice.text)
-	assert_eq(shown, ["Head here"] as Array[String], "only Head here, no Spread or Move")
-	head.pressed.emit()
-	assert_eq(game.heading, target)
-	assert_eq(board.heading, target, "the board marks the heading")
-	assert_true(not menu.visible, "the menu closes")
-	assert_eq(board.selected, target, "and the hex stays lifted")
-	board.region_tapped.emit(target)
-	assert_eq(board.selected, -1, "a second tap puts it down")
-	board.region_tapped.emit(target)
-	assert_eq(head.text, "Stop heading")
-	head.pressed.emit()
-	assert_eq(game.heading, GameState.NO_REGION)
-	assert_eq(board.heading, GameState.NO_REGION, "the mark is gone")
-	assert_eq(game.populations, {7: 1000}, "steering moves nobody")
+	assert_true(not screen.get_node("%ActionMenu").visible, "no menu on the free hex")
+	assert_eq(board.selected, target, "the hex lifts")
+	var info: String = screen.get_node("%Info").text
+	assert_eq(info, RegionInfo.text(game, screen._biomes, target))
+	assert_true(not info.is_empty(), "the Info box tells about it")
+	assert_eq(game.populations, {7: 1000}, "a tap moves nobody")
 	screen.free()
 
 
-func test_each_mood_button_sets_the_mood_and_one_is_pressed_at_a_time() -> void:
-	var game := GameState.new_game(42, true)
-	var screen := _open_screen(game)
-	var moods: Control = screen.get_node("%MoodButtons")
-	var names := {
-		Instinct.EXPAND: "ExpandButton",
-		Instinct.SETTLE: "SettleButton",
-		Instinct.HOLD: "HoldButton"
-	}
-	assert_true((moods.get_node(names[game.mood]) as Button).button_pressed, "the game's mood")
-	for mood: String in Instinct.MOODS:
-		var button: Button = moods.get_node(names[mood])
-		button.button_pressed = true
-		assert_eq(game.mood, mood)
-		for other: Button in moods.get_children():
-			assert_eq(other.button_pressed, other == button, other.name)
-	screen.free()
-
-
-## A closed hex offers no Head here: the species could never get there.
-func test_a_closed_hex_offers_no_head_here() -> void:
+## A closed hex opens no menu either.
+func test_a_closed_hex_opens_no_menu() -> void:
 	var game := GameState.new_game(42, true)
 	game.populations = {7: 1000}
 	var closed := _first_hex(game, func(id: int) -> bool: return not game.is_open(id))
 	assert_true(closed >= 0, "seed 42 has a closed hex")
 	var screen := _open_screen(game)
 	screen.get_node("%Board").region_tapped.emit(closed)
-	assert_true(not screen.get_node("%ActionMenu").visible, "no menu, so no Head here")
+	assert_true(not screen.get_node("%ActionMenu").visible, "no menu")
 	screen.free()
 
 
@@ -185,19 +154,17 @@ func _first_hex(game: RefCounted, wanted: Callable) -> int:
 	return -1
 
 
+## The menu opens only on a competitor's hex, so a competitor holds every neighbor.
 func test_a_tap_outside_closes_the_menu_and_a_tap_on_a_neighbor_moves_it() -> void:
-	var game := GameState.new_game(42, true)
+	var game := FightGame.make(["fits"], ["fits", "never"])
 	var neighbors: Array[int] = RegionMap.neighbors_of(7)
 	game.populations = {7: 1000}
-	game.evolution_points = 3
-	# The menu opens only on open hexes: give the neighbors the home biome.
-	var home_biome: String = game.region_map.regions[game.start_region]["biome"]
+	var held := {}
 	for id: int in neighbors:
-		game.region_map.regions[id]["biome"] = home_biome
+		held[id] = 1000
+	game.rivals[0]["populations"] = held
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	var screen := Phone.screen_of(phone)
-	# Seed 42 opens on a choice, whose popup takes every tap until it is answered.
-	screen.get_node("%StayButton").pressed.emit()
 	await Phone.lay_out()
 	var board: Control = screen.get_node("%Board")
 	var menu: Control = screen.get_node("%ActionMenu")

@@ -167,6 +167,8 @@ func test_a_want_opens_on_a_closed_neighbour_and_closes_when_they_cross() -> voi
 	_open_land(game, wanted)
 	assert_true(game.is_open(wanted), "no step opened the wanted land")
 	game.populations[wanted] = 5
+	# Still, so only the test's step crosses into the wanted land.
+	game.instinct_acts = false
 	var facts: Array[String] = []
 	for turn: int in 3:
 		game.end_turn()
