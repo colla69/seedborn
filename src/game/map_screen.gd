@@ -1,10 +1,8 @@
 # gdlint: disable=max-file-lines
 ## The main screen of chapter 1: the region map, where the species' instinct spreads it
-## from hex to hex while time runs on the game clock. The player steers it with a mood,
-## Expand, Settle or Hold, and a heading: tap a free hex for a menu with Head here. The
-## speed buttons pause time or run it at 1×, 5× or 10×. Tap a populated hex to select it,
-## then a rival's hex next to it for a menu with Fight. Tapping any hex tells why it is
-## good or bad for the species.
+## from hex to hex while time runs on the game clock. The speed buttons pause time or run
+## it at 1×, 5× or 10×. Tap a populated hex to select it, then a rival's hex next to it for
+## a menu with Fight. Tapping any hex tells why it is good or bad for the species.
 extends Control
 
 const GameState := preload("res://src/game/game_state.gd")
@@ -71,19 +69,10 @@ const WARNING_STYLE := preload("res://src/ui/warning_button.tres")
 const WARNING_STATES: Array[StringName] = [&"normal", &"hover", &"pressed"]
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 const MapGlass := preload("res://src/game/map_glass.gd")
-const Instinct := preload("res://src/game/instinct.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const GameReport := preload("res://src/game/game_report.gd")
 const FrameLog := preload("res://src/ui/frame_log.gd")
-## Each mood button's node name and text, in the order they stand.
-const MOOD_BUTTONS := {
-	Instinct.EXPAND: {"name": "ExpandButton", "text": "Expand"},
-	Instinct.SETTLE: {"name": "SettleButton", "text": "Settle"},
-	Instinct.HOLD: {"name": "HoldButton", "text": "Hold"},
-}
-const HEAD_TEXT := "Head here"
-const STOP_HEADING_TEXT := "Stop heading"
 
 ## The file that remembers whether the player has seen the intro. Set it before the
 ## screen enters the tree.
@@ -142,7 +131,6 @@ var _frame_log: Node
 @onready var _info: RichTextLabel = %Info
 @onready var _menu: PanelContainer = %ActionMenu
 @onready var _burger_menu: PanelContainer = %BurgerMenu
-@onready var _head_choice: Button = %HeadChoice
 @onready var _fight_choice: Button = %FightChoice
 @onready var _end_panel: EndPanel = %EndPanel
 
@@ -185,9 +173,7 @@ func _ready() -> void:
 	%InfoColumn.minimum_size_changed.connect(_fit_info_box)
 	_float_on_board()
 	_add_speed_buttons()
-	_add_mood_buttons()
 	%DebugButton.pressed.connect(_on_debug_pressed)
-	_head_choice.pressed.connect(_on_head_pressed)
 	_fight_choice.pressed.connect(_on_fight_pressed)
 	for panel: Control in [
 		%AttackConfirm.get_node("Center/Panel"), %ChoiceCard, %EndPanel.get_node("Center/Panel")
@@ -313,7 +299,7 @@ func _make_room_for_cover() -> void:
 ## The board fills the screen, the rest floats on it as glass, and the board's clear_area,
 ## the part no panel covers, follows the panels.
 func _float_on_board() -> void:
-	var bars: Array[Control] = [%MoodBar, %SpeedBar.get_parent()]
+	var bars: Array[Control] = [%SpeedBar.get_parent()]
 	MapGlass.dress(_top_bar, %Rail, %ValuesPanel, bars)
 	var fit_bottom := MapGlass.fit_bottom.bind(%Bottom, %Column)
 	%Column.resized.connect(fit_bottom)
@@ -339,23 +325,6 @@ func _add_speed_buttons() -> void:
 		button.button_pressed = speed == _clock.speed
 		button.pressed.connect(_on_speed_pressed.bind(speed))
 		_speed_buttons[speed] = button
-
-
-## The game's mood is marked; the others are not.
-func _add_mood_buttons() -> void:
-	var group := ButtonGroup.new()
-	for mood: String in MOOD_BUTTONS:
-		var button := MapGlass.segment(
-			%MoodButtons, MOOD_BUTTONS[mood], group, Vector2(0, TAP_SIZE)
-		)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.button_pressed = mood == _game.mood
-		button.toggled.connect(_on_mood_toggled.bind(mood))
-
-
-func _on_mood_toggled(on: bool, mood: String) -> void:
-	if on:
-		_game.set_mood(mood)
 
 
 ## Faster than 1×, the voice fades out; it speaks again from the next story at 1×.
@@ -509,9 +478,6 @@ func _on_region_tapped(region_id: int) -> void:
 	else:
 		_lifted = region_id
 		_selected = region_id if _game.populations.has(region_id) else -1
-		if _selected < 0 and (_is_free(region_id) or region_id == _game.heading):
-			# The heading can always be stopped, even once a rival holds its hex.
-			_target = region_id
 	_show_selection()
 	_info.text = RegionInfo.text(_game, _biomes, region_id)
 	if _marked_fights.has(region_id):
@@ -581,13 +547,6 @@ func _show_region(region_id: int) -> void:
 	_board.focus(region_id)
 	_show_selection()
 	_info.text = RegionInfo.text(_game, _biomes, region_id)
-
-
-## The tapped free hex becomes the heading, or the heading stops when it was one already.
-func _on_head_pressed() -> void:
-	_game.set_heading(GameState.NO_REGION if _target == _game.heading else _target)
-	_target = -1
-	_show_selection()
 
 
 ## A fight is the game's spread into the rival's hex.
@@ -903,9 +862,9 @@ func _show_choice() -> void:
 		_on_tree_closed()
 		return
 	%ChoiceCard.visible = _choice_waits and _tree_screen == null
-	# The card takes the place of the story, the info, the moods and the bottom row.
+	# The card takes the place of the story, the info and the bottom row.
 	%StoryStrip.visible = not _choice_waits and not _story_fade.faded and not %Story.text.is_empty()
-	for part: Control in [%StoryRow, %MoodBar, %BottomBar]:
+	for part: Control in [%StoryRow, %BottomBar]:
 		part.visible = not _choice_waits
 	_board.find_hidden = _choice_waits
 	_fit_info_box()
@@ -955,20 +914,15 @@ func _event_name(event: Dictionary) -> String:
 
 func _show_selection() -> void:
 	_board.show_selection(_lifted)
-	_board.show_heading(_game.heading)
 	_show_way_out()
+	# Time runs while the menu is open: a rival that left the hex leaves nothing to fight.
+	if _target >= 0 and not (_selected >= 0 and _is_fight_target(_target)):
+		_target = -1
 	if _target < 0:
 		_menu.hide()
 		return
-	var fight: bool = _selected >= 0 and _is_fight_target(_target)
-	_head_choice.visible = not Niche.competitor_at(_game, _target) or _target == _game.heading
-	_head_choice.text = STOP_HEADING_TEXT if _target == _game.heading else HEAD_TEXT
-	if _game.is_open(_target) and not _game.lives_in(_target):
-		_head_choice.text += "\n" + BoardMarks.HARSH_TEXT
-	_fight_choice.visible = fight
-	if fight:
-		_fight_choice.disabled = not _game.can_spread(_selected, _target)
-		_fight_choice.text = "Fight\n%s" % _fight_detail()
+	_fight_choice.disabled = not _game.can_spread(_selected, _target)
+	_fight_choice.text = "Fight\n%s" % _fight_detail()
 	_show_warning_on_fight()
 	_menu.show()
 	_place_menu()
@@ -1054,12 +1008,3 @@ func _closed_detail() -> String:
 func _is_fight_target(region_id: int) -> bool:
 	var neighbors: Array = _game.region_map.regions[_selected]["neighbors"]
 	return neighbors.has(region_id) and Niche.competitor_at(_game, region_id)
-
-
-## A hex the species could head for: none of it lives there and no rival competes for it.
-func _is_free(region_id: int) -> bool:
-	return (
-		_game.is_open(region_id)
-		and not _game.populations.has(region_id)
-		and not Niche.competitor_at(_game, region_id)
-	)

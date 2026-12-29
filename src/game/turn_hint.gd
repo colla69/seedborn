@@ -39,7 +39,6 @@ static func all(game: RefCounted) -> Array[String]:
 		_event_hint,
 		_shrink_hint,
 		_evolve_hint,
-		_neighbor_hint
 	]
 	for check: Callable in checks:
 		var hint: String = check.call(game, names)
@@ -92,7 +91,6 @@ static func any(game: RefCounted, evolvable: bool) -> bool:
 		or not fading_answer(game).is_empty()
 		or not held_event(game).is_empty()
 		or _shrinking(game) >= 0
-		or not better_neighbor(game).is_empty()
 	)
 
 
@@ -161,23 +159,7 @@ static func held_event(game: RefCounted) -> Dictionary:
 	return {}
 
 
-## The free neighbour of a held region that fits better than that region, best first, as
-## {"region_id", "from"}, or {}.
-static func better_neighbor(game: RefCounted) -> Dictionary:
-	var best := {}
-	var best_fit := -1
-	var fits := LandFits.new(game)
-	for region_id: int in game.populations:
-		var here := fits.at(region_id)
-		for neighbor: int in game.region_map.regions[region_id]["neighbors"]:
-			var there := fits.at(neighbor)
-			if not game.populations.has(neighbor) and there > here and there > best_fit:
-				best = {"region_id": neighbor, "from": region_id}
-				best_fit = there
-	return best
-
-
-## The texts of the event, evolve and neighbour checks of all(), "" where none applies.
+## The texts of the event and evolve checks of all(), "" where none applies.
 static func event_hint(game: RefCounted, names: Dictionary) -> String:
 	return _event_hint(game, names)
 
@@ -279,17 +261,6 @@ static func helping_now(game: RefCounted, open: Array[Dictionary]) -> Dictionary
 			if affordable.has(help["ids"][index]):
 				return {"name": help["names"][index], "biome": biome}
 	return {}
-
-
-static func _neighbor_hint(game: RefCounted, names: Dictionary) -> String:
-	var found := better_neighbor(game)
-	if found.is_empty():
-		return ""
-	var best: int = found["region_id"]
-	return (
-		"%s next to you would fit %d%%. Tap it, then press Head here."
-		% [_region_name(game, best, names), game.fit(best)]
-	)
 
 
 static func _region_name(game: RefCounted, region_id: int, names: Dictionary) -> String:

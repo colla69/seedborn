@@ -118,7 +118,7 @@ func test_an_ice_sheet_group_shrinks_takes_winter_down_and_grows_again() -> void
 	game.region_map.regions[ice]["biome"] = ICE
 	_give(game, ["walk"] as Array[String])
 	_grow_a_step(game, "body")
-	game.set_mood(Instinct.HOLD)
+	game.instinct_acts = false
 	game.populations[ice] = 1000
 	game.end_turn()
 	var deaths: Dictionary = game.last_deaths.get(ice, {})
@@ -161,22 +161,11 @@ func test_the_instinct_never_settles_harsh_land_but_a_move_goes_there() -> void:
 	_give(game, ["walk"] as Array[String])
 	game.populations = {home: game.cap(home)}
 	game.turn = Osmosis.CLAIM_SKIPS * 2
-	for mood: String in [Instinct.SETTLE, Instinct.EXPAND]:
-		game.set_mood(mood)
-		Instinct.act(game)
-		assert_true(not game.populations.has(ice), "%s keeps out of the ice" % mood)
+	Instinct.act(game)
+	assert_true(not game.populations.has(ice), "the instinct keeps out of the ice")
+	assert_true(not game.may_settle(ice))
 	assert_true(game.move(home, ice), "the player's move goes there")
 	assert_true(game.populations.has(ice))
-
-
-func test_the_heading_may_be_settled_even_if_harsh() -> void:
-	var game := _line_game()
-	var ice := _line(game, 1)
-	game.region_map.regions[ice]["biome"] = ICE
-	_give(game, ["walk"] as Array[String])
-	assert_true(not game.may_settle(ice))
-	game.set_heading(ice)
-	assert_true(game.may_settle(ice))
 
 
 func test_fleeing_prefers_land_they_can_live_in() -> void:
@@ -207,7 +196,7 @@ func test_losing_a_way_in_closes_the_land_but_keeps_the_group() -> void:
 	game.populations[plains] = 1000
 	_give(game, [] as Array[String])
 	assert_true(not game.is_open(plains), "nobody new gets there")
-	game.set_mood(Instinct.HOLD)
+	game.instinct_acts = false
 	game.end_turn()
 	assert_true(game.populations.has(plains), "the group stays")
 

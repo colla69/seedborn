@@ -68,14 +68,14 @@ const PAGES: Array[Dictionary] = [
 		],
 	},
 	{
-		"title": "Steering",
+		"title": "They spread by themselves",
 		"text":
 		(
-			"Pick a mood under the map. Expand claims land fast. Settle spreads slowly. "
-			+ "Hold stays put, even on bad land.\n\n"
-			+ "Tap a free hex, then press Head here: your species leans that way."
+			"Your species spreads by itself, to the best land it can reach and live in, "
+			+ "and leaves land that kills it.\n\n"
+			+ "You steer it by what it evolves: a new trait can open new land."
 		),
-		"hexes": [{"caption": "Heading", "mark": "Heading"}],
+		"hexes": [{"caption": "Closed", "mark": "Closed"}],
 	},
 	{
 		"title": "Evolving",

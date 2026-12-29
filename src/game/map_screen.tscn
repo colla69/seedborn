@@ -296,15 +296,6 @@ size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
 text = "Stay"
 
-[node name="MoodBar" type="PanelContainer" parent="Margin/Column/Bottom"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="MoodButtons" type="HBoxContainer" parent="Margin/Column/Bottom/MoodBar"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 0
-
 [node name="BottomBar" type="HBoxContainer" parent="Margin/Column/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -354,15 +345,8 @@ script = ExtResource("4_menu")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HeadChoice" type="Button" parent="ActionMenu/Choices"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-text = "Head here"
-
 [node name="FightChoice" type="Button" parent="ActionMenu/Choices"]
 unique_name_in_owner = true
-visible = false
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 theme_override_colors/font_disabled_color = Color(0.78, 0.78, 0.78, 1)

@@ -104,10 +104,8 @@ func test_the_evolving_page_tells_the_three_trees_in_four_sentences() -> void:
 
 
 ## The tutorial names the buttons the map screen shows, so a renamed button shows here.
-func test_the_intro_names_every_mood_and_speed_button_of_the_map() -> void:
+func test_the_intro_names_every_speed_button_of_the_map() -> void:
 	var text := _all_text()
-	for mood: Dictionary in MapScreen.MOOD_BUTTONS.values():
-		assert_true(text.contains(mood["text"]), "names the mood %s" % mood["text"])
 	for speed: Dictionary in MapScreen.SPEED_BUTTONS.values():
 		if speed["text"] != "Pause":
 			assert_true(text.contains(speed["text"]), "names the speed %s" % speed["text"])

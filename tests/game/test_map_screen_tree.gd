@@ -140,6 +140,8 @@ func test_the_map_is_not_drawn_under_the_globe_page() -> void:
 ## populations of that moment, with the view and zoom it had.
 func test_the_map_shows_the_present_with_its_view_after_the_tree() -> void:
 	var game := GameState.new_game(42, true)
+	# Still, so no new event's choice closes the tree: the species would spread into one.
+	game.instinct_acts = false
 	var map := _open_answered(game)
 	var board: Control = map.get_node("%Board")
 	board.zoom_to(board.zoom_radius * 0.8, board.size / 2.0)

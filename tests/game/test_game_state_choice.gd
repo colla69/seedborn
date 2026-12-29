@@ -276,6 +276,8 @@ func test_the_fled_lines_wait_for_the_species_to_be_out_of_the_path() -> void:
 	assert_true(game.flee(), "the choice seed can flee its first event")
 	var hit: Array = game.events[index]["regions"]
 	game.populations = {hit[0]: 20}
+	# Still, so the species stays in the path: its instinct would lead it out by itself.
+	game.instinct_acts = false
 	for turn: int in TURNS:
 		game.end_turn()
 		for beat: Dictionary in game.last_story:

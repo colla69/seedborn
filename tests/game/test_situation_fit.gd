@@ -79,6 +79,7 @@ func test_travel_deaths_count_as_travel_and_add_up_with_the_other_causes() -> vo
 	var line: String = game.history.back()["text"]
 	assert_true(line.ends_with("%d died on the way" % died), line)
 	var before: int = game.total_population()
+	game.instinct_acts = false
 	game.end_turn()
 	var counted := 0
 	for causes: Dictionary in game.last_deaths.values():

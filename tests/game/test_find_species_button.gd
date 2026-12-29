@@ -195,9 +195,9 @@ func test_the_button_hides_while_a_choice_waits() -> void:
 	await Phone.lay_out()
 	assert_true(button.visible, "back once it is answered")
 	var spot: Rect2 = screen.get_node("%FindSpot").get_global_rect()
-	assert_eq(button.get_global_rect(), spot, "in the corner above the moods")
-	var moods: Rect2 = screen.get_node("%MoodBar").get_global_rect()
-	assert_true(button.get_global_rect().end.y <= moods.position.y, "directly above the moods")
+	assert_eq(button.get_global_rect(), spot, "in the corner above the speed row")
+	var speeds: Rect2 = screen.get_node("%BottomBar").get_global_rect()
+	assert_true(button.get_global_rect().end.y <= speeds.position.y, "directly above the speed row")
 	phone.free()
 
 

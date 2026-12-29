@@ -132,6 +132,7 @@ func test_same_seed_gives_the_same_births_and_deaths() -> void:
 func test_a_skip_runs_its_inner_steps_and_ends_on_the_last() -> void:
 	# A low fit, so the short-lived species does not reach its food in the first step.
 	var game := _game_with_traits([FitTraits.at(40)])
+	game.instinct_acts = false
 	game.end_turn()
 	assert_eq(game.last_steps.size(), GameState.SKIP_STEPS)
 	assert_eq(game.last_steps[-1], game.populations, "the skip ends on its last step")

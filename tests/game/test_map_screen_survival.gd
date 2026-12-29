@@ -247,6 +247,8 @@ func test_a_species_that_evolves_the_spark_of_mind_opens_the_book_at_the_end_of_
 ## Seed 42 has a hint after its first turn: Hints lists it, the news above the map does not.
 func test_seed_42_lists_its_hint_in_hints_not_in_the_news() -> void:
 	var game := GameState.new_game(42, true)
+	# Still, so no new event's choice stops the clock: the species would spread into one.
+	game.instinct_acts = false
 	var screen := _open_screen(game)
 	_end_turn(screen)
 	var hint := TurnHint.text(game)

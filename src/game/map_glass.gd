@@ -1,5 +1,5 @@
 ## The looks of the panels that float on the map screen's board as glass (#513): the round
-## rail buttons, the values panel as tall as they are, and the segmented mood and speed bars.
+## rail buttons, the values panel as tall as they are, and the segmented speed bar.
 ## Beside map_screen.gd, which has reached the file length lint allows.
 extends RefCounted
 
