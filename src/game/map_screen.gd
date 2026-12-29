@@ -915,6 +915,9 @@ func _event_name(event: Dictionary) -> String:
 func _show_selection() -> void:
 	_board.show_selection(_lifted)
 	_show_way_out()
+	# Time runs while the menu is open: a rival that left the hex leaves nothing to fight.
+	if _target >= 0 and not (_selected >= 0 and _is_fight_target(_target)):
+		_target = -1
 	if _target < 0:
 		_menu.hide()
 		return

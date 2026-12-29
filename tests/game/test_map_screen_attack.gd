@@ -23,6 +23,19 @@ func test_a_rivals_region_shows_only_fight() -> void:
 	screen.free()
 
 
+## Time runs while the menu is open, and each step shows the selection again: once the
+## rival has left the hex, there is nothing to fight, so the menu closes.
+func test_the_menu_closes_when_the_rival_leaves_the_hex() -> void:
+	var game := FightGame.make(["fits"], ["fits", "never"])
+	var screen := _open_on(game, RIVAL_REGION)
+	assert_true(screen.get_node("%ActionMenu").visible, "the menu shows")
+	game.rivals[0]["populations"] = {}
+	screen._show_selection()
+	assert_true(not screen.get_node("%ActionMenu").visible, "the menu closes")
+	assert_eq(screen.get("_target"), -1, "and Fight has no target")
+	screen.free()
+
+
 func test_an_empty_open_region_opens_no_menu() -> void:
 	var game := FightGame.make(["fits"], ["fits", "never"])
 	var screen := _open_on(game, _empty_neighbor(game))
