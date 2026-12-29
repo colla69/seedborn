@@ -25,14 +25,29 @@ func mark(button: Button, glows: bool) -> void:
 		return
 	if glows:
 		button.set_meta(META, true)
+		var own := button.get_theme_stylebox(&"normal")
+		var box := _with_margins_of(_box, own)
+		var open_box := _with_margins_of(_open_box, own)
 		for state: StringName in [&"normal", &"hover"]:
-			button.add_theme_stylebox_override(state, _box)
+			button.add_theme_stylebox_override(state, box)
 		for state: StringName in [&"pressed", &"hover_pressed"]:
-			button.add_theme_stylebox_override(state, _open_box)
+			button.add_theme_stylebox_override(state, open_box)
 	else:
 		button.remove_meta(META)
 		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 			button.remove_theme_stylebox_override(state)
+
+
+## The gold box with the inner margins of own, so a button with margins of its own, such as
+## a tab, keeps its layout when it glows. The box itself when they are the same.
+static func _with_margins_of(box: StyleBox, own: StyleBox) -> StyleBox:
+	var sides: Array[Side] = [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]
+	if sides.all(func(side: Side) -> bool: return box.get_margin(side) == own.get_margin(side)):
+		return box
+	var fitted := box.duplicate() as StyleBox
+	for side: Side in sides:
+		fitted.set_content_margin(side, own.get_margin(side))
+	return fitted
 
 
 static func _edge(fill: Color) -> StyleBox:

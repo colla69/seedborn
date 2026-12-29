@@ -30,6 +30,8 @@ const GroupCreature := preload("res://src/game/group_creature.gd")
 const CreatureBackdrop := preload("res://src/ui/creature_backdrop.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CreaturePlaces := preload("res://src/render/creature_places.gd")
+const PartTreeSizes := preload("res://src/game/part_tree_sizes.gd")
+const ReachButton := preload("res://src/ui/reach_button.gd")
 
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 const TREE_IDS := PartTreeRules.TREE_IDS
@@ -37,11 +39,10 @@ const SPARK_TAB := "spark"
 const TAB_META := &"part_tree_tab"
 
 const PART_FONT_SIZE := 22
-const PART_HEIGHT := 88.0
 const TILE_SIZE := Vector2(193, 168)
 const TILE_PICTURE := 112.0
 const PICTURE_SIDE := 240
-const PILL_HEIGHT := 88.0
+const PILL_HEIGHT := PartTreeSizes.BUTTON_HEIGHT
 const PILLS_SHOWN := 3
 const ANSWER_WIDTH := 280.0
 const GAP_SPACE := 8.0
@@ -50,7 +51,7 @@ const ROW_SPACE := 8
 const ONE_ROW_TILES := 3
 const SWIPE_DISTANCE := 80.0
 
-const PART_TEXT := "%s\n%d"
+const PART_TEXT := "%s %d"
 const WAY_TEXT := "A way there: %s"
 const WAY_JOIN := " → "
 const HAS_TEXT := "Has %s"
@@ -140,6 +141,7 @@ func _ready() -> void:
 	_palette = PlanetPalette.current()
 	_years = GameClock.years_kept_on(_game)
 	%BackButton.pressed.connect(_on_back_pressed)
+	PartTreeSizes.apply(self)
 	_species_sheet = SpeciesSheet.new()
 	add_child(_species_sheet)
 	FullScreenSheet.keep_below(%TopBar, [_species_sheet] as Array[Control])
@@ -441,12 +443,12 @@ func _build_parts(parts: Array[String]) -> void:
 			row.add_theme_constant_override("separation", ROW_SPACE)
 			_parts.add_child(row)
 		var part := parts[at]
-		var button := Button.new()
+		var button := ReachButton.new()
 		button.name = part
 		button.text = PART_TEXT % [PartTraits.part_name(part), _entries_of(part).size()]
 		button.toggle_mode = true
 		button.clip_text = true
-		button.custom_minimum_size.y = PART_HEIGHT
+		button.custom_minimum_size.y = PartTreeSizes.PART_HEIGHT
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", PART_FONT_SIZE)
 		_set_gold(button, part_glows(part))
@@ -874,7 +876,9 @@ func _show_view(glide: bool) -> void:
 	var whole := PartTreeRules.whole_window(animal, view, gap)
 	var window := whole
 	if _close_up and _part != "":
-		window = PartTreeRules.close_window(_close_up_place(), whole, view, gap)
+		var place := _close_up_place()
+		var area := PartTreeRules.area_of(place, _trying.get("part", _part), places)
+		window = PartTreeRules.close_window(place, area, whole, view, gap)
 	var key := [_shown_creature.hash(), window]
 	if key == _view_key:
 		return

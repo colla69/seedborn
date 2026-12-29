@@ -51,8 +51,11 @@ func _assert_is_the_x(button: Button, where: String) -> void:
 	assert_eq(button.text, "", "%s: no text" % where)
 	assert_true(button.icon != null, "%s: an icon" % where)
 	assert_eq(button.tooltip_text, "Close", where)
+	var thumb := (
+		Phone.COMPACT_TAP_HEIGHT if Phone.on_compact_screen(button) else Phone.MIN_TAP_HEIGHT
+	)
 	assert_true(
-		button.size.x >= Phone.MIN_TAP_HEIGHT and button.size.y >= Phone.MIN_TAP_HEIGHT,
+		button.size.x >= thumb and button.size.y >= thumb,
 		"%s: %s is a thumb's size" % [where, button.size]
 	)
 	assert_true(button.size.x <= MAX_WIDTH, "%s: %d px wide" % [where, button.size.x])

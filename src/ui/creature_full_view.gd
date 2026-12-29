@@ -20,6 +20,7 @@ const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CloseButton := preload("res://src/ui/close_button.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const MapGestures := preload("res://src/game/map_gestures.gd")
+const Notch := preload("res://src/ui/notch.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 const MIN_ZOOM := 1.0
@@ -248,7 +249,7 @@ func _lay_out() -> void:
 	_zoom = MIN_ZOOM
 	_stage.scale = Vector2.ONE
 	_stage.position = _centred()
-	var top := MARGIN + _notch_height()
+	var top := MARGIN + Notch.height(self)
 	_close_button.position = Vector2(size.x - MARGIN - CloseButton.SIDE, top)
 
 
@@ -381,15 +382,3 @@ func _on_tapped(at: Vector2) -> void:
 	if _turn != Basis.IDENTITY:
 		_unturn()
 		_view.show_creature(_creature)
-
-
-## The height of the phone's notch or status bar over the top of the view, in viewport px.
-## Only a phone reports one.
-func _notch_height() -> float:
-	if not OS.has_feature("mobile") or not is_inside_tree():
-		return 0.0
-	var window := DisplayServer.window_get_size()
-	if window.y <= 0:
-		return 0.0
-	var safe_top := float(DisplayServer.get_display_safe_area().position.y)
-	return maxf(safe_top, 0.0) * get_viewport_rect().size.y / float(window.y)

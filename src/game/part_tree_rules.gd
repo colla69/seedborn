@@ -4,9 +4,12 @@
 ## when nothing does.
 ##
 ##   var whole := PartTreeRules.whole_window(creature["places"]["animal"], view, gap)
-##   var close := PartTreeRules.close_window(creature["places"]["eyes"], whole, view, gap)
+##   var eyes: Rect2 = creature["places"]["eyes"]
+##   var area := PartTreeRules.area_of(eyes, "eyes", creature["places"])
+##   var close := PartTreeRules.close_window(eyes, area, whole, view, gap)
 extends RefCounted
 
+const CreaturePlaces := preload("res://src/render/creature_places.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const PartGrowth := preload("res://src/evolution/part_growth.gd")
@@ -19,13 +22,13 @@ const TREE_IDS: Array[String] = ["body", "senses", "metabolism"]
 ## far under the bottom of the gap.
 const WHOLE_SIDE_ROOM := 36.0
 const FEET_UNDER_GAP := 66.0
-## A close-up grows the place by this share and is at least this wide, in shares of the
-## picture; it zooms at least this much more than the whole animal, and puts the middle of
-## the place this far under the middle of the gap.
-const CLOSE_GROWTH := 1.35
-const CLOSE_LEAST_WIDTH := 0.4
-const CLOSE_ZOOM := 1.15
-const CLOSE_UNDER_MIDDLE := 22.0
+## The view is this many times as wide as the area a close-up shows: room around it across.
+const AREA_ROOM_ACROSS := 1.25
+## The gap is this many times as high as the area a close-up shows: room above and under it.
+const AREA_ROOM_DOWN := 1.1
+## A close-up zooms at most this many times as close as the whole animal, so it still shows
+## the area round the part, as the owner asked on 29 Dec 2026.
+const MOST_CLOSE_ZOOM := 1.6
 ## The side of a tile's picture is at least this share of the picture.
 const TILE_LEAST_SIDE := 0.28
 ## Part buttons in a row, unless a tab has four parts.
@@ -50,15 +53,56 @@ static func whole_window(animal: Rect2, view: Vector2, gap: Rect2) -> Rect2:
 	return Rect2(at, view / k)
 
 
-## The window that shows place close: the place grown by CLOSE_GROWTH, at least
-## CLOSE_LEAST_WIDTH wide, fills the view across, and the view is at least CLOSE_ZOOM times
-## as close as whole. The middle of the place lies in the middle across, CLOSE_UNDER_MIDDLE
-## under the middle of gap.
-static func close_window(place: Rect2, whole: Rect2, view: Vector2, gap: Rect2) -> Rect2:
-	var width := maxf(place.size.x * CLOSE_GROWTH, CLOSE_LEAST_WIDTH)
-	var k := maxf(CLOSE_ZOOM * view.x / whole.size.x, view.x / width)
-	var middle := Vector2(view.x / 2.0, gap.get_center().y + CLOSE_UNDER_MIDDLE)
-	return Rect2(place.get_center() - middle / k, view / k)
+## The window that shows area close, with room around it across and down, but at least as
+## close as whole and at most MOST_CLOSE_ZOOM times as close. The middle of the area lies in
+## the middle across and in the middle of gap; the window then shifts just as far as it must
+## to bring the middle of place, the part's own place, into the gap.
+static func close_window(
+	place: Rect2, area: Rect2, whole: Rect2, view: Vector2, gap: Rect2
+) -> Rect2:
+	var whole_k := view.x / whole.size.x
+	var fit := minf(
+		view.x / (AREA_ROOM_ACROSS * area.size.x), gap.size.y / (AREA_ROOM_DOWN * area.size.y)
+	)
+	var k := clampf(fit, whole_k, MOST_CLOSE_ZOOM * whole_k)
+	var at := area.get_center() - Vector2(view.x / 2.0, gap.get_center().y) / k
+	var seen := (place.get_center() - at) * k
+	at += (seen - seen.clamp(gap.position, gap.end)) / k
+	return Rect2(at, view / k)
+
+
+## The area a close-up shows for place, the place of part or of a trait on it, in places
+## of the creature: the place merged with the region it overlaps most, the head, the lower
+## body (both limbs) or the rear. The place alone when it overlaps none, or when the part
+## lies in the trunk or all over the body.
+static func area_of(place: Rect2, part: String, places: Dictionary) -> Rect2:
+	var rows: String = CreaturePlaces.ROWS_OF_PART.get(part, CreaturePlaces.ALL)
+	if rows == CreaturePlaces.TRUNK or rows == CreaturePlaces.ALL:
+		return place
+	var best := Rect2()
+	var most := 0.0
+	for region: Rect2 in _regions(places):
+		var overlap := place.intersection(region).get_area()
+		if overlap > most:
+			most = overlap
+			best = region
+	return place.merge(best) if most > 0.0 else place
+
+
+## The head, the lower body and the rear, each that has a size.
+static func _regions(places: Dictionary) -> Array[Rect2]:
+	var lower := Rect2()
+	for limb: String in [PartGrowth.FRONT, PartGrowth.BACK]:
+		var box: Rect2 = places.get(limb, Rect2())
+		if box.has_area():
+			lower = lower.merge(box) if lower.has_area() else box
+	var regions: Array[Rect2] = []
+	for region: Rect2 in [
+		places.get(CreaturePlaces.HEAD, Rect2()), lower, places.get(CreaturePlaces.TAIL, Rect2())
+	]:
+		if region.has_area():
+			regions.append(region)
+	return regions
 
 
 ## Where a point of the picture, in its shares, lands in a view view_width pixels wide that
