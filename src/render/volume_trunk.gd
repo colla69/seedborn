@@ -37,45 +37,58 @@ static func add_trunk(s: VolumeSculpt) -> void:
 	elif s.is_round:
 		var radii := Vector3(0.42, 0.4, 0.42) if s.is_lean else Vector3(r, r * 0.93, r)
 		s.ellipsoid(centre, radii, s.skin, 0.1)
-	elif s.stands and s.rise > 1:
-		s.cap(Vector3(-0.04, 0.98, 0), Vector3(0.02, 1.5, 0), 0.26, 0.33, s.skin, 0.12)
-		s.ellipsoid(Vector3(0.05, 1.2, 0), Vector3(0.29, 0.36, 0.31), s.skin, 0.12)
-	elif s.stands:
-		s.cap(Vector3(-0.42, 0.68, 0), Vector3(0.28, 1.08, 0), 0.29, 0.38, s.skin, 0.12)
 	else:
+		var line := trunk_line(s)
 		s.cap(
-			Vector3(-0.42, s.y(0.74), 0),
-			Vector3(0.3, s.y(0.8), 0),
-			0.27 if s.is_lean else 0.35,
-			0.35 if s.is_lean else 0.37,
+			line["rear"],
+			line["front"],
+			line["rear_radius"],
+			line["front_radius"],
 			s.skin,
-			0.1
+			0.1 if not s.stands else 0.12
 		)
+	if s.stands and s.rise > 1:
+		s.ellipsoid(Vector3(0.05, 1.2, 0), Vector3(0.29, 0.36, 0.31), s.skin, 0.12)
 	if not s.is_round and not s.stands:
 		var radii := Vector3(0.44, 0.24, 0.26) if s.is_lean else Vector3(0.52, 0.33, 0.36)
 		s.ellipsoid(Vector3(-0.06, s.y(0.64), 0), radii, s.skin, 0.12)
 
 
+## The capsule of a walker's or a coil's trunk: its rear and front end points and their radii.
+## The front end is where the eyes and the mouth sit until a Head trait grows a head.
+static func trunk_line(s: VolumeSculpt) -> Dictionary:
+	if s.stands and s.rise > 1:
+		return _line(Vector3(-0.04, 0.98, 0), Vector3(0.02, 1.5, 0), 0.26, 0.33)
+	if s.stands:
+		return _line(Vector3(-0.42, 0.68, 0), Vector3(0.28, 1.08, 0), 0.29, 0.38)
+	return _line(
+		Vector3(-0.42, s.y(0.74), 0),
+		Vector3(0.3, s.y(0.8), 0),
+		0.27 if s.is_lean else 0.35,
+		0.35 if s.is_lean else 0.37
+	)
+
+
+## Whether the creature shows a tail: one a trait grew, or the fat tail of a famine answer.
+static func shows_tail(s: VolumeSculpt) -> bool:
+	return s.has_tail or s.answer("famine", "body") > 0
+
+
+static func _line(
+	rear: Vector3, front: Vector3, rear_radius: float, front_radius: float
+) -> Dictionary:
+	return {"rear": rear, "front": front, "rear_radius": rear_radius, "front_radius": front_radius}
+
+
 static func add_head(s: VolumeSculpt) -> void:
+	if not s.has_head and not s.is_round:
+		_add_face(s)
+		return
 	if s.stands:
 		var neck := Vector3(0.02, 1.6, 0) if s.rise > 1 else Vector3(0.3, 1.15, 0)
 		s.cap(neck, s.on_head(-0.06, -0.1), 0.24, 0.2, s.skin, 0.12)
 	elif s.is_coil:
-		var top := s.y(1.5 if s.long_neck else 1.2)
-		s.curve(
-			[
-				Vector3(0.25, s.y(0.78), 0),
-				Vector3(0.78, s.y(0.85), 0),
-				Vector3(0.45, top, 0),
-				s.on_head(-0.06, -0.08)
-			],
-			0.31,
-			0.17,
-			s.skin,
-			0.12,
-			VolumeSculpt.FLESH,
-			7
-		)
+		_add_coil_front(s)
 	elif not s.is_round:
 		s.cap(Vector3(0.3, s.y(0.88), 0), s.on_head(-0.08, -0.06), 0.28, 0.23, s.skin, 0.14)
 	var hs := s.head_scale
@@ -84,7 +97,53 @@ static func add_head(s: VolumeSculpt) -> void:
 		s.cap(s.on_head(0.14, -0.07), s.on_head(0.34, -0.11), 0.2 * hs, 0.15 * hs, s.skin, 0.1)
 	_add_mouth(s)
 	if not s.is_round:
-		s.ball(s.on_head(0.475, -0.045, 0.055), 0.018, VolumeSculpt.INK, 0.004, VolumeSculpt.HORNY)
+		_add_nose_dot(s)
+
+
+## A front without a head: a walker's eyes and mouth sit on the front end of its trunk, and a
+## coil's raised front ends in a round tip that carries them.
+static func _add_face(s: VolumeSculpt) -> void:
+	if s.is_coil:
+		_add_coil_front(s)
+		s.ball(s.head, VolumeSculpt.HEAD_RADIUS * s.head_scale, s.skin, 0.1)
+	_add_mouth(s)
+	_add_nose_dot(s)
+
+
+## The raised front of a coil, from the trunk up to where the head sits.
+static func _add_coil_front(s: VolumeSculpt) -> void:
+	var top := s.y(1.5 if s.long_neck else 1.2)
+	s.curve(
+		[
+			Vector3(0.25, s.y(0.78), 0),
+			Vector3(0.78, s.y(0.85), 0),
+			Vector3(0.45, top, 0),
+			s.on_head(-0.06, -0.08)
+		],
+		0.31,
+		0.17,
+		s.skin,
+		0.12,
+		VolumeSculpt.FLESH,
+		7
+	)
+
+
+static func _add_nose_dot(s: VolumeSculpt) -> void:
+	s.ball(
+		_on_face(s, s.on_head(0.475, -0.045, 0.055)),
+		0.018,
+		VolumeSculpt.INK,
+		0.004,
+		VolumeSculpt.HORNY
+	)
+
+
+## A point of the snout, laid onto the front's surface when there is no head and so no snout.
+static func _on_face(s: VolumeSculpt, point: Vector3) -> Vector3:
+	if s.has_head:
+		return point
+	return s.head + (point - s.head).normalized() * VolumeSculpt.HEAD_RADIUS * s.head_scale
 
 
 ## The tail, which Fat Belt and Double Belt make fat, and none under a sting. A tail of the
@@ -95,8 +154,11 @@ static func add_tail(s: VolumeSculpt) -> void:
 		if s.is_coil:
 			_add_coil_body(s, 0)
 	elif s.is_coil:
-		_add_coil_tail(s, fat)
-	elif s.has("sting_tail"):
+		if shows_tail(s):
+			_add_coil_tail(s, fat)
+		else:
+			_add_coil_body(s, fat)
+	elif s.has("sting_tail") or not shows_tail(s):
 		pass
 	elif s.stands and fat == 0:
 		if s.rise < 2:
@@ -116,12 +178,22 @@ static func add_tail(s: VolumeSculpt) -> void:
 
 
 ## Where the tail ends, for what hangs from it.
+## Without a tail, that is the back of the trunk, or the end of a coil's long body.
 static func tail_end(s: VolumeSculpt) -> Vector3:
 	if s.is_round:
 		return Vector3(-0.42, s.centre_y - 0.12, 0)
 	if s.is_coil:
-		return Vector3(-1.62, 0.55, 0)
+		return Vector3(-1.62, 0.55, 0) if shows_tail(s) else VolumePartTails.COIL_TAIL_ROOT
+	if not shows_tail(s):
+		return trunk_back(s)
 	return Vector3(-1.1, s.y(1.02), 0)
+
+
+## The back of a walker's trunk: its rear end, one radius further back.
+static func trunk_back(s: VolumeSculpt) -> Vector3:
+	var line := trunk_line(s)
+	var rear: Vector3 = line["rear"]
+	return rear - Vector3(line["rear_radius"], 0, 0)
 
 
 static func _add_mouth(s: VolumeSculpt) -> void:
@@ -161,9 +233,9 @@ static func _add_mouth(s: VolumeSculpt) -> void:
 	else:
 		s.curve(
 			[
-				s.on_head(0.48, -0.15, 0),
-				s.on_head(0.42, -0.21, 0.13),
-				s.on_head(0.16, -0.17, 0.235)
+				_on_face(s, s.on_head(0.48, -0.15, 0)),
+				_on_face(s, s.on_head(0.42, -0.21, 0.13)),
+				_on_face(s, s.on_head(0.16, -0.17, 0.235))
 			],
 			0.013,
 			0.01,

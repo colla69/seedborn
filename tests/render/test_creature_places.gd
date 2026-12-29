@@ -9,8 +9,8 @@ const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const PROPORTIONS: Array[int] = [80, 100, 120]
 const FIRST_BODY := "strong_legs"
-## The share of the picture the centre of the head place may lie from the head. The coil's
-## head place holds its long curved neck, so its centre lies 0.11 off.
+## The share of the picture the centre of the head place may lie from the head. With a head,
+## the coil's head place holds its long curved neck, so its centre lies 0.11 off.
 const HEAD_REACH := 0.12
 
 
@@ -35,7 +35,7 @@ func test_every_part_has_a_place_on_the_animal() -> void:
 	for plan: String in CreatureForm.PLANS:
 		for length: int in PROPORTIONS:
 			for thickness: int in PROPORTIONS:
-				for traits: Array in [[FIRST_BODY], []]:
+				for traits: Array in [[FIRST_BODY], [], [FIRST_BODY, "neck_frill", "fat_tail"]]:
 					var creature := _creature(plan, traits, length, thickness)
 					var places: Dictionary = creature["places"]
 					var animal: Rect2 = places[CreaturePlaces.ANIMAL]
@@ -48,12 +48,15 @@ func test_every_part_has_a_place_on_the_animal() -> void:
 
 func test_the_head_place_is_around_the_head() -> void:
 	for plan: String in CreatureForm.PLANS:
-		var creature := _creature(plan, [FIRST_BODY])
-		var sculpt := CreatureBuild.sculpted(Build._look(plan, [FIRST_BODY]), Build.PAINT)
-		var head := CreaturePlaces.project(sculpt.head, creature["camera"])
-		var place: Rect2 = creature["places"]["head"]
-		var off := place.get_center().distance_to(head)
-		assert_true(off < HEAD_REACH, "%s: the head place lies %.2f off the head" % [plan, off])
+		for traits: Array in [[FIRST_BODY], [FIRST_BODY, "neck_frill"]]:
+			var creature := _creature(plan, traits)
+			var sculpt := CreatureBuild.sculpted(Build._look(plan, traits), Build.PAINT)
+			var head := CreaturePlaces.project(sculpt.head, creature["camera"])
+			var place: Rect2 = creature["places"]["head"]
+			var off := place.get_center().distance_to(head)
+			assert_true(
+				off < HEAD_REACH, "%s %s: the head place lies %.2f off" % [plan, traits, off]
+			)
 
 
 func test_the_front_lies_right_of_the_back() -> void:

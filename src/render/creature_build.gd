@@ -44,6 +44,8 @@ const BODY := "body"
 const METABOLISM := "metabolism"
 ## The parts of data/part_traits.json that change how the traits are read.
 const EYES := "eyes"
+const HEAD := "head"
+const TAIL := "tail"
 ## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
 const LIMBS := "limbs"
 const UPRIGHT_WALK := "upright_walk"
@@ -99,6 +101,13 @@ const REACH_FORWARD := {
 }
 ## How much higher Long Neck lifts the head of a coil or star whose neck is long already.
 const LONGER_NECK := 0.36
+## The radius of the round tip that ends a coil's raised front when it has no head.
+const COIL_TIP_RADIUS := 0.24
+## Where the drawings on a walker's tail and hind back start, such as Lava Whale's fin, before
+## the lift. Without a tail, the frame "tail" puts this point on the back of the trunk, and
+## shrinks the drawings around it by TAILLESS_SCALE, so they hold on to the body.
+const TAIL_DRAWINGS_ROOT := Vector3(-0.95, 0.95, 0)
+const TAILLESS_SCALE := 0.8
 ## Traits of the parts of the animal that draw as an answer. When both are held, the higher
 ## level of the two shows.
 const DRAWN_AS_ANSWER := {
@@ -201,6 +210,8 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			s.answers[key] = maxi(s.answers.get(key, 0), int(answer["level"]))
 	if s.of_parts:
 		_keep_one_eye(s, traits)
+		s.has_head = _grows_part(s, HEAD)
+		s.has_tail = _grows_part(s, TAIL)
 	if s.limbs_apart:
 		has_body = _read_limbs(s, look[LIMBS]) or has_body
 	s.plan = look.get("plan", "walker") if has_body else "drop"
@@ -226,6 +237,11 @@ static func _last_held(s: VolumeSculpt, traits: Array, among: Array[String]) -> 
 ## The parts of the animal the trait of data/part_traits.json grows on, or empty.
 static func _parts_of_trait(id: String) -> Array:
 	return PartTraits.trait_by_id(id).get("parts", [])
+
+
+## Whether a held trait of data/part_traits.json grows on part.
+static func _grows_part(s: VolumeSculpt, part: String) -> bool:
+	return s.held.keys().any(func(id: String) -> bool: return _parts_of_trait(id).has(part))
 
 
 ## Of the eye traits that replace each other, only the one grown last shows.
@@ -301,7 +317,22 @@ static func _shape(s: VolumeSculpt) -> void:
 	else:
 		s.head = Vector3(0.78, s.y(1.2), 0)
 	s.head = VolumePartHeads.stretched_head(s)
+	if not s.has_head:
+		_move_head_to_front(s)
 	s.frames = _frames(s)
+
+
+## Without a head, what sits on the head sits on the front: the front end of a walker's trunk,
+## or the round tip of a coil's raised front.
+static func _move_head_to_front(s: VolumeSculpt) -> void:
+	if s.is_round:
+		return
+	if s.is_coil:
+		s.head_scale = COIL_TIP_RADIUS / VolumeSculpt.HEAD_RADIUS
+		return
+	var line := VolumeTrunk.trunk_line(s)
+	s.head = line["front"]
+	s.head_scale = line["front_radius"] / VolumeSculpt.HEAD_RADIUS
 
 
 ## Where the parts drawn for a walker go on the other bodies.
@@ -334,6 +365,10 @@ static func _frames(s: VolumeSculpt) -> Dictionary:
 			"back": s.frame(Vector3(-0.08, 0.86, 0), Vector3(-0.1, 1.02, 0), 0.9),
 			"tail": s.frame(Vector3(-0.6, 0.8, 0), Vector3(-0.5, 0.7, 0), 0.6),
 		}
+	if not VolumeTrunk.shows_tail(s):
+		# What grows on the tail sits on the back of the trunk while there is no tail.
+		var root := TAIL_DRAWINGS_ROOT + Vector3(0, s.lift, 0)
+		return {"tail": s.frame(root, VolumeTrunk.trunk_back(s), TAILLESS_SCALE)}
 	return {}
 
 

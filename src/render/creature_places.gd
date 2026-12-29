@@ -116,6 +116,8 @@ static func of_sculpt(s: VolumeSculpt, camera: Vector3, height: float, length: f
 				places[part] = _limb_place(s, part, camera, height, length)
 			TAIL:
 				places[part] = _tail_place(s, camera, height, length)
+			HEAD:
+				places[part] = _head_place(s, camera, height, length)
 			var group:
 				places[part] = box_of(s.part_rows.get(group, []), camera)
 	return places
@@ -149,6 +151,16 @@ static func _tail_place(s: VolumeSculpt, camera: Vector3, height: float, length:
 		return box_of(rows, camera)
 	var end := _moved(VolumeTrunk.tail_end(s), height, length)
 	return box_around([end] as Array[Vector3], BARE_TAIL_HALF_SIDE, camera)
+
+
+## Without a head, the head is the front that carries the face: the front end of a walker's
+## trunk, which draws only a mouth there, or the round tip of a coil's raised front.
+static func _head_place(s: VolumeSculpt, camera: Vector3, height: float, length: float) -> Rect2:
+	if s.has_head or s.is_round:
+		return box_of(s.part_rows.get(HEAD, []), camera)
+	var front := _moved(s.head, height, length)
+	var half_side := VolumeSculpt.HEAD_RADIUS * s.head_scale
+	return box_around([front] as Array[Vector3], half_side, camera)
 
 
 ## A point of the sculpt moved as _raise() and _stretch() move the rows.

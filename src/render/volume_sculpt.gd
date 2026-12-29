@@ -38,6 +38,8 @@ const GAMMA := 2.2
 ## A ball is a capsule this short.
 const BALL_LENGTH := 0.0001
 const BODY_RADIUS := 0.47
+## The radius of a walker's head when head_scale is 1.
+const HEAD_RADIUS := 0.34
 const FEATURES := 16
 ## How many points highest_on() looks at along a curve.
 const HIGHEST_SAMPLES := 32
@@ -65,6 +67,10 @@ var is_lean := false
 var is_giant := false
 var long_neck := false
 var eight_legs := false
+## Whether a held trait grew the head or the tail. Until then a walker has neither, and
+## its eyes and mouth sit on the front of the trunk. Always true for a look without part traits.
+var has_head := true
+var has_tail := true
 ## Whether the look names its limbs: then only front and back draw limbs, each at its end,
 ## and "" leaves that end bare.
 var limbs_apart := false
