@@ -28,6 +28,8 @@ const CLOSE_ZOOM := 1.15
 const CLOSE_UNDER_MIDDLE := 22.0
 ## The side of a tile's picture is at least this share of the picture.
 const TILE_LEAST_SIDE := 0.28
+## Part buttons in a row, unless a tab has four parts.
+const PARTS_PER_ROW := 3
 
 const NO_FOOD_TEXT := "First choose what it eats."
 const NO_GUT_TEXT := "First it needs a food and a gut."
@@ -63,6 +65,12 @@ static func close_window(place: Rect2, whole: Rect2, view: Vector2, gap: Rect2) 
 ## shows window.
 static func on_view(point: Vector2, window: Rect2, view_width: float) -> Vector2:
 	return (point - window.position) * view_width / window.size.x
+
+
+## How many part buttons stand in a row for a tab of count parts: four stand two by two,
+## any other count three in a row, as #710 asks.
+static func parts_per_row(count: int) -> int:
+	return 2 if count == 4 else PARTS_PER_ROW
 
 
 ## The square window of a tile's picture around the place a trait shows, at least

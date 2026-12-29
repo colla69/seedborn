@@ -38,7 +38,6 @@ const TAB_META := &"part_tree_tab"
 
 const PART_FONT_SIZE := 22
 const PART_HEIGHT := 88.0
-const PARTS_PER_ROW := 3
 const TILE_SIZE := Vector2(193, 168)
 const TILE_PICTURE := 112.0
 const PICTURE_SIDE := 240
@@ -411,8 +410,8 @@ func _tab_buttons() -> Array[Button]:
 	return buttons
 
 
-## The buttons of the tab's parts, PARTS_PER_ROW in a row: built again only when the tab,
-## the counts or the gold changed, else only pressed again.
+## The buttons of the tab's parts, PartTreeRules.parts_per_row() in a row: built again only
+## when the tab, the counts or the gold changed, else only pressed again.
 func _show_parts() -> void:
 	_parts.visible = _tab != SPARK_TAB
 	var parts: Array[String] = []
@@ -435,8 +434,9 @@ func _build_parts(parts: Array[String]) -> void:
 		_parts.remove_child(child)
 		child.queue_free()
 	var row: HBoxContainer = null
+	var per_row := PartTreeRules.parts_per_row(parts.size())
 	for at: int in parts.size():
-		if at % PARTS_PER_ROW == 0:
+		if at % per_row == 0:
 			row = HBoxContainer.new()
 			row.add_theme_constant_override("separation", ROW_SPACE)
 			_parts.add_child(row)
