@@ -218,18 +218,14 @@ func test_a_mutation_gives_a_level_1_answer_that_has_a_place() -> void:
 	assert_eq(groups.shed(ICE, "cold", "body"), 0)
 
 
-func test_a_step_with_a_side_branch_cannot_be_shed_while_no_other_is_free() -> void:
+func test_a_side_branch_moves_down_to_a_step_a_shed_freed() -> void:
 	var groups := _group_at(ICE)
 	var two_steps := {"body": 2, "senses": 1, "metabolism": 1}
 	_cold_comes(groups, two_steps)
 	groups.end_stretch({ICE: ["cold", "heat"]}, {ICE: ["heat"]}, two_steps, NONE)
 	groups.take(ICE, "heat", "body")
 	groups.take(ICE, "cold", "body")
-	assert_eq(
-		groups.can_shed_step("body", two_steps), {"ok": false, "reason": "Shed Winter Down first"}
-	)
 	groups.shed(ICE, "heat", "body")
-	assert_eq(groups.can_shed_step("body", two_steps)["ok"], true)
 	groups.set_places({"body": 1, "senses": 1, "metabolism": 1})
 	assert_eq(groups.branch_step("body", "cold"), 1, "it moves down to the free step")
 

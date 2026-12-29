@@ -48,7 +48,6 @@ var _side := CreatureVolume.SIZE.x
 var _steps: Array[Dictionary] = []
 var _seed_look: Dictionary = {}
 var _paint: Dictionary = {}
-var _dials: Dictionary = {}
 var _step := 0
 ## Trait ids still to draw after the current one, and the ids drawn so far.
 var _queue: Array[String] = []
@@ -76,7 +75,6 @@ func start_with(game: RefCounted) -> void:
 		"thickness": seed_form.thickness, "length": seed_form.length, "eyes": seed_form.eyes
 	}
 	_paint = CreatureBuild.colours(game.planet, _biome_of(game))
-	_dials = game.planet.to_dict()
 	_steps = steps()
 
 
@@ -112,7 +110,7 @@ func creature_of(index: int, plan: String) -> Dictionary:
 	var step: Dictionary = _steps[index]
 	if step.has("traits"):
 		return creature_holding(step["traits"], plan)
-	var growth := way_of(step["id"], plan, _dials)
+	var growth := way_of(step["id"], plan)
 	var look := _seed_look.duplicate()
 	look["plan"] = plan
 	look["traits"] = growth.held()
@@ -120,10 +118,12 @@ func creature_of(index: int, plan: String) -> Dictionary:
 	return CreatureBuild.build(look, _paint)
 
 
-## The part trees of an animal of plan on the planet of dials that grew the shortest way
-## to trait_id, by PartGrowth.way_to_trait(). Without a way it grows nothing.
-static func way_of(trait_id: String, plan: String, dials: Dictionary) -> PartGrowth:
-	var growth := PartGrowth.new(plan, dials)
+## The part trees of an animal of plan that grew the shortest way to trait_id, by
+## PartGrowth.way_to_trait(), with every planet need met: the page draws each trait, also
+## one the planet of the game does not grow. Without a way it grows nothing.
+static func way_of(trait_id: String, plan: String) -> PartGrowth:
+	var growth := PartGrowth.new(plan, {})
+	growth.meet_every_planet_need()
 	for id: String in growth.way_to_trait(trait_id):
 		growth.take(id, 0)
 	return growth

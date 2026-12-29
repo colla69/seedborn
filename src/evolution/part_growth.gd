@@ -149,6 +149,12 @@ func is_useless_in(trait_id: String, biome: String) -> bool:
 	return PartTraits.is_useless_in(trait_id, biome)
 
 
+## From now on every planet need counts as met, for the Debug page that draws each trait,
+## also the ones no single planet grows together.
+func meet_every_planet_need() -> void:
+	_animal._any_planet = true
+
+
 ## A growth with the same traits that grows on without changing this one.
 func copy() -> RefCounted:
 	var twin: RefCounted = load("res://src/evolution/part_growth.gd").new(_animal._plan, _dials)
@@ -374,6 +380,8 @@ class Animal:
 	var _held_ready := false
 	## Trait id to whether the planet lets it grow. Copies share it.
 	var _planet_ok: Dictionary = {}
+	## Whether every planet need counts as met.
+	var _any_planet := false
 
 	func _init(plan: String, dials: Dictionary) -> void:
 		_plan = plan
@@ -560,6 +568,7 @@ class Animal:
 			copy._parts[part] = (_parts[part] as Array[String]).duplicate()
 		copy._grown = _grown
 		copy._planet_ok = _planet_ok
+		copy._any_planet = _any_planet
 		return copy
 
 	func _is_one(part: String) -> bool:
@@ -582,6 +591,8 @@ class Animal:
 		return true
 
 	func _planet_lets_grow(entry: Dictionary) -> bool:
+		if _any_planet:
+			return true
 		var id: String = entry["id"]
 		if not _planet_ok.has(id):
 			var planet: Dictionary = entry.get("needs", {}).get(NEEDS_PLANET, {})
@@ -594,7 +605,7 @@ class Animal:
 	func _meets(key: String, need: Variant) -> bool:
 		match key:
 			NEEDS_PLANET:
-				return Conditions.meets(_dials, need)
+				return _any_planet or Conditions.meets(_dials, need)
 			NEEDS_EATS:
 				var food: Dictionary = PartTraits.trait_by_id(now(FOOD))
 				return (food.get("eats", []) as Array).any((need as Array).has)

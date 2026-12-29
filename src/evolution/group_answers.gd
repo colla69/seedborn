@@ -244,17 +244,6 @@ func give(biome: String, answer_id: String) -> void:
 	_hold(biome, found["danger"], found["tree"], 1, 0)
 
 
-## Whether the tree can shed its top step: not while a side branch grows there and no
-## other step is free. Returns "ok" and the "reason".
-func can_shed_step(tree_id: String, places: Dictionary) -> Dictionary:
-	var top: int = places.get(tree_id, 0)
-	var branches: Dictionary = _branches[tree_id]
-	for danger: String in branches:
-		if branches[danger]["step"] == top and branches.size() >= top:
-			return {"ok": false, "reason": "Shed %s first" % _held_name(tree_id, danger)}
-	return {"ok": true, "reason": ""}
-
-
 func _close_offers(biome: String, here: Array, happened: Dictionary) -> void:
 	var open: Dictionary = _offers[biome]
 	for key: String in open.keys():
@@ -374,14 +363,6 @@ func _has_place(tree_id: String, danger: String, at_level: int) -> bool:
 	if at_level > 1 or _branches[tree_id].has(danger):
 		return true
 	return _free_step(tree_id) != NO_STEP
-
-
-## The name of the highest level any group holds of the side branch.
-func _held_name(tree_id: String, danger: String) -> String:
-	var highest := 1
-	for biome: String in _answers:
-		highest = maxi(highest, held_level(biome, danger, tree_id))
-	return ThreeTrees.answer(danger, tree_id, highest)["name"]
 
 
 func _abilities(held: Dictionary) -> Array:

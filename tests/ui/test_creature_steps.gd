@@ -9,6 +9,37 @@ const GroupCreature := preload("res://src/game/group_creature.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
+## Every id that web-tests/phone.spec.mjs queues with ?creature_steps=.
+const BROWSER_QUEUED: Array[String] = [
+	"light_speech",
+	"light_weaver",
+	"endless_body",
+	"fungus_garden",
+	"living_island",
+	"living_rock",
+	"land_feeler",
+	"weather_nose",
+	"breathless",
+	"inner_sun",
+	"facet_body",
+	"walking_tree",
+	"great_web",
+	"field_sight",
+	"living_lightning",
+	"acid_heart",
+	"sea_reader",
+	"swarm_gulp",
+	"burning_sweat",
+	"sea_strider",
+	"lava_whale",
+	"great_burrower",
+	"ice_breaker",
+	"one_mind",
+	"stone_sight",
+	"frozen_sleep",
+	"fire_breath",
+]
+
 var _drawn: Array[Dictionary] = []
 
 
@@ -48,6 +79,14 @@ func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
 	page.free()
 
 
+## The browser tests queue traits that only some planets grow, so the page grows each
+## trait on its way whatever the planet of the game.
+func test_every_trait_the_browser_tests_queue_is_grown_on_seed_3() -> void:
+	var plan: String = CreatureForm.of(GameState.new_game(3, true).world_seed).plan
+	for id: String in BROWSER_QUEUED:
+		assert_true(CreatureSteps.way_of(id, plan).held().has(id), "%s is grown" % id)
+
+
 ## A plan chosen while a picture is drawn is drawn once that drawing ends, and only the
 ## latest choice: the page never shows a picture of a choice that is gone.
 func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
@@ -64,8 +103,7 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 	page.free()
 
 
-## The browser tests draw the last step of each planet path and each sea path this way,
-## one after another.
+## The browser tests draw the traits of planets and seas this way, one after another.
 func test_queued_steps_are_drawn_one_after_another() -> void:
 	_drawn.clear()
 	var page := CreatureSteps.new()
