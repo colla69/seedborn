@@ -1293,6 +1293,28 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   - The player plays one people and chooses which group that is. The
     other kin peoples are run by the game, like rivals but related. That keeps the
     controls one people deep, which suits a phone.
+- **What holds a people back** (owner, 29 Dec 2026). Four things slow the spread. The
+  player never moves an army, but only picks ideas and answers cards.
+  - Land: ice, high hills and open sea stop the people until an idea or a trait opens
+    the way, such as Boats.
+  - Their own size: land far from any big town is held loosely. In a hungry year it
+    breaks away first and can become a new kin people, so a people that grows too fast
+    creates its next rival.
+  - Other peoples: they spread by themselves too. Where two peoples touch, a border
+    forms and both stop.
+  - War, which starts at a border.
+- **War is one card, and then it plays by itself** (owner, 29 Dec 2026).
+  - Peoples that live the same way want the same land, and very different ones share it,
+    as competitors and neighbours do in chapter 1.
+  - A tense border gives a warning and one card: *Hold the border*, *Push into their
+    land* or *Offer peace*. The player can start a war only through a card: this one, or
+    *Drive them out* at the first meeting. There is no attack button.
+  - The war runs over the era, and the border moves hex by hex. Bodies and ideas decide
+    it: Walls hold, Forging pushes, Drums call help sooner.
+  - Losing costs land, never the game. The home stays safe, and one of the next ideas
+    helps against that enemy.
+  - Winning has a price: taken towns stay restless for a while. A taken town can teach
+    one of its ideas if the player's body can use it.
 
 ## Tech from biology
 
