@@ -22,10 +22,6 @@
 				{
 					"id": "tail",
 					"name": "Tail"
-				},
-				{
-					"id": "breath",
-					"name": "Breath"
 				}
 			]
 		},
@@ -68,6 +64,10 @@
 				{
 					"id": "energy",
 					"name": "Energy"
+				},
+				{
+					"id": "breath",
+					"name": "Breath"
 				}
 			]
 		}
@@ -248,10 +248,10 @@
 		{"id":"lure_lamp","name":"Lure Lamp","tree":"senses","parts":["voice"],"from":["glow_spots","sieve_mouth","snare_net","deep_call"],"does":"Food swims to the light","up":"cunning","also":"strength","down":"speed","abilities":[],"needs":{"planet":{"light":{"max":2}}}},
 		{"id":"mind_touch","name":"Mind Touch","tree":"senses","parts":["voice"],"from":["deep_call","spark_sense","lure_lamp","third_eye","tool_hands","upright_walk"],"does":"Shares a thought","up":"cunning","also":"fertility","down":"strength","abilities":["late_sense"]},
 		{"id":"brood_pouch","name":"Brood Pouch","tree":"body","parts":["skin"],"from":["*"],"does":"Keeps the young safe","up":"fertility","also":"toughness","down":"speed","abilities":[]},
-		{"id":"big_lungs","name":"Big Lungs","tree":"body","parts":["breath"],"from":["*"],"does":"Runs without stopping","up":"hardiness","also":"speed","down":"cunning","abilities":["thin_air"]},
-		{"id":"gills","name":"Gills","tree":"body","parts":["breath"],"from":["*","fins"],"does":"Breathes under water","up":"speed","also":"","down":"hardiness","abilities":[],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane"]}}}},
-		{"id":"smoke_vents","name":"Smoke Vents","tree":"body","parts":["breath"],"from":["*"],"does":"Lets the heat out","up":"hardiness","also":"stealth","down":"senses","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":2}}}},
-		{"id":"air_sacs","name":"Air Sacs","tree":"body","parts":["breath"],"from":["big_lungs","gills","gas_belly","deep_call"],"does":"Floats and calls louder","up":"hardiness","also":"toughness","down":"strength","abilities":["thin_air"]},
+		{"id":"big_lungs","name":"Big Lungs","tree":"metabolism","parts":["breath"],"from":["*"],"does":"Runs without stopping","up":"hardiness","also":"speed","down":"cunning","abilities":["thin_air"]},
+		{"id":"gills","name":"Gills","tree":"metabolism","parts":["breath"],"from":["*","fins"],"does":"Breathes under water","up":"speed","also":"","down":"hardiness","abilities":[],"needs":{"planet":{"liquid":{"in":["water","ammonia","methane"]}}}},
+		{"id":"smoke_vents","name":"Smoke Vents","tree":"metabolism","parts":["breath"],"from":["*"],"does":"Lets the heat out","up":"hardiness","also":"stealth","down":"senses","abilities":["heatproof"],"needs":{"planet":{"temperature":{"min":2}}}},
+		{"id":"air_sacs","name":"Air Sacs","tree":"metabolism","parts":["breath"],"from":["big_lungs","gills","gas_belly","deep_call"],"does":"Floats and calls louder","up":"hardiness","also":"toughness","down":"strength","abilities":["thin_air"]},
 		{"id":"sun_skin","name":"Sun Skin","tree":"metabolism","parts":["food"],"from":["*","garden_back","root_feet","mirror_hide","leaf_skin","lightning_eater"],"does":"Eats light","up":"fertility","also":"hardiness","down":"strength","abilities":["light"],"eats":["light"],"needs":{"planet":{"light":{"min":2}}}},
 		{"id":"grazing_mouth","name":"Grazing Mouth","tree":"metabolism","parts":["food"],"from":["*","eat_anything","garden_back","flower_drinker","long_neck","thin_legs","strong_legs","thick_legs","turning_ears","wood_grinder"],"does":"Eats grass and leaves","up":"hardiness","also":"","down":"cunning","abilities":[],"eats":["plant"]},
 		{"id":"bug_snapper","name":"Bug Snapper","tree":"metabolism","parts":["food"],"from":["*","eat_anything","blood_drinker","sieve_mouth","forked_tongue","eight_legs","climbing_hooks","jumping_legs"],"does":"Catches small, quick food","up":"speed","also":"fertility","down":"cunning","abilities":[],"eats":["meat"]},
@@ -316,7 +316,7 @@
 		{"id":"trip_lines","name":"Trip Lines","tree":"body","parts":["tail"],"from":["glass_threads","snare_net"],"does":"Knows who touched them","up":"cunning","also":"senses","down":"strength","abilities":[],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
 		{"id":"thread_wings","name":"Thread Wings","tree":"body","parts":["front"],"from":["gliding_folds","glass_threads","trip_lines"],"does":"Flies on a sheet of threads","up":"speed","also":"stealth","down":"toughness","abilities":["glide"],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
 		{"id":"great_web","name":"Great Web","tree":"body","parts":["tail"],"from":["snare_net","trip_lines"],"does":"Lives in what it wove","up":"cunning","also":"toughness","down":"speed","abilities":["glide"],"needs":{"planet":{"geology":{"any":["silicon"]}}},"planet_path":true},
-		{"id":"float_bladder","name":"Float Bladder","tree":"body","parts":["breath"],"from":["*","air_sacs","gas_belly"],"does":"Bobs over the ground","up":"speed","also":"stealth","down":"strength","abilities":["walk","glide"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
+		{"id":"float_bladder","name":"Float Bladder","tree":"metabolism","parts":["breath"],"from":["*","air_sacs","gas_belly"],"does":"Bobs over the ground","up":"speed","also":"stealth","down":"strength","abilities":["walk","glide"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
 		{"id":"trailing_threads","name":"Trailing Threads","tree":"body","parts":["tail"],"from":["float_bladder","twin_tails"],"does":"Fishes from above","up":"stealth","also":"strength","down":"toughness","abilities":["glide"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
 		{"id":"wind_sail","name":"Wind Sail","tree":"body","parts":["skin"],"from":["float_bladder","neck_frill","gliding_folds"],"does":"Rides the wind","up":"speed","also":"senses","down":"toughness","abilities":["fly_few"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
 		{"id":"cloud_body","name":"Cloud Body","tree":"body","parts":["skin"],"from":["float_bladder","gas_float","wind_sail"],"does":"Looks like a cloud","up":"stealth","also":"hardiness","down":"strength","abilities":["fly_few"],"needs":{"planet":{"gravity":{"max":1}}},"planet_path":true},
@@ -389,10 +389,10 @@
 		{"id":"boiling_belly","name":"Boiling Belly","tree":"metabolism","parts":["gut"],"from":["yellow_gut","furnace_gut","acid_gut"],"does":"Cooks what it swallows","up":"strength","also":"fertility","down":"stealth","abilities":["warm","heatproof"],"needs":{"planet":{"geology":{"any":["sulfur"]}},"eats":["rock","meat"]},"planet_path":true},
 		{"id":"etched_teeth","name":"Etched Teeth","tree":"metabolism","parts":["food"],"from":["rock_licker","metal_teeth","shell_cracker"],"does":"Bites through rock","up":"strength","also":"hardiness","down":"speed","abilities":["heatproof","frugal"],"eats":["rock"],"needs":{"planet":{"geology":{"any":["sulfur"]}}},"planet_path":true},
 		{"id":"acid_heart","name":"Acid Heart","tree":"metabolism","parts":["energy"],"from":["acid_spit","fire_breath","poison_blood"],"does":"Even its blood fights back","up":"toughness","also":"strength","down":"fertility","abilities":["warm","heatproof","late_energy"],"needs":{"planet":{"geology":{"any":["sulfur"]}}},"planet_path":true},
-		{"id":"breathing_skin","name":"Breathing Skin","tree":"body","parts":["breath"],"from":["big_lungs","gills","belly_slide"],"does":"Breathes all over","up":"speed","also":"hardiness","down":"toughness","abilities":["thin_air"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
-		{"id":"air_garden","name":"Air Garden","tree":"body","parts":["breath"],"from":["breathing_skin","air_sacs"],"does":"Grows its own air","up":"fertility","also":"hardiness","down":"strength","abilities":["thin_air"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
-		{"id":"breathless","name":"Breathless","tree":"body","parts":["breath"],"from":["breathing_skin","air_garden"],"does":"Lives without air","up":"hardiness","also":"stealth","down":"fertility","abilities":["thin_air","frugal"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
-		{"id":"comb_gills","name":"Comb Gills","tree":"body","parts":["breath"],"from":["gills","big_lungs","sieve_mouth"],"does":"Eats while it breathes","up":"hardiness","also":"speed","down":"toughness","abilities":["frugal"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
+		{"id":"breathing_skin","name":"Breathing Skin","tree":"metabolism","parts":["breath"],"from":["big_lungs","gills","belly_slide"],"does":"Breathes all over","up":"speed","also":"hardiness","down":"toughness","abilities":["thin_air"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
+		{"id":"air_garden","name":"Air Garden","tree":"metabolism","parts":["breath"],"from":["breathing_skin","air_sacs"],"does":"Grows its own air","up":"fertility","also":"hardiness","down":"strength","abilities":["thin_air"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
+		{"id":"breathless","name":"Breathless","tree":"metabolism","parts":["breath"],"from":["breathing_skin","air_garden"],"does":"Lives without air","up":"hardiness","also":"stealth","down":"fertility","abilities":["thin_air","frugal"],"needs":{"planet":{"atmosphere":{"max":1}}},"planet_path":true},
+		{"id":"comb_gills","name":"Comb Gills","tree":"metabolism","parts":["breath"],"from":["gills","big_lungs","sieve_mouth"],"does":"Eats while it breathes","up":"hardiness","also":"speed","down":"toughness","abilities":["frugal"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
 		{"id":"food_net","name":"Food Net","tree":"metabolism","parts":["food"],"from":["sieve_mouth","throat_pouch"],"does":"Spreads a net of slime","up":"cunning","also":"fertility","down":"speed","abilities":["frugal"],"eats":["drift"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
 		{"id":"swarm_gulp","name":"Swarm Gulp","tree":"metabolism","parts":["food"],"from":["throat_pouch","food_net","big_jaws"],"does":"Swallows whole swarms","up":"fertility","also":"toughness","down":"stealth","abilities":["frugal"],"eats":["drift","meat"],"needs":{"planet":{"liquid":{"in":["water"]}}},"planet_path":true},
 		{"id":"bitter_blood","name":"Bitter Blood","tree":"metabolism","parts":["energy"],"from":["*","slow_burn","poison_blood"],"does":"Drinks the stinging sea","up":"hardiness","also":"toughness","down":"stealth","abilities":["warm"],"needs":{"planet":{"liquid":{"in":["ammonia"]}}},"planet_path":true},
