@@ -19,7 +19,8 @@ test("the globe page shows the planet among stars", async ({ page }, info) => {
 test("Evolve opens the part trees and Back returns to the map", async ({ page }, info) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("PartTreeScreen");
+  // Chromium builds the screen on SwiftShader, where it took longer than the default 5 s.
+  await expect.poll(async () => (await state(page)).screen, { timeout: 20_000 }).toBe("PartTreeScreen");
   await page.screenshot({ path: info.outputPath("part-trees.png") });
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
