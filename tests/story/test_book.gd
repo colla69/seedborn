@@ -597,6 +597,7 @@ func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void
 		var record: Array[Dictionary] = game.narration.record
 		var sentences := Book.sentences(game)
 		var book_text := " ".join(Book.chapter_one(game))
+		var told_once_already: Dictionary = Book._plan(game.narration)["once"]["skip"]
 		for i: int in record.size():
 			var choice: Dictionary = record[i]
 			if choice["kind"] != Narration.RECORD_CHOICE:
@@ -607,6 +608,11 @@ func test_a_choice_that_opens_a_region_thread_is_told_by_its_open_beat() -> void
 			var open := _open_on(game.narration, i)
 			# A flee on the same turn into the same land tells it instead.
 			if open.is_empty() or Book._answers_told_twice(game.narration).has(record.find(open)):
+				continue
+			# A hunter met before is told once, and the choice keeps its own line, as
+			# Book._plan() says: seed 11 met the reef snappers in the Shallows, then again
+			# through its spread into the Open Sea.
+			if told_once_already.has(record.find(open)):
 				continue
 			pairs += 1
 			var label := "seed %d: %s" % [seed_value, open["text"]]

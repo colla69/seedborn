@@ -19,6 +19,36 @@ func test_two_seeds_for_twenty_turns_print_every_table() -> void:
 	assert_true(_holds_body_trait(game), str(game["traits"]))
 
 
+## A game dead before turn 100 gets a row in the death table; a game that lived on gets none.
+func test_only_an_early_death_gets_a_row_with_its_cause() -> void:
+	var death := {
+		"fall": "Ice Age 99%",
+		"last": "Ice Age",
+		"lands": "plains 3",
+		"metabolism": "rock_licker",
+		"stats": "T5 H5 F5",
+		"years": 60.0,
+	}
+	var dead := _record("metabolism", 7, 30, death)
+	var lived := _record("body", 8, Balance.NEVER, {})
+	var text := Balance.tables([dead, lived])
+	var row := "metabolism | 7 | 30 | Ice Age 99% | Ice Age | plains 3 | rock_licker | T5 H5 F5 | 60"
+	assert_true(text.contains("\n" + row), text)
+	assert_true(not text.contains("body | 8 |"), text)
+
+
+func _record(player: String, world_seed: int, died: int, death: Dictionary) -> Dictionary:
+	return {
+		"player": player,
+		"seed": world_seed,
+		"traits": {},
+		"died": died,
+		"spark": Balance.NEVER,
+		"two_early": false,
+		"death": death,
+	}
+
+
 ## A player row ends with the games that could pay for two traits early, out of 2.
 func _has_player_row(text: String, player: String) -> bool:
 	for line: String in text.split("\n"):

@@ -23,6 +23,9 @@ var core_light := 1.0
 var drawer: Callable = CreatureVolume.draw
 ## The side of a picture of show_creature() in pixels, such as more for a view that zooms.
 var picture_side := CreatureVolume.SIZE.x
+## Whether the breath only grows the picture, from 1 to 1 + 2 · BREATH, and never shrinks
+## it below its size: for a picture that fills the screen, where a shrink shows an edge.
+var breath_only_grows := false
 
 var _time := 0.0
 var _picture: TextureRect
@@ -114,10 +117,16 @@ func _showing_picture() -> bool:
 ## The picture breathes from its foot and its light pulses softly.
 func _move_picture() -> void:
 	_picture.pivot_offset = Vector2(size.x / 2, size.y)
-	_picture.scale = Vector2(1.0, 1.0 + BREATH * sin(TAU * _time / BREATH_SECONDS))
+	_picture.scale = Vector2(1.0, 1.0 + breath_at(_time))
 	var pulse := sin(TAU * _time / PULSE_SECONDS)
 	var light := (1.0 - PICTURE_PULSE * (1.0 - pulse) / 2.0) * core_light
 	_picture.modulate = Color(light, light, light)
+
+
+## How much the breath stretches the picture at time seconds, on top of 1.
+func breath_at(time: float) -> float:
+	var wave := sin(TAU * time / BREATH_SECONDS)
+	return BREATH * (1.0 + wave) if breath_only_grows else BREATH * wave
 
 
 ## A hidden view, such as one on a closed sheet, runs no animation.

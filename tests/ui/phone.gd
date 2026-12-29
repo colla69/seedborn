@@ -24,6 +24,9 @@ const SLACK := 1.0
 ## A ScrollContainer with this meta set to true is a map that pans both ways, such as the
 ## skill tree: its content may be wider than the screen. Only buttons in it are checked.
 const PAN_META := &"pans_both_ways"
+## A ScrollContainer with this meta set to true is a row that scrolls sideways only, such as
+## the tiles of the Evolve screen: its content may be wider than it, but not higher.
+const SIDEWAYS_META := &"scrolls_sideways"
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 
 
@@ -62,7 +65,8 @@ static func settle() -> void:
 ## Everything on the screen that a player on a phone could not see or use, one line each:
 ## - a visible control that reaches past the screen, unless a ScrollContainer holds it;
 ## - a ScrollContainer whose content is wider than itself, since a phone screen scrolls
-##   only up and down, unless the container is marked as a map to pan (PAN_META);
+##   only up and down, unless the container is marked as a map to pan (PAN_META), or as a
+##   row that scrolls sideways (SIDEWAYS_META), whose content must not be higher than it;
 ## - a visible button lower than MIN_TAP_HEIGHT, or ICON_TAP_HEIGHT for an icon button.
 static func problems(viewport: SubViewport) -> Array[String]:
 	var found: Array[String] = []
@@ -145,6 +149,9 @@ static func _check_scroll(scroll: ScrollContainer, found: Array[String]) -> void
 	if scroll.get_meta(PAN_META, false):
 		_check_buttons(scroll, found)
 		return
+	if scroll.get_meta(SIDEWAYS_META, false):
+		_check_sideways(scroll, found)
+		return
 	var width := scroll.size.x + SLACK
 	for child: Node in scroll.get_children():
 		if not child is Control or not (child as Control).visible:
@@ -161,6 +168,20 @@ static func _check_scroll(scroll: ScrollContainer, found: Array[String]) -> void
 		for inner: Node in content.get_children():
 			if inner is Control:
 				_check_in_lane(inner as Control, left, left + width + SLACK, found)
+
+
+## A row that scrolls sideways may be wider than its container, but not higher.
+static func _check_sideways(scroll: ScrollContainer, found: Array[String]) -> void:
+	var height := scroll.size.y + SLACK
+	for child: Node in scroll.get_children():
+		if child is Control and (child as Control).visible and (child as Control).size.y > height:
+			found.append(
+				(
+					"%s is %d px high in a %d px high row: it cannot scroll up and down"
+					% [_path(child as Control), (child as Control).size.y, scroll.size.y]
+				)
+			)
+	_check_buttons(scroll, found)
 
 
 static func _check_in_lane(
