@@ -1,13 +1,81 @@
-## The rows of part buttons on the part-tree screen: four parts stand two by two, any
-## other count three in a row.
+## The windows of the part-tree screen, the whole animal and the close-up of its area, and
+## the rows of part buttons: four parts stand two by two, any other count three in a row.
 extends "res://tests/test_case.gd"
 
 const Scene := preload("res://src/game/part_tree_screen.tscn")
 const PartTreeRules := preload("res://src/game/part_tree_rules.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const CreaturePlaces := preload("res://src/render/creature_places.gd")
+const Build := preload("res://tests/render/test_creature_build.gd")
 
 const SEED := 42
+const LEGS := "strong_legs"
+## The phone, and the gap under its tabs as the screen lays it out at 720×1280.
+const VIEW := Vector2(720, 1280)
+const GAP := Rect2(12, 184, 696, 532)
+
+
+func test_the_close_up_of_every_part_zooms_a_little_and_shows_it_in_the_gap() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var creature := Build._build(plan, [])
+		var places: Dictionary = creature["places"]
+		var whole := PartTreeRules.whole_window(places[CreaturePlaces.ANIMAL], VIEW, GAP)
+		for tree_id: String in PartTreeRules.TREE_IDS:
+			for part: String in PartTraits.parts_of(tree_id):
+				var place: Rect2 = places.get(part, places[CreaturePlaces.ANIMAL])
+				var window := _close_window(place, part, places, whole)
+				var zoom := whole.size.x / window.size.x
+				var at := "%s %s" % [plan, part]
+				assert_true(zoom >= 1.0 - 0.001, "%s: as close as the whole animal at least" % at)
+				assert_true(zoom <= PartTreeRules.MOST_CLOSE_ZOOM + 0.001, "%s: not too close" % at)
+				var seen := PartTreeRules.on_view(place.get_center(), window, VIEW.x)
+				assert_true(GAP.grow(0.01).has_point(seen), "%s: it shows in the gap" % at)
+
+
+## The owner saw only the feelers and the top of the head on 29 Dec 2026: the close-up shows
+## the whole head.
+func test_the_close_up_of_feather_feelers_shows_the_whole_head_on_every_plan() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var without := Build._build(plan, [])
+		var wearing := Build._build(plan, ["feather_feelers"])
+		var places: Dictionary = wearing["places"]
+		var place := CreaturePlaces.of_trait(without, wearing, "feelers")
+		var whole := PartTreeRules.whole_window(places[CreaturePlaces.ANIMAL], VIEW, GAP)
+		var window := _close_window(place, "feelers", places, whole)
+		var head: Rect2 = places[CreaturePlaces.HEAD]
+		assert_true(window.encloses(head), "%s: %s holds the head %s" % [plan, window, head])
+
+
+func test_the_area_of_a_trunk_part_is_its_place_alone() -> void:
+	var places: Dictionary = Build._build("walker", [])["places"]
+	var gut: Rect2 = places["gut"]
+	assert_eq(PartTreeRules.area_of(gut, "gut", places), gut)
+
+
+func test_the_whole_animal_stands_with_its_feet_under_the_gap() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var animal: Rect2 = Build._build(plan, [])["places"][CreaturePlaces.ANIMAL]
+		var whole := PartTreeRules.whole_window(animal, VIEW, GAP)
+		var feet := PartTreeRules.on_view(animal.end, whole, VIEW.x)
+		assert_eq(roundi(feet.y), roundi(GAP.end.y + PartTreeRules.FEET_UNDER_GAP), plan)
+		var left := PartTreeRules.on_view(animal.position, whole, VIEW.x)
+		assert_true(left.x >= 0.0 and feet.x <= VIEW.x, "%s: as wide as the view at most" % plan)
+
+
+## Listening Feet grows on the ears but lies at the feet: the close-up must look at the feet.
+func test_the_close_up_of_listening_feet_looks_at_the_feet() -> void:
+	var without := Build._build("walker", [LEGS])
+	var wearing := Build._build("walker", [LEGS, "listening_feet"])
+	var place := CreaturePlaces.of_trait(without, wearing, "ears")
+	var head: Rect2 = without["places"][CreaturePlaces.HEAD]
+	var whole := PartTreeRules.whole_window(without["places"][CreaturePlaces.ANIMAL], VIEW, GAP)
+	var window := _close_window(place, "ears", wearing["places"], whole)
+	var head_window := _close_window(head, CreaturePlaces.HEAD, without["places"], whole)
+	assert_true(window.encloses(place), "the window holds the feet")
+	assert_true(place.get_center().y > head.get_center().y, "the feet lie under the head")
+	assert_true(window.get_center().y > head_window.get_center().y, "it looks lower than the head")
 
 
 func test_four_parts_stand_two_in_a_row_and_other_counts_three() -> void:
@@ -31,3 +99,8 @@ func test_the_screen_shows_four_parts_in_two_rows_of_two() -> void:
 		rows.append(row.get_child_count())
 	assert_eq(rows, [2, 2] as Array[int], "two rows of two")
 	screen.free()
+
+
+func _close_window(place: Rect2, part: String, places: Dictionary, whole: Rect2) -> Rect2:
+	var area := PartTreeRules.area_of(place, part, places)
+	return PartTreeRules.close_window(place, area, whole, VIEW, GAP)

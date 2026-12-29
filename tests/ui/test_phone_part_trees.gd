@@ -112,7 +112,7 @@ func test_several_groups_and_many_answers_fit_a_phone() -> void:
 		await Phone.lay_out()
 		var answers: ScrollContainer = screen.get_node("%AnswerScroll")
 		assert_true(screen.get_node("%Answers").get_child_count() > 3, tab_id + ": many answers")
-		assert_true(answers.size.y <= 3 * 88 + 2 * 8 + 1, tab_id + ": three pills high at most")
+		assert_true(answers.size.y <= 3 * 72 + 2 * 8 + 1, tab_id + ": three pills high at most")
 		_assert_fits(phone, tab_id + " with many answers")
 	assert_true(game != null, "the game")
 	phone.free()

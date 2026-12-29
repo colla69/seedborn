@@ -18,6 +18,13 @@ const ICON_TAP_HEIGHT := 76.0
 ## A notice that spans the screen, such as an event banner on the map (meta NOTICE_META),
 ## is as tall as its text, decided 11 Dec 2026: one line of text and its margins.
 const NOTICE_TAP_HEIGHT := 40.0
+## A screen whose root has this meta set to true, such as Evolve, has smaller buttons, as the
+## owner decided on 29 Dec 2026: COMPACT_TAP_HEIGHT, and REACH_TAP_HEIGHT for a ReachButton,
+## whose tap area reaches past it.
+const COMPACT_META := &"compact_buttons"
+const COMPACT_TAP_HEIGHT := 72.0
+const REACH_TAP_HEIGHT := 64.0
+const ReachButton := preload("res://src/ui/reach_button.gd")
 const NOTICE_META: StringName = preload("res://src/game/event_banner.gd").NOTICE_META
 ## Rounding in the containers may put a control this far past an edge.
 const SLACK := 1.0
@@ -118,6 +125,8 @@ static func overlaps(screen: Control) -> Array[String]:
 static func tap_height(button: BaseButton) -> float:
 	if button.get_meta(NOTICE_META, false):
 		return NOTICE_TAP_HEIGHT
+	if on_compact_screen(button):
+		return REACH_TAP_HEIGHT if button.get_script() == ReachButton else COMPACT_TAP_HEIGHT
 	var plain := button as Button
 	# A button that draws its own mark and names itself in a tooltip, such as the map's
 	# find button, is an icon button too.
@@ -125,6 +134,16 @@ static func tap_height(button: BaseButton) -> float:
 	if plain != null and plain.text == "" and (plain.icon != null or drawn_mark):
 		return ICON_TAP_HEIGHT
 	return MIN_TAP_HEIGHT
+
+
+## Whether the button stands on a screen whose root has COMPACT_META set to true.
+static func on_compact_screen(button: BaseButton) -> bool:
+	var node: Node = button
+	while node != null:
+		if node.get_meta(COMPACT_META, false):
+			return true
+		node = node.get_parent()
+	return false
 
 
 static func _check(control: Control, area: Rect2, found: Array[String]) -> void:

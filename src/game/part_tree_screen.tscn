@@ -21,6 +21,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_tree")
+metadata/compact_buttons = true
 
 [node name="Creature" type="Control" parent="."]
 unique_name_in_owner = true
@@ -42,10 +43,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 64
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
@@ -67,7 +68,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="BodyTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -80,7 +81,7 @@ clip_text = true
 metadata/tab = "body"
 
 [node name="SensesTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -93,7 +94,7 @@ clip_text = true
 metadata/tab = "senses"
 
 [node name="MetabolismTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -106,7 +107,7 @@ clip_text = true
 metadata/tab = "metabolism"
 
 [node name="SparkTab" type="Button" parent="Margin/Column/Tabs"]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
@@ -160,13 +161,13 @@ theme_override_constants/separation = 8
 
 [node name="PrevGroupButton" type="Button" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn/GroupButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 text = "‹"
 
 [node name="NextGroupButton" type="Button" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn/GroupButtons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 text = "›"
 
@@ -186,13 +187,13 @@ theme_override_constants/separation = 8
 [node name="WayButton" type="Button" parent="Margin/Column/Gap"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -88.0
+offset_top = -72.0
 grow_horizontal = 2
 grow_vertical = 0
 clip_text = true
@@ -200,7 +201,7 @@ text_overrun_behavior = 3
 
 [node name="Bottom" type="VBoxContainer" parent="Margin/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 588)
+custom_minimum_size = Vector2(0, 540)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
@@ -285,7 +286,7 @@ theme_override_constants/separation = 8
 
 [node name="CardBackButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 text = "←"
 
@@ -299,13 +300,13 @@ text_overrun_behavior = 3
 
 [node name="PrevTraitButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 text = "‹"
 
 [node name="NextTraitButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/TitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 text = "›"
 
@@ -351,14 +352,14 @@ theme_override_constants/separation = 8
 
 [node name="UnlockButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/ActionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Grow it"
 
 [node name="ShedButton" type="Button" parent="Margin/Column/Bottom/CardPanel/CardMargin/CardColumn/ActionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Shed"

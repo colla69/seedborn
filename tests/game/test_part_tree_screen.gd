@@ -1,4 +1,5 @@
-## The part-tree screen: the view close to each part and back, trying a trait on, growing it,
+## The part-tree screen: the view close to each part and back, the room of the gap, the reach
+## of a part button, trying a trait on, growing it,
 ## the card's reasons, the texts of empty parts, the gold and the way line, and the card
 ## pictures, painted once each.
 extends "res://tests/test_case.gd"
@@ -12,16 +13,9 @@ const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const Phone := preload("res://tests/ui/phone.gd")
-const CreatureForm := preload("res://src/evolution/creature_form.gd")
-const CreaturePlaces := preload("res://src/render/creature_places.gd")
-const Build := preload("res://tests/render/test_creature_build.gd")
 
 const SEED := 42
 const RICH := 100000
-const LEGS := "strong_legs"
-## The phone, and the gap under its tabs as the screen lays it out.
-const VIEW := Vector2(720, 1280)
-const GAP := Rect2(24, 280, 672, 380)
 const COLD_LAND := "highlands"
 const WARM := "warm"
 
@@ -42,45 +36,6 @@ class FakeGrowth:
 
 	func is_full(_part: String) -> bool:
 		return full
-
-
-func test_the_close_up_of_every_part_shows_it_in_the_gap_on_every_plan() -> void:
-	for plan: String in CreatureForm.PLANS:
-		var creature := Build._build(plan, [])
-		var places: Dictionary = creature["places"]
-		var whole := PartTreeRules.whole_window(places[CreaturePlaces.ANIMAL], VIEW, GAP)
-		for tree_id: String in PartTreeRules.TREE_IDS:
-			for part: String in PartTraits.parts_of(tree_id):
-				var place: Rect2 = places.get(part, places[CreaturePlaces.ANIMAL])
-				var window := PartTreeRules.close_window(place, whole, VIEW, GAP)
-				var middle := place.get_center()
-				assert_true(window.has_point(middle), "%s %s: the window holds it" % [plan, part])
-				var seen := PartTreeRules.on_view(middle, window, VIEW.x)
-				assert_true(GAP.has_point(seen), "%s %s: it shows in the gap" % [plan, part])
-
-
-func test_the_whole_animal_stands_with_its_feet_under_the_gap() -> void:
-	for plan: String in CreatureForm.PLANS:
-		var animal: Rect2 = Build._build(plan, [])["places"][CreaturePlaces.ANIMAL]
-		var whole := PartTreeRules.whole_window(animal, VIEW, GAP)
-		var feet := PartTreeRules.on_view(animal.end, whole, VIEW.x)
-		assert_eq(roundi(feet.y), roundi(GAP.end.y + PartTreeRules.FEET_UNDER_GAP), plan)
-		var left := PartTreeRules.on_view(animal.position, whole, VIEW.x)
-		assert_true(left.x >= 0.0 and feet.x <= VIEW.x, "%s: as wide as the view at most" % plan)
-
-
-## Listening Feet grows on the ears but lies at the feet: the close-up must look at the feet.
-func test_the_close_up_of_listening_feet_looks_at_the_feet() -> void:
-	var without := Build._build("walker", [LEGS])
-	var wearing := Build._build("walker", [LEGS, "listening_feet"])
-	var place := CreaturePlaces.of_trait(without, wearing, "ears")
-	var head: Rect2 = without["places"][CreaturePlaces.HEAD]
-	var whole := PartTreeRules.whole_window(without["places"][CreaturePlaces.ANIMAL], VIEW, GAP)
-	var window := PartTreeRules.close_window(place, whole, VIEW, GAP)
-	var head_window := PartTreeRules.close_window(head, whole, VIEW, GAP)
-	assert_true(window.has_point(place.get_center()), "the window holds the feet")
-	assert_true(place.get_center().y > head.get_center().y, "the feet lie under the head")
-	assert_true(window.get_center().y > head_window.get_center().y, "it looks lower than the head")
 
 
 func test_a_second_tap_on_a_part_keeps_it_open_and_close() -> void:
@@ -169,7 +124,8 @@ func test_a_part_moves_the_view_close_and_a_tap_in_the_gap_back_to_the_whole() -
 	screen.open(_part_with_most_cards(game))
 	await Phone.lay_out()
 	var close: Rect2 = screen.view_window()
-	assert_true(close.size.x < whole.size.x, "closer")
+	assert_true(screen.is_close_up(), "close")
+	assert_true(close.size.x <= whole.size.x + 0.0001, "no farther than the whole animal")
 	var gap: Control = screen.get_node("%Gap")
 	var backdrop: Control = screen.get_node("%Creature")
 	var part: String = screen.get("_part")
@@ -185,6 +141,34 @@ func test_a_part_moves_the_view_close_and_a_tap_in_the_gap_back_to_the_whole() -
 	await Phone.lay_out()
 	assert_true(not screen.is_close_up(), "back to the whole")
 	assert_eq(screen.view_window(), whole, "the whole window")
+	phone.free()
+
+
+func test_the_gap_on_a_phone_is_at_least_500_px_high() -> void:
+	var game := _game()
+	var phone := Phone.open(Scene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var gap: Control = Phone.screen_of(phone).get_node("%Gap")
+	assert_true(gap.size.y >= 500.0, "the gap is %d px high" % gap.size.y)
+	phone.free()
+
+
+func test_a_tap_just_above_a_part_button_opens_the_part() -> void:
+	var game := _game()
+	var phone := Phone.open(Scene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var button: Button = null
+	for row: Node in screen.get_node("%Parts").get_children():
+		for child: Node in row.get_children():
+			if child.name != screen.open_part():
+				button = child as Button
+	var rect := button.get_global_rect()
+	var at := Vector2(rect.get_center().x, rect.position.y - 3.0)
+	phone.push_input(_press(at, true), true)
+	phone.push_input(_press(at, false), true)
+	await Phone.lay_out()
+	assert_eq(screen.open_part(), String(button.name), "the part opens")
 	phone.free()
 
 
