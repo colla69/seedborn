@@ -191,24 +191,35 @@ func test_the_book_tells_no_sentence_twice() -> void:
 func test_no_land_is_told_closed_after_the_traits_that_opened_it() -> void:
 	for game: RefCounted in _printout_games():
 		var opened: Array[String] = []
-		var lost := _unheld_part_trait_names(game)
+		var held: Array[String] = game.three.growth.held()
 		for sentence: Dictionary in Book.sentences(game):
 			var text: String = sentence["text"]
-			if sentence.has("opened_land") and not lost.any(text.contains):
+			if sentence.has("opened_land") and not _all_lost(_named_part_traits(text), held):
 				opened.append(sentence["opened_land"])
 			var closed: String = sentence.get("closed_land", "")
 			assert_true(not opened.has(closed), "seed %d: %s" % [game.world_seed, text])
 
 
-## The names of the part traits the species does not hold at the end. A sentence that
-## tells a land opened names only grown traits, so one of these names there was lost.
-static func _unheld_part_trait_names(game: RefCounted) -> Array[String]:
-	var held: Array[String] = game.three.growth.held()
-	var names: Array[String] = []
-	for entry: Dictionary in PartTraits.all():
-		if not held.has(entry["id"]):
-			names.append(entry["name"])
-	return names
+## The ids of the part traits the text names, the longest names first, so that "Skate
+## Fins" is not also read as "Fins".
+static func _named_part_traits(text: String) -> Array[String]:
+	var entries: Array = PartTraits.all().duplicate()
+	entries.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return String(a["name"]).length() > String(b["name"]).length()
+	)
+	var rest := text
+	var ids: Array[String] = []
+	for entry: Dictionary in entries:
+		if rest.contains(entry["name"]):
+			ids.append(entry["id"])
+			rest = rest.replace(entry["name"], "|")
+	return ids
+
+
+## Whether the text named traits and the species holds none of them at the end.
+static func _all_lost(ids: Array[String], held: Array[String]) -> bool:
+	return not ids.is_empty() and not ids.any(held.has)
 
 
 ## Two events of one kind over one land once told the same words, and the book dropped the
