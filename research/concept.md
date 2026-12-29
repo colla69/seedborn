@@ -1088,12 +1088,18 @@ stay painted as they are today (owner, 27 Dec 2026).
   land and danger at the left; the parts of the open tree, three in a row, each with its name
   and how many traits it can grow now; and the traits of the chosen part. One part is always
   chosen.
+- **Small borders and small buttons, so that the creature has room** (29 Dec 2026): 12 px free
+  at the sides and the bottom, 16 px at the top or the height of the phone's notch. The part
+  buttons are 64 px high, with name and number on one line, and the other buttons 72 px. This
+  is under the 88 px of the other screens; a part button's tap area reaches 4 px past it.
 - **The traits are tiles that scroll sideways,** in two rows. A tile shows the creature
   wearing the trait, close up on what the trait changes, and the name. The last tile in view is
   cut off, so the player sees that there are more.
 - **No lines and no tags.** A tap on a part or a tile makes the view glide to that place on
   the creature. A tap on the creature glides between the close-up and the whole creature. Close
-  up, the creature may reach behind the glass. The view finds the place from the drawing
+  up, the creature may reach behind the glass. The close-up shows the area, not the part alone
+  (29 Dec 2026): for feelers or eyes the whole head, for legs the lower body, for a tail the
+  rear. It never comes closer than 1.6 times the whole creature. The view finds the place from the drawing
   itself, never from a list of positions typed by hand: Listening Feet are ears that sit on
   the feet.
 - **A tap on a tile tries it on:** the large creature wears it, and the trait card takes the
