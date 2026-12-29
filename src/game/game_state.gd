@@ -252,16 +252,6 @@ var _total_before_skip: int = 0
 
 ## Plays on the three trees (three_tree_game.gd), grown on the parts of the animal.
 static func new_game(seed_value: int, is_mild: bool) -> RefCounted:
-	return _start(seed_value, is_mild, true)
-
-
-## A game on the old dealt paths of tree_growth.gd. No screen starts one: it is kept for the
-## tests of the old classes until their own issue removes them.
-static func new_game_on_paths(seed_value: int, is_mild: bool) -> RefCounted:
-	return _start(seed_value, is_mild, false)
-
-
-static func _start(seed_value: int, is_mild: bool, on_parts: bool) -> RefCounted:
 	var game: RefCounted = load("res://src/game/game_state.gd").new()
 	game.world_seed = seed_value
 	game.mild = is_mild
@@ -269,7 +259,7 @@ static func _start(seed_value: int, is_mild: bool, on_parts: bool) -> RefCounted
 	game.region_map = RegionMap.generate(seed_value, game.planet)
 	game.chemistry = ChemistryPicker.chemistry(seed_value, game.planet)
 	game.evolution_points = START_POINTS
-	ThreeTreeGame.begin(game, on_parts)
+	ThreeTreeGame.begin(game)
 	game.populations[game.start_region] = START_POPULATION
 	game.records_passed = SkipEnd.Records.passed(START_POPULATION)
 	var kinds := PredatorMap.load_kinds(PredatorMap.DEFAULT_PATH)

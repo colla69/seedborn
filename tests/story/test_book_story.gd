@@ -64,10 +64,8 @@ func test_an_unlock_is_told_before_what_it_answered() -> void:
 	# Built by hand: a step that walks opens the Plains next door, and they go into it.
 	var game := PlainsGame.make()
 	game.unlock(PlainsGame.walk(game))
-	for turn: int in TURNS:
-		if game.populations.has(PlainsGame.plains(game)) or game.populations.is_empty():
-			break
-		ScriptedPlay.play_turn(game)
+	assert_true(game.spread(game.start_region, PlainsGame.plains(game)), "a spread to the Plains")
+	game.end_turn()
 	assert_true(game.populations.has(PlainsGame.plains(game)), "they went into the Plains")
 	var sentences := Book.sentences(game)
 	var lands := 0

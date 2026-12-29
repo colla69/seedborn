@@ -19,7 +19,8 @@ test("the globe page shows the planet among stars", async ({ page }, info) => {
 test("Evolve opens the part trees and Back returns to the map", async ({ page }, info) => {
   await openGame(page);
   await tapButton(page, "EvolveButton");
-  await expect.poll(async () => (await state(page)).screen).toBe("PartTreeScreen");
+  // Chromium builds the screen on SwiftShader, where it took longer than the default 5 s.
+  await expect.poll(async () => (await state(page)).screen, { timeout: 20_000 }).toBe("PartTreeScreen");
   await page.screenshot({ path: info.outputPath("part-trees.png") });
   await tapButton(page, "BackButton");
   await expect.poll(async () => (await state(page)).screen).toBe("MapScreen");
@@ -167,9 +168,9 @@ const CREATURE_TIMEOUT_MS = 240_000;
 // seconds and hold up the page. There the test draws 96 × 96 pictures; iphone-safari keeps
 // 720 and gives the milliseconds.
 const SMALL_CREATURE = { "small-android": "&creature_size=96" };
-// The last step of each path that only some planets grow (Glow, Prism, Regrower, Rot,
-// Ray eater, Drifter, Crust, Tremor, Scent and Breath). The page draws them one after
-// another after its first drawing.
+// Traits of the part trees that only some planets grow (Glow, Prism, Regrower, Rot,
+// Ray eater, Drifter, Crust, Tremor, Scent and Breath). The page grows each by its shortest
+// way with every planet need met, and draws them one after another after its first drawing.
 const PLANET_PATH_ENDS = [
   "light_speech",
   "light_weaver",
@@ -188,7 +189,7 @@ const PLANET_PATH_ENDS = [
 // body plan, and the browser logs no shader error. The milliseconds go to the report; the
 // owner measures on a phone.
 const PLANS = { walker: "WalkerButton", coil: "CoilButton", star: "StarButton", bell: "BellButton" };
-// Step 5 of each path that needs a rock in the ground (issue #638).
+// Traits that need a rock in the ground (issue #638).
 const ROCK_ENDS = ["facet_body", "walking_tree", "great_web", "field_sight", "living_lightning", "acid_heart"];
 const QUEUED_ENDS = [...PLANET_PATH_ENDS, ...ROCK_ENDS];
 
@@ -221,12 +222,12 @@ test("the creature steps in Debug draw every body plan without a shader error", 
     const drawn = Object.keys(now.creature_ms ?? {});
     return now.creature_cannot_draw === true || (plan === null ? drawn.length > 0 : drawn.includes(plan));
   };
-  // One wait for the seed's plan, one for each other plan, and the sixteen queued path ends
+  // One wait for the seed's plan, one for each other plan, and the sixteen queued traits
   // get the whole creature timeout, which the test doubles.
   const each = { timeout: (CREATURE_TIMEOUT_MS - 30_000) / 7 };
   try {
     await expect.poll(() => drawnOr(null), each).toBe(true);
-    // The queued path ends draw on the seed's plan first. The plans after them then all
+    // The queued traits draw on the seed's plan first. The plans after them then all
     // draw the last one, so their milliseconds measure the same creature.
     await expect
       .poll(async () => {
@@ -262,11 +263,11 @@ test("the creature steps in Debug draw every body plan without a shader error", 
   expect(shaderErrors).toEqual([]);
 });
 
-// The last step of each path of a kind of sea (issue 637), drawn one after the other on
-// the seed's plan by ?creature_steps=, with no shader error.
+// Traits of each kind of sea (issue 637), drawn one after the other on the seed's plan
+// by ?creature_steps=, with no shader error.
 const SEA_PATH_ENDS = ["sea_reader", "swarm_gulp", "burning_sweat", "sea_strider", "lava_whale", "great_burrower"];
 
-test("the creature steps in Debug draw the end of each sea path without a shader error", async ({ page }, info) => {
+test("the creature steps in Debug draw the traits of each sea without a shader error", async ({ page }, info) => {
   test.setTimeout(CREATURE_TIMEOUT_MS);
   const shaderErrors = [];
   page.on("console", (message) => {
@@ -288,12 +289,12 @@ test("the creature steps in Debug draw the end of each sea path without a shader
   expect(shaderErrors).toEqual([]);
 });
 
-// The last step of each path of cold and heat, whose fire glows in the air around it
+// Traits of cold and heat, whose fire glows in the air around it
 // (the halo in creature_volume.gdshader), drawn one after the other through the hook's
 // creature_steps query, with no shader error.
 const COLD_AND_HEAT_ENDS = ["ice_breaker", "one_mind", "stone_sight", "frozen_sleep", "fire_breath"];
 
-test("the creature steps in Debug draw the end of each path of cold and heat", async ({ page }, info) => {
+test("the creature steps in Debug draw the traits of cold and heat", async ({ page }, info) => {
   test.setTimeout(CREATURE_TIMEOUT_MS);
   const shaderErrors = [];
   page.on("console", (message) => {

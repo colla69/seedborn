@@ -13,15 +13,26 @@ signal evolve_pressed
 
 const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const ThreeTreeCard := preload("res://src/game/three_tree_card.gd")
-const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
 const PartTreeRules := preload("res://src/game/part_tree_rules.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
 
 const TITLE := "The Spark of Mind"
 const HELD_TEXT := "Your species has woken."
 const LINE_HEIGHT := 88.0
+const SPARK_NEED_TEXT := "%s %s"
+const SPARK_PROGRESS_TEXT := "%s %s · %s"
 
 var _key := ""
+
+
+## A need of PartGrowth.spark_needs() as the Spark tab writes it: its mark, its text and its
+## progress, such as "○ Four senses · 2 of 4".
+static func spark_need_text(need: Dictionary) -> String:
+	var mark := ThreeTreeCard.MET_MARK if need["met"] else ThreeTreeCard.UNMET_MARK
+	var progress: String = need.get("progress", "")
+	if progress == "":
+		return SPARK_NEED_TEXT % [mark, need["text"]]
+	return SPARK_PROGRESS_TEXT % [mark, need["text"], progress]
 
 
 func show_game(game: RefCounted) -> void:
@@ -41,7 +52,7 @@ func show_game(game: RefCounted) -> void:
 		return
 	for need: Dictionary in needs:
 		var line := Button.new()
-		line.text = ThreeTreeScreen.spark_need_text(need)
+		line.text = spark_need_text(need)
 		line.custom_minimum_size.y = LINE_HEIGHT
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var ability := PartTreeRules.ability_of_need(need["text"])

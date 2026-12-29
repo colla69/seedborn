@@ -43,9 +43,6 @@ const OLDER_LIMBS: Array[String] = [
 	"ice_hooks",
 	"snow_paddles"
 ]
-## The fingerprint of every trait of the old trees and every answer on every plan, without
-## limbs, as the code before the limbs were drawn apart built them.
-const OLD_LOOKS_PRINT := 1937777175
 
 
 func _look(plan: String, front: String, back: String, traits: Array = []) -> Dictionary:
@@ -185,10 +182,6 @@ func test_a_walker_s_stubby_legs_touch_the_ground() -> void:
 				assert_true(absf(lowest) < 0.03, "%s %s stands at %.3f" % [ends, place, lowest])
 
 
-func test_a_look_without_limbs_builds_the_same_parts_as_before() -> void:
-	assert_eq(_old_looks_print(), OLD_LOOKS_PRINT)
-
-
 func test_each_limb_changes_the_drawing_at_its_place_on_every_plan() -> void:
 	var unchanged: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
@@ -308,26 +301,6 @@ func _parts() -> Array[String]:
 		for part: Dictionary in tree["parts"]:
 			parts.append(part["id"])
 	return parts
-
-
-func _old_looks_print() -> int:
-	var ids: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			for entry: Dictionary in path["traits"]:
-				ids.append(entry["id"])
-	for entry: Dictionary in ThreeTrees.answers():
-		ids.append(entry["id"])
-	var text := PackedStringArray()
-	for plan: String in CreatureForm.PLANS:
-		for id: String in ids:
-			var look := {"plan": plan, "traits": ["strong_legs", id], "eyes": "pair"}
-			var creature := CreatureBuild.build(look, PAINT)
-			for row: Array in creature["primitives"]:
-				for value: float in row:
-					text.append("%.3f" % value)
-			text.append(str(creature["camera"].snapped(Vector3.ONE * 0.001)))
-	return "|".join(text).hash()
 
 
 ## How many rows the sculpt drew that neither end of the limbs nor add_once() drew.

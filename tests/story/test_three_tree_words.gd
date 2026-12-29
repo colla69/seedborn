@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 
 const ThreeTreeWords := preload("res://src/story/three_tree_words.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 ## The 180 path traits of "The traits" and "The paths of the planets" in
 ## research/concept.md, name → "What it does".
@@ -275,13 +276,12 @@ const PLAIN_LINES: Array[String] = [
 	"mutation_offer",
 	"mutation_kept",
 	"mutation_let_go",
-	"step_shed",
 ]
 
 
 func test_every_trait_has_a_note_and_a_does_line() -> void:
 	var names := _all_names()
-	assert_eq(names.size(), 210)
+	assert_eq(names.size(), _path_names().size() + ANSWERS.size())
 	for name: String in names:
 		var id := _id(name)
 		assert_true(not ThreeTreeWords.note(id).is_empty(), "note of " + id)
@@ -314,12 +314,12 @@ func test_a_does_line_is_at_most_40_characters() -> void:
 ## The story tells a step as "The {species} grew {trait}, {trait_does}." (issue #668).
 func test_every_step_has_its_own_to_phrase_of_at_most_40_characters() -> void:
 	var seen := {}
-	for name: String in PATH_TRAITS:
+	for name: String in _path_names():
 		var to := ThreeTreeWords.to(_id(name))
 		assert_true(to.begins_with("to ") and to.length() <= 40, "%s: %s" % [name, to])
 		assert_true(not seen.has(to), "%s repeats %s" % [name, seen.get(to, "")])
 		seen[to] = name
-	assert_eq(seen.size(), 180)
+	assert_eq(seen.size(), _path_names().size())
 
 
 ## An answer is told by its answer_taken line, so it has no phrase for the evolved beat.
@@ -329,7 +329,7 @@ func test_an_answer_has_no_to_phrase() -> void:
 
 
 func test_a_path_trait_does_what_the_concept_says_word_for_word() -> void:
-	for name: String in PATH_TRAITS:
+	for name: String in _path_names():
 		assert_eq(ThreeTreeWords.does(_id(name)), PATH_TRAITS[name], name)
 
 
@@ -429,7 +429,16 @@ func _assert_three_variants(variants: Array[Dictionary], label: String) -> void:
 
 func _all_names() -> Array[String]:
 	var names: Array[String] = []
-	names.assign(PATH_TRAITS.keys() + ANSWERS.keys())
+	names.assign(_path_names() + ANSWERS.keys())
+	return names
+
+
+## The names of PATH_TRAITS that are traits of the part trees today.
+func _path_names() -> Array[String]:
+	var names: Array[String] = []
+	for name: String in PATH_TRAITS:
+		if not PartTraits.trait_by_id(_id(name)).is_empty():
+			names.append(name)
 	return names
 
 

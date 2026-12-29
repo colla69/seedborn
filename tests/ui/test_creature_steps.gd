@@ -6,27 +6,57 @@ const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+
+## Every id that web-tests/phone.spec.mjs queues with ?creature_steps=.
+const BROWSER_QUEUED: Array[String] = [
+	"light_speech",
+	"light_weaver",
+	"endless_body",
+	"fungus_garden",
+	"living_island",
+	"living_rock",
+	"land_feeler",
+	"weather_nose",
+	"breathless",
+	"inner_sun",
+	"facet_body",
+	"walking_tree",
+	"great_web",
+	"field_sight",
+	"living_lightning",
+	"acid_heart",
+	"sea_reader",
+	"swarm_gulp",
+	"burning_sweat",
+	"sea_strider",
+	"lava_whale",
+	"great_burrower",
+	"ice_breaker",
+	"one_mind",
+	"stone_sight",
+	"frozen_sleep",
+	"fire_breath",
+]
 
 var _drawn: Array[Dictionary] = []
 
 
-func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
+func test_the_page_lists_every_part_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 210, "180 path traits and 30 answers")
-	var ids := {}
+	var total: int = ThreeTrees.answers().size()
+	for tree_id: String in PartTraits.trees():
+		for part: String in PartTraits.parts_of(tree_id):
+			total += PartTraits.ids_on_part(part).size()
+	assert_eq(steps.size(), total, "every trait of every part and every answer")
 	var names := {}
 	for step: Dictionary in steps:
-		ids[step["id"]] = true
 		names[step["name"]] = true
-		var traits: Array = step["traits"]
-		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 210, "each trait once")
-	assert_eq(names.size(), 210, "each with its own name")
-	assert_eq(_step("light_speech")["name"], "Glow 5: Light Speech", "the planet paths too")
-	assert_eq(_step("living_island")["name"], "Drifter 5: Living Island", "and gravity and air")
-	assert_eq(_step("fire_breath")["name"], "Ember 5: Fire Breath", "cold and heat too")
-	var knuckle := _step("knuckle_walk")
-	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
+		if step.has("traits"):
+			var traits: Array = step["traits"]
+			assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
+	assert_eq(names.size(), total, "each with its own name")
 	var second := _step("deep_down")
 	assert_eq(second["traits"], ["strong_legs", "winter_down", "deep_down"], "level 2 with 1")
 
@@ -35,11 +65,11 @@ func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
 	var game := GameState.new_game(3, true)
 	var page := CreatureSteps.new()
 	page.start_with(game)
-	var index := CreatureSteps.steps().find(_step("big_eyes"))
+	var index := CreatureSteps.steps().find(_step("deep_down"))
 	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
 	var look := {
 		"plan": "star",
-		"traits": _step("big_eyes")["traits"],
+		"traits": _step("deep_down")["traits"],
 		"thickness": seed_form.thickness,
 		"length": seed_form.length,
 		"eyes": seed_form.eyes,
@@ -47,6 +77,14 @@ func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
 	var paint := CreatureBuild.colours(game.planet, GroupCreature.shown_biome(game))
 	assert_eq(page.creature_of(index, "star"), CreatureBuild.build(look, paint))
 	page.free()
+
+
+## The browser tests queue traits that only some planets grow, so the page grows each
+## trait on its way whatever the planet of the game.
+func test_every_trait_the_browser_tests_queue_is_grown_on_seed_3() -> void:
+	var plan: String = CreatureForm.of(GameState.new_game(3, true).world_seed).plan
+	for id: String in BROWSER_QUEUED:
+		assert_true(CreatureSteps.way_of(id, plan).held().has(id), "%s is grown" % id)
 
 
 ## A plan chosen while a picture is drawn is drawn once that drawing ends, and only the
@@ -65,8 +103,7 @@ func test_a_choice_made_during_a_drawing_is_drawn_next() -> void:
 	page.free()
 
 
-## The browser tests draw the last step of each planet path and each sea path this way,
-## one after another.
+## The browser tests draw the traits of planets and seas this way, one after another.
 func test_queued_steps_are_drawn_one_after_another() -> void:
 	_drawn.clear()
 	var page := CreatureSteps.new()

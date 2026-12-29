@@ -4,6 +4,8 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const Remedies := preload("res://src/game/remedies.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -16,8 +18,7 @@ const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 
-## A seed whose deal of paths opens every closed land with some trait. The deal decides
-## it, so a new path in data/three_trees.json can need another seed.
+## A seed whose trees open every closed land with some trait.
 const SEED := 6
 const HARSH_SEEDS := 20
 const RICH := 10000
@@ -82,7 +83,7 @@ func test_the_hint_names_the_danger_and_the_land_of_an_open_answer() -> void:
 
 
 func test_the_hint_says_when_an_answer_is_about_to_fade() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var home := _biome(game, game.start_region)
 	var answer := _free_answer(game, home)
 	game.three.give(home, answer)
@@ -93,7 +94,7 @@ func test_the_hint_says_when_an_answer_is_about_to_fade() -> void:
 
 
 func test_the_evolve_badge_counts_the_three_trees() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	game.evolution_points = RICH
 	assert_true(TurnHint.can_evolve(game), "a step is open")
 	game.evolution_points = 0
@@ -101,7 +102,7 @@ func test_the_evolve_badge_counts_the_three_trees() -> void:
 
 
 func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var biomes := _biomes()
 	var names := _trait_names()
 	var checked := 0
@@ -112,20 +113,18 @@ func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() ->
 		var text := RegionInfo.text(game, biomes, region["id"])
 		var openers: Array[String] = game.openers_of(region["id"])
 		assert_true(not openers.is_empty(), "a trait gets them to %s" % region["biome"])
-		assert_true(text.contains(RegionInfo.CLOSED_TEXT % ", ".join(openers)), text)
+		var named := openers.slice(0, PartGrowth.MOST_NAMED)
+		assert_true(text.contains(RegionInfo.CLOSED_TEXT % ", ".join(named)), text)
 		for opener: String in openers:
 			assert_true(names.has(opener), "%s is a trait of the three trees" % opener)
 	assert_true(checked > 0, "the new species is closed off from some land")
 
 
 func test_the_openers_of_a_closed_region_are_steps_whose_reach_gets_there() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var by_name := {}
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			for found: Dictionary in path["traits"]:
-				var step: Dictionary = ThreeTrees.trait_by_id(found["id"])
-				by_name[step["name"]] = step
+	for step: Dictionary in PartTraits.all():
+		by_name[step["name"]] = step
 	var checked := 0
 	for region: Dictionary in game.region_map.regions:
 		if game.is_open(region["id"]):
@@ -138,44 +137,8 @@ func test_the_openers_of_a_closed_region_are_steps_whose_reach_gets_there() -> v
 	assert_true(checked > 0, "some step opens a closed region")
 
 
-func test_a_harsh_land_names_what_lets_them_live_there() -> void:
-	var game := _harsh_game()
-	var region := _only_region(game)
-	var biomes := _biomes()
-	var settlers: Array[String] = RegionInfo.three_settlers(game, _biome(game, region))
-	assert_true(not settlers.is_empty(), "something lets them live there")
-	var text := RegionInfo.text(game, biomes, region)
-	assert_true(text.contains(RegionInfo.LIVE_BY_TEXT % ", ".join(settlers)), text)
-	assert_true(not text.contains("Here you can evolve"), "no trait of the old tree")
-
-
-func test_the_region_info_names_no_step_below_the_top_of_a_tree() -> void:
-	var game := _harsh_game()
-	var below: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			below.append(ThreeTrees.trait_by_id(path["traits"][0]["id"])["name"])
-	for region: Dictionary in game.region_map.regions:
-		var biome: String = region["biome"]
-		var named: Array[String] = game.openers_of(region["id"])
-		named.append_array(RegionInfo.three_settlers(game, biome))
-		for name: String in named:
-			assert_true(not below.has(name), "%s needs a shed first" % name)
-
-
-func test_a_harsh_land_names_only_answers_its_group_is_offered() -> void:
-	var game := _harsh_game()
-	var biome := _biome(game, _only_region(game))
-	var offered: Array[String] = []
-	for offer: Dictionary in game.three.groups.offers(biome):
-		offered.append(ThreeTrees.answer(offer["danger"], offer["tree"], offer["level"])["name"])
-	var steps := _trait_names()
-	for name: String in RegionInfo.three_settlers(game, biome):
-		assert_true(steps.has(name) or offered.has(name), "%s is on offer there" % name)
-
-
 func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var home := _biome(game, game.start_region)
 	var answer := _free_answer(game, home)
 	assert_true(not ThreeTreeGame.holds(game.three, answer, home), "not before")
@@ -185,7 +148,7 @@ func test_a_held_answer_counts_as_held_only_in_its_group() -> void:
 
 
 func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_label() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var home := _biome(game, game.start_region)
 	_free_answer(game, home)
 	var turn := 1
@@ -209,7 +172,7 @@ func test_a_mutation_tells_the_three_tree_lines_with_the_land_and_their_own_labe
 
 
 func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	game.evolution_points = RICH
 	var checked := 0
 	for region: Dictionary in game.region_map.regions:
@@ -233,11 +196,11 @@ func test_the_way_out_is_an_open_step_that_gets_them_into_a_closed_neighbour() -
 
 
 func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var last := _biome(game, game.start_region)
 	game.last_deaths = {game.start_region: {}}
 	var answers: Array = ThreeTrees.answers()
-	var step: Dictionary = game.three.growth.choices(ThreeTrees.trees()[0]["id"])[0]
+	var step: Dictionary = game.three.growth.choices(PartTraits.trees()[0])[0]
 	var entries: Array[Dictionary] = [
 		{"id": step["id"], "name": "test step", "biome": ThreeTreeGame.NO_BIOME},
 		{"id": answers[0]["id"], "name": "test elsewhere", "biome": "test_elsewhere"},
@@ -261,7 +224,7 @@ func test_the_end_panel_names_the_answers_of_the_last_group_first() -> void:
 func test_the_texts_of_sixty_turns_show_no_id_and_no_empty_name() -> void:
 	var biomes := _biomes()
 	for world_seed: int in range(1, 6):
-		var game := GameState.new_game_on_paths(world_seed, true)
+		var game := GameState.new_game(world_seed, true)
 		var texts: Array[String] = []
 		for turn: int in 60:
 			if game.populations.is_empty():
@@ -318,30 +281,28 @@ func _sheet_texts(game: RefCounted) -> Array[String]:
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a
-## skip end that opened the answers to that land's hardship, with a step on each tree. The
-## land must be open to them, so the first seed from SEED on that has one is taken.
+## skip end that opened the answers to that land's hardship. The species grew the shortest
+## way into the land, and the first seed from SEED on where that leaves it harsh is taken.
 func _harsh_game() -> RefCounted:
 	for world_seed: int in range(SEED, SEED + HARSH_SEEDS):
-		var game := GameState.new_game_on_paths(world_seed, true)
-		game.evolution_points = RICH
-		for tree: Dictionary in ThreeTrees.trees():
-			for choice: Dictionary in game.three.growth.choices(tree["id"]):
-				# Ember's warm, heatproof belly lives in every land of a hot planet, and
-				# would leave no harsh land.
-				if (
-					choice["open"]
-					and ThreeTrees.trait_by_id(choice["id"]).get("path", "") != "ember"
-				):
-					game.unlock(choice["id"], ThreeTreeGame.NO_BIOME)
-					break
-		for region: Dictionary in game.region_map.regions:
+		var regions: Array = GameState.new_game(world_seed, true).region_map.regions
+		for region: Dictionary in regions:
+			var land := ThreeTrees.land(region["biome"])
+			if land.get("live", []).is_empty() or land.get("reach", []).is_empty():
+				continue
+			var game := GameState.new_game(world_seed, true)
+			game.evolution_points = RICH
+			var reach: Array[String] = []
+			reach.assign(land["reach"])
+			for id: String in game.three.growth.way_to(reach):
+				game.three.unlock(game, id, ThreeTreeGame.NO_BIOME)
 			if game.lives_in(region["id"]) or not game.is_open(region["id"]):
 				continue
 			game.populations = {region["id"]: SIZE}
 			game.three.end_stretch(game)
 			return game
 	assert_true(false, "no seed from %d has an open harsh land" % SEED)
-	return GameState.new_game_on_paths(SEED, true)
+	return GameState.new_game(SEED, true)
 
 
 func _only_region(game: RefCounted) -> int:
@@ -357,7 +318,7 @@ func _free_answer(game: RefCounted, biome: String) -> String:
 		if not free.is_empty():
 			return free[0]
 		for offer: Dictionary in game.three.open_now(game):
-			if ThreeTrees.trait_by_id(offer["id"]).has("path"):
+			if offer["biome"] == ThreeTreeGame.NO_BIOME:
 				game.unlock(offer["id"], offer["biome"])
 				break
 	assert_true(false, "no free answer in %s" % biome)
@@ -366,10 +327,8 @@ func _free_answer(game: RefCounted, biome: String) -> String:
 
 func _trait_names() -> Array[String]:
 	var names: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			for found: Dictionary in path["traits"]:
-				names.append(ThreeTrees.trait_by_id(found["id"])["name"])
+	for entry: Dictionary in PartTraits.all():
+		names.append(entry["name"])
 	return names
 
 

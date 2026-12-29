@@ -10,13 +10,14 @@ const TraitStats := preload("res://src/evolution/trait_stats.gd")
 const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const Decline := preload("res://src/game/decline.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
 const Remedies := preload("res://src/game/remedies.gd")
 
 const ROOMY := {"body": 3, "senses": 3, "metabolism": 3}
-const NO_PLACE := {"body": 0, "senses": 0, "metabolism": 0}
 
 
 func test_a_land_of_three_hexes_is_one_card_with_their_summed_life() -> void:
@@ -69,7 +70,7 @@ func test_right_now_reads_the_danger_of_the_species_first() -> void:
 	assert_true(now["text"].begins_with(evolve), now["text"])
 	assert_true(_has_quake(page["coming"]), "the event is still coming: %s" % [page["coming"]])
 	game.evolution_points = 2
-	var save := "Save 3 more EP for %s: " % DangerGame.SHIELD_NAME
+	var save := "Save %d more EP for %s: " % [_short_at_2(game), DangerGame.SHIELD_NAME]
 	assert_true(Happening.page(game)["now"]["text"].contains(save))
 
 
@@ -104,11 +105,14 @@ func test_right_now_reads_an_answer_that_fades() -> void:
 func test_right_now_reads_the_spark_once_it_can_be_evolved() -> void:
 	var game := _game_of_seed_42()
 	game.evolution_points = 1000
+	for ability: String in [PartGrowth.HOLD, PartGrowth.LATE_SENSE, PartGrowth.LATE_ENERGY]:
+		for id: String in game.three.growth.way_to([ability] as Array[String]):
+			game.three.unlock(game, id, "")
 	for step: int in 12:
 		if game.three.can_unlock(game, HeldTraits.SPARK_ID, "") == "":
 			break
 		for choice: Dictionary in game.three.open_now(game):
-			if ThreeTrees.trait_by_id(choice["id"]).get("tree", "") == "senses":
+			if PartTraits.trait_by_id(choice["id"]).get("tree", "") == "senses":
 				game.three.unlock(game, choice["id"], "")
 				break
 	assert_eq(game.three.can_unlock(game, HeldTraits.SPARK_ID, ""), "", "the Spark is open")
@@ -160,7 +164,8 @@ func test_the_help_line_is_first_the_remedy_of_the_hex_with_the_most_life() -> v
 	assert_eq(help["target"], {"trait": remedy["entry"]["id"], "biome": biome})
 	game.evolution_points = 2
 	help = _land_of(game, biome)["help"]
-	assert_true(help["text"].ends_with("would help · needs 3 more EP"), help["text"])
+	var needs := "would help · needs %d more EP" % _short_at_2(game)
+	assert_true(help["text"].ends_with(needs), help["text"])
 
 
 func test_the_help_line_is_else_the_cheapest_open_offer_for_a_present_danger() -> void:
@@ -186,24 +191,6 @@ func test_a_shrinking_land_is_helped_else_by_a_better_land_next_door() -> void:
 		"Better land next door: %s, fit %d%%" % [_name(game, neighbor), game.fit(neighbor)]
 	)
 	assert_eq(help["target"], {"region": neighbor})
-
-
-func test_a_closed_offer_names_its_reason_and_has_no_tap() -> void:
-	var game := _game_of_seed_42()
-	var biome := _biome(game, _held(game))
-	_cold_comes(game, biome, NO_PLACE)
-	var help: Dictionary = _land_of(game, biome)["help"]
-	var first: Dictionary = game.three.groups.offers(biome)[0]
-	assert_true(not first["open"], "no free step")
-	var tree: String = first["tree"].capitalize()
-	assert_eq(
-		help["text"],
-		(
-			"%s would help, but it needs a free step on the %s tree."
-			% [game.three.name_of(first["trait"]), tree]
-		)
-	)
-	assert_eq(help["target"], {})
 
 
 ## The page never names a trait the player cannot take or save for, at some turns of a
@@ -373,14 +360,19 @@ func test_an_answer_in_trouble_names_the_traits_that_keep_more_alive() -> void:
 	game.evolution_points = 2
 	assert_eq(
 		Happening.answer(game, 0)["helps"][0]["text"],
-		"Save 3 more EP for %s." % DangerGame.SHIELD_NAME
+		"Save %d more EP for %s." % [_short_at_2(game), DangerGame.SHIELD_NAME]
 	)
+
+
+## The EP the shield of DangerGame still needs with 2 EP.
+func _short_at_2(game: RefCounted) -> int:
+	return game.cost(DangerGame.SHIELD) - 2
 
 
 ## Seed 42 with no events and no births or deaths yet, so each test sets what it needs.
 ## On the old dealt paths: tests/game/test_part_tree_hints.gd checks the page on the parts.
 func _game_of_seed_42() -> RefCounted:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	game.events = []
 	game.pending_choice = -1
 	game.last_births = {}

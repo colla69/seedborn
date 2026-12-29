@@ -5,7 +5,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const RICH := 1000
 
@@ -86,11 +86,11 @@ func _home(game: RefCounted) -> String:
 	return game.region_map.regions[game.start_region]["biome"]
 
 
-## Takes the first path step the species can take now and gives its id.
+## Takes the first trait of the trees the species can take now and gives its id.
 func _grow_one_step(game: RefCounted) -> String:
 	game.evolution_points = RICH
 	for offer: Dictionary in game.three.open_now(game):
-		if ThreeTrees.trait_by_id(offer["id"]).has("path"):
+		if not PartTraits.trait_by_id(offer["id"]).is_empty():
 			assert_true(game.unlock(offer["id"], offer["biome"]), offer["id"])
 			return offer["id"]
 	return ""

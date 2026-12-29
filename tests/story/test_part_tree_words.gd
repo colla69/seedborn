@@ -23,11 +23,11 @@ func test_every_part_trait_has_a_note_and_a_does_line() -> void:
 ## The traits of the three-tree paths keep the "does" line of research/concept.md, which
 ## test_three_tree_words.gd checks; every other trait takes the one of data/part_traits.json.
 func test_a_new_trait_does_what_the_data_says_word_for_word() -> void:
-	var path_ids := {}
+	var concept_ids := {}
 	for name: String in WordsTest.PATH_TRAITS.keys() + WordsTest.ANSWERS.keys():
-		path_ids[name.to_lower().replace(" ", "_")] = true
+		concept_ids[name.to_lower().replace(" ", "_")] = true
 	for entry: Dictionary in PartTraits.all():
-		if not path_ids.has(entry["id"]):
+		if not concept_ids.has(entry["id"]):
 			assert_eq(ThreeTreeWords.does(entry["id"]), entry["does"], entry["id"])
 
 

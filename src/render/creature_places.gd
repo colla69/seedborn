@@ -88,15 +88,19 @@ static func box_around(points: Array[Vector3], radius: float, camera: Vector3) -
 
 ## Where a trait shows on part: the box of what wearing draws that without does not. Both are
 ## creatures of CreatureBuild.build(). The part's own place when the trait draws nothing new,
-## such as a skin that only colours, or when it moved the whole body.
+## such as a skin that only colours, or when it moved the whole body. The whole animal when
+## neither has a size, such as Giant Body on a star.
 static func of_trait(without: Dictionary, wearing: Dictionary, part: String) -> Rect2:
 	var before: Array = without["primitives"]
 	var after: Array = wearing["primitives"]
 	var added := _missing_from(after, before)
 	var gone := _missing_from(before, after)
-	if added.is_empty() or gone.size() > before.size() * MOVED_BODY_SHARE:
-		return wearing["places"][part]
-	return box_of(added, wearing["camera"])
+	var place := Rect2()
+	if not added.is_empty() and gone.size() <= before.size() * MOVED_BODY_SHARE:
+		place = box_of(added, wearing["camera"])
+	if not place.has_area():
+		place = wearing["places"][part]
+	return place if place.has_area() else wearing["places"][ANIMAL]
 
 
 ## The place of every part of data/part_traits.json and of the whole animal, for the sculpt

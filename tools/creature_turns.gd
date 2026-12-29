@@ -1,15 +1,14 @@
-## Draws the last step of one path on all four body plans, turned as the full view can
+## Draws one trait, grown by its shortest way, on all four body plans, turned as the full view can
 ## turn them: a row per plan, a column per side (first view, front, back, other side, above,
 ## below). For a look at parts that are cut or open from some side. Needs a display.
 ##
-##   ./scripts/godot.sh --path . --script res://tools/creature_turns.gd -- out.png skimmer 42
+##   ./scripts/godot.sh --path . --script res://tools/creature_turns.gd -- out.png strong_legs 42
 extends SceneTree
 
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const CreatureFullView := preload("res://src/ui/creature_full_view.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const GameState := preload("res://src/game/game_state.gd")
 
 const CELL := 240
@@ -31,11 +30,11 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0]
-	var path_id: String = args[1]
+	var trait_id: String = args[1]
 	var world_seed := int(args[2]) if args.size() > 2 else 42
 	var page := CreatureSteps.new()
 	page.start_with(GameState.new_game(world_seed, true))
-	var step := _last_step(path_id)
+	var step := _step_of(trait_id)
 	var sheet := Image.create(
 		CELL * SIDES.size(), CELL * CreatureForm.PLANS.size(), false, Image.FORMAT_RGBA8
 	)
@@ -60,19 +59,13 @@ func _run() -> void:
 	quit()
 
 
-## The index in CreatureSteps.steps() of the last trait of the path.
-func _last_step(path_id: String) -> int:
+## The index in CreatureSteps.steps() of the trait, or 0.
+func _step_of(trait_id: String) -> int:
 	var all := CreatureSteps.steps()
-	var found := 0
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			if path["id"] != path_id:
-				continue
-			for entry: Dictionary in path["traits"]:
-				for i: int in all.size():
-					if all[i]["id"] == entry["id"]:
-						found = i
-	return found
+	for i: int in all.size():
+		if all[i]["id"] == trait_id:
+			return i
+	return 0
 
 
 ## The turn that moves the first view's camera to look from side, upright where it can, and

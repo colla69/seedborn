@@ -52,38 +52,6 @@ func test_with_too_few_ep_one_trait_comes_back_with_the_ep_missing() -> void:
 	assert_eq(found[0]["short"], game.cost(DangerGame.SHIELD) - 2)
 
 
-## Only a step a tree offers now is named. After Sieve Mouth on seed 3, Dark Coat is a
-## closed step 2 of its tree that would keep more alive than the second step named, so
-## without the check of "open" it would come back.
-func test_a_closed_step_is_never_named() -> void:
-	var game := DangerGame.make()
-	assert_true(game.unlock("sieve_mouth"), "sieve mouth unlocks")
-	var without := Remedies.ahead(game, 0)
-	var closed: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in game.three.growth.choices(tree["id"]):
-			if not choice["open"]:
-				closed.append(choice["id"])
-	assert_true(not closed.is_empty(), "a step is closed")
-	game.evolution_points = 200
-	var named := Remedies.for_region(game, 0)
-	assert_eq(named.size(), Remedies.MAX_REMEDIES, "%s" % [named])
-	if named.size() < Remedies.MAX_REMEDIES:
-		return
-	var helps := closed.filter(
-		func(id: String) -> bool:
-			var left := _ahead_with_closed(game, id)
-			return (
-				left * 100 >= without * (100 + Remedies.HELP_PERCENT) and left > named[-1]["left"]
-			)
-	)
-	assert_true(not helps.is_empty(), "a closed step would be named: %s" % [closed])
-	for points: int in [200, 12, 0]:
-		game.evolution_points = points
-		for remedy: Dictionary in Remedies.for_region(game, 0):
-			assert_true(not closed.has(remedy["entry"]["id"]), "%d EP: %s" % [points, remedy])
-
-
 func test_more_left_comes_first_and_at_most_two() -> void:
 	var game := DangerGame.make()
 	var biome: String = game.region_map.regions[0]["biome"]
@@ -162,7 +130,7 @@ func test_the_texts_say_how_many_live_on() -> void:
 ## The issue asks for below 10 ms on a late game of about 60 regions. Here a looser bound,
 ## so a slow CI machine does not fail it; the PR states the time measured.
 func test_for_species_is_quick_in_a_big_game() -> void:
-	var game := GameState.new_game_on_paths(3, true)
+	var game := GameState.new_game(3, true)
 	for region_id: int in mini(60, game.region_map.regions.size()):
 		game.populations[region_id] = DangerGame.LIFE
 	game.evolution_points = 200
@@ -183,7 +151,9 @@ func test_a_change_to_the_game_is_worked_out_anew() -> void:
 	var game := DangerGame.make()
 	assert_eq(Remedies.for_region(game, 0)[0]["short"], 0)
 	game.evolution_points = 2
-	assert_eq(Remedies.for_region(game, 0)[0]["short"], 3, "fewer EP")
+	assert_eq(
+		Remedies.for_region(game, 0)[0]["short"], game.cost(DangerGame.SHIELD) - 2, "fewer EP"
+	)
 	game.evolution_points = 12
 	assert_true(game.unlock(DangerGame.SHIELD), "the shield unlocks")
 	var ids: Array = Remedies.for_region(game, 0).map(
@@ -192,18 +162,3 @@ func test_a_change_to_the_game_is_worked_out_anew() -> void:
 	assert_true(not ids.has(DangerGame.SHIELD), "the shield is held now: %s" % [ids])
 	var other := DangerGame.make()
 	assert_eq(Remedies.for_region(other, 0).size(), 2, "another game")
-
-
-## Remedies.ahead() with a closed step held for the one calculation. TreeGrowth.take()
-## refuses a closed step, so the test sets the tree's path by hand and takes it back.
-func _ahead_with_closed(game: RefCounted, trait_id: String) -> int:
-	var growth: RefCounted = game.three.growth
-	var found: Dictionary = ThreeTrees.trait_by_id(trait_id)
-	var tree_id: String = found["tree"]
-	growth._taken[tree_id].append(growth.path_ids(tree_id).find(found["path"]))
-	growth._paid[tree_id].append(0)
-	game.three._changed()
-	var left := Remedies.ahead(game, 0)
-	growth.shed(tree_id)
-	game.three._changed()
-	return left

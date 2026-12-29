@@ -38,7 +38,7 @@ func test_a_scripted_game_leaves_one_entry_of_each_kind() -> void:
 		_entry(
 			4, "action", "Moved to %s: 600 went, 200 died on the way" % _name(game, start), start
 		),
-		_entry(4, "evolve", "Unlocked %s for 5 EP" % unlocked["name"], -1),
+		_entry(4, "evolve", "Unlocked %s for %d EP" % [unlocked["name"], unlocked["paid"]], -1),
 		_entry(EVENT_ENDS, "event", "%s ends" % event, -1),
 		_entry(EVENT_ENDS, "event", "Survivors: +4 EP", -1),
 		_entry(EVENT_ENDS, "points", "+6 EP: 2 base, 0 pressure, 4 survivors", -1),
@@ -94,7 +94,8 @@ func _scripted_game() -> RefCounted:
 	game.set_meta(NEIGHBOR, neighbor)
 	assert_true(game.spread(game.start_region, neighbor), "spread")
 	assert_true(game.move(neighbor, game.start_region), "move")
-	var first: Dictionary = game.three.open_now(game)[0]
+	var first: Dictionary = game.three.open_now(game)[0].duplicate()
+	first["paid"] = game.cost(first["id"])
 	game.set_meta(UNLOCKED, first)
 	assert_true(game.unlock(first["id"], first["biome"]), "unlock")
 	for turn: int in 4:

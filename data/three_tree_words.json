@@ -6,7 +6,6 @@
 		"tool_hands": {"note": "Their hands had nothing left to carry. One of them picked up a stone and did not put it down.", "does": "Makes tools; can wake the mind", "to": "to shape stone into tools"},
 		"giant_body": {"note": "The trees at their feet look like grass beside them. Nothing on this world could carry one of them off.", "does": "Too big to be prey", "to": "to stand too big for any hunter"},
 		"fins": {"note": "Their limbs flattened into broad webs of skin. The shore was crowded, and the water was not.", "does": "Swims to new shores", "to": "to swim to new shores"},
-		"gliding_fins": {"note": "A wide sheet of skin stretches from their sides. From a high place they open it and come down slowly, where they choose.", "does": "Sails from trees and cliffs", "to": "to sail down from trees and cliffs"},
 		"sucker_arms": {"note": "Long arms curl out in front, lined with pale cups. Whatever they take hold of, they keep.", "does": "Never lets go", "to": "to hold on and never let go"},
 		"four_wings": {"note": "Thin clear wings lie along their backs, two to a side. They lift off the ground and hang there, turning.", "does": "Hovers and turns fast", "to": "to hover and turn in the air"},
 		"sky_wings": {"note": "Great wings of skin spread from their backs, wider than the body. Seas and mountains no longer held them in.", "does": "Crosses any land", "to": "to cross seas and mountains"},
@@ -365,11 +364,6 @@
 			{"text": "The few with {trait} left no young in {land}. {trait} died with them.", "spoken": "The few with {trait} left no young in {land}. {trait} died with them."},
 			{"text": "{trait} turned up in {land} for a while and then stopped. Nobody missed the change.", "spoken": "{trait} turned up in {land} for a while and then stopped. Nobody missed the change."},
 			{"text": "In {land}, the broods came out plain again. No young there carried {trait}.", "spoken": "In {land}, the broods came out plain again. No young there carried {trait}."}
-		],
-		"step_shed": [
-			{"text": "{trait} grew rarer with each brood. In time none were born with {trait}.", "spoken": "{trait} grew rarer with each brood. In time none were born with {trait}."},
-			{"text": "They gave up {trait}. What {trait} had cost them went back into the young.", "spoken": "They gave up {trait}. What {trait} had cost them went back into the young."},
-			{"text": "Over the years {trait} faded from all of them. The body found other ways.", "spoken": "Over the years {trait} faded from all of them. The body found other ways."}
 		],
 		"replaced": [
 			{"text": "{new} took the place of {old}. Within a few broods, nobody was born the old way.", "spoken": "{new} took the place of {old}. Within a few broods, nobody was born the old way."},

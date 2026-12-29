@@ -25,7 +25,7 @@ const NEXT_TREE_TEXT := "%s: %s"
 const MORE_TEXT := "%s and %d more"
 ## The names "Opens next" shows per tree before "and N more".
 const NEXT_SHOWN := 3
-const TREE_NAMES := {"body": "Body", "senses": "Senses", "metabolism": "Metabolism"}
+const TREE_NAMES := PartTraits.TREE_NAMES
 const VOWELS := "AEIOU"
 
 

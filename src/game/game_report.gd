@@ -14,8 +14,8 @@ enum Cut { NONE, REGION_IDS, SMALL_RIVALS, TRAIT_IDS }
 const GameState := preload("res://src/game/game_state.gd")
 const ChoiceAnswers := preload("res://src/game/choice_answers.gd")
 const FrameLog := preload("res://src/ui/frame_log.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 const NEW_ISSUE_URL := "https://github.com/colla69/seedborn/issues/new?title=%s&body=%s"
 ## Longer links fail in some browsers and on GitHub.
@@ -29,7 +29,6 @@ const SLOW_FRAME_MS := FrameLog.SLOW_FRAME_MS
 const QUESTION := "## What went wrong?"
 const NO_CHOICE := "none"
 ## The evolution the game runs on, as the report names it.
-const THREE_TREES := "three trees"
 const PART_TREES := "part trees"
 
 
@@ -45,7 +44,7 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 	var report := {
 		"seed": game.world_seed,
 		"mild": game.mild,
-		"evolution": PART_TREES if ThreeTreeGame.has_parts(game.three) else THREE_TREES,
+		"evolution": PART_TREES,
 		"turn": game.turn,
 		"population": game.total_population(),
 		"points": game.evolution_points,
@@ -56,9 +55,8 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 		"regions_held": held,
 	}
 	report["trees"] = _trees(game)
-	if ThreeTreeGame.has_parts(game.three):
-		report["plan"] = game.three.growth.body_plan()
-		report["parts"] = _parts(game)
+	report["plan"] = game.three.growth.body_plan()
+	report["parts"] = _parts(game)
 	report["groups"] = _groups(game)
 	report.merge(place)
 	return report
@@ -67,8 +65,8 @@ static func take(game: RefCounted, place: Dictionary) -> Dictionary:
 ## Tree id → the ids of the steps it has taken, in order.
 static func _trees(game: RefCounted) -> Dictionary:
 	var trees := {}
-	for tree: Dictionary in ThreeTrees.trees():
-		trees[tree["id"]] = []
+	for tree_id: String in PartTraits.trees():
+		trees[tree_id] = []
 	for trait_id: String in game.three.growth.held():
 		var tree_id: String = game.three.growth.trait_of(trait_id).get("tree", "")
 		if trees.has(tree_id):
@@ -210,7 +208,7 @@ static func _text(report: Dictionary, cut: int) -> String:
 				report["speed"],
 			]
 		),
-		"- evolution: %s" % report.get("evolution", THREE_TREES),
+		"- evolution: %s" % report.get("evolution", PART_TREES),
 		"- zoom: hex radius %d px, middle hex: %d" % [report["zoom"], report["middle_hex"]],
 		(
 			"- species: %d regions, population %s, %d evolution points"

@@ -11,10 +11,10 @@ const TURNS := 20
 
 ## A growth whose held traits also give fly_far in every biome.
 class FarWings:
-	extends "res://src/evolution/tree_growth.gd"
+	extends "res://src/evolution/part_growth.gd"
 
-	func _init(paths: Dictionary, dials: Dictionary) -> void:
-		super(paths, dials)
+	func _init(plan: String, dials: Dictionary) -> void:
+		super(plan, dials)
 
 	func abilities(biome: String) -> Array[String]:
 		var held: Array[String] = super(biome)
@@ -32,7 +32,7 @@ func _time(far_wings: bool, label: String) -> void:
 	var started := Time.get_ticks_usec()
 	var game: RefCounted = GameState.new_game(42, true)
 	if far_wings:
-		game.three.growth = FarWings.new(game.three.growth._paths, game.three.growth._dials)
+		game.three.growth = FarWings.new(game.three.growth.body_plan(), game.three.growth._dials)
 	var made := Time.get_ticks_usec()
 	for turn: int in TURNS:
 		ScriptedPlay.play_turn(game)

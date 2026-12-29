@@ -1,20 +1,20 @@
 # gdlint: disable=max-public-methods
-# It overrides every public method of tree_growth.gd, so the count follows that script.
+# ThreeTreeGame, the screens and the rivals each ask the growth something of their own.
 ## One species' traits on the parts of the animal, by "How a tree grows" in
-## research/concept.md and the rules of research/growing-sketch.html. It keeps the public
-## methods of tree_growth.gd with the same return shapes, so ThreeTreeGame.growth can hold
-## either. It holds no points: the caller pays.
+## research/concept.md and the rules of research/growing-sketch.html. It holds no points:
+## the caller pays.
 ##
 ##   var growth := PartGrowth.new("coil", planet.to_dict())
 ##   var first: Dictionary = growth.choices("body")[0]
 ##   growth.take(first["id"], growth.cost(first["id"], first["part"]), first["part"])
-extends "res://src/evolution/tree_growth.gd"
+extends RefCounted
 
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const Conditions := preload("res://src/evolution/conditions.gd")
 
-## The price of the first, second... trait grown in one part, the last for all later ones.
-## Their own numbers, apart from the COSTS of the old paths (balance of issue #688).
+## The price of the first, second... trait grown in one part, the last for all later ones
+## (balance of issue #688).
 const PART_COSTS: Array[int] = [3, 6, 10, 16, 25]
 ## Every trait the species has ever grown, in any part, adds this to the price.
 const PER_GROWN := 2
@@ -22,6 +22,7 @@ const MAX_HEIGHT := 5
 const HELD_PER_LEVEL := 2
 const SPARK_EP := 420
 const SENSES_FOR_SPARK := 4
+const PROGRESS_TEXT := "%d of %d"
 ## A text names at most this many traits that give an ability, so it fits a phone.
 const MOST_NAMED := 3
 
@@ -35,6 +36,8 @@ const ENERGY := "energy"
 const CHAIN: Array[String] = [FOOD, GUT, ENERGY]
 const BREATH := "breath"
 const METABOLISM := "metabolism"
+const BODY := "body"
+const SENSES := "senses"
 
 const NEEDS_PLANET := "planet"
 const NEEDS_EATS := "eats"
@@ -64,13 +67,14 @@ const PARTS_SPARK_HOW_TEXT := (
 const LATE_SENSE_EXAMPLE := "star_sight"
 const LATE_ENERGY_EXAMPLE := "ageless_blood"
 
+var _dials: Dictionary
 var _animal: Animal
 
 
 ## plan is the body plan of the starting drop: walker, coil, star or bell. dials are the
 ## planet's, from Planet.to_dict().
 func _init(plan: String, dials: Dictionary) -> void:
-	super({}, dials)
+	_dials = dials
 	_animal = Animal.new(plan, dials)
 
 
@@ -145,21 +149,17 @@ func is_useless_in(trait_id: String, biome: String) -> bool:
 	return PartTraits.is_useless_in(trait_id, biome)
 
 
+## From now on every planet need counts as met, for the Debug page that draws each trait,
+## also the ones no single planet grows together.
+func meet_every_planet_need() -> void:
+	_animal._any_planet = true
+
+
 ## A growth with the same traits that grows on without changing this one.
 func copy() -> RefCounted:
 	var twin: RefCounted = load("res://src/evolution/part_growth.gd").new(_animal._plan, _dials)
 	twin._animal = _animal._copy()
 	return twin
-
-
-## A trait is never shed.
-func shed(_tree_id: String) -> int:
-	return 0
-
-
-## Nothing stays closed while a trait is held.
-func closed_by(_trait_id: String) -> Array[String]:
-	return []
 
 
 ## One level for every HELD_PER_LEVEL traits held in the tree, rounded up, at most
@@ -278,11 +278,6 @@ func spark_how() -> String:
 	return PARTS_SPARK_HOW_TEXT % [SENSES_FOR_SPARK, sense, energy, SPARK_EP]
 
 
-## The parts grown so far have no paths.
-func path_ids(_tree_id: String) -> Array:
-	return []
-
-
 ## The held trait of the tree at this place in held(), counted from 1, or "".
 func held_at(tree_id: String, step: int) -> String:
 	var count := 0
@@ -318,14 +313,24 @@ func is_full(part: String) -> bool:
 ## empty. It searches breadth first, looks at each trait once and does not change the
 ## growth.
 func way_to(wanted: Array[String]) -> Array[String]:
-	return _animal.search(wanted, Animal.by_id, {})
+	var gives := func(entry: Dictionary) -> bool:
+		return (entry["abilities"] as Array).any(wanted.has)
+	return _animal.search(gives, Animal.by_id, {})
+
+
+## The shortest list of traits to grow that ends with trait_id, or empty when no order of
+## growing reaches it. Like way_to(), it does not change the growth.
+func way_to_trait(trait_id: String) -> Array[String]:
+	var is_it := func(entry: Dictionary) -> bool: return entry["id"] == trait_id
+	return _animal.search(is_it, Animal.by_id, {})
 
 
 ## The ids of every trait some order of growing reaches from here. Like way_to() it looks
 ## at each trait once, but at a gut once for each food and at an energy once for each gut.
 func reachable() -> Array[String]:
 	var reached := {}
-	_animal.search([] as Array[String], Animal.by_id_and_chain, reached)
+	var never := func(_entry: Dictionary) -> bool: return false
+	_animal.search(never, Animal.by_id_and_chain, reached)
 	var ids: Array[String] = []
 	ids.assign(reached.keys())
 	return ids
@@ -358,8 +363,12 @@ func _ability_need(text: String, ability: String) -> Dictionary:
 	return _need(text, false, NOT_YET_TEXT)
 
 
-## The traits on the parts and the rules for what grows next, apart from the TreeGrowth
-## interface, so the search can copy it.
+func _need(text: String, met: bool, progress: String) -> Dictionary:
+	return {"text": text, "met": met, "progress": progress}
+
+
+## The traits on the parts and the rules for what grows next, apart from what the game asks
+## of PartGrowth, so the search can copy it.
 class Animal:
 	var _plan: String
 	var _dials: Dictionary
@@ -371,6 +380,8 @@ class Animal:
 	var _held_ready := false
 	## Trait id to whether the planet lets it grow. Copies share it.
 	var _planet_ok: Dictionary = {}
+	## Whether every planet need counts as met.
+	var _any_planet := false
 
 	func _init(plan: String, dials: Dictionary) -> void:
 		_plan = plan
@@ -497,7 +508,7 @@ class Animal:
 	## Breadth first from here, looking at each trait once: the ids to grow until one gives
 	## one of the wanted abilities, or empty. seen collects every trait it looked at.
 	## key_of(animal, id) decides when two growths count as the same look.
-	func search(wanted: Array[String], key_of: Callable, reached: Dictionary) -> Array[String]:
+	func search(is_goal: Callable, key_of: Callable, reached: Dictionary) -> Array[String]:
 		var seen := {}
 		var line: Array[Animal] = [self]
 		var ways: Array[Array] = [[] as Array[String]]
@@ -519,7 +530,7 @@ class Animal:
 					reached[id] = true
 					var next: Array[String] = way.duplicate()
 					next.append(id)
-					if (entry["abilities"] as Array).any(wanted.has):
+					if is_goal.call(entry):
 						return next
 					var grown := at._copy()
 					grown.grow(part, id)
@@ -557,6 +568,7 @@ class Animal:
 			copy._parts[part] = (_parts[part] as Array[String]).duplicate()
 		copy._grown = _grown
 		copy._planet_ok = _planet_ok
+		copy._any_planet = _any_planet
 		return copy
 
 	func _is_one(part: String) -> bool:
@@ -579,6 +591,8 @@ class Animal:
 		return true
 
 	func _planet_lets_grow(entry: Dictionary) -> bool:
+		if _any_planet:
+			return true
 		var id: String = entry["id"]
 		if not _planet_ok.has(id):
 			var planet: Dictionary = entry.get("needs", {}).get(NEEDS_PLANET, {})
@@ -591,7 +605,7 @@ class Animal:
 	func _meets(key: String, need: Variant) -> bool:
 		match key:
 			NEEDS_PLANET:
-				return Conditions.meets(_dials, need)
+				return _any_planet or Conditions.meets(_dials, need)
 			NEEDS_EATS:
 				var food: Dictionary = PartTraits.trait_by_id(now(FOOD))
 				return (food.get("eats", []) as Array).any((need as Array).has)

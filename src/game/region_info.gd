@@ -59,26 +59,9 @@ static func text(game: GameState, biomes: Dictionary, region_id: int) -> String:
 	return "\n".join(lines)
 
 
-## A closed land names the traits that get there, and a land they can
-## get to but not live in names the traits and answers that let them live there.
+## What Remedies.helps() finds for the land's "reach" while it is closed, else for its
+## "live" while they cannot live there.
 static func _add_three_trees(
-	game: GameState, biome: String, region_id: int, lines: Array[String]
-) -> void:
-	if Remedies.ThreeTreeGame.has_parts(game.three):
-		_add_parts(game, biome, region_id, lines)
-	elif not game.is_open(region_id):
-		var openers := game.openers_of(region_id)
-		lines.insert(1, CLOSED_TEXT % ", ".join(openers) if not openers.is_empty() else UNREACHABLE)
-	elif not game.lives_in(region_id):
-		var settlers := three_settlers(game, biome)
-		if not settlers.is_empty():
-			lines.insert(1, LIVE_BY_TEXT % ", ".join(settlers))
-		lines.insert(1, BoardMarks.HARSH_TEXT)
-
-
-## On the part trees: what Remedies.helps() finds for the land's "reach" while it is
-## closed, else for its "live" while they cannot live there.
-static func _add_parts(
 	game: GameState, biome: String, region_id: int, lines: Array[String]
 ) -> void:
 	var land := ThreeTrees.land(biome)
@@ -101,19 +84,6 @@ static func help_line(help: Dictionary, names: String, way: String, none: String
 	if help["way"]:
 		return way % Remedies.way_text(help["names"])
 	return names % ", ".join(help["names"])
-
-
-## The names of the traits the species could still take that would let it live in the
-## biome, then the names of the open offers of the group there that would. Not for the
-## home biome, where life can always live.
-static func three_settlers(game: GameState, biome: String) -> Array[String]:
-	var needs: Array = ThreeTrees.land(biome).get("live", [])
-	var names: Array[String] = game.three.growth.names_giving(needs, biome)
-	for offer: Dictionary in game.three.groups.offers(biome):
-		var found := ThreeTrees.answer(offer["danger"], offer["tree"], offer["level"])
-		if offer["open"] and (found["abilities"] as Array).any(needs.has):
-			names.append(found["name"])
-	return names
 
 
 static func _events_hitting(candidates: Array, region_id: int) -> Array:

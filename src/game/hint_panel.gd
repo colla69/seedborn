@@ -30,7 +30,7 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const Happening := preload("res://src/game/happening.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const PlanetPalette := preload("res://src/ui/planet_palette.gd")
-const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
+const PartTreeSpark := preload("res://src/game/part_tree_spark.gd")
 const HeldTraits := preload("res://src/evolution/held_traits.gd")
 
 const TITLE := "What's happening?"
@@ -500,7 +500,7 @@ func _help_line(help: Dictionary) -> Control:
 static func _spark_line(needs: Array) -> Dictionary:
 	var texts: Array[String] = []
 	for need: Dictionary in needs:
-		texts.append(ThreeTreeScreen.spark_need_text(need))
+		texts.append(PartTreeSpark.spark_need_text(need))
 	return {
 		"text": "\n".join(texts),
 		"why": "",

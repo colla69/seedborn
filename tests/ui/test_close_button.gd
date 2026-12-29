@@ -6,7 +6,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/part_tree_screen.tscn")
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 
 const MAX_WIDTH := 100.0
@@ -17,19 +17,6 @@ func test_the_skill_tree_closes_with_the_x() -> void:
 	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
 	await Phone.lay_out()
 	_assert_is_the_x(Phone.screen_of(phone).get_node("%BackButton"), "tree")
-	phone.free()
-
-
-func test_a_trait_card_closes_with_the_x() -> void:
-	var game := GameState.new_game(42, true)
-	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	screen.show_tab("body")
-	await Phone.lay_out()
-	screen.pill(_open_choice(game, "body")).pressed.emit()
-	await Phone.lay_out()
-	_assert_is_the_x(screen.get_node("%CloseButton"), "trait card")
 	phone.free()
 
 
@@ -57,13 +44,6 @@ func test_a_panel_closes_with_the_x() -> void:
 	var panel: Control = screen.get_node("HistoryPanel")
 	_assert_is_the_x(panel.find_child("HistoryCloseButton", true, false), "History")
 	phone.free()
-
-
-func _open_choice(game: RefCounted, tree_id: String) -> String:
-	for choice: Dictionary in game.three.growth.choices(tree_id):
-		if choice["open"]:
-			return choice["id"]
-	return ""
 
 
 func _assert_is_the_x(button: Button, where: String) -> void:

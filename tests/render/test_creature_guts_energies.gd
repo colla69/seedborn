@@ -105,13 +105,6 @@ func test_the_heaviest_trait_of_each_part_stays_within_the_limit() -> void:
 		)
 
 
-func test_without_part_traits_only_the_leading_metabolism_trait_shows() -> void:
-	var s := CreatureBuild.read({"plan": "walker", "traits": ["strong_legs", "star_blood"]})
-	assert_true(not s.of_parts)
-	assert_eq(s.gut, "")
-	assert_eq(s.energy, "")
-
-
 func test_a_gut_and_an_energy_show_in_full_together() -> void:
 	var s := CreatureBuild.read(
 		{"plan": "walker", "traits": ["strong_legs", "long_gut", "metal_body"]}
@@ -144,17 +137,3 @@ func test_the_gut_wins_the_belly_over_an_energy_of_today() -> void:
 				),
 				energy + " still shows on a " + plan + " that has a gut"
 			)
-
-
-func test_todays_traits_draw_no_new_look() -> void:
-	var changed: Array[String] = []
-	for plan: String in CreatureForm.PLANS:
-		for tree: Dictionary in ThreeTrees.trees():
-			for path: Dictionary in tree["paths"]:
-				for entry: Dictionary in path["traits"]:
-					var s := CreatureBuild.read({"plan": plan, "traits": BASE + [entry["id"]]})
-					if s.of_parts or s.gut != "" or s.energy != "":
-						changed.append(plan + "/" + entry["id"])
-					if _build(plan, BASE + [entry["id"]])["energy"] != 0:
-						changed.append(plan + "/" + entry["id"])
-	assert_eq(changed, [] as Array[String], "today's traits keep today's drawing")

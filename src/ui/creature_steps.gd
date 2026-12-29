@@ -1,7 +1,8 @@
-## The Debug page for looking through the new creature: choose a trait and a body plan, and
-## the page draws the creature of the game's seed with that trait, and under the picture the
-## milliseconds from the start of the drawing until its pixels could be read back. A path
-## step shows with the steps before it on its path, an answer of level 2 with its level 1.
+## The Debug page for looking through the new creature: choose a tree, a part and a trait,
+## listed as "Body · Front limbs: Strong Legs", and a body plan, and the page draws the
+## creature of the game's seed with that trait, and under the picture the milliseconds from
+## the start of the drawing until its pixels could be read back. A trait shows with the
+## traits on its shortest way, an answer of level 2 with its level 1.
 ##
 ##   var page := CreatureSteps.new()
 ##   page.start_with(game)
@@ -12,6 +13,8 @@ const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
@@ -26,7 +29,6 @@ const FAILED := "not drawn"
 const WARMING := "preparing the shader…"
 ## The first Body trait: without it the creature is still the drop.
 const FIRST_BODY := "strong_legs"
-const HANDS_PATH := "hands"
 ## The window of the first drawing, twice as high as wide, from above the square to below it.
 const TALL_WINDOW := Rect2(0.2, -0.1, 0.6, 1.2)
 
@@ -76,21 +78,20 @@ func start_with(game: RefCounted) -> void:
 	_steps = steps()
 
 
-## Every path trait and every answer, in the order of the trees: {"id", "name", "traits"},
-## traits being all the creature holds to show it.
+## Every trait of the part trees by tree and part, then every answer: {"id", "name"}, and
+## for an answer "traits", all the creature holds to show it. A trait of the part trees
+## shows with its shortest way on the plan, by way_of().
 static func steps() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			var held: Array[String] = []
-			if path["id"] != HANDS_PATH:
-				held.append(FIRST_BODY)
-			var step := 0
-			for entry: Dictionary in path["traits"]:
-				step += 1
-				held.append(entry["id"])
-				var label := "%s %d: %s" % [path["name"], step, entry["name"]]
-				found.append({"id": entry["id"], "name": label, "traits": held.duplicate()})
+	for tree_id: String in PartTraits.trees():
+		for part: String in PartTraits.parts_of(tree_id):
+			for id: String in PartTraits.ids_on_part(part):
+				var trait_name: String = PartTraits.trait_by_id(id)["name"]
+				var label := (
+					"%s · %s: %s"
+					% [PartTraits.TREE_NAMES[tree_id], PartTraits.part_name(part), trait_name]
+				)
+				found.append({"id": id, "name": label})
 	for entry: Dictionary in ThreeTrees.answers():
 		var level := int(entry["level"])
 		var held: Array[String] = [FIRST_BODY]
@@ -103,9 +104,29 @@ static func steps() -> Array[Dictionary]:
 	return found
 
 
-## The creature the page draws for the step at index on plan.
+## The creature the page draws for the step at index on plan: an answer with what it
+## holds, a trait of the part trees grown by its shortest way, with the limbs it grew.
 func creature_of(index: int, plan: String) -> Dictionary:
-	return creature_holding(_steps[index]["traits"], plan)
+	var step: Dictionary = _steps[index]
+	if step.has("traits"):
+		return creature_holding(step["traits"], plan)
+	var growth := way_of(step["id"], plan)
+	var look := _seed_look.duplicate()
+	look["plan"] = plan
+	look["traits"] = growth.held()
+	look[CreatureBuild.LIMBS] = growth.limbs()
+	return CreatureBuild.build(look, _paint)
+
+
+## The part trees of an animal of plan that grew the shortest way to trait_id, by
+## PartGrowth.way_to_trait(), with every planet need met: the page draws each trait, also
+## one the planet of the game does not grow. Without a way it grows nothing.
+static func way_of(trait_id: String, plan: String) -> PartGrowth:
+	var growth := PartGrowth.new(plan, {})
+	growth.meet_every_planet_need()
+	for id: String in growth.way_to_trait(trait_id):
+		growth.take(id, 0)
+	return growth
 
 
 ## The creature of this game's seed and planet that holds traits, on plan.

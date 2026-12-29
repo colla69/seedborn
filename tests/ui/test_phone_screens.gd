@@ -10,9 +10,6 @@ const GameReport := preload("res://src/game/game_report.gd")
 const Bond := preload("res://src/game/bond.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const ThreeTreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
-const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
-const ThreeTreeGames := preload("res://tests/game/three_tree_screen_games.gd")
 const PartTreeScreenScene := preload("res://src/game/part_tree_screen.tscn")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
@@ -32,7 +29,7 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OfferMutation := preload("res://tests/game/offer_mutation.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const Happening := preload("res://src/game/happening.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const TraitStats := preload("res://src/evolution/trait_stats.gd")
@@ -127,16 +124,10 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 			"setup": on_game,
 			"after": _press.bind("%IntroButton", 0.0)
 		},
-		{"name": "tree", "scene": ThreeTreeScreenScene, "setup": on_game},
-		{
-			"name": "tree sheet",
-			"scene": ThreeTreeScreenScene,
-			"setup": on_game,
-			"after": _open_three_tree_card
-		},
+		{"name": "tree", "scene": PartTreeScreenScene, "setup": on_game},
 		{
 			"name": "tree species",
-			"scene": ThreeTreeScreenScene,
+			"scene": PartTreeScreenScene,
 			"setup": on_game,
 			"after": _press.bind("%TopBar", FullScreenSheet.FADE_SECONDS)
 		},
@@ -172,11 +163,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 
 
 ## On a computer, every visible icon names what it means when the mouse rests on it. The
-## check rides on the walk above, so the screens open only once.
+## check rides on the walk above, so the screens open only once. A picture inside a button,
+## such as a tile of the part trees, is named by the button and lets the tap through to it.
 func _check_icons_name_themselves(screen: Control, case_name: String) -> void:
 	for node: Node in screen.find_children("*", "TextureRect", true, false):
 		var icon := node as TextureRect
-		if icon.is_visible_in_tree() and icon.texture != null:
+		if icon.is_visible_in_tree() and icon.texture != null and not _in_button(icon):
 			assert_true(
 				not icon.tooltip_text.is_empty(), "%s: %s has no name" % [case_name, icon.name]
 			)
@@ -184,6 +176,15 @@ func _check_icons_name_themselves(screen: Control, case_name: String) -> void:
 				icon.mouse_filter != Control.MOUSE_FILTER_IGNORE,
 				"%s: %s ignores the mouse" % [case_name, icon.name]
 			)
+
+
+func _in_button(node: Node) -> bool:
+	var up := node.get_parent()
+	while up != null:
+		if up is BaseButton:
+			return true
+		up = up.get_parent()
+	return false
 
 
 func _end_turn(screen: Control) -> void:
@@ -334,7 +335,7 @@ func test_the_map_screen_with_a_remedy_on_the_region_info_fits_a_phone() -> void
 ## carries the longest step name of the trees, for the long-name case.
 func test_the_answer_page_with_two_remedies_fits_a_phone() -> void:
 	var game := DangerGame.make()
-	var second: Dictionary = ThreeTrees.trait_by_id(DangerGame.SECOND)
+	var second: Dictionary = PartTraits.trait_by_id(DangerGame.SECOND)
 	second["name"] = _longest_step_name()
 	await _expect_fit(
 		MapScreenScene,
@@ -347,11 +348,9 @@ func test_the_answer_page_with_two_remedies_fits_a_phone() -> void:
 
 static func _longest_step_name() -> String:
 	var longest := ""
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			for step: Dictionary in path["traits"]:
-				if step["name"].length() > longest.length():
-					longest = step["name"]
+	for step: Dictionary in PartTraits.all():
+		if step["name"].length() > longest.length():
+			longest = step["name"]
 	return longest
 
 
@@ -369,7 +368,7 @@ func _open_answer_in_danger(screen: Control) -> void:
 	hints.show_answer(0)
 	await Phone.lay_out()
 	var shown: Array = Happening.answer(screen.get("_game"), 0)["helps"]
-	var second: String = ThreeTrees.trait_by_id(DangerGame.SECOND)["name"]
+	var second: String = PartTraits.trait_by_id(DangerGame.SECOND)["name"]
 	assert_eq(shown[1]["text"], "Evolve %s." % second, "%s" % [shown])
 
 
@@ -1045,49 +1044,11 @@ func test_the_book_screen_with_the_longest_book_fits_a_phone() -> void:
 	phone.free()
 
 
-## The tree screen of the three trees with nothing taken, with every tree at step 5 and a
-## side branch on each step, and with an offer: on each tab, and with the card open.
-func test_the_three_tree_screen_fits_a_phone() -> void:
-	var games := {
-		"nothing taken": ThreeTreeGames.fresh(),
-		"all grown": ThreeTreeGames.grown(),
-		"an offer": ThreeTreeGames.offered(),
-	}
-	for label: String in games:
-		var game: RefCounted = games[label]
-		for tab_id: String in ["body", "senses", "metabolism", "spark"]:
-			await _expect_fit(
-				ThreeTreeScreenScene,
-				func(screen: Control) -> void: screen.start_with(game),
-				"%s, %s" % [label, tab_id],
-				func(screen: Control) -> void:
-					screen.show_tab(tab_id)
-					await Phone.lay_out()
-			)
-		await _expect_fit(
-			ThreeTreeScreenScene,
-			func(screen: Control) -> void: screen.start_with(game),
-			"%s, card open" % label,
-			_open_three_tree_card
-		)
-
-
-## Taps the first pill of the tree shown and waits until the sheet has slid up.
-func _open_three_tree_card(screen: Control) -> void:
-	screen.show_tab("body")
-	await Phone.lay_out()
-	var first: Dictionary = screen.tree_model()[0]
-	var look: Dictionary = first["held"] if not first["held"].is_empty() else first["choices"][0]
-	screen.pill(look["id"]).pressed.emit()
-	await screen.get_tree().create_timer(ThreeTreeScreen.SLIDE_SECONDS + 0.1).timeout
-	await Phone.lay_out()
-
-
 ## The part-tree screen fits on each tab, with the cards of the part with most choices
 ## open, and with a trait tried on and its card open.
 func test_the_part_tree_screen_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
-	game.evolution_points = ThreeTreeGames.RICH
+	game.evolution_points = 10000
 	for tab_id: String in ["body", "senses", "metabolism", "spark"]:
 		await _expect_fit(
 			PartTreeScreenScene,
@@ -1156,7 +1117,7 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 	var game := GameState.new_game(42, true)
 	game.evolution_points = 1000
 	var phone := Phone.open(
-		ThreeTreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
+		PartTreeScreenScene, func(screen: Control) -> void: screen.start_with(game)
 	)
 	await Phone.lay_out()
 	var screen := Phone.screen_of(phone)
@@ -1166,7 +1127,7 @@ func test_the_evolution_moment_fits_a_phone() -> void:
 	for choice: Dictionary in game.three.growth.choices("body"):
 		if id == "" and choice["open"]:
 			id = choice["id"]
-	screen.pill(id).pressed.emit()
+	screen.try_on(id)
 	screen.get_node("%UnlockButton").pressed.emit()
 	await _assert_moment_fits(screen.get_node("EvolutionMoment"))
 	phone.free()

@@ -96,6 +96,15 @@ func test_a_trait_without_a_drawing_of_its_own_gives_its_part() -> void:
 			)
 
 
+## Giant Body draws nothing new on a star, and a star's skin has no place of its own.
+func test_a_trait_that_draws_nothing_on_a_part_without_place_shows_on_the_animal() -> void:
+	var without := _creature("star", [FIRST_BODY])
+	var wearing := _creature("star", [FIRST_BODY, "giant_body"])
+	assert_eq(
+		CreaturePlaces.of_trait(without, wearing, "skin"), wearing["places"][CreaturePlaces.ANIMAL]
+	)
+
+
 func test_every_part_trait_gives_a_place() -> void:
 	var wrong: Array[String] = []
 	for plan: String in CreatureForm.PLANS:

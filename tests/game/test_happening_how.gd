@@ -6,26 +6,23 @@ const Happening := preload("res://src/game/happening.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const HeldTraits := preload("res://src/evolution/held_traits.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 
 
 func test_the_way_off_the_planet_names_the_needs_of_the_spark() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var way_out: String = Happening.how_it_works(game)[6]["answer"]
 	assert_eq(Happening.how_it_works(game)[6]["question"], "How do I get off this planet?")
-	for number: int in [
-		TreeGrowth.SENSES_STEP_FOR_SPARK, ThreeTrees.STEPS, TreeGrowth.SPARK_POINTS
-	]:
+	for number: int in [PartGrowth.SENSES_FOR_SPARK, PartGrowth.SPARK_EP]:
 		assert_true(_has_number(way_out, number), "%d in %s" % [number, way_out])
-	assert_true(way_out.contains("Tool Hands"), way_out)
+	assert_true(way_out.contains("something to hold with"), way_out)
 	assert_true(way_out.contains(HeldTraits.SPARK_NAME), way_out)
 	assert_true(way_out.contains("chapter 2"), way_out)
 
 
 func test_how_it_works_answers_eight_questions_with_the_game_numbers() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	game.end_turn()
 	var last_step := 0
 	for payment: Dictionary in game.last_step_points:
@@ -69,7 +66,7 @@ func test_how_it_works_answers_eight_questions_with_the_game_numbers() -> void:
 
 
 func test_the_ep_answer_ranks_pressure_hexes_by_what_they_earn_not_by_fit() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var ep: String = Happening.how_it_works(game)[0]["answer"]
 	var hexes := "in the %d hexes that earn the most" % GameState.SkipEnd.PRESSURE_HEXES
 	assert_true(ep.contains(hexes), ep)
@@ -77,7 +74,7 @@ func test_the_ep_answer_ranks_pressure_hexes_by_what_they_earn_not_by_fit() -> v
 
 
 func test_the_fit_answer_names_the_stats_the_best_land_weighs_most() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var region: int = game.populations.keys()[0]
 	var answer: String = Happening.how_it_works(game)[1]["answer"]
 	assert_true(_has_number(answer, GameState.FIT_MAX), answer)

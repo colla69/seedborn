@@ -17,7 +17,6 @@ const DANGER_CAME := "danger_came"
 const ANSWER_TAKEN := "answer_taken"
 const ANSWER_FADING := "answer_fading"
 const ANSWER_FADED := "answer_faded"
-const STEP_SHED := "step_shed"
 ## A trait that took the place of another on the same part, with {old} and {new}.
 const REPLACED := "replaced"
 ## At most this many lines follow one passage, so the strip stays short on a phone.

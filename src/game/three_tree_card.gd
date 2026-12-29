@@ -1,11 +1,11 @@
-## The trait card of the three-tree screen, src/game/three_tree_screen.gd: the look of the
-## old card, src/game/trait_card.gd, with the lines of "Evolution: three trees" in
-## research/concept.md. Top to bottom: the journal note, what the trait does, a chip per
+## The card of an answer and of the Spark on the tree screen, under part_tree_card.gd: the
+## look of the old card, src/game/trait_card.gd, with the lines of "Evolution: three trees"
+## in research/concept.md. Top to bottom: the journal note, what the trait does, a chip per
 ## stat now and after, where it lets the group go, where it lets the group live, what it
-## needs from the planet, why it is closed, the traits it closes and, on an answer that has
-## gone unused, that it fades soon. The screen decides which buttons show.
+## needs from the planet, why it is closed and, on an answer that has gone unused, that it
+## fades soon. The screen decides which buttons show.
 ##
-##   card.show_three(game, {"id": "fins", "biome": "plains", "role": ThreeTreeCard.CHOICE})
+##   card.show_three(game, {"id": "hard_shell", "biome": "plains", "role": ThreeTreeCard.OFFER})
 extends "res://src/game/trait_card.gd"
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
@@ -26,7 +26,6 @@ const SPARK_KIND := "origin"
 const GETS_TO_TEXT := "Gets to %s"
 const LIVES_IN_TEXT := "Lives in %s"
 const NEEDS_PLANET_TEXT := "%s Needs %s"
-const CLOSES_HELD_TEXT := "Closes %s while you hold it"
 const FADES_TEXT := "Fades soon: the danger has not come for a long time"
 
 
@@ -72,11 +71,6 @@ func show_three(game: RefCounted, look: Dictionary) -> void:
 		_body.add_child(needs)
 	if String(look.get("reason", "")) != "":
 		_body.add_child(_line_label(look["reason"], WARNING_COLOR))
-	if role == HELD or role == CHOICE:
-		var closing: Array[String] = game.three.growth.closed_by(id)
-		_body.add_child(
-			_does_row(_does_line(Glyph.CLOSES, CLOSES_HELD_TEXT % ", ".join(closing), true))
-		)
 	if look.get("fades", false):
 		_body.add_child(_line_label(FADES_TEXT, WARNING_COLOR))
 	_show_cost(game, id, role == CHOICE or role == OFFER)

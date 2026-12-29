@@ -18,7 +18,7 @@ const SituationFit := preload("res://src/game/situation_fit.gd")
 const StatScore := preload("res://src/game/stat_score.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const InstinctMemory := preload("res://src/game/instinct_memory.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 
 ## Claims claims_per_skip() hexes each skip.
 const EXPAND := "expand"
@@ -68,12 +68,12 @@ static func _act(game: RefCounted) -> void:
 ## How many steps over passable land, from any held hex, the instinct
 ## looks for free land.
 static func sense_reach(game: RefCounted) -> int:
-	return reach_of(game.three.growth.height(TreeGrowth.SENSES))
+	return reach_of(game.three.growth.height(PartGrowth.SENSES))
 
 
 ## How many hexes the EXPAND mood claims each skip.
 static func claims_per_skip(game: RefCounted) -> int:
-	return claims_of(game.three.growth.height(TreeGrowth.BODY))
+	return claims_of(game.three.growth.height(PartGrowth.BODY))
 
 
 ## sense_reach() of any owner whose Senses tree has this height, such as a rival.

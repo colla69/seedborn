@@ -11,8 +11,8 @@
 extends RefCounted
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
 const PartGrowth := preload("res://src/evolution/part_growth.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
@@ -22,7 +22,6 @@ const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const ThreeTreeStory := preload("res://src/story/three_tree_story.gd")
 const UnlockReasons := preload("res://src/story/unlock_reasons.gd")
 
-const PATHS_LABEL := "three_trees_paths"
 const START_BIOME_LABEL := "three_trees_start_biome"
 const HUNTERS := "hunters"
 const ROOT_ID := "seed_of_life"
@@ -47,13 +46,10 @@ const NOT_OFFERED := "No danger calls for %s here."
 const POINTS_TEXT := "Costs %d evolution points (you have %d)"
 const NOT_HELD := "They do not have it."
 const HAS_SPARK := "The Spark of Mind is already unlocked."
-const NOT_TOP := "Only the top step of a tree can be shed."
 const NEVER_SHED := "A trait is never shed; a new one takes its place."
 const TOOK_PLACE := "%s took the place of %s"
-## The plan of create() for trees of dealt paths, not of the parts of the animal.
-const NO_PLAN := ""
 
-var growth: TreeGrowth
+var growth: PartGrowth
 var groups: GroupAnswers
 ## Whose trees these are: SPECIES, or the index of a rival in game.rivals.
 var owner: int = SPECIES
@@ -88,11 +84,10 @@ var _lives: Dictionary = {}
 
 
 ## Makes the new game run on the three trees: the species starts with the seed of life
-## only and START_POINTS, in start_region(), with its first group settled there. With
-## on_parts the trees are the parts of the animal, grown from the seed's body plan.
-static func begin(game: RefCounted, on_parts := false) -> void:
-	var plan: String = CreatureForm.of(game.world_seed).plan if on_parts else NO_PLAN
-	game.three = create(game.world_seed, game.planet.to_dict(), PATHS_LABEL, plan)
+## only and START_POINTS, in start_region(), with its first group settled there. The trees
+## are the parts of the animal, grown from the seed's body plan.
+static func begin(game: RefCounted) -> void:
+	game.three = create(game.planet.to_dict(), CreatureForm.of(game.world_seed).plan)
 	game.unlocked.clear()
 	game.unlocked.append(ROOT_ID)
 	game.starting_count = game.unlocked.size()
@@ -103,25 +98,12 @@ static func begin(game: RefCounted, on_parts := false) -> void:
 	game.three._eaten_streak[home] = 0
 
 
-## The trees of a new species: with a body plan, the parts of the animal grown from it;
-## with NO_PLAN, its paths dealt with the label paths_label.
-static func create(
-	world_seed: int, dials: Dictionary, paths_label := PATHS_LABEL, plan := NO_PLAN
-) -> RefCounted:
+## The trees of a new species: the parts of the animal, grown from the body plan.
+static func create(dials: Dictionary, plan: String) -> RefCounted:
 	var three: RefCounted = load("res://src/game/three_tree_game.gd").new()
-	if plan != NO_PLAN:
-		three.growth = PartGrowth.new(plan, dials)
-	else:
-		var paths := ThreeTrees.deal(SeedRng.derive(world_seed, paths_label), dials)
-		three.growth = TreeGrowth.new(paths, dials)
+	three.growth = PartGrowth.new(plan, dials)
 	three.groups = GroupAnswers.new()
 	return three
-
-
-## Whether three grows on the parts of the animal, not on dealt paths. Static, as the
-## script is at its limit of public methods.
-static func has_parts(three: RefCounted) -> bool:
-	return three.growth is PartGrowth
 
 
 ## The region where life begins: a biome of the map with at least one inner hex, each
@@ -170,7 +152,7 @@ static func owns(trait_id: String) -> bool:
 
 func cost(trait_id: String, part := "") -> int:
 	if trait_id == HeldTraits.SPARK_ID:
-		return PartGrowth.SPARK_EP if has_parts(self) else TreeGrowth.SPARK_POINTS
+		return PartGrowth.SPARK_EP
 	var found := growth.trait_of(trait_id)
 	if found.has("level"):
 		return GroupAnswers.LEVEL_COST[found["level"]]
@@ -228,37 +210,23 @@ func _grow(trait_id: String, biome: String, paid: int, part: String) -> void:
 	_changed()
 
 
-## "" when the species can shed the trait, for the group in biome when it is an answer:
-## the top step of a tree, or an answer the group holds.
+## "" when the species can shed the answer that the group in biome holds. A trait of the
+## parts is never shed.
 func why_not_shed(trait_id: String, biome: String) -> String:
 	var found := growth.trait_of(trait_id)
 	if found.has("level"):
 		var held := groups.held_level(biome, found["danger"], found["tree"])
 		return "" if held == int(found["level"]) else NOT_HELD
-	if has_parts(self) and not found.is_empty():
-		return NEVER_SHED
-	if found.is_empty() or not growth.held().has(trait_id):
-		return NOT_HELD
-	if growth.height(found["tree"]) != int(found["step"]):
-		return NOT_TOP
-	return groups.can_shed_step(found["tree"], places())["reason"]
+	return NOT_HELD if found.is_empty() else NEVER_SHED
 
 
-## Sheds the trait and gives back half of what was paid, or returns false when
+## Sheds the answer and gives back half of what was paid, or returns false when
 ## why_not_shed() gives a reason.
 func shed(game: RefCounted, trait_id: String, biome: String) -> bool:
 	if why_not_shed(trait_id, biome) != "":
 		return false
 	var found := growth.trait_of(trait_id)
-	var back := 0
-	if found.has("level"):
-		back = groups.shed(biome, found["danger"], found["tree"])
-	else:
-		back = growth.shed(found["tree"])
-		groups.set_places(places())
-		# Only the strip tells it: a note for the book would tell it again in the next
-		# passage.
-		lines.after_action(game, ThreeTreeStory.STEP_SHED, trait_id, NO_BIOME)
+	var back: int = groups.shed(biome, found["danger"], found["tree"])
 	game.evolution_points += back
 	game._log(game.HISTORY_EVOLVE, "Shed %s for %d EP" % [name_of(trait_id), back])
 	_changed()
@@ -266,14 +234,14 @@ func shed(game: RefCounted, trait_id: String, biome: String) -> bool:
 
 
 ## Everything the species can evolve now, each as {"id", "biome", "part", "name",
-## "cost"}, biome NO_BIOME for a step of a tree and for the Spark of Mind, part "" but on
-## the parts of the animal: the steps of the trees in their order, then each group's
+## "cost"}, biome NO_BIOME for a trait of a tree and for the Spark of Mind, part "" but for
+## a trait of a tree: the traits of the trees in their order, then each group's
 ## answers, its biomes in id order, then the Spark.
 func open_now(game: RefCounted) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in growth.choices(tree["id"]):
-			_add_if_open(game, found, choice["id"], NO_BIOME, choice.get("part", ""))
+	for tree_id: String in PartTraits.trees():
+		for choice: Dictionary in growth.choices(tree_id):
+			_add_if_open(game, found, choice["id"], NO_BIOME, choice["part"])
 	for biome: String in held_biomes(game):
 		for offer: Dictionary in groups.offers(biome):
 			_add_if_open(game, found, offer["trait"], biome, "")
@@ -312,19 +280,13 @@ static func try_with(
 	if found.has("level"):
 		three.groups = kept.copy()
 		three.groups.take(biome, found["danger"], found["tree"])
-	elif has_parts(three):
+	else:
 		three.growth = kept_growth.copy()
 		three.growth.take(trait_id, 0, part)
-	else:
-		three.growth.take(trait_id, 0)
 	three._changed()
 	var result: Variant = measure.call()
-	if found.has("level"):
-		three.groups = kept
-	elif has_parts(three):
-		three.growth = kept_growth
-	else:
-		three.growth.shed(found["tree"])
+	three.groups = kept
+	three.growth = kept_growth
 	three._changed()
 	return result
 
@@ -332,8 +294,8 @@ static func try_with(
 ## Tree id → the number of steps it has taken.
 func places() -> Dictionary:
 	var counted := {}
-	for tree: Dictionary in ThreeTrees.trees():
-		counted[tree["id"]] = growth.height(tree["id"])
+	for tree_id: String in PartTraits.trees():
+		counted[tree_id] = growth.height(tree_id)
 	return counted
 
 

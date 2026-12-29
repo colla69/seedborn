@@ -10,7 +10,7 @@ const SEED := 5
 
 
 func test_a_danger_that_came_is_told_once_with_the_variant_of_its_turn() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	var home: String = game.region_map.regions[game.start_region]["biome"]
 	var lines := ThreeTreeStory.new()
 	lines.after_stretch(game, {home: ["cold"]}, {})
@@ -31,7 +31,7 @@ func test_a_danger_that_came_is_told_once_with_the_variant_of_its_turn() -> void
 
 
 func test_taking_answers_tells_a_line_and_the_book_names_steps_and_first_answers() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	game.evolution_points = 10000
 	var steps := 0
 	for i: int in 30:
@@ -61,20 +61,3 @@ func test_taking_answers_tells_a_line_and_the_book_names_steps_and_first_answers
 		func(id: String) -> bool: return book.contains(game.three.name_of(id))
 	)
 	assert_true(not named.is_empty(), "the book names the steps taken: %s" % book)
-
-
-func test_shedding_a_step_tells_a_line_once() -> void:
-	var game := GameState.new_game_on_paths(SEED, true)
-	game.evolution_points = 10000
-	var taken := ""
-	for offer: Dictionary in game.three.open_now(game):
-		if offer["biome"] == "" and offer["id"] != "spark_of_mind":
-			taken = offer["id"]
-			game.unlock(taken, "")
-			break
-	assert_true(game.three.shed(game, taken, ""), "the top step can be shed")
-	assert_eq(game.three.lines.told[0]["beat"], ThreeTreeStory.STEP_SHED, "shed")
-	var noted: Array = game.narration.record.filter(
-		func(entry: Dictionary) -> bool: return entry.get("choice", "") == "shed"
-	)
-	assert_eq(noted, [], "the next passage does not tell it again")

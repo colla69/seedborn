@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/part_tree_screen.tscn")
 const BookScreenScene := preload("res://src/story/book_screen.tscn")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const VoiceTestAudio := preload("res://tests/audio/voice_test_audio.gd")
@@ -17,7 +17,7 @@ const SKIP_WORD := "(?i)\\bskip"
 
 
 func test_the_map_screen_says_no_skip_before_or_after_one() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open(MapScreenScene, game)
 	var voice := screen.get_tree().root.get_node(screen.VOICE_AUTOLOAD)
 	VoiceTestAudio.reset(voice)
@@ -39,7 +39,7 @@ func test_years_text_groups_the_digits() -> void:
 
 func test_no_screen_says_turn() -> void:
 	for seed_value: int in SEEDS:
-		var game := GameState.new_game_on_paths(seed_value, seed_value % 2 == 0)
+		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
 		for _turn: int in TURNS:
 			if game.populations.is_empty():
 				break

@@ -16,7 +16,7 @@ const Niche := preload("res://src/game/niche.gd")
 const Osmosis := preload("res://src/game/osmosis.gd")
 const PopulationScale := preload("res://src/core/population_scale.gd")
 const RivalTrees := preload("res://src/game/rival_trees.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 
 
 ## One rival's turn: notes the events that start with it in their path, lives by
@@ -30,10 +30,10 @@ static func play(game: RefCounted, index: int) -> void:
 ## Claims Instinct.claims_of() its Body tree hexes, one at a time, while it finds one.
 static func act(game: RefCounted, index: int) -> void:
 	var trees := RivalTrees.of(game, index)
-	var reach := Instinct.reach_of(trees.growth.height(TreeGrowth.SENSES))
+	var reach := Instinct.reach_of(trees.growth.height(PartGrowth.SENSES))
 	# game.rival_fit() works out the rival's stats on each call, and they do not change here.
 	var fits := {}
-	for _claim: int in Instinct.claims_of(trees.growth.height(TreeGrowth.BODY)):
+	for _claim: int in Instinct.claims_of(trees.growth.height(PartGrowth.BODY)):
 		if not _claim_one(game, index, reach, fits):
 			break
 

@@ -127,10 +127,8 @@ func _missing_in_needs(needs: Dictionary, id: String, missing: Array[String]) ->
 
 func _known_abilities() -> Array[String]:
 	var known: Array[String] = NEW_ABILITIES.duplicate()
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			for entry: Dictionary in path["traits"]:
-				known.append_array(entry["abilities"])
+	for entry: Dictionary in PartTraits.all():
+		known.append_array(entry.get("abilities", []))
 	for entry: Dictionary in ThreeTrees.answers():
 		known.append_array(entry.get("abilities", []))
 	for land: Dictionary in ThreeTrees.lands():

@@ -25,7 +25,6 @@ const BELLY_ORDER: Array[String] = ["star_blood", "eat_anything", "slow_burn", "
 ## The belly looks that belong to an energy, not to a gut.
 const ENERGY_BELLIES: Array[String] = ["star_blood", "slow_burn"]
 const LEAVES := 6
-const HINT_RADIUS := 0.045
 
 
 static func add_metabolism(s: VolumeSculpt, top: float) -> void:
@@ -77,7 +76,6 @@ static func add_metabolism(s: VolumeSculpt, top: float) -> void:
 				var x: float = [0.34, 0.12, -0.1, -0.32, -0.52][i]
 				var at := Vector3(x, s.y(0.9 - (i % 2) * 0.06), 0.31 - (0.03 if i == 4 else 0.0))
 				s.ball(at, 0.062, HINT, 0.02, VolumeSculpt.GLOWING)
-	_add_hints(s)
 	_add_pushed_off_belly(s)
 	s.features[8] = BELLY_LOOK.get(_strongest_belly(s), -1) + 1
 
@@ -101,17 +99,6 @@ static func _add_pushed_off_belly(s: VolumeSculpt) -> void:
 		elif s.stands:
 			at = Vector3(-0.1, 1.5 - i * 0.12, 0.22)
 		s.ball(at, 0.05, tint, 0.02, VolumeSculpt.GLOWING)
-
-
-## The lower Metabolism traits, as small faint lights in a row across the chest.
-static func _add_hints(s: VolumeSculpt) -> void:
-	for i: int in s.hints.size():
-		var at := Vector3(0.38 - i * 0.1, s.y(0.66), 0.3)
-		if s.is_round:
-			at = s.on_sphere(0.9 + i * 0.25, -0.1, 1.0)
-		elif s.stands:
-			at = Vector3(0.24, 1.38 - i * 0.1, 0.24)
-		s.ball(at, HINT_RADIUS, HINT, 0.01, VolumeSculpt.GLOWING)
 
 
 ## On a creature of the part trees, a gut wins the belly over an energy that paints it.

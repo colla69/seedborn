@@ -85,7 +85,8 @@ func test_a_rival_without_an_open_offer_takes_a_step() -> void:
 func test_a_step_weighs_at_least_one() -> void:
 	var game := GameState.new_game(8, false)
 	for index: int in game.rivals.size():
-		for step_id: String in RivalTrees._open_steps(RivalTrees.of(game, index)):
+		for choice: Dictionary in RivalTrees._choices(RivalTrees.of(game, index)):
+			var step_id: String = choice["id"]
 			assert_true(RivalTrees.weight_of(game, index, step_id) >= 1, step_id)
 
 

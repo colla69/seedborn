@@ -10,6 +10,7 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const EnemyFacts := preload("res://src/story/enemy_facts.gd")
 const MomentBeats := preload("res://src/story/moment_beats.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const SEEDS := 20
 const PlayedGames := preload("res://tests/played_games.gd")
@@ -451,7 +452,8 @@ func _open_land(game: RefCounted, region_id: int) -> void:
 			return
 		var taken: Dictionary = offers[0]
 		for offer: Dictionary in offers:
-			if ThreeTrees.gives_in(offer["id"], reach, biome):
+			var gives: Array = PartTraits.trait_by_id(offer["id"]).get("abilities", [])
+			if gives.any(reach.has):
 				taken = offer
 				break
 		assert_true(game.unlock(taken["id"], taken["biome"]), "could not unlock %s" % taken["id"])
@@ -625,9 +627,9 @@ static func _enemy_fact_holds(game: RefCounted, beat: Dictionary, seen: Dictiona
 			if not hunted:
 				return false
 			var biome: String = game.region_map.regions[subject]["biome"]
-			return ThreeTrees.trees().any(
-				func(tree: Dictionary) -> bool:
-					return game.three.groups.held_level(biome, "hunters", tree["id"]) > 0
+			return PartTraits.trees().any(
+				func(tree: String) -> bool:
+					return game.three.groups.held_level(biome, "hunters", tree) > 0
 			)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"] if hunted else 0
