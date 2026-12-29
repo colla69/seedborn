@@ -151,7 +151,9 @@ func test_a_change_to_the_game_is_worked_out_anew() -> void:
 	var game := DangerGame.make()
 	assert_eq(Remedies.for_region(game, 0)[0]["short"], 0)
 	game.evolution_points = 2
-	assert_eq(Remedies.for_region(game, 0)[0]["short"], 3, "fewer EP")
+	assert_eq(
+		Remedies.for_region(game, 0)[0]["short"], game.cost(DangerGame.SHIELD) - 2, "fewer EP"
+	)
 	game.evolution_points = 12
 	assert_true(game.unlock(DangerGame.SHIELD), "the shield unlocks")
 	var ids: Array = Remedies.for_region(game, 0).map(

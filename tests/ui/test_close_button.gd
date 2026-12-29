@@ -20,19 +20,6 @@ func test_the_skill_tree_closes_with_the_x() -> void:
 	phone.free()
 
 
-func test_a_trait_card_closes_with_the_x() -> void:
-	var game := GameState.new_game(42, true)
-	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
-	await Phone.lay_out()
-	var screen := Phone.screen_of(phone)
-	screen.show_tab("body")
-	await Phone.lay_out()
-	screen.try_on(_open_choice(game, "body"))
-	await Phone.lay_out()
-	_assert_is_the_x(screen.get_node("%CloseButton"), "trait card")
-	phone.free()
-
-
 func test_the_globe_page_closes_with_the_x() -> void:
 	var phone := Phone.open(GlobePreviewScene, func(s: Control) -> void: s.start_with(42, false))
 	await Phone.lay_out()
@@ -57,13 +44,6 @@ func test_a_panel_closes_with_the_x() -> void:
 	var panel: Control = screen.get_node("HistoryPanel")
 	_assert_is_the_x(panel.find_child("HistoryCloseButton", true, false), "History")
 	phone.free()
-
-
-func _open_choice(game: RefCounted, tree_id: String) -> String:
-	for choice: Dictionary in game.three.growth.choices(tree_id):
-		if choice["open"]:
-			return choice["id"]
-	return ""
 
 
 func _assert_is_the_x(button: Button, where: String) -> void:

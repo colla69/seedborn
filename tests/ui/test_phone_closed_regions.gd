@@ -9,6 +9,7 @@ const RegionInfo := preload("res://src/game/region_info.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 const MapScreen := preload("res://src/game/map_screen.gd")
 const ReachFacts := preload("res://src/story/reach_facts.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 
 const SEEDS := 6
 
@@ -35,7 +36,7 @@ func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> 
 		assert_true(not board.closed.has(start), "%s: the first region is open" % label)
 		var neighbor: int = game.region_map.regions[start]["neighbors"][0]
 		var openers: Array[String] = game.openers_of(neighbor)
-		var told := RegionInfo.CLOSED_TEXT % ", ".join(openers)
+		var told := RegionInfo.CLOSED_TEXT % ", ".join(openers.slice(0, PartGrowth.MOST_NAMED))
 		if openers.is_empty():
 			told = RegionInfo.UNREACHABLE
 		board.region_tapped.emit(start)

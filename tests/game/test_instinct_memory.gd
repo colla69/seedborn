@@ -12,6 +12,7 @@ const ChoiceGame := preload("res://tests/game/choice_game.gd")
 const FightGame := preload("res://tests/game/fight_game.gd")
 const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const Niche := preload("res://src/game/niche.gd")
 const FULL := GameState.MAX_POPULATION
 
 
@@ -109,9 +110,11 @@ func test_a_rival_met_on_the_turn_of_a_remembered_flight_opens_its_choice() -> v
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
 	game.start_skip()
-	# A competitor, with the same traits as the species, comes beside the refuge only after
-	# the rivals' turn, so it fights no one before the meeting.
+	# A competitor, with the niche of the species, comes beside the refuge only after the
+	# rivals' turn, so it fights no one before the meeting.
 	game.rivals[0]["traits"] = game.unlocked.duplicate()
+	game.rivals[0][Niche.RIVAL_TREES] = game.three
+	assert_true(not Niche.is_neighbour(game, 0), "a competitor")
 	game.rivals[0]["populations"] = {beside: 1000}
 	game.finish_skip()
 	assert_eq(game.pending_choice, GameState.NO_CHOICE, "the instinct fled")

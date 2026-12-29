@@ -163,11 +163,12 @@ func test_every_button_is_tall_enough_to_tap_and_every_icon_names_itself() -> vo
 
 
 ## On a computer, every visible icon names what it means when the mouse rests on it. The
-## check rides on the walk above, so the screens open only once.
+## check rides on the walk above, so the screens open only once. A picture inside a button,
+## such as a tile of the part trees, is named by the button and lets the tap through to it.
 func _check_icons_name_themselves(screen: Control, case_name: String) -> void:
 	for node: Node in screen.find_children("*", "TextureRect", true, false):
 		var icon := node as TextureRect
-		if icon.is_visible_in_tree() and icon.texture != null:
+		if icon.is_visible_in_tree() and icon.texture != null and not _in_button(icon):
 			assert_true(
 				not icon.tooltip_text.is_empty(), "%s: %s has no name" % [case_name, icon.name]
 			)
@@ -175,6 +176,15 @@ func _check_icons_name_themselves(screen: Control, case_name: String) -> void:
 				icon.mouse_filter != Control.MOUSE_FILTER_IGNORE,
 				"%s: %s ignores the mouse" % [case_name, icon.name]
 			)
+
+
+func _in_button(node: Node) -> bool:
+	var up := node.get_parent()
+	while up != null:
+		if up is BaseButton:
+			return true
+		up = up.get_parent()
+	return false
 
 
 func _end_turn(screen: Control) -> void:

@@ -71,6 +71,7 @@ static func dying_book_of(world_seed: int, mild: bool) -> Array[String]:
 	game.trait_entries = [never_trait()]
 	game.unlocked = ["never"] as Array[String]
 	game.populations = {game.populations.keys()[0]: 1}
+	game.three._changed()
 	game.end_turn()
 	return Book.chapter_one(game)
 

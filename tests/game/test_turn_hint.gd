@@ -147,7 +147,10 @@ func test_a_species_in_danger_hears_first_which_trait_keeps_more_alive() -> void
 		)
 	)
 	game.evolution_points = 2
-	var save := "Your species is in danger. Save 3 more EP for %s: " % DangerGame.SHIELD_NAME
+	var short: int = game.cost(DangerGame.SHIELD) - 2
+	var save := (
+		"Your species is in danger. Save %d more EP for %s: " % [short, DangerGame.SHIELD_NAME]
+	)
 	assert_true(TurnHint.text(game).begins_with(save), TurnHint.text(game))
 
 

@@ -5,6 +5,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const Happening := preload("res://src/game/happening.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const THREE_TREE_PATH := "res://src/game/part_tree_screen.tscn"
 
@@ -104,10 +105,13 @@ func test_a_tap_on_the_help_line_opens_the_tree_on_that_land_and_trait() -> void
 	var tree: Control = screen.shown_screen()
 	assert_eq(tree.scene_file_path, THREE_TREE_PATH, "the three trees")
 	assert_eq(tree.group(), card.get_meta("land")["biome"], "on the land's group")
-	assert_eq(tree.tab(), ThreeTrees.trait_by_id(trait_id)["tree"], "on the trait's tree")
-	assert_true(tree.get_node("%Sheet").visible, "the trait's card is open")
+	var found := PartTraits.trait_by_id(trait_id)
+	if found.is_empty():
+		found = ThreeTrees.trait_by_id(trait_id)
+	assert_eq(tree.tab(), found["tree"], "on the trait's tree")
+	assert_true(tree.get_node("%CardPanel").is_visible_in_tree(), "the trait's card is open")
 	var name: String = game.three.name_of(trait_id)
-	assert_true(tree.get_node("%SheetColumn").all_text().contains(name), name)
+	assert_eq(tree.get_node("%Title").text, name)
 	screen.free()
 
 

@@ -8,7 +8,7 @@ extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const PLAINS := "plains"
 const RICH := 1000
@@ -25,7 +25,7 @@ static func make() -> RefCounted:
 		if home["biome"] == PLAINS or game.three.reaches(game, PLAINS):
 			continue
 		for open: Dictionary in game.three.open_now(game):
-			if not ThreeTrees.trait_by_id(open["id"])["abilities"].has("walk"):
+			if not PartTraits.trait_by_id(open["id"]).get("abilities", []).has("walk"):
 				continue
 			var region: int = home["neighbors"][0]
 			game.region_map.regions[region]["biome"] = PLAINS

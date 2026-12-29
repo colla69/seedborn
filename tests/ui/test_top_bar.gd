@@ -129,7 +129,7 @@ func test_the_sheets_close_button_closes_it_on_the_tree() -> void:
 	phone.free()
 
 
-## The trait sheet stays open under the Species sheet, as it was.
+## The trait card stays open under the Species sheet, as it was.
 func test_the_species_sheet_opens_over_the_trait_sheet() -> void:
 	var game := GameState.new_game(42, true)
 	var phone := Phone.open(TreeScreenScene, func(s: Control) -> void: s.start_with(game))
@@ -140,9 +140,11 @@ func test_the_species_sheet_opens_over_the_trait_sheet() -> void:
 	screen.try_on(_open_choice(game, "body"))
 	screen.get_node("%TopBar").stats_pressed.emit()
 	var species: Control = screen.get_node("SpeciesSheet")
-	var traits: Control = screen.get_node("%Sheet")
-	assert_true(species.visible and traits.visible, "both open")
-	assert_true(species.get_index() > traits.get_index(), "the Species sheet lies on top")
+	var traits: Control = screen.get_node("%CardPanel")
+	assert_true(species.visible and traits.is_visible_in_tree(), "both open")
+	var page: Control = screen.get_node("Margin")
+	assert_true(page.is_ancestor_of(traits), "the card lies on the page")
+	assert_true(species.get_index() > page.get_index(), "the Species sheet lies on top")
 	phone.free()
 
 

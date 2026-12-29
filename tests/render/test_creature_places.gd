@@ -101,8 +101,7 @@ func test_a_trait_that_draws_nothing_on_a_part_without_place_shows_on_the_animal
 	var without := _creature("star", [FIRST_BODY])
 	var wearing := _creature("star", [FIRST_BODY, "giant_body"])
 	assert_eq(
-		CreaturePlaces.of_trait(without, wearing, "skin"),
-		wearing["places"][CreaturePlaces.ANIMAL]
+		CreaturePlaces.of_trait(without, wearing, "skin"), wearing["places"][CreaturePlaces.ANIMAL]
 	)
 
 

@@ -8,16 +8,16 @@ const OpenMap := preload("res://tests/game/open_map.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
 
 const LIFE := 5000
-## The first steps of the trees of seed 3 that keep the most alive under the flare, the
-## most first. Each costs 5 EP. Copper Blood helps too, less, so the cap of two cuts it.
+## The traits of the trees of seed 3 that keep the most alive under the flare, the most
+## first.
 const SHIELD := "ray_skin"
 const SHIELD_NAME := "Ray Skin"
-const SECOND := "quick_skin"
-const SECOND_NAME := "Quick Skin"
+const SECOND := "thick_plates"
+const SECOND_NAME := "Thick Plates"
 
 
-## A game on seed 3 on the old dealt paths, home everywhere, LIFE in region 0 alone, no rivals,
-## 12 EP, under a solar flare on every region now.
+## A game on seed 3, home everywhere, LIFE in region 0 alone, no rivals, 12 EP, under a
+## solar flare on every region now.
 static func make() -> RefCounted:
 	var game := OpenMap.home_everywhere(GameState.new_game(3, true))
 	return _in_danger(game, 0)
