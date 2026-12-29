@@ -11,6 +11,7 @@
 extends RefCounted
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const LEVEL_COST := {1: 10, 2: 25}
 const MAX_LEVEL := 2
@@ -38,9 +39,9 @@ var _branches: Dictionary = {}
 
 
 func _init() -> void:
-	for tree: Dictionary in ThreeTrees.trees():
-		_trees.append(tree["id"])
-		_branches[tree["id"]] = {}
+	for tree_id: String in PartTraits.trees():
+		_trees.append(tree_id)
+		_branches[tree_id] = {}
 
 
 ## Starts an empty group in the biome, such as the first one at home.

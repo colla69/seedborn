@@ -8,7 +8,7 @@ const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const Narration := preload("res://src/story/narration.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const STORY_TURNS := 20
 
@@ -28,7 +28,7 @@ func test_the_end_panel_with_a_long_last_passage_fits_a_phone() -> void:
 	game.decline.skips.append({"population": 9_999_999, "regions": 99, "end": 0, "losses": losses})
 	var remedies: Array[Dictionary] = []
 	# Two steps of the first tree, not taken: a step belongs to no group.
-	for step: Dictionary in game.three.growth.choices(ThreeTrees.trees()[0]["id"]).slice(0, 2):
+	for step: Dictionary in game.three.growth.choices(PartTraits.trees()[0]).slice(0, 2):
 		var entry := step.merged({"biome": ThreeTreeGame.NO_BIOME})
 		remedies.append({"entry": entry, "left": 9_999_999, "without": 9_999_999, "short": 0})
 	game.decline.remedies[game.decline.skips.size() - 1] = {"region_id": 0, "remedies": remedies}

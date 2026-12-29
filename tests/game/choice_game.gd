@@ -19,7 +19,7 @@ static var _seed := -1
 static func seed_value() -> int:
 	if _seed < 0:
 		for candidate: int in SEARCH_SEEDS:
-			var game: RefCounted = GameState.new_game_on_paths(candidate, true)
+			var game: RefCounted = GameState.new_game(candidate, true)
 			if game.pending_choice != GameState.NO_CHOICE and OpenMap.all_open(game).can_flee():
 				_seed = candidate
 				break
@@ -28,7 +28,7 @@ static func seed_value() -> int:
 
 
 static func new_game() -> RefCounted:
-	return GameState.new_game_on_paths(seed_value(), true)
+	return GameState.new_game(seed_value(), true)
 
 
 ## The name of the event the choice is about, such as "Volcano".

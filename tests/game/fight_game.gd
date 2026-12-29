@@ -14,6 +14,7 @@ const FitTraits := preload("res://tests/game/fit_traits.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
 const Niche := preload("res://src/game/niche.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
 
 ## Neighbours on every map: region 1 is next to region 0 in the same row.
 const SPECIES_REGION := 0
@@ -24,7 +25,6 @@ const GUARD := "toughness"
 const CLOSED := "test_closed"
 ## A kind that no line of the description knows, so the made-up traits add none.
 const KIND := "test_kind"
-const TREES_LABEL := "test_rival_trees:%d"
 
 
 static func make(species: Array[String], rival: Array[String]) -> RefCounted:
@@ -69,7 +69,7 @@ static func give_trees(game: RefCounted) -> void:
 		var rival: Dictionary = game.rivals[index]
 		var trees: RefCounted = rival.get(Niche.RIVAL_TREES)
 		if trees == null or trees.owner != index:
-			trees = ThreeTreeGame.create(game.world_seed, dials, TREES_LABEL % index)
+			trees = ThreeTreeGame.create(dials, CreatureForm.of(game.world_seed).plan)
 			trees.owner = index
 			rival[Niche.RIVAL_TREES] = trees
 

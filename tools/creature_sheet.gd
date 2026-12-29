@@ -1,10 +1,10 @@
-## Draws the five steps of one path on all four body plans into one sheet: a row per plan,
-## a column per step. In place of a path, a list of trait ids split by commas draws each
+## Draws the traits of one part, each grown by its shortest way, on all four body plans into
+## one sheet: a row per plan, a column per trait. In place of a part, a list of trait ids split by commas draws each
 ## trait on its own beside Strong Legs, such as the part trees' traits; a + joins traits
 ## held together in one column. Prints how long the drawings took. Needs a display, since
 ## the creature is drawn by the shader.
 ##
-##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png skimmer 42
+##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png ears 42
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png fan_ears
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png gills+fat_tail
 ##
@@ -17,7 +17,6 @@ extends SceneTree
 const CreatureSteps := preload("res://src/ui/creature_steps.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const VolumeGuts := preload("res://src/render/volume_guts.gd")
@@ -73,7 +72,7 @@ func _run() -> void:
 	var columns: Array[Callable] = (
 		_limb_columns(page, LIMB_SHEETS[path_id])
 		if LIMB_SHEETS.has(path_id)
-		else _step_columns(page, path_id)
+		else _part_columns(page, path_id)
 	)
 	if columns.is_empty():
 		columns = _trait_columns(page, path_id)
@@ -104,21 +103,13 @@ func _run() -> void:
 	quit()
 
 
-## A column per step of the path: each builds the creature of that step on a plan.
-func _step_columns(page: CreatureSteps, path_id: String) -> Array[Callable]:
-	var all := CreatureSteps.steps()
+## A column per trait of the part: each builds the creature of that trait, grown by its
+## shortest way, on a plan.
+func _part_columns(page: CreatureSteps, part: String) -> Array[Callable]:
 	var columns: Array[Callable] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			if path["id"] != path_id:
-				continue
-			for entry: Dictionary in path["traits"]:
-				for i: int in all.size():
-					if all[i]["id"] == entry["id"]:
-						var index := i
-						columns.append(
-							func(plan: String) -> Dictionary: return page.creature_of(index, plan)
-						)
+	for id: String in PartTraits.ids_on_part(part):
+		var index := page.index_of(id)
+		columns.append(func(plan: String) -> Dictionary: return page.creature_of(index, plan))
 	return columns
 
 

@@ -295,17 +295,6 @@ func test_replaced_traits_still_count_for_the_cost() -> void:
 	assert_eq(growth.cost("warm_spots"), 16 + 3 * 2)
 
 
-# A trait is never shed.
-
-
-func test_a_trait_is_never_shed() -> void:
-	var growth := _walker()
-	_grow(growth, "thick_plates")
-	assert_eq(growth.shed("body"), 0)
-	assert_eq(growth.held(), ["thick_plates"] as Array[String])
-	assert_eq(growth.closed_by("thick_plates"), [] as Array[String])
-
-
 # The height of a tree.
 
 

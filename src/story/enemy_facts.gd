@@ -28,7 +28,7 @@
 ##   EnemyFacts.holds("predator_ate", game, region_id, before, predators_before)
 extends RefCounted
 
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 ## The danger whose answers keep the predators off.
 const HUNTERS := "hunters"
 
@@ -84,9 +84,9 @@ static func _holds_predator_fact(
 			return was > 0 and eaten * 100 >= was * FEAST_PERCENT
 		"predator_warded":
 			var biome: String = game.region_map.regions[subject]["biome"]
-			return ThreeTrees.trees().any(
-				func(tree: Dictionary) -> bool:
-					return game.three.groups.held_level(biome, HUNTERS, tree["id"]) > 0
+			return PartTraits.trees().any(
+				func(tree_id: String) -> bool:
+					return game.three.groups.held_level(biome, HUNTERS, tree_id) > 0
 			)
 		"predator_starved":
 			var count: int = game.predators[subject]["count"]

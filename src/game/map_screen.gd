@@ -34,7 +34,6 @@ const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const IntroPanel := preload("res://src/game/intro_panel.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const ClockSettings := preload("res://src/game/clock_settings.gd")
-const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const StoryFade := preload("res://src/game/story_fade.gd")
 const VOICE_AUTOLOAD := "Voice"
 ## The menu's reason for a closed land that no step of the trees gets the species to.
@@ -62,7 +61,6 @@ const INFO_HEIGHT := 160.0
 # would form a cycle.
 const DEBUG_SCREEN_PATH := "res://src/main.tscn"
 ## The game plays the three trees: research/concept.md, "Evolution: three trees".
-const THREE_TREE_SCREEN_PATH := "res://src/game/three_tree_screen.tscn"
 const PART_TREE_SCREEN_PATH := "res://src/game/part_tree_screen.tscn"
 const GLOBE_SCREEN_PATH := "res://src/render/globe_preview.tscn"
 const BOOK_SCREEN_PATH := "res://src/story/book_screen.tscn"
@@ -728,11 +726,7 @@ func _open_tree(focus: String, biome := "") -> void:
 	_make_room_for_cover()
 	# The tree reads the year from the clock's saved place as it opens.
 	_game.set_meta(CLOCK_META, _clock.saved())
-	# The old screen draws dealt paths only; a game of part trees has a screen of its own.
-	var path := (
-		PART_TREE_SCREEN_PATH if ThreeTreeGame.has_parts(_game.three) else THREE_TREE_SCREEN_PATH
-	)
-	_tree_screen = (load(path) as PackedScene).instantiate()
+	_tree_screen = (load(PART_TREE_SCREEN_PATH) as PackedScene).instantiate()
 	_tree_screen.start_with(_game)
 	if focus != "" or biome != "":
 		_tree_screen.focus_on(focus, biome)

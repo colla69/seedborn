@@ -12,6 +12,7 @@ const GameState := preload("res://src/game/game_state.gd")
 const Bond := preload("res://src/game/bond.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 ## A region is in trouble when fewer than this percent of its life would be left after the
 ## next skip.
@@ -72,14 +73,11 @@ static func _worked_out(game: RefCounted, region_id: int) -> Array[Dictionary]:
 	var ready: Array[Dictionary] = []
 	var saving: Array[Dictionary] = []
 	_add_three_trees(game, region_id, without, ready, saving)
-	var answers_first := ThreeTreeGame.has_parts(game.three)
 	if not ready.is_empty():
-		return _sorted(ready, MAX_REMEDIES, answers_first)
+		return _sorted(ready, MAX_REMEDIES)
 	if not saving.is_empty():
-		return _sorted(saving, 1, answers_first)
-	if answers_first:
-		return _way_remedy(game, region_id, without)
-	return []
+		return _sorted(saving, 1)
+	return _way_remedy(game, region_id, without)
 
 
 ## On the part trees, when no open trait or answer helps a group that cannot live in its
@@ -162,8 +160,8 @@ static func three_candidates(game: RefCounted, biome: String) -> Array[Dictionar
 	var found: Array[Dictionary] = []
 	if game.populations.is_empty():
 		return found
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in game.three.growth.choices(tree["id"]):
+	for tree_id: String in PartTraits.trees():
+		for choice: Dictionary in game.three.growth.choices(tree_id):
 			if choice["open"]:
 				var part: String = choice.get("part", "")
 				found.append(_candidate(game, choice["id"], ThreeTreeGame.NO_BIOME, part))
@@ -287,13 +285,13 @@ static func _key_of(game: RefCounted) -> int:
 
 
 ## The first count of found, most left first, then tree order, without their "order".
-## With answers_first an open answer of the group comes before every trait.
-static func _sorted(found: Array[Dictionary], count: int, answers_first: bool) -> Array[Dictionary]:
+## An open answer of the group comes before every trait.
+static func _sorted(found: Array[Dictionary], count: int) -> Array[Dictionary]:
 	found.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
 			var a_answer: bool = a["entry"]["biome"] != ThreeTreeGame.NO_BIOME
 			var b_answer: bool = b["entry"]["biome"] != ThreeTreeGame.NO_BIOME
-			if answers_first and a_answer != b_answer:
+			if a_answer != b_answer:
 				return a_answer
 			return a["left"] > b["left"] if a["left"] != b["left"] else a["order"] < b["order"]
 	)

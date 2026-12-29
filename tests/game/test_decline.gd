@@ -5,7 +5,7 @@ const Decline := preload("res://src/game/decline.gd")
 const Bond := preload("res://src/game/bond.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 
 const ICE := "event:ice_age"
 const FLARE := "event:solar_flare"
@@ -129,7 +129,7 @@ func test_a_game_without_skips_has_no_fall() -> void:
 ## Seed 6 until 25 Dec 2026: once the scripted play evolved on the three trees, its species
 ## spent the points that a missed trait needs.
 func test_seed_2_dies_out_of_the_ice_age() -> void:
-	var game := GameState.new_game_on_paths(2, true)
+	var game := GameState.new_game(2, true)
 	for turn: int in MOST_TURNS:
 		if game.populations.is_empty():
 			break
@@ -144,7 +144,7 @@ func test_seed_2_dies_out_of_the_ice_age() -> void:
 ## before the first skip does not.
 func test_missed_names_what_could_be_bought_in_the_fall_once_and_at_most_two() -> void:
 	var game := GameState.new_game(42, true)
-	var step: Dictionary = game.three.growth.choices(ThreeTrees.trees()[0]["id"])[0]
+	var step: Dictionary = game.three.growth.choices(PartTraits.trees()[0])[0]
 	var bought: String = step["id"]
 	game.evolution_points = 100
 	assert_true(game.unlock(bought, ThreeTreeGame.NO_BIOME), "the species takes the step")

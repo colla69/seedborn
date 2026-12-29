@@ -6,7 +6,7 @@ const DebugScene := preload("res://src/main.tscn")
 const PartTreeScreen := preload("res://src/game/part_tree_screen.gd")
 const MapScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
-const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 
 const SETTINGS_PATH := "user://test_part_trees_for_every_game.cfg"
 const SEED := 42
@@ -15,7 +15,7 @@ const SEED := 42
 func test_a_new_game_grows_on_the_parts_of_the_animal() -> void:
 	for world_seed: int in [1, 7, 42]:
 		var game := GameState.new_game(world_seed, world_seed != 7)
-		assert_true(ThreeTreeGame.has_parts(game.three), "seed %d on the part trees" % world_seed)
+		assert_true(game.three.growth is PartGrowth, "seed %d on the part trees" % world_seed)
 
 
 func test_the_debug_screen_has_no_part_trees_switch() -> void:
@@ -29,7 +29,7 @@ func test_a_new_game_from_debug_grows_on_the_parts() -> void:
 	debug.get_node("%BackButton").pressed.emit()
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var map: Control = root.get_child(root.get_child_count() - 1)
-	assert_true(ThreeTreeGame.has_parts(map.get("_game").three), "a game of part trees")
+	assert_true(map.get("_game").three.growth is PartGrowth, "a game of part trees")
 	map.free()
 	if is_instance_valid(debug):
 		debug.free()

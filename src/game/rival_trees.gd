@@ -13,6 +13,7 @@ extends RefCounted
 
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const Bond := preload("res://src/game/bond.gd")
 const Niche := preload("res://src/game/niche.gd")
@@ -20,30 +21,22 @@ const SituationFit := preload("res://src/game/situation_fit.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 
 const STEP_SKIPS := 6
-const PATHS_LABEL := "three_trees_paths:%d"
 const START_LABEL := "three_trees_rival:%d"
 const STEP_LABEL := "three_trees_rival_step:%d:%d"
 const PLAN_LABEL := "part_trees_rival_plan:%d"
-## A rival starts with step 1 in at least one and at most this many trees.
+## A rival starts with one trait in at least one and at most this many trees.
 const MOST_START_TREES := 2
 
 
-## Gives each rival its traits, only the seed of life, and its trees: a deal of paths of
-## its own, step 1 in one or two trees, and its first group at home. When the species
-## grows on the parts of the animal, so does each rival, from a body plan of its own,
-## with one open trait in one or two trees.
+## Gives each rival its traits, only the seed of life, and its trees: the parts of the
+## animal from a body plan of its own, one open trait in one or two trees, and its first
+## group at home.
 static func begin(game: RefCounted) -> void:
 	var dials: Dictionary = game.planet.to_dict()
-	var on_parts := ThreeTreeGame.has_parts(game.three)
 	for index: int in game.rivals.size():
 		var rival: Dictionary = game.rivals[index]
-		var plan := ThreeTreeGame.NO_PLAN
-		if on_parts:
-			var plan_rng := SeedRng.new(SeedRng.derive(game.world_seed, PLAN_LABEL % index))
-			plan = plan_rng.pick(CreatureForm.PLANS)
-		var trees: RefCounted = ThreeTreeGame.create(
-			game.world_seed, dials, PATHS_LABEL % index, plan
-		)
+		var plan_rng := SeedRng.new(SeedRng.derive(game.world_seed, PLAN_LABEL % index))
+		var trees: RefCounted = ThreeTreeGame.create(dials, plan_rng.pick(CreatureForm.PLANS))
 		trees.owner = index
 		rival["traits"] = [ThreeTreeGame.ROOT_ID] as Array[String]
 		rival[Niche.RIVAL_TREES] = trees
@@ -130,9 +123,7 @@ static func trait_names(game: RefCounted, index: int, biome: String) -> Array[St
 static func _first_steps(game: RefCounted, index: int) -> void:
 	var trees := of(game, index)
 	var rng := SeedRng.new(SeedRng.derive(game.world_seed, START_LABEL % index))
-	var tree_ids: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		tree_ids.append(tree["id"])
+	var tree_ids: Array[String] = PartTraits.trees()
 	for _tree: int in rng.next_range(1, MOST_START_TREES):
 		var tree_id: String = rng.pick(tree_ids)
 		tree_ids.erase(tree_id)
@@ -170,20 +161,10 @@ static func _open_answers(trees: RefCounted, biome: String) -> Array[String]:
 	return ids
 
 
-## The ids of the open next steps of the three trees, the trees in their order.
-static func _open_steps(trees: RefCounted) -> Array[String]:
-	var ids: Array[String] = []
-	for choice: Dictionary in _choices(trees):
-		ids.append(choice["id"])
-	return ids
-
-
-## The open choices of the three trees, the trees in their order. On the parts of the
-## animal, without those that would shut the rival out of a land where a group of it
-## lives and is at home now, by getting there or living there.
+## The open choices of the three trees, the trees in their order, without those that
+## would shut the rival out of a land where a group of it lives and is at home now, by
+## getting there or living there.
 static func _open_choices(game: RefCounted, trees: RefCounted) -> Array[Dictionary]:
-	if not ThreeTreeGame.has_parts(trees):
-		return _choices(trees)
 	var biomes: Array[String] = []
 	for biome: String in trees.held_biomes(game):
 		if _keeps(biome, game, trees):
@@ -198,8 +179,8 @@ static func _open_choices(game: RefCounted, trees: RefCounted) -> Array[Dictiona
 
 static func _choices(trees: RefCounted) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for choice: Dictionary in trees.growth.choices(tree["id"]):
+	for tree_id: String in PartTraits.trees():
+		for choice: Dictionary in trees.growth.choices(tree_id):
 			if choice["open"]:
 				found.append(choice)
 	return found

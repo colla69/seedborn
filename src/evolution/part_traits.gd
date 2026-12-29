@@ -24,6 +24,8 @@ const FINDS_ITS_WAY_IN_THE_DARK := "dark"
 const FLYING: Array[String] = ["glide", "fly_few", "fly_far"]
 ## The parts the creature's limbs grow on, drawn apart by the look's key "limbs".
 const LIMB_PARTS: Array[String] = ["front", "back"]
+## The name the player reads for each tree.
+const TREE_NAMES := {"body": "Body", "senses": "Senses", "metabolism": "Metabolism"}
 
 static var _data: Dictionary = {}
 static var _by_id: Dictionary = {}

@@ -12,7 +12,10 @@ const SetTreesGame := preload("res://tests/game/set_trees_game.gd")
 const RivalInstinct := preload("res://src/game/rival_instinct.gd")
 const RivalTrees := preload("res://src/game/rival_trees.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
+
+## How many traits of a tree the tests climb to take it as high as they need.
+const STEPS := 5
 ## A planet on which every step of Senses and Body is open.
 const TREE_SEED := 3
 
@@ -29,7 +32,7 @@ const PLAYED_SKIPS := 9
 
 
 func test_a_new_game_settles_with_no_heading() -> void:
-	var game := GameState.new_game_on_paths(3, true)
+	var game := GameState.new_game(3, true)
 	assert_eq(game.mood, Instinct.SETTLE)
 	assert_eq(game.heading, GameState.NO_REGION)
 	game.set_mood(Instinct.EXPAND)
@@ -80,7 +83,7 @@ func test_settle_lets_only_the_largest_full_edge_region_claim() -> void:
 
 func test_settle_claims_land_in_played_skips_of_a_new_game() -> void:
 	for seed_value: int in PLAYED_SEEDS:
-		var game := GameState.new_game_on_paths(seed_value, true)
+		var game := GameState.new_game(seed_value, true)
 		assert_eq(game.mood, Instinct.SETTLE)
 		var claimed := false
 		for _skip: int in PLAYED_SKIPS:
@@ -177,44 +180,37 @@ func test_expand_claims_one_hex_a_skip_as_a_spread_of_half() -> void:
 
 ## Every BODY_STEPS_PER_CLAIM steps of the Body tree claim one more hex a skip.
 func test_body_step_3_claims_two_hexes_a_skip() -> void:
-	var game := GameState.new_game_on_paths(TREE_SEED, true)
+	var game := GameState.new_game(TREE_SEED, true)
 	assert_eq(Instinct.claims_per_skip(game), 1)
-	_climb(game.three, TreeGrowth.BODY, 2)
-	_climb(game.three, TreeGrowth.SENSES, ThreeTrees.STEPS)
+	_climb(game.three, PartGrowth.BODY, 2)
+	_climb(game.three, PartGrowth.SENSES, STEPS)
 	assert_eq(Instinct.claims_per_skip(game), 1, "Body step 2; Senses steps do not count")
-	_climb(game.three, TreeGrowth.BODY, 1)
+	_climb(game.three, PartGrowth.BODY, 1)
 	assert_eq(Instinct.claims_per_skip(game), 2, "Body step 3")
 
 
 ## Each step of the Senses tree reaches one hex further.
 func test_each_senses_step_reaches_one_hex_further() -> void:
-	var game := GameState.new_game_on_paths(TREE_SEED, true)
+	var game := GameState.new_game(TREE_SEED, true)
 	assert_eq(Instinct.sense_reach(game), 2)
-	_climb(game.three, TreeGrowth.BODY, ThreeTrees.STEPS)
+	_climb(game.three, PartGrowth.BODY, STEPS)
 	assert_eq(Instinct.sense_reach(game), 2, "Body steps do not count")
-	_climb(game.three, TreeGrowth.SENSES, 3)
+	_climb(game.three, PartGrowth.SENSES, 3)
 	assert_eq(Instinct.sense_reach(game), 5)
-	_climb(game.three, TreeGrowth.SENSES, 2)
+	_climb(game.three, PartGrowth.SENSES, 2)
 	assert_eq(Instinct.sense_reach(game), 7)
-
-
-func test_shedding_a_senses_step_lowers_the_reach() -> void:
-	var game := GameState.new_game_on_paths(TREE_SEED, true)
-	_climb(game.three, TreeGrowth.SENSES, 3)
-	game.three.growth.shed(TreeGrowth.SENSES)
-	assert_eq(Instinct.sense_reach(game), 4)
 
 
 ## An answer belongs to one group, not to the species, so it does not count.
 func test_an_answer_changes_neither_reach_nor_claims() -> void:
-	var game := GameState.new_game_on_paths(TREE_SEED, true)
-	_climb(game.three, TreeGrowth.SENSES, 1)
-	_climb(game.three, TreeGrowth.BODY, 2)
+	var game := GameState.new_game(TREE_SEED, true)
+	_climb(game.three, PartGrowth.SENSES, 1)
+	_climb(game.three, PartGrowth.BODY, 2)
 	var biome: String = game.three.held_biomes(game)[0]
 	var given := 0
 	for answer_id: String in game.three.groups.free_answers(biome):
 		var found := ThreeTrees.trait_by_id(answer_id)
-		if found["tree"] == TreeGrowth.SENSES or found["tree"] == TreeGrowth.BODY:
+		if found["tree"] == PartGrowth.SENSES or found["tree"] == PartGrowth.BODY:
 			game.three.give(biome, answer_id)
 			given += 1
 	assert_true(given > 0, "the group holds answers of Senses or Body")
@@ -232,11 +228,10 @@ func test_a_rivals_reach_follows_its_own_trees() -> void:
 		_make_rich(game, good)
 		game.populations = {}
 		game.rivals[0]["populations"] = {middle: FULL}
-		_climb(game.three, TreeGrowth.SENSES, ThreeTrees.STEPS)
+		_climb(game.three, PartGrowth.SENSES, STEPS)
 		var rival_trees := RivalTrees.of(game, 0)
-		while rival_trees.growth.height(TreeGrowth.SENSES) > 0:
-			rival_trees.growth.shed(TreeGrowth.SENSES)
-		_climb(rival_trees, TreeGrowth.SENSES, rival_senses)
+		assert_eq(rival_trees.growth.height(PartGrowth.SENSES), 0, "the rival starts bare")
+		_climb(rival_trees, PartGrowth.SENSES, rival_senses)
 		RivalInstinct.act(game, 0)
 		assert_eq(
 			game.rivals[0]["populations"].has(good),
@@ -445,7 +440,7 @@ func _climb(trees: RefCounted, tree_id: String, steps: int) -> void:
 			func(choice: Dictionary) -> bool: return choice["open"]
 		)
 		assert_true(not open.is_empty(), "%s has an open step" % tree_id)
-		trees.growth.take(open[0]["id"], 0)
+		trees.growth.take(open[0]["id"], 0, open[0]["part"])
 		trees.groups.set_places(trees.places())
 		trees._changed()
 

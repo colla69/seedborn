@@ -1,35 +1,15 @@
-## Games on the three trees for the tests of the three-tree screen: nothing taken, all
-## trees grown to the top with a side branch on each step, and one with an offer.
+## Games on the part trees for the tests of the tree screen: nothing taken, and one with
+## an offer.
 extends RefCounted
 
 const GameState := preload("res://src/game/game_state.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 const SEED := 42
 const RICH := 100000
-const DANGERS: Array[String] = ["hunters", "storm", "cold", "heat", "famine"]
 
 
 static func fresh() -> RefCounted:
-	return GameState.new_game_on_paths(SEED, true)
-
-
-## Every tree at step 5, and the home group holding an answer of every danger on every
-## tree, so each step has a side branch.
-static func grown() -> RefCounted:
-	var game := fresh()
-	game.evolution_points = RICH
-	for tree: Dictionary in ThreeTrees.trees():
-		grow(game, tree["id"], ThreeTrees.STEPS)
-	var home := home_biome(game)
-	for danger: String in DANGERS:
-		bring(game, home, danger, DANGERS)
-		for tree: Dictionary in ThreeTrees.trees():
-			var answer := ThreeTrees.answer(danger, tree["id"], 1)
-			var taken: bool = game.three.unlock(game, answer["id"], home)
-			assert(taken, answer["id"])
-	game.evolution_points = RICH
-	return game
+	return GameState.new_game(SEED, true)
 
 
 ## One step on the body tree and hunters in the home land: the body tree has an offer.
@@ -47,7 +27,7 @@ static func grow(game: RefCounted, tree_id: String, steps: int) -> void:
 		var taken := false
 		for choice: Dictionary in game.three.growth.choices(tree_id):
 			if choice["open"]:
-				taken = game.three.unlock(game, choice["id"], "")
+				taken = game.three.unlock(game, choice["id"], "", choice["part"])
 				break
 		assert(taken, "%s cannot grow" % tree_id)
 

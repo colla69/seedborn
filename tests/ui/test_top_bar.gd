@@ -7,7 +7,7 @@ extends "res://tests/test_case.gd"
 const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/part_tree_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const TOP_BAR_SCENE := "res://src/ui/top_bar.tscn"
 ## The value label → its icon.
@@ -137,7 +137,7 @@ func test_the_species_sheet_opens_over_the_trait_sheet() -> void:
 	var screen := Phone.screen_of(phone)
 	screen.show_tab("body")
 	await Phone.lay_out()
-	screen.pill(_open_choice(game, "body")).pressed.emit()
+	screen.try_on(_open_choice(game, "body"))
 	screen.get_node("%TopBar").stats_pressed.emit()
 	var species: Control = screen.get_node("SpeciesSheet")
 	var traits: Control = screen.get_node("%Sheet")

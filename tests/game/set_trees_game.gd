@@ -43,7 +43,7 @@ class SetTrees:
 
 
 static func make() -> RefCounted:
-	var game := FitTraits.level_lands(GameState.new_game_on_paths(3, true))
+	var game := FitTraits.level_lands(GameState.new_game(3, true))
 	game.rivals = game.rivals.slice(0, 1)
 	game.rivals[0]["populations"] = {}
 	var stats := TraitStats.of([FitTraits.at(POOR_FIT)])

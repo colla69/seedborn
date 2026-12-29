@@ -42,16 +42,12 @@ const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 
 const BODY := "body"
 const METABOLISM := "metabolism"
-const HANDS_PATH := "hands"
 ## The parts of data/part_traits.json that change how the traits are read.
 const FOOD := "food"
 const EYES := "eyes"
 ## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
 const LIMBS := "limbs"
 const UPRIGHT_WALK := "upright_walk"
-## The parts of the Metabolism that each show in full on a creature of the part trees,
-## instead of only the leading Metabolism trait.
-const IN_FULL_PARTS: Array[String] = [FOOD, "gut", "energy"]
 ## How big each seed's eyes are against a pair.
 const EYE_SCALES := {"one_big": 1.25, "pair": 1.0, "many_small": 0.8}
 ## The seed proportions run from 80 to 120 around this.
@@ -178,9 +174,6 @@ static func sculpted(look: Dictionary, paint: Dictionary) -> VolumeSculpt:
 ## What the traits make of the body, before anything is drawn.
 static func read(look: Dictionary) -> VolumeSculpt:
 	var s := VolumeSculpt.new()
-	var top_metabolism := ""
-	var top_step := -1
-	var metabolism: Array[String] = []
 	var has_body := false
 	var traits: Array = look.get("traits", [])
 	s.limbs_apart = look.has(LIMBS)
@@ -197,24 +190,9 @@ static func read(look: Dictionary) -> VolumeSculpt:
 			var key: String = found["danger"] + "/" + found["tree"]
 			s.answers[key] = maxi(s.answers.get(key, 0), int(found["level"]))
 			continue
-		var step: int = found.get("step", 0)
 		if found["tree"] == BODY:
 			has_body = true
-			if found.get("path", "") == HANDS_PATH:
-				# Steps count from 1, and Strong Legs, the first, still walks on all fours.
-				s.rise = maxi(s.rise, step - 1)
-		if found["tree"] == METABOLISM and not (s.of_parts and _shows_in_full(id)):
-			metabolism.append(id)
-			if step > top_step:
-				top_step = step
-				top_metabolism = id
-			continue
 		s.held[id] = true
-	for id: String in metabolism:
-		if id == top_metabolism:
-			s.held[id] = true
-		else:
-			s.hints.append(id)
 	s.gut = _last_held(s, traits, VolumeGuts.TRAITS)
 	s.energy = _last_held(s, traits, VolumeEnergies.TRAITS)
 	for id: String in DRAWN_AS_ANSWER:
@@ -232,14 +210,9 @@ static func read(look: Dictionary) -> VolumeSculpt:
 	return s
 
 
-## Whether only data/part_traits.json knows the trait: a look of the part trees.
+## Whether data/part_traits.json knows the trait: a look of the part trees.
 static func _is_only_a_part_trait(id: String) -> bool:
-	return not ThreeTrees.knows(id) and not PartTraits.trait_by_id(id).is_empty()
-
-
-## Whether the Metabolism trait grows on a part that shows in full on the part trees.
-static func _shows_in_full(id: String) -> bool:
-	return _parts_of_trait(id).any(func(part: String) -> bool: return IN_FULL_PARTS.has(part))
+	return not PartTraits.trait_by_id(id).is_empty()
 
 
 ## Of the ids in among, the one held that traits names last, "" for none.
@@ -270,10 +243,9 @@ static func _keep_one_eye(s: VolumeSculpt, traits: Array) -> void:
 				s.held.erase(id)
 
 
-## A trait of the old trees or, when they do not know it, of the part trees.
+## An answer or a trait of the part trees, or {}.
 static func _trait_of(id: String) -> Dictionary:
-	var found := ThreeTrees.trait_by_id(id)
-	return found if not found.is_empty() else PartTraits.trait_by_id(id)
+	return ThreeTrees.trait_by_id(id)
 
 
 ## Holds the front and the back limbs of limbs, and stands the creature up by them. Whether
@@ -511,7 +483,7 @@ static func _camera(s: VolumeSculpt) -> Vector3:
 	return Vector3(cx, cy + room.y, zoom + room.x)
 
 
-## Whether s holds the path trait or the answer of that id.
+## Whether s holds the trait or the answer of that id.
 static func _holds(s: VolumeSculpt, id: String) -> bool:
 	var found := ThreeTrees.trait_by_id(id)
 	if found.has("level"):

@@ -6,27 +6,26 @@ const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
+const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 
 var _drawn: Array[Dictionary] = []
 
 
-func test_the_page_lists_every_path_trait_and_every_answer_with_what_it_needs() -> void:
+func test_the_page_lists_every_part_trait_and_every_answer_with_what_it_needs() -> void:
 	var steps := CreatureSteps.steps()
-	assert_eq(steps.size(), 210, "180 path traits and 30 answers")
-	var ids := {}
+	var total: int = ThreeTrees.answers().size()
+	for tree_id: String in PartTraits.trees():
+		for part: String in PartTraits.parts_of(tree_id):
+			total += PartTraits.ids_on_part(part).size()
+	assert_eq(steps.size(), total, "every trait of every part and every answer")
 	var names := {}
 	for step: Dictionary in steps:
-		ids[step["id"]] = true
 		names[step["name"]] = true
-		var traits: Array = step["traits"]
-		assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
-	assert_eq(ids.size(), 210, "each trait once")
-	assert_eq(names.size(), 210, "each with its own name")
-	assert_eq(_step("light_speech")["name"], "Glow 5: Light Speech", "the planet paths too")
-	assert_eq(_step("living_island")["name"], "Drifter 5: Living Island", "and gravity and air")
-	assert_eq(_step("fire_breath")["name"], "Ember 5: Fire Breath", "cold and heat too")
-	var knuckle := _step("knuckle_walk")
-	assert_eq(knuckle["traits"], ["strong_legs", "knuckle_walk"], "a step with the one before")
+		if step.has("traits"):
+			var traits: Array = step["traits"]
+			assert_eq(traits.back(), step["id"], "%s shows the trait itself" % step["id"])
+	assert_eq(names.size(), total, "each with its own name")
 	var second := _step("deep_down")
 	assert_eq(second["traits"], ["strong_legs", "winter_down", "deep_down"], "level 2 with 1")
 
@@ -35,11 +34,11 @@ func test_the_creature_has_the_seeds_look_and_the_land_of_its_home() -> void:
 	var game := GameState.new_game(3, true)
 	var page := CreatureSteps.new()
 	page.start_with(game)
-	var index := CreatureSteps.steps().find(_step("big_eyes"))
+	var index := CreatureSteps.steps().find(_step("deep_down"))
 	var seed_form: RefCounted = CreatureForm.of(game.world_seed)
 	var look := {
 		"plan": "star",
-		"traits": _step("big_eyes")["traits"],
+		"traits": _step("deep_down")["traits"],
 		"thickness": seed_form.thickness,
 		"length": seed_form.length,
 		"eyes": seed_form.eyes,

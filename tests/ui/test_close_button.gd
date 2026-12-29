@@ -6,7 +6,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MainScene := preload("res://src/main.tscn")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
-const TreeScreenScene := preload("res://src/game/three_tree_screen.tscn")
+const TreeScreenScene := preload("res://src/game/part_tree_screen.tscn")
 const GlobePreviewScene := preload("res://src/render/globe_preview.tscn")
 
 const MAX_WIDTH := 100.0
@@ -27,7 +27,7 @@ func test_a_trait_card_closes_with_the_x() -> void:
 	var screen := Phone.screen_of(phone)
 	screen.show_tab("body")
 	await Phone.lay_out()
-	screen.pill(_open_choice(game, "body")).pressed.emit()
+	screen.try_on(_open_choice(game, "body"))
 	await Phone.lay_out()
 	_assert_is_the_x(screen.get_node("%CloseButton"), "trait card")
 	phone.free()

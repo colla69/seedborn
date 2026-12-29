@@ -18,9 +18,7 @@ const SEEDS := 50
 ## The first such game of seeds below SEEDS, its event answered by staying; null if none.
 static func make() -> RefCounted:
 	for seed_value: int in SEEDS:
-		var game := OpenMap.home_everywhere(
-			GameState.new_game_on_paths(seed_value, seed_value % 2 == 0)
-		)
+		var game := OpenMap.home_everywhere(GameState.new_game(seed_value, seed_value % 2 == 0))
 		if game.pending_choice != GameState.NO_CHOICE:
 			game.stay()
 		var home: Dictionary = game.region_map.regions[game.start_region]

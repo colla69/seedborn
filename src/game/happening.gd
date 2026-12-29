@@ -19,6 +19,7 @@ enum LandRank { SHRINKING, UNANSWERED, OTHER }
 const GameState := preload("res://src/game/game_state.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const Records := preload("res://src/game/records.gd")
 const Sparks := preload("res://src/game/sparks.gd")
@@ -55,10 +56,8 @@ const DANGER_OPEN := "Danger: %s. " + NO_ANSWER
 const DANGER_ANSWERED := "Danger: %s. Answered by %s."
 const HELPS_FOR := "%s would help · %d EP"
 const HELPS_SAVE := "%s would help · needs %d more EP"
-const HELPS_CLOSED := "%s would help, but it needs a free step on the %s tree."
 const BETTER_NEXT_DOOR := "Better land next door: %s, fit %d%%"
-const ANSWER_ROOM := "needs a free step on its tree"
-## On the part trees a tree has one place for an answer per level of its height.
+## A tree has one place for an answer per level of its height.
 const ANSWER_ROOM_PARTS := "needs room on its tree: one place for each level of its height"
 
 
@@ -192,10 +191,10 @@ static func _danger_lines(game: RefCounted, biome: String) -> Array[String]:
 	var lines: Array[String] = []
 	for danger: String in Remedies.ThreeTreeGame.dangers_in(game.three, biome):
 		var held: Array[String] = []
-		for tree: Dictionary in ThreeTrees.trees():
-			var level: int = game.three.groups.held_level(biome, danger, tree["id"])
+		for tree_id: String in PartTraits.trees():
+			var level: int = game.three.groups.held_level(biome, danger, tree_id)
 			if level > 0:
-				held.append(ThreeTrees.answer(danger, tree["id"], level)["name"])
+				held.append(ThreeTrees.answer(danger, tree_id, level)["name"])
 		if held.is_empty():
 			lines.append(DANGER_OPEN % danger)
 		else:
@@ -212,8 +211,7 @@ static func _listed(items: Array[String]) -> String:
 
 ## The one line of what would help the land, or {}: the first remedy of its hex with the
 ## most life, else the cheapest open offer for a danger there, else, while it shrinks, a
-## better free land next door; without any, the first closed offer and its reason, or on
-## the part trees _parts_help().
+## better free land next door; without any, _parts_help().
 static func _help(
 	game: RefCounted, biome: String, main: int, shrinking: bool, names: Dictionary
 ) -> Dictionary:
@@ -226,12 +224,8 @@ static func _help(
 		return _help_line(game, entry["id"], biome, entry["cost"], remedies[0]["short"])
 	var present := Remedies.ThreeTreeGame.dangers_in(game.three, biome)
 	var cheapest := {}
-	var closed := {}
 	for offer: Dictionary in game.three.groups.offers(biome):
-		if not offer["open"]:
-			if closed.is_empty():
-				closed = offer
-		elif present.has(offer["danger"]):
+		if offer["open"] and present.has(offer["danger"]):
 			if cheapest.is_empty() or offer["cost"] < cheapest["cost"]:
 				cheapest = offer
 	if not cheapest.is_empty():
@@ -245,12 +239,7 @@ static func _help(
 				BETTER_NEXT_DOOR % [TurnHint.region_name(game, there, names), game.fit(there)]
 			)
 			return _line(text, "", GOOD, {"region": there})
-	if Remedies.ThreeTreeGame.has_parts(game.three):
-		return _parts_help(game, biome)
-	if closed.is_empty():
-		return {}
-	var text := HELPS_CLOSED % [game.three.name_of(closed["trait"]), _tree_name(closed["tree"])]
-	return _line(text, "", INFO, {})
+	return _parts_help(game, biome)
 
 
 ## On the part trees, while the group cannot live in its land, what lets it live there
@@ -279,13 +268,6 @@ static func _help_line(
 	return _line(text, "", GOOD, {"trait": trait_id, "biome": biome})
 
 
-static func _tree_name(tree_id: String) -> String:
-	for tree: Dictionary in ThreeTrees.trees():
-		if tree["id"] == tree_id:
-			return tree["name"]
-	return tree_id
-
-
 ## The questions of "How it works" in page order, as {"question", "answer"}: the rules in
 ## 2 or 3 short sentences, with the numbers of the code and of this game. The last one,
 ## MARKS_QUESTION, has no answer: its row opens the Map guide.
@@ -293,7 +275,7 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 	return [
 		_question("What is EP and how do I get more?", _ep_answer(game)),
 		_question("What does fit mean?", _fit_answer(game)),
-		_question(DANGERS_QUESTION, _dangers_answer(game)),
+		_question(DANGERS_QUESTION, _dangers_answer()),
 		_question(
 			"Why do regions shrink?",
 			(
@@ -332,8 +314,8 @@ static func how_it_works(game: RefCounted) -> Array[Dictionary]:
 	]
 
 
-static func _dangers_answer(game: RefCounted) -> String:
-	var room := ANSWER_ROOM_PARTS if Remedies.ThreeTreeGame.has_parts(game.three) else ANSWER_ROOM
+static func _dangers_answer() -> String:
+	var room := ANSWER_ROOM_PARTS
 	return (
 		(
 			"A danger, such as cold or hunters, opens gold branches on the tree for that land. "

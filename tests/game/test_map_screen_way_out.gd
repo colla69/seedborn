@@ -4,8 +4,8 @@ extends "res://tests/test_case.gd"
 
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
 const GameState := preload("res://src/game/game_state.gd")
-const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
-const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const ThreeTreeScreen := preload("res://src/game/part_tree_screen.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
 const Phone := preload("res://tests/ui/phone.gd")
 const BoxedIn := preload("res://tests/game/boxed_in.gd")
@@ -19,7 +19,7 @@ const SEED_COUNT := 4
 
 func test_selecting_home_in_a_new_game_names_a_trait_to_evolve_now() -> void:
 	for seed_value: int in BoxedIn.seeds(SEED_COUNT):
-		var game := GameState.new_game_on_paths(seed_value, true)
+		var game := GameState.new_game(seed_value, true)
 		var screen := _open_screen(game)
 		var label := "seed %d" % seed_value
 		_tap(screen, game.start_region)
@@ -34,7 +34,7 @@ func test_selecting_home_in_a_new_game_names_a_trait_to_evolve_now() -> void:
 
 
 func test_the_hint_is_gone_once_a_neighbour_is_open() -> void:
-	var game := GameState.new_game_on_paths(BoxedIn.seeds(1)[0], true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var screen := _open_screen(game)
 	var named: Dictionary = TurnHint.way_out(game, game.start_region)
 	assert_true(game.unlock(named["id"], named["biome"]), "the named trait unlocks")
@@ -44,7 +44,7 @@ func test_the_hint_is_gone_once_a_neighbour_is_open() -> void:
 
 
 func test_the_hint_shows_only_while_home_is_selected() -> void:
-	var game := GameState.new_game_on_paths(BoxedIn.seeds(1)[0], true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var screen := _open_screen(game)
 	var hint: Button = screen.get_node("%WayOutHint")
 	assert_true(not hint.visible, "nothing selected")
@@ -55,19 +55,18 @@ func test_the_hint_shows_only_while_home_is_selected() -> void:
 
 
 func test_tapping_the_hint_opens_the_tree_on_the_named_trait() -> void:
-	var game := GameState.new_game_on_paths(BoxedIn.seeds(1)[0], true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
 	await Phone.lay_out()
 	var map := Phone.screen_of(phone)
 	_tap(map, game.start_region)
 	var named: Dictionary = TurnHint.way_out(game, game.start_region)
 	map.get_node("%WayOutHint").pressed.emit()
-	await phone.get_tree().create_timer(ThreeTreeScreen.SLIDE_SECONDS + 0.1).timeout
+	await phone.get_tree().create_timer(0.6).timeout
 	var tree: Control = map.shown_screen()
 	assert_true(tree is ThreeTreeScreen, "the tree screen opened")
-	var found := ThreeTrees.trait_by_id(named["id"])
+	var found := PartTraits.trait_by_id(named["id"])
 	assert_eq(tree.tab(), found["tree"], "on the tree of the named trait")
-	assert_true(tree.pill(named["id"]) != null, "its step shows")
 	phone.free()
 
 

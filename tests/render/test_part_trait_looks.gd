@@ -95,17 +95,9 @@ func test_every_food_shows_in_full_on_a_look_of_the_part_trees() -> void:
 	var s := CreatureBuild.read(Build._look("walker", traits))
 	for id: String in ["stone_gut", "brood_pouch", "big_jaws", "grazing_mouth"]:
 		assert_true(s.has(id), id)
-	assert_eq(s.hints, [] as Array[String])
 	var limbs := Build._look("walker", ["strong_legs", "brood_pouch", "big_jaws"])
 	limbs["limbs"] = {}
 	assert_true(CreatureBuild.read(limbs).has("big_jaws"), "a look with limbs is of the part trees")
-
-
-func test_a_look_of_the_three_trees_keeps_the_highest_metabolism_rule() -> void:
-	var look := Build._look("walker", ["strong_legs", "big_jaws", "brood_pouch"])
-	var s := CreatureBuild.read(look)
-	assert_true(s.has("brood_pouch"))
-	assert_true(not s.has("big_jaws"))
 
 
 func test_an_eye_that_replaces_another_shows_alone() -> void:
@@ -118,9 +110,6 @@ func test_an_eye_that_replaces_another_shows_alone() -> void:
 		"walker", ["strong_legs", "eight_eyes", "night_eyes", "third_eye"]
 	)
 	assert_eq(Build._build("walker", traits)["primitives"], night_only["primitives"])
-	var sight := Build._look("walker", ["strong_legs", "hawk_sight", "star_sight"])
-	var today := CreatureBuild.read(sight)
-	assert_true(today.has("hawk_sight") and today.has("star_sight"), "today's looks stay")
 
 
 ## A creature that holds a trait on each of the 14 parts, the one that adds the most

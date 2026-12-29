@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 
 const GameState := preload("res://src/game/game_state.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const TreeGrowth := preload("res://src/evolution/tree_growth.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const MoveRange := preload("res://src/game/move_range.gd")
 const Instinct := preload("res://src/game/instinct.gd")
@@ -27,12 +27,12 @@ const LINE_SIZE := 8
 
 ## A growth whose held traits give just the abilities the test names.
 class GivenGrowth:
-	extends "res://src/evolution/tree_growth.gd"
+	extends "res://src/evolution/part_growth.gd"
 
 	var given: Array[String] = []
 
-	func _init(paths: Dictionary, dials: Dictionary, abilities_given: Array[String]) -> void:
-		super(paths, dials)
+	func _init(plan: String, dials: Dictionary, abilities_given: Array[String]) -> void:
+		super(plan, dials)
 		given = abilities_given
 
 	func abilities(_biome: String) -> Array[String]:
@@ -199,7 +199,7 @@ func test_fleeing_prefers_land_they_can_live_in() -> void:
 	assert_true(refuge != GameState.NO_REGION, "else any other land")
 
 
-func test_shedding_a_way_in_closes_the_land_but_keeps_the_group() -> void:
+func test_losing_a_way_in_closes_the_land_but_keeps_the_group() -> void:
 	var game := _line_game()
 	var plains := _line(game, 1)
 	game.region_map.regions[plains]["biome"] = PLAINS
@@ -223,7 +223,7 @@ func test_the_map_marks_land_they_can_get_to_but_not_live_in() -> void:
 	for mark: Dictionary in HexBoard.MARKS:
 		ids.append(mark["id"])
 	assert_true(ids.has("Harsh"), "the Map guide has the row")
-	assert_eq(BoardMarks.harsh_regions(GameState.new_game_on_paths(SEED, true)), [] as Array[int])
+	assert_eq(BoardMarks.harsh_regions(GameState.new_game(SEED, true)), [] as Array[int])
 
 
 func test_the_map_guide_shows_the_harsh_row() -> void:
@@ -249,7 +249,7 @@ func test_a_spread_brings_the_answers_that_let_them_live_there_at_once() -> void
 ## A three-trees game whose map is relinked into a line of LINE_SIZE hexes from the start
 ## region, all of the home biome HOME, with no rival on it and 2,000 at the start.
 func _line_game() -> RefCounted:
-	var game := GameState.new_game_on_paths(SEED, true)
+	var game := GameState.new_game(SEED, true)
 	for rival: Dictionary in game.rivals:
 		rival["populations"].clear()
 	for region: Dictionary in game.region_map.regions:
@@ -284,8 +284,8 @@ func _line(game: RefCounted, index: int) -> int:
 
 
 func _give(game: RefCounted, abilities: Array[String]) -> void:
-	var real: TreeGrowth = game.three.growth
-	game.three.growth = GivenGrowth.new(real._paths, real._dials, abilities)
+	var real: PartGrowth = game.three.growth
+	game.three.growth = GivenGrowth.new(real._animal._plan, real._dials, abilities)
 	game.three._changed()
 
 
@@ -293,7 +293,7 @@ func _give(game: RefCounted, abilities: Array[String]) -> void:
 func _grow_a_step(game: RefCounted, tree_id: String) -> void:
 	for choice: Dictionary in game.three.growth.choices(tree_id):
 		if choice["open"]:
-			game.three.growth.take(choice["id"], 0)
+			game.three.growth.take(choice["id"], 0, choice["part"])
 			break
 	game.three.groups.set_places(game.three.places())
 	game.three._changed()

@@ -6,11 +6,11 @@ const Happening := preload("res://src/game/happening.gd")
 const DangerGame := preload("res://tests/game/danger_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
-const THREE_TREE_PATH := "res://src/game/three_tree_screen.tscn"
+const THREE_TREE_PATH := "res://src/game/part_tree_screen.tscn"
 
 
 func test_a_tap_on_a_land_card_opens_its_answer_and_back_goes_to_the_list() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
 	var card := _land_card(page)
@@ -31,7 +31,7 @@ func test_a_tap_on_a_land_card_opens_its_answer_and_back_goes_to_the_list() -> v
 
 
 func test_show_on_map_closes_the_page_and_selects_the_region() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
 	var region: int = game.populations.keys()[0]
@@ -46,7 +46,7 @@ func test_show_on_map_closes_the_page_and_selects_the_region() -> void:
 
 
 func test_open_tree_closes_the_page_and_opens_the_tree() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
 	page.show_answer(game.populations.keys()[0])
@@ -59,7 +59,7 @@ func test_open_tree_closes_the_page_and_opens_the_tree() -> void:
 
 
 func test_the_page_opens_again_on_the_list() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_page(screen)
 	page.show_answer(game.populations.keys()[0])
@@ -74,7 +74,7 @@ func test_the_page_opens_again_on_the_list() -> void:
 
 ## The line names a step of the Senses tree, which is not the tree the screen opens on.
 func test_a_line_on_a_trait_closes_the_page_and_opens_the_tree_on_it() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var trait_id: String = game.three.growth.choices("senses")[0]["id"]
 	var page := _open_page(screen)
@@ -113,7 +113,7 @@ func test_a_tap_on_the_help_line_opens_the_tree_on_that_land_and_trait() -> void
 
 ## Time keeps running while the page is open (concept, 12 Dec 2026).
 func test_the_clock_runs_while_the_page_is_open() -> void:
-	var screen := _open_screen(GameState.new_game_on_paths(42, true))
+	var screen := _open_screen(GameState.new_game(42, true))
 	# Seed 42 opens on a choice, which stops the clock until it is answered.
 	screen.get_node("%StayButton").pressed.emit()
 	assert_true(screen.clock_runs(), "the clock runs before")
@@ -123,7 +123,7 @@ func test_the_clock_runs_while_the_page_is_open() -> void:
 
 
 func test_how_it_works_opens_one_answer_at_a_time() -> void:
-	var game := GameState.new_game_on_paths(42, true)
+	var game := GameState.new_game(42, true)
 	var screen := _open_screen(game)
 	var page := _open_how_it_works(screen)
 	var questions := Happening.how_it_works(game)
@@ -143,7 +143,7 @@ func test_how_it_works_opens_one_answer_at_a_time() -> void:
 
 
 func test_the_map_marks_question_closes_the_page_and_opens_the_map_guide() -> void:
-	var screen := _open_screen(GameState.new_game_on_paths(42, true))
+	var screen := _open_screen(GameState.new_game(42, true))
 	var page := _open_how_it_works(screen)
 	var last: int = page.questions().size() - 1
 	assert_eq(page.questions()[last], Happening.MARKS_QUESTION)
@@ -154,7 +154,7 @@ func test_the_map_marks_question_closes_the_page_and_opens_the_map_guide() -> vo
 
 
 func test_back_returns_to_the_lines() -> void:
-	var screen := _open_screen(GameState.new_game_on_paths(42, true))
+	var screen := _open_screen(GameState.new_game(42, true))
 	var page := _open_how_it_works(screen)
 	var back := page.find_child("HowBackButton", true, false) as Button
 	assert_eq(back.text, "‹", "a step back, not the X")

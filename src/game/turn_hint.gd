@@ -134,8 +134,7 @@ static func way_out(game: RefCounted, region_id: int) -> Dictionary:
 
 
 ## The first step of a tree in open_now() that gives an ability the land of one of the
-## biomes asks to get there, by ThreeTrees.gives_in() as the region info names them; {}
-## without one.
+## biomes asks to get there, unless it is useless there; {} without one.
 static func _three_way_out(game: RefCounted, biomes: Array) -> Dictionary:
 	var growth: RefCounted = game.three.growth
 	for offer: Dictionary in game.three.open_now(game):
@@ -257,15 +256,14 @@ static func _evolve_hint(game: RefCounted, names: Dictionary) -> String:
 	var open: Array[Dictionary] = game.three.open_now(game)
 	if open.is_empty():
 		return ""
-	if Remedies.ThreeTreeGame.has_parts(game.three):
-		var helping := helping_now(game, open)
-		if not helping.is_empty():
-			var land: String = names.get(helping["biome"], game.biome_name(helping["biome"]))
-			return EVOLVE_HELPS_TEXT % [game.evolution_points, helping["name"], land]
+	var helping := helping_now(game, open)
+	if not helping.is_empty():
+		var land: String = names.get(helping["biome"], game.biome_name(helping["biome"]))
+		return EVOLVE_HELPS_TEXT % [game.evolution_points, helping["name"], land]
 	return EVOLVE_TEXT % game.evolution_points
 
 
-## On the part trees, the first of open, as open_now() gives it, that lets a group live in
+## The first of open, as open_now() gives it, that lets a group live in
 ## a held land it cannot live in, as {"name", "biome"} with that land; {} without one.
 static func helping_now(game: RefCounted, open: Array[Dictionary]) -> Dictionary:
 	var affordable := {}

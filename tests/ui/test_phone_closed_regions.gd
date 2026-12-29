@@ -18,7 +18,7 @@ const SEEDS := 6
 func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> void:
 	# Seeds whose home touches only other biomes, so every neighbour is closed.
 	for seed_value: int in BoxedIn.seeds(SEEDS):
-		var game := GameState.new_game_on_paths(seed_value, true)
+		var game := GameState.new_game(seed_value, true)
 		var phone := Phone.open(
 			MapScreenScene, func(screen: Control) -> void: screen.start_with(game)
 		)
@@ -51,7 +51,7 @@ func test_the_map_screen_shows_closed_regions_and_their_openers_on_a_phone() -> 
 ## A closed neighbour whose biome no step reaches has no opener: the menu says there is
 ## no way there yet, and the story does not call the region wanted.
 func test_a_closed_region_that_no_step_reaches_has_no_way_there() -> void:
-	var game := GameState.new_game_on_paths(BoxedIn.seeds(1)[0], true)
+	var game := GameState.new_game(BoxedIn.seeds(1)[0], true)
 	var neighbor: int = game.region_map.regions[game.start_region]["neighbors"][0]
 	game.region_map.regions[neighbor]["biome"] = "test_nowhere"
 	assert_true(not game.is_open(neighbor), "closed")

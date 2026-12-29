@@ -1,5 +1,5 @@
 ## The new creature of one group in a game on the three trees, for CreatureView.show_creature():
-## the path traits of the species, the answers of the group in its biome, the seed's body
+## the part traits and limbs of the species, the answers of the group in its biome, the seed's body
 ## plan and proportions, the skin from the planet and the ground and sky from the biome.
 ##
 ##   view.show_creature(GroupCreature.of(game, GroupCreature.shown_biome(game)))
@@ -8,7 +8,6 @@ extends RefCounted
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
-const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 
 
 ## The creature of the group in biome, ready for CreatureVolume.draw().
@@ -31,10 +30,8 @@ static func look(game: RefCounted, biome: String) -> Dictionary:
 		"thickness": seed_form.thickness,
 		"length": seed_form.length,
 		"eyes": seed_form.eyes,
+		CreatureBuild.LIMBS: game.three.growth.limbs(),
 	}
-	# CreatureBuild reads a look with limbs by the rules of the part trees.
-	if ThreeTreeGame.has_parts(game.three):
-		shown[CreatureBuild.LIMBS] = game.three.growth.limbs()
 	return shown
 
 

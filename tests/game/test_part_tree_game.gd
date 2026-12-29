@@ -21,10 +21,10 @@ const DEEP_CAVES := "deep_caves"
 func test_sixty_turns_on_ten_seeds_run_the_same_way_twice_and_rivals_grow() -> void:
 	for seed_value: int in range(1, 11):
 		var game := GameState.new_game(seed_value, seed_value % 2 == 0)
-		assert_true(ThreeTreeGame.has_parts(game.three), "seed %d on parts" % seed_value)
+		assert_true(game.three.growth is PartGrowth, "seed %d on parts" % seed_value)
 		var start: Array[int] = []
 		for index: int in game.rivals.size():
-			assert_true(ThreeTreeGame.has_parts(RivalTrees.of(game, index)), "rival on parts")
+			assert_true(RivalTrees.of(game, index).growth is PartGrowth, "rival on parts")
 			start.append(RivalTrees.of(game, index).growth.held().size())
 		_play(game)
 		for index: int in game.rivals.size():
@@ -43,9 +43,6 @@ func test_the_species_grows_from_the_plan_of_its_seed() -> void:
 	var plan: String = CreatureForm.of(3).plan
 	assert_eq(game.three.growth._animal._plan, plan)
 	assert_eq(GameReport.take(game, {})["evolution"], GameReport.PART_TREES)
-	var old := GameState.new_game_on_paths(3, true)
-	assert_true(not ThreeTreeGame.has_parts(old.three), "the old paths")
-	assert_eq(GameReport.take(old, {})["evolution"], GameReport.THREE_TREES)
 
 
 func test_open_now_names_the_part_and_unlock_grows_there() -> void:

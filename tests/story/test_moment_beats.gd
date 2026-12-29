@@ -26,16 +26,6 @@ func test_a_step_taken_is_named_in_the_next_passage() -> void:
 	assert_true(text.contains(name), text)
 
 
-func test_a_step_shed_before_the_passage_is_not_told() -> void:
-	var game := Games.fresh()
-	game.evolution_points = Games.RICH
-	var step := _first_step(game)
-	assert_true(game.unlock(step), step)
-	assert_true(game.three.shed(game, step, ""), step)
-	game.end_turn()
-	assert_eq(_evolved_beats(game), [] as Array[Dictionary])
-
-
 func test_an_answer_is_told_once_by_its_answer_taken_line() -> void:
 	var game := Games.offered()
 	var home := Games.home_biome(game)

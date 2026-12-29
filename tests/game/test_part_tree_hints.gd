@@ -102,9 +102,7 @@ func test_an_open_answer_comes_before_a_trait_that_keeps_more_alive() -> void:
 		{"entry": part_trait, "left": 900, "without": 100, "short": 0, "order": 0},
 		{"entry": answer, "left": 500, "without": 100, "short": 0, "order": 1},
 	]
-	var answers_first := ThreeTreeGame.has_parts(game.three)
-	assert_true(answers_first, "a part-trees game sorts answers first")
-	var sorted := Remedies._sorted(found_remedies, Remedies.MAX_REMEDIES, answers_first)
+	var sorted := Remedies._sorted(found_remedies, Remedies.MAX_REMEDIES)
 	assert_eq(sorted[0]["entry"]["id"], found["answer"], "the answer first")
 	assert_eq(sorted[1]["entry"]["id"], part_trait["id"], "then the trait that keeps more")
 
@@ -172,8 +170,6 @@ func test_the_report_holds_the_plan_and_the_traits_by_part() -> void:
 	var report := GameReport.take(game, {"zoom": 30, "middle_hex": 0})
 	assert_eq(report["plan"], game.three.growth.body_plan())
 	assert_true(report["parts"][first["part"]].has(first["id"]), "held on its part")
-	var off := GameReport.take(GameState.new_game_on_paths(5, true), {})
-	assert_true(not off.has("parts") and not off.has("plan"), "nothing new on the old paths")
 
 
 func test_the_story_tells_a_trait_that_took_the_place_of_another() -> void:

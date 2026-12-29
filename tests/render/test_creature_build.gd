@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 
 const CreatureBuild := preload("res://src/render/creature_build.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const CreatureForm := preload("res://src/evolution/creature_form.gd")
 const Planet := preload("res://src/world/planet.gd")
 const CreaturePalettes := preload("res://src/render/creature_palettes.gd")
@@ -43,10 +44,8 @@ static func _build(plan: String, traits: Array) -> Dictionary:
 
 static func _all_ids() -> Array[String]:
 	var ids: Array[String] = []
-	for tree: Dictionary in ThreeTrees.trees():
-		for path: Dictionary in tree["paths"]:
-			for entry: Dictionary in path["traits"]:
-				ids.append(entry["id"])
+	for entry: Dictionary in PartTraits.all():
+		ids.append(entry["id"])
 	for entry: Dictionary in ThreeTrees.answers():
 		ids.append(entry["id"])
 	return ids
@@ -70,7 +69,7 @@ static func _differs(a: Dictionary, b: Dictionary) -> bool:
 
 func test_every_trait_and_answer_changes_every_plan() -> void:
 	var ids := _all_ids()
-	assert_eq(ids.size(), 210, "180 path traits and 30 answers")
+	assert_eq(ids.size(), PartTraits.all().size() + ThreeTrees.answers().size(), "every trait")
 	var unchanged: Array[String] = []
 	var broken: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
@@ -101,22 +100,6 @@ func test_without_a_body_trait_it_is_the_drop() -> void:
 	var drop := _build("walker", [])
 	assert_eq(_build("coil", ["big_eyes", "sun_skin"])["primitives"], drop["primitives"])
 	assert_eq(drop["name"], "drop")
-
-
-func test_only_the_highest_metabolism_trait_shows_in_full() -> void:
-	var s := CreatureBuild.read(_look("walker", ["strong_legs", "stone_gut", "twin_humps"]))
-	assert_true(s.has("twin_humps"))
-	assert_true(not s.has("stone_gut"))
-	assert_eq(s.hints, ["stone_gut"] as Array[String])
-
-
-func test_the_hands_path_rises() -> void:
-	var rises: Array[int] = []
-	var traits: Array = []
-	for id: String in ["strong_legs", "knuckle_walk", "upright_walk", "tool_hands"]:
-		traits.append(id)
-		rises.append(CreatureBuild.read(_look("walker", traits)).rise)
-	assert_eq(rises, [0, 1, 2, 3] as Array[int])
 
 
 func test_seed_proportions_change_the_body() -> void:
@@ -251,17 +234,6 @@ func test_colours_take_the_skin_from_the_planet_and_the_land_from_the_biome() ->
 func test_each_step_and_level_changes_against_the_one_before() -> void:
 	var same: Array[String] = []
 	for plan: String in CreatureForm.PLANS:
-		for tree: Dictionary in ThreeTrees.trees():
-			for path: Dictionary in tree["paths"]:
-				# The hands path starts at Strong Legs, the first Body trait; the others on it.
-				var traits: Array = [] if path["id"] == "hands" else ["strong_legs"]
-				var before := _build(plan, traits)
-				for entry: Dictionary in path["traits"]:
-					traits.append(entry["id"])
-					var after := _build(plan, traits)
-					if not _differs(after, before):
-						same.append(plan + "/" + entry["id"])
-					before = after
 		for entry: Dictionary in ThreeTrees.answers():
 			if int(entry["level"]) == 1:
 				continue
