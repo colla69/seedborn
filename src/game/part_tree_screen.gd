@@ -1,6 +1,7 @@
 ## The tree screen of a game of part trees: the animal is the skill tree. One page that never
 ## scrolls up or down. The group's creature on its land fills the screen behind it; under
-## the tabs, a gap shows it, with the land and the answers floating on glass. Under the gap
+## the tabs, a gap shows it, with the zoom bar at the left and the answers of every group on
+## glass at the right; a tap on an answer shows its group. Under the gap
 ## stand the parts of the tab, a head line and the tiles of the chosen part, which scroll
 ## sideways. A tap on a tile tries the trait on and opens its card in the place of the tiles,
 ## with the Grow it button. Nothing is paid until that button. The view glides to the part
@@ -32,6 +33,9 @@ const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const CreaturePlaces := preload("res://src/render/creature_places.gd")
 const PartTreeSizes := preload("res://src/game/part_tree_sizes.gd")
 const ReachButton := preload("res://src/ui/reach_button.gd")
+const PartTreeAnswers := preload("res://src/game/part_tree_answers.gd")
+const PartTreeZoom := preload("res://src/game/part_tree_zoom.gd")
+const PartTreeTile := preload("res://src/game/part_tree_tile.gd")
 
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 const TREE_IDS := PartTreeRules.TREE_IDS
@@ -39,8 +43,6 @@ const SPARK_TAB := "spark"
 const TAB_META := &"part_tree_tab"
 
 const PART_FONT_SIZE := 22
-const TILE_SIZE := Vector2(193, 168)
-const TILE_PICTURE := 112.0
 const PICTURE_SIDE := 240
 const PILL_HEIGHT := PartTreeSizes.BUTTON_HEIGHT
 const PILLS_SHOWN := 3
@@ -59,8 +61,6 @@ const NOTHING_GROWN_TEXT := "Nothing grown yet"
 const NAME_JOIN := ", "
 const PLACES_TEXT := "%d places left"
 const EACH_TEXT := "%s · %d EP each"
-const NO_DANGER_TEXT := "No danger here"
-const DANGER_TEXT := "Danger: %s"
 const SHED_TEXT := "Shed: +%d EP back"
 
 ## Paints the picture of a tile: CreatureVolume.draw() by default. A test sets one that
@@ -76,8 +76,12 @@ var _biomes: Array[String] = []
 var _biome := ""
 var _tab := ""
 var _part := ""
-## Whether the view shows the part close, else the whole animal.
+## Whether the view shows the part close, at the zoom PartTreeRules.close_zoom() picks.
 var _close_up := false
+## The zoom the bar chose, while the view shows no automatic close-up: 1 is the whole animal.
+var _zoom := 1.0
+## The zoom the view shows, either of the two.
+var _shown_zoom := 1.0
 ## The choice tried on, as a tile entry, or {}.
 var _trying: Dictionary = {}
 ## The answer or offer whose card is open, as a look of ThreeTreeCard, or {}.
@@ -118,6 +122,7 @@ var _gold: PartTreeGold
 @onready var _spark_panel: PanelContainer = %SparkPanel
 @onready var _unlock_button: Button = %UnlockButton
 @onready var _shed_button: Button = %ShedButton
+@onready var _zoom_bar: PartTreeZoom = %ZoomBar
 
 
 ## Call before the screen enters the tree.
@@ -152,8 +157,8 @@ func _ready() -> void:
 	%NextTraitButton.pressed.connect(_step_trait.bind(1))
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
-	%PrevGroupButton.pressed.connect(_change_group.bind(-1))
-	%NextGroupButton.pressed.connect(_change_group.bind(1))
+	_zoom_bar.moved.connect(_on_zoom_moved)
+	_zoom_bar.chosen.connect(_on_zoom_chosen)
 	%WayButton.pressed.connect(_on_way_pressed)
 	%SparkBox.way_asked.connect(_show_way_to)
 	%SparkBox.evolve_pressed.connect(_on_spark_pressed)
@@ -204,7 +209,12 @@ func trying() -> String:
 
 ## Whether the view shows the part close, else the whole animal.
 func is_close_up() -> bool:
-	return _close_up
+	return _close_up or _zoom > 1.0
+
+
+## The zoom the view shows, as a multiple of the whole animal, as the zoom bar shows it.
+func zoom() -> float:
+	return _shown_zoom
 
 
 ## The window of the creature's picture the view shows, or moves to.
@@ -219,6 +229,7 @@ func show_tab(tab_id: String) -> void:
 	_game.set_meta(TAB_META, tab_id)
 	_part = ""
 	_close_up = false
+	_zoom = 1.0
 	_trying = {}
 	_answer = {}
 	_show_all()
@@ -258,15 +269,13 @@ func try_on(trait_id: String) -> void:
 			return
 
 
-## Whether the tab glows gold: a trait on its tree gives what the group needs, or an answer
-## of the tree is offered and can grow.
+## Whether the tab glows gold: a trait on its tree gives what the group shown needs, or an
+## answer of the tree is offered to any group and can grow.
 func tab_glows(tab_id: String) -> bool:
-	if _gold_trees.has(tab_id):
-		return true
-	for offer: Dictionary in _game.three.groups.offers(_biome):
-		if offer["tree"] == tab_id and offer["open"]:
-			return true
-	return false
+	return (
+		_gold_trees.has(tab_id)
+		or PartTreeAnswers.with_offer(_game.three.groups, _groups(), tab_id) != ""
+	)
 
 
 ## Whether a trait the part can grow now gives what the group needs.
@@ -317,7 +326,6 @@ func _draw() -> void:
 func _show_all() -> void:
 	_find_entries()
 	_choose_part()
-	_show_group()
 	_show_tabs()
 	_show_parts()
 	_show_answers()
@@ -380,24 +388,6 @@ func _has_entry(trait_id: String) -> bool:
 	return false
 
 
-func _show_group() -> void:
-	var several := _biomes.size() > 1
-	%PrevGroupButton.visible = several
-	%NextGroupButton.visible = several
-	%LandLabel.text = _game.biome_name(_biome) if _biome != "" else ""
-	var danger: String = ThreeTrees.land(_biome).get("danger", ThreeTrees.NO_DANGER)
-	%DangerLabel.text = NO_DANGER_TEXT if danger == "" else DANGER_TEXT % danger.capitalize()
-	_lay_out_gap.call_deferred()
-
-
-func _change_group(by: int) -> void:
-	var at := _biomes.find(_biome)
-	_biome = _biomes[posmod(at + by, _biomes.size())]
-	_trying = {}
-	_answer = {}
-	_show_all()
-
-
 func _show_tabs() -> void:
 	for tab_button: Button in _tab_buttons():
 		var tab_id := String(tab_button.get_meta(&"tab"))
@@ -456,9 +446,8 @@ func _build_parts(parts: Array[String]) -> void:
 		row.add_child(button)
 
 
-## The pills of the tab's answers for the group, a column at the right of the gap.
+## The pills of the tab's answers of every group, a column at the right of the gap.
 func _show_answers() -> void:
-	var box: VBoxContainer = %Answers
 	var looks: Array[Dictionary] = []
 	if _tab != SPARK_TAB:
 		looks = _answer_looks()
@@ -466,28 +455,18 @@ func _show_answers() -> void:
 	if key == _answers_key:
 		return
 	_answers_key = key
-	for child: Node in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
 	_answer_scroll.visible = not looks.is_empty()
-	for look: Dictionary in looks:
-		var pill := Button.new()
-		pill.name = look["id"]
-		pill.text = look["name"]
-		pill.custom_minimum_size.y = PILL_HEIGHT
-		pill.clip_text = true
-		pill.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		pill.icon = StatIcons.kind_texture(ThreeTreeCard.TREE_KINDS.get(_tab, ""))
-		pill.expand_icon = true
-		pill.add_theme_constant_override("icon_max_width", 36)
-		_set_gold(pill, look["role"] == ThreeTreeCard.OFFER and look["open"])
-		pill.pressed.connect(_on_answer_pressed.bind(look["id"]))
-		box.add_child(pill)
+	PartTreeAnswers.build(%Answers, looks, _tab, _game, _gold, _on_answer_pressed)
 	_lay_out_gap.call_deferred()
 
 
 func _answer_looks() -> Array[Dictionary]:
-	return PartTreeRules.answer_looks(_game.three.groups, _biome, _tab)
+	return PartTreeAnswers.looks_of(_game.three.groups, _groups(), _tab)
+
+
+## The groups whose answers show: the group shown first, then the others in _biomes.
+func _groups() -> Array[String]:
+	return PartTreeAnswers.first_of(_biome, _biomes)
 
 
 func _places_left() -> int:
@@ -530,8 +509,8 @@ func _open_trait(trait_id: String) -> void:
 				return
 
 
-## The glass pieces in the gap: the land at the top left, the answers at the top right, as
-## high as PILLS_SHOWN pills at most, and the way line at the bottom.
+## The pieces in the gap: the zoom bar at the left, the answers at the top right, as high as
+## PILLS_SHOWN pills at most, and the way line at the bottom, which neither covers.
 func _lay_out_gap() -> void:
 	if not is_inside_tree():
 		return
@@ -543,8 +522,7 @@ func _lay_out_gap() -> void:
 	var high := pills * PILL_HEIGHT + maxi(pills - 1, 0) * GAP_SPACE
 	_answer_scroll.size = Vector2(ANSWER_WIDTH, maxf(minf(high, room), PILL_HEIGHT))
 	_answer_scroll.position = Vector2(_gap.size.x - ANSWER_WIDTH, 0)
-	%GroupPanel.position = Vector2.ZERO
-	%GroupPanel.size = Vector2.ZERO
+	_zoom_bar.lay_out(room)
 
 
 ## "Has <trait>" or "Nothing grown yet", and the places left with the price of the part.
@@ -598,35 +576,11 @@ func _show_tiles() -> void:
 
 
 func _tile(entry: Dictionary) -> Button:
-	var id: String = entry["id"]
-	var button := Button.new()
-	button.name = id
-	button.toggle_mode = true
-	button.custom_minimum_size = TILE_SIZE
-	_set_gold(button, card_glows(id))
-	button.pressed.connect(try_on.bind(id))
-	var column := VBoxContainer.new()
-	column.name = "Column"
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(column)
-	var picture := TextureRect.new()
-	picture.name = "Picture"
-	picture.custom_minimum_size.y = TILE_PICTURE
-	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var kind := String(ThreeTreeCard.TREE_KINDS.get(_tab, ""))
-	picture.texture = _pictures.get(_picture_key(entry), StatIcons.kind_texture(kind))
-	column.add_child(picture)
-	var name_label := Label.new()
-	name_label.text = entry["name"]
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(name_label)
-	button.set_meta(&"entry", entry)
+	var picture: Texture2D = _pictures.get(_picture_key(entry), StatIcons.kind_texture(kind))
+	var button := PartTreeTile.of(entry, picture)
+	_set_gold(button, card_glows(entry["id"]))
+	button.pressed.connect(try_on.bind(entry["id"]))
 	return button
 
 
@@ -725,9 +679,16 @@ func _step_trait(by: int) -> void:
 	try_on(entries[posmod(at + by, entries.size())]["id"])
 
 
-func _on_answer_pressed(answer_id: String) -> void:
+## Opens the card of the answer of the group in biome, and shows that group: growing and
+## shedding then go to it.
+func _on_answer_pressed(answer_id: String, biome: String) -> void:
+	if biome != _biome:
+		_biome = biome
+		_trying = {}
+		_answer = {}
+		_show_all()
 	for look: Dictionary in _answer_looks():
-		if look["id"] == answer_id:
+		if look["id"] == answer_id and look["biome"] == biome:
 			if not _card_open():
 				_tiles_scroll_at = _tile_scroll.scroll_horizontal
 			var was_trying := not _trying.is_empty()
@@ -798,8 +759,8 @@ func _on_stats_pressed() -> void:
 		_species_sheet.open(_game)
 
 
-## A swipe sideways that starts in the gap changes the tab. The release that ends a swipe
-## opens nothing.
+## A swipe sideways that starts in the gap, but not on the zoom bar, changes the tab. The
+## release that ends a swipe opens nothing.
 func _input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
@@ -807,7 +768,9 @@ func _input(event: InputEvent) -> void:
 	if press.pressed:
 		_press_at = press.global_position
 		_pressing = (
-			_gap.get_global_rect().has_point(_press_at) and not _species_sheet.is_visible_in_tree()
+			_gap.get_global_rect().has_point(_press_at)
+			and not _zoom_bar.get_global_rect().has_point(_press_at)
+			and not _species_sheet.is_visible_in_tree()
 		)
 		return
 	if not _pressing:
@@ -824,7 +787,8 @@ func _input(event: InputEvent) -> void:
 		show_tab(tabs[to])
 
 
-## A tap on the creature in the gap goes between the whole animal and the close-up.
+## A tap on the creature in the gap goes to the whole animal when the view is not on it, else
+## to the close-up of the part.
 func _on_gap_input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
@@ -834,10 +798,31 @@ func _on_gap_input(event: InputEvent) -> void:
 		return
 	if press.global_position.distance_to(_gap_press_at) > DragScroll.DRAG_THRESHOLD:
 		return
-	if _part == "":
+	if _close_up or not is_equal_approx(_shown_zoom, 1.0):
+		_close_up = false
+		_zoom = 1.0
+	elif _part != "":
+		_close_up = true
+	else:
 		return
-	_close_up = not _close_up
 	_show_view(true)
+
+
+## While a finger drags the bar, the view only scales and shifts the pictures it has.
+func _on_zoom_moved(to: float) -> void:
+	if not _aim_zoom():
+		return
+	_close_up = false
+	_zoom = to
+	_shown_zoom = to
+	_creature.move_to(_zoom_bar.window_at(to), _zoom_bar.widest())
+
+
+## The bar let go, or moved without a finger: the view shows the zoom at once, painted sharp.
+func _on_zoom_chosen(to: float) -> void:
+	_close_up = false
+	_zoom = to
+	_show_view(false)
 
 
 func _on_resized() -> void:
@@ -862,33 +847,42 @@ func _show_creature() -> void:
 	_show_view(true)
 
 
-## Moves the view to the whole animal, or close to the part or the trait tried on. Only a
-## new window or a new creature paints, and only a new window glides.
+## Moves the view to the zoom of the bar, or close to the part or the trait tried on, and
+## moves the bar to it without its signal. Only a new window or a new creature paints, and
+## only a new window glides.
 func _show_view(glide: bool) -> void:
-	if _shown_creature.is_empty() or not is_inside_tree() or _creature.size.x <= 0.0:
+	if not _aim_zoom():
 		return
-	var view := _creature.size
-	var gap := Rect2(
-		_gap.get_global_rect().position - _creature.get_global_rect().position, _gap.size
-	)
-	var places: Dictionary = _shown_creature.get("places", {})
-	var animal: Rect2 = places.get(CreaturePlaces.ANIMAL, CreatureVolume.WHOLE)
-	var whole := PartTreeRules.whole_window(animal, view, gap)
-	var window := whole
-	if _close_up and _part != "":
-		var place := _close_up_place()
-		var area := PartTreeRules.area_of(place, _trying.get("part", _part), places)
-		window = PartTreeRules.close_window(place, area, whole, view, gap)
+	var zoom_to := _zoom_bar.close_zoom() if _close_up else _zoom
+	_shown_zoom = zoom_to
+	_zoom_bar.show_zoom(zoom_to)
+	var window := _zoom_bar.close_window() if _close_up else _zoom_bar.window_at(zoom_to)
 	var key := [_shown_creature.hash(), window]
 	if key == _view_key:
 		return
 	# A new creature, such as a trait tried on, swaps in place: only the same creature glides.
 	var same_creature: bool = not _view_key.is_empty() and _view_key[0] == key[0]
 	_view_key = key
-	_creature.show_at(_shown_creature, window, whole, glide and same_creature)
+	_creature.show_at(_shown_creature, window, _zoom_bar.widest(), glide and same_creature)
 
 
-## Where the close-up looks, in shares of the picture: the trait tried on, else the part.
+## Aims the zoom bar at the trait tried on, else the part, else the whole animal. False
+## before the screen is laid out.
+func _aim_zoom() -> bool:
+	if _shown_creature.is_empty() or not is_inside_tree() or _creature.size.x <= 0.0:
+		return false
+	var places: Dictionary = _shown_creature.get("places", {})
+	var animal: Rect2 = places.get(CreaturePlaces.ANIMAL, CreatureVolume.WHOLE)
+	var place := animal if _part == "" else _close_up_place()
+	var area := animal
+	if _part != "":
+		area = PartTreeRules.area_of(place, _trying.get("part", _part), places)
+	var at := _gap.get_global_rect().position - _creature.get_global_rect().position
+	_zoom_bar.aim(_creature.size, Rect2(at, _gap.size), animal, place, area)
+	return true
+
+
+## Where a zoom looks, in shares of the picture: the trait tried on, else the part.
 func _close_up_place() -> Rect2:
 	var places: Dictionary = _shown_creature.get("places", {})
 	if not _trying.is_empty():
@@ -979,7 +973,7 @@ func _open_focus() -> void:
 		return
 	for look: Dictionary in _answer_looks():
 		if look["id"] == _focus:
-			_on_answer_pressed(_focus)
+			_on_answer_pressed(_focus, look["biome"])
 			return
 	for part: String in _entries:
 		for entry: Dictionary in _entries[part]:
@@ -989,11 +983,15 @@ func _open_focus() -> void:
 				return
 
 
+## The group the page opens on: home when it has an answer on offer that can be taken, else
+## the first group that has one, else home, else the first group.
 func _opening_biome() -> String:
 	if _biomes.is_empty():
 		return ""
 	var home: String = _game.region_map.regions[_game.start_region]["biome"]
-	return home if _biomes.has(home) else _biomes[0]
+	var groups := PartTreeAnswers.first_of(home if _biomes.has(home) else _biomes[0], _biomes)
+	var offered := PartTreeAnswers.with_offer(_game.three.groups, groups, "")
+	return offered if offered != "" else groups[0]
 
 
 func _set_gold(button: Button, glows: bool) -> void:

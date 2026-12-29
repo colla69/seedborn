@@ -16,11 +16,12 @@ const GameState := preload("res://src/game/game_state.gd")
 const SEED := 42
 const RICH := 100000
 const DANGERS: Array[String] = ["hunters", "storm", "cold", "heat", "famine"]
+const OTHER_LAND := "highlands"
 ## The pieces of the Evolve screen that must not cover each other.
 const PIECES: Array[String] = [
 	"%TopBar",
 	"%Tabs",
-	"%GroupPanel",
+	"%ZoomBar",
 	"%AnswerScroll",
 	"%WayButton",
 	"%Parts",
@@ -95,17 +96,27 @@ func test_the_card_of_a_trait_and_of_an_answer_fit_a_phone() -> void:
 	phone.free()
 
 
-## Several groups give the ‹ › buttons; more answers than three scroll in their column.
+## The answers of two groups show together, each with its land; more answers than three
+## scroll in their column.
 func test_several_groups_and_many_answers_fit_a_phone() -> void:
 	var phone := _open_evolve()
 	var screen := Phone.screen_of(phone)
 	await Phone.lay_out()
 	var game: RefCounted = screen.get("_game")
 	var biome: String = screen.group()
-	screen.set("_biomes", [biome, "highlands"] as Array[String])
+	var groups: RefCounted = game.three.groups
+	if not groups._offers.has(OTHER_LAND):
+		groups._offers[OTHER_LAND] = {}
+	groups._open_offers(OTHER_LAND, DANGERS, {"sprouted": []})
+	screen.set("_biomes", [biome, OTHER_LAND] as Array[String])
 	screen.call("_show_all")
 	await Phone.lay_out()
-	assert_true(screen.get_node("%NextGroupButton").is_visible_in_tree(), "‹ › show")
+	for land: String in [biome, OTHER_LAND]:
+		var found := false
+		for pill: Node in screen.get_node("%Answers").get_children():
+			found = found or String(pill.name).ends_with("_" + land)
+		assert_true(found, "an answer of " + land)
+	assert_true(screen.get_node("%ZoomBar").is_visible_in_tree(), "the zoom bar shows")
 	_assert_fits(phone, "several groups")
 	for tab_id: String in ["body", "senses", "metabolism"]:
 		screen.show_tab(tab_id)

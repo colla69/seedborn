@@ -7,6 +7,7 @@
 ##   var eyes: Rect2 = creature["places"]["eyes"]
 ##   var area := PartTreeRules.area_of(eyes, "eyes", creature["places"])
 ##   var close := PartTreeRules.close_window(eyes, area, whole, view, gap)
+##   var at_two := PartTreeRules.zoom_window(2.0, eyes, area, whole, view, gap)
 extends RefCounted
 
 const CreaturePlaces := preload("res://src/render/creature_places.gd")
@@ -29,6 +30,10 @@ const AREA_ROOM_DOWN := 1.1
 ## A close-up zooms at most this many times as close as the whole animal, so it still shows
 ## the area round the part, as the owner asked on 29 Dec 2026.
 const MOST_CLOSE_ZOOM := 1.6
+## The ends of the zoom bar, as multiples of the whole animal, as the owner asked on
+## 29 Dec 2026: a little farther than the whole animal, and much closer than a close-up.
+const LEAST_ZOOM := 0.7
+const MOST_ZOOM := 3.0
 ## The side of a tile's picture is at least this share of the picture.
 const TILE_LEAST_SIDE := 0.28
 ## Part buttons in a row, unless a tab has four parts.
@@ -60,11 +65,43 @@ static func whole_window(animal: Rect2, view: Vector2, gap: Rect2) -> Rect2:
 static func close_window(
 	place: Rect2, area: Rect2, whole: Rect2, view: Vector2, gap: Rect2
 ) -> Rect2:
+	var zoom := close_zoom(area, whole, view, gap)
+	return _window_on(place, area, zoom * view.x / whole.size.x, view, gap)
+
+
+## The zoom close_window() picks, as a multiple of whole: from 1 to MOST_CLOSE_ZOOM.
+static func close_zoom(area: Rect2, whole: Rect2, view: Vector2, gap: Rect2) -> float:
 	var whole_k := view.x / whole.size.x
 	var fit := minf(
 		view.x / (AREA_ROOM_ACROSS * area.size.x), gap.size.y / (AREA_ROOM_DOWN * area.size.y)
 	)
-	var k := clampf(fit, whole_k, MOST_CLOSE_ZOOM * whole_k)
+	return clampf(fit / whole_k, 1.0, MOST_CLOSE_ZOOM)
+
+
+## The window at zoom, a multiple of whole from LEAST_ZOOM to MOST_ZOOM, as the zoom bar
+## asks. Below 1, whole grows around the point of the picture at the middle of gap. From the
+## zoom of close_window() on, it is the sum of close_window() at this zoom, so the middle of
+## place stays in the gap. Between 1 and that zoom it lies between the two, so nothing jumps.
+static func zoom_window(
+	zoom: float, place: Rect2, area: Rect2, whole: Rect2, view: Vector2, gap: Rect2
+) -> Rect2:
+	var whole_k := view.x / whole.size.x
+	var k := zoom * whole_k
+	if zoom <= 1.0:
+		var middle := whole.position + gap.get_center() / whole_k
+		return Rect2(middle - gap.get_center() / k, view / k)
+	var close := close_zoom(area, whole, view, gap)
+	if zoom >= close:
+		return _window_on(place, area, k, view, gap)
+	var share := (zoom - 1.0) / (close - 1.0)
+	var close_at := _window_on(place, area, close * whole_k, view, gap).position
+	return Rect2(whole.position.lerp(close_at, share), view / k)
+
+
+## The window k pixels to a share of the picture that shows the middle of area in the middle
+## across and in the middle of gap, shifted just as far as it must to bring the middle of
+## place into the gap.
+static func _window_on(place: Rect2, area: Rect2, k: float, view: Vector2, gap: Rect2) -> Rect2:
 	var at := area.get_center() - Vector2(view.x / 2.0, gap.get_center().y) / k
 	var seen := (place.get_center() - at) * k
 	at += (seen - seen.clamp(gap.position, gap.end)) / k

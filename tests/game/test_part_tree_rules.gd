@@ -78,6 +78,42 @@ func test_the_close_up_of_listening_feet_looks_at_the_feet() -> void:
 	assert_true(window.get_center().y > head_window.get_center().y, "it looks lower than the head")
 
 
+## The zoom bar: 1 is the whole animal, below it the whole grows around the middle of the
+## gap, from the close-up's zoom on it is the close-up at that zoom, and 3 still shows the part
+## in the gap.
+func test_the_zoom_window_meets_the_whole_and_the_close_up_on_a_phone() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var places: Dictionary = Build._build(plan, [])["places"]
+		var place: Rect2 = places[CreaturePlaces.HEAD]
+		var area := PartTreeRules.area_of(place, CreaturePlaces.HEAD, places)
+		var whole := PartTreeRules.whole_window(places[CreaturePlaces.ANIMAL], VIEW, GAP)
+		var at := func(zoom: float) -> Rect2:
+			return PartTreeRules.zoom_window(zoom, place, area, whole, VIEW, GAP)
+		var close := PartTreeRules.close_zoom(area, whole, VIEW, GAP)
+		var close_window := PartTreeRules.close_window(place, area, whole, VIEW, GAP)
+		assert_true(_near(at.call(1.0), whole), "%s: 1 is the whole animal" % plan)
+		if close > 1.0:
+			assert_true(_near(at.call(close), close_window), "%s: the close-up at its zoom" % plan)
+		var widest: Rect2 = at.call(PartTreeRules.LEAST_ZOOM)
+		assert_true(widest.encloses(whole), "%s: 0.7 holds the whole window" % plan)
+		var middle := PartTreeRules.on_view(
+			whole.position + GAP.get_center() * whole.size.x / VIEW.x, widest, VIEW.x
+		)
+		assert_true(middle.distance_to(GAP.get_center()) < 0.5, "%s: around the gap" % plan)
+		var between: Rect2 = at.call(PartTreeRules.MOST_CLOSE_ZOOM)
+		assert_true(
+			absf(between.size.x - whole.size.x / PartTreeRules.MOST_CLOSE_ZOOM) < 0.001,
+			"%s: 1.6 is 1.6 times closer" % plan
+		)
+		var most: Rect2 = at.call(PartTreeRules.MOST_ZOOM)
+		assert_true(
+			absf(most.size.x - whole.size.x / PartTreeRules.MOST_ZOOM) < 0.001,
+			"%s: 3 is three times closer" % plan
+		)
+		var seen := PartTreeRules.on_view(place.get_center(), most, VIEW.x)
+		assert_true(GAP.grow(0.01).has_point(seen), "%s: at 3 the part is in the gap" % plan)
+
+
 func test_four_parts_stand_two_in_a_row_and_other_counts_three() -> void:
 	assert_eq(PartTreeRules.parts_per_row(4), 2, "four: two in a row")
 	assert_eq(PartTreeRules.parts_per_row(3), 3, "three: one row")
@@ -99,6 +135,10 @@ func test_the_screen_shows_four_parts_in_two_rows_of_two() -> void:
 		rows.append(row.get_child_count())
 	assert_eq(rows, [2, 2] as Array[int], "two rows of two")
 	screen.free()
+
+
+static func _near(a: Rect2, b: Rect2) -> bool:
+	return a.position.distance_to(b.position) < 0.001 and a.size.distance_to(b.size) < 0.001
 
 
 func _close_window(place: Rect2, part: String, places: Dictionary, whole: Rect2) -> Rect2:

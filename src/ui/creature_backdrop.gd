@@ -41,8 +41,8 @@ func _ready() -> void:
 
 
 ## Shows creature through window, a Rect2 in shares of the usual square picture as wide and
-## high as the view. whole is the window of the whole animal, whose picture lies under a
-## glide. With glide, the view moves to window first when it shows another window now.
+## high as the view. whole is the widest window the view can show, whose picture lies under
+## a glide. With glide, the view moves to window first when it shows another window now.
 func show_at(creature: Dictionary, window: Rect2, whole: Rect2, glide: bool) -> void:
 	_whole = whole
 	var seen := creature.duplicate()
@@ -54,6 +54,16 @@ func show_at(creature: Dictionary, window: Rect2, whole: Rect2, glide: bool) -> 
 	_at = window
 	_place()
 	_paint(seen)
+
+
+## Moves the view to window at once and paints nothing: it only scales and shifts the
+## pictures it has, as a glide does, such as while a finger drags the zoom bar. under is the
+## window of the picture under them. show_at() then paints the sharp picture.
+func move_to(window: Rect2, under: Rect2) -> void:
+	_stop_glide()
+	_whole = under
+	_at = window
+	_place()
 
 
 ## Whether the view is moving between two windows.
