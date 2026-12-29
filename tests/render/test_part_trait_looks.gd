@@ -100,6 +100,30 @@ func test_every_food_shows_in_full_on_a_look_of_the_part_trees() -> void:
 	assert_true(CreatureBuild.read(limbs).has("big_jaws"), "a look with limbs is of the part trees")
 
 
+## Breath and some skins grow on Metabolism, and they collect side by side.
+func test_every_two_breath_traits_show_together() -> void:
+	var breaths := PartTraits.ids_on_part("breath")
+	for i: int in breaths.size():
+		for j: int in range(i + 1, breaths.size()):
+			_assert_both_show(breaths[i], breaths[j])
+	_assert_both_show("salt_beads", "ash_coat")
+
+
+func test_a_breath_trait_alone_leaves_a_drop() -> void:
+	for id: String in PartTraits.ids_on_part("breath"):
+		var look := Build._look("walker", [id])
+		look["limbs"] = {"front": "", "back": ""}
+		assert_eq(CreatureBuild.read(look).plan, "drop", id)
+
+
+func _assert_both_show(a: String, b: String) -> void:
+	var look := Build._look("walker", ["strong_legs", a, b])
+	look["limbs"] = {"front": "strong_legs", "back": "strong_legs"}
+	var s := CreatureBuild.read(look)
+	assert_true(s.held.has(a) and s.held.has(b), "%s and %s are held" % [a, b])
+	assert_eq(s.hints, [] as Array[String], "%s and %s" % [a, b])
+
+
 func test_an_eye_that_replaces_another_shows_alone() -> void:
 	var traits := ["strong_legs", "hawk_sight", "eight_eyes", "night_eyes", "third_eye"]
 	var s := CreatureBuild.read(Build._look("walker", traits))

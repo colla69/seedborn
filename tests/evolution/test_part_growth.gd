@@ -161,6 +161,30 @@ func test_a_part_of_the_body_is_full_after_five_traits() -> void:
 	assert_eq(_ids_on(growth, "skin"), [] as Array[String])
 
 
+func test_breath_is_full_after_five_traits() -> void:
+	var growth := _walker()
+	for id: String in ["big_lungs", "gills", "air_sacs", "smoke_vents"]:
+		_grow(growth, id)
+	assert_true(not growth.is_full("breath"))
+	_grow(growth, "comb_gills")
+	assert_true(growth.is_full("breath"))
+	assert_eq(_ids_on(growth, "breath"), [] as Array[String])
+
+
+func test_every_breath_trait_is_on_the_metabolism_tree() -> void:
+	assert_eq(PartTraits.ids_on_part("breath").size(), 9)
+	for id: String in PartTraits.ids_on_part("breath"):
+		assert_eq(PartTraits.trait_by_id(id)["tree"], "metabolism", id)
+
+
+func test_food_gut_and_energy_never_fill() -> void:
+	var growth := _walker()
+	for part: String in ["food", "gut", "energy"]:
+		for times: int in PartGrowth.PART_COSTS.size() + 1:
+			growth._animal._parts[part].append("made_up_%d" % times)
+		assert_true(not growth.is_full(part), part)
+
+
 func test_senses_never_fill() -> void:
 	var growth := _walker()
 	for id: String in ["big_eyes", "warm_spots", "eyestalks", "eight_eyes", "third_eye"]:

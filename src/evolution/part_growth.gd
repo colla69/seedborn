@@ -34,6 +34,7 @@ const GUT := "gut"
 const ENERGY := "energy"
 ## The parts that must fit together: a gut suits the food, an energy needs a gut.
 const CHAIN: Array[String] = [FOOD, GUT, ENERGY]
+const BREATH := "breath"
 const METABOLISM := "metabolism"
 const BODY := "body"
 const SENSES := "senses"
@@ -420,12 +421,11 @@ class Animal:
 		var count: int = (_parts[part] as Array).size()
 		return PART_COSTS[mini(count, PART_COSTS.size() - 1)] + PER_GROWN * _grown
 
-	## A part of the Body is fully grown after five traits. Senses and Metabolism can
-	## change for ever.
+	## A part of the Body and the breath are fully grown after five traits. The senses,
+	## food, gut and energy can change for ever.
 	func is_full(part: String) -> bool:
-		return (
-			PartTraits.tree_of(part) == BODY and (_parts[part] as Array).size() >= PART_COSTS.size()
-		)
+		var fills := PartTraits.tree_of(part) == BODY or part == BREATH
+		return fills and (_parts[part] as Array).size() >= PART_COSTS.size()
 
 	func part_of(id: String) -> String:
 		if not held_set().has(id):

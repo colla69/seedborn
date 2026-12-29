@@ -43,7 +43,6 @@ const PlanetPalettes := preload("res://src/render/planet_palettes.gd")
 const BODY := "body"
 const METABOLISM := "metabolism"
 ## The parts of data/part_traits.json that change how the traits are read.
-const FOOD := "food"
 const EYES := "eyes"
 ## The look key of the part trees' limbs: a look that has it is read by the part trees' rules.
 const LIMBS := "limbs"
@@ -243,9 +242,10 @@ static func _keep_one_eye(s: VolumeSculpt, traits: Array) -> void:
 				s.held.erase(id)
 
 
-## An answer or a trait of the part trees, or {}.
+## A trait of the part trees or, when they do not know it, an answer, or {}.
 static func _trait_of(id: String) -> Dictionary:
-	return ThreeTrees.trait_by_id(id)
+	var found := PartTraits.trait_by_id(id)
+	return found if not found.is_empty() else ThreeTrees.trait_by_id(id)
 
 
 ## Holds the front and the back limbs of limbs, and stands the creature up by them. Whether

@@ -7,6 +7,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
@@ -184,15 +185,41 @@ func test_the_book_tells_no_sentence_twice() -> void:
 ## Seed 42 grew Sulfur Tail to reach the Deep Caves and fled into them on the turn it woke,
 ## and its book then told "they could reach the edge of the Deep Caves, and no further":
 ## the trait was told before the flee's warning, and the closed land after it. A land the
-## book told open is never told closed after it.
+## book told open is never told closed after it, unless the species lost a trait that
+## opened it: wild seed 688 grew Fins, then Stubby Legs in their place, and lost the Open
+## Sea again.
 func test_no_land_is_told_closed_after_the_traits_that_opened_it() -> void:
 	for game: RefCounted in _printout_games():
 		var opened: Array[String] = []
+		var held: Array[String] = game.three.growth.held()
 		for sentence: Dictionary in Book.sentences(game):
-			if sentence.has("opened_land"):
+			var text: String = sentence["text"]
+			if sentence.has("opened_land") and not _all_lost(_named_part_traits(text), held):
 				opened.append(sentence["opened_land"])
 			var closed: String = sentence.get("closed_land", "")
-			assert_true(not opened.has(closed), "seed %d: %s" % [game.world_seed, sentence["text"]])
+			assert_true(not opened.has(closed), "seed %d: %s" % [game.world_seed, text])
+
+
+## The ids of the part traits the text names, the longest names first, so that "Skate
+## Fins" is not also read as "Fins".
+static func _named_part_traits(text: String) -> Array[String]:
+	var entries: Array = PartTraits.all().duplicate()
+	entries.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return String(a["name"]).length() > String(b["name"]).length()
+	)
+	var rest := text
+	var ids: Array[String] = []
+	for entry: Dictionary in entries:
+		if rest.contains(entry["name"]):
+			ids.append(entry["id"])
+			rest = rest.replace(entry["name"], "|")
+	return ids
+
+
+## Whether the text named traits and the species holds none of them at the end.
+static func _all_lost(ids: Array[String], held: Array[String]) -> bool:
+	return not ids.is_empty() and not ids.any(held.has)
 
 
 ## Two events of one kind over one land once told the same words, and the book dropped the
