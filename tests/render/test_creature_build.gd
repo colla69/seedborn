@@ -404,3 +404,57 @@ static func _rearmost(rows: Array) -> float:
 		if shape == VolumeSculpt.CAPSULE:
 			rear = minf(rear, float(row[8]) - float(row[7]))
 	return rear
+
+
+## Without a tail, what is drawn on the tail and the hind back holds on to the trunk: each
+## primitive the trait adds touches the trunk or another one that does.
+func test_without_a_tail_its_drawings_hold_on_to_the_trunk() -> void:
+	var bare := CreatureBuild.sculpted(_look("walker", ["strong_legs"]), PAINT)
+	var trunk: Array = bare.part_rows["trunk"][0]
+	for id: String in ["lava_whale", "slag_fins", "tunnel_builder", "glass_threads"]:
+		var s := CreatureBuild.sculpted(_look("walker", ["strong_legs", id]), PAINT)
+		var added: Array = s.rows.filter(func(row: Array) -> bool: return not bare.rows.has(row))
+		assert_true(not added.is_empty(), id + " draws")
+		var held: Array = added.filter(func(row: Array) -> bool: return _gap(row, trunk) <= 0.0)
+		var grew := true
+		while grew:
+			grew = false
+			for row: Array in added:
+				if (
+					not held.has(row)
+					and held.any(func(on: Array) -> bool: return _gap(row, on) <= 0.0)
+				):
+					held.append(row)
+					grew = true
+		assert_eq(added.size() - held.size(), 0, id + ": primitives floating off the body")
+
+
+## How far apart two primitives are, measured between their points and the segments of
+## capsules, less both radii. Below 0 they touch.
+static func _gap(a: Array, b: Array) -> float:
+	var nearest := INF
+	for point: Vector3 in _row_points(a):
+		for other: Vector3 in _row_points(b):
+			nearest = minf(nearest, point.distance_to(other))
+		if b[0] == VolumeSculpt.CAPSULE:
+			var from := Vector3(b[4], b[5], b[6])
+			var to := Vector3(b[8], b[9], b[10])
+			nearest = minf(
+				nearest, point.distance_to(Geometry3D.get_closest_point_to_segment(point, from, to))
+			)
+	return nearest - _row_radius(a) - _row_radius(b) - 0.01
+
+
+static func _row_points(row: Array) -> Array[Vector3]:
+	var points: Array[Vector3] = [Vector3(row[4], row[5], row[6])]
+	if row[0] == VolumeSculpt.CAPSULE or row[0] == VolumeSculpt.TRIANGLE:
+		points.append(Vector3(row[8], row[9], row[10]))
+	if row[0] == VolumeSculpt.TRIANGLE:
+		points.append(Vector3(row[12], row[13], row[14]))
+	return points
+
+
+static func _row_radius(row: Array) -> float:
+	if row[0] == VolumeSculpt.ELLIPSOID or row[0] == VolumeSculpt.DOME:
+		return maxf(float(row[8]), maxf(float(row[9]), float(row[10])))
+	return maxf(float(row[3]), float(row[7])) if row[0] == VolumeSculpt.CAPSULE else float(row[3])

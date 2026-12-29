@@ -103,8 +103,11 @@ const REACH_FORWARD := {
 const LONGER_NECK := 0.36
 ## The radius of the round tip that ends a coil's raised front when it has no head.
 const COIL_TIP_RADIUS := 0.24
-## Where a walker's tail leaves the trunk, before the lift.
-const TAIL_ROOT := Vector3(-0.6, 0.8, 0)
+## Where the drawings on a walker's tail and hind back start, such as Lava Whale's fin, before
+## the lift. Without a tail, the frame "tail" puts this point on the back of the trunk, and
+## shrinks the drawings around it by TAILLESS_SCALE, so they hold on to the body.
+const TAIL_DRAWINGS_ROOT := Vector3(-0.95, 0.95, 0)
+const TAILLESS_SCALE := 0.8
 ## Traits of the parts of the animal that draw as an answer. When both are held, the higher
 ## level of the two shows.
 const DRAWN_AS_ANSWER := {
@@ -364,7 +367,8 @@ static func _frames(s: VolumeSculpt) -> Dictionary:
 		}
 	if not VolumeTrunk.shows_tail(s):
 		# What grows on the tail sits on the back of the trunk while there is no tail.
-		return {"tail": s.frame(TAIL_ROOT + Vector3(0, s.lift, 0), VolumeTrunk.trunk_back(s), 0.5)}
+		var root := TAIL_DRAWINGS_ROOT + Vector3(0, s.lift, 0)
+		return {"tail": s.frame(root, VolumeTrunk.trunk_back(s), TAILLESS_SCALE)}
 	return {}
 
 
