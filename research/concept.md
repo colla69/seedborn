@@ -1227,8 +1227,11 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
 - **Three ideas per era.** Each era the people get three ideas to pick one from. The
   seed draws them from what the body allows times what the land offers: living by the
   vents with heat-sensing gives forging; blind with vibration-sensing gives drums, and
-  later sonar; no hands gives tools held in the mouth, or tamed animals. The narrator
-  tells each discovery.
+  later sonar. What the animal holds with shapes its tools: Tool Hands, Pincers, Sucker
+  Arms, Climbing Hooks and a Long Trunk each lead to different ones. The narrator tells
+  each discovery. Until 29 Dec 2026 this said "no hands gives tools held in the mouth, or
+  tamed animals", but the Spark of Mind needs something to hold with, so an animal with
+  only legs never reaches chapter 2.
 - **The player sees ideas coming.** Why: the owner feared a random draw would make the
   player feel out of control. Since land and body decide the draw, the player steers it
   by where the people settle and what the species evolves, and the game shows that
