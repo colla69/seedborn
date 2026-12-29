@@ -11,6 +11,9 @@ const CreatureVolume := preload("res://src/render/creature_volume.gd")
 const VolumeLimbs := preload("res://src/render/volume_limbs.gd")
 const VolumeSculpt := preload("res://src/render/volume_sculpt.gd")
 const CreaturePlaces := preload("res://src/render/creature_places.gd")
+const VolumeSenses := preload("res://src/render/volume_senses.gd")
+## How far back a coil's tip reaches: only its plain tail reaches further.
+const COIL_TAIL_TIP_X := -1.65
 
 const PAINT := {
 	"skin": Color(0.5, 0.6, 0.4),
@@ -329,3 +332,75 @@ static func _ends(rows: Array) -> Array[Vector3]:
 ## to 0.5 across and down from the middle.
 static func _project(point: Vector3, camera: Vector3) -> Vector2:
 	return CreaturePlaces.project(point, camera) - Vector2(0.5, 0.5)
+
+
+## A head and a tail come with their traits: limbs alone give a body with limbs, and a face
+## on the front of it.
+func test_limbs_alone_grow_no_head_and_no_tail() -> void:
+	for plan: String in ["walker", "coil"]:
+		var bare := CreatureBuild.sculpted(_look(plan, ["strong_legs"]), PAINT)
+		var head_drawn := _has_shape(bare.part_rows["head"], VolumeSculpt.ELLIPSOID)
+		assert_true(not head_drawn, plan + ": a head")
+		assert_true(_has_colour(bare.part_rows["head"], VolumeSculpt.INK), plan + ": no mouth")
+		var headed := CreatureBuild.sculpted(_look(plan, ["strong_legs", "neck_frill"]), PAINT)
+		assert_true(_has_shape(headed.part_rows["head"], VolumeSculpt.ELLIPSOID), plan + ": head")
+		var tailed := CreatureBuild.sculpted(_look(plan, ["strong_legs", "fat_tail"]), PAINT)
+		var reach := _rearmost(bare.rows) - _rearmost(tailed.rows)
+		assert_true(reach > 0.3, "%s: the tail reaches %.2f behind the body" % [plan, reach])
+	var walker := CreatureBuild.sculpted(_look("walker", ["strong_legs"]), PAINT)
+	assert_true((walker.part_rows["tail"] as Array).is_empty(), "a walker's plain tail")
+	var coil := CreatureBuild.sculpted(_look("coil", ["strong_legs"]), PAINT)
+	assert_true(_rearmost(coil.part_rows["tail"]) > COIL_TAIL_TIP_X, "a coil's plain tail tip")
+
+
+func test_without_a_head_big_eyes_sit_on_the_front() -> void:
+	for plan: String in ["walker", "coil"]:
+		var s := CreatureBuild.sculpted(_look(plan, ["strong_legs", "big_eyes"]), PAINT)
+		var front := _front_ball(s)
+		var r := VolumeSenses.eye_radius(s)
+		for eye: Array in VolumeSenses.eye_places(s):
+			var centre: Vector3 = eye[0]
+			var off := absf(centre.distance_to(front[0]) - front[1])
+			assert_true(off <= r, "%s: an eye %.2f off the front, radius %.2f" % [plan, off, r])
+
+
+func test_a_famine_answer_draws_its_tail_without_a_tail_trait() -> void:
+	var walker := CreatureBuild.sculpted(_look("walker", ["strong_legs", "fat_belt"]), PAINT)
+	assert_true(not (walker.part_rows["tail"] as Array).is_empty(), "walker")
+	var coil := CreatureBuild.sculpted(_look("coil", ["strong_legs", "fat_belt"]), PAINT)
+	assert_true(_rearmost(coil.part_rows["tail"]) < COIL_TAIL_TIP_X, "coil")
+
+
+## The drawn front that carries the face without a head, as [centre, radius]: the front end of
+## a walker's trunk, or the round tip of a coil's raised front.
+static func _front_ball(s: VolumeSculpt) -> Array:
+	if s.is_coil:
+		for row: Array in s.part_rows["head"]:
+			if is_equal_approx(row[3], CreatureBuild.COIL_TIP_RADIUS):
+				return [Vector3(row[4], row[5], row[6]), float(row[3])]
+		return [Vector3.INF, 0.0]
+	var trunk: Array = s.part_rows["trunk"][0]
+	return [Vector3(trunk[8], trunk[9], trunk[10]), float(trunk[7])]
+
+
+static func _has_shape(rows: Array, shape: int) -> bool:
+	return rows.any(func(row: Array) -> bool: return row[0] == shape)
+
+
+static func _has_colour(rows: Array, colour: Color) -> bool:
+	var light := CreatureVolume.linear(colour)
+	return rows.any(
+		func(row: Array) -> bool: return Vector3(row[16], row[17], row[18]).is_equal_approx(light)
+	)
+
+
+## How far back the rows reach along x, their radius included.
+static func _rearmost(rows: Array) -> float:
+	var rear := INF
+	for row: Array in rows:
+		var shape: int = row[0]
+		var radius: float = row[8] if shape == VolumeSculpt.ELLIPSOID else row[3]
+		rear = minf(rear, float(row[4]) - radius)
+		if shape == VolumeSculpt.CAPSULE:
+			rear = minf(rear, float(row[8]) - float(row[7]))
+	return rear
