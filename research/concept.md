@@ -1236,6 +1236,12 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   each discovery. Until 29 Dec 2026 this said "no hands gives tools held in the mouth, or
   tamed animals", but the Spark of Mind needs something to hold with, so an animal with
   only legs never reaches chapter 2.
+- **Glass needs mastery of heat** (owner, 29 Dec 2026: "Glass without forging sounds
+  stupid"). Most peoples learn Forging or fire Clay Pots first, and either one opens Glass.
+  An animal whose body stands great heat, such as one with a Glass Hide, shapes glass by
+  hand where the land is hot, at vents or lava, and needs neither. Feeling heat is not
+  enough: it warns of a burn but does not stop it. Two ways mean that a planet with no hot
+  land near the people does not close the road to the telescope.
 - **The player sees ideas coming.** Why: the owner feared a random draw would make the
   player feel out of control. Since land and body decide the draw, the player steers it
   by what the species evolves and by the idea picked each era, and the game shows that
