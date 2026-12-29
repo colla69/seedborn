@@ -1,7 +1,7 @@
 ## Draws the traits of one part, each grown by its shortest way, on all four body plans into
-## one sheet: a row per plan, a column per trait. In place of a part, a list of trait ids split by commas draws each
-## trait on its own beside Strong Legs, such as the part trees' traits; a + joins traits
-## held together in one column. Prints how long the drawings took. Needs a display, since
+## one sheet: a row per plan, a column per trait. In place of a part, a list of trait ids
+## split by commas draws each trait on its own beside Strong Legs; a + joins traits held
+## together in one column. Prints how long the drawings took. Needs a display, since
 ## the creature is drawn by the shader.
 ##
 ##   ./scripts/godot.sh --path . --script res://tools/creature_sheet.gd -- out.png ears 42

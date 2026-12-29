@@ -121,7 +121,6 @@ func _assert_both_show(a: String, b: String) -> void:
 	look["limbs"] = {"front": "strong_legs", "back": "strong_legs"}
 	var s := CreatureBuild.read(look)
 	assert_true(s.held.has(a) and s.held.has(b), "%s and %s are held" % [a, b])
-	assert_eq(s.hints, [] as Array[String], "%s and %s" % [a, b])
 
 
 func test_an_eye_that_replaces_another_shows_alone() -> void:

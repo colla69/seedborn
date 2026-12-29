@@ -76,13 +76,29 @@ func test_every_trait_and_answer_changes_every_plan() -> void:
 		for id: String in ids:
 			# Strong Legs is the first Body trait: without it the creature is the drop.
 			var base: Array = [] if id == "strong_legs" else ["strong_legs"]
-			var with_it := _build(plan, base + [id])
-			if not _differs(with_it, _build(plan, base)):
+			var with_it := _build_in_game(plan, base + [id])
+			if not _differs_in_game(with_it, _build_in_game(plan, base)):
 				unchanged.append(plan + "/" + id)
 			if not _is_finite(with_it):
 				broken.append(plan + "/" + id)
 	assert_eq(unchanged, [] as Array[String], "every trait changes the drawing")
 	assert_eq(broken, [] as Array[String], "no NaN or infinite value")
+
+
+## A look as a game makes it: the last limb trait of traits on the front and the back limbs.
+static func _build_in_game(plan: String, traits: Array) -> Dictionary:
+	var look := _look(plan, traits)
+	var limb := ""
+	for id: String in traits:
+		if PartTraits.is_limb(id):
+			limb = id
+	look[CreatureBuild.LIMBS] = {"front": limb, "back": limb}
+	return CreatureBuild.build(look, PAINT)
+
+
+## Whether a and b differ in their shapes or in the energy the shader paints.
+static func _differs_in_game(a: Dictionary, b: Dictionary) -> bool:
+	return _differs(a, b) or a["energy"] != b["energy"]
 
 
 func test_the_same_look_gives_the_same_list() -> void:

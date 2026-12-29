@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const RegionMap := preload("res://src/world/region_map.gd")
@@ -183,7 +184,7 @@ func _free_answer(game: RefCounted, biome: String) -> String:
 		if not free.is_empty():
 			return free[0]
 		for offer: Dictionary in game.three.open_now(game):
-			if ThreeTrees.trait_by_id(offer["id"]).has("path"):
+			if not PartTraits.trait_by_id(offer["id"]).is_empty():
 				game.unlock(offer["id"], offer["biome"])
 				break
 	assert_true(false, "no free answer in %s" % biome)

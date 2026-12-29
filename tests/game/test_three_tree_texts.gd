@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const GameState := preload("res://src/game/game_state.gd")
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
+const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const Remedies := preload("res://src/game/remedies.gd")
 const TurnHint := preload("res://src/game/turn_hint.gd")
@@ -17,8 +18,7 @@ const Book := preload("res://src/story/book.gd")
 const EndInfo := preload("res://src/game/end_info.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 
-## A seed whose deal of paths opens every closed land with some trait. The deal decides
-## it, so a new path in data/three_trees.json can need another seed.
+## A seed whose trees open every closed land with some trait.
 const SEED := 6
 const HARSH_SEEDS := 20
 const RICH := 10000
@@ -113,7 +113,8 @@ func test_a_closed_land_names_only_traits_of_the_three_trees_that_get_there() ->
 		var text := RegionInfo.text(game, biomes, region["id"])
 		var openers: Array[String] = game.openers_of(region["id"])
 		assert_true(not openers.is_empty(), "a trait gets them to %s" % region["biome"])
-		assert_true(text.contains(RegionInfo.CLOSED_TEXT % ", ".join(openers)), text)
+		var named := openers.slice(0, PartGrowth.MOST_NAMED)
+		assert_true(text.contains(RegionInfo.CLOSED_TEXT % ", ".join(named)), text)
 		for opener: String in openers:
 			assert_true(names.has(opener), "%s is a trait of the three trees" % opener)
 	assert_true(checked > 0, "the new species is closed off from some land")
@@ -280,18 +281,21 @@ func _sheet_texts(game: RefCounted) -> Array[String]:
 
 
 ## A game whose whole species lives in one region of a land it cannot live in, after a
-## skip end that opened the answers to that land's hardship, with a step on each tree. The
-## land must be open to them, so the first seed from SEED on that has one is taken.
+## skip end that opened the answers to that land's hardship. The species grew the shortest
+## way into the land, and the first seed from SEED on where that leaves it harsh is taken.
 func _harsh_game() -> RefCounted:
 	for world_seed: int in range(SEED, SEED + HARSH_SEEDS):
-		var game := GameState.new_game(world_seed, true)
-		game.evolution_points = RICH
-		for tree: String in PartTraits.trees():
-			for choice: Dictionary in game.three.growth.choices(tree):
-				if choice["open"]:
-					game.three.unlock(game, choice["id"], ThreeTreeGame.NO_BIOME, choice["part"])
-					break
-		for region: Dictionary in game.region_map.regions:
+		var regions: Array = GameState.new_game(world_seed, true).region_map.regions
+		for region: Dictionary in regions:
+			var land := ThreeTrees.land(region["biome"])
+			if land.get("live", []).is_empty() or land.get("reach", []).is_empty():
+				continue
+			var game := GameState.new_game(world_seed, true)
+			game.evolution_points = RICH
+			var reach: Array[String] = []
+			reach.assign(land["reach"])
+			for id: String in game.three.growth.way_to(reach):
+				game.three.unlock(game, id, ThreeTreeGame.NO_BIOME)
 			if game.lives_in(region["id"]) or not game.is_open(region["id"]):
 				continue
 			game.populations = {region["id"]: SIZE}

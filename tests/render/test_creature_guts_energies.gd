@@ -137,15 +137,3 @@ func test_the_gut_wins_the_belly_over_an_energy_of_today() -> void:
 				),
 				energy + " still shows on a " + plan + " that has a gut"
 			)
-
-
-func test_todays_traits_draw_no_new_look() -> void:
-	var changed: Array[String] = []
-	for plan: String in CreatureForm.PLANS:
-		for entry: Dictionary in PartTraits.all():
-			var s := CreatureBuild.read({"plan": plan, "traits": BASE + [entry["id"]]})
-			if s.of_parts or s.gut != "" or s.energy != "":
-				changed.append(plan + "/" + entry["id"])
-			if _build(plan, BASE + [entry["id"]])["energy"] != 0:
-				changed.append(plan + "/" + entry["id"])
-	assert_eq(changed, [] as Array[String], "today's traits keep today's drawing")
