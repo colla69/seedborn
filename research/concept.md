@@ -357,7 +357,7 @@ map at all.
 - **A button finds the species** (decided 13 Dec 2026). Like a "my location" button, it
   brings the map, from anywhere, back to the region where most of the player's species
   lives, close enough to read the numbers.
-  It sits in the lower right corner, above the moods, a little smaller than before (decided
+  It sits in the lower right corner, above the speeds, a little smaller than before (decided
   22 Dec 2026).
 - **The globe is sharp** (decided 22 Dec 2026, after the owner found it far too blurry).
   It shows the map's flat biome colours with crisp, rounded, wobbly borders and a foam
@@ -530,7 +530,7 @@ of this section, they win.
     sea, edged with two foam lines like the coast on the map: a clear inner line and a
     fainter one just outside it. Corners are fully round on buttons and wide on panels.
   - One warm accent fills the main action of a screen, such as Evolve or Keep it. No other
-    button has it. The chosen option in a row, such as Settle or 1×, fills with the foam
+    button has it. The chosen option in a row, such as 1×, fills with the foam
     colour, and its text turns dark.
   - The map fills the whole screen, on a phone and on a desktop, and the panels and buttons
     float on it. No text lies on the map without glass under it, the story and the values
@@ -734,11 +734,12 @@ with an older point of this section, they win.
   growing took too much tapping and regions boxed in by the species' own land stayed
   stuck at their cap). Every turn, population flows slowly from fuller regions of the
   species into emptier neighbouring ones it holds, so a boxed-in region passes its
-  surplus on toward the edge. A full region at the edge also seeps a small group into
-  its best-fitting free neighbour (open to the species, no rival, no event announced or
-  running there) and so claims new land slowly, at most one region every few turns.
-  Osmosis costs nothing and needs no tap; a tapped Spread stays the quick way to take
-  land. Rivals osmose by the same rule (13 Dec 2026, see "The rules on the big map").
+  surplus on toward the edge. Osmosis costs nothing and needs no tap. Since 29 Dec 2026 the
+  species claims new land only by its instinct (see "Instinct: the species moves by
+  itself"). A rival's full region at the edge still seeps a small group into its
+  best-fitting free neighbour (open to that rival, held by nobody, no event announced or
+  running there), at most one region every few turns (13 Dec 2026, see "The rules on the
+  big map").
 
 - **Map:** the planet's surface as a 2D map of about 20–40 regions (sea, ice, vents,
   lava), generated from the seed.
@@ -812,7 +813,7 @@ with an older point of this section, they win.
     with keen senses flees early, one with strong legs roams far.
     On the three trees (decided 25 Dec 2026), the height of a tree sets the numbers:
     the instinct notices land 2 hexes away plus 1 for each Senses level, so 2 to 7 hexes
-    (at most 8). Expand claims 1 hex a skip, plus 1 for each 3 Body levels, so 2 from
+    (at most 8). The species claims 1 hex a skip, plus 1 for each 3 Body levels, so 2 from
     Body level 3. Answers do not count, since they belong to one group and not to the
     species. See "How a tree grows" for
     the height. A rival reads its own trees.
@@ -820,10 +821,13 @@ with an older point of this section, they win.
     so the next time it moves away before the event strikes. Losses to a rival teach
     it to keep away from that rival. This is the species' memory, and the story tells
     it ("They remembered the last storm").
-  - **The player steers.** The player points a direction or picks a mood (Expand,
-    Settle or Hold), and the species follows in its own way.
-  - **The Move and Spread buttons go.** Instinct and steering replace them; there is
-    no tap to move or spread a single hex.
+  - **The species always expands, by itself** (owner, 29 Dec 2026). There is no Head here
+    and there are no moods. Until then the player could point at a hex or pick Expand,
+    Settle or Hold, but pointing did not work well, and the owner never used Settle or
+    Hold. The player steers by what the species evolves, by the answers to dangers and by
+    the fights.
+  - **The Move and Spread buttons go.** Instinct replaces them; there is no tap
+    to move or spread a single hex.
   - **Rivals move by the same instinct,** shaped by their own evolution: their traits
     and what they have lived through.
   - **Left out for now:** a large, dense population acting as a swarm.
@@ -1234,10 +1238,19 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   only legs never reaches chapter 2.
 - **The player sees ideas coming.** Why: the owner feared a random draw would make the
   player feel out of control. Since land and body decide the draw, the player steers it
-  by where the people settle and what the species evolves, and the game shows that
-  ahead: a tapped hex says what living there could bring ("Settle by the vents: forging
-  could come"), and a trait names the ideas it opens ("Opens: sonar, drums"). How this
+  by what the species evolves and by the idea picked each era, and the game shows that
+  ahead: a tapped hex says what living there could bring ("Living here could bring
+  forging"), and a trait names the ideas it opens ("Opens: sonar, drums"). How this
   is shown on screen comes later: mechanics first, and the GUI gets its own rework.
+- **The people spread by themselves** (owner, 29 Dec 2026, after two scribbles in which the
+  player tapped each hex or pointed the way: neither works on a big map). They settle
+  sooner on land that can still teach them something. With boats they also cross the sea.
+  The player's part is the pick of one idea per era and what the animal becomes.
+- **The people learn to build against catastrophe** (owner, 29 Dec 2026). The
+  scribble shows how, as a first version: trouble strikes a whole region of the map, with a
+  warning before it. Ideas protect in three steps against storms and in three against
+  hunger, and each step loses fewer homes. After a bad hit, one of the next ideas helps
+  against that danger.
 - **The goal is to leave the planet.** How a species reaches the sky depends on its
   body: a sighted species builds telescopes and rockets, a listening species hears the
   stars and grows a living ship, a light-eater sails on starlight. That way out is the
