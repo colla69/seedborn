@@ -33,6 +33,8 @@ func test_the_answers_of_two_groups_show_and_grow_for_their_own_group() -> void:
 	var land: Label = there.find_child("LandLabel", true, false)
 	assert_eq(land.text, game.biome_name(COLD_LAND), "with its land")
 	assert_eq(screen.group(), home, "the page opens on home")
+	here.pressed.emit()
+	assert_eq(screen.get("_answer")["biome"], home, "the home pill opens the home answer")
 	there.pressed.emit()
 	assert_eq(screen.group(), COLD_LAND, "the other group")
 	assert_eq(screen.shown_creature(), GroupCreature.of(game, COLD_LAND), "its animal")
