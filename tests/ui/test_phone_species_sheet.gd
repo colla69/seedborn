@@ -6,6 +6,7 @@ const Phone := preload("res://tests/ui/phone.gd")
 const DragInput := preload("res://tests/ui/drag_input.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const MapScreenScene := preload("res://src/game/map_screen.tscn")
+const PartTreeScene := preload("res://src/game/part_tree_screen.tscn")
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
 
@@ -125,3 +126,59 @@ func test_a_tap_on_the_picture_opens_it_full_screen_and_the_x_leads_back() -> vo
 	assert_eq(scroll.scroll_vertical, 40, "scrolled where it was")
 	assert_eq(screen.clock_runs(), runs_before, "the clock as before")
 	phone.free()
+
+
+## Every DragScroll under the creature reads each touch before it. One without a cover over
+## it took the drag, scrolled its hidden content, and the creature never turned.
+func test_a_drag_on_the_full_screen_creature_turns_it_on_the_map() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(MapScreenScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%StayButton").pressed.emit()
+	# A tapped region fills the info box, which lies under the full view.
+	screen.get_node("%Board").region_tapped.emit(game.populations.keys()[0])
+	await Phone.lay_out()
+	var info: ScrollContainer = screen.get_node("%InfoScroll")
+	assert_true(info.size.y > 0.0, "the info box shows")
+	await _assert_drags_turn_the_creature(phone, [info.get_global_rect().get_center()])
+	phone.free()
+
+
+func test_a_drag_on_the_full_screen_creature_turns_it_on_the_evolve_screen() -> void:
+	var game := GameState.new_game(42, true)
+	var phone := Phone.open(PartTreeScene, func(screen: Control) -> void: screen.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var tiles: ScrollContainer = screen.get_node("%TileScroll")
+	var gap: Control = screen.get_node("%Gap")
+	var tab: String = screen.tab()
+	var starts: Array[Vector2] = [
+		tiles.get_global_rect().get_center(), gap.get_global_rect().get_center()
+	]
+	await _assert_drags_turn_the_creature(phone, starts)
+	assert_eq(screen.tab(), tab, "a drag over the sheet changes no tab")
+	phone.free()
+
+
+## Opens the creature from the sheet with a tap, then drags from the middle of the screen
+## and from each of also.
+func _assert_drags_turn_the_creature(phone: SubViewport, also: Array[Vector2]) -> void:
+	var screen := Phone.screen_of(phone)
+	screen.get_node("%TopBar").stats_pressed.emit()
+	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
+	await Phone.lay_out()
+	var scroll: ScrollContainer = screen.find_child("SpeciesScroll", true, false)
+	var picture: Control = scroll.get_child(0).get_node("Creature")
+	var at := picture.get_global_rect().get_center()
+	await DragInput.drag(at, at, DragInput.FINGER, phone)
+	var full: Control = screen.find_child("CreatureFullView", true, false)
+	assert_true(full.is_visible_in_tree(), "the tap opened it")
+	await screen.get_tree().create_timer(FullScreenSheet.FADE_SECONDS + 0.1).timeout
+	var starts: Array[Vector2] = [Vector2(Phone.SIZE) / 2.0]
+	starts.append_array(also)
+	for start: Vector2 in starts:
+		var before: Basis = full.turn()
+		await DragInput.drag(start, start + Vector2(-200, -200), DragInput.FINGER, phone)
+		assert_true(full.turn() != before, "a drag from %s turned the creature" % start)
+	assert_eq(scroll.scroll_vertical, 0, "the sheet behind it stays")

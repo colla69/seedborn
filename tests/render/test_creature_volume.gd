@@ -42,16 +42,26 @@ func test_colours_reach_the_shader_in_the_sketchs_linear_light() -> void:
 	assert_eq(material.get_shader_parameter("cam"), creature["camera"])
 
 
-## The shader spreads the creature over the picture it draws into, so a smaller picture,
-## as a browser test asks for, shows the whole creature too.
-func test_the_shader_reads_the_size_of_the_picture() -> void:
-	var creature := _creature()
+## Without a window the picture is the usual square, and the shader shows all of it.
+func test_a_creature_without_a_window_shows_the_whole_square() -> void:
+	for plan: String in ["walker", "coil", "star", "bell", "drop"]:
+		var creature := _creature(plan)
+		assert_true(not creature.has("window"), "%s: the build gives no window" % plan)
+		assert_eq(
+			CreatureVolume.material(creature).get_shader_parameter("W"), Vector4(0, 0, 1, 1), plan
+		)
+		assert_eq(CreatureVolume.size_of(creature, 96), Vector2i(96, 96), plan)
+
+
+## A window is as high as its shares make it against the width the picture is drawn at, and
+## the shader gets it as it is.
+func test_a_window_sets_the_height_of_the_picture() -> void:
+	var tall := _creature()
+	tall["window"] = Rect2(0.2, -0.3, 0.6, 1.33)
+	assert_eq(CreatureVolume.size_of(tall, 720), Vector2i(720, 1596))
+	assert_eq(CreatureVolume.size_of(tall, 96), Vector2i(96, 213), "rounded")
 	assert_eq(
-		CreatureVolume.material(creature).get_shader_parameter("R"), Vector2(CreatureVolume.SIZE)
-	)
-	assert_eq(
-		CreatureVolume.material(creature, Vector2i(96, 96)).get_shader_parameter("R"),
-		Vector2(96, 96)
+		CreatureVolume.material(tall).get_shader_parameter("W"), Vector4(0.2, -0.3, 0.6, 1.33)
 	)
 
 

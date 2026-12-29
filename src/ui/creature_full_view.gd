@@ -119,7 +119,7 @@ func _init() -> void:
 ## and fades in. Its picture is PICTURE_SIDE wide, so it stays sharp when zoomed in.
 func open_creature(new_creature: Dictionary) -> void:
 	_creature = new_creature
-	_live_canvas.material = CreatureVolume.material(new_creature, _live_viewport.size)
+	_live_canvas.material = CreatureVolume.material(new_creature)
 	_unturn()
 	_view.show_creature(new_creature)
 	_open()
@@ -340,8 +340,6 @@ func _time_frame(delta: float) -> void:
 		_live_side = SLOW_LIVE_SIDE
 		_live_viewport.size = Vector2i(_live_side, _live_side)
 		_live_canvas.size = Vector2(_live_viewport.size)
-		var shader := _live_canvas.material as ShaderMaterial
-		shader.set_shader_parameter("R", Vector2(_live_viewport.size))
 
 
 ## Paints the turned creature once at PICTURE_SIDE. Once it shows, the live picture

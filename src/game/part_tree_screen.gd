@@ -1,24 +1,23 @@
-## The tree screen of a game of part trees: the animal is the skill tree. The group's
-## creature stands at the top, as wide as the phone, with a glass tag for each part of the
-## open tree. A tap on a tag opens the part's cards under the creature; a tap on a card puts
-## the trait on the creature to try it on, and opens its card with the Grow it button.
-## Nothing is paid until that button. The map opens it in place of three_tree_screen.gd
-## when ThreeTreeGame.has_parts() is true, with the same start_with(), focus_on() and
-## closed.
+## The tree screen of a game of part trees: the animal is the skill tree. One page that never
+## scrolls up or down. The group's creature on its land fills the screen behind it; under
+## the tabs, a gap shows it, with the land and the answers floating on glass. Under the gap
+## stand the parts of the tab, a head line and the tiles of the chosen part, which scroll
+## sideways. A tap on a tile tries the trait on and opens its card in the place of the tiles,
+## with the Grow it button. Nothing is paid until that button. The view glides to the part
+## or the trait in a close-up, and back to the whole animal. The map opens it with
+## start_with(), focus_on() and closed.
 extends Control
 
 signal closed
 
 const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
-const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const ThreeTreeGame := preload("res://src/game/three_tree_game.gd")
 const ThreeTreeCard := preload("res://src/game/three_tree_card.gd")
-const ThreeTreeScreen := preload("res://src/game/three_tree_screen.gd")
+const PartTreeGold := preload("res://src/game/part_tree_gold.gd")
 const PartTreeCard := preload("res://src/game/part_tree_card.gd")
 const PartTreeRules := preload("res://src/game/part_tree_rules.gd")
 const HeldTraits := preload("res://src/evolution/held_traits.gd")
-const GroupAnswers := preload("res://src/evolution/group_answers.gd")
 const ScreenSwap := preload("res://src/render/screen_swap.gd")
 const DragScroll := preload("res://src/ui/drag_scroll.gd")
 const SpeciesSheet := preload("res://src/game/species_sheet.gd")
@@ -28,39 +27,45 @@ const StatIcons := preload("res://src/ui/stat_icons.gd")
 const GameClock := preload("res://src/game/game_clock.gd")
 const EvolutionMoment := preload("res://src/game/evolution_moment.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
-const CreatureView := preload("res://src/ui/creature_view.gd")
+const CreatureBackdrop := preload("res://src/ui/creature_backdrop.gd")
 const CreatureVolume := preload("res://src/render/creature_volume.gd")
+const CreaturePlaces := preload("res://src/render/creature_places.gd")
 
 const MAP_SCREEN_PATH := "res://src/game/map_screen.tscn"
 const TREE_IDS := PartTreeRules.TREE_IDS
 const SPARK_TAB := "spark"
 const TAB_META := &"part_tree_tab"
 
-const TAG_FONT_SIZE := 24
-const LINE_WIDTH := 2.0
-const DOT_RADIUS := 5.0
-const CARD_HEIGHT := 300.0
-const CARD_PICTURE := 200.0
+const PART_FONT_SIZE := 22
+const PART_HEIGHT := 88.0
+const TILE_SIZE := Vector2(193, 168)
+const TILE_PICTURE := 112.0
 const PICTURE_SIDE := 240
 const PILL_HEIGHT := 88.0
-const GOLD_LINE_WIDTH := 4
+const PILLS_SHOWN := 3
+const ANSWER_WIDTH := 280.0
+const GAP_SPACE := 8.0
+const ROW_SPACE := 8
+## A part has more tiles than this, they stand in two rows.
+const ONE_ROW_TILES := 3
 const SWIPE_DISTANCE := 80.0
 
-const TAG_TEXT := "%s\n%d"
-const COST_TEXT := "%d EP"
+const PART_TEXT := "%s\n%d"
 const WAY_TEXT := "A way there: %s"
 const WAY_JOIN := " → "
+const HAS_TEXT := "Has %s"
+const NOTHING_GROWN_TEXT := "Nothing grown yet"
+const NAME_JOIN := ", "
 const PLACES_TEXT := "%d places left"
+const EACH_TEXT := "%s · %d EP each"
 const NO_DANGER_TEXT := "No danger here"
 const DANGER_TEXT := "Danger: %s"
 const SHED_TEXT := "Shed: +%d EP back"
-const SPARK_TITLE := "The Spark of Mind"
-const SPARK_HELD_TEXT := "Your species has woken."
 
-## Paints the picture of a card: CreatureVolume.draw() by default. A test sets one that
+## Paints the picture of a tile: CreatureVolume.draw() by default. A test sets one that
 ## counts.
 var drawer: Callable = CreatureVolume.draw
-## How many card pictures the screen painted.
+## How many tile pictures the screen painted.
 var paintings := 0
 
 var _game: RefCounted
@@ -70,41 +75,46 @@ var _biomes: Array[String] = []
 var _biome := ""
 var _tab := ""
 var _part := ""
-## The choice tried on, as a card entry, or {}.
+## Whether the view shows the part close, else the whole animal.
+var _close_up := false
+## The choice tried on, as a tile entry, or {}.
 var _trying: Dictionary = {}
 ## The answer or offer whose card is open, as a look of ThreeTreeCard, or {}.
 var _answer: Dictionary = {}
-## Card entries of the open tab, part by part.
+## Tile entries of the open tab, part by part.
 var _entries: Dictionary = {}
 var _wanted: Array[String] = []
 var _gold_ids: Dictionary = {}
 var _gold_trees: Dictionary = {}
 var _way: Array[String] = []
-var _tags_key := ""
-var _cards_key := ""
+var _parts_key := ""
+var _tiles_key := ""
 var _answers_key := ""
-var _spark_key := ""
+var _view_key := []
 var _base_creature: Dictionary = {}
 var _shown_creature: Dictionary = {}
 var _pictures: Dictionary = {}
 var _painting := false
-var _tag_points: Array[Dictionary] = []
+var _tiles_scroll_at := 0
 var _press_at := Vector2.ZERO
 var _pressing := false
+var _gap_press_at := Vector2.ZERO
 var _swiped_frame := -1
 var _focus := ""
 var _focus_biome := ""
 var _species_sheet: SpeciesSheet
-var _creature := CreatureView.new()
-var _lines := Control.new()
-var _gold_box: StyleBox
-var _gold_open_box: StyleBox
+var _gold: PartTreeGold
 
-@onready var _animal: Control = %Animal
-@onready var _scroll: ScrollContainer = %Scroll
-@onready var _cards: GridContainer = %Cards
+@onready var _creature: CreatureBackdrop = %Creature
+@onready var _gap: Control = %Gap
+@onready var _parts: VBoxContainer = %Parts
+@onready var _tiles_box: Control = %TilesBox
+@onready var _tile_scroll: ScrollContainer = %TileScroll
+@onready var _tiles: GridContainer = %Tiles
+@onready var _answer_scroll: ScrollContainer = %AnswerScroll
 @onready var _card_panel: PanelContainer = %CardPanel
 @onready var _card: PartTreeCard = %CardColumn
+@onready var _spark_panel: PanelContainer = %SparkPanel
 @onready var _unlock_button: Button = %UnlockButton
 @onready var _shed_button: Button = %ShedButton
 
@@ -135,31 +145,30 @@ func _ready() -> void:
 	FullScreenSheet.keep_below(%TopBar, [_species_sheet] as Array[Control])
 	%TopBar.stats_pressed.connect(_on_stats_pressed)
 	%TopBar.show_game(_game, _years)
-	%CloseButton.pressed.connect(_close_card)
+	%CardBackButton.pressed.connect(_close_card)
+	%PrevTraitButton.pressed.connect(_step_trait.bind(-1))
+	%NextTraitButton.pressed.connect(_step_trait.bind(1))
 	_unlock_button.pressed.connect(_on_unlock_pressed)
 	_shed_button.pressed.connect(_on_shed_pressed)
 	%PrevGroupButton.pressed.connect(_change_group.bind(-1))
 	%NextGroupButton.pressed.connect(_change_group.bind(1))
 	%WayButton.pressed.connect(_on_way_pressed)
+	%SparkBox.way_asked.connect(_show_way_to)
+	%SparkBox.evolve_pressed.connect(_on_spark_pressed)
 	var card_style := PlanetPalette.box(
-		_palette["background"], _palette["foam"], PlanetPalette.PANEL_RADIUS, 0
+		_palette["glass"], _palette["foam"], PlanetPalette.PANEL_RADIUS, 0
 	)
 	_card_panel.add_theme_stylebox_override("panel", card_style)
 	_card.frame = card_style
-	_gold_box = _gold(_palette["button"])
-	_gold_open_box = _gold(_palette["foam"])
-	DragScroll.attach(_scroll)
-	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
-	_creature.name = "Creature"
-	_creature.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_creature.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_animal.add_child(_creature)
-	_lines.name = "Lines"
-	_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_lines.draw.connect(_draw_lines)
-	_animal.add_child(_lines)
-	_animal.resized.connect(_place_tags)
+	_gold = PartTreeGold.new(_palette)
+	for scroll: ScrollContainer in [_tile_scroll, _answer_scroll, %CardScroll, %SparkScroll]:
+		DragScroll.attach(scroll).covers.append(_species_sheet)
+	_tile_scroll.get_h_scroll_bar().value_changed.connect(_on_scrolled)
+	_gap.gui_input.connect(_on_gap_input)
+	_gap.resized.connect(_on_resized)
+	_tiles.resized.connect(_queue_paintings)
+	_tile_scroll.resized.connect(_queue_paintings)
+	_creature.resized.connect(_on_resized)
 	for tab_button: Button in _tab_buttons():
 		tab_button.pressed.connect(show_tab.bind(String(tab_button.get_meta(&"tab"))))
 	_biomes = _game.three.held_biomes(_game)
@@ -181,7 +190,7 @@ func group() -> String:
 	return _biome
 
 
-## The part whose cards are open, or "".
+## The part whose tiles are open, or "" on the Spark tab.
 func open_part() -> String:
 	return _part
 
@@ -191,36 +200,57 @@ func trying() -> String:
 	return _trying.get("id", "")
 
 
+## Whether the view shows the part close, else the whole animal.
+func is_close_up() -> bool:
+	return _close_up
+
+
+## The window of the creature's picture the view shows, or moves to.
+func view_window() -> Rect2:
+	return _creature.shown_window()
+
+
 func show_tab(tab_id: String) -> void:
 	if tab_id == _tab:
 		return
 	_tab = tab_id
 	_game.set_meta(TAB_META, tab_id)
 	_part = ""
-	_close_card()
+	_close_up = false
+	_trying = {}
+	_answer = {}
 	_show_all()
 
 
-## Opens the part's cards under the creature; a second tap closes them.
+## Opens the part's tiles and moves the view close to it. A second tap keeps it open.
 func open(part: String) -> void:
 	if _swiped_frame == Engine.get_process_frames():
 		return
-	_part = "" if part == _part else part
+	_part = part
+	_close_up = true
 	_close_card()
-	_show_cards()
+	_show_parts()
+	_show_head()
+	_show_tiles()
+	_show_view(true)
 
 
-## Puts the trait of the card on the creature and opens its card; a second tap takes it off.
+## Puts the trait of the tile on the creature and opens its card in the place of the tiles;
+## a second call takes it off.
 func try_on(trait_id: String) -> void:
 	if _swiped_frame == Engine.get_process_frames():
 		return
 	if trying() == trait_id:
 		_close_card()
 		return
-	for entry: Dictionary in _entries.get(_part, []):
+	for entry: Dictionary in _entries_of(_part):
 		if entry["id"] == trait_id:
+			if _card_panel.visible == false:
+				_tiles_scroll_at = _tile_scroll.scroll_horizontal
 			_answer = {}
 			_trying = entry
+			_close_up = true
+			_mark_tried()
 			_show_creature()
 			_show_card()
 			return
@@ -245,19 +275,14 @@ func part_glows(part: String) -> bool:
 	return false
 
 
-## Whether the card of the trait glows gold.
+## Whether the tile of the trait glows gold.
 func card_glows(trait_id: String) -> bool:
 	return _gold_ids.has(trait_id)
 
 
-## The tag of the part, or null.
-func tag(part: String) -> Button:
-	return _animal.get_node_or_null(part) as Button
-
-
-## The card of the trait among the open part's cards, or null.
+## The tile of the trait among the open part's tiles, or null.
 func card(trait_id: String) -> Button:
-	return _cards.get_node_or_null(trait_id) as Button
+	return _tiles.get_node_or_null(trait_id) as Button
 
 
 ## The text of the line of a way, or "" when none shows.
@@ -271,7 +296,7 @@ func show_time(years_into_skip: float) -> void:
 	%TopBar.show_year(_game, _years)
 
 
-## After time changed the game: the bar, the group, the tags, the cards and the open card.
+## After time changed the game: the bar, the group, the parts, the tiles and the open card.
 ## Only what changed is built again.
 func show_changes(years_into_skip: float) -> void:
 	_years = years_into_skip
@@ -289,19 +314,23 @@ func _draw() -> void:
 
 func _show_all() -> void:
 	_find_entries()
+	_choose_part()
 	_show_group()
-	_show_creature()
 	_show_tabs()
-	_place_tags()
+	_show_parts()
 	_show_answers()
 	_show_way()
-	_show_cards()
+	_show_head()
+	_show_tiles()
 	_show_spark()
-	if not _trying.is_empty() or not _answer.is_empty():
+	_show_creature()
+	if _card_open():
 		_show_card()
+	else:
+		_show_lower()
 
 
-## The card entries of each part of the tab and what glows, worked out once per change.
+## The tile entries of each part of the tab and what glows, worked out once per change.
 func _find_entries() -> void:
 	_entries = {}
 	_wanted = PartTreeRules.wanted_abilities(_game, _biome)
@@ -314,7 +343,7 @@ func _find_entries() -> void:
 		if gold["ids"][id] == _tab:
 			_gold_ids[id] = true
 	if _tab != SPARK_TAB:
-		for entry: Dictionary in _tree_entries(_tab):
+		for entry: Dictionary in PartTreeRules.tree_entries(_game.three.growth, _tab):
 			if not _entries.has(entry["shown_part"]):
 				_entries[entry["shown_part"]] = [] as Array[Dictionary]
 			_entries[entry["shown_part"]].append(entry)
@@ -322,33 +351,20 @@ func _find_entries() -> void:
 		_trying = {}
 
 
-## The choices of the tree as cards: each with "shown_part", the part it stands in. A trait
-## that fits both limbs, while there are none, grows on the front but stands in both.
-func _tree_entries(tree_id: String) -> Array[Dictionary]:
-	var found: Array[Dictionary] = []
-	var growth: RefCounted = _game.three.growth
-	var on_back := {}
-	for choice: Dictionary in growth.choices(tree_id):
-		var entry := choice.duplicate()
-		entry["shown_part"] = choice["part"]
-		found.append(entry)
-		if choice["part"] == PartGrowth.BACK:
-			on_back[choice["id"]] = true
-	if not PartTraits.parts_of(tree_id).has(PartGrowth.BACK):
-		return found
-	var limbs: Dictionary = growth.limbs()
-	for entry: Dictionary in found.duplicate():
-		var fits_both: bool = (entry["parts"] as Array).has(PartGrowth.BACK)
-		if (
-			entry["part"] == PartGrowth.FRONT
-			and fits_both
-			and limbs[PartGrowth.BACK] == ""
-			and not on_back.has(entry["id"])
-		):
-			var back := entry.duplicate()
-			back["shown_part"] = PartGrowth.BACK
-			found.append(back)
-	return found
+## A part is always chosen on a tree's tab: the one open, else the first with choices, else
+## the first.
+func _choose_part() -> void:
+	if _tab == SPARK_TAB:
+		_part = ""
+		return
+	var parts: Array[String] = PartTraits.parts_of(_tab)
+	if parts.has(_part):
+		return
+	_part = parts[0]
+	for part: String in parts:
+		if not _entries_of(part).is_empty():
+			_part = part
+			return
 
 
 func _entries_of(part: String) -> Array:
@@ -369,12 +385,14 @@ func _show_group() -> void:
 	%LandLabel.text = _game.biome_name(_biome) if _biome != "" else ""
 	var danger: String = ThreeTrees.land(_biome).get("danger", ThreeTrees.NO_DANGER)
 	%DangerLabel.text = NO_DANGER_TEXT if danger == "" else DANGER_TEXT % danger.capitalize()
+	_lay_out_gap.call_deferred()
 
 
 func _change_group(by: int) -> void:
 	var at := _biomes.find(_biome)
 	_biome = _biomes[posmod(at + by, _biomes.size())]
-	_close_card()
+	_trying = {}
+	_answer = {}
 	_show_all()
 
 
@@ -392,135 +410,82 @@ func _tab_buttons() -> Array[Button]:
 	return buttons
 
 
-## The tags of the tab's parts: built again only when the tab, the counts or the gold
-## changed; placed again when the box changes size.
-func _place_tags() -> void:
+## The buttons of the tab's parts, PartTreeRules.parts_per_row() in a row: built again only
+## when the tab, the counts or the gold changed, else only pressed again.
+func _show_parts() -> void:
+	_parts.visible = _tab != SPARK_TAB
 	var parts: Array[String] = []
 	if _tab != SPARK_TAB:
 		parts = PartTraits.parts_of(_tab)
 	var counts: Array = []
 	for part: String in parts:
-		counts.append([part, _entries_of(part).size(), part_glows(part), part == _part])
-	var key := var_to_str([_tab, counts, _animal.size, _plan()])
-	if key == _tags_key:
-		return
-	_tags_key = key
-	for child: Node in _animal.get_children():
-		if child is Button:
-			_animal.remove_child(child)
-			child.queue_free()
-	_tag_points = []
-	var placed := {}
-	if not parts.is_empty():
-		placed = PartTreeRules.layout(_plan(), _tab, _animal.size)
-	for part: String in parts:
-		var tag_button := Button.new()
-		tag_button.name = part
-		tag_button.text = TAG_TEXT % [PartTraits.part_name(part), _entries_of(part).size()]
-		tag_button.toggle_mode = true
-		tag_button.button_pressed = part == _part
-		tag_button.clip_text = true
-		tag_button.add_theme_font_size_override("font_size", TAG_FONT_SIZE)
-		var rect: Rect2 = placed[part]["rect"]
-		tag_button.position = rect.position
-		tag_button.size = rect.size
-		tag_button.custom_minimum_size = rect.size
-		_set_gold(tag_button, part_glows(part))
-		tag_button.pressed.connect(open.bind(part))
-		_animal.add_child(tag_button)
-		var near_x := rect.end.x if rect.position.x == 0.0 else rect.position.x
-		_tag_points.append(
-			{"from": Vector2(near_x, rect.get_center().y), "to": placed[part]["point"]}
-		)
-	_lines.queue_redraw()
+		counts.append([part, _entries_of(part).size(), part_glows(part)])
+	var key := var_to_str([_tab, counts])
+	if key != _parts_key:
+		_parts_key = key
+		_build_parts(parts)
+	for row: Node in _parts.get_children():
+		for child: Node in row.get_children():
+			(child as Button).set_pressed_no_signal(child.name == _part)
 
 
-func _draw_lines() -> void:
-	var color: Color = _palette["foam"]
-	for line: Dictionary in _tag_points:
-		_lines.draw_line(line["from"], line["to"], color, LINE_WIDTH, true)
-		_lines.draw_circle(line["to"], DOT_RADIUS, color)
+func _build_parts(parts: Array[String]) -> void:
+	for child: Node in _parts.get_children():
+		_parts.remove_child(child)
+		child.queue_free()
+	var row: HBoxContainer = null
+	var per_row := PartTreeRules.parts_per_row(parts.size())
+	for at: int in parts.size():
+		if at % per_row == 0:
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", ROW_SPACE)
+			_parts.add_child(row)
+		var part := parts[at]
+		var button := Button.new()
+		button.name = part
+		button.text = PART_TEXT % [PartTraits.part_name(part), _entries_of(part).size()]
+		button.toggle_mode = true
+		button.clip_text = true
+		button.custom_minimum_size.y = PART_HEIGHT
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", PART_FONT_SIZE)
+		_set_gold(button, part_glows(part))
+		button.pressed.connect(open.bind(part))
+		row.add_child(button)
 
 
-## The gold pills of the tab's answers for the group, and the places left on the tree.
+## The pills of the tab's answers for the group, a column at the right of the gap.
 func _show_answers() -> void:
-	var box: HFlowContainer = %Answers
+	var box: VBoxContainer = %Answers
 	var looks: Array[Dictionary] = []
 	if _tab != SPARK_TAB:
 		looks = _answer_looks()
-	var key := var_to_str([_tab, looks, _places_left()])
+	var key := var_to_str([_tab, looks])
 	if key == _answers_key:
 		return
 	_answers_key = key
 	for child: Node in box.get_children():
 		box.remove_child(child)
 		child.queue_free()
-	box.visible = _tab != SPARK_TAB
-	if _tab == SPARK_TAB:
-		return
+	_answer_scroll.visible = not looks.is_empty()
 	for look: Dictionary in looks:
 		var pill := Button.new()
 		pill.name = look["id"]
 		pill.text = look["name"]
 		pill.custom_minimum_size.y = PILL_HEIGHT
+		pill.clip_text = true
+		pill.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		pill.icon = StatIcons.kind_texture(ThreeTreeCard.TREE_KINDS.get(_tab, ""))
 		pill.expand_icon = true
 		pill.add_theme_constant_override("icon_max_width", 36)
 		_set_gold(pill, look["role"] == ThreeTreeCard.OFFER and look["open"])
 		pill.pressed.connect(_on_answer_pressed.bind(look["id"]))
 		box.add_child(pill)
-	var places := Label.new()
-	places.name = "PlacesLeft"
-	places.text = PLACES_TEXT % _places_left()
-	places.custom_minimum_size.y = PILL_HEIGHT
-	places.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	box.add_child(places)
+	_lay_out_gap.call_deferred()
 
 
-## The group's answers on the tab's tree, as the old screen's side branches: an offer, or
-## the answer held, for each danger.
 func _answer_looks() -> Array[Dictionary]:
-	var groups: RefCounted = _game.three.groups
-	var dangers: Array[String] = []
-	for danger: String in groups.branch_steps(_tab):
-		dangers.append(danger)
-	var offers: Dictionary = {}
-	for offer: Dictionary in groups.offers(_biome):
-		if offer["tree"] == _tab:
-			offers[offer["danger"]] = offer
-			if not dangers.has(offer["danger"]):
-				dangers.append(offer["danger"])
-	dangers.sort()
-	var looks: Array[Dictionary] = []
-	for danger: String in dangers:
-		var level: int = groups.held_level(_biome, danger, _tab)
-		var held_id := ""
-		if level > 0:
-			held_id = ThreeTrees.answer(danger, _tab, level)["id"]
-		if offers.has(danger):
-			var offer: Dictionary = offers[danger]
-			var look := _answer_look(offer["trait"], ThreeTreeCard.OFFER)
-			look["open"] = offer["open"]
-			look["reason"] = offer["reason"]
-			look["shed_id"] = held_id
-			looks.append(look)
-		elif held_id != "":
-			var answer := _answer_look(held_id, ThreeTreeCard.ANSWER)
-			answer["fades"] = groups.fades_soon(_biome, danger, _tab)
-			answer["shed_id"] = held_id
-			looks.append(answer)
-	return looks
-
-
-func _answer_look(id: String, role: String) -> Dictionary:
-	return {
-		"id": id,
-		"biome": _biome,
-		"role": role,
-		"name": ThreeTrees.trait_by_id(id)["name"],
-		"open": true,
-		"reason": "",
-	}
+	return PartTreeRules.answer_looks(_game.three.groups, _biome, _tab)
 
 
 func _places_left() -> int:
@@ -534,12 +499,12 @@ func _places_left() -> int:
 func _show_way() -> void:
 	var way_button: Button = %WayButton
 	way_button.visible = not _way.is_empty()
-	if _way.is_empty():
-		return
-	var names: Array[String] = []
-	for id: String in _way:
-		names.append(PartTraits.trait_by_id(id)["name"])
-	way_button.text = WAY_TEXT % WAY_JOIN.join(names)
+	if not _way.is_empty():
+		var names: Array[String] = []
+		for id: String in _way:
+			names.append(PartTraits.trait_by_id(id)["name"])
+		way_button.text = WAY_TEXT % WAY_JOIN.join(names)
+	_lay_out_gap.call_deferred()
 
 
 func _on_way_pressed() -> void:
@@ -563,42 +528,79 @@ func _open_trait(trait_id: String) -> void:
 				return
 
 
-## The cards of the open part, three in a row, or the line why it has none. Built again
-## only when the part or its choices changed.
-func _show_cards() -> void:
+## The glass pieces in the gap: the land at the top left, the answers at the top right, as
+## high as PILLS_SHOWN pills at most, and the way line at the bottom.
+func _lay_out_gap() -> void:
+	if not is_inside_tree():
+		return
+	var way_button: Button = %WayButton
+	var room := _gap.size.y
+	if way_button.visible:
+		room -= way_button.size.y + GAP_SPACE
+	var pills := mini(%Answers.get_child_count(), PILLS_SHOWN)
+	var high := pills * PILL_HEIGHT + maxi(pills - 1, 0) * GAP_SPACE
+	_answer_scroll.size = Vector2(ANSWER_WIDTH, maxf(minf(high, room), PILL_HEIGHT))
+	_answer_scroll.position = Vector2(_gap.size.x - ANSWER_WIDTH, 0)
+	%GroupPanel.position = Vector2.ZERO
+	%GroupPanel.size = Vector2.ZERO
+
+
+## "Has <trait>" or "Nothing grown yet", and the places left with the price of the part.
+func _show_head() -> void:
+	if _tab == SPARK_TAB:
+		return
+	var growth: RefCounted = _game.three.growth
+	var names: Array[String] = []
+	for id: String in growth.held():
+		if growth.part_of(id) == _part:
+			names.append(PartTraits.trait_by_id(id)["name"])
+	%HasLabel.text = NOTHING_GROWN_TEXT if names.is_empty() else HAS_TEXT % NAME_JOIN.join(names)
+	var places := PLACES_TEXT % _places_left()
+	var entries := _entries_of(_part)
+	if not entries.is_empty():
+		var first: Dictionary = entries[0]
+		places = EACH_TEXT % [places, _game.three.cost(first["id"], first["part"])]
+	%PlacesLabel.text = places
+
+
+## The tiles of the open part, in one row for up to ONE_ROW_TILES, else two that scroll
+## sideways, or the line why it has none. Built again only when the part or its choices
+## changed.
+func _show_tiles() -> void:
 	var entries: Array = _entries_of(_part)
 	var empty: Label = %EmptyLabel
 	var growth: RefCounted = _game.three.growth
-	empty.visible = _part != "" and entries.is_empty() and _tab != SPARK_TAB
+	empty.visible = _part != "" and entries.is_empty()
+	_tile_scroll.visible = not empty.visible
 	if empty.visible:
 		empty.text = PartTreeRules.empty_text(growth, _part)
 	var costs: Array = []
 	for entry: Dictionary in entries:
 		costs.append([entry["id"], _game.three.cost(entry["id"], entry["part"])])
 	var key := var_to_str([_tab, _part, costs, _gold_ids])
-	for child: Node in _animal.get_children():
-		if child is Button:
-			(child as Button).set_pressed_no_signal(child.name == _part)
-	if key == _cards_key:
+	if key == _tiles_key:
 		_mark_tried()
 		return
-	_cards_key = key
-	for child: Node in _cards.get_children():
-		_cards.remove_child(child)
+	_tiles_key = key
+	for child: Node in _tiles.get_children():
+		_tiles.remove_child(child)
 		child.queue_free()
+	_tiles.columns = maxi(entries.size(), 1)
+	if entries.size() > ONE_ROW_TILES:
+		_tiles.columns = ceili(entries.size() / 2.0)
 	for entry: Dictionary in entries:
-		_cards.add_child(_card_button(entry))
+		_tiles.add_child(_tile(entry))
+	_tile_scroll.scroll_horizontal = 0
 	_mark_tried()
 	_queue_paintings()
 
 
-func _card_button(entry: Dictionary) -> Button:
+func _tile(entry: Dictionary) -> Button:
 	var id: String = entry["id"]
 	var button := Button.new()
 	button.name = id
 	button.toggle_mode = true
-	button.custom_minimum_size = Vector2(0, CARD_HEIGHT)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = TILE_SIZE
 	_set_gold(button, card_glows(id))
 	button.pressed.connect(try_on.bind(id))
 	var column := VBoxContainer.new()
@@ -608,7 +610,8 @@ func _card_button(entry: Dictionary) -> Button:
 	button.add_child(column)
 	var picture := TextureRect.new()
 	picture.name = "Picture"
-	picture.custom_minimum_size.y = CARD_PICTURE
+	picture.custom_minimum_size.y = TILE_PICTURE
+	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -621,66 +624,32 @@ func _card_button(entry: Dictionary) -> Button:
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(name_label)
-	var cost_label := Label.new()
-	cost_label.text = COST_TEXT % _game.three.cost(id, entry["part"])
-	cost_label.theme_type_variation = &"SmallLabel"
-	cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(cost_label)
 	button.set_meta(&"entry", entry)
 	return button
 
 
 func _mark_tried() -> void:
-	for child: Node in _cards.get_children():
+	for child: Node in _tiles.get_children():
 		(child as Button).set_pressed_no_signal(child.name == trying())
 
 
-## The Spark tab: its needs with √ or ×, and the Evolve button. A tap on a need not met
-## shows the way to it.
+## Which panel stands under the parts: the tiles, the open card, or on the Spark tab the
+## Spark's panel in the place of the parts and the tiles.
+func _show_lower() -> void:
+	var spark := _tab == SPARK_TAB
+	var open_card := _card_open() and not spark
+	_spark_panel.visible = spark
+	_card_panel.visible = open_card
+	_tiles_box.visible = not spark and not open_card
+
+
+func _card_open() -> bool:
+	return not _trying.is_empty() or not _answer.is_empty()
+
+
 func _show_spark() -> void:
-	var box: VBoxContainer = %SparkBox
-	box.visible = _tab == SPARK_TAB
-	if _tab != SPARK_TAB:
-		return
-	var needs: Array[Dictionary] = _game.three.growth.spark_needs(_game.evolution_points)
-	var held: bool = _game.unlocked.has(HeldTraits.SPARK_ID)
-	var why_not: String = _game.three.can_unlock(_game, HeldTraits.SPARK_ID, "")
-	var key := var_to_str([held, why_not, needs])
-	if key == _spark_key:
-		return
-	_spark_key = key
-	for child: Node in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
-	var title := Label.new()
-	title.text = SPARK_TITLE
-	title.theme_type_variation = &"TitleLabel"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	if held:
-		var woke := Label.new()
-		woke.text = SPARK_HELD_TEXT
-		woke.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(woke)
-		return
-	for need: Dictionary in needs:
-		var line := Button.new()
-		line.text = ThreeTreeScreen.spark_need_text(need)
-		line.custom_minimum_size.y = PILL_HEIGHT
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var ability := PartTreeRules.ability_of_need(need["text"])
-		line.disabled = need["met"] or ability == ""
-		line.pressed.connect(_show_way_to.bind(ability))
-		box.add_child(line)
-	var evolve := Button.new()
-	evolve.name = "SparkEvolveButton"
-	evolve.text = ThreeTreeCard.EVOLVE_TEXT
-	evolve.theme_type_variation = PlanetPalette.ACTION_TYPE
-	evolve.custom_minimum_size.y = PILL_HEIGHT
-	evolve.disabled = why_not != ""
-	evolve.pressed.connect(_on_spark_pressed)
-	box.add_child(evolve)
+	if _tab == SPARK_TAB:
+		%SparkBox.show_game(_game)
 
 
 ## The way line to one ability of a need of the Spark.
@@ -689,9 +658,14 @@ func _show_way_to(ability: String) -> void:
 	_show_way()
 
 
-## The card under the creature: the trait tried on, or the answer tapped.
+## The card in the place of the head line and the tiles: the trait tried on, or the answer
+## tapped.
 func _show_card() -> void:
-	_card_panel.visible = true
+	_show_lower()
+	%CardScroll.scroll_vertical = 0
+	var stepping := _answer.is_empty() and _entries_of(_part).size() > 1
+	%PrevTraitButton.visible = stepping
+	%NextTraitButton.visible = stepping
 	if not _answer.is_empty():
 		_card.show_three(_game, _answer)
 		var id: String = _answer["id"]
@@ -704,7 +678,9 @@ func _show_card() -> void:
 		if shed_id != "":
 			var why_not: String = _game.three.why_not_shed(shed_id, _biome)
 			_shed_button.disabled = why_not != ""
-			_shed_button.text = why_not if why_not != "" else SHED_TEXT % _shed_back(shed_id)
+			_shed_button.text = (
+				why_not if why_not != "" else SHED_TEXT % PartTreeRules.shed_back(shed_id)
+			)
 		return
 	var look := {
 		"id": _trying["id"],
@@ -721,19 +697,37 @@ func _show_card() -> void:
 	)
 
 
+## Back to the tiles, at the place they were scrolled to, with the trait taken off.
 func _close_card() -> void:
 	var was_trying := not _trying.is_empty()
+	var was_open := _card_open()
 	_trying = {}
 	_answer = {}
-	_card_panel.visible = false
+	_show_lower()
 	_mark_tried()
+	if was_open:
+		_tile_scroll.scroll_horizontal = _tiles_scroll_at
 	if was_trying:
 		_show_creature()
+
+
+## The trait before or after the one tried on, among the part's tiles, round at the ends.
+func _step_trait(by: int) -> void:
+	var entries := _entries_of(_part)
+	var at := -1
+	for index: int in entries.size():
+		if entries[index]["id"] == trying():
+			at = index
+	if at < 0 or entries.size() < 2:
+		return
+	try_on(entries[posmod(at + by, entries.size())]["id"])
 
 
 func _on_answer_pressed(answer_id: String) -> void:
 	for look: Dictionary in _answer_looks():
 		if look["id"] == answer_id:
+			if not _card_open():
+				_tiles_scroll_at = _tile_scroll.scroll_horizontal
 			var was_trying := not _trying.is_empty()
 			_trying = {}
 			_answer = look
@@ -760,7 +754,7 @@ func _on_unlock_pressed() -> void:
 			return
 	_trying = {}
 	_answer = {}
-	_card_panel.visible = false
+	_show_lower()
 	%TopBar.show_game(_game, _years)
 	var moment := EvolutionMoment.play_over(self, before, _game, id, biome)
 	moment.finished.connect(_after_evolving)
@@ -802,7 +796,8 @@ func _on_stats_pressed() -> void:
 		_species_sheet.open(_game)
 
 
-## A swipe sideways changes the tab. The release that ends a swipe opens nothing.
+## A swipe sideways that starts in the gap changes the tab. The release that ends a swipe
+## opens nothing.
 func _input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
@@ -810,8 +805,7 @@ func _input(event: InputEvent) -> void:
 	if press.pressed:
 		_press_at = press.global_position
 		_pressing = (
-			_animal.get_global_rect().has_point(_press_at)
-			or _scroll.get_global_rect().has_point(_press_at)
+			_gap.get_global_rect().has_point(_press_at) and not _species_sheet.is_visible_in_tree()
 		)
 		return
 	if not _pressing:
@@ -828,7 +822,28 @@ func _input(event: InputEvent) -> void:
 		show_tab(tabs[to])
 
 
-## The creature of the group, wearing the trait tried on. The card pictures are painted
+## A tap on the creature in the gap goes between the whole animal and the close-up.
+func _on_gap_input(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press == null or press.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if press.pressed:
+		_gap_press_at = press.global_position
+		return
+	if press.global_position.distance_to(_gap_press_at) > DragScroll.DRAG_THRESHOLD:
+		return
+	if _part == "":
+		return
+	_close_up = not _close_up
+	_show_view(true)
+
+
+func _on_resized() -> void:
+	_lay_out_gap()
+	_show_view(false)
+
+
+## The creature of the group, wearing the trait tried on. The tile pictures are painted
 ## again only when the group's own creature changed.
 func _show_creature() -> void:
 	var biome := _creature_biome()
@@ -836,14 +851,45 @@ func _show_creature() -> void:
 	if base != _base_creature:
 		_base_creature = base
 		_pictures = {}
-		_cards_key = ""
+		_tiles_key = ""
+		_show_tiles()
 	var creature := base
 	if not _trying.is_empty():
 		creature = _wearing(_trying)
-	if creature == _shown_creature:
-		return
 	_shown_creature = creature
-	_creature.show_creature(creature)
+	_show_view(true)
+
+
+## Moves the view to the whole animal, or close to the part or the trait tried on. Only a
+## new window or a new creature paints, and only a new window glides.
+func _show_view(glide: bool) -> void:
+	if _shown_creature.is_empty() or not is_inside_tree() or _creature.size.x <= 0.0:
+		return
+	var view := _creature.size
+	var gap := Rect2(
+		_gap.get_global_rect().position - _creature.get_global_rect().position, _gap.size
+	)
+	var places: Dictionary = _shown_creature.get("places", {})
+	var animal: Rect2 = places.get(CreaturePlaces.ANIMAL, CreatureVolume.WHOLE)
+	var whole := PartTreeRules.whole_window(animal, view, gap)
+	var window := whole
+	if _close_up and _part != "":
+		window = PartTreeRules.close_window(_close_up_place(), whole, view, gap)
+	var key := [_shown_creature.hash(), window]
+	if key == _view_key:
+		return
+	# A new creature, such as a trait tried on, swaps in place: only the same creature glides.
+	var same_creature: bool = not _view_key.is_empty() and _view_key[0] == key[0]
+	_view_key = key
+	_creature.show_at(_shown_creature, window, whole, glide and same_creature)
+
+
+## Where the close-up looks, in shares of the picture: the trait tried on, else the part.
+func _close_up_place() -> Rect2:
+	var places: Dictionary = _shown_creature.get("places", {})
+	if not _trying.is_empty():
+		return CreaturePlaces.of_trait(_base_creature, _shown_creature, _trying["part"])
+	return places.get(_part, places.get(CreaturePlaces.ANIMAL, CreatureVolume.WHOLE))
 
 
 ## The creature of the group as it would be with the entry's trait grown.
@@ -858,7 +904,7 @@ func _wearing(entry: Dictionary) -> Dictionary:
 	)
 
 
-## The creature the screen shows, as CreatureView.show_creature() got it.
+## The creature the screen shows, as CreatureView.show_creature() got it, without a window.
 func shown_creature() -> Dictionary:
 	return _shown_creature
 
@@ -867,15 +913,11 @@ func _creature_biome() -> String:
 	return _biome if _biome != "" else GroupCreature.shown_biome(_game)
 
 
-func _plan() -> String:
-	return _game.three.growth.body_plan()
-
-
 func _picture_key(entry: Dictionary) -> String:
 	return "%s|%s" % [entry["id"], entry["part"]]
 
 
-## Paints the pictures of the cards on screen that have none, one per frame.
+## Paints the pictures of the tiles on screen that have none, one per frame.
 func _queue_paintings() -> void:
 	set_process(_next_to_paint() != null)
 
@@ -895,10 +937,10 @@ func _process(_delta: float) -> void:
 
 
 func _next_to_paint() -> Button:
-	if not is_inside_tree():
+	if not is_inside_tree() or not _tile_scroll.is_visible_in_tree():
 		return null
-	var seen := _scroll.get_global_rect()
-	for child: Node in _cards.get_children():
+	var seen := _tile_scroll.get_global_rect()
+	for child: Node in _tiles.get_children():
 		var button := child as Button
 		if button.is_queued_for_deletion() or not button.has_meta(&"entry"):
 			continue
@@ -909,15 +951,19 @@ func _next_to_paint() -> Button:
 	return null
 
 
-## Paints one card: the creature wearing its trait. A picture that cannot be drawn, such as
-## in a test with no screen, keeps the trait's icon and is not tried again.
+## Paints one tile: the square around the trait on the creature wearing it. A picture that
+## cannot be drawn, such as in a test with no screen, keeps the trait's icon and is not
+## tried again.
 func _paint(button: Button) -> void:
 	var entry: Dictionary = button.get_meta(&"entry")
 	var key := _picture_key(entry)
 	_painting = true
 	paintings += 1
+	var wearing := _wearing(entry)
+	var place := CreaturePlaces.of_trait(_base_creature, wearing, entry["part"])
+	wearing["window"] = PartTreeRules.tile_window(place)
 	var host: Node = get_tree().root
-	var picture: Texture2D = await drawer.call(host, _wearing(entry), PICTURE_SIDE)
+	var picture: Texture2D = await drawer.call(host, wearing, PICTURE_SIDE)
 	_painting = false
 	_pictures[key] = picture
 	if picture != null and is_instance_valid(button):
@@ -946,34 +992,5 @@ func _opening_biome() -> String:
 	return home if _biomes.has(home) else _biomes[0]
 
 
-func _gold(fill: Color) -> StyleBox:
-	var gold := PlanetPalette.box(
-		fill, PlanetPalette.ACTION, PlanetPalette.BUTTON_RADIUS, PlanetPalette.BUTTON_MARGIN
-	)
-	gold.line_width = GOLD_LINE_WIDTH
-	return gold
-
-
-## Gives the button a gold edge, or takes it off, only when that changed.
 func _set_gold(button: Button, glows: bool) -> void:
-	if glows == button.has_meta(&"glows"):
-		return
-	if glows:
-		button.set_meta(&"glows", true)
-		for state: StringName in [&"normal", &"hover"]:
-			button.add_theme_stylebox_override(state, _gold_box)
-		for state: StringName in [&"pressed", &"hover_pressed"]:
-			button.add_theme_stylebox_override(state, _gold_open_box)
-	else:
-		button.remove_meta(&"glows")
-		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-			button.remove_theme_stylebox_override(state)
-
-
-## Half of what the answer cost, as shed() gives it back: an answer sheds all its levels.
-func _shed_back(trait_id: String) -> int:
-	var found := ThreeTrees.trait_by_id(trait_id)
-	var paid := 0
-	for level: int in range(1, int(found.get("level", 0)) + 1):
-		paid += GroupAnswers.LEVEL_COST[level]
-	return floori(paid / 2.0)
+	_gold.mark(button, glows)

@@ -27,6 +27,8 @@ const WARMING := "preparing the shader…"
 ## The first Body trait: without it the creature is still the drop.
 const FIRST_BODY := "strong_legs"
 const HANDS_PATH := "hands"
+## The window of the first drawing, twice as high as wide, from above the square to below it.
+const TALL_WINDOW := Rect2(0.2, -0.1, 0.6, 1.2)
 
 ## Draws a creature into a picture; a test can count the draws.
 var drawer: Callable = CreatureVolume.draw
@@ -35,6 +37,8 @@ var _times: Dictionary = {}
 var _running := false
 ## Whether the shader has drawn once on this page, so it is compiled.
 var _warmed := false
+## The pixels of the first drawing, of TALL_WINDOW, for a browser test.
+var _tall_size := Vector2.ZERO
 var _closing := false
 ## The side of the picture in pixels. A browser test that draws on the processor asks for
 ## less with creature_size=N, since 720 × 720 takes seconds there.
@@ -134,6 +138,11 @@ func choose(index: int, plan: String) -> void:
 ## The drawn plan → the milliseconds of its last drawing.
 func times() -> Dictionary:
 	return _times.duplicate()
+
+
+## The width and height of the first drawing, of TALL_WINDOW, as [width, height], or [0, 0].
+func tall_size() -> Array[float]:
+	return [_tall_size.x, _tall_size.y]
 
 
 ## Draws the steps of these trait ids one after another, after the current drawing.
@@ -246,14 +255,18 @@ func _redraw() -> void:
 func _draw_chosen() -> void:
 	# A drawing first that is not timed: the renderer compiles the shader on its first use,
 	# and that would land in the first time.
+	# It shows a tall window, so a browser test sees the shader draw outside the square too.
 	if not _warmed:
 		_time.text = WARMING
-		var warm_up: Texture2D = await drawer.call(self, creature_of(_step, _plan), _side)
+		var tall := creature_of(_step, _plan)
+		tall["window"] = TALL_WINDOW
+		var warm_up: Texture2D = await drawer.call(self, tall, _side)
 		if warm_up == null:
 			_time.text = FAILED
 			_show_cannot_draw()
 			return
 		_warmed = true
+		_tall_size = warm_up.get_size()
 	var drawn := [-1, ""]
 	while drawn != [_step, _plan] and not _closing:
 		drawn = [_step, _plan]

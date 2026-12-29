@@ -871,9 +871,12 @@ plays on the new trees, and the Debug switch is gone (issue #688).
 
   | Tree | Parts |
   |---|---|
-  | Body | front limbs, back limbs, skin, head, tail, breath |
+  | Body | front limbs, back limbs, skin, head, tail |
   | Senses | eyes, ears, nose, feelers, voice and glow |
-  | Metabolism | food, gut, energy |
+  | Metabolism | food, gut, energy, breath |
+
+  Breath moved from Body to Metabolism on 28 Dec 2026: like food, gut and energy, it is how
+  the body runs. A species whose first trait is a breath trait stays a drop, as with food.
 
 - **A trait grows from another trait.** Each trait names the traits it grows from, and holding
   any one of them opens it. Some traits are open to every animal. `data/part_traits.json` is
@@ -891,8 +894,8 @@ plays on the new trees, and the Debug switch is gone (issue #688).
   - Long Whiskers, Feather Feelers, Long Feelers
 - **The first limbs grow at both ends** when the trait fits both. After that each pair of limbs
   goes its own way.
-- **A part of the Body is fully grown after five traits.** Senses and Metabolism can change for
-  ever.
+- **A part of the Body is fully grown after five traits, and so is breath,** since breath traits
+  add up. Senses and the other parts of Metabolism can change for ever.
 - **Food, gut and energy fit together.** A gut must suit the food, and energy needs a gut. When
   the food changes and the gut or the energy no longer fits, it stays but gives no stats and no
   abilities, and that part may start over from the traits open to every animal.
@@ -1075,13 +1078,26 @@ stay painted as they are today (owner, 27 Dec 2026).
 
 - **Tide glass and the planet's tint,** as on every other screen: dark glass with two foam
   lines, Outfit, the X at the top right.
-- **The screen:** three glass tabs, Body, Senses and Metabolism, and the Spark of Mind as the
-  fourth. Under them stands the group's creature, large, with a glass tag for each part of
-  the open tree around it. A tag shows the part's name and how many traits it can grow now, and
-  a thin line leads to the part. The danger of the group stands under the creature.
-- **A tap on a part** opens its cards, three in a row. Each card shows the creature wearing the
-  trait. The page scrolls only up and down.
-- **A tap on a card tries it on:** the large creature wears it, and the trait card opens under it.
+- **One page that never scrolls up or down** (decided 28 Dec 2026). It replaces the tags and
+  the lines around the creature, which pointed at the wrong places, and the long page. The
+  sketch the owner approved: https://claude.ai/artifact/Fjx5nbvy3wBMYBq4oqnz8h, with a copy in
+  `research/evolve-screen-sketch.html`.
+- **The screen:** the group's creature and its land fill the whole background, and the
+  controls float over it as glass. From top to bottom: the bar with the year and the points;
+  the tabs Body, Senses, Metabolism and Spark; a free gap where the creature stands, with its
+  land and danger at the left; the parts of the open tree, three in a row, each with its name
+  and how many traits it can grow now; and the traits of the chosen part. One part is always
+  chosen.
+- **The traits are tiles that scroll sideways,** in two rows. A tile shows the creature
+  wearing the trait, close up on what the trait changes, and the name. The last tile in view is
+  cut off, so the player sees that there are more.
+- **No lines and no tags.** A tap on a part or a tile makes the view glide to that place on
+  the creature. A tap on the creature glides between the close-up and the whole creature. Close
+  up, the creature may reach behind the glass. The view finds the place from the drawing
+  itself, never from a list of positions typed by hand: Listening Feet are ears that sit on
+  the feet.
+- **A tap on a tile tries it on:** the large creature wears it, and the trait card takes the
+  place of the tiles, with arrows to the next and the previous trait of the part and a way back.
   The trait card keeps its approved look (11 Dec 2026): the frame and icon in the colour of the
   kind, the journal note in italics, the stat chips with the value now and after, and the
   button with the cost in its gem, which turns red when the points fall short. It also says:
@@ -1092,11 +1108,11 @@ stay painted as they are today (owner, 27 Dec 2026).
   - what it opens next, tree by tree.
 - **An empty part says why:** "First choose what it eats.", "First it needs a food and a gut.",
   "This part is fully grown." or "Nothing grows here now. Another part may open it."
-- **Gold is a glow** around the tab, part and card that help against a danger of the group.
+- **Gold is a glow** around the tab, part and tile that help against a danger of the group.
   When no open trait helps yet, one line names the shortest way: "A way there: A → B → C".
   The grow button stays the only button filled with gold.
-- **Answers** stand on the open tree as gold glass pills under the creature, with the places
-  that are left.
+- **Answers** stand on the open tree as gold glass pills at the right of the gap. The places
+  that are left stand over the tiles, beside the price.
 - **Evolving** goes straight to the full-screen moment of the creature (23 Dec 2026). Only
   the Spark of Mind plays its soft round glow.
 
@@ -1124,7 +1140,8 @@ https://claude.ai/artifact/3dtAQKbdMwpTbhtyiSYFwU, with a copy in
   or adds a new one. A part gets bigger only when the trait is about size.
 - **Each part of the Metabolism has its own place** (27 Dec 2026): the food shows on the mouth
   and the face, the gut on the belly, and the energy as glow, veins and colour over the whole
-  body. So one of each shows in full and they do not pile up.
+  body. So one of each shows in full and they do not pile up. Breath collects traits, and all of
+  them show: gills, vents and air sacs sit on the outside (28 Dec 2026).
 - **New drawings** (decided 23 Dec 2026, after the owner called the old ones "ungodly
   awful"). The creature becomes one soft body: its parts blend into each other and are lit
   together, instead of flat shapes laid on top of each other. The approved drawings are in

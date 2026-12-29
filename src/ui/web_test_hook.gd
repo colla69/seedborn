@@ -141,6 +141,7 @@ static func state_of(screen: Control) -> Dictionary:
 		state["creature_ms"] = steps.call("times")
 		state["creature_cannot_draw"] = steps.call("cannot_draw")
 		state["creature_steps_drawn"] = steps.call("drawn_steps")
+		state["creature_tall_size"] = steps.call("tall_size")
 	return state
 
 

@@ -183,7 +183,7 @@ func _ready() -> void:
 	# The panels are placed after this frame: then the home region moves into the clear area.
 	get_tree().process_frame.connect(_board.focus.bind(_home_region()), CONNECT_ONE_SHOT)
 	_board.region_tapped.connect(_on_region_tapped)
-	DragScroll.attach(%InfoScroll)
+	var info_drag := DragScroll.attach(%InfoScroll)
 	%InfoColumn.minimum_size_changed.connect(_fit_info_box)
 	_float_on_board()
 	_add_speed_buttons()
@@ -238,6 +238,7 @@ func _ready() -> void:
 	for entry: Button in [%HistoryButton, %IntroButton, %VoiceButton, %DebugButton]:
 		entry.pressed.connect(_burger_menu.hide)
 	FullScreenSheet.keep_below(%ValuesPanel, _covers())
+	info_drag.covers.append_array(_covers())
 	_point_fly = PointFly.new(_game, _board, _top_bar, _covers())
 	$Margin.add_sibling(_point_fly)
 	move_child(_intro, -1)

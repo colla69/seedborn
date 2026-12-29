@@ -21,7 +21,8 @@ when broken.
   window is 1280 px wide, so a screen opened in it hides what would not fit on a phone. A
   test that expects content wider than the phone screen, or a sideways scroll, is a
   finding, except in a ScrollContainer marked with the meta `pans_both_ways` (the world
-  map).
+  map) or `scrolls_sideways` (a row of tiles on a screen that does not scroll itself, such
+  as the trait tiles of Evolve, 28 Dec 2026).
 - **No screenshots.** A pull request needs no screenshots (11 Dec 2026). A missing
   screenshot is never a finding.
 - **A bug fix brings its test.** A pull request that fixes a bug must add a test that
