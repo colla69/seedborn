@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/kind_metabolism.svg" id="8_metabolism"]
 [ext_resource type="Texture2D" path="res://assets/icons/kind_origin.svg" id="9_origin"]
 [ext_resource type="Script" path="res://src/game/part_tree_spark.gd" id="10_spark"]
+[ext_resource type="Script" path="res://src/game/part_tree_zoom.gd" id="11_zoom"]
 
 [node name="PartTreeScreen" type="Control"]
 layout_mode = 3
@@ -125,51 +126,12 @@ custom_minimum_size = Vector2(0, 300)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="GroupPanel" type="PanelContainer" parent="Margin/Column/Gap"]
+[node name="ZoomBar" type="VSlider" parent="Margin/Column/Gap"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_right = 200.0
-offset_bottom = 100.0
-
-[node name="GroupMargin" type="MarginContainer" parent="Margin/Column/Gap/GroupPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 8
-
-[node name="GroupColumn" type="VBoxContainer" parent="Margin/Column/Gap/GroupPanel/GroupMargin"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="LandLabel" type="Label" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(176, 0)
-layout_mode = 2
-text_overrun_behavior = 3
-
-[node name="DangerLabel" type="Label" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(176, 0)
-layout_mode = 2
-theme_type_variation = &"SmallLabel"
-text_overrun_behavior = 3
-
-[node name="GroupButtons" type="HBoxContainer" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="PrevGroupButton" type="Button" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn/GroupButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
-layout_mode = 2
-text = "‹"
-
-[node name="NextGroupButton" type="Button" parent="Margin/Column/Gap/GroupPanel/GroupMargin/GroupColumn/GroupButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
-layout_mode = 2
-text = "›"
+offset_right = 72.0
+offset_bottom = 360.0
+script = ExtResource("11_zoom")
 
 [node name="AnswerScroll" type="ScrollContainer" parent="Margin/Column/Gap"]
 unique_name_in_owner = true

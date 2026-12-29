@@ -10,15 +10,11 @@ extends Control
 
 const FullScreenSheet := preload("res://src/ui/full_screen_sheet.gd")
 const VoiceSettings := preload("res://src/audio/voice_settings.gd")
-const PlanetPalette := preload("res://src/ui/planet_palette.gd")
+const SliderStyle := preload("res://src/ui/slider_style.gd")
 
 const SPEED_STEP := 0.05
 const ROW_HEIGHT := FullScreenSheet.ROW_HEIGHT
 const SWITCH_WIDTH := 136
-## The slider's track, thick enough to see and aim at.
-const TRACK_HEIGHT := 12
-const TRACK_COLOR := Color(0.4, 0.4, 0.43)
-const GRABBER_SIZE := 44
 const DEFAULT_VOICE_NAME := "Default"
 ## The gap between the voice list's rows, so each row is tall enough to tap.
 const POPUP_ROW_GAP := 48
@@ -49,7 +45,7 @@ func _init() -> void:
 	_slider.step = SPEED_STEP
 	_slider.custom_minimum_size.y = ROW_HEIGHT
 	_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_slider(_slider)
+	SliderStyle.apply(_slider)
 	_slider.value_changed.connect(_on_speed_changed)
 	column.add_child(_slider)
 	var voice_label := Label.new()
@@ -124,41 +120,6 @@ func _switch_row() -> HBoxContainer:
 	_toggle.toggled.connect(_on_toggled)
 	row.add_child(_toggle)
 	return row
-
-
-static func _style_slider(slider: HSlider) -> void:
-	slider.add_theme_stylebox_override("slider", _track(TRACK_COLOR))
-	var fill: Color = PlanetPalette.current()["foam"]
-	slider.add_theme_stylebox_override("grabber_area", _track(fill))
-	slider.add_theme_stylebox_override("grabber_area_highlight", _track(fill))
-	var grabber := _grabber()
-	slider.add_theme_icon_override("grabber", grabber)
-	slider.add_theme_icon_override("grabber_highlight", grabber)
-
-
-## A plain fill, not glass: the slider track is too thin for TideBox's ring and gap.
-static func _track(color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.content_margin_top = TRACK_HEIGHT / 2.0
-	style.content_margin_bottom = TRACK_HEIGHT / 2.0
-	style.set_corner_radius_all(roundi(TRACK_HEIGHT / 2.0))
-	return style
-
-
-## A white disc, drawn as a radial gradient with a hard edge.
-static func _grabber() -> GradientTexture2D:
-	var gradient := Gradient.new()
-	gradient.offsets = PackedFloat32Array([0.0, 0.95, 1.0])
-	gradient.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	texture.width = GRABBER_SIZE
-	texture.height = GRABBER_SIZE
-	return texture
 
 
 func _on_toggled(on: bool) -> void:
