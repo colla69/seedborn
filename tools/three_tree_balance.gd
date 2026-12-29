@@ -27,6 +27,9 @@ const HeldTraits := preload("res://src/evolution/held_traits.gd")
 const PartTraits := preload("res://src/evolution/part_traits.gd")
 const PartGrowth := preload("res://src/evolution/part_growth.gd")
 const Remedies := preload("res://src/game/remedies.gd")
+const EndInfo := preload("res://src/game/end_info.gd")
+const Bond := preload("res://src/game/bond.gd")
+const Lifespan := preload("res://src/game/lifespan.gd")
 
 const FIRST_SEED := 1
 const LAST_SEED := 60
@@ -34,7 +37,20 @@ const TURNS := 200
 const DEAD_TURN := 100
 const EARLY_TURN := 15
 const MIN_HELD := 10
+const LANDS_BEFORE := 10
+## The stats of the death table, each with its short name there.
+const STAT_SHORT := {
+	"toughness": "T",
+	"hardiness": "H",
+	"fertility": "F",
+	"strength": "St",
+	"speed": "Sp",
+	"stealth": "Sl",
+	"cunning": "C",
+	"senses": "Se",
+}
 const SENSES := "senses"
+const METABOLISM := "metabolism"
 const CHEAPEST := "cheapest"
 const DANGERS := "dangers"
 const PLAYERS: Array[String] = [CHEAPEST, "body", "metabolism", DANGERS]
@@ -85,7 +101,32 @@ static func tables(games: Array[Dictionary]) -> String:
 	var lines: Array[String] = []
 	lines.append_array(_player_table(games))
 	lines.append_array(_trait_table(games))
+	lines.append_array(_death_table(games))
 	return "\n".join(lines)
+
+
+## One line for each game that died before DEAD_TURN: player, seed, turn and _death().
+static func _death_table(games: Array[Dictionary]) -> Array[String]:
+	var lines: Array[String] = [
+		"", "player | seed | died | fall | last | lands before | metabolism | stats | years"
+	]
+	for game: Dictionary in games:
+		if game["died"] >= DEAD_TURN:
+			continue
+		var death: Dictionary = game["death"]
+		var cells: Array[String] = [
+			game["player"],
+			str(game["seed"]),
+			str(game["died"]),
+			death["fall"],
+			death["last"],
+			death["lands"],
+			death["metabolism"],
+			death["stats"],
+			str(int(death["years"])),
+		]
+		lines.append(" | ".join(cells))
+	return lines
 
 
 ## One game: "player", "traits" ever held, "died" (NEVER when it lived on), "spark", the
@@ -95,9 +136,17 @@ static func play(world_seed: int, player: String, turns: int) -> Dictionary:
 	var game := GameState.new_game(world_seed, true)
 	var rng := SeedRng.new(SeedRng.derive(world_seed, LABEL % player))
 	var record := {
-		"player": player, "traits": {}, "died": NEVER, "spark": NEVER, "two_early": false
+		"player": player,
+		"seed": world_seed,
+		"traits": {},
+		"died": NEVER,
+		"spark": NEVER,
+		"two_early": false,
+		"death": {},
 	}
+	var lands: Array[String] = []
 	for turn: int in range(1, turns + 1):
+		lands.append(_lands(game))
 		ScriptedPlay.spread_and_answer(game)
 		if turn < EARLY_TURN and _traits(game.three.open_now(game)).size() >= 2:
 			record["two_early"] = true
@@ -107,16 +156,65 @@ static func play(world_seed: int, player: String, turns: int) -> Dictionary:
 		game.end_turn()
 		if game.populations.is_empty():
 			record["died"] = turn
+			record["death"] = _death(game, lands[maxi(lands.size() - 1 - LANDS_BEFORE, 0)])
 			break
 		if record["spark"] != NEVER and turn >= DEAD_TURN:
 			break
 	return record
 
 
+## Why a game died out: "fall", the biggest cause of decline.gd's fall() with its percent;
+## "last", the biggest cause of the last turn; "lands", the lands held LANDS_BEFORE turns
+## before; "metabolism", the Metabolism traits held at the end; "stats" and "years", the
+## species' stats and lifespan at the end.
+static func _death(game: RefCounted, lands_before: String) -> Dictionary:
+	var causes: Array = game.decline.fall().get("causes", [])
+	var fall := "-"
+	if not causes.is_empty():
+		fall = "%s %d%%" % [EndInfo.loss_name(game, causes[0]["key"]), causes[0]["percent"]]
+	var last := "-"
+	if not game.decline.skips.is_empty():
+		var losses: Dictionary = game.decline.skips[-1]["losses"]
+		var biggest := ""
+		for key: String in losses:
+			if biggest == "" or losses[key] > losses[biggest]:
+				biggest = key
+		if biggest != "":
+			last = EndInfo.loss_name(game, biggest)
+	var metabolism: Array[String] = []
+	for id: String in game.three.growth.held():
+		if PartTraits.trait_by_id(id).get("tree", "") == METABOLISM:
+			metabolism.append(id)
+	var stats := Bond.species_stats(game)
+	var stat_texts: Array[String] = []
+	for stat: String in STAT_SHORT:
+		stat_texts.append("%s%d" % [STAT_SHORT[stat], stats.get(stat, 0)])
+	return {
+		"fall": fall,
+		"last": last,
+		"lands": lands_before,
+		"metabolism": ",".join(metabolism),
+		"stats": " ".join(stat_texts),
+		"years": Lifespan.years(stats),
+	}
+
+
+## The biomes the species lives in, with how many regions of each: "plains 3, forest 1".
+static func _lands(game: RefCounted) -> String:
+	var counts := {}
+	for region_id: int in game.populations:
+		var biome: String = game.region_map.regions[region_id]["biome"]
+		counts[biome] = counts.get(biome, 0) + 1
+	var texts: Array[String] = []
+	for biome: String in counts:
+		texts.append("%s %d" % [biome, counts[biome]])
+	return ", ".join(texts)
+
+
 ## A game as play() returns it, from its JSON, where numbers are floats.
 static func _from_json(game: Dictionary) -> Dictionary:
 	var found := game.duplicate()
-	for key: String in ["died", "spark"]:
+	for key: String in ["seed", "died", "spark"]:
 		found[key] = int(game[key])
 	return found
 

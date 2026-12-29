@@ -1012,6 +1012,16 @@ they do not make a species at home there.
   lowers by 1. The second stat rises by 1. The balance runs may change these four numbers. Set on
   28 Dec 2026 (issue #688), from 3 and 2 for the other traits: a stronger trait keeps more
   species alive past turn 100.
+- Eleven Metabolism traits changed their second or lowered stat on 29 Dec 2026 (issue #688). In
+  the balance runs, a player that grows Metabolism first died before turn 100 in 23 of 60 games,
+  every time from a planet event, most often an Ice Age. Its traits kept Fertility and Hardiness
+  low, the two stats that count most against events and for growth. Lives on little now raises
+  Toughness a little and lowers Speed. Drinks the stinging sea lowers Stealth, Feeds on the rays
+  lowers Strength, and Melts bones and shells lowers Cunning, none of them Fertility. Fast food,
+  light body lowers Strength; Stays awake in the cold and Strikes and is gone lower Stealth, none
+  of them Hardiness. Catches small, quick food raises Fertility a little and lowers Cunning, not
+  Toughness. Eats salt and soft stone also raises Fertility a little. Waits for the storm and Eats
+  whole trees also raise Hardiness a little. Deaths fell to 15 of 60.
 - An answer raises its stat by 2 per level and lowers nothing.
 - A test checks the list: every trait can be reached from an animal with no traits, and every
   trait it grows from exists.
