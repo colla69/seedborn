@@ -1,4 +1,4 @@
-## The part-tree screen: tags that never cover each other, trying a trait on, growing it,
+## The part-tree screen: the view close to each part and back, trying a trait on, growing it,
 ## the card's reasons, the texts of empty parts, the gold and the way line, and the card
 ## pictures, painted once each.
 extends "res://tests/test_case.gd"
@@ -12,10 +12,16 @@ const ThreeTrees := preload("res://src/evolution/three_trees.gd")
 const GameState := preload("res://src/game/game_state.gd")
 const GroupCreature := preload("res://src/game/group_creature.gd")
 const Phone := preload("res://tests/ui/phone.gd")
+const CreatureForm := preload("res://src/evolution/creature_form.gd")
+const CreaturePlaces := preload("res://src/render/creature_places.gd")
+const Build := preload("res://tests/render/test_creature_build.gd")
 
 const SEED := 42
 const RICH := 100000
-const BOX := Vector2(672, 420)
+const LEGS := "strong_legs"
+## The phone, and the gap under its tabs as the screen lays it out.
+const VIEW := Vector2(720, 1280)
+const GAP := Rect2(24, 280, 672, 380)
 const COLD_LAND := "highlands"
 const WARM := "warm"
 
@@ -38,22 +44,228 @@ class FakeGrowth:
 		return full
 
 
-func test_no_tag_covers_another_on_any_plan() -> void:
-	for plan: String in PartTreeRules.PLANS:
+func test_the_close_up_of_every_part_shows_it_in_the_gap_on_every_plan() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var creature := Build._build(plan, [])
+		var places: Dictionary = creature["places"]
+		var whole := PartTreeRules.whole_window(places[CreaturePlaces.ANIMAL], VIEW, GAP)
 		for tree_id: String in PartTreeRules.TREE_IDS:
-			var placed := PartTreeRules.layout(plan, tree_id, BOX)
-			var rects: Array[Rect2] = []
-			for part: String in placed:
-				rects.append(placed[part]["rect"])
-			assert_eq(rects.size(), PartTraits.parts_of(tree_id).size(), "a tag per part")
-			for at: int in rects.size():
-				var inside := Rect2(Vector2.ZERO, BOX).encloses(rects[at])
-				assert_true(inside, "%s %s: tag %d inside the box" % [plan, tree_id, at])
-				for other: int in range(at + 1, rects.size()):
-					assert_true(
-						not rects[at].intersects(rects[other]),
-						"%s %s: tags %d and %d apart" % [plan, tree_id, at, other]
-					)
+			for part: String in PartTraits.parts_of(tree_id):
+				var place: Rect2 = places.get(part, places[CreaturePlaces.ANIMAL])
+				var window := PartTreeRules.close_window(place, whole, VIEW, GAP)
+				var middle := place.get_center()
+				assert_true(window.has_point(middle), "%s %s: the window holds it" % [plan, part])
+				var seen := PartTreeRules.on_view(middle, window, VIEW.x)
+				assert_true(GAP.has_point(seen), "%s %s: it shows in the gap" % [plan, part])
+
+
+func test_the_whole_animal_stands_with_its_feet_under_the_gap() -> void:
+	for plan: String in CreatureForm.PLANS:
+		var animal: Rect2 = Build._build(plan, [])["places"][CreaturePlaces.ANIMAL]
+		var whole := PartTreeRules.whole_window(animal, VIEW, GAP)
+		var feet := PartTreeRules.on_view(animal.end, whole, VIEW.x)
+		assert_eq(roundi(feet.y), roundi(GAP.end.y + PartTreeRules.FEET_UNDER_GAP), plan)
+		var left := PartTreeRules.on_view(animal.position, whole, VIEW.x)
+		assert_true(left.x >= 0.0 and feet.x <= VIEW.x, "%s: as wide as the view at most" % plan)
+
+
+## Listening Feet grows on the ears but lies at the feet: the close-up must look at the feet.
+func test_the_close_up_of_listening_feet_looks_at_the_feet() -> void:
+	var without := Build._build("walker", [LEGS])
+	var wearing := Build._build("walker", [LEGS, "listening_feet"])
+	var place := CreaturePlaces.of_trait(without, wearing, "ears")
+	var head: Rect2 = without["places"][CreaturePlaces.HEAD]
+	var whole := PartTreeRules.whole_window(without["places"][CreaturePlaces.ANIMAL], VIEW, GAP)
+	var window := PartTreeRules.close_window(place, whole, VIEW, GAP)
+	var head_window := PartTreeRules.close_window(head, whole, VIEW, GAP)
+	assert_true(window.has_point(place.get_center()), "the window holds the feet")
+	assert_true(place.get_center().y > head.get_center().y, "the feet lie under the head")
+	assert_true(window.get_center().y > head_window.get_center().y, "it looks lower than the head")
+
+
+func test_a_second_tap_on_a_part_keeps_it_open_and_close() -> void:
+	var screen := _open(_game())
+	var part := _part_with_most_cards(screen.get("_game"))
+	screen.open(part)
+	screen.open(part)
+	assert_eq(screen.open_part(), part, "still open")
+	assert_true(screen.is_close_up(), "still close")
+	screen.free()
+
+
+func test_a_part_is_chosen_when_the_screen_opens_and_a_new_tab_shows_the_whole_animal() -> void:
+	var screen := _open(_game())
+	assert_true(screen.open_part() != "", "a part is chosen")
+	assert_true(not screen.is_close_up(), "the whole animal")
+	screen.open(screen.open_part())
+	screen.show_tab("senses")
+	assert_true(PartTraits.parts_of("senses").has(screen.open_part()), "a part of the tab")
+	assert_true(not screen.is_close_up(), "a new tab shows the whole animal")
+	screen.free()
+
+
+func test_the_arrows_of_the_card_go_through_the_traits_of_the_part() -> void:
+	var game := _game()
+	var screen := _open(game)
+	var part := _part_with_most_cards(game)
+	var ids: Array[String] = []
+	for choice: Dictionary in game.three.growth.choices("body"):
+		if choice["part"] == part:
+			ids.append(choice["id"])
+	assert_true(ids.size() > 1, "the part has more than one trait")
+	screen.open(part)
+	screen.try_on(ids[0])
+	screen.get_node("%NextTraitButton").pressed.emit()
+	assert_eq(screen.trying(), ids[1], "next")
+	screen.get_node("%PrevTraitButton").pressed.emit()
+	assert_eq(screen.trying(), ids[0], "back")
+	screen.get_node("%PrevTraitButton").pressed.emit()
+	assert_eq(screen.trying(), ids.back(), "round to the last")
+	assert_true(screen.get_node("%CardPanel").visible, "the card stays open")
+	screen.free()
+
+
+func test_back_from_a_card_shows_the_tiles_where_they_were_scrolled() -> void:
+	var game := _game()
+	var phone := Phone.open(Scene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.show_tab("body")
+	var part := _part_with_most_cards(game)
+	screen.open(part)
+	# More tiles than one page holds: the start offers no part as many, so the test lends
+	# the part the tiles of the tab's other parts.
+	var entries: Dictionary = screen.get("_entries")
+	var many: Array = []
+	for other: String in entries:
+		many.append_array(entries[other])
+	entries[part] = many
+	screen.set("_tiles_key", "")
+	screen.call("_show_tiles")
+	await Phone.lay_out()
+	var scroll: ScrollContainer = screen.get_node("%TileScroll")
+	assert_true(scroll.get_h_scroll_bar().max_value > scroll.size.x, "the tiles scroll sideways")
+	scroll.scroll_horizontal = 150
+	await Phone.lay_out()
+	var at := scroll.scroll_horizontal
+	var first: Node = screen.get_node("%Tiles").get_child(0)
+	screen.try_on(String(first.name))
+	await Phone.lay_out()
+	assert_true(not scroll.is_visible_in_tree(), "the card takes the place of the tiles")
+	screen.get_node("%CardBackButton").pressed.emit()
+	await Phone.lay_out()
+	assert_eq(screen.trying(), "", "taken off")
+	assert_true(scroll.is_visible_in_tree(), "the tiles are back")
+	assert_eq(scroll.scroll_horizontal, at, "at the same place")
+	phone.free()
+
+
+func test_a_part_moves_the_view_close_and_a_tap_in_the_gap_back_to_the_whole() -> void:
+	var game := _game()
+	var phone := Phone.open(Scene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var whole: Rect2 = screen.view_window()
+	screen.open(_part_with_most_cards(game))
+	await Phone.lay_out()
+	var close: Rect2 = screen.view_window()
+	assert_true(close.size.x < whole.size.x, "closer")
+	var gap: Control = screen.get_node("%Gap")
+	var backdrop: Control = screen.get_node("%Creature")
+	var part: String = screen.get("_part")
+	var place: Rect2 = screen.shown_creature()["places"].get(part, Rect2())
+	var seen := PartTreeRules.on_view(place.get_center(), close, backdrop.size.x)
+	var real_gap := Rect2(
+		gap.get_global_rect().position - backdrop.get_global_rect().position, gap.size
+	)
+	assert_true(real_gap.has_point(seen), "the part shows in the gap: %s in %s" % [seen, real_gap])
+	var middle := gap.get_global_rect().get_center()
+	gap.gui_input.emit(_press(middle, true))
+	gap.gui_input.emit(_press(middle, false))
+	await Phone.lay_out()
+	assert_true(not screen.is_close_up(), "back to the whole")
+	assert_eq(screen.view_window(), whole, "the whole window")
+	phone.free()
+
+
+## A move of the view only scales and shifts the picture it has, and paints one sharp
+## picture when it ends.
+func test_moving_the_view_paints_one_picture_at_the_end() -> void:
+	var game := _game()
+	var counted := [0]
+	var count := func(_host: Node, _creature: Dictionary, _side: int) -> Texture2D:
+		counted[0] += 1
+		return ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	var phone := Phone.open(
+		Scene,
+		func(s: Control) -> void:
+			s.drawer = _fake_drawer
+			s.get_node("%Creature").drawer = count
+			s.start_with(game)
+	)
+	await Phone.lay_out()
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var backdrop: Control = screen.get_node("%Creature")
+	var before: int = counted[0]
+	assert_true(before > 0, "the whole animal is painted")
+	screen.open(_part_with_most_cards(game))
+	await Phone.lay_out()
+	assert_true(backdrop.is_gliding(), "the view glides")
+	var frames := 0
+	var while_moving := 0
+	while backdrop.is_gliding() and frames < 600:
+		while_moving = counted[0] - before
+		await Phone.lay_out()
+		frames += 1
+	assert_true(frames > 1, "over several frames")
+	assert_eq(while_moving, 0, "nothing painted while it moves")
+	await Phone.lay_out()
+	await Phone.lay_out()
+	assert_eq(counted[0], before + 1, "one picture at the end")
+	phone.free()
+
+
+## A trait tried on in the open part swaps the picture in place: the view does not move.
+func test_a_trait_tried_on_swaps_without_a_glide() -> void:
+	var game := _game()
+	var phone := Phone.open(
+		Scene,
+		func(s: Control) -> void:
+			s.drawer = _fake_drawer
+			s.get_node("%Creature").drawer = _fake_drawer
+			s.start_with(game)
+	)
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	var backdrop: Control = screen.get_node("%Creature")
+	var part := _part_with_most_cards(game)
+	screen.open(part)
+	var frames := 0
+	while backdrop.is_gliding() and frames < 600:
+		await Phone.lay_out()
+		frames += 1
+	var entries: Array = screen.call("_entries_of", part)
+	screen.try_on(entries[0]["id"])
+	await Phone.lay_out()
+	assert_eq(screen.trying(), entries[0]["id"], "tried on")
+	assert_true(not backdrop.is_gliding(), "no glide for a try-on")
+	phone.free()
+
+
+func test_a_swipe_in_the_gap_changes_the_tab_and_one_on_the_tiles_does_not() -> void:
+	var game := _game()
+	var phone := Phone.open(Scene, func(s: Control) -> void: s.start_with(game))
+	await Phone.lay_out()
+	var screen := Phone.screen_of(phone)
+	screen.show_tab("body")
+	await Phone.lay_out()
+	var tiles: Rect2 = screen.get_node("%TileScroll").get_global_rect()
+	_swipe(screen, tiles.get_center())
+	assert_eq(screen.tab(), "body", "the tiles keep the tab")
+	_swipe(screen, screen.get_node("%Gap").get_global_rect().get_center())
+	assert_eq(screen.tab(), "senses", "the gap changes it")
+	phone.free()
 
 
 func test_trying_a_trait_on_changes_nothing() -> void:
@@ -193,21 +405,21 @@ func test_opening_a_part_paints_each_card_on_screen_once() -> void:
 	screen.open(part)
 	await Phone.lay_out()
 	await Phone.lay_out()
-	var cards: Array[Node] = screen.get_node("%Cards").get_children()
-	var seen: Rect2 = screen.get_node("%Scroll").get_global_rect()
+	var cards: Array[Node] = screen.get_node("%Tiles").get_children()
+	var seen: Rect2 = screen.get_node("%TileScroll").get_global_rect()
 	var on_screen := 0
 	for card: Node in cards:
 		if seen.intersects((card as Control).get_global_rect()):
 			on_screen += 1
 	assert_true(on_screen > 0, "some cards show")
 	assert_eq(screen.paintings, on_screen, "each card on screen painted once")
-	var scroll: ScrollContainer = screen.get_node("%Scroll")
-	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+	var scroll: ScrollContainer = screen.get_node("%TileScroll")
+	scroll.scroll_horizontal = int(scroll.get_h_scroll_bar().max_value)
 	await Phone.lay_out()
 	await Phone.lay_out()
 	var after_down: int = screen.paintings
 	assert_true(after_down <= cards.size(), "no card painted twice")
-	scroll.scroll_vertical = 0
+	scroll.scroll_horizontal = 0
 	await Phone.lay_out()
 	await Phone.lay_out()
 	assert_eq(screen.paintings, after_down, "scrolling back paints nothing again")
@@ -245,6 +457,21 @@ func _painted(screen: Control) -> void:
 		if not screen.is_processing():
 			return
 		await Phone.lay_out()
+
+
+func _press(at: Vector2, down: bool) -> InputEventMouseButton:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = down
+	press.position = at
+	press.global_position = at
+	return press
+
+
+## A swipe from start to the left, as the screen's _input() sees it.
+func _swipe(screen: Control, start: Vector2) -> void:
+	screen.call("_input", _press(start, true))
+	screen.call("_input", _press(start - Vector2(200, 0), false))
 
 
 func _fake_drawer(_host: Node, _creature: Dictionary, _side: int) -> Texture2D:
