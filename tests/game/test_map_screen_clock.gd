@@ -79,6 +79,8 @@ func test_the_intro_holds_the_clock() -> void:
 func test_the_globe_opens_over_the_map_and_the_clock_runs_on() -> void:
 	var game := GameState.new_game(42, true)
 	game.events[0]["regions"].erase(game.start_region)
+	# Still, so no new event's choice closes the globe: the species would spread into one.
+	game.instinct_acts = false
 	var screen := _open_answered(game)
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
@@ -99,6 +101,8 @@ func test_the_globe_opens_over_the_map_and_the_clock_runs_on() -> void:
 func test_the_globe_over_the_map_hides_it_behind_an_opaque_background() -> void:
 	var game := GameState.new_game(42, true)
 	game.events[0]["regions"].erase(game.start_region)
+	# Still, so no new event's choice closes the globe: the species would spread into one.
+	game.instinct_acts = false
 	var screen := _open_answered(game)
 	screen.get_node("%GlobeButton").pressed.emit()
 	var globe: Control = screen.get_node("GlobePreview")
