@@ -7,6 +7,7 @@ const ScriptedPlay := preload("res://tools/scripted_play.gd")
 const SeedRng := preload("res://src/core/seed_rng.gd")
 const PrintStories := preload("res://tools/print_stories.gd")
 const OpenMap := preload("res://tests/game/open_map.gd")
+const PartTraits := preload("res://src/evolution/part_traits.gd")
 const PlayedGames := preload("res://tests/played_games.gd")
 const ChoiceGame := preload("res://tests/game/choice_game.gd")
 
@@ -184,15 +185,30 @@ func test_the_book_tells_no_sentence_twice() -> void:
 ## Seed 42 grew Sulfur Tail to reach the Deep Caves and fled into them on the turn it woke,
 ## and its book then told "they could reach the edge of the Deep Caves, and no further":
 ## the trait was told before the flee's warning, and the closed land after it. A land the
-## book told open is never told closed after it.
+## book told open is never told closed after it, unless the species lost a trait that
+## opened it: wild seed 688 grew Fins, then Stubby Legs in their place, and lost the Open
+## Sea again.
 func test_no_land_is_told_closed_after_the_traits_that_opened_it() -> void:
 	for game: RefCounted in _printout_games():
 		var opened: Array[String] = []
+		var lost := _unheld_part_trait_names(game)
 		for sentence: Dictionary in Book.sentences(game):
-			if sentence.has("opened_land"):
+			var text: String = sentence["text"]
+			if sentence.has("opened_land") and not lost.any(text.contains):
 				opened.append(sentence["opened_land"])
 			var closed: String = sentence.get("closed_land", "")
-			assert_true(not opened.has(closed), "seed %d: %s" % [game.world_seed, sentence["text"]])
+			assert_true(not opened.has(closed), "seed %d: %s" % [game.world_seed, text])
+
+
+## The names of the part traits the species does not hold at the end. A sentence that
+## tells a land opened names only grown traits, so one of these names there was lost.
+static func _unheld_part_trait_names(game: RefCounted) -> Array[String]:
+	var held: Array[String] = game.three.growth.held()
+	var names: Array[String] = []
+	for entry: Dictionary in PartTraits.all():
+		if not held.has(entry["id"]):
+			names.append(entry["name"])
+	return names
 
 
 ## Two events of one kind over one land once told the same words, and the book dropped the

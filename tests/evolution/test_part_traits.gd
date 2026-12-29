@@ -101,7 +101,9 @@ func test_the_parts_and_their_trees() -> void:
 	assert_eq(
 		PartTraits.parts_of("metabolism"), ["food", "gut", "energy", "breath"] as Array[String]
 	)
-	assert_eq(PartTraits.parts_of("body"), ["front", "back", "skin", "head", "tail"] as Array[String])
+	assert_eq(
+		PartTraits.parts_of("body"), ["front", "back", "skin", "head", "tail"] as Array[String]
+	)
 	assert_eq(PartTraits.tree_of("breath"), "metabolism")
 	assert_eq(PartTraits.tree_of("feelers"), "senses")
 	assert_eq(PartTraits.swap_family("fan_ears"), ["big_ears", "turning_ears", "fan_ears"])
