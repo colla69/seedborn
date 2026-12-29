@@ -1299,7 +1299,7 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
     the way, such as Boats.
   - Their own size: land far from any big town is held loosely. In a hungry year it
     breaks away first and can become a new kin people, so a people that grows too fast
-    creates its next neighbour.
+    creates its next rival.
   - Other peoples: they spread by themselves too. Where two peoples touch, a border
     forms and both stop.
   - War, which starts at a border.
@@ -1307,8 +1307,8 @@ Decided on 12 Dec 2026, when the owner took chapter 2 off hold to design it.
   - Peoples that live the same way want the same land, and very different ones share it,
     as competitors and neighbours do in chapter 1.
   - A tense border gives a warning and one card: *Hold the border*, *Push into their
-    land* or *Offer peace*. The player can start a war only through this card. There is
-    no attack button.
+    land* or *Offer peace*. The player can start a war only through a card: this one, or
+    *Drive them out* at the first meeting. There is no attack button.
   - The war runs over the era, and the border moves hex by hex. Bodies and ideas decide
     it: Walls hold, Forging pushes, Drums call help sooner.
   - Losing costs land, never the game. The home stays safe, and one of the next ideas
